@@ -345,13 +345,14 @@ device families. Older Iris Xe integrated graphics, such as Tiger Lake
 (`8086:9a49`), use CPU for ComfyUI when no other compatible GPU is present.
 Chat can independently use a compatible Vulkan device.
 
-On Windows x64 with an Intel GPU, **Hardware & Runtime → OpenVINO (Intel)**
-adds an optional OpenVINO wheel on the next online restart. ComfyUI runs on
-PyTorch CPU and can compile the denoiser of Anima text-to-image graphs for
-the Intel GPU. The first generation can take longer while the graph
-compiles. Other models and workflow shapes continue through ComfyUI, and
-errors in the OpenVINO denoiser or its sampler retry once on CPU. An explicit
-CPU launch or the profile's global CPU setting disables OpenVINO.
+On Windows or Linux x64 with an Intel GPU, **Hardware & Runtime → OpenVINO
+(Intel)** adds an optional OpenVINO wheel on the next online restart. ComfyUI
+runs on PyTorch CPU, and every ComfyUI workflow (images, video, 3D, Editor
+tools) compiles the models that feed its samplers and guiders for the Intel
+GPU; operations OpenVINO cannot run stay in PyTorch. The first generation of a
+model takes longer while it compiles. If a compiled run fails, it is repeated
+once on CPU. An explicit CPU launch or the profile's global CPU setting
+disables OpenVINO. It is offered only where an Intel GPU is found.
 
 Native Linux metadata uses physical KFD/DRM PCI identities, the released
 distro/kernel rows and loaded-versus-installed module source identity. AMD's

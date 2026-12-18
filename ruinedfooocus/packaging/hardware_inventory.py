@@ -233,7 +233,7 @@ def image_backend_choices(gpus, os_platform=None, installed=None, machine=None, 
             for gpu in gpus
         ):
             choices.append("xpu")
-        if os_platform == "Windows" and has_vendor(gpus, "intel"):
+        if os_platform in ("Windows", "Linux") and has_vendor(gpus, "intel"):
             choices.append("openvino")
     choices.append("cpu")
     return choices

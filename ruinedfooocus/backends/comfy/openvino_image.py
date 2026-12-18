@@ -1,4 +1,9 @@
-"""Accelerate the denoiser of Anima ComfyUI text-to-image graphs."""
+"""Run the denoisers of ComfyUI graphs on an Intel GPU through OpenVINO.
+
+Every model that feeds a sampler or a guider (images, video, 3D) is wrapped in one
+node that compiles it with torch.compile's OpenVINO backend; operations OpenVINO
+cannot run stay in PyTorch. If the compiled run fails, the runner repeats it on CPU.
+"""
 
 from copy import deepcopy
 import logging
@@ -7,23 +12,32 @@ NODE = "RFOpenVINOImageModel"
 LOGGER = logging.getLogger(__name__)
 
 
+def _samples(class_type):
+    return class_type in ("KSampler", "KSamplerAdvanced", "SamplerCustom") or class_type.endswith(
+        "Guider"
+    )
+
+
 def accelerated_prompt(prompt):
-    samplers = [
-        (key, node["inputs"]) for key, node in prompt.items() if node["class_type"] == "KSampler"
-    ]
-    if len(samplers) != 1:
+    """(graph, handled node ids) with each sampled model compiled, or None."""
+    sources = {}
+    for key, node in prompt.items():
+        model = node.get("inputs", {}).get("model")
+        if _samples(node.get("class_type", "")) and isinstance(model, list) and len(model) == 2:
+            sources.setdefault((str(model[0]), model[1]), []).append(key)
+    if not sources:
         return None
-    sampler_id, inputs = samplers[0]
-    model, latent = (inputs.get(key) for key in ("model", "latent_image"))
-    if not all(isinstance(link, list) and len(link) == 2 for link in (model, latent)):
-        return None
-    if prompt.get(latent[0], {}).get("class_type") != "EmptyLatentImage":
-        return None
-    wrapper_id = str(max((int(key) for key in prompt if key.isdecimal()), default=0) + 1)
     graph = deepcopy(prompt)
-    graph[wrapper_id] = {"class_type": NODE, "inputs": {"model": model.copy()}}
-    graph[sampler_id]["inputs"]["model"] = [wrapper_id, 0]
-    return graph, {sampler_id, wrapper_id}
+    next_id = max((int(key) for key in prompt if key.isdecimal()), default=0) + 1
+    handled = set()
+    for (source, output), users in sources.items():
+        wrapper_id = str(next_id)
+        next_id += 1
+        graph[wrapper_id] = {"class_type": NODE, "inputs": {"model": [source, output]}}
+        for user in users:
+            graph[user]["inputs"]["model"] = [wrapper_id, 0]
+        handled.update({wrapper_id, *users})
+    return graph, handled
 
 
 def retry_on_cpu(result, nodes):
@@ -48,10 +62,6 @@ class RFOpenVINOImageModel:
         return {"required": {"model": ("MODEL",)}}
 
     def compile_model(self, model):
-        from comfy.supported_models import Anima
-
-        if type(model.model.model_config) is not Anima:
-            return (model,)
         import openvino
         from comfy_api.torch_helpers import set_torch_compile_wrapper
 
@@ -63,7 +73,8 @@ class RFOpenVINOImageModel:
             compiled, backend="openvino", options={"device": "GPU"}, dynamic=False
         )
         print(
-            f"OpenVINO: {core.get_property('GPU', 'FULL_DEVICE_NAME')} requested for Anima. "
+            f"OpenVINO: {core.get_property('GPU', 'FULL_DEVICE_NAME')} requested for "
+            f"{type(model.model.model_config).__name__}. "
             "Unsupported operations can run on CPU.",
             flush=True,
         )

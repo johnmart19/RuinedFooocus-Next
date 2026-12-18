@@ -65,7 +65,7 @@ def _unavailable_note(gpus, vendor, os_name, needs_os=None):
 
 def image_unavailable_note(gpus, backend, os_name):
     if backend == "openvino":
-        return _unavailable_note(gpus, "intel", os_name, ("Windows",))
+        return _unavailable_note(gpus, "intel", os_name, ("Windows", "Linux"))
     if backend == "xpu" and os_name in ("Windows", "Linux", "WSL"):
         return XPU_DEVICE_NOTE
     return _unavailable_note(gpus, IMAGE_VENDORS[backend], os_name, ("Windows", "Linux", "WSL"))

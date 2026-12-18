@@ -4808,16 +4808,12 @@ class pipeline:
                 stopped.append(error)
 
         try:
-            from ruinedfooocus.app.arguments import args
 
             files = workflow_runner.run(
                 prompt,
                 outputs,
                 progress=progress,
                 check_cancelled=lambda: bool(stopped),
-                openvino=getattr(args, "openvino_image", False)
-                and safe_template_kind(self.template_id) == "image"
-                and native_class(self.model_path) == "Anima",
                 free_before=free_before(
                     prompt, gen_data.get(MEDIA_KEY) or safe_template_kind(self.template_id)
                 ),

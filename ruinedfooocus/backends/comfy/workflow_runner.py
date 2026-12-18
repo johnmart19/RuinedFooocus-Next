@@ -243,7 +243,7 @@ def writes_text(prompt, node_id=None):
     return bool(types) and all(kind == "STRING" for kind in types)
 
 
-def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=(), openvino=False):
+def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=(), openvino=None):
     """Run ``prompt`` and return the files (images, videos, audio, 3D models) its
     ``outputs`` nodes wrote.
 
@@ -252,7 +252,8 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=(),
     which then raises ``WorkflowError``. Images are written to RF's cache, not to
     ComfyUI's output folder. Every loaded model is freed when a node in
     ``free_before`` starts (a video decode: see ``comfy_templates.free_before``).
-    ``openvino`` requests GPU acceleration for a supported Anima denoiser.
+    ``openvino`` (default: the OpenVINO image backend chosen in Hardware & Runtime)
+    compiles every sampled model for an Intel GPU, retrying on CPU if that fails.
     """
     import comfy.model_management
     import comfy.utils
@@ -272,7 +273,11 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=(),
     if problems:
         raise WorkflowError("; ".join(problems[:5]))
     accelerated = None
-    if openvino and len(outputs) == 1:
+    if openvino is None:
+        from ruinedfooocus.app.arguments import args
+
+        openvino = bool(getattr(args, "openvino_image", False))
+    if openvino:
         from ruinedfooocus.backends.comfy import openvino_image
 
         accelerated = openvino_image.accelerated_prompt(prompt)
