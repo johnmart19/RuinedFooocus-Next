@@ -3306,5 +3306,11 @@
   "chat.vision": "Vision",
   "chat.vision_off": "Vision is off: attached pictures are not read, only passed to tools.",
   "runtime.up_to_date": "Up to date",
-  "runtime.update_available": "Update available: {tag}"
+  "runtime.update_available": "Update available: {tag}",
+  "lora.fit_only": "Only LoRAs that fit this model",
+  "lora.not_checked_hint": "Its layers could not be read; it may not fit this model.",
+  "lora.not_checked": "Not checked",
+  "downloads.recommended": "Recommended",
+  "downloads.for_any_model": "For any model",
+  "downloads.for_model": "For {model}"
 }

@@ -3306,5 +3306,11 @@
   "chat.vision": "Wizja",
   "chat.vision_off": "Wizja wyłączona: załączone obrazy nie są czytane, tylko przekazywane narzędziom.",
   "runtime.up_to_date": "Aktualne",
-  "runtime.update_available": "Dostępna aktualizacja: {tag}"
+  "runtime.update_available": "Dostępna aktualizacja: {tag}",
+  "lora.fit_only": "Tylko LoRA pasujące do tego modelu",
+  "lora.not_checked_hint": "Nie udało się odczytać jego warstw; może nie pasować do tego modelu.",
+  "lora.not_checked": "Niesprawdzone",
+  "downloads.recommended": "Polecane",
+  "downloads.for_any_model": "Dla dowolnego modelu",
+  "downloads.for_model": "Dla {model}"
 }

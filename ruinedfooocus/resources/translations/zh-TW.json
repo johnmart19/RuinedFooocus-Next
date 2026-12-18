@@ -3306,5 +3306,11 @@
   "chat.vision": "視覺",
   "chat.vision_off": "視覺已關閉：不讀取附加的圖片，僅傳給工具。",
   "runtime.up_to_date": "已是最新",
-  "runtime.update_available": "有可用更新：{tag}"
+  "runtime.update_available": "有可用更新：{tag}",
+  "lora.fit_only": "僅顯示適合此模型的 LoRA",
+  "lora.not_checked_hint": "無法讀取其層，可能不適合此模型。",
+  "lora.not_checked": "未檢查",
+  "downloads.recommended": "推薦",
+  "downloads.for_any_model": "適用於任意模型",
+  "downloads.for_model": "適用於 {model}"
 }

@@ -3306,5 +3306,11 @@
   "chat.vision": "Beeldherkenning",
   "chat.vision_off": "Beeldherkenning uit: bijgevoegde afbeeldingen worden niet gelezen, alleen aan hulpmiddelen doorgegeven.",
   "runtime.up_to_date": "Bijgewerkt",
-  "runtime.update_available": "Update beschikbaar: {tag}"
+  "runtime.update_available": "Update beschikbaar: {tag}",
+  "lora.fit_only": "Alleen LoRA's die bij dit model passen",
+  "lora.not_checked_hint": "De lagen konden niet worden gelezen; misschien past hij niet bij dit model.",
+  "lora.not_checked": "Niet gecontroleerd",
+  "downloads.recommended": "Aanbevolen",
+  "downloads.for_any_model": "Voor elk model",
+  "downloads.for_model": "Voor {model}"
 }

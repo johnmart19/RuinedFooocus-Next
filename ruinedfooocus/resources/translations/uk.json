@@ -3306,5 +3306,11 @@
   "chat.vision": "Зір",
   "chat.vision_off": "Зір вимкнено: прикріплені зображення не читаються, лише передаються інструментам.",
   "runtime.up_to_date": "Актуально",
-  "runtime.update_available": "Доступне оновлення: {tag}"
+  "runtime.update_available": "Доступне оновлення: {tag}",
+  "lora.fit_only": "Лише LoRA, що підходять до цієї моделі",
+  "lora.not_checked_hint": "Не вдалося прочитати шари; може не підійти до цієї моделі.",
+  "lora.not_checked": "Не перевірено",
+  "downloads.recommended": "Рекомендовані",
+  "downloads.for_any_model": "Для будь-якої моделі",
+  "downloads.for_model": "Для {model}"
 }

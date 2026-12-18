@@ -3306,5 +3306,11 @@
   "chat.vision": "画像認識",
   "chat.vision_off": "画像認識はオフ: 添付画像は読まれず、ツールに渡されるだけです。",
   "runtime.up_to_date": "最新",
-  "runtime.update_available": "アップデートあり: {tag}"
+  "runtime.update_available": "アップデートあり: {tag}",
+  "lora.fit_only": "このモデルに合う LoRA のみ",
+  "lora.not_checked_hint": "レイヤーを読み取れませんでした。このモデルに合わない可能性があります。",
+  "lora.not_checked": "未確認",
+  "downloads.recommended": "おすすめ",
+  "downloads.for_any_model": "すべてのモデル向け",
+  "downloads.for_model": "{model} 向け"
 }

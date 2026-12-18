@@ -146,7 +146,26 @@ export const ImageInspector: React.FC<{
     setResourceView(next);
   };
   const resourceGrid = cardView ? "grid grid-cols-2 gap-2 items-stretch" : "flex flex-col gap-1.5";
-  const [matchingLoras, setMatchingLoras] = useState(false);
+  // Only LoRAs that fit the selected model, read from the files by the server.
+  const [matchingLoras, setMatchingLoras] = useState(true);
+  const [loraFit, setLoraFit] = useState<{
+    checkpoint: string;
+    loras: Record<string, string>;
+  } | null>(null);
+  useEffect(() => {
+    if (!draft.checkpoint) return;
+    let live = true;
+    apiFetch<{ loras: Record<string, string> }>(
+      `/api/v1/models/loras/fit?checkpoint=${encodeURIComponent(draft.checkpoint)}`,
+    )
+      .then((res) => live && setLoraFit({ checkpoint: draft.checkpoint, loras: res.loras || {} }))
+      .catch(() => live && setLoraFit(null));
+    return () => {
+      live = false;
+    };
+  }, [draft.checkpoint]);
+  const fitFor = (name: string) =>
+    loraFit && loraFit.checkpoint === draft.checkpoint ? loraFit.loras[name] : undefined;
   const [loraSearch, setLoraSearch] = useState("");
   const [embeddingSearch, setEmbeddingSearch] = useState("");
   const [embeddingTargets, setEmbeddingTargets] = useState<Record<string, EmbeddingTargetChoice>>(
@@ -238,7 +257,14 @@ export const ImageInspector: React.FC<{
   const filteredLoras = useMemo(() => {
     const q = loraSearch.trim().toLowerCase();
     return (bootstrap?.loras || [])
-      .filter((name) => !matchingLoras || loraMatchesFamily(loraInfo[name]?.family, currentFamily))
+      .filter((name) => {
+        if (!matchingLoras) return true;
+        const fit = fitFor(name);
+        // Read from the files: fitting and not-checked LoRAs; the family otherwise.
+        if (fit) return fit !== "no";
+        return loraMatchesFamily(loraInfo[name]?.family, currentFamily);
+      })
+      .sort((a, b) => Number(fitFor(a) === "unknown") - Number(fitFor(b) === "unknown"))
       .filter(
         (l) =>
           !q ||
@@ -246,7 +272,8 @@ export const ImageInspector: React.FC<{
           (loraInfo?.[l]?.display_name || "").toLowerCase().includes(q),
       )
       .slice(0, 80);
-  }, [bootstrap?.loras, loraSearch, loraInfo, matchingLoras, currentFamily]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bootstrap?.loras, loraSearch, loraInfo, matchingLoras, currentFamily, loraFit]);
 
   const filteredEmbeddings = useMemo(() => {
     const q = embeddingSearch.trim().toLowerCase();
@@ -1217,7 +1244,7 @@ export const ImageInspector: React.FC<{
                       checked={matchingLoras}
                       onChange={(event) => setMatchingLoras(event.target.checked)}
                     />
-                    <span>{t("Current model family only")}</span>
+                    <span>{t("Only LoRAs that fit this model")}</span>
                   </label>
                 ) : (
                   <span />
@@ -1437,6 +1464,14 @@ export const ImageInspector: React.FC<{
                           {cardView && meta?.family && (
                             <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/70 text-[0.5625rem] text-white">
                               {meta.family}
+                            </span>
+                          )}
+                          {matchingLoras && fitFor(name) === "unknown" && (
+                            <span
+                              className="absolute top-1 right-1 px-1 py-0.5 rounded bg-amber-500/80 text-[0.5625rem] text-black"
+                              title={t("Its layers could not be read; it may not fit this model.")}
+                            >
+                              {t("Not checked")}
                             </span>
                           )}
                         </span>

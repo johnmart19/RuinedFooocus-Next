@@ -125,11 +125,21 @@ const INSTALLED_KINDS: Record<ModelMedia, Array<{ value: string; label: string }
 
 /** Where each media's models can be downloaded from. */
 const MEDIA_SOURCES: Record<ModelMedia, DownloadTabSource[]> = {
-  images: ["Tasks", "Components", "Civitai", "Catalogue"],
-  video: ["Tasks", "Components"],
+  images: ["Tasks", "Civitai", "Components"],
+  video: ["Tasks", "Civitai", "Components"],
   "3d": ["Tasks", "Components"],
   audio: ["Tasks", "Components", "AudioCpp"],
-  chat: ["Hugging Face", "Catalogue"],
+  chat: ["Catalogue", "Hugging Face"],
+};
+
+/** Civitai categories by the type names civitai.com uses. */
+const CIVITAI_TYPE_LABELS: Record<string, string> = {
+  "Image models": "Checkpoint",
+  LoRAs: "LoRA",
+  Embeddings: "Embedding",
+  VAE: "VAE",
+  ControlNet: "ControlNet",
+  Upscalers: "Upscaler",
 };
 
 /** The kind badge on an installed model without a family. */
@@ -171,6 +181,8 @@ export const ModelsPage: React.FC = () => {
   const [popularSort, setPopularSort] = useState("");
   const [popularPeriod, setPopularPeriod] = useState("This month");
   const [includeMature, setIncludeMature] = useState(false);
+  // Civitai: only what is made for one installed model's class ("" = any).
+  const [popularBase, setPopularBase] = useState("");
   const [loading, setLoading] = useState(false);
   const [browseError, setBrowseError] = useState<string | null>(null);
   const browseRequest = useRef(0);
@@ -241,6 +253,7 @@ export const ModelsPage: React.FC = () => {
     sort = popularSort,
     period = popularPeriod,
     mature = includeMature,
+    base = popularBase,
   ) => {
     if (src === "Catalogue") {
       await loadCatalogue();
@@ -258,6 +271,10 @@ export const ModelsPage: React.FC = () => {
       });
       if (cat) params.set("category", cat);
       if (sort) params.set("sort", sort);
+      if (src === "Civitai") {
+        params.set("media", media === "video" ? "video" : "images");
+        if (base) params.set("base", base);
+      }
       const res = await apiFetch<PopularPayload>(`/api/v1/models/popular?${params.toString()}`);
       if (request !== browseRequest.current) return;
       setPopular(res);
@@ -774,15 +791,13 @@ export const ModelsPage: React.FC = () => {
                         : "rf-btn-secondary"
                     }`}
                   >
-                    {src === "Tasks"
-                      ? t("By task")
+                    {src === "Tasks" || src === "Catalogue"
+                      ? t("Recommended")
                       : src === "Components"
                         ? t("Components")
                         : src === "AudioCpp"
                           ? "audio.cpp"
-                          : src === "Catalogue"
-                            ? t("Bundled Catalogue")
-                            : src}
+                          : src}
                   </button>
                 ))}
               </div>
@@ -813,16 +828,80 @@ export const ModelsPage: React.FC = () => {
               downloadSource !== "AudioCpp" &&
               currentPopular && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <RfSelect
-                    size="sm"
-                    value={popularCategory}
-                    onChange={(val) => {
-                      setPopularCategory(val);
-                      loadPopular(downloadSource, val, popularSort, popularPeriod, includeMature);
-                    }}
-                    options={currentPopular.categories[downloadSource] || []}
-                    className="min-w-[7.5rem]"
-                  />
+                  {downloadSource === "Civitai" ? (
+                    // Civitai's model types, in its own names (LoRA includes LyCORIS
+                    // and DoRA), as chips like civitai.com.
+                    <div className="flex flex-wrap items-center gap-1" role="group">
+                      {(currentPopular.categories[downloadSource] || []).map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          aria-pressed={popularCategory === cat}
+                          onClick={() => {
+                            setPopularCategory(cat);
+                            loadPopular(
+                              downloadSource,
+                              cat,
+                              popularSort,
+                              popularPeriod,
+                              includeMature,
+                            );
+                          }}
+                          className={`px-2.5 py-1 rounded-full cursor-pointer ${
+                            popularCategory === cat
+                              ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                              : "rf-btn-secondary"
+                          }`}
+                        >
+                          {t(CIVITAI_TYPE_LABELS[cat] || cat)}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <RfSelect
+                      size="sm"
+                      value={popularCategory}
+                      onChange={(val) => {
+                        setPopularCategory(val);
+                        loadPopular(downloadSource, val, popularSort, popularPeriod, includeMature);
+                      }}
+                      options={currentPopular.categories[downloadSource] || []}
+                      className="min-w-[7.5rem]"
+                    />
+                  )}
+                  {downloadSource === "Civitai" && (
+                    <RfSelect
+                      size="sm"
+                      value={popularBase}
+                      onChange={(val) => {
+                        setPopularBase(val);
+                        loadPopular(
+                          downloadSource,
+                          popularCategory,
+                          popularSort,
+                          popularPeriod,
+                          includeMature,
+                          val,
+                        );
+                      }}
+                      options={[
+                        { value: "", label: t("For any model") },
+                        ...Array.from(
+                          new Set(
+                            installed
+                              .filter((item) => item.kind === "checkpoints" && item.family)
+                              .map((item) => String(item.family)),
+                          ),
+                        )
+                          .sort()
+                          .map((family) => ({
+                            value: family,
+                            label: t("For {model}", { model: family }),
+                          })),
+                      ]}
+                      className="min-w-[8.5rem]"
+                    />
+                  )}
                   <RfSelect
                     size="sm"
                     value={popularSort}

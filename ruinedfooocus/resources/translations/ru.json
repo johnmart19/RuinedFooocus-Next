@@ -3306,5 +3306,11 @@
   "chat.vision": "Зрение",
   "chat.vision_off": "Зрение выключено: прикреплённые изображения не читаются, только передаются инструментам.",
   "runtime.up_to_date": "Актуально",
-  "runtime.update_available": "Доступно обновление: {tag}"
+  "runtime.update_available": "Доступно обновление: {tag}",
+  "lora.fit_only": "Только LoRA, подходящие к этой модели",
+  "lora.not_checked_hint": "Не удалось прочитать слои; может не подойти к этой модели.",
+  "lora.not_checked": "Не проверено",
+  "downloads.recommended": "Рекомендуемые",
+  "downloads.for_any_model": "Для любой модели",
+  "downloads.for_model": "Для {model}"
 }

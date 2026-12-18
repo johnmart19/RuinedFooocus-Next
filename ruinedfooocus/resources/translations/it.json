@@ -3306,5 +3306,11 @@
   "chat.vision": "Visione",
   "chat.vision_off": "Visione disattivata: le immagini allegate non vengono lette, solo passate agli strumenti.",
   "runtime.up_to_date": "Aggiornato",
-  "runtime.update_available": "Aggiornamento disponibile: {tag}"
+  "runtime.update_available": "Aggiornamento disponibile: {tag}",
+  "lora.fit_only": "Solo LoRA adatti a questo modello",
+  "lora.not_checked_hint": "Non è stato possibile leggerne i livelli; potrebbe non adattarsi a questo modello.",
+  "lora.not_checked": "Non verificato",
+  "downloads.recommended": "Consigliati",
+  "downloads.for_any_model": "Per qualsiasi modello",
+  "downloads.for_model": "Per {model}"
 }

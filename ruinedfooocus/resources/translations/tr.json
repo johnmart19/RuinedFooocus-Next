@@ -3306,5 +3306,11 @@
   "chat.vision": "Görü",
   "chat.vision_off": "Görü kapalı: ekli resimler okunmaz, yalnızca araçlara aktarılır.",
   "runtime.up_to_date": "Güncel",
-  "runtime.update_available": "Güncelleme var: {tag}"
+  "runtime.update_available": "Güncelleme var: {tag}",
+  "lora.fit_only": "Yalnızca bu modele uyan LoRA'lar",
+  "lora.not_checked_hint": "Katmanları okunamadı; bu modele uymayabilir.",
+  "lora.not_checked": "Denetlenmedi",
+  "downloads.recommended": "Önerilen",
+  "downloads.for_any_model": "Her model için",
+  "downloads.for_model": "{model} için"
 }

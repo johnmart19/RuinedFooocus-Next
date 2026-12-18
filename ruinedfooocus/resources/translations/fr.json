@@ -3306,5 +3306,11 @@
   "chat.vision": "Vision",
   "chat.vision_off": "Vision désactivée : les images jointes ne sont pas lues, seulement transmises aux outils.",
   "runtime.up_to_date": "À jour",
-  "runtime.update_available": "Mise à jour disponible : {tag}"
+  "runtime.update_available": "Mise à jour disponible : {tag}",
+  "lora.fit_only": "Seulement les LoRA adaptés à ce modèle",
+  "lora.not_checked_hint": "Ses couches n'ont pas pu être lues ; il peut ne pas convenir à ce modèle.",
+  "lora.not_checked": "Non vérifié",
+  "downloads.recommended": "Recommandés",
+  "downloads.for_any_model": "Pour tout modèle",
+  "downloads.for_model": "Pour {model}"
 }

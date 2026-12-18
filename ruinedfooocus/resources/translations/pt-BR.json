@@ -3306,5 +3306,11 @@
   "chat.vision": "Visão",
   "chat.vision_off": "Visão desligada: as imagens anexadas não são lidas, só passadas às ferramentas.",
   "runtime.up_to_date": "Atualizado",
-  "runtime.update_available": "Atualização disponível: {tag}"
+  "runtime.update_available": "Atualização disponível: {tag}",
+  "lora.fit_only": "Só LoRAs que servem neste modelo",
+  "lora.not_checked_hint": "Não foi possível ler as camadas; pode não servir neste modelo.",
+  "lora.not_checked": "Não verificado",
+  "downloads.recommended": "Recomendados",
+  "downloads.for_any_model": "Para qualquer modelo",
+  "downloads.for_model": "Para {model}"
 }

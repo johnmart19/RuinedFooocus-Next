@@ -3306,5 +3306,11 @@
   "chat.vision": "비전",
   "chat.vision_off": "비전 꺼짐: 첨부된 사진은 읽지 않고 도구에만 전달됩니다.",
   "runtime.up_to_date": "최신 상태",
-  "runtime.update_available": "업데이트 가능: {tag}"
+  "runtime.update_available": "업데이트 가능: {tag}",
+  "lora.fit_only": "이 모델에 맞는 LoRA만",
+  "lora.not_checked_hint": "레이어를 읽을 수 없어 이 모델에 맞지 않을 수 있습니다.",
+  "lora.not_checked": "확인 안 됨",
+  "downloads.recommended": "추천",
+  "downloads.for_any_model": "모든 모델용",
+  "downloads.for_model": "{model}용"
 }

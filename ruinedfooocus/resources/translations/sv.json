@@ -3306,5 +3306,11 @@
   "chat.vision": "Bildförståelse",
   "chat.vision_off": "Bildförståelse av: bifogade bilder läses inte, de skickas bara till verktyg.",
   "runtime.up_to_date": "Uppdaterad",
-  "runtime.update_available": "Uppdatering finns: {tag}"
+  "runtime.update_available": "Uppdatering finns: {tag}",
+  "lora.fit_only": "Bara LoRA som passar den här modellen",
+  "lora.not_checked_hint": "Lagren kunde inte läsas; den kanske inte passar modellen.",
+  "lora.not_checked": "Ej kontrollerad",
+  "downloads.recommended": "Rekommenderade",
+  "downloads.for_any_model": "För alla modeller",
+  "downloads.for_model": "För {model}"
 }

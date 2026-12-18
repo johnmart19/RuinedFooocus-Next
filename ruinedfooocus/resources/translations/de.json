@@ -3306,5 +3306,11 @@
   "chat.vision": "Bilderkennung",
   "chat.vision_off": "Bilderkennung aus: Angehängte Bilder werden nicht gelesen, nur an Werkzeuge weitergegeben.",
   "runtime.up_to_date": "Aktuell",
-  "runtime.update_available": "Update verfügbar: {tag}"
+  "runtime.update_available": "Update verfügbar: {tag}",
+  "lora.fit_only": "Nur LoRAs, die zu diesem Modell passen",
+  "lora.not_checked_hint": "Seine Schichten ließen sich nicht lesen; es passt vielleicht nicht zu diesem Modell.",
+  "lora.not_checked": "Nicht geprüft",
+  "downloads.recommended": "Empfohlen",
+  "downloads.for_any_model": "Für jedes Modell",
+  "downloads.for_model": "Für {model}"
 }
