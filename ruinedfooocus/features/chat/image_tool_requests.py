@@ -503,7 +503,7 @@ class ImageToolCallBuffer:
         self.error = None
 
     def add(self, calls):
-        if self.error:
+        if self.error or calls == []:
             return
         try:
             if not isinstance(calls, list) or len(calls) != 1:
@@ -519,7 +519,7 @@ class ImageToolCallBuffer:
                     "Parallel or malformed image tool calls are unavailable."
                 )
             self.seen = True
-            if "id" in call:
+            if call.get("id") is not None:
                 if self.call["id"] is not None and call["id"] != self.call["id"]:
                     raise ImageToolValidationError(
                         "The image tool call ID changed during streaming."
@@ -530,7 +530,7 @@ class ImageToolCallBuffer:
             function = call.get("function", {})
             if not isinstance(function, Mapping) or set(function) - {"name", "arguments"}:
                 raise ImageToolValidationError("Malformed image tool function.")
-            if "name" in function:
+            if function.get("name") is not None:
                 if (
                     self.call["function"]["name"] is not None
                     and function["name"] != self.call["function"]["name"]
@@ -538,6 +538,8 @@ class ImageToolCallBuffer:
                     raise ImageToolValidationError("The image tool name changed during streaming.")
                 self.call["function"]["name"] = function["name"]
             fragment = function.get("arguments", "")
+            if fragment is None:
+                fragment = ""
             if not isinstance(fragment, str):
                 raise ImageToolValidationError("Image tool arguments must be JSON text.")
             self.call["function"]["arguments"] += fragment

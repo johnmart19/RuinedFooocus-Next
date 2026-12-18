@@ -168,6 +168,19 @@ class MediaToolTests(unittest.TestCase):
         names = {tool["name"] for tool in MCP_TOOLS}
         self.assertTrue({"list_media_models", "generate_media"} <= names)
 
+    def test_optional_stream_placeholders_do_not_break_a_tool_call(self):
+        from ruinedfooocus.features.chat.image_tool_requests import ImageToolCallBuffer
+
+        buffer = ImageToolCallBuffer()
+        buffer.add([])
+        self.assertFalse(buffer.seen)
+        buffer.add([{"id": "call-1", "function": {"name": "process_image", "arguments": None}}])
+        buffer.add([{"id": None, "function": {"name": None, "arguments": '{"prompt":"sharp"}'}}])
+        self.assertIsNone(buffer.error)
+        self.assertEqual(buffer.call["id"], "call-1")
+        self.assertEqual(buffer.call["function"]["name"], "process_image")
+        self.assertEqual(buffer.call["function"]["arguments"], '{"prompt":"sharp"}')
+
 
 if __name__ == "__main__":
     unittest.main()
