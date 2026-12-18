@@ -3329,5 +3329,16 @@
   "shell.resize_sidebar_hint": "Arraste para redimensionar; clique duas vezes para mostrar ou ocultar rótulos",
   "chat.resize_message_box": "Redimensionar a caixa de mensagem",
   "downloads.paid_hint": "Modelos que a Civitai vende ou mantém em acesso antecipado",
-  "downloads.paid": "Pagos"
+  "downloads.paid": "Pagos",
+  "console.generations": "Gerações",
+  "console.comfyui": "ComfyUI",
+  "console.llms": "LLMs (llama.cpp)",
+  "console.audiocpp": "audio.cpp",
+  "console.other": "Outras integrações",
+  "console.show": "Mostrar",
+  "console.nothing": "Nada",
+  "console.errors": "Erros",
+  "console.errors_warnings": "Erros e avisos",
+  "console.everything": "Tudo",
+  "console.no_match": "Nenhuma linha corresponde às fontes e ao nível escolhidos."
 }

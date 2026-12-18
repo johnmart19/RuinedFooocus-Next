@@ -3329,5 +3329,16 @@
   "shell.resize_sidebar_hint": "드래그하여 크기 조정, 두 번 클릭하여 레이블 표시/숨기기",
   "chat.resize_message_box": "메시지 상자 크기 조정",
   "downloads.paid_hint": "Civitai에서 판매하거나 앞서 해보기로 제공하는 모델",
-  "downloads.paid": "유료"
+  "downloads.paid": "유료",
+  "console.generations": "생성",
+  "console.comfyui": "ComfyUI",
+  "console.llms": "LLM (llama.cpp)",
+  "console.audiocpp": "audio.cpp",
+  "console.other": "기타 통합",
+  "console.show": "표시",
+  "console.nothing": "없음",
+  "console.errors": "오류",
+  "console.errors_warnings": "오류 및 경고",
+  "console.everything": "전체",
+  "console.no_match": "선택한 소스와 수준에 맞는 줄이 없습니다."
 }

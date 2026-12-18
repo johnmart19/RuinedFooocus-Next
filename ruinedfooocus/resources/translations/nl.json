@@ -3329,5 +3329,16 @@
   "shell.resize_sidebar_hint": "Sleep om de grootte te wijzigen; dubbelklik om labels te tonen of te verbergen",
   "chat.resize_message_box": "Grootte van het berichtvak wijzigen",
   "downloads.paid_hint": "Modellen die Civitai verkoopt of in early access houdt",
-  "downloads.paid": "Betaald"
+  "downloads.paid": "Betaald",
+  "console.generations": "Generaties",
+  "console.comfyui": "ComfyUI",
+  "console.llms": "LLM's (llama.cpp)",
+  "console.audiocpp": "audio.cpp",
+  "console.other": "Andere integraties",
+  "console.show": "Tonen",
+  "console.nothing": "Niets",
+  "console.errors": "Fouten",
+  "console.errors_warnings": "Fouten en waarschuwingen",
+  "console.everything": "Alles",
+  "console.no_match": "Geen regels passen bij de gekozen bronnen en het niveau."
 }

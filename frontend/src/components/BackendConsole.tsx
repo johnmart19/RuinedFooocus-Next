@@ -13,11 +13,14 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
 import {
+  CONSOLE_SOURCES,
   parseConsoleLogs,
   hasExplicitErrorPrefix,
   hasExplicitWarnPrefix,
   type ConsoleLevel,
+  type ConsoleSource,
 } from "@/lib/consoleLogs";
+import { RfSelect } from "@/components/RfSelect";
 import { useAppStore } from "@/stores/useAppStore";
 
 const LEVEL_ROW_CLASS: Record<ConsoleLevel, string> = {
@@ -27,6 +30,34 @@ const LEVEL_ROW_CLASS: Record<ConsoleLevel, string> = {
   success: "text-[var(--rf-success,#4ade80)]",
   info: "text-[var(--rf-text)]/90",
 };
+
+const SOURCE_LABELS: Record<ConsoleSource, string> = {
+  downloads: "Downloads",
+  generation: "Generations",
+  comfy: "ComfyUI",
+  llm: "LLMs (llama.cpp)",
+  audiocpp: "audio.cpp",
+  other: "Other integrations",
+};
+
+/** How much the console shows: nothing, errors, errors and warnings, or everything. */
+type ShowLevel = "off" | "error" | "warn" | "all";
+const SHOWN: Record<ShowLevel, (level: ConsoleLevel) => boolean> = {
+  off: () => false,
+  error: (level) => level === "error",
+  warn: (level) => level === "error" || level === "warn",
+  all: () => true,
+};
+
+function savedSources(): Set<ConsoleSource> {
+  try {
+    const saved = JSON.parse(localStorage.getItem("rf.console.sources") || "null");
+    if (Array.isArray(saved)) return new Set(saved.filter((s) => CONSOLE_SOURCES.includes(s)));
+  } catch {
+    // A damaged setting shows everything.
+  }
+  return new Set(CONSOLE_SOURCES);
+}
 
 const MIN_HEIGHT = 120;
 // The console never takes more than this share of the window.
@@ -76,7 +107,31 @@ export const BackendConsole: React.FC<{
   const [sticky, setSticky] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const entries = useMemo(() => parseConsoleLogs(logs), [logs]);
+  const allEntries = useMemo(() => parseConsoleLogs(logs), [logs]);
+  // What to follow: sources and a level, both remembered.
+  const [sources, setSources] = useState<Set<ConsoleSource>>(savedSources);
+  const [showLevel, setShowLevel] = useState<ShowLevel>(
+    () => (localStorage.getItem("rf.console.level") as ShowLevel | null) || "all",
+  );
+  const toggleSource = (source: ConsoleSource) => {
+    const next = new Set(sources);
+    if (next.has(source)) next.delete(source);
+    else next.add(source);
+    setSources(next);
+    localStorage.setItem("rf.console.sources", JSON.stringify([...next]));
+  };
+  const counts = useMemo(() => {
+    const result = Object.fromEntries(CONSOLE_SOURCES.map((s) => [s, 0])) as Record<
+      ConsoleSource,
+      number
+    >;
+    for (const entry of allEntries) result[entry.source] += 1;
+    return result;
+  }, [allEntries]);
+  const entries = useMemo(
+    () => allEntries.filter((entry) => sources.has(entry.source) && SHOWN[showLevel](entry.level)),
+    [allEntries, sources, showLevel],
+  );
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -204,6 +259,43 @@ export const BackendConsole: React.FC<{
         </div>
       </div>
 
+      {/* What to follow: sources, then how much. */}
+      <div className="flex flex-wrap items-center gap-1.5 px-4 py-1.5 border-b border-[var(--rf-border)] text-[0.6875rem] shrink-0">
+        {CONSOLE_SOURCES.map((source) => (
+          <button
+            key={source}
+            type="button"
+            aria-pressed={sources.has(source)}
+            onClick={() => toggleSource(source)}
+            className={`px-2 py-0.5 rounded-full border cursor-pointer ${
+              sources.has(source)
+                ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] border-[var(--rf-accent)]/40"
+                : "border-[var(--rf-border)] text-[var(--rf-text-dim)]"
+            }`}
+          >
+            {t(SOURCE_LABELS[source])}{" "}
+            <span className="tabular-nums opacity-70">{counts[source]}</span>
+          </button>
+        ))}
+        <span className="flex-1" />
+        <span className="text-[var(--rf-text-dim)]">{t("Show")}</span>
+        <RfSelect
+          size="sm"
+          value={showLevel}
+          onChange={(value) => {
+            setShowLevel(value as ShowLevel);
+            localStorage.setItem("rf.console.level", value);
+          }}
+          options={[
+            { value: "off", label: t("Nothing") },
+            { value: "error", label: t("Errors") },
+            { value: "warn", label: t("Errors and warnings") },
+            { value: "all", label: t("Everything") },
+          ]}
+          className="min-w-[9rem]"
+        />
+      </div>
+
       <div className="relative flex-1 min-h-0 bg-[var(--rf-bg-input)]">
         <div
           ref={scrollRef}
@@ -212,7 +304,11 @@ export const BackendConsole: React.FC<{
             wrap ? "overflow-x-hidden" : "overflow-x-auto"
           } px-3 py-2.5 font-mono text-xs leading-5 space-y-0.5 select-text`}
         >
-          {entries.length === 0 ? (
+          {entries.length === 0 && allEntries.length > 0 ? (
+            <div className="text-[var(--rf-text-dim)] px-1 py-2">
+              {t("No lines match the chosen sources and level.")}
+            </div>
+          ) : entries.length === 0 ? (
             <div className="text-[var(--rf-text-dim)] px-1 py-2">
               {isTauriApp
                 ? t("No backend logs captured yet.")

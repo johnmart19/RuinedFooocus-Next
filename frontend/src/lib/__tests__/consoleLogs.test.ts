@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
   appendRawConsoleLog,
   classifyConsoleLine,
+  consoleSource,
   extractProgressKey,
   hasExplicitErrorPrefix,
   hasExplicitWarnPrefix,
@@ -75,5 +76,22 @@ describe("consoleLogs", () => {
     assert.equal(hasExplicitWarnPrefix("DeprecationWarning: deprecated api"), false);
     assert.equal(hasExplicitErrorPrefix("ERROR: failed to bind"), true);
     assert.equal(hasExplicitErrorPrefix("RuntimeError: bad shape"), false);
+  });
+});
+
+describe("consoleSource", () => {
+  it("sorts lines into the console's sources", () => {
+    const cases: Array<[string, boolean, string]> = [
+      ["Create engine: downloading qwen.safetensors for the ComfyUI template", false, "downloads"],
+      ["audio.cpp: loading kokoro", false, "audiocpp"],
+      ["llama.cpp server listening on 127.0.0.1", false, "llm"],
+      ["Requested to load AutoencoderKL", false, "comfy"],
+      ["Image attention: pytorch", false, "comfy"],
+      [" 40%|####      | 12/30 [00:04<00:06,  2.95it/s]", true, "generation"],
+      ["Starting backend server...", false, "other"],
+    ];
+    for (const [text, progress, source] of cases) {
+      assert.equal(consoleSource(text, progress), source, text);
+    }
   });
 });

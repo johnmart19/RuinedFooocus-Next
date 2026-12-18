@@ -3329,5 +3329,16 @@
   "shell.resize_sidebar_hint": "Drag to resize; double-click to show or hide labels",
   "chat.resize_message_box": "Resize the message box",
   "downloads.paid_hint": "Models Civitai sells or keeps in early access",
-  "downloads.paid": "Paid"
+  "downloads.paid": "Paid",
+  "console.generations": "Generations",
+  "console.comfyui": "ComfyUI",
+  "console.llms": "LLMs (llama.cpp)",
+  "console.audiocpp": "audio.cpp",
+  "console.other": "Other integrations",
+  "console.show": "Show",
+  "console.nothing": "Nothing",
+  "console.errors": "Errors",
+  "console.errors_warnings": "Errors and warnings",
+  "console.everything": "Everything",
+  "console.no_match": "No lines match the chosen sources and level."
 }

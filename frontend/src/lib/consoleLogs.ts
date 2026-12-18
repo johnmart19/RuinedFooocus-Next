@@ -1,11 +1,55 @@
 export type ConsoleLevel = "error" | "warn" | "success" | "progress" | "info";
 
+/** What a line is about, for the console's filters. */
+export type ConsoleSource = "downloads" | "generation" | "comfy" | "llm" | "audiocpp" | "other";
+
+export const CONSOLE_SOURCES: readonly ConsoleSource[] = [
+  "downloads",
+  "generation",
+  "comfy",
+  "llm",
+  "audiocpp",
+  "other",
+];
+
 export interface ConsoleEntry {
   id: string;
   text: string;
   stream: "stdout" | "stderr";
   level: ConsoleLevel;
+  source: ConsoleSource;
   progressKey: string | null;
+}
+
+/**
+ * The source of a line, read from what it says: the backend prints no tags. The order
+ * matters ("downloading X for the ComfyUI template" is a download); a progress bar
+ * with nothing else to go on is a generation's.
+ */
+export function consoleSource(text: string, progress: boolean): ConsoleSource {
+  if (/audio[.\-_ ]?cpp/i.test(text)) return "audiocpp";
+  if (
+    /\bdownload|\bresum(?:e|ing)\b|\.part\b|hugging ?face|civitai|\bhf_hub|[KMG]i?B\/s\b/i.test(
+      text,
+    )
+  )
+    return "downloads";
+  if (/llama[.\-_ ]?cpp|\bllama\b|\.gguf\b|\bmmproj\b|\bchat\b|\bn_ctx\b|tokens?\/s\b/i.test(text))
+    return "llm";
+  if (
+    /comfy|model_management|loaded (?:completely|partially)|requested to load|lowvram|\bvram\b|attention|torch platform|\brocm\b|\bcuda\b|\bhip\b|\bvae\b|\bunet\b|text encoder/i.test(
+      text,
+    )
+  )
+    return "comfy";
+  if (
+    progress ||
+    /generat|create engine|\bjob\b|\bprompt\b|\bseed\b|\bsteps?\b|it\/s|s\/it|sampl|\bsaved?\b|decod|bake/i.test(
+      text,
+    )
+  )
+    return "generation";
+  return "other";
 }
 
 const ANSI_SEQUENCE_RE =
@@ -158,6 +202,7 @@ export function parseConsoleLogs(rawLines: readonly string[]): ConsoleEntry[] {
       text: cleaned,
       stream,
       level,
+      source: consoleSource(cleaned, Boolean(progressKey)),
       progressKey,
     };
   });

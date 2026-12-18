@@ -3329,5 +3329,16 @@
   "shell.resize_sidebar_hint": "Boyutlandırmak için sürükleyin; etiketleri göstermek veya gizlemek için çift tıklayın",
   "chat.resize_message_box": "Mesaj kutusunu yeniden boyutlandır",
   "downloads.paid_hint": "Civitai'nin sattığı veya erken erişimde tuttuğu modeller",
-  "downloads.paid": "Ücretli"
+  "downloads.paid": "Ücretli",
+  "console.generations": "Üretimler",
+  "console.comfyui": "ComfyUI",
+  "console.llms": "LLM'ler (llama.cpp)",
+  "console.audiocpp": "audio.cpp",
+  "console.other": "Diğer entegrasyonlar",
+  "console.show": "Göster",
+  "console.nothing": "Hiçbir şey",
+  "console.errors": "Hatalar",
+  "console.errors_warnings": "Hatalar ve uyarılar",
+  "console.everything": "Her şey",
+  "console.no_match": "Seçilen kaynaklar ve düzeyle eşleşen satır yok."
 }

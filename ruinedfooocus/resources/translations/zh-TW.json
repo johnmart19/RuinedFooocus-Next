@@ -3329,5 +3329,16 @@
   "shell.resize_sidebar_hint": "拖曳調整大小；按兩下顯示或隱藏標籤",
   "chat.resize_message_box": "調整訊息框大小",
   "downloads.paid_hint": "Civitai 販售或處於搶先體驗的模型",
-  "downloads.paid": "付費"
+  "downloads.paid": "付費",
+  "console.generations": "生成",
+  "console.comfyui": "ComfyUI",
+  "console.llms": "LLM (llama.cpp)",
+  "console.audiocpp": "audio.cpp",
+  "console.other": "其他整合",
+  "console.show": "顯示",
+  "console.nothing": "不顯示",
+  "console.errors": "錯誤",
+  "console.errors_warnings": "錯誤與警告",
+  "console.everything": "全部",
+  "console.no_match": "沒有符合所選來源和等級的行。"
 }

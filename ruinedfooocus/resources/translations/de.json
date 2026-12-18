@@ -3329,5 +3329,16 @@
   "shell.resize_sidebar_hint": "Ziehen zum Ändern der Größe; Doppelklick blendet Beschriftungen ein oder aus",
   "chat.resize_message_box": "Nachrichtenfeld in der Größe ändern",
   "downloads.paid_hint": "Modelle, die Civitai verkauft oder im Early Access hält",
-  "downloads.paid": "Kostenpflichtig"
+  "downloads.paid": "Kostenpflichtig",
+  "console.generations": "Generierungen",
+  "console.comfyui": "ComfyUI",
+  "console.llms": "LLMs (llama.cpp)",
+  "console.audiocpp": "audio.cpp",
+  "console.other": "Andere Integrationen",
+  "console.show": "Anzeigen",
+  "console.nothing": "Nichts",
+  "console.errors": "Fehler",
+  "console.errors_warnings": "Fehler und Warnungen",
+  "console.everything": "Alles",
+  "console.no_match": "Keine Zeilen passen zu den gewählten Quellen und der Stufe."
 }

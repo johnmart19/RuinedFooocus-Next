@@ -3329,5 +3329,16 @@
   "shell.resize_sidebar_hint": "Przeciągnij, aby zmienić rozmiar; kliknij dwukrotnie, aby pokazać lub ukryć etykiety",
   "chat.resize_message_box": "Zmień rozmiar pola wiadomości",
   "downloads.paid_hint": "Modele sprzedawane przez Civitai lub we wczesnym dostępie",
-  "downloads.paid": "Płatne"
+  "downloads.paid": "Płatne",
+  "console.generations": "Generowanie",
+  "console.comfyui": "ComfyUI",
+  "console.llms": "LLM (llama.cpp)",
+  "console.audiocpp": "audio.cpp",
+  "console.other": "Inne integracje",
+  "console.show": "Pokaż",
+  "console.nothing": "Nic",
+  "console.errors": "Błędy",
+  "console.errors_warnings": "Błędy i ostrzeżenia",
+  "console.everything": "Wszystko",
+  "console.no_match": "Żaden wiersz nie pasuje do wybranych źródeł i poziomu."
 }

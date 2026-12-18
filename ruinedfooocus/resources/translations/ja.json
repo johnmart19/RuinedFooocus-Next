@@ -3329,5 +3329,16 @@
   "shell.resize_sidebar_hint": "ドラッグでサイズ変更、ダブルクリックでラベルの表示/非表示",
   "chat.resize_message_box": "メッセージ欄のサイズを変更",
   "downloads.paid_hint": "Civitai で販売中または早期アクセス中のモデル",
-  "downloads.paid": "有料"
+  "downloads.paid": "有料",
+  "console.generations": "生成",
+  "console.comfyui": "ComfyUI",
+  "console.llms": "LLM (llama.cpp)",
+  "console.audiocpp": "audio.cpp",
+  "console.other": "その他の連携",
+  "console.show": "表示",
+  "console.nothing": "なし",
+  "console.errors": "エラー",
+  "console.errors_warnings": "エラーと警告",
+  "console.everything": "すべて",
+  "console.no_match": "選んだソースとレベルに一致する行はありません。"
 }

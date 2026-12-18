@@ -3329,5 +3329,16 @@
   "shell.resize_sidebar_hint": "Перетягніть, щоб змінити розмір; подвійний клік показує або ховає підписи",
   "chat.resize_message_box": "Змінити розмір поля повідомлення",
   "downloads.paid_hint": "Моделі, які Civitai продає або тримає в ранньому доступі",
-  "downloads.paid": "Платні"
+  "downloads.paid": "Платні",
+  "console.generations": "Генерації",
+  "console.comfyui": "ComfyUI",
+  "console.llms": "LLM (llama.cpp)",
+  "console.audiocpp": "audio.cpp",
+  "console.other": "Інші інтеграції",
+  "console.show": "Показувати",
+  "console.nothing": "Нічого",
+  "console.errors": "Помилки",
+  "console.errors_warnings": "Помилки та попередження",
+  "console.everything": "Усе",
+  "console.no_match": "Немає рядків для вибраних джерел і рівня."
 }

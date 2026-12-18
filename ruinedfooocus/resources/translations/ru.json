@@ -3329,5 +3329,16 @@
   "shell.resize_sidebar_hint": "Перетащите, чтобы изменить размер; двойной щелчок показывает или скрывает подписи",
   "chat.resize_message_box": "Изменить размер поля сообщения",
   "downloads.paid_hint": "Модели, которые Civitai продаёт или держит в раннем доступе",
-  "downloads.paid": "Платные"
+  "downloads.paid": "Платные",
+  "console.generations": "Генерации",
+  "console.comfyui": "ComfyUI",
+  "console.llms": "LLM (llama.cpp)",
+  "console.audiocpp": "audio.cpp",
+  "console.other": "Другие интеграции",
+  "console.show": "Показывать",
+  "console.nothing": "Ничего",
+  "console.errors": "Ошибки",
+  "console.errors_warnings": "Ошибки и предупреждения",
+  "console.everything": "Всё",
+  "console.no_match": "Нет строк для выбранных источников и уровня."
 }

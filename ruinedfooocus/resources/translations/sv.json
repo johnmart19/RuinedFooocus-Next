@@ -3329,5 +3329,16 @@
   "shell.resize_sidebar_hint": "Dra för att ändra storlek; dubbelklicka för att visa eller dölja etiketter",
   "chat.resize_message_box": "Ändra meddelanderutans storlek",
   "downloads.paid_hint": "Modeller som Civitai säljer eller har i tidig åtkomst",
-  "downloads.paid": "Betalda"
+  "downloads.paid": "Betalda",
+  "console.generations": "Genereringar",
+  "console.comfyui": "ComfyUI",
+  "console.llms": "LLM (llama.cpp)",
+  "console.audiocpp": "audio.cpp",
+  "console.other": "Andra integrationer",
+  "console.show": "Visa",
+  "console.nothing": "Inget",
+  "console.errors": "Fel",
+  "console.errors_warnings": "Fel och varningar",
+  "console.everything": "Allt",
+  "console.no_match": "Inga rader matchar valda källor och nivå."
 }
