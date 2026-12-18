@@ -49,6 +49,14 @@ class WorkflowDefaultsTests(unittest.TestCase):
         self.assertEqual(int(values["custom_steps"]), 30)
         self.assertEqual(selection, "Model Defaults")
 
+    def test_nonfinite_and_boolean_values_do_not_replace_workflow_defaults(self):
+        current = {"custom_steps": 30, "cfg": 5.0}
+        for value in ("nan", "inf", "-inf", True):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    self._apply("edit", "cfg", value, current), ("Model Defaults", current)
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

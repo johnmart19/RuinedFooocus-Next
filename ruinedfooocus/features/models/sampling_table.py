@@ -1,5 +1,6 @@
 """Unified inline-editable Sampling table payload and action handlers."""
 
+import math
 from urllib.parse import urlparse
 
 from ruinedfooocus.core.translation_manager import localize
@@ -27,10 +28,14 @@ def _safe_source_url(url):
 
 def _coerce_value(field, raw, samplers, schedulers):
     if field in _NUMERIC_BOUNDS:
+        if isinstance(raw, bool):
+            return None
         lo, hi, is_int = _NUMERIC_BOUNDS[field]
         try:
             num = float(raw)
         except (TypeError, ValueError):
+            return None
+        if not math.isfinite(num):
             return None
         clamped = min(hi, max(lo, num))
         return int(round(clamped)) if is_int else round(clamped, 1)

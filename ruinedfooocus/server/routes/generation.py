@@ -516,9 +516,11 @@ def update_model_overrides(payload: ModelOverrideRequest):
         shared.performance_settings.MODEL_PERFORMANCE,
         request_locale(),
     )
+    rows = shown["sampling"].get("rows", [])
+    visible_fields = {row["key"] for row in rows if row.get("key") in SAMPLING_FIELDS}
     defaults = {
         row["key"]: row["value"]
-        for row in shown["sampling"].get("rows", [])
+        for row in rows
         if row.get("key") in SAMPLING_FIELDS and row.get("value") not in (None, "")
     }
     if perf != shared.performance_settings.CUSTOM_PERFORMANCE:
@@ -532,6 +534,10 @@ def update_model_overrides(payload: ModelOverrideRequest):
         updated = {k: model_opts[k] for k in SAMPLING_FIELDS if k in model_opts}
         new_selection = shared.performance_settings.MODEL_PERFORMANCE
     else:
+        if payload.field not in visible_fields:
+            raise HTTPException(
+                400, "This sampling setting is unavailable for the selected workflow."
+            )
         new_selection, updated = apply_sampling_table_action(
             {"action": payload.action, "field": payload.field, "value": payload.value},
             shared.performance_settings,

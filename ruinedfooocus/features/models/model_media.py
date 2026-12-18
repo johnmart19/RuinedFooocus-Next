@@ -102,23 +102,6 @@ def weights_media(path) -> str | None:
         header = cached_safetensors_header(path)
     except Exception:
         return None
-    meta = header.get("__metadata__") or {}
-    hint = family_media_or_none(
-        *(
-            meta.get(key)
-            for key in (
-                "modelspec.architecture",
-                "modelspec.title",
-                "ss_base_model_version",
-                "ss_sd_model_name",
-                "base_model",
-                "ss_network_module",
-            )
-        )
-    )
-    if hint:
-        return hint
-    keys = [k for k in header if k != "__metadata__"]
     try:
         from ruinedfooocus.backends.comfy.template_classes import classify
 
@@ -127,6 +110,18 @@ def weights_media(path) -> str | None:
             return found
     except Exception:
         pass
+    meta = header.get("__metadata__") or {}
+    for key in (
+        "modelspec.architecture",
+        "ss_base_model_version",
+        "ss_sd_model_name",
+        "base_model",
+        "ss_network_module",
+    ):
+        value = meta.get(key)
+        if isinstance(value, str) and (found := class_media(value)):
+            return found
+    keys = [k for k in header if k != "__metadata__"]
     if any(_VIDEO_KEYS.search(k) for k in keys[:4000]):
         return "video"
     return None
