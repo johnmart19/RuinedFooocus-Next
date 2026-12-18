@@ -20,6 +20,7 @@ from ruinedfooocus.core.preparation import RETAINED_PART_FILES, PreparationBusy,
 
 MAX_ENTRIES = 5000
 _DIGEST = re.compile(r"[0-9a-fA-F]{64}")
+_PUBLISHER_PREVIEW = re.compile(r"[0-9a-f]{24}\.jpeg")
 
 
 @dataclass(frozen=True)
@@ -92,9 +93,9 @@ def _categories(manager):
         Category(
             "catalogue-previews",
             "Publisher model artwork",
-            tuple(root / "catalogue-previews" for root in roots),
-            True,
-            "Retained for current Model Hub views and offline browsing.",
+            tuple(root / "catalogue-previews" / "popular" for root in roots),
+            False,
+            "Downloaded artwork is refreshed when you browse the catalogue online.",
         ),
         Category(
             "native-image-previews",
@@ -229,11 +230,12 @@ def maintenance_categories(manager=None):
     rows = []
     for category in _categories(manager):
         files = total = 0
-        paths = (
-            _retained_parts(category.paths[0])
-            if category.id == "retained-download-parts"
-            else _files(category.paths)
-        )
+        if category.id == "retained-download-parts":
+            paths = _retained_parts(category.paths[0])
+        elif category.id == "catalogue-previews":
+            paths = _publisher_previews(category.paths)
+        else:
+            paths = _files(category.paths)
         for path in paths:
             try:
                 total += path.stat().st_size
@@ -263,6 +265,15 @@ def _retained_parts(directory):
         for name in RETAINED_PART_FILES:
             path = staging / name
             if path.is_file() and not _linked(path):
+                yield path
+
+
+def _publisher_previews(directories):
+    for directory in directories:
+        if not directory.is_dir() or _linked(directory):
+            continue
+        for path in islice(directory.iterdir(), MAX_ENTRIES):
+            if _PUBLISHER_PREVIEW.fullmatch(path.name) and path.is_file() and not _linked(path):
                 yield path
 
 
@@ -349,7 +360,9 @@ def clear_category(
         None if selected_paths is None else {canonical_path_key(path) for path in selected_paths}
     )
     # Only direct owned directories or exact marker/index are eligible; never recurse.
-    if category_id in {"model-hashes", "library-thumbnails"}:
+    if category_id == "catalogue-previews":
+        candidates = _publisher_previews(category.paths)
+    elif category_id in {"model-hashes", "library-thumbnails"}:
         directory = category.paths[0]
         if not directory.is_dir():
             return result
@@ -372,6 +385,8 @@ def clear_category(
     else:
         candidates = category.paths
     for path in candidates:
+        if category_id == "catalogue-previews":
+            root = path.parent.parent.parent
         if cancelled is not None and cancelled.is_set():
             result["cancelled"] = True
             return result
@@ -408,7 +423,7 @@ def clear_category(
                                 "UPDATE library_snapshot SET revision=0,roots='[]' WHERE id=1"
                             )
                     result["removed"] += 1
-                elif _owned_json(path, category_id):
+                elif category_id == "catalogue-previews" or _owned_json(path, category_id):
                     size = path.stat().st_size
                     path.unlink()
                     result["removed"] += 1

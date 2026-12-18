@@ -1580,14 +1580,31 @@ export const SettingsPage: React.FC = () => {
                           {!cat.protected ? (
                             <button
                               type="button"
-                              disabled={cacheBusy}
+                              disabled={cacheBusy || cat.files === 0}
                               onClick={async () => {
-                                await apiFetch("/api/v1/maintenance/clean-cache", {
-                                  method: "POST",
-                                  body: JSON.stringify({ category: cat.id }),
-                                });
-                                await loadCacheStats();
-                                pushToast("success", `Cleared ${cat.label}`);
+                                try {
+                                  const result = await apiFetch<{
+                                    removed: number;
+                                    skipped: number;
+                                    errors: string[];
+                                  }>("/api/v1/maintenance/clean-cache", {
+                                    method: "POST",
+                                    body: JSON.stringify({ category: cat.id }),
+                                  });
+                                  await loadCacheStats();
+                                  if (result.errors.length) pushToast("error", result.errors[0]);
+                                  else if (result.skipped || !result.removed) {
+                                    pushToast(
+                                      "info",
+                                      t("{removed} cleared, {skipped} kept", {
+                                        removed: result.removed,
+                                        skipped: result.skipped,
+                                      }),
+                                    );
+                                  } else pushToast("success", `Cleared ${cat.label}`);
+                                } catch (err) {
+                                  pushToast("error", err instanceof Error ? err.message : t("Failed"));
+                                }
                               }}
                               className="rf-btn-secondary px-2.5 py-1 text-[0.6875rem] cursor-pointer"
                             >

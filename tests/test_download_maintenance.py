@@ -8,6 +8,23 @@ from ruinedfooocus.core import cache_maintenance, preparation
 
 
 class RetainedDownloadTests(unittest.TestCase):
+    def test_clear_publisher_artwork_only_removes_generated_cache_names(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cache = root / "cache"
+            artwork = cache / "catalogue-previews" / "popular"
+            artwork.mkdir(parents=True)
+            generated = artwork / f"{'a' * 24}.jpeg"
+            generated.write_bytes(b"cached")
+            custom = artwork / "custom.jpeg"
+            custom.write_bytes(b"custom")
+            manager = SimpleNamespace(model_paths={"cache_path": str(cache)})
+            with patch.object(cache_maintenance, "data_path", side_effect=lambda name: root / name):
+                result = cache_maintenance.clear_category("catalogue-previews", manager)
+            self.assertEqual(result["removed"], 1)
+            self.assertFalse(generated.exists())
+            self.assertTrue(custom.exists())
+
     def test_cleanup_only_removes_owned_idle_part_files(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
