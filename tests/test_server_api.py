@@ -30,6 +30,53 @@ def _make_args(**overrides):
 
 
 class ServerAuthAndHealthTests(unittest.TestCase):
+    def test_local_browser_uses_no_password_when_accounts_are_off(self):
+        app = create_server_app(_make_args())
+        with TestClient(
+            app, base_url="http://127.0.0.1:7860", client=("127.0.0.1", 19000)
+        ) as client:
+            self.assertEqual(client.get("/api/v1/settings").status_code, 200)
+            self.assertFalse(client.get("/api/v1/auth/me").json()["login_required"])
+            self.assertEqual(
+                client.get(
+                    "/api/v1/settings", headers={"Origin": "https://other.test"}
+                ).status_code,
+                401,
+            )
+            self.assertEqual(
+                client.get("/api/v1/settings", headers={"Host": "other.test"}).status_code, 401
+            )
+            with client.websocket_connect("ws://127.0.0.1:7860/api/v1/ws") as socket:
+                self.assertEqual(socket.receive_json()["type"], "system.connected")
+
+    def test_mcp_is_live_toggleable_without_remounting_the_api(self):
+        from ruinedfooocus.server import access
+
+        app = create_server_app(_make_args(api=True, mcp=False))
+        access.install_mcp(app)
+        client = TestClient(app)
+        headers = {"X-RF-Token": "test-secret-token"}
+        request = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+        self.assertEqual(client.post("/mcp", json=request).status_code, 404)
+        with patch.object(access, "_api_key_ok", return_value=True):
+            enabled = client.put(
+                "/api/v1/settings", json={"values": {"startup_mcp": True}}, headers=headers
+            )
+            self.assertEqual(enabled.status_code, 200, enabled.text)
+            self.assertIn("tools", client.post("/mcp", json=request).json()["result"])
+            self.assertEqual(client.post("/mcp", json=42).json()["error"]["code"], -32600)
+            self.assertEqual(
+                client.post(
+                    "/mcp", json=request, headers={"Origin": "https://other.test"}
+                ).status_code,
+                403,
+            )
+            disabled = client.put(
+                "/api/v1/settings", json={"values": {"startup_mcp": False}}, headers=headers
+            )
+            self.assertEqual(disabled.status_code, 200, disabled.text)
+            self.assertEqual(client.post("/mcp", json=request).status_code, 404)
+
     def test_health_and_token_enforcement(self):
         app = create_server_app(_make_args(session_token="top-secret"))
         client = TestClient(app)
@@ -933,6 +980,51 @@ class CivitaiClassTests(unittest.TestCase):
         self.assertTrue(kept[1]["needs_login"])
         self.assertNotIn("family_source", kept[2])
 
+    def test_civitai_picks_an_installable_lora_and_uses_hash_instead_of_rounded_size(self):
+        from ruinedfooocus.features.models import popular_models
+
+        selected = {
+            "name": "usable.safetensors",
+            "hashes": {"SHA256": "a" * 64},
+            "downloadUrl": "https://civitai.com/api/download/models/1",
+            "sizeKB": 30.1,
+        }
+        item = {
+            "type": "LORA",
+            "modelVersions": [
+                {
+                    "id": 1,
+                    "baseModel": "SDXL",
+                    "files": [
+                        {"name": "training.zip", "primary": True},
+                        selected,
+                    ],
+                }
+            ],
+        }
+        with patch.object(popular_models, "supported_family", return_value="SDXL"):
+            [entry] = popular_models.parse_civitai([item], "LoRAs")
+        self.assertEqual(entry["file"], "usable.safetensors")
+        self.assertIsNone(popular_models.verification_size(entry))
+
+    def test_civitai_workflow_links_resolve_to_a_download_only_archive(self):
+        from ruinedfooocus.features.models import popular_models
+
+        file = {
+            "name": "example.zip",
+            "type": "Archive",
+            "hashes": {"SHA256": "a" * 64},
+            "downloadUrl": "https://civitai.com/api/download/models/2",
+        }
+        payload = {"type": "Workflows", "modelVersions": [{"id": 2, "files": [file]}]}
+        with patch.object(popular_models, "_get_json", return_value=payload) as fetch:
+            result = popular_models.resolve_civitai_download(
+                "https://civitai.com/models/1/example?modelVersionId=2"
+            )
+        self.assertEqual(result["folder"], "workflows")
+        self.assertEqual(result["filename"], "example.zip")
+        fetch.assert_called_once_with("https://civitai.com/api/v1/models/1", {})
+
 
 class CivitaiKeyTests(unittest.TestCase):
     def test_key_is_sent_only_to_civitai(self) -> None:
@@ -1015,51 +1107,6 @@ class CivitaiKeyTests(unittest.TestCase):
                 self.assertEqual(cleared.status_code, 200)
                 self.assertEqual(cleared.json(), {"saved": False})
                 self.assertEqual(secrets.get(secrets.HUGGINGFACE), "")
-
-    def test_civitai_picks_an_installable_lora_and_uses_hash_instead_of_rounded_size(self):
-        from ruinedfooocus.features.models import popular_models
-
-        selected = {
-            "name": "usable.safetensors",
-            "hashes": {"SHA256": "a" * 64},
-            "downloadUrl": "https://civitai.com/api/download/models/1",
-            "sizeKB": 30.1,
-        }
-        item = {
-            "type": "LORA",
-            "modelVersions": [
-                {
-                    "id": 1,
-                    "baseModel": "SDXL",
-                    "files": [
-                        {"name": "training.zip", "primary": True},
-                        selected,
-                    ],
-                }
-            ],
-        }
-        with patch.object(popular_models, "supported_family", return_value="SDXL"):
-            [entry] = popular_models.parse_civitai([item], "LoRAs")
-        self.assertEqual(entry["file"], "usable.safetensors")
-        self.assertIsNone(popular_models.verification_size(entry))
-
-    def test_civitai_workflow_links_resolve_to_a_download_only_archive(self):
-        from ruinedfooocus.features.models import popular_models
-
-        file = {
-            "name": "example.zip",
-            "type": "Archive",
-            "hashes": {"SHA256": "a" * 64},
-            "downloadUrl": "https://civitai.com/api/download/models/2",
-        }
-        payload = {"type": "Workflows", "modelVersions": [{"id": 2, "files": [file]}]}
-        with patch.object(popular_models, "_get_json", return_value=payload) as fetch:
-            result = popular_models.resolve_civitai_download(
-                "https://civitai.com/models/1/example?modelVersionId=2"
-            )
-        self.assertEqual(result["folder"], "workflows")
-        self.assertEqual(result["filename"], "example.zip")
-        fetch.assert_called_once_with("https://civitai.com/api/v1/models/1", {})
 
 
 class ModelTaskTests(unittest.TestCase):

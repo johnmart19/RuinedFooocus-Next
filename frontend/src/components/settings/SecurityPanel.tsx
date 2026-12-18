@@ -240,7 +240,10 @@ export function SecurityPanel(props: {
           hint={t(
             "Lets AI assistants such as Claude Desktop use RuinedFooocus as a tool at /mcp. Needs the API and uses its keys.",
           )}
-          onChange={(v) => props.updateSettingValues({ startup_mcp: v })}
+          onChange={async (v) => {
+            await props.updateSettingValues({ startup_mcp: v });
+            await load();
+          }}
         />
         <Toggle
           checked={savedLan}

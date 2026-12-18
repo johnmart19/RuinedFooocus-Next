@@ -604,11 +604,15 @@ def install_mcp(app) -> None:
         return out
 
     async def handle(message: dict, request: Request):
+        if not isinstance(message, dict) or not isinstance(message.get("method"), str):
+            return _reply(None, error={"code": -32600, "message": "Invalid Request."})
         method = message.get("method")
         msg_id = message.get("id")
         if msg_id is None:  # a notification needs no reply
             return None
         params = message.get("params") or {}
+        if not isinstance(params, dict):
+            return _reply(msg_id, error={"code": -32602, "message": "Invalid params."})
         if method == "initialize":
             import version
 
@@ -642,6 +646,13 @@ def install_mcp(app) -> None:
 
     @app.post("/mcp", include_in_schema=False)
     async def mcp_endpoint(request: Request):
+        if not request.app.state.rf_launch["mcp"]:
+            raise HTTPException(404, "MCP is disabled.")
+        origin = request.headers.get("origin")
+        # A local API can accept keyless native clients. A browser from another
+        # origin must not invoke tools by posting a simple cross-origin request.
+        if origin is not None and origin != f"{request.url.scheme}://{request.url.netloc}":
+            raise HTTPException(403, "MCP request origin is not allowed.")
         if not _api_key_ok(request):
             return JSONResponse(
                 {"detail": "Invalid API key."},
@@ -656,11 +667,17 @@ def install_mcp(app) -> None:
                 status_code=400,
             )
         if isinstance(payload, list):
+            if not payload:
+                return JSONResponse(
+                    _reply(None, error={"code": -32600, "message": "Invalid Request."})
+                )
             replies = [r for m in payload if (r := await handle(m, request)) is not None]
             return JSONResponse(replies) if replies else Response(status_code=202)
         reply = await handle(payload, request)
         return JSONResponse(reply) if reply is not None else Response(status_code=202)
 
     @app.get("/mcp", include_in_schema=False)
-    def mcp_stream():
+    def mcp_stream(request: Request):
+        if not request.app.state.rf_launch["mcp"]:
+            raise HTTPException(404, "MCP is disabled.")
         return Response(status_code=405, headers={"Allow": "POST"})

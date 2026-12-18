@@ -5,6 +5,19 @@ This is the engineering handoff for the **`tauri` branch** of
 verified, what is still open, and the rules for working on it. `main` is the older
 Gradio-based app and is not developed here.
 
+### Download and local access behavior
+
+- Civitai catalogue and pasted model links use the profile's saved service key.
+  The publisher's checksum verifies the file even when the listed size is
+  rounded. Verified workflow JSON files and archives are saved under the data
+  directory's workflows folder for manual use.
+- Downloads includes audio.cpp packages, audio.cpp and Sculta runtime installs,
+  and dependency transfers for image, Audio, and Chat jobs. Stop cancels the
+  associated preparation. Maintenance can clear idle retained download parts.
+- A same-origin browser on the loopback interface can use a desktop-launched
+  backend without signing in when account authentication is off. The running
+  OpenAI-compatible API can switch MCP from API & Security.
+
 ## What the app is
 
 - **Desktop shell:** Tauri v2 (`frontend/src-tauri/`). It starts the Python backend

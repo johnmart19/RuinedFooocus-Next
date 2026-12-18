@@ -108,7 +108,7 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
     app.add_middleware(access.AccessGuard)
     app.state.rf_launch = {
         "api": bool(getattr(cfg, "api", False)),
-        "mcp": bool(getattr(cfg, "mcp", False)),
+        "mcp": bool(getattr(cfg, "api", False) and getattr(cfg, "mcp", False)),
         "listen": getattr(cfg, "listen", None) or os.environ.get("RF_SERVER_HOST"),
         "port": getattr(cfg, "port", None),
     }
@@ -171,8 +171,7 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
         if getattr(cfg, "api", False):
             api_key = validate_options(cfg)
             install_openai(app, key=api_key)
-            if getattr(cfg, "mcp", False):
-                access.install_mcp(app)
+            access.install_mcp(app)
         add_fastapi(app)
 
     dist_dir = _resolve_frontend_dist(cfg)
@@ -181,7 +180,9 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
 
         @app.get("/{full_path:path}", include_in_schema=False)
         def serve_spa(full_path: str, request: Request):
-            if full_path.startswith(("api/", "v1/", "tools/", "last_image", "gallery/")):
+            if full_path == "mcp" or full_path.startswith(
+                ("api/", "v1/", "tools/", "last_image", "gallery/", "mcp/")
+            ):
                 raise HTTPException(404, "Not found.")
             candidate = (dist_dir / full_path).resolve() if full_path else index_html
             if full_path and candidate.is_relative_to(dist_dir.resolve()) and candidate.is_file():

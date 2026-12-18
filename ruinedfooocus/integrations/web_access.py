@@ -70,6 +70,33 @@ def _session_registry(app):
     )
 
 
+def ui_login_required(connection):
+    """A desktop token still protects non-local requests and cross-origin browser calls."""
+    state = connection.app.state
+    if getattr(state, "auth", None) is not None or getattr(state, "guest", False):
+        return True
+    if not getattr(state, "session_token", None):
+        return False
+
+    def loopback(host):
+        try:
+            return ip_address(host).is_loopback
+        except ValueError:
+            return host == "localhost"
+
+    if (
+        not connection.client
+        or not loopback(connection.client.host)
+        or not loopback(connection.url.hostname or "")
+    ):
+        return True
+    if connection.headers.get("sec-fetch-site") not in (None, "same-origin", "none"):
+        return True
+    origin = connection.headers.get("origin")
+    scheme = {"ws": "http", "wss": "https"}.get(connection.url.scheme, connection.url.scheme)
+    return origin is not None and origin != f"{scheme}://{connection.url.netloc}"
+
+
 def login_token(request):
     app = getattr(request, "app", None)
     if app is None:
@@ -94,16 +121,7 @@ def login_token(request):
 def require_ui_login(request):
     from fastapi import HTTPException
 
-    app = getattr(request, "app", None)
-    auth_required = bool(
-        app is not None
-        and hasattr(app, "state")
-        and (
-            getattr(app.state, "auth", None) is not None
-            or getattr(app.state, "session_token", None)
-        )
-    )
-    if auth_required and not login_token(request):
+    if ui_login_required(request) and not login_token(request):
         raise HTTPException(401, "UI login required.")
 
 
@@ -120,11 +138,7 @@ def authenticated_owner(request):
         user = sessions.get(token, "local") if sessions else "local"
         return ("ui-login", str(user), hashlib.sha256(token.encode()).hexdigest())
     session_id = request.headers.get("x-rf-session") or request.cookies.get("rf_session")
-    if (
-        session_id
-        and getattr(app.state, "auth", None) is None
-        and not getattr(app.state, "session_token", None)
-    ):
+    if session_id and not ui_login_required(request):
         return ("ui", "local", str(session_id))
     return None
 
@@ -155,12 +169,7 @@ class PrivateResponses:
         owner = authenticated_owner(req)
         if owner is None and not self.guest:
             app = scope.get("app")
-            if (
-                app is not None
-                and hasattr(app, "state")
-                and getattr(app.state, "auth", None) is None
-                and not getattr(app.state, "session_token", None)
-            ):
+            if app is not None and hasattr(app, "state") and not ui_login_required(req):
                 owner = ("ui", "local", "default")
         if (
             self.guest

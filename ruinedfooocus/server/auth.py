@@ -81,14 +81,9 @@ def end_sessions(app, tokens) -> None:
 
 
 def is_authenticated(request: Request) -> bool:
-    app = request.app
-    auth_required = getattr(app.state, "auth", None) is not None
-    session_token = getattr(app.state, "session_token", None)
-    if not auth_required and not session_token:
-        return True
-    from ruinedfooocus.integrations.web_access import login_token
+    from ruinedfooocus.integrations.web_access import login_token, ui_login_required
 
-    return login_token(request) is not None
+    return not ui_login_required(request) or login_token(request) is not None
 
 
 def require_auth(request: Request):
@@ -120,13 +115,14 @@ def create_auth_router() -> APIRouter:
 
     @router.get("/me")
     def auth_me(request: Request):
+        from ruinedfooocus.integrations.web_access import ui_login_required
+
         app = request.app
         auth_cfg = getattr(app.state, "auth", None)
-        session_token = getattr(app.state, "session_token", None)
         authed = is_authenticated(request)
         return {
             "authenticated": authed,
-            "auth_required": bool(auth_cfg is not None or session_token),
+            "auth_required": ui_login_required(request),
             "login_required": bool(auth_cfg is not None and not authed),
             "guest": bool(getattr(app.state, "guest", False)) or session_role(request) == "guest",
             "desktop_lock": _desktop_lock(),
@@ -214,7 +210,8 @@ def owner_from_websocket(websocket) -> Optional[tuple]:
     """Validate token/cookie on a WebSocket connection and return its owner tuple."""
     app = websocket.app
     expected_token = getattr(app.state, "session_token", None)
-    auth_cfg = getattr(app.state, "auth", None)
+    from ruinedfooocus.integrations.web_access import ui_login_required
+
     sessions = getattr(app.state, "rf_sessions", {})
 
     token = websocket.query_params.get("token") or websocket.headers.get("x-rf-token")
@@ -231,7 +228,7 @@ def owner_from_websocket(websocket) -> Optional[tuple]:
         user = sessions[cookie_token]
         return ("ui-login", str(user), hashlib.sha256(cookie_token.encode()).hexdigest())
 
-    if expected_token or auth_cfg is not None:
+    if ui_login_required(websocket):
         return None
 
     session_id = (
