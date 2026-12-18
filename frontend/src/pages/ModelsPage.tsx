@@ -471,7 +471,8 @@ export const ModelsPage: React.FC = () => {
     if (!derivedName) {
       try {
         const parsed = new URL(cleanUrl);
-        const civitai = ["civitai.com", "civitai.red"].includes(parsed.hostname) &&
+        const civitai =
+          ["civitai.com", "civitai.red"].includes(parsed.hostname) &&
           /^\/(?:models\/|api\/download\/models\/)/.test(parsed.pathname);
         if (!civitai) derivedName = parsed.pathname.split("/").pop() || "";
       } catch {
@@ -479,15 +480,18 @@ export const ModelsPage: React.FC = () => {
       }
     }
     try {
-      const result = await apiFetch<{ download: { filename: string } }>("/api/v1/models/downloads", {
-        method: "POST",
-        body: JSON.stringify({
-          url: cleanUrl,
-          filename: derivedName || undefined,
-          path_key: customPathKey,
-          media: media === "chat" ? null : media,
-        }),
-      });
+      const result = await apiFetch<{ download: { filename: string } }>(
+        "/api/v1/models/downloads",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            url: cleanUrl,
+            filename: derivedName || undefined,
+            path_key: customPathKey,
+            media: media === "chat" ? null : media,
+          }),
+        },
+      );
       pushToast("info", `Started download: ${result.download.filename}`);
       setUrlModalOpen(false);
       setCustomUrl("");

@@ -16,7 +16,12 @@ from ruinedfooocus.core.cache_contract import (
     resolved_path,
 )
 from ruinedfooocus.core.paths import data_path
-from ruinedfooocus.core.preparation import RETAINED_PART_FILES, PreparationBusy, preparation_service
+from ruinedfooocus.core.preparation import (
+    RETAINED_PART_FILES,
+    PreparationBusy,
+    hub_partials,
+    preparation_service,
+)
 
 MAX_ENTRIES = 5000
 _DIGEST = re.compile(r"[0-9a-fA-F]{64}")
@@ -266,6 +271,8 @@ def _retained_parts(directory):
             path = staging / name
             if path.is_file() and not _linked(path):
                 yield path
+        # huggingface_hub's partial files (resumable Hugging Face downloads).
+        yield from hub_partials(staging)
 
 
 def _publisher_previews(directories):

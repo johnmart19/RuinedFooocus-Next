@@ -4257,6 +4257,10 @@ def missing_downloads(data, values=None, manager=None):
         return []
 
 
+# The file download_missing is fetching, for the Downloads list's name.
+CURRENT_DOWNLOAD = {"name": None}
+
+
 def download_missing(data, *, check_cancelled, progress=None, values=None, manager=None):
     """Fetch the template files ``data`` needs (preparation queue, before the GPU)."""
     from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
@@ -4268,6 +4272,7 @@ def download_missing(data, *, check_cancelled, progress=None, values=None, manag
     for item in missing_downloads(data, values, manager):
         check_cancelled()
         print(f"Create engine: downloading {item['name']} for the ComfyUI template", flush=True)
+        CURRENT_DOWNLOAD["name"] = item["name"]
         _, subscription = catalogue.start_download(item, manager, progress=progress)
         try:
             while subscription is not None:

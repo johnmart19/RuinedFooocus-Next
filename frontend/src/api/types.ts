@@ -436,6 +436,8 @@ export interface DownloadItem {
   status: "downloading" | "paused" | "completed" | "failed" | "cancelled";
   queued?: boolean;
   can_pause?: boolean;
+  /** Restored after the app was closed mid-download: paused, Resume continues it. */
+  interrupted?: boolean;
   received_bytes: number;
   total_bytes: number;
   bytes_per_sec: number;

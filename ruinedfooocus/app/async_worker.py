@@ -2230,8 +2230,19 @@ def add_task(gen_data):
             ) as track:
 
                 def report_image_download(received, total, speed):
+                    from ruinedfooocus.features.generation.comfy_templates import (
+                        CURRENT_DOWNLOAD,
+                    )
+
                     image_progress(received, total, speed)
-                    track({"done": received, "total": total, "speed": speed})
+                    track(
+                        {
+                            "done": received,
+                            "total": total,
+                            "speed": speed,
+                            "name": CURRENT_DOWNLOAD["name"],
+                        }
+                    )
 
                 return prepare_image_data(
                     gen_data,

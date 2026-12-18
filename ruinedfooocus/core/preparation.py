@@ -35,6 +35,16 @@ DEFAULT_DOWNLOAD_SECONDS = 6 * 60 * 60
 RETAINED_PART_FILES = ("artifact.part", "artifact.part.json", "hub-http.part", "hub-http.json")
 
 
+def hub_partials(staging):
+    """huggingface_hub's own partial files in a staging folder (it resumes them)."""
+    folder = Path(staging) / ".cache" / "huggingface" / "download"
+    if not folder.is_dir() or folder.is_symlink():
+        return []
+    return [
+        path for path in folder.rglob("*.incomplete") if path.is_file() and not path.is_symlink()
+    ]
+
+
 class PreparationBusy(RuntimeError):
     """The bounded preparation queue is full."""
 
@@ -212,6 +222,8 @@ class PreparationService:
             with self.idle_staging(staging):
                 for name in RETAINED_PART_FILES:
                     (staging / name).unlink(missing_ok=True)
+                for path in hub_partials(staging):
+                    path.unlink(missing_ok=True)
         except (PreparationBusy, OSError):
             pass
 

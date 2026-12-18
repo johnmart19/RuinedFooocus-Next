@@ -4,7 +4,7 @@ import json
 import re
 import time
 from pathlib import Path
-from urllib.parse import unquote, urljoin, urlparse
+from urllib.parse import quote, unquote, urljoin, urlparse
 from uuid import uuid4
 
 from filelock import FileLock
@@ -50,6 +50,20 @@ def _transfer_hub_file(url, staging, progress, cancelled, *, expected_size=None,
     if relative.anchor or ".." in relative.parts or ":" in filename or "\\" in filename:
         raise ValueError("Invalid Hugging Face filename")
     _check_cancelled(cancelled)
+    verify_sha256 = None
+    if not (expected_size and sha256 and re.fullmatch("[0-9a-f]{40}", revision)):
+        # A pasted link or a branch name: pin its commit, size and SHA-256 first, so
+        # RF's own resumable transfer can fetch it (huggingface_hub restarts a file
+        # from zero after a pause or a restart).
+        pinned = _pin(repository, filename, revision)
+        if pinned is not None:
+            repository, revision, pinned_size, pinned_sha = pinned
+            if sha256 is None:
+                verify_sha256 = pinned_sha
+            sha256 = sha256 or pinned_sha
+            expected_size = expected_size or pinned_size
+            url = f"{_HUB}/{repository}/resolve/{revision}/{quote(filename)}"
+            parsed = urlparse(url)
 
     class DownloadProgress(tqdm):
         def __init__(self, *args, **kwargs):
@@ -98,6 +112,8 @@ def _transfer_hub_file(url, staging, progress, cancelled, *, expected_size=None,
                 url, revision, expected_size, sha256, staging, progress, cancelled
             )
             if downloaded is not None:
+                if verify_sha256 is not None:
+                    _check_sha256(downloaded, verify_sha256, cancelled)
                 return downloaded
         downloaded = _download_in_child(
             repository, filename, revision, staging, DownloadProgress, cancelled
@@ -150,7 +166,9 @@ def _download_in_child(repository, filename, revision, staging, progress_class, 
         env=env,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,
-        stdin=subprocess.DEVNULL,
+        # Held open by this process only: when the app dies (even killed), the pipe
+        # closes and the child stops instead of downloading on alone.
+        stdin=subprocess.PIPE,
         text=True,
         encoding="utf-8",
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
@@ -192,6 +210,56 @@ def _download_in_child(repository, filename, revision, staging, progress_class, 
     return result
 
 
+def _pin(repository, filename, revision):
+    """(repository, commit, size, sha256) of a Hugging Face file, or None.
+
+    Follows a renamed repository's redirect on huggingface.co; the file's own
+    commit, size and SHA-256 come from the final response's headers."""
+    url = f"{_HUB}/{repository}/resolve/{quote(revision, safe='')}/{quote(filename)}"
+    client = get_session()
+    headers = build_hf_headers(token=_saved_token())
+    headers["accept-encoding"] = "identity"
+    try:
+        for _ in range(4):
+            response = client.head(url, headers=headers, follow_redirects=False, timeout=30)
+            location = response.headers.get("location") or ""
+            if (
+                response.is_redirect
+                and urlparse(urljoin(url, location)).hostname == "huggingface.co"
+            ):
+                url = urljoin(url, location)  # A renamed repository.
+                continue
+            break
+        commit = response.headers.get("x-repo-commit") or ""
+        sha = (response.headers.get("x-linked-etag") or "").strip('"')
+        size = response.headers.get("x-linked-size") or ""
+    except Exception:
+        return None
+    if not (
+        re.fullmatch("[0-9a-f]{40}", commit)
+        and re.fullmatch("[0-9a-f]{64}", sha)
+        and size.isdecimal()
+    ):
+        return None  # A small Git file (no LFS hash): huggingface_hub fetches it.
+    parts = urlparse(url).path.strip("/").split("/")
+    return "/".join(parts[:2]), commit, int(size), sha
+
+
+def _check_sha256(path, sha256, cancelled):
+    import hashlib
+
+    from ruinedfooocus.core.preparation import _check_cancelled
+
+    digest = hashlib.sha256()
+    with open(path, "rb") as stream:
+        for chunk in iter(lambda: stream.read(8 * 2**20), b""):
+            _check_cancelled(cancelled)
+            digest.update(chunk)
+    if digest.hexdigest() != sha256:
+        Path(path).unlink(missing_ok=True)
+        raise OSError("The downloaded file does not match its published SHA-256.")
+
+
 def _download_verified_http(url, revision, size, sha256, staging, progress, cancelled):
     from ruinedfooocus.core.preparation import _check_cancelled
 
@@ -210,6 +278,9 @@ def _download_verified_http(url, revision, size, sha256, staging, progress, canc
         ) as response:
             _check_http_status(response)
             source = _ordinary_http_source(url, response, revision, etag, size)
+            # Xet storage serves the bytes from its CDN under the Xet hash, with ranges.
+            xet = response.headers.get("x-xet-hash")
+        transfer_etag = f'"{xet}"' if xet else etag
         if source is None:
             part.unlink(missing_ok=True)
             receipt.unlink(missing_ok=True)
@@ -221,7 +292,7 @@ def _download_verified_http(url, revision, size, sha256, staging, progress, canc
             if urlparse(source).hostname != "huggingface.co":
                 headers.pop("authorization", None)
             if offset:
-                headers.update({"range": f"bytes={offset}-", "if-range": etag})
+                headers.update({"range": f"bytes={offset}-", "if-range": transfer_etag})
             with client.stream(
                 "GET",
                 source,
@@ -231,9 +302,11 @@ def _download_verified_http(url, revision, size, sha256, staging, progress, canc
                 auth=None,
             ) as response:
                 _check_http_status(response)
-                if offset == 0 and (response.is_redirect or response.headers.get("etag") != etag):
+                if offset == 0 and (
+                    response.is_redirect or response.headers.get("etag") != transfer_etag
+                ):
                     return None
-                offset = _response_offset(response, offset, size, etag)
+                offset = _response_offset(response, offset, size, transfer_etag)
                 save_json(receipt, identity)
                 _stream_verified_response(response, part, offset, size, progress, cancelled)
         _check_cancelled(cancelled)
@@ -255,7 +328,6 @@ def _ordinary_http_source(url, response, revision, etag, size):
     headers = response.headers
     if (
         (response.status_code != 200 and not (response.is_redirect and "location" in headers))
-        or "x-xet-hash" in headers
         or headers.get("x-repo-commit") != revision
         or (headers.get("x-linked-etag") or headers.get("etag")) != etag
         or (headers.get("x-linked-size") or headers.get("content-length")) != str(size)

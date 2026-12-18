@@ -115,21 +115,26 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
             return (
               <div key={dl.id} className="px-3.5 py-2.5 space-y-1.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium truncate min-w-0" title={dl.destination || dl.filename}>
+                  <span
+                    className="font-medium truncate min-w-0"
+                    title={dl.destination || dl.filename}
+                  >
                     {dl.filename}
                   </span>
                   <div className="flex items-center gap-1 shrink-0">
                     {dl.status === "downloading" && (
                       <>
-                        {dl.can_pause !== false && <button
-                          type="button"
-                          onClick={() => void pauseDownload(dl.id)}
-                          aria-label={t("Pause")}
-                          title={t("Pause")}
-                          className="p-1 rounded hover:bg-[var(--rf-bg-hover)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
-                        >
-                          <Pause className="w-3.5 h-3.5" />
-                        </button>}
+                        {dl.can_pause !== false && (
+                          <button
+                            type="button"
+                            onClick={() => void pauseDownload(dl.id)}
+                            aria-label={t("Pause")}
+                            title={t("Pause")}
+                            className="p-1 rounded hover:bg-[var(--rf-bg-hover)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
+                          >
+                            <Pause className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => void cancelDownload(dl.id)}
@@ -200,7 +205,15 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
                   <span className="shrink-0 font-mono">
                     {dl.status === "downloading" &&
                       (dl.queued ? t("Queued") : `${pct}% · ${speedMbps} MB/s`)}
-                    {dl.status === "paused" && `${pct}% · ${t("Paused")}`}
+                    {dl.status === "paused" &&
+                      [
+                        `${pct}%`,
+                        dl.interrupted
+                          ? t("Interrupted when the app closed: Resume continues it")
+                          : t("Paused"),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     {dl.status === "completed" && (
                       <span className="text-emerald-400 font-sans font-medium">
                         {t("Completed")}

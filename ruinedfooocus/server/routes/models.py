@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 import logging
 from pathlib import Path
+import os
 import threading
 import time
 import uuid
@@ -64,6 +65,9 @@ def begin_managed_download(label, cancel, *, byte_progress=False):
         with _DOWNLOADS_LOCK:
             if dl_id not in _MANAGED_CANCEL:
                 return
+            if status.get("name"):
+                # The file being fetched, not just "Workflow dependencies".
+                record["filename"] = f"{label}: {status['name']}"
             record.update(
                 queued=False,
                 received_bytes=received,
@@ -150,6 +154,141 @@ def managed_job_download(label, cancelled, *, byte_progress=False):
 
 _DOWNLOAD_HANDLES: dict[str, object] = {}
 _DOWNLOAD_SPECS: dict[str, dict] = {}
+
+# Unfinished model downloads survive a restart: they are kept in a small file and come
+# back paused ("interrupted"); Resume continues from the bytes already on disk.
+_PENDING_FILE = "downloads-pending.json"
+_PENDING_STATE = {"restored": False, "saver": None, "last": None}
+
+
+def _pending_path():
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+
+    return configured_cache_root(getattr(shared, "path_manager", None)) / _PENDING_FILE
+
+
+def _pending_snapshot():
+    with _DOWNLOADS_LOCK:
+        rows = []
+        for dl_id, spec in _DOWNLOAD_SPECS.items():
+            rec = _DOWNLOADS.get(dl_id)
+            if rec is None or rec["status"] not in ("downloading", "paused"):
+                continue
+            rows.append(
+                dict(
+                    id=dl_id,
+                    url=spec["url"],
+                    destination=str(spec["destination"]),
+                    filename=spec["filename"],
+                    expected_size=spec["expected_size"],
+                    sha256=spec["sha256"],
+                    model_root=str(spec["model_root"]) if spec.get("model_root") else None,
+                    total_bytes=rec.get("total_bytes") or 0,
+                )
+            )
+        return rows
+
+
+def _save_pending_loop():
+    """Write the unfinished downloads whenever they change (checked every 2 s)."""
+    import json
+
+    while True:
+        time.sleep(2.0)
+        try:
+            rows = _pending_snapshot()
+            text = json.dumps(rows, sort_keys=True)
+            if text == _PENDING_STATE["last"]:
+                continue
+            path = _pending_path()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            temporary = path.with_suffix(".tmp")
+            temporary.write_text(text, encoding="utf-8")
+            os.replace(temporary, path)
+            _PENDING_STATE["last"] = text
+        except Exception:  # Saving is best effort; a download never fails for it.
+            pass
+
+
+def _ensure_pending_saver():
+    if _PENDING_STATE["saver"] is None:
+        _PENDING_STATE["saver"] = threading.Thread(
+            target=_save_pending_loop, name="rf-downloads-saver", daemon=True
+        )
+        _PENDING_STATE["saver"].start()
+
+
+def _partial_bytes(url, destination):
+    """Bytes of an interrupted download already on disk (0 when none can resume)."""
+    from types import SimpleNamespace
+
+    from ruinedfooocus.core.preparation import preparation_service
+
+    try:
+        staging = preparation_service._staging_directory(
+            SimpleNamespace(destination=Path(destination), url=url)
+        )
+        from ruinedfooocus.core.preparation import hub_partials
+
+        parts = [staging / name for name in ("artifact.part", "hub-http.part")]
+        parts += hub_partials(staging)
+        return max((part.stat().st_size for part in parts if part.is_file()), default=0)
+    except Exception:
+        return 0
+
+
+def restore_interrupted_downloads():
+    """Bring back downloads the app was closed during, paused and marked interrupted."""
+    import json
+
+    with _DOWNLOADS_LOCK:
+        if _PENDING_STATE["restored"]:
+            return
+        _PENDING_STATE["restored"] = True
+    _ensure_pending_saver()
+    try:
+        rows = json.loads(_pending_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    for row in rows if isinstance(rows, list) else []:
+        try:
+            destination = Path(row["destination"])
+            if destination.is_file():
+                continue  # It finished after all.
+            received = _partial_bytes(row["url"], destination)
+            total = int(row.get("total_bytes") or row.get("expected_size") or 0)
+            record = dict(
+                id=row["id"],
+                filename=row["filename"],
+                destination=str(destination),
+                url=row["url"],
+                status="paused",
+                interrupted=True,
+                queued=False,
+                received_bytes=received,
+                total_bytes=total,
+                bytes_per_sec=0.0,
+                progress=received / total if total else 0.0,
+                error=None,
+                started_at=time.time(),
+            )
+            spec = dict(
+                url=row["url"],
+                destination=destination.resolve(),
+                filename=row["filename"],
+                expected_size=row.get("expected_size"),
+                sha256=row.get("sha256"),
+                model_root=Path(row["model_root"]) if row.get("model_root") else None,
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
+        with _DOWNLOADS_LOCK:
+            if row["id"] not in _DOWNLOADS:
+                _DOWNLOADS[row["id"]] = record
+                _DOWNLOAD_SPECS[row["id"]] = spec
+
+
 _PAUSING_IDS: set[str] = set()
 _ARTWORK_LOCK = threading.Lock()
 _ARTWORK_ACTIVE: set[tuple[str, str, str, str]] = set()
@@ -1267,6 +1406,7 @@ def _enqueue_download(
         path_parts[3] = "resolve"
         url = parsed._replace(path="/".join(path_parts), fragment="").geturl()
     destination = Path(destination).resolve()
+    _ensure_pending_saver()
     dl_id = uuid.uuid4().hex[:12]
     spec = {
         "url": url,
@@ -1328,6 +1468,7 @@ def _enqueue_download(
 
 @router.get("/downloads", dependencies=[Depends(require_owner_mode)])
 def list_downloads():
+    restore_interrupted_downloads()
     with _DOWNLOADS_LOCK:
         return {"downloads": list(reversed(_DOWNLOADS.values()))}
 
@@ -1457,6 +1598,7 @@ def resume_download(download_id: str):
             raise HTTPException(409, "Download cannot be resumed.")
         _PAUSING_IDS.discard(download_id)
         rec["status"] = "downloading"
+        rec["interrupted"] = False
         rec["queued"] = True
         rec["bytes_per_sec"] = 0.0
         rec["error"] = None

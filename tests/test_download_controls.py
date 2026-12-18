@@ -418,3 +418,40 @@ class DiscardPartialTests(unittest.TestCase):
         service.discard_partial(url, destination, timeout=0.1)
         self.assertFalse(part.exists())
         self.assertFalse((staging / "artifact.part.json").exists())
+
+
+class InterruptedDownloadTests(unittest.TestCase):
+    def test_a_download_open_when_the_app_closed_comes_back_paused(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        from ruinedfooocus.server.routes import models as routes
+
+        with tempfile.TemporaryDirectory() as tmp:
+            pending = Path(tmp) / "downloads-pending.json"
+            row = dict(
+                id="abc123",
+                url="https://huggingface.co/o/r/resolve/main/m.safetensors",
+                destination=str(Path(tmp) / "m.safetensors"),
+                filename="m.safetensors",
+                expected_size=1000,
+                sha256=None,
+                model_root=None,
+                total_bytes=1000,
+            )
+            pending.write_text(json.dumps([row]), encoding="utf-8")
+            state = {"restored": False, "saver": object(), "last": None}
+            with (
+                patch.object(routes, "_pending_path", return_value=pending),
+                patch.object(routes, "_partial_bytes", return_value=400),
+                patch.dict(routes._PENDING_STATE, state),
+                patch.dict(routes._DOWNLOADS, {}, clear=True),
+                patch.dict(routes._DOWNLOAD_SPECS, {}, clear=True),
+            ):
+                routes.restore_interrupted_downloads()
+                record = routes._DOWNLOADS["abc123"]
+                self.assertEqual((record["status"], record["interrupted"]), ("paused", True))
+                self.assertEqual((record["received_bytes"], record["progress"]), (400, 0.4))
+                self.assertIn("abc123", routes._DOWNLOAD_SPECS)

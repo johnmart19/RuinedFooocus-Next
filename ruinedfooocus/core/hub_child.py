@@ -12,8 +12,23 @@ import sys
 import time
 
 
+def _exit_with_parent():
+    """End this process when the app's end of stdin closes (the app quit or died)."""
+    import threading
+
+    def watch():
+        try:
+            sys.stdin.read()
+        except Exception:
+            pass
+        os._exit(3)
+
+    threading.Thread(target=watch, name="rf-hub-parent", daemon=True).start()
+
+
 def main(argv) -> int:
     repository, filename, revision, staging = argv
+    _exit_with_parent()
     from huggingface_hub import hf_hub_download
     from huggingface_hub.errors import HfHubHTTPError
     from tqdm import tqdm
