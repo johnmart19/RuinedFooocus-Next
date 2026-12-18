@@ -223,6 +223,30 @@ export const ChatPage: React.FC = () => {
 
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState("");
+  // The message box height: dragged on its top edge, remembered between visits.
+  const [composerHeight, setComposerHeight] = useState(() => {
+    const saved = Number(localStorage.getItem("rf.chat.composerHeight"));
+    return Number.isFinite(saved) && saved >= 48 ? saved : 64;
+  });
+  const startComposerResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const startY = event.clientY;
+    const startHeight = composerHeight;
+    let latest = startHeight;
+    const move = (moveEvent: PointerEvent) => {
+      latest = Math.round(
+        Math.min(window.innerHeight * 0.6, Math.max(48, startHeight + startY - moveEvent.clientY)),
+      );
+      setComposerHeight(latest);
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+      localStorage.setItem("rf.chat.composerHeight", String(latest));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+  };
   const [attachedImages, setAttachedImages] = useState<string[]>([]);
   // Uploaded documents: the stored path and the file's own name (shown and cited).
   const [attachedDocs, setAttachedDocs] = useState<Array<{ path: string; name: string }>>([]);
@@ -1088,53 +1112,17 @@ export const ChatPage: React.FC = () => {
             ))}
           </div>
         )}
-        <div className="flex items-end gap-2">
-          <button
-            type="button"
-            onClick={handleAttachLatestImage}
-            className="rf-btn-secondary p-2.5 cursor-pointer"
-            title={t("Attach latest generated image")}
-          >
-            <Sparkles className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={openGalleryPicker}
-            className="rf-btn-secondary p-2.5 cursor-pointer"
-            title={t("Attach image from Gallery")}
-          >
-            <FolderOpen className="w-4 h-4" />
-          </button>
-          <label className="rf-btn-secondary p-2.5 cursor-pointer" title={t("Attach image")}>
-            <ImageIcon className="w-4 h-4" />
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                const up = await uploadMedia(file);
-                setAttachedImages((prev) => [...prev, up.path]);
-              }}
-            />
-          </label>
-          <label className="rf-btn-secondary p-2.5 cursor-pointer" title={t("Attach document")}>
-            <Paperclip className="w-4 h-4" />
-            <input
-              type="file"
-              accept=".txt,.md,.pdf,.docx,.csv,.json"
-              className="hidden"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                const up = await uploadMedia(file);
-                setAttachedDocs((prev) => [...prev, { path: up.path, name: file.name }]);
-              }}
-            />
-          </label>
+        {/* One panel: the message on top, attachments left and Send right below it.
+            Its top edge drags to set the message height. */}
+        <div className="relative rf-input rounded-xl p-0 flex flex-col">
+          <div
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label={t("Resize the message box")}
+            onPointerDown={startComposerResize}
+            className="absolute -top-1.5 left-0 right-0 h-2.5 cursor-row-resize z-10 rounded-t-xl hover:bg-[var(--rf-accent)]/30"
+          />
           <textarea
-            rows={2}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -1144,28 +1132,76 @@ export const ChatPage: React.FC = () => {
               }
             }}
             placeholder={t("Message local Chat...")}
-            className="rf-input flex-1 px-3 py-2 text-sm resize-none"
+            style={{ height: composerHeight }}
+            className="w-full bg-transparent px-3 pt-2.5 pb-1 text-sm resize-none outline-none"
           />
-          {streaming ? (
+          <div className="flex items-center gap-1.5 px-2 pb-2">
             <button
-              onClick={() => apiFetch("/api/v1/chat/stop", { method: "POST" })}
-              aria-label={t("Stop")}
-              title={t("Stop")}
-              className="bg-[var(--rf-danger)] text-white p-2.5 rounded-lg cursor-pointer"
+              type="button"
+              onClick={handleAttachLatestImage}
+              className="rf-btn-secondary p-2 cursor-pointer"
+              title={t("Attach latest generated image")}
             >
-              <Square className="w-4 h-4 fill-current" />
+              <Sparkles className="w-4 h-4" />
             </button>
-          ) : (
             <button
-              onClick={handleSend}
-              disabled={!input.trim()}
-              aria-label={t("Send")}
-              title={t("Send")}
-              className="rf-btn-primary p-2.5 cursor-pointer"
+              type="button"
+              onClick={openGalleryPicker}
+              className="rf-btn-secondary p-2 cursor-pointer"
+              title={t("Attach image from Gallery")}
             >
-              <Send className="w-4 h-4" />
+              <FolderOpen className="w-4 h-4" />
             </button>
-          )}
+            <label className="rf-btn-secondary p-2 cursor-pointer" title={t("Attach image")}>
+              <ImageIcon className="w-4 h-4" />
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const up = await uploadMedia(file);
+                  setAttachedImages((prev) => [...prev, up.path]);
+                }}
+              />
+            </label>
+            <label className="rf-btn-secondary p-2 cursor-pointer" title={t("Attach document")}>
+              <Paperclip className="w-4 h-4" />
+              <input
+                type="file"
+                accept=".txt,.md,.pdf,.docx,.csv,.json"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const up = await uploadMedia(file);
+                  setAttachedDocs((prev) => [...prev, { path: up.path, name: file.name }]);
+                }}
+              />
+            </label>
+            <span className="flex-1" />
+            {streaming ? (
+              <button
+                onClick={() => apiFetch("/api/v1/chat/stop", { method: "POST" })}
+                aria-label={t("Stop")}
+                title={t("Stop")}
+                className="bg-[var(--rf-danger)] text-white p-2 rounded-lg cursor-pointer"
+              >
+                <Square className="w-4 h-4 fill-current" />
+              </button>
+            ) : (
+              <button
+                onClick={handleSend}
+                disabled={!input.trim()}
+                aria-label={t("Send")}
+                title={t("Send")}
+                className="rf-btn-primary p-2 cursor-pointer"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

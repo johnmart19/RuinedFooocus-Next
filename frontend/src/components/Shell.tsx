@@ -56,6 +56,10 @@ const TOOLS_NAV_ITEMS: NavItem[] = [
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
+const NAV_MIN = 168;
+const NAV_MAX = 320;
+const NAV_COLLAPSE = 120;
+
 export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { t } = useI18n();
   const activeTab = useAppStore((s) => s.activeTab);
@@ -67,6 +71,44 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const activeJob = useAppStore((s) => s.activeJob);
   const downloads = useAppStore((s) => s.downloads);
   const consoleOpen = useAppStore((s) => s.consoleOpen);
+  // The sidebar: wide (labels) or icons only, and its width, chosen by dragging its
+  // edge and remembered. Without a saved choice it follows the window like before.
+  const [navWide, setNavWide] = useState(() => {
+    const saved = localStorage.getItem("rf.nav.wide");
+    return saved === null ? window.innerWidth >= 1280 : saved === "1";
+  });
+  const [navWidth, setNavWidth] = useState(() => {
+    const saved = Number(localStorage.getItem("rf.nav.width"));
+    return Number.isFinite(saved) && saved >= NAV_MIN ? saved : 208;
+  });
+  const setNav = (wide: boolean, width: number) => {
+    setNavWide(wide);
+    setNavWidth(width);
+    localStorage.setItem("rf.nav.wide", wide ? "1" : "0");
+    localStorage.setItem("rf.nav.width", String(width));
+  };
+  const startNavResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = navWide ? navWidth : 64;
+    let wide = navWide;
+    let width = navWidth;
+    const move = (moveEvent: PointerEvent) => {
+      const next = startWidth + moveEvent.clientX - startX;
+      // Narrower than the labels fit: icons only.
+      wide = next >= NAV_COLLAPSE;
+      if (wide) width = Math.round(Math.min(NAV_MAX, Math.max(NAV_MIN, next)));
+      setNavWide(wide);
+      setNavWidth(width);
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+      setNav(wide, width);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+  };
   const setConsoleOpen = useAppStore((s) => s.setConsoleOpen);
   const clearBackendLogs = useAppStore((s) => s.clearBackendLogs);
   const loginRequired = useAppStore((s) => s.loginRequired);
@@ -197,14 +239,28 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   return (
     <div className="flex h-screen w-screen overflow-hidden flex-col md:flex-row">
       {/* Navigation Rail */}
-      <aside className="bg-[var(--rf-bg-sidebar)] flex md:flex-col items-center md:items-stretch justify-between border-b md:border-b-0 md:border-r border-[var(--rf-border)] md:w-16 xl:w-52 shrink-0 px-2.5 xl:px-3 py-2 md:py-4 gap-2 z-20">
-        <div className="flex items-center justify-center xl:justify-start gap-2.5 xl:px-1.5">
+      <aside
+        data-nav={navWide ? "wide" : "narrow"}
+        style={{ "--nav-w": `${navWide ? navWidth : 64}px` } as React.CSSProperties}
+        className="relative bg-[var(--rf-bg-sidebar)] flex md:flex-col items-center md:items-stretch justify-between border-b md:border-b-0 md:border-r border-[var(--rf-border)] md:w-[var(--nav-w)] shrink-0 px-2.5 nav-wide:px-3 py-2 md:py-4 gap-2 z-20"
+      >
+        {/* Drag to resize, or narrow it to icons; double-click switches. */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t("Resize the sidebar")}
+          title={t("Drag to resize; double-click to show or hide labels")}
+          onPointerDown={startNavResize}
+          onDoubleClick={() => setNav(!navWide, navWidth)}
+          className="hidden md:block absolute top-0 -right-1 bottom-0 w-2 cursor-col-resize z-30 hover:bg-[var(--rf-accent)]/30"
+        />
+        <div className="flex items-center justify-center nav-wide:justify-start gap-2.5 nav-wide:px-1.5">
           <img
             src="/logo.png"
             alt="RuinedFooocus"
             className="w-8 h-8 rounded-md object-contain shrink-0"
           />
-          <div className="hidden xl:block leading-tight">
+          <div className="hidden nav-wide:block leading-tight">
             <div className="font-semibold text-sm tracking-tight">RuinedFooocus</div>
             {bootstrap?.health?.version ? (
               <button
@@ -222,7 +278,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         </div>
 
         <nav className="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible flex-1 md:mt-4">
-          <div className="hidden xl:block px-3 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+          <div className="hidden nav-wide:block px-3 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
             {t("Workspaces")}
           </div>
           {workspaceNav.map((item) => {
@@ -235,7 +291,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 aria-label={t(item.label)}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setTab(item.id)}
-                className={`flex items-center justify-center xl:justify-start gap-2.5 px-2.5 xl:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                className={`flex items-center justify-center nav-wide:justify-start gap-2.5 px-2.5 nav-wide:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   active
                     ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
                     : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)]"
@@ -251,17 +307,17 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                     />
                   )}
                 </span>
-                <span className="md:hidden xl:inline">{t(item.label)}</span>
+                <span className="md:hidden nav-wide:inline">{t(item.label)}</span>
               </button>
             );
           })}
 
           {toolsNav.length > 0 && (
             <>
-              <div className="hidden xl:block px-3 pt-3 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+              <div className="hidden nav-wide:block px-3 pt-3 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
                 {t("Library & Tools")}
               </div>
-              <div className="hidden md:block xl:hidden my-1.5 border-t border-[var(--rf-border)]" />
+              <div className="hidden md:block nav-wide:hidden my-1.5 border-t border-[var(--rf-border)]" />
               {toolsNav.map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
@@ -272,14 +328,14 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                     aria-label={t(item.label)}
                     aria-current={active ? "page" : undefined}
                     onClick={() => setTab(item.id)}
-                    className={`flex items-center justify-center xl:justify-start gap-2.5 px-2.5 xl:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`flex items-center justify-center nav-wide:justify-start gap-2.5 px-2.5 nav-wide:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                       active
                         ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
                         : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)]"
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
-                    <span className="md:hidden xl:inline">{t(item.label)}</span>
+                    <span className="md:hidden nav-wide:inline">{t(item.label)}</span>
                   </button>
                 );
               })}
@@ -296,8 +352,10 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               className="rf-panel rounded-lg p-2 text-left hover:border-[var(--rf-accent)] transition-colors cursor-pointer"
             >
               <div className="flex items-center justify-between text-xs mb-1">
-                <span className="hidden xl:inline font-medium truncate">{t("Generating")}</span>
-                <span className="text-[var(--rf-accent)] mx-auto xl:mx-0">
+                <span className="hidden nav-wide:inline font-medium truncate">
+                  {t("Generating")}
+                </span>
+                <span className="text-[var(--rf-accent)] mx-auto nav-wide:mx-0">
                   {activeJob.progress != null ? `${Math.round(activeJob.progress * 100)}%` : "..."}
                 </span>
               </div>
@@ -322,7 +380,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   ? `${t("Downloads")}: ${liveDownloads.map((d) => d.filename).join(", ")}`
                   : t("Downloads")
               }
-              className={`relative flex items-center justify-center xl:justify-between text-xs min-h-9 px-2 xl:px-2.5 py-1.5 rounded-lg bg-[var(--rf-bg-input)] border transition-colors cursor-pointer ${
+              className={`relative flex items-center justify-center nav-wide:justify-between text-xs min-h-9 px-2 nav-wide:px-2.5 py-1.5 rounded-lg bg-[var(--rf-bg-input)] border transition-colors cursor-pointer ${
                 downloadsOpen
                   ? "border-[var(--rf-accent)]"
                   : "border-[var(--rf-border)] hover:border-[var(--rf-accent)]"
@@ -334,18 +392,18 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 ) : (
                   <Download className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" />
                 )}
-                <span className="hidden xl:inline truncate">
+                <span className="hidden nav-wide:inline truncate">
                   {liveDownloads.length === 1 ? liveDownloads[0].filename : t("Downloads")}
                 </span>
               </span>
-              <span className="absolute -right-1 -top-1 xl:static min-w-4 px-1 rounded bg-[var(--rf-bg-elevated)] border border-[var(--rf-border)] text-[0.625rem] xl:text-xs text-[var(--rf-accent)] font-semibold leading-4 text-center">
+              <span className="absolute -right-1 -top-1 nav-wide:static min-w-4 px-1 rounded bg-[var(--rf-bg-elevated)] border border-[var(--rf-border)] text-[0.625rem] nav-wide:text-xs text-[var(--rf-accent)] font-semibold leading-4 text-center">
                 {activeDownloadCount > 0 ? activeDownloadCount : Object.keys(downloads).length}
               </span>
             </button>
           )}
           <DownloadsPopover open={downloadsOpen} onClose={() => setDownloadsOpen(false)} />
 
-          <div className="flex flex-col items-center gap-1.5 xl:flex-row xl:items-center xl:justify-between text-xs xl:px-1.5 text-[var(--rf-text-muted)]">
+          <div className="flex flex-col items-center gap-1.5 nav-wide:flex-row nav-wide:items-center nav-wide:justify-between text-xs nav-wide:px-1.5 text-[var(--rf-text-muted)]">
             <span className="flex items-center gap-1.5 truncate">
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
@@ -356,7 +414,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                       : "bg-[var(--rf-warning)] animate-pulse"
                 }`}
               />
-              <span className="hidden xl:inline truncate">
+              <span className="hidden nav-wide:inline truncate">
                 {backend.is_remote
                   ? t("Remote")
                   : bootstrap?.health?.cpu
@@ -366,7 +424,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                       )?.toUpperCase() || t("Starting")}
               </span>
             </span>
-            <div className="flex flex-col xl:flex-row items-center gap-1 shrink-0">
+            <div className="flex flex-col nav-wide:flex-row items-center gap-1 shrink-0">
               {bootstrap && !isGuest && (
                 <button
                   onClick={toggleOffline}
@@ -384,12 +442,12 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   {bootstrap.health?.offline ? (
                     <>
                       <WifiOff className="w-3 h-3" />
-                      <span className="hidden xl:inline">{t("Offline")}</span>
+                      <span className="hidden nav-wide:inline">{t("Offline")}</span>
                     </>
                   ) : (
                     <>
                       <Wifi className="w-3 h-3" />
-                      <span className="hidden xl:inline">{t("Online")}</span>
+                      <span className="hidden nav-wide:inline">{t("Online")}</span>
                     </>
                   )}
                 </button>
@@ -408,7 +466,8 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 
       {/* Main Content */}
       <main className="flex-1 min-w-0 min-h-0 flex flex-col relative overflow-hidden">
-        {children}
+        {/* The page; it shrinks when the console opens below it. */}
+        <div className="flex-1 min-h-0 flex flex-col relative overflow-hidden">{children}</div>
 
         {/* Startup Overlay */}
         {showStartupOverlay && (

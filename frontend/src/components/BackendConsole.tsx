@@ -28,6 +28,10 @@ const LEVEL_ROW_CLASS: Record<ConsoleLevel, string> = {
   info: "text-[var(--rf-text)]/90",
 };
 
+const MIN_HEIGHT = 120;
+// The console never takes more than this share of the window.
+const MAX_SHARE = 0.8;
+
 export const BackendConsole: React.FC<{
   url: string;
   logs: string[];
@@ -40,6 +44,34 @@ export const BackendConsole: React.FC<{
   const pushToast = useAppStore((s) => s.pushToast);
   const [wrap, setWrap] = useState(true);
   const [expanded, setExpanded] = useState(false);
+  // Its height, dragged on the top edge and remembered; the page above shrinks to fit.
+  const [height, setHeight] = useState(() => {
+    const saved = Number(localStorage.getItem("rf.console.height"));
+    return Number.isFinite(saved) && saved >= MIN_HEIGHT ? saved : 288;
+  });
+  const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const startY = event.clientY;
+    const startHeight = expanded ? window.innerHeight * 0.6 : height;
+    setExpanded(false);
+    let latest = startHeight;
+    const move = (moveEvent: PointerEvent) => {
+      latest = Math.round(
+        Math.min(
+          window.innerHeight * MAX_SHARE,
+          Math.max(MIN_HEIGHT, startHeight + startY - moveEvent.clientY),
+        ),
+      );
+      setHeight(latest);
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+      localStorage.setItem("rf.console.height", String(latest));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+  };
   const [copied, setCopied] = useState(false);
   const [sticky, setSticky] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -83,10 +115,16 @@ export const BackendConsole: React.FC<{
   return (
     <section
       aria-label={t("Backend Console")}
-      className={`absolute bottom-0 left-0 right-0 ${
-        expanded ? "h-[28rem]" : "h-72"
-      } max-h-[75vh] z-30 rf-elevated border-t border-[var(--rf-border-strong)] flex flex-col shadow-2xl transition-[height] duration-150`}
+      style={{ height: expanded ? `${MAX_SHARE * 100}vh` : height }}
+      className="relative shrink-0 rf-elevated border-t border-[var(--rf-border-strong)] flex flex-col"
     >
+      <div
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label={t("Resize the console")}
+        onPointerDown={startResize}
+        className="absolute -top-1 left-0 right-0 h-2 cursor-row-resize z-10 hover:bg-[var(--rf-accent)]/40"
+      />
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-[var(--rf-border)] shrink-0">
         <div className="flex items-center gap-2 text-xs font-semibold min-w-0">
           <Terminal className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" />

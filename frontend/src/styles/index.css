@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* The sidebar's wide layout (labels shown), set by the user, not the window width. */
+@custom-variant nav-wide (&:where([data-nav="wide"], [data-nav="wide"] *));
 
 :root,
 html[data-theme="dark"] {
