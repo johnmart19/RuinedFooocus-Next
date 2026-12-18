@@ -93,14 +93,29 @@ def remote_header(url: str, *, session=None, timeout=30) -> dict:
         from ruinedfooocus.core.secrets import auth_headers
 
         headers = auth_headers(url)  # Civitai's key, only for civitai.com
-    first = session.get(url, headers={**headers, "Range": "bytes=0-7"}, timeout=timeout)
-    first.raise_for_status()
-    size = struct.unpack("<Q", first.content[:8])[0]
+
+    def read_range(start, length):
+        end = start + length - 1
+        with session.get(
+            url,
+            headers={**headers, "Range": f"bytes={start}-{end}", "Accept-Encoding": "identity"},
+            timeout=timeout,
+            stream=True,
+        ) as response:
+            response.raise_for_status()
+            if response.status_code != 206 or not response.headers.get(
+                "Content-Range", ""
+            ).startswith(f"bytes {start}-{end}/"):
+                raise ValueError("The download host did not serve the requested header range")
+            body = response.raw.read(length)
+            if len(body) != length:
+                raise ValueError("Incomplete safetensors header range")
+            return body
+
+    size = struct.unpack("<Q", read_range(0, 8))[0]
     if not 0 < size <= MAX_HEADER:
         raise ValueError(f"Implausible safetensors header size {size}")
-    body = session.get(url, headers={**headers, "Range": f"bytes=8-{7 + size}"}, timeout=timeout)
-    body.raise_for_status()
-    return json.loads(body.content[:size])
+    return json.loads(read_range(8, size))
 
 
 def classify(header: dict) -> str | None:

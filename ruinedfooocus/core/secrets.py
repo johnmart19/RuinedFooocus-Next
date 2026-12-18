@@ -63,6 +63,8 @@ def _huggingface_host(url: str) -> bool:
 def auth_headers(url: str) -> dict:
     """Authorization for this URL's own service, or none. Requests drops it on a
     redirect to another host (Civitai and Hugging Face storage links)."""
+    if urlparse(url).scheme != "https":
+        return {}
     if _civitai_host(url):
         key = get(CIVITAI)
         if key:

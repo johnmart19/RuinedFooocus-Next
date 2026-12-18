@@ -561,13 +561,18 @@ def transfer_file(request, staging, progress, cancelled):
         ) as response:
             if response.status_code in (401, 403):
                 try:
-                    from ruinedfooocus.core.secrets import _huggingface_host
+                    from ruinedfooocus.core.secrets import _civitai_host, _huggingface_host
 
                     if _huggingface_host(request.url):
                         raise IOError(
                             "This Hugging Face file requires a token with its licence accepted. "
                             "Accept the licence on huggingface.co and save your Hugging Face token "
                             "in Settings → Connections & API."
+                        )
+                    if _civitai_host(request.url):
+                        raise OSError(
+                            "Civitai denied access to this version. Check the saved Civitai key "
+                            "and that its account can download the file."
                         )
                 except ImportError:
                     pass

@@ -948,13 +948,18 @@ def download_popular_model(payload: PopularDownloadRequest):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.models import comfy_template_catalogue, popular_models
 
+    if shared.models.offline:
+        raise HTTPException(409, "Offline mode: downloads need a connection.")
     if payload.source == "ComfyUI":
         missing = comfy_template_catalogue.missing_files(payload.entry, shared.path_manager)
         if not missing:
             return {"started": []}
         return {"started": [_queue_template_file(file, shared.path_manager) for file in missing]}
 
-    resolved = popular_models.resolve_file(payload.entry)
+    try:
+        resolved = popular_models.resolve_file(payload.entry)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
     dest = popular_models.installed_path(resolved, shared.path_manager)
     if dest is None:
         raise HTTPException(400, "No destination model folder configured.")
@@ -962,11 +967,11 @@ def download_popular_model(payload: PopularDownloadRequest):
         url=resolved["url"],
         destination=dest,
         filename=dest.name,
-        expected_size=resolved.get("size") or resolved.get("bytes"),
+        expected_size=popular_models.verification_size(resolved | {"source": payload.source}),
         sha256=resolved.get("sha256"),
     )
     with _DOWNLOADS_LOCK:
-        return {"download": _DOWNLOADS[dl_id]}
+        return {"download": _DOWNLOADS[dl_id], "started": [dl_id]}
 
 
 def _start_download_subscription(dl_id: str, spec: dict):
@@ -1177,6 +1182,7 @@ def start_download(payload: DownloadStartRequest):
     filename = payload.filename
     expected_size = None
     sha256 = payload.sha256
+    media = payload.media
 
     if payload.key:
         entries, _ = load_catalogue()
@@ -1188,21 +1194,46 @@ def start_download(payload: DownloadStartRequest):
         filename = entry["filename"]
         expected_size = entry.get("size")
         sha256 = entry.get("sha256")
+    elif url:
+        from ruinedfooocus.features.models import popular_models
+        from ruinedfooocus.features.models.model_media import family_media_or_none
+        import requests
+
+        try:
+            civitai = popular_models.resolve_civitai_download(url)
+        except (ValueError, requests.HTTPError) as error:
+            raise HTTPException(400, str(error)) from error
+        except requests.RequestException as error:
+            raise HTTPException(502, "Could not reach Civitai to resolve this model.") from error
+        if civitai:
+            url = civitai["url"]
+            filename = filename or civitai["filename"]
+            sha256 = civitai["sha256"]
+            path_key = civitai["folder"] or path_key
+            media = family_media_or_none(civitai.get("base")) or media
 
     if not url or not filename:
         raise HTTPException(400, "Provide a catalogue key or url + filename.")
     if Path(filename).name != filename or ".." in filename:
         raise HTTPException(400, "Invalid download filename.")
 
-    dest_root = shared.path_manager.model_paths.get(path_key)
+    if path_key == "workflows":
+        from ruinedfooocus.core.paths import data_path
+
+        if Path(filename).suffix.lower() not in {".json", ".zip"}:
+            raise HTTPException(400, "Workflow downloads must be JSON files or ZIP archives.")
+        dest_root = data_path("workflows")
+        media = None
+    else:
+        dest_root = shared.path_manager.model_paths.get(path_key)
     if isinstance(dest_root, list) and dest_root:
         dest_root = dest_root[0]
-    if dest_root is None or payload.media:
+    if dest_root is None or media:
         # A model type goes to the media folder of the Models tab it was asked from.
         folder_name = path_key.removeprefix("path_")
         try:
             dest_root = shared.path_manager.download_destination(
-                folder_name, filename, media=payload.media or None
+                folder_name, filename, media=media
             ).parent
         except ValueError as error:
             raise HTTPException(400, str(error)) from error

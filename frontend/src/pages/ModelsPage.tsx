@@ -471,22 +471,24 @@ export const ModelsPage: React.FC = () => {
     if (!derivedName) {
       try {
         const parsed = new URL(cleanUrl);
-        derivedName = parsed.pathname.split("/").pop() || "model.safetensors";
+        const civitai = ["civitai.com", "civitai.red"].includes(parsed.hostname) &&
+          /^\/(?:models\/|api\/download\/models\/)/.test(parsed.pathname);
+        if (!civitai) derivedName = parsed.pathname.split("/").pop() || "";
       } catch {
         derivedName = "model.safetensors";
       }
     }
     try {
-      await apiFetch("/api/v1/models/downloads", {
+      const result = await apiFetch<{ download: { filename: string } }>("/api/v1/models/downloads", {
         method: "POST",
         body: JSON.stringify({
           url: cleanUrl,
-          filename: derivedName,
+          filename: derivedName || undefined,
           path_key: customPathKey,
           media: media === "chat" ? null : media,
         }),
       });
-      pushToast("info", `Started download: ${derivedName}`);
+      pushToast("info", `Started download: ${result.download.filename}`);
       setUrlModalOpen(false);
       setCustomUrl("");
       setCustomFilename("");
@@ -1421,6 +1423,7 @@ export const ModelsPage: React.FC = () => {
                       { value: "embeddings", label: t("Embeddings") },
                       { value: "llm", label: t("Chat Models (GGUF)") },
                       { value: "vision", label: t("Vision Projectors (GGUF)") },
+                      { value: "workflows", label: t("Workflow files (JSON or ZIP)") },
                     ]}
                     className="w-full"
                   />

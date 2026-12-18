@@ -1,12 +1,12 @@
 """ComfyUI's class of each official template's model file."""
 
+import io
 import json
 from pathlib import Path
 import struct
 import tempfile
-from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from ruinedfooocus.backends.comfy import template_classes as tc
 
@@ -85,10 +85,16 @@ class TemplateClassTests(unittest.TestCase):
         requested = []
 
         class Session:
-            def get(self, url, headers, timeout):
+            def get(self, url, headers, timeout, stream):
+                assert stream
                 requested.append(headers["Range"])
                 content = struct.pack("<Q", len(body)) if headers["Range"] == "bytes=0-7" else body
-                return SimpleNamespace(content=content, raise_for_status=lambda: None)
+                response = MagicMock()
+                response.__enter__.return_value = response
+                response.status_code = 206
+                response.headers = {"Content-Range": headers["Range"].replace("=", " ") + "/1024"}
+                response.raw = io.BytesIO(content)
+                return response
 
         with patch("huggingface_hub.utils.build_hf_headers", return_value={}):
             self.assertEqual(tc.remote_header("u", session=Session()), header)

@@ -919,8 +919,14 @@ class CivitaiClassTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, "civitai-classes.json").write_text(json.dumps(classes), encoding="utf-8")
             rows = {"t": {"class": "SDXL"}}
-            with patch("ruinedfooocus.backends.comfy.template_classes.load", return_value=rows):
+            with (
+                patch("ruinedfooocus.backends.comfy.template_classes.load", return_value=rows),
+                patch("ruinedfooocus.core.secrets.get", return_value="") as secret,
+            ):
                 kept, hidden = popular_models.apply_file_classes(entries, tmp)
+                secret.return_value = "stored-key"
+                authenticated, _ = popular_models.apply_file_classes(entries, tmp)
+                self.assertNotIn("needs_login", authenticated[1])
         self.assertEqual(hidden, 1)
         self.assertEqual([e["sha256"] for e in kept], ["a", "b", "d"])
         self.assertEqual(kept[0]["family_source"], "file")
@@ -1009,6 +1015,51 @@ class CivitaiKeyTests(unittest.TestCase):
                 self.assertEqual(cleared.status_code, 200)
                 self.assertEqual(cleared.json(), {"saved": False})
                 self.assertEqual(secrets.get(secrets.HUGGINGFACE), "")
+
+    def test_civitai_picks_an_installable_lora_and_uses_hash_instead_of_rounded_size(self):
+        from ruinedfooocus.features.models import popular_models
+
+        selected = {
+            "name": "usable.safetensors",
+            "hashes": {"SHA256": "a" * 64},
+            "downloadUrl": "https://civitai.com/api/download/models/1",
+            "sizeKB": 30.1,
+        }
+        item = {
+            "type": "LORA",
+            "modelVersions": [
+                {
+                    "id": 1,
+                    "baseModel": "SDXL",
+                    "files": [
+                        {"name": "training.zip", "primary": True},
+                        selected,
+                    ],
+                }
+            ],
+        }
+        with patch.object(popular_models, "supported_family", return_value="SDXL"):
+            [entry] = popular_models.parse_civitai([item], "LoRAs")
+        self.assertEqual(entry["file"], "usable.safetensors")
+        self.assertIsNone(popular_models.verification_size(entry))
+
+    def test_civitai_workflow_links_resolve_to_a_download_only_archive(self):
+        from ruinedfooocus.features.models import popular_models
+
+        file = {
+            "name": "example.zip",
+            "type": "Archive",
+            "hashes": {"SHA256": "a" * 64},
+            "downloadUrl": "https://civitai.com/api/download/models/2",
+        }
+        payload = {"type": "Workflows", "modelVersions": [{"id": 2, "files": [file]}]}
+        with patch.object(popular_models, "_get_json", return_value=payload) as fetch:
+            result = popular_models.resolve_civitai_download(
+                "https://civitai.com/models/1/example?modelVersionId=2"
+            )
+        self.assertEqual(result["folder"], "workflows")
+        self.assertEqual(result["filename"], "example.zip")
+        fetch.assert_called_once_with("https://civitai.com/api/v1/models/1", {})
 
 
 class ModelTaskTests(unittest.TestCase):

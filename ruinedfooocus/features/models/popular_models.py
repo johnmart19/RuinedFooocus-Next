@@ -116,26 +116,24 @@ def parse_civitai(items, category, *, include_mature=False):
         if item.get("nsfw") and not include_mature:
             continue
         versions = [v for v in item.get("modelVersions") or [] if isinstance(v, dict)]
-        version = next((v for v in versions if v.get("availability", "Public") == "Public"), None)
-        if version is None:
+        candidates = (
+            (version, family, file)
+            for version in versions
+            if version.get("availability", "Public") == "Public"
+            and (family := supported_family(version.get("baseModel")))
+            for file in sorted(
+                (f for f in version.get("files") or [] if isinstance(f, dict)),
+                key=lambda file: not file.get("primary"),
+            )
+            if _civitai_weight(file, category)
+        )
+        selected = next(candidates, None)
+        if selected is None:
             continue
-        family = supported_family(version.get("baseModel"))
-        if family is None:
-            continue
-        files = [f for f in version.get("files") or [] if isinstance(f, dict)]
-        file = next((f for f in files if f.get("primary")), files[0] if files else None)
-        if file is None:
-            continue
+        version, family, file = selected
         digest = str((file.get("hashes") or {}).get("SHA256", "")).lower()
         name = safe_filename(file.get("name", ""))
         url = file.get("downloadUrl")
-        if (
-            not re.fullmatch(r"[0-9a-f]{64}", digest)
-            or not name.lower().endswith((".safetensors", ".gguf"))
-            or not isinstance(url, str)
-            or not url.startswith("https://civitai.com/api/download/models/")
-        ):
-            continue
         # Only a picture the site rates for everyone is shown by default;
         # when mature listings are explicitly enabled, fall back to the first one.
         # Pictures come before videos; a video-only listing gets its still frame.
@@ -177,6 +175,20 @@ def parse_civitai(items, category, *, include_mature=False):
             )
         )
     return entries
+
+
+def _civitai_weight(file, category):
+    suffixes = (".safetensors",) if category == "LoRAs" else (".safetensors", ".gguf")
+    if category == "Workflows":
+        suffixes = (".json", ".zip")
+    url = file.get("downloadUrl")
+    return (
+        (category == "Workflows" or file.get("type", "Model") == "Model")
+        and safe_filename(file.get("name", "")).lower().endswith(suffixes)
+        and re.fullmatch(r"[0-9a-fA-F]{64}", str((file.get("hashes") or {}).get("SHA256", "")))
+        and isinstance(url, str)
+        and url.startswith("https://civitai.com/api/download/models/")
+    )
 
 
 def parse_huggingface(items):
@@ -266,9 +278,62 @@ def _http_session():
 
 
 def _get_json(url, params):
-    response = _http_session().get(url, params=params, timeout=(8, 40))
+    from ruinedfooocus.core.secrets import auth_headers
+
+    response = _http_session().get(url, params=params, headers=auth_headers(url), timeout=(8, 40))
     response.raise_for_status()
     return response.json()
+
+
+def resolve_civitai_download(url):
+    """Translate model-page and version links into a verified downloadable file."""
+    from urllib.parse import parse_qs, urlsplit
+
+    parsed = urlsplit(url)
+    if parsed.scheme != "https" or parsed.netloc.lower() not in ("civitai.com", "civitai.red"):
+        return None
+    page = re.fullmatch(r"/models/(\d+)(?:/[^/]+)?/?", parsed.path, re.ASCII)
+    direct = re.fullmatch(r"/api/download/models/(\d+)/?", parsed.path, re.ASCII)
+    if not page and not direct:
+        return None
+    params = parse_qs(parsed.query)
+    version_id = direct[1] if direct else (params.get("modelVersionId") or [""])[0]
+    if version_id and not re.fullmatch(r"[0-9]+", version_id):
+        raise ValueError("Invalid Civitai model version.")
+    endpoint = "https://civitai.com/api/v1/"
+    item = _get_json(endpoint + f"models/{page[1]}", {}) if page else {}
+    if page:
+        versions = item.get("modelVersions") or []
+        if version_id:
+            versions = [v for v in versions if str(v.get("id")) == version_id]
+    else:
+        version = _get_json(endpoint + f"model-versions/{version_id}", {})
+        item = version.get("model") or {}
+        versions = [version]
+    kind = str(item.get("type") or "").casefold().replace(" ", "")
+    folder = {
+        "lora": "loras",
+        "locon": "loras",
+        "checkpoint": "checkpoints",
+        "workflow": "workflows",
+        "workflows": "workflows",
+        "comfyuiworkflow": "workflows",
+    }.get(kind)
+    category = {"loras": "LoRAs", "workflows": "Workflows"}.get(folder, "Image models")
+    for version in versions:
+        for file in sorted(
+            (file for file in version.get("files") or [] if isinstance(file, dict)),
+            key=lambda file: not file.get("primary"),
+        ):
+            if _civitai_weight(file, category):
+                return {
+                    "url": file["downloadUrl"],
+                    "filename": safe_filename(file["name"]),
+                    "sha256": file["hashes"]["SHA256"].lower(),
+                    "folder": folder,
+                    "base": version.get("baseModel"),
+                }
+    raise ValueError("This Civitai version has no verified model or workflow file RF can download.")
 
 
 def query(source, category, sort, period):
@@ -563,6 +628,13 @@ def listed_size(entry):
     return int(raw) if isinstance(raw, int) and not isinstance(raw, bool) and raw > 0 else None
 
 
+def verification_size(entry):
+    # Civitai reports a rounded size; verify its published SHA-256 instead.
+    if entry.get("source") == "Civitai" and entry.get("sha256"):
+        return None
+    return listed_size(entry)
+
+
 def different_file(entry, path):
     """Same name is not the same model: a clearly different size is another file."""
     listed = listed_size(entry)
@@ -628,7 +700,6 @@ def start_download(entry, manager, *, progress=None, service=None):
     destination = installed_path(entry, manager)
     if destination is None:
         raise ValueError("This entry has no usable file name.")
-    listed = listed_size(entry)
     if destination.exists():
         if different_file(entry, destination):
             raise ValueError(
@@ -639,7 +710,7 @@ def start_download(entry, manager, *, progress=None, service=None):
     destination.parent.mkdir(parents=True, exist_ok=True)
     service = preparation_service if service is None else service
     # Civitai lists sizes rounded to kilobytes; its SHA256 checks the file instead.
-    expected_size = None if entry.get("source") == "Civitai" and entry.get("sha256") else listed
+    expected_size = verification_size(entry)
     return destination, service.submit(
         PreparationRequest(
             entry["url"],
@@ -691,12 +762,18 @@ def classify_files(entries, cache_dir, *, workers=4):
 
     from ruinedfooocus.backends.comfy.template_classes import classify, remote_header
 
+    from ruinedfooocus.core import secrets
+
+    authenticated = bool(secrets.get(secrets.CIVITAI))
     known = file_classes(cache_dir)
     todo = [
         e
         for e in entries
         if e.get("sha256")
-        and e["sha256"] not in known
+        and e.get("category") != "LoRAs"
+        and (
+            e["sha256"] not in known or (authenticated and known[e["sha256"]] == {"error": "login"})
+        )
         and str(e.get("file", "")).endswith(".safetensors")
     ]
 
@@ -706,7 +783,9 @@ def classify_files(entries, cache_dir, *, workers=4):
             return entry["sha256"], {"class": found} if found else {"error": "unreadable"}
         except requests.HTTPError as error:
             status = getattr(error.response, "status_code", None)
-            return entry["sha256"], {"error": "login" if status in (401, 403) else "unreadable"}
+            if status in (401, 403):
+                return entry["sha256"], {"error": "login", "checked_with_key": authenticated}
+            return entry["sha256"], {"error": "unreadable"}
         except Exception:
             return entry["sha256"], None  # Network trouble: try again next time.
 
@@ -726,13 +805,18 @@ def apply_file_classes(entries, cache_dir):
     workflow are left out; files that need a Civitai login are marked. Returns
     (entries, hidden)."""
     from ruinedfooocus.backends.comfy import template_classes
+    from ruinedfooocus.core import secrets
 
     known = file_classes(cache_dir)
+    authenticated = bool(secrets.get(secrets.CIVITAI))
     runnable = {row.get("class") for row in template_classes.load().values()}
     kept, hidden = [], 0
     for entry in entries:
+        if entry.get("category") == "LoRAs":
+            kept.append(entry)
+            continue
         found = known.get(entry.get("sha256") or "")
-        if found and found.get("error") == "login":
+        if found and found.get("error") == "login" and not authenticated:
             entry = entry | {"needs_login": True}
         if found and found.get("class"):
             if found["class"] not in runnable:
