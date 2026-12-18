@@ -186,35 +186,6 @@ if __name__ == "__main__":
 
 
 class TemplateDownloadRouteTests(unittest.TestCase):
-    def test_component_download_uses_only_the_matching_catalogue_file(self):
-        from ruinedfooocus.server.routes import models as routes
-
-        lora = {"name": "lora.safetensors", "folder": "loras"}
-        weights = {"name": "base.safetensors", "folder": "diffusion_models"}
-        entry = {"template": "workflow", "files": [weights, lora]}
-        with (
-            patch.object(routes, "_template_entry", return_value=entry),
-            patch("ruinedfooocus.app.state.path_manager", object(), create=True),
-            patch(
-                "ruinedfooocus.features.models.comfy_template_catalogue.installed_file",
-                return_value=None,
-            ),
-            patch.object(routes, "_queue_template_file", return_value="queued") as enqueue,
-        ):
-            selected = routes.ComponentDownloadRequest(
-                template="workflow", filename=lora["name"], folder="loras"
-            )
-            self.assertEqual(routes.download_catalogue_component(selected), {"started": ["queued"]})
-            self.assertIs(enqueue.call_args.args[0], lora)
-            with self.assertRaises(routes.HTTPException) as rejected:
-                routes.download_catalogue_component(
-                    routes.ComponentDownloadRequest(
-                        template="workflow", filename=weights["name"], folder=weights["folder"]
-                    )
-                )
-            self.assertEqual(rejected.exception.status_code, 404)
-            self.assertEqual(enqueue.call_count, 1)
-
     def test_a_3d_template_downloads_into_models_3d(self):
         from fastapi.testclient import TestClient
 

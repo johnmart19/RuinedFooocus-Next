@@ -3323,5 +3323,11 @@
   "desktop.models_diffusion_models": "Modelos de difusão",
   "audiocpp.includes_parts": "Inclui: {parts}",
   "audiocpp.download_parts": "Baixar partes",
-  "audiocpp.backend_note": "O audio.cpp compila este modelo só para {backends}. Seu audio.cpp usa {backend}, então pode não carregar."
+  "audiocpp.backend_note": "O audio.cpp compila este modelo só para {backends}. Seu audio.cpp usa {backend}, então pode não carregar.",
+  "shell.resize_console": "Redimensionar o console",
+  "shell.resize_sidebar": "Redimensionar a barra lateral",
+  "shell.resize_sidebar_hint": "Arraste para redimensionar; clique duas vezes para mostrar ou ocultar rótulos",
+  "chat.resize_message_box": "Redimensionar a caixa de mensagem",
+  "downloads.paid_hint": "Modelos que a Civitai vende ou mantém em acesso antecipado",
+  "downloads.paid": "Pagos"
 }

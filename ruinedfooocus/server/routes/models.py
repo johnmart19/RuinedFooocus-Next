@@ -390,10 +390,8 @@ def list_installed_models(
     media: str = Query("all", description="all | images | video | audio | 3d | chat"),
 ):
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.core.paths import asset_path
     from ruinedfooocus.features.chat.llama_models import local_models as local_chat_models
     from ruinedfooocus.features.models.selection import model_label
-    from ruinedfooocus.integrations.media_paths import media_file_url
 
     # Guests pick models, LoRAs and embeddings to generate with; nothing else, and no paths.
     guest = bool(getattr(request.app.state, "guest", False)) or session_role(request) == "guest"
@@ -409,27 +407,12 @@ def list_installed_models(
         else ()
     )
 
-    default_slugs = {
-        "checkpoints": "image-model",
-        "loras": "lora",
-        "embeddings": "embedding",
-        "upscalers": "upscaler",
-        "controlnets": "controlnet",
-        "vae": "vae",
-        "text_encoders": "text-encoder",
-        "chat": "chat-model",
-        "clip_vision": "text-encoder",
-        "model_patches": "controlnet",
-        "audio_encoders": "text-encoder",
-        "frame_interpolation": "upscaler",
-    }
-
     from ruinedfooocus.core.cache_contract import configured_cache_root
 
     cache_root = configured_cache_root(shared.path_manager)
     for model_kind in model_handler_kinds:
-        default_img = asset_path(f"model-previews/{default_slugs[model_kind]}.jpeg")
-        default_url = media_file_url(default_img) if default_img.is_file() else None
+        # No stock picture: the page shows the medium's icon where a model has none.
+        default_url = None
         for name in shared.models.get_names(model_kind):
             path_val = shared.models.get_file(model_kind, name)
             if path_val is None:
@@ -485,8 +468,8 @@ def list_installed_models(
     for col_kind, category in path_collections:
         if kind not in ("all", col_kind):
             continue
-        default_img = asset_path(f"model-previews/{default_slugs[col_kind]}.jpeg")
-        default_url = media_file_url(default_img) if default_img.is_file() else None
+        # No stock picture: the page shows the medium's icon where a model has none.
+        default_url = None
         for name, file_path in _local_category_files(shared.path_manager, category):
             if query and query not in name.casefold():
                 continue
@@ -508,8 +491,8 @@ def list_installed_models(
             )
 
     if kind in ("all", "chat"):
-        default_img = asset_path("model-previews/chat-model.jpeg")
-        default_url = media_file_url(default_img) if default_img.is_file() else None
+        # No stock picture: the page shows the medium's icon where a model has none.
+        default_url = None
         for name, chat_path in local_chat_models().items():
             if query and query not in name.casefold():
                 continue
@@ -765,7 +748,6 @@ def get_model_catalogue(
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.cache_contract import configured_cache_root
     from ruinedfooocus.core.model_catalogue import load_catalogue
-    from ruinedfooocus.core.paths import asset_path
     from ruinedfooocus.features.chat.llama_models import local_models as local_chat_models
     from ruinedfooocus.features.models.catalogue_previews import template_preview
     from ruinedfooocus.integrations.media_paths import media_file_url
@@ -773,21 +755,6 @@ def get_model_catalogue(
     entries, provenance = load_catalogue()
     query = q.strip().casefold()
     cache_root = configured_cache_root(shared.path_manager)
-
-    def _cat_default(cat_name: str) -> str | None:
-        slug = {
-            "checkpoint": "image-model",
-            "lora": "lora",
-            "upscaler": "upscaler",
-            "chat": "chat-model",
-            "component": "vae",
-        }.get(cat_name, "image-model")
-        p = asset_path(f"model-previews/{slug}.jpeg")
-        return media_file_url(p) if p.is_file() else None
-
-    default_urls = {
-        c: _cat_default(c) for c in ("checkpoint", "lora", "upscaler", "chat", "component")
-    }
 
     installed_checkpoints = set(shared.models.get_names("checkpoints"))
     installed_loras = set(shared.models.get_names("loras"))
@@ -846,7 +813,7 @@ def get_model_catalogue(
                 "source": provenance.get(key),
                 "installed": installed,
                 # Chat models have no pictures: the card shows an icon, not a stand-in.
-                "preview_url": preview or (None if cat == "chat" else default_urls.get(cat)),
+                "preview_url": preview,
             }
         )
     return {"items": items, "total": len(items)}
@@ -1016,90 +983,6 @@ def _template_entry(template):
         ),
         None,
     )
-
-
-def _is_component(file):
-    from ruinedfooocus.features.models.model_tasks import DIFFUSION_FOLDERS
-
-    return file["folder"] not in DIFFUSION_FOLDERS
-
-
-@router.get("/components/catalogue", dependencies=[Depends(require_owner_mode)])
-def component_catalogue(media: str = Query("")):
-    """Standalone files used in the bundled open-source workflows."""
-    import ruinedfooocus.app.state as shared
-    from ruinedfooocus.core.cache_contract import configured_cache_root
-    from ruinedfooocus.backends.comfy import template_classes
-    from ruinedfooocus.features.models import comfy_template_catalogue as catalogue, model_tasks
-    from ruinedfooocus.integrations.media_paths import media_file_url
-
-    sizes = model_tasks.known_sizes(configured_cache_root(shared.path_manager) / "popular")
-    # Which model each workflow runs: a component serves the classes of its workflows.
-    mappings = template_classes.load()
-    components = {}
-    for category, medium in catalogue.CATEGORY_MEDIA.items():
-        if medium != media:
-            continue
-        for workflow in catalogue.entries(category=category):
-            for file in workflow["files"]:
-                if not _is_component(file):
-                    continue
-                key = (file["folder"], file["name"])
-                if key not in components:
-                    local = catalogue.installed_file(file, shared.path_manager)
-                    components[key] = {
-                        "folder": file["folder"],
-                        "filename": file["name"],
-                        "template": workflow["template"],
-                        "installed": local is not None,
-                        "bytes": local.stat().st_size if local else sizes.get(file["url"]),
-                        "workflows": [],
-                        "classes": [],
-                        "preview_url": None,
-                    }
-                item = components[key]
-                item["workflows"].append(workflow["name"])
-                model_class = (mappings.get(workflow["template"]) or {}).get("class")
-                if model_class and model_class not in item["classes"]:
-                    item["classes"].append(model_class)
-                if item["preview_url"] is None:
-                    art = catalogue.thumbnail(workflow["template"])
-                    if art and art.is_file():
-                        item["preview_url"] = media_file_url(art)
-    return {
-        "items": sorted(
-            components.values(), key=lambda item: (item["folder"], item["filename"].casefold())
-        )
-    }
-
-
-class ComponentDownloadRequest(BaseModel):
-    template: str
-    filename: str
-    folder: str
-
-
-@router.post("/components/catalogue/download", dependencies=[Depends(require_owner_mode)])
-def download_catalogue_component(payload: ComponentDownloadRequest):
-    import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
-
-    entry = _template_entry(payload.template)
-    file = next(
-        (
-            item
-            for item in (entry or {}).get("files", ())
-            if _is_component(item)
-            and item["name"] == payload.filename
-            and item["folder"] == payload.folder
-        ),
-        None,
-    )
-    if file is None:
-        raise HTTPException(404, "No such component in that template.")
-    if catalogue.installed_file(file, shared.path_manager) is not None:
-        return {"started": []}
-    return {"started": [_queue_template_file(file, shared.path_manager)]}
 
 
 def _queue_template_file(file, manager):

@@ -3323,5 +3323,11 @@
   "desktop.models_diffusion_models": "拡散モデル",
   "audiocpp.includes_parts": "含まれるもの: {parts}",
   "audiocpp.download_parts": "部品をダウンロード",
-  "audiocpp.backend_note": "audio.cpp はこのモデルを {backends} 向けにのみビルドしています。お使いの audio.cpp は {backend} のため、読み込めない場合があります。"
+  "audiocpp.backend_note": "audio.cpp はこのモデルを {backends} 向けにのみビルドしています。お使いの audio.cpp は {backend} のため、読み込めない場合があります。",
+  "shell.resize_console": "コンソールのサイズを変更",
+  "shell.resize_sidebar": "サイドバーのサイズを変更",
+  "shell.resize_sidebar_hint": "ドラッグでサイズ変更、ダブルクリックでラベルの表示/非表示",
+  "chat.resize_message_box": "メッセージ欄のサイズを変更",
+  "downloads.paid_hint": "Civitai で販売中または早期アクセス中のモデル",
+  "downloads.paid": "有料"
 }

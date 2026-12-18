@@ -3323,5 +3323,11 @@
   "desktop.models_diffusion_models": "Modele dyfuzyjne",
   "audiocpp.includes_parts": "Zawiera: {parts}",
   "audiocpp.download_parts": "Pobierz części",
-  "audiocpp.backend_note": "audio.cpp buduje ten model tylko dla {backends}. Twój audio.cpp używa {backend}, więc może się nie wczytać."
+  "audiocpp.backend_note": "audio.cpp buduje ten model tylko dla {backends}. Twój audio.cpp używa {backend}, więc może się nie wczytać.",
+  "shell.resize_console": "Zmień rozmiar konsoli",
+  "shell.resize_sidebar": "Zmień rozmiar paska bocznego",
+  "shell.resize_sidebar_hint": "Przeciągnij, aby zmienić rozmiar; kliknij dwukrotnie, aby pokazać lub ukryć etykiety",
+  "chat.resize_message_box": "Zmień rozmiar pola wiadomości",
+  "downloads.paid_hint": "Modele sprzedawane przez Civitai lub we wczesnym dostępie",
+  "downloads.paid": "Płatne"
 }

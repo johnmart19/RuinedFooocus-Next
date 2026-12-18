@@ -3323,5 +3323,11 @@
   "desktop.models_diffusion_models": "Диффузионные модели",
   "audiocpp.includes_parts": "Включает: {parts}",
   "audiocpp.download_parts": "Скачать части",
-  "audiocpp.backend_note": "audio.cpp собирает эту модель только для {backends}. Ваш audio.cpp использует {backend}, поэтому она может не загрузиться."
+  "audiocpp.backend_note": "audio.cpp собирает эту модель только для {backends}. Ваш audio.cpp использует {backend}, поэтому она может не загрузиться.",
+  "shell.resize_console": "Изменить размер консоли",
+  "shell.resize_sidebar": "Изменить размер боковой панели",
+  "shell.resize_sidebar_hint": "Перетащите, чтобы изменить размер; двойной щелчок показывает или скрывает подписи",
+  "chat.resize_message_box": "Изменить размер поля сообщения",
+  "downloads.paid_hint": "Модели, которые Civitai продаёт или держит в раннем доступе",
+  "downloads.paid": "Платные"
 }

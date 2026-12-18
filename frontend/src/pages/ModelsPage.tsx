@@ -7,7 +7,6 @@ import {
   X,
   Cpu,
   Layers,
-  MessageSquare,
   Loader2,
   ExternalLink,
   Link2,
@@ -21,7 +20,7 @@ import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { AudioCppBrowser } from "@/components/models/AudioCppBrowser";
-import { ComponentBrowser, SHADER_WORKFLOW } from "@/components/models/ComponentBrowser";
+import { ModelPlaceholder } from "@/components/models/ModelPlaceholder";
 import { TaskBrowser } from "@/components/models/TaskBrowser";
 import { formatSize } from "@/lib/formatSize";
 
@@ -69,8 +68,7 @@ interface PopularPayload {
   items: Array<Record<string, unknown>>;
 }
 
-type DownloadTabSource =
-  "Components" | "Tasks" | "AudioCpp" | "Civitai" | "Hugging Face" | "Catalogue";
+type DownloadTabSource = "Tasks" | "AudioCpp" | "Civitai" | "Hugging Face" | "Catalogue";
 
 /** Models are kept by what they make (models/<media>/<type>); the page follows. */
 type ModelMedia = "images" | "video" | "3d" | "audio" | "chat";
@@ -127,10 +125,11 @@ const INSTALLED_KINDS: Record<ModelMedia, Array<{ value: string; label: string }
 
 /** Where each media's models can be downloaded from. */
 const MEDIA_SOURCES: Record<ModelMedia, DownloadTabSource[]> = {
-  images: ["Tasks", "Civitai", "Components"],
-  video: ["Tasks", "Civitai", "Components"],
-  "3d": ["Tasks", "Components"],
-  audio: ["Tasks", "Components", "AudioCpp"],
+  // A model's parts (text encoders, VAEs) download with it, or before it runs.
+  images: ["Tasks", "Civitai"],
+  video: ["Tasks", "Civitai"],
+  "3d": ["Tasks"],
+  audio: ["Tasks", "AudioCpp"],
   chat: ["Catalogue", "Hugging Face"],
 };
 
@@ -166,10 +165,12 @@ export const ModelsPage: React.FC = () => {
   const [media, setMedia] = useState<ModelMedia>(
     () => (useAppStore.getState().modelsMedia as ModelMedia | null) || "images",
   );
-  // Used once: the sidebar's Models button opens the page as usual.
+  // A workspace's "More models" request, read below once chooseMedia exists.
+  const requestedMedia = useAppStore((s) => s.modelsMedia) as ModelMedia | null;
+  const [handledRequest, setHandledRequest] = useState<ModelMedia | null>(null);
   useEffect(() => {
-    useAppStore.setState({ modelsMedia: null, modelsDownload: false });
-  }, []);
+    if (requestedMedia) useAppStore.setState({ modelsMedia: null, modelsDownload: false });
+  }, [requestedMedia]);
   const [sortPlan, setSortPlan] = useState<MediaSortPlan | null>(null);
   const [sorting, setSorting] = useState(false);
   const [downloadSource, setDownloadSource] = useState<DownloadTabSource>("Tasks");
@@ -185,6 +186,7 @@ export const ModelsPage: React.FC = () => {
   const [popularSort, setPopularSort] = useState("");
   const [popularPeriod, setPopularPeriod] = useState("This month");
   const [includeMature, setIncludeMature] = useState(false);
+  const [includePaid, setIncludePaid] = useState(false);
   // Civitai: only what is made for one installed model's class ("" = any).
   const [popularBase, setPopularBase] = useState("");
   const [loading, setLoading] = useState(false);
@@ -299,17 +301,14 @@ export const ModelsPage: React.FC = () => {
         loadInstalled();
       } else if (source === "Catalogue") {
         loadCatalogue(category);
-      } else if (source !== "Tasks" && source !== "AudioCpp" && source !== "Components") {
+      } else if (source !== "Tasks" && source !== "AudioCpp") {
         // The type and sort chosen with the source (empty after a source button).
         loadPopular(source, popularCategory, popularSort, popularPeriod, includeMature);
       }
     },
   );
   const refreshPopular = useEffectEvent(() => {
-    if (
-      subTab === "download" &&
-      !["Catalogue", "Tasks", "AudioCpp", "Components"].includes(downloadSource)
-    ) {
+    if (subTab === "download" && !["Catalogue", "Tasks", "AudioCpp"].includes(downloadSource)) {
       loadPopular(downloadSource, popularCategory, popularSort, popularPeriod, includeMature);
     }
   });
@@ -330,6 +329,16 @@ export const ModelsPage: React.FC = () => {
     if (next === "chat") setCatalogueCategory("chat");
     else if (catalogueCategory === "chat") setCatalogueCategory("all");
   };
+
+  // Each request is used once, also when the page is already open in the background;
+  // the sidebar's Models button opens the page as it was.
+  if (requestedMedia && requestedMedia !== handledRequest) {
+    setHandledRequest(requestedMedia);
+    if (requestedMedia !== media) chooseMedia(requestedMedia);
+    if (useAppStore.getState().modelsDownload) setSubTab("download");
+  } else if (!requestedMedia && handledRequest) {
+    setHandledRequest(null);
+  }
 
   const openSortPlan = async () => {
     try {
@@ -369,12 +378,7 @@ export const ModelsPage: React.FC = () => {
     if (subTab === "installed") loadInstalled();
     else if (downloadSource === "Catalogue") loadCatalogue();
     // The task view and audio.cpp's list filter on the client as you type.
-    else if (
-      downloadSource !== "Tasks" &&
-      downloadSource !== "AudioCpp" &&
-      downloadSource !== "Components"
-    )
-      loadPopular();
+    else if (downloadSource !== "Tasks" && downloadSource !== "AudioCpp") loadPopular();
   });
   const searched = useRef(query);
   useEffect(() => {
@@ -543,11 +547,7 @@ export const ModelsPage: React.FC = () => {
       }
     } else if (downloadSource === "Catalogue") {
       await loadCatalogue();
-    } else if (
-      downloadSource === "Tasks" ||
-      downloadSource === "AudioCpp" ||
-      downloadSource === "Components"
-    ) {
+    } else if (downloadSource === "Tasks" || downloadSource === "AudioCpp") {
       setRefreshTick((n) => n + 1);
     } else {
       await loadPopular();
@@ -803,11 +803,9 @@ export const ModelsPage: React.FC = () => {
                   >
                     {src === "Tasks" || src === "Catalogue"
                       ? t("Recommended")
-                      : src === "Components"
-                        ? t("Components")
-                        : src === "AudioCpp"
-                          ? "audio.cpp"
-                          : src}
+                      : src === "AudioCpp"
+                        ? "audio.cpp"
+                        : src}
                   </button>
                 ))}
               </div>
@@ -936,6 +934,17 @@ export const ModelsPage: React.FC = () => {
                         />
                         <span>{t("Mature")}</span>
                       </label>
+                      <label
+                        className="flex items-center gap-1 cursor-pointer select-none"
+                        title={t("Models Civitai sells or keeps in early access")}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={includePaid}
+                          onChange={(e) => setIncludePaid(e.target.checked)}
+                        />
+                        <span>{t("Paid")}</span>
+                      </label>
                     </>
                   )}
                 </div>
@@ -946,9 +955,7 @@ export const ModelsPage: React.FC = () => {
       <div className="flex-1 min-h-0 flex overflow-hidden">
         <div className="flex-1 overflow-y-auto p-4">
           {(subTab === "installed" ||
-            (downloadSource !== "Tasks" &&
-              downloadSource !== "AudioCpp" &&
-              downloadSource !== "Components")) &&
+            (downloadSource !== "Tasks" && downloadSource !== "AudioCpp")) &&
             (browseError ? (
               <div role="alert" className="rf-panel rounded-lg p-3 mb-3 text-sm space-y-2">
                 <p>{browseError}</p>
@@ -1001,10 +1008,7 @@ export const ModelsPage: React.FC = () => {
                   >
                     <div className="w-full aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative shrink-0">
                       {/* Without a preview the card shows what kind of file it is. */}
-                      <Layers
-                        aria-hidden="true"
-                        className="absolute inset-0 m-auto w-8 h-8 text-[var(--rf-text-dim)] opacity-40"
-                      />
+                      <ModelPlaceholder media={media} />
                       {item.preview_url && (
                         <img
                           src={mediaUrl(item.preview_url)}
@@ -1045,10 +1049,7 @@ export const ModelsPage: React.FC = () => {
                     }`}
                   >
                     <div className="size-11 rounded-md bg-[var(--rf-bg-input)] overflow-hidden relative shrink-0">
-                      <Layers
-                        aria-hidden="true"
-                        className="absolute inset-0 m-auto w-4 h-4 text-[var(--rf-text-dim)] opacity-40"
-                      />
+                      <ModelPlaceholder media={media} className="!w-4 !h-4" />
                       {item.preview_url && (
                         <img
                           src={mediaUrl(item.preview_url)}
@@ -1073,20 +1074,6 @@ export const ModelsPage: React.FC = () => {
             )
           ) : downloadSource === "Tasks" ? (
             <TaskBrowser key={media} query={query} media={media} refreshTick={refreshTick} />
-          ) : downloadSource === "Components" ? (
-            <ComponentBrowser
-              media={media}
-              key={media}
-              query={query}
-              refreshTick={refreshTick}
-              openShaders={() => {
-                setQuery(SHADER_WORKFLOW);
-                setDownloadSource("Tasks");
-              }}
-              families={installedFamilies}
-              base={popularBase}
-              setBase={setPopularBase}
-            />
           ) : downloadSource === "AudioCpp" ? (
             <AudioCppBrowser query={query} refreshTick={refreshTick} />
           ) : downloadSource === "Catalogue" ? (
@@ -1112,17 +1099,7 @@ export const ModelsPage: React.FC = () => {
                 return (
                   <div key={name} className="rf-panel rounded-xl overflow-hidden flex flex-col">
                     <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
-                      {entry.category === "chat" ? (
-                        <MessageSquare
-                          aria-hidden="true"
-                          className="absolute inset-0 m-auto w-8 h-8 text-[var(--rf-text-dim)] opacity-40"
-                        />
-                      ) : (
-                        <Layers
-                          aria-hidden="true"
-                          className="absolute inset-0 m-auto w-8 h-8 text-[var(--rf-text-dim)] opacity-40"
-                        />
-                      )}
+                      <ModelPlaceholder media={media} />
                       {entry.preview_url && (
                         <img
                           src={mediaUrl(entry.preview_url)}
@@ -1204,122 +1181,124 @@ export const ModelsPage: React.FC = () => {
                 <div className="text-xs text-[var(--rf-text-muted)]">{currentPopular.status}</div>
               )}
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7 gap-3">
-                {(currentPopular?.items || []).map((entry, idx) => {
-                  const title = String(
-                    entry.name || entry.title || entry.filename || `Item ${idx}`,
-                  );
-                  const family = String(entry.family || entry.base || entry.category || "");
-                  const preview = typeof entry.preview_url === "string" ? entry.preview_url : "";
-                  const isInst = Boolean(entry.installed);
-                  // Civitai serves some files only to signed-in users; RF cannot download them.
-                  const needsLogin = Boolean(entry.needs_login);
-                  // Sold on Civitai: it downloads once the account has bought access.
-                  const paid = Boolean(entry.paid);
-                  const sizeVal =
-                    typeof entry.bytes === "number"
-                      ? entry.bytes
-                      : typeof entry.size === "number"
-                        ? entry.size
-                        : null;
-                  const pageUrl = typeof entry.page === "string" ? entry.page : "";
-                  return (
-                    <div
-                      key={`${title}-${idx}`}
-                      className="rf-panel rounded-xl overflow-hidden flex flex-col"
-                    >
-                      <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
-                        <Layers
-                          aria-hidden="true"
-                          className="absolute inset-0 m-auto w-8 h-8 text-[var(--rf-text-dim)] opacity-40"
-                        />
-                        {preview && (
-                          <img
-                            src={`${mediaUrl(preview)}${artworkTick > 0 ? `&v=${artworkTick}` : ""}`}
-                            alt={title}
-                            onError={(e) => {
-                              e.currentTarget.style.display = "none";
-                            }}
-                            className="relative w-full h-full object-cover"
-                          />
-                        )}
-                        {family && (
-                          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
-                            {family}
-                          </span>
-                        )}
-                      </div>
-                      <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
-                        <div className="space-y-0.5">
-                          <div className="text-xs font-medium line-clamp-2">{title}</div>
-                          {typeof entry.description === "string" && entry.description && (
-                            <p className="text-[0.6875rem] text-[var(--rf-text-dim)] line-clamp-2">
-                              {entry.description}
-                            </p>
+                {(currentPopular?.items || [])
+                  // Paid models stay hidden unless the Paid switch is on.
+                  .filter((entry) => includePaid || !entry.paid)
+                  .map((entry, idx) => {
+                    const title = String(
+                      entry.name || entry.title || entry.filename || `Item ${idx}`,
+                    );
+                    const family = String(entry.family || entry.base || entry.category || "");
+                    const preview = typeof entry.preview_url === "string" ? entry.preview_url : "";
+                    const isInst = Boolean(entry.installed);
+                    // Civitai serves some files only to signed-in users; RF cannot download them.
+                    const needsLogin = Boolean(entry.needs_login);
+                    // Sold on Civitai: it downloads once the account has bought access.
+                    const paid = Boolean(entry.paid);
+                    const sizeVal =
+                      typeof entry.bytes === "number"
+                        ? entry.bytes
+                        : typeof entry.size === "number"
+                          ? entry.size
+                          : null;
+                    const pageUrl = typeof entry.page === "string" ? entry.page : "";
+                    return (
+                      <div
+                        key={`${title}-${idx}`}
+                        className="rf-panel rounded-xl overflow-hidden flex flex-col"
+                      >
+                        <div className="aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
+                          <ModelPlaceholder media={media} />
+                          {preview && (
+                            <img
+                              src={`${mediaUrl(preview)}${artworkTick > 0 ? `&v=${artworkTick}` : ""}`}
+                              alt={title}
+                              onError={(e) => {
+                                e.currentTarget.style.display = "none";
+                              }}
+                              className="relative w-full h-full object-cover"
+                            />
                           )}
-                          <div className="flex items-center justify-between text-[0.6875rem] text-[var(--rf-text-dim)]">
-                            <span>{formatBytes(sizeVal)}</span>
-                            {pageUrl && (
-                              <a
-                                href={pageUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-0.5 text-[var(--rf-accent)] hover:underline"
-                              >
-                                <span>{t("Info")}</span>
-                                <ExternalLink className="w-2.5 h-2.5" />
-                              </a>
-                            )}
-                          </div>
+                          {family && (
+                            <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
+                              {family}
+                            </span>
+                          )}
                         </div>
-                        <button
-                          disabled={isInst || needsLogin}
-                          title={
-                            needsLogin
-                              ? t("Civitai only serves this file to signed-in users.")
-                              : paid
-                                ? t("A paid file: buy access on its Civitai page first.")
-                                : undefined
-                          }
-                          onClick={async () => {
-                            try {
-                              const res = await apiFetch<{ started?: string[] }>(
-                                "/api/v1/models/popular/download",
-                                {
-                                  method: "POST",
-                                  body: JSON.stringify({
-                                    source: downloadSource,
-                                    entry,
-                                  }),
-                                },
-                              );
-                              const count = res.started?.length ?? 1;
-                              pushToast("info", `Queued ${count} download(s) for ${title}`);
-                            } catch (err) {
-                              pushToast(
-                                "error",
-                                err instanceof Error ? err.message : "Download failed to start.",
-                              );
-                            }
-                          }}
-                          className={`w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
-                            isInst || needsLogin ? "rf-btn-secondary opacity-60" : "rf-btn-primary"
-                          }`}
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>
-                            {isInst
-                              ? t("Installed")
-                              : needsLogin
-                                ? t("Needs a Civitai login")
+                        <div className="p-2.5 flex-1 flex flex-col justify-between gap-2">
+                          <div className="space-y-0.5">
+                            <div className="text-xs font-medium line-clamp-2">{title}</div>
+                            {typeof entry.description === "string" && entry.description && (
+                              <p className="text-[0.6875rem] text-[var(--rf-text-dim)] line-clamp-2">
+                                {entry.description}
+                              </p>
+                            )}
+                            <div className="flex items-center justify-between text-[0.6875rem] text-[var(--rf-text-dim)]">
+                              <span>{formatBytes(sizeVal)}</span>
+                              {pageUrl && (
+                                <a
+                                  href={pageUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-0.5 text-[var(--rf-accent)] hover:underline"
+                                >
+                                  <span>{t("Info")}</span>
+                                  <ExternalLink className="w-2.5 h-2.5" />
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                          <button
+                            disabled={isInst || needsLogin}
+                            title={
+                              needsLogin
+                                ? t("Civitai only serves this file to signed-in users.")
                                 : paid
-                                  ? t("Paid on Civitai · Download")
-                                  : t("Download")}
-                          </span>
-                        </button>
+                                  ? t("A paid file: buy access on its Civitai page first.")
+                                  : undefined
+                            }
+                            onClick={async () => {
+                              try {
+                                const res = await apiFetch<{ started?: string[] }>(
+                                  "/api/v1/models/popular/download",
+                                  {
+                                    method: "POST",
+                                    body: JSON.stringify({
+                                      source: downloadSource,
+                                      entry,
+                                    }),
+                                  },
+                                );
+                                const count = res.started?.length ?? 1;
+                                pushToast("info", `Queued ${count} download(s) for ${title}`);
+                              } catch (err) {
+                                pushToast(
+                                  "error",
+                                  err instanceof Error ? err.message : "Download failed to start.",
+                                );
+                              }
+                            }}
+                            className={`w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer ${
+                              isInst || needsLogin
+                                ? "rf-btn-secondary opacity-60"
+                                : "rf-btn-primary"
+                            }`}
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>
+                              {isInst
+                                ? t("Installed")
+                                : needsLogin
+                                  ? t("Needs a Civitai login")
+                                  : paid
+                                    ? t("Paid on Civitai · Download")
+                                    : t("Download")}
+                            </span>
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
               </div>
             </div>
           )}

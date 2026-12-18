@@ -3323,5 +3323,11 @@
   "desktop.models_diffusion_models": "擴散模型",
   "audiocpp.includes_parts": "包含：{parts}",
   "audiocpp.download_parts": "下載元件",
-  "audiocpp.backend_note": "audio.cpp 僅為 {backends} 建置此模型。你的 audio.cpp 使用 {backend}，因此可能無法載入。"
+  "audiocpp.backend_note": "audio.cpp 僅為 {backends} 建置此模型。你的 audio.cpp 使用 {backend}，因此可能無法載入。",
+  "shell.resize_console": "調整主控台大小",
+  "shell.resize_sidebar": "調整側邊欄大小",
+  "shell.resize_sidebar_hint": "拖曳調整大小；按兩下顯示或隱藏標籤",
+  "chat.resize_message_box": "調整訊息框大小",
+  "downloads.paid_hint": "Civitai 販售或處於搶先體驗的模型",
+  "downloads.paid": "付費"
 }

@@ -3323,5 +3323,11 @@
   "desktop.models_diffusion_models": "Difüzyon modelleri",
   "audiocpp.includes_parts": "İçerir: {parts}",
   "audiocpp.download_parts": "Parçaları indir",
-  "audiocpp.backend_note": "audio.cpp bu modeli yalnızca {backends} için derler. audio.cpp'niz {backend} kullandığından yüklenmeyebilir."
+  "audiocpp.backend_note": "audio.cpp bu modeli yalnızca {backends} için derler. audio.cpp'niz {backend} kullandığından yüklenmeyebilir.",
+  "shell.resize_console": "Konsolu yeniden boyutlandır",
+  "shell.resize_sidebar": "Kenar çubuğunu yeniden boyutlandır",
+  "shell.resize_sidebar_hint": "Boyutlandırmak için sürükleyin; etiketleri göstermek veya gizlemek için çift tıklayın",
+  "chat.resize_message_box": "Mesaj kutusunu yeniden boyutlandır",
+  "downloads.paid_hint": "Civitai'nin sattığı veya erken erişimde tuttuğu modeller",
+  "downloads.paid": "Ücretli"
 }

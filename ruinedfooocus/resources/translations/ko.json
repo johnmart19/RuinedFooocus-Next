@@ -3323,5 +3323,11 @@
   "desktop.models_diffusion_models": "확산 모델",
   "audiocpp.includes_parts": "포함: {parts}",
   "audiocpp.download_parts": "구성 요소 다운로드",
-  "audiocpp.backend_note": "audio.cpp는 이 모델을 {backends}용으로만 빌드합니다. 사용 중인 audio.cpp는 {backend}이므로 로드되지 않을 수 있습니다."
+  "audiocpp.backend_note": "audio.cpp는 이 모델을 {backends}용으로만 빌드합니다. 사용 중인 audio.cpp는 {backend}이므로 로드되지 않을 수 있습니다.",
+  "shell.resize_console": "콘솔 크기 조정",
+  "shell.resize_sidebar": "사이드바 크기 조정",
+  "shell.resize_sidebar_hint": "드래그하여 크기 조정, 두 번 클릭하여 레이블 표시/숨기기",
+  "chat.resize_message_box": "메시지 상자 크기 조정",
+  "downloads.paid_hint": "Civitai에서 판매하거나 앞서 해보기로 제공하는 모델",
+  "downloads.paid": "유료"
 }

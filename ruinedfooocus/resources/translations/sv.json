@@ -3323,5 +3323,11 @@
   "desktop.models_diffusion_models": "Diffusionsmodeller",
   "audiocpp.includes_parts": "Inkluderar: {parts}",
   "audiocpp.download_parts": "Ladda ned delar",
-  "audiocpp.backend_note": "audio.cpp bygger den här modellen bara för {backends}. Ditt audio.cpp använder {backend}, så den kanske inte laddas."
+  "audiocpp.backend_note": "audio.cpp bygger den här modellen bara för {backends}. Ditt audio.cpp använder {backend}, så den kanske inte laddas.",
+  "shell.resize_console": "Ändra konsolens storlek",
+  "shell.resize_sidebar": "Ändra sidofältets storlek",
+  "shell.resize_sidebar_hint": "Dra för att ändra storlek; dubbelklicka för att visa eller dölja etiketter",
+  "chat.resize_message_box": "Ändra meddelanderutans storlek",
+  "downloads.paid_hint": "Modeller som Civitai säljer eller har i tidig åtkomst",
+  "downloads.paid": "Betalda"
 }

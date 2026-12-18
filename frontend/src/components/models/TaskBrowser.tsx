@@ -1,21 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import {
-  Box,
-  Clapperboard,
-  Cpu,
-  Image,
-  Music2,
-  Pause,
-  Download,
-  ExternalLink,
-  HardDrive,
-  Play,
-  X,
-} from "lucide-react";
+import { Cpu, Music2, Pause, Download, ExternalLink, HardDrive, Play, X } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { formatSize } from "@/lib/formatSize";
+import { ModelPlaceholder } from "@/components/models/ModelPlaceholder";
 
 interface TaskFile {
   name: string;
@@ -210,14 +199,6 @@ export function TaskBrowser({
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-3">
           {(loadError ? [] : data?.items || []).map((row) => {
             const ok = fits(row);
-            const Placeholder =
-              media === "audio"
-                ? Music2
-                : media === "3d"
-                  ? Box
-                  : media === "video"
-                    ? Clapperboard
-                    : Image;
             return (
               // A panel that opens the details; its own button downloads, like Civitai's cards.
               <div
@@ -269,12 +250,7 @@ export function TaskBrowser({
                       </span>
                     </div>
                   ) : (
-                    <div
-                      aria-hidden={Boolean(row.thumbnail_url)}
-                      className="absolute inset-0 grid place-content-center text-[var(--rf-text-muted)]"
-                    >
-                      <Placeholder aria-hidden className="size-9 mx-auto opacity-60" />
-                    </div>
+                    <ModelPlaceholder media={media ?? "images"} />
                   )}
                   {row.thumbnail_url && (
                     <img

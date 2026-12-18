@@ -3323,5 +3323,11 @@
   "desktop.models_diffusion_models": "Diffusion models",
   "audiocpp.includes_parts": "Includes: {parts}",
   "audiocpp.download_parts": "Download parts",
-  "audiocpp.backend_note": "audio.cpp builds this model for {backends} only. Your audio.cpp uses {backend}, so it may fail to load."
+  "audiocpp.backend_note": "audio.cpp builds this model for {backends} only. Your audio.cpp uses {backend}, so it may fail to load.",
+  "shell.resize_console": "Resize the console",
+  "shell.resize_sidebar": "Resize the sidebar",
+  "shell.resize_sidebar_hint": "Drag to resize; double-click to show or hide labels",
+  "chat.resize_message_box": "Resize the message box",
+  "downloads.paid_hint": "Models Civitai sells or keeps in early access",
+  "downloads.paid": "Paid"
 }
