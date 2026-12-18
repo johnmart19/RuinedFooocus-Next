@@ -50,6 +50,7 @@ def remove_background(owner, image, data, manager, check_cancelled):
     from comfy.bg_removal_model import load
     from comfy.model_management import get_torch_device
     from comfy_extras.nodes_bg_removal import RemoveBackground
+    from ruinedfooocus.app import state
     from ruinedfooocus.features.generation.image_preparation import prepared_asset
 
     image = ImageOps.exif_transpose(image).convert("RGBA")
@@ -60,17 +61,20 @@ def remove_background(owner, image, data, manager, check_cancelled):
     with prepared_asset(data, "background-removal", name, manager, "background_removal") as path:
         architecture = validate_model(path)
         signature = file_signature(path)
+        values = getattr(getattr(state, "settings", None), "default_settings", {})
+        # The pinned loader treats BiRefNet like a text encoder. Use the active
+        # image device unless the operator selects CPU for background removal.
+        image_device = (
+            torch.device("cpu") if values.get("rembg_backend") == "cpu" else get_torch_device()
+        )
         cached = getattr(owner, "_native_background", None)
-        if cached is None or cached[0] != signature:
+        if cached is None or cached[0] != signature or cached[1].load_device != image_device:
             clear_model(owner)
             model = load(str(path))
             if model is None:
                 raise ValueError(
                     "The native loader did not recognize this background-removal model."
                 )
-            # Background removal uses image placement. Text-encoder placement
-            # can select CPU even when the active image runtime uses a GPU.
-            image_device = get_torch_device()
             model.load_device = image_device
             model.patcher.load_device = image_device
             owner._native_background = (signature, model)

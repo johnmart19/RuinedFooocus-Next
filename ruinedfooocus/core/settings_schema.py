@@ -25,6 +25,7 @@ RAG_EMBEDDING_MODELS = (
 COMPUTE_CHOICES = {
     "image_device": ("Auto", "CPU"),
     "image_backend": IMAGE_BACKENDS,
+    "rembg_backend": ("auto", "cpu"),
     "image_deterministic": ("Auto", "Enabled"),
     "image_smart_memory": ("Auto", "Disabled"),
     "image_pinned_memory": ("Auto", "Disabled"),

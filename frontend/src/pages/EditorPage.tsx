@@ -1477,7 +1477,7 @@ export const EditorPage: React.FC = () => {
               value={rembgModel}
               onChange={(val) => setRembgModel(val)}
               options={[
-                { value: "", label: t("Automatic (ONNX)") },
+                { value: "", label: t("Default BiRefNet") },
                 ...(capabilities?.rembg_models || []).map((name) => ({ value: name, label: name })),
               ]}
               className="w-full"

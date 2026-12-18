@@ -453,29 +453,30 @@ def _build_support_matrix(
         chat_label = "Automatic (recommended)" if llama_choice == "Auto" else llama_choice
         chat_summary_name = f"llama.cpp · {chat_label}"
 
-    rembg_summary_name = "CPU" if cpu_forced else "Automatic (recommended)"
+    rembg_cpu = cpu_forced or settings_values.get("rembg_backend") == "cpu"
+    rembg_summary_name = "CPU" if rembg_cpu else "Automatic (recommended)"
     rembg_rows = [
         {
             "id": "rembg:auto",
             "label": "Automatic (recommended)",
-            "runtimeLabel": "ONNX Runtime",
-            "detail": "Uses your detected GPU automatically",
+            "runtimeLabel": "ComfyUI · BiRefNet",
+            "detail": "Uses the active image runtime device",
             "status": "installed",
             "statusLabel": "Ready",
-            "isMain": not cpu_forced,
-            "canSetMain": True,
+            "isMain": not rembg_cpu,
+            "canSetMain": not cpu_forced,
             "canInstall": False,
             "requiresGpu": False,
         },
         {
             "id": "rembg:cpu",
             "label": "CPU",
-            "runtimeLabel": "ONNX Runtime",
+            "runtimeLabel": "ComfyUI · BiRefNet",
             "detail": "Runs background removal on CPU",
             "status": "installed",
             "statusLabel": "Ready",
-            "isMain": cpu_forced,
-            "canSetMain": False,
+            "isMain": rembg_cpu,
+            "canSetMain": not cpu_forced,
             "canInstall": False,
             "requiresGpu": False,
         },
@@ -672,10 +673,9 @@ def select_hardware_target(
         shared.settings.default_settings["xllamacpp_backend"] = option
         message = f"Saved xllamacpp backend: {option}."
     elif kind == "rembg":
-        if option == "cpu":
-            shared.settings.default_settings["cpu_everywhere"] = True
-        else:
-            shared.settings.default_settings["cpu_everywhere"] = False
+        if option not in ("auto", "cpu"):
+            raise HTTPException(400, f"Unknown background removal backend: {option}")
+        shared.settings.default_settings["rembg_backend"] = option
         message = f"Saved background removal backend: {option}."
     else:
         raise HTTPException(400, f"Unknown hardware component: {kind}")
