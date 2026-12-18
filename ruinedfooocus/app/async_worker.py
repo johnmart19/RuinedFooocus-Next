@@ -1413,14 +1413,16 @@ def _process(gen_data):
                 # An exact repeat (same model, prompt, seed and settings) comes back
                 # from ComfyUI's cache with the same pixels: show the picture already
                 # saved instead of writing another copy.
-                existing = _same_picture(x, json.dumps(prompt))
+                from ruinedfooocus.features.gallery import reused_pictures
+
+                existing = reused_pictures.same_picture(x, json.dumps(prompt))
                 if existing is not None:
                     local_temp_filename, reused = existing, True
                 else:
                     # Level 4 (see PNG_COMPRESS_LEVEL): the literal keeps this function
                     # self-contained for callers that run it outside this module.
                     x.save(local_temp_filename, pnginfo=metadata, compress_level=4)
-                    _remember_picture(x, json.dumps(prompt), local_temp_filename)
+                    reused_pictures.remember(x, json.dumps(prompt), local_temp_filename)
 
             try:
                 if reused:
@@ -2406,33 +2408,3 @@ def _worker_entry():
 
 class _AlreadyInLibrary(Exception):
     """The result reuses a saved picture the Library already lists."""
-
-
-# Pictures saved this session: (pixel digest, settings) -> path, newest last.
-_SAVED_PICTURES = {}
-_SAVED_PICTURES_MAX = 64
-
-
-def _picture_key(image, parameters):
-    import hashlib
-
-    digest = hashlib.sha256()
-    digest.update(f"{image.mode}{image.size}".encode())
-    digest.update(image.tobytes())
-    digest.update(parameters.encode("utf-8"))
-    return digest.hexdigest()
-
-
-def _same_picture(image, parameters):
-    """The saved file of an identical earlier result (same pixels and same recorded
-    settings), or None. Only files that still exist count."""
-    path = _SAVED_PICTURES.get(_picture_key(image, parameters))
-    if path is not None and Path(path).is_file():
-        return path
-    return None
-
-
-def _remember_picture(image, parameters, path):
-    _SAVED_PICTURES[_picture_key(image, parameters)] = str(path)
-    while len(_SAVED_PICTURES) > _SAVED_PICTURES_MAX:
-        _SAVED_PICTURES.pop(next(iter(_SAVED_PICTURES)))
