@@ -1,6 +1,6 @@
 [package]
 name = "ruinedfooocus"
-version = "2.2.0"
+version = "2.2.1"
 description = "RuinedFooocus desktop client powered by Tauri and ComfyUI"
 authors = ["RuinedFooocus contributors"]
 edition = "2021"
