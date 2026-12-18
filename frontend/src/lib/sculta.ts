@@ -9,6 +9,8 @@ export const isScultaTemplate = (template: string) => template.startsWith(SCULTA
 
 export interface ScultaState {
   runtime: { tag: string; asset: string; directory: string } | null;
+  /** The newest release (checked every few hours online), or null. */
+  latest?: string | null;
   install: { phase: string; message: string; done: number; total: number; error: string | null };
   available: boolean;
   repository: string;

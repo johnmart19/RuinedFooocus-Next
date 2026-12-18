@@ -27,6 +27,7 @@ def get_sculta():
 
     return {
         "runtime": runtime.installed(),
+        "latest": runtime.latest_tag() if runtime.installed() else None,
         "install": runtime.status(),
         "available": runtime.asset_name() is not None,
         "repository": f"https://github.com/{runtime.REPOSITORY}",

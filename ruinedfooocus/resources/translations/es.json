@@ -3304,5 +3304,7 @@
   "chat.media_group_hint": "Medios que el chat puede crear con los modelos instalados cuando los pides",
   "chat.vision_hint": "Permitir que el modelo lea las imágenes adjuntas",
   "chat.vision": "Visión",
-  "chat.vision_off": "Visión desactivada: las imágenes adjuntas no se leen, solo se pasan a las herramientas."
+  "chat.vision_off": "Visión desactivada: las imágenes adjuntas no se leen, solo se pasan a las herramientas.",
+  "runtime.up_to_date": "Actualizado",
+  "runtime.update_available": "Actualización disponible: {tag}"
 }

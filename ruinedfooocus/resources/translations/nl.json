@@ -3304,5 +3304,7 @@
   "chat.media_group_hint": "Media die de chat op verzoek met geïnstalleerde modellen mag maken",
   "chat.vision_hint": "Laat het chatmodel bijgevoegde afbeeldingen lezen",
   "chat.vision": "Beeldherkenning",
-  "chat.vision_off": "Beeldherkenning uit: bijgevoegde afbeeldingen worden niet gelezen, alleen aan hulpmiddelen doorgegeven."
+  "chat.vision_off": "Beeldherkenning uit: bijgevoegde afbeeldingen worden niet gelezen, alleen aan hulpmiddelen doorgegeven.",
+  "runtime.up_to_date": "Bijgewerkt",
+  "runtime.update_available": "Update beschikbaar: {tag}"
 }

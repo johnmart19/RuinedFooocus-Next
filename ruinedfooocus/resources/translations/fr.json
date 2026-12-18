@@ -3304,5 +3304,7 @@
   "chat.media_group_hint": "Médias que le chat peut créer avec les modèles installés quand vous le demandez",
   "chat.vision_hint": "Laisser le modèle lire les images jointes",
   "chat.vision": "Vision",
-  "chat.vision_off": "Vision désactivée : les images jointes ne sont pas lues, seulement transmises aux outils."
+  "chat.vision_off": "Vision désactivée : les images jointes ne sont pas lues, seulement transmises aux outils.",
+  "runtime.up_to_date": "À jour",
+  "runtime.update_available": "Mise à jour disponible : {tag}"
 }

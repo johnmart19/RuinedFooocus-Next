@@ -75,6 +75,8 @@ const STATUS_LABELS: Record<string, string> = {
 
 interface AudioCppState {
   runtime: { tag: string; backend: string; directory: string } | null;
+  /** The newest release (checked every few hours online), or null. */
+  latest?: string | null;
   install: { phase: string; message: string; done: number; total: number; error: string | null };
   backend: string;
   running: boolean;
@@ -283,7 +285,13 @@ export function AudioCppBrowser({
                 ? t("Installed: {tag} ({backend})", {
                     tag: state.runtime.tag,
                     backend: state.runtime.backend,
-                  })
+                  }) +
+                  (state.latest
+                    ? " · " +
+                      (state.latest === state.runtime.tag
+                        ? t("Up to date")
+                        : t("Update available: {tag}", { tag: state.latest }))
+                    : "")
                 : t("Runs audio models ComfyUI does not: text to speech and more.")}
             </div>
           </div>

@@ -92,9 +92,37 @@ def asset_names(tag: str, kind: str) -> list[str]:
 def latest_release() -> dict:
     import requests
 
-    response = requests.get(RELEASE_API, timeout=_TIMEOUT)
+    # A named client: GitHub answers some API calls from the library's default
+    # agent with HTTP 429.
+    response = requests.get(
+        RELEASE_API,
+        timeout=_TIMEOUT,
+        headers={"User-Agent": "RuinedFooocus", "Accept": "application/vnd.github+json"},
+    )
     response.raise_for_status()
     return response.json()
+
+
+_LATEST = {"at": -1e9, "tag": None}
+
+
+def latest_tag(max_age=6 * 3600) -> str | None:
+    """The newest release's tag, checked at most every 6 hours; None offline or on an
+    error (the page then shows no update notice)."""
+    import time
+
+    import ruinedfooocus.app.state as shared
+
+    if getattr(getattr(shared, "models", None), "offline", False):
+        return None
+    now = time.monotonic()
+    if now - _LATEST["at"] >= max_age:
+        _LATEST["at"] = now
+        try:
+            _LATEST["tag"] = latest_release().get("tag_name")
+        except Exception:
+            _LATEST["tag"] = None
+    return _LATEST["tag"]
 
 
 def status() -> dict:

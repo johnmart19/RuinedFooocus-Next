@@ -24,6 +24,7 @@ def get_audiocpp(category: str = Query("")):
 
     return {
         "runtime": runtime.installed(),
+        "latest": runtime.latest_tag() if runtime.installed() else None,
         "install": runtime.status(),
         "backend": runtime.backend(),
         "running": server.running(),

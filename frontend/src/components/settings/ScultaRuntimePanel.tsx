@@ -112,7 +112,13 @@ export function ScultaRuntimePanel({
       </div>
       <div className="text-[0.6875rem] text-[var(--rf-text-muted)]">
         {state?.runtime
-          ? t("Installed: Sculta {version}", { version: state.runtime.tag })
+          ? t("Installed: Sculta {version}", { version: state.runtime.tag }) +
+            (state.latest
+              ? " · " +
+                (state.latest === state.runtime.tag
+                  ? t("Up to date")
+                  : t("Update available: {tag}", { tag: state.latest }))
+              : "")
           : t("Not installed.")}{" "}
         {state && (
           <a

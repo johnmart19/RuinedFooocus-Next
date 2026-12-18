@@ -3304,5 +3304,7 @@
   "chat.media_group_hint": "İstediğinizde sohbetin yüklü modellerle oluşturabileceği medya",
   "chat.vision_hint": "Sohbet modelinin ekli resimleri okumasına izin ver",
   "chat.vision": "Görü",
-  "chat.vision_off": "Görü kapalı: ekli resimler okunmaz, yalnızca araçlara aktarılır."
+  "chat.vision_off": "Görü kapalı: ekli resimler okunmaz, yalnızca araçlara aktarılır.",
+  "runtime.up_to_date": "Güncel",
+  "runtime.update_available": "Güncelleme var: {tag}"
 }

@@ -3304,5 +3304,7 @@
   "chat.media_group_hint": "Media, które czat może tworzyć zainstalowanymi modelami na prośbę",
   "chat.vision_hint": "Pozwól modelowi czatu czytać załączone obrazy",
   "chat.vision": "Wizja",
-  "chat.vision_off": "Wizja wyłączona: załączone obrazy nie są czytane, tylko przekazywane narzędziom."
+  "chat.vision_off": "Wizja wyłączona: załączone obrazy nie są czytane, tylko przekazywane narzędziom.",
+  "runtime.up_to_date": "Aktualne",
+  "runtime.update_available": "Dostępna aktualizacja: {tag}"
 }

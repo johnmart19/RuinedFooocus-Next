@@ -3298,5 +3298,7 @@
   "Media Chat may make with installed models when you ask for them": "chat.media_group_hint",
   "Let the chat model read attached pictures": "chat.vision_hint",
   "Vision": "chat.vision",
-  "Vision is off: attached pictures are not read, only passed to tools.": "chat.vision_off"
+  "Vision is off: attached pictures are not read, only passed to tools.": "chat.vision_off",
+  "Up to date": "runtime.up_to_date",
+  "Update available: {tag}": "runtime.update_available"
 }

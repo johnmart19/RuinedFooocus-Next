@@ -3304,5 +3304,7 @@
   "chat.media_group_hint": "Mídias que o chat pode criar com os modelos instalados quando você pede",
   "chat.vision_hint": "Deixar o modelo ler as imagens anexadas",
   "chat.vision": "Visão",
-  "chat.vision_off": "Visão desligada: as imagens anexadas não são lidas, só passadas às ferramentas."
+  "chat.vision_off": "Visão desligada: as imagens anexadas não são lidas, só passadas às ferramentas.",
+  "runtime.up_to_date": "Atualizado",
+  "runtime.update_available": "Atualização disponível: {tag}"
 }

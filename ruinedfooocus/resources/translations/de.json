@@ -3304,5 +3304,7 @@
   "chat.media_group_hint": "Medien, die der Chat mit installierten Modellen auf Wunsch erstellen darf",
   "chat.vision_hint": "Das Chatmodell angehängte Bilder lesen lassen",
   "chat.vision": "Bilderkennung",
-  "chat.vision_off": "Bilderkennung aus: Angehängte Bilder werden nicht gelesen, nur an Werkzeuge weitergegeben."
+  "chat.vision_off": "Bilderkennung aus: Angehängte Bilder werden nicht gelesen, nur an Werkzeuge weitergegeben.",
+  "runtime.up_to_date": "Aktuell",
+  "runtime.update_available": "Update verfügbar: {tag}"
 }

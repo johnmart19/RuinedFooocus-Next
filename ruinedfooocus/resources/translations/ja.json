@@ -3304,5 +3304,7 @@
   "chat.media_group_hint": "依頼したときにチャットがインストール済みモデルで作成できるメディア",
   "chat.vision_hint": "添付画像をチャットモデルに読ませる",
   "chat.vision": "画像認識",
-  "chat.vision_off": "画像認識はオフ: 添付画像は読まれず、ツールに渡されるだけです。"
+  "chat.vision_off": "画像認識はオフ: 添付画像は読まれず、ツールに渡されるだけです。",
+  "runtime.up_to_date": "最新",
+  "runtime.update_available": "アップデートあり: {tag}"
 }

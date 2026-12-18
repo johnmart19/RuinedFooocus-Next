@@ -3304,5 +3304,7 @@
   "chat.media_group_hint": "你提出要求时聊天可用已安装模型生成的媒体",
   "chat.vision_hint": "让聊天模型读取附加的图片",
   "chat.vision": "视觉",
-  "chat.vision_off": "视觉已关闭：不读取附加的图片，仅传给工具。"
+  "chat.vision_off": "视觉已关闭：不读取附加的图片，仅传给工具。",
+  "runtime.up_to_date": "已是最新",
+  "runtime.update_available": "有可用更新：{tag}"
 }

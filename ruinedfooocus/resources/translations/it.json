@@ -3304,5 +3304,7 @@
   "chat.media_group_hint": "Media che la chat può creare con i modelli installati quando li chiedi",
   "chat.vision_hint": "Lascia che il modello legga le immagini allegate",
   "chat.vision": "Visione",
-  "chat.vision_off": "Visione disattivata: le immagini allegate non vengono lette, solo passate agli strumenti."
+  "chat.vision_off": "Visione disattivata: le immagini allegate non vengono lette, solo passate agli strumenti.",
+  "runtime.up_to_date": "Aggiornato",
+  "runtime.update_available": "Aggiornamento disponibile: {tag}"
 }

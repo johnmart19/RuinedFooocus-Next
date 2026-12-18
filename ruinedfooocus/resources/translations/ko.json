@@ -3304,5 +3304,7 @@
   "chat.media_group_hint": "요청하면 채팅이 설치된 모델로 만들 수 있는 미디어",
   "chat.vision_hint": "채팅 모델이 첨부된 사진을 읽게 하기",
   "chat.vision": "비전",
-  "chat.vision_off": "비전 꺼짐: 첨부된 사진은 읽지 않고 도구에만 전달됩니다."
+  "chat.vision_off": "비전 꺼짐: 첨부된 사진은 읽지 않고 도구에만 전달됩니다.",
+  "runtime.up_to_date": "최신 상태",
+  "runtime.update_available": "업데이트 가능: {tag}"
 }

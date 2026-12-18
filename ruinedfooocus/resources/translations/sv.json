@@ -3304,5 +3304,7 @@
   "chat.media_group_hint": "Media som chatten får skapa med installerade modeller när du ber om det",
   "chat.vision_hint": "Låt chattmodellen läsa bifogade bilder",
   "chat.vision": "Bildförståelse",
-  "chat.vision_off": "Bildförståelse av: bifogade bilder läses inte, de skickas bara till verktyg."
+  "chat.vision_off": "Bildförståelse av: bifogade bilder läses inte, de skickas bara till verktyg.",
+  "runtime.up_to_date": "Uppdaterad",
+  "runtime.update_available": "Uppdatering finns: {tag}"
 }
