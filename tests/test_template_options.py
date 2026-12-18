@@ -1075,3 +1075,19 @@ class LongLabelTests(unittest.TestCase):
         self.assertEqual(short[0]["label"], "Multiplier")
         self.assertTrue(short[0]["info"].startswith("Scale factor"))
         self.assertEqual(short[1]["label"], "Steps")
+
+
+class SwitchSelectorTests(unittest.TestCase):
+    def test_a_node_that_computes_a_switch_is_no_toggle(self):
+        # SenseNova: Review Image (node 3) decides switch 4, but only runs when the
+        # promoted Self-correction box (node 1) turns its branch on.
+        prompt = {
+            "1": {"class_type": "PrimitiveBoolean", "inputs": {"value": False}},
+            "3": {"class_type": "SenseNovaConditioning", "inputs": {"task": "x"}},
+            "4": {"class_type": "ComfySwitchNode", "inputs": {"switch": ["3", 3]}},
+            "2": {"class_type": "ComfySwitchNode", "inputs": {"switch": ["1", 0]}},
+            "5": {"class_type": "SaveImage", "inputs": {"a": ["2", 0], "b": ["4", 0]}},
+        }
+        found = ct._switch_inputs(prompt, ["5"])
+        self.assertIn("1", found)
+        self.assertNotIn("3", found)

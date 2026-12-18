@@ -2781,7 +2781,15 @@ def _switch_inputs(prompt, outputs):
         for name, value in node["inputs"].items():
             if isinstance(value, list) and len(value) == 2:
                 stack.append(str(value[0]))
-                if name == "switch" and node["class_type"] in wt.SWITCHES:
+                # The toggle that picks the branch, a value the user sets; a node
+                # that computes it (SenseNova's Review Image pass) only runs when
+                # its own branch is on, so it is no toggle.
+                source = prompt.get(str(value[0]), {}).get("class_type", "")
+                if (
+                    name == "switch"
+                    and node["class_type"] in wt.SWITCHES
+                    and (source.startswith("Primitive") or source in wt.SWITCHES)
+                ):
                     found.add(str(value[0]))
     return found
 
@@ -4808,7 +4816,6 @@ class pipeline:
                 stopped.append(error)
 
         try:
-
             files = workflow_runner.run(
                 prompt,
                 outputs,
