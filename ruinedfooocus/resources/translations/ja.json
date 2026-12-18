@@ -3296,5 +3296,7 @@
   "maintenance.artwork_refreshed": "ダウンロードした画像は、オンラインでカタログを閲覧すると更新されます。",
   "maintenance.retained_parts": "保持されたダウンロードの一部",
   "maintenance.retained_parts_info": "再試行や再開のために保持したデータを削除します。進行中の転送とインストール済みのモデルは保持されます。",
-  "editor.generation_progress": "生成の進行状況"
+  "editor.generation_progress": "生成の進行状況",
+  "models.civitai_paid_hint": "有料ファイルです。先に Civitai のページでアクセスを購入してください。",
+  "models.civitai_paid_download": "Civitai で有料 · ダウンロード"
 }

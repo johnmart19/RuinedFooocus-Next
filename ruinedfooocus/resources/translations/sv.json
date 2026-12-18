@@ -3296,5 +3296,7 @@
   "maintenance.artwork_refreshed": "Nedladdade bilder uppdateras när du bläddrar i katalogen online.",
   "maintenance.retained_parts": "Sparade nedladdningsdelar",
   "maintenance.retained_parts_info": "Rensar data som sparats för nytt försök eller återupptagning. Pågående överföringar och installerade modeller behålls.",
-  "editor.generation_progress": "Genereringsförlopp"
+  "editor.generation_progress": "Genereringsförlopp",
+  "models.civitai_paid_hint": "En betald fil: köp åtkomst på dess Civitai-sida först.",
+  "models.civitai_paid_download": "Betald på Civitai · Ladda ned"
 }

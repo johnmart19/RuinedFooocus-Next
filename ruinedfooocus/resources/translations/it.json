@@ -3296,5 +3296,7 @@
   "maintenance.artwork_refreshed": "Le immagini scaricate vengono aggiornate quando sfogli il catalogo online.",
   "maintenance.retained_parts": "Parti di download conservate",
   "maintenance.retained_parts_info": "Cancella i dati conservati per riprovare o riprendere. I trasferimenti attivi e i modelli installati vengono mantenuti.",
-  "editor.generation_progress": "Avanzamento della generazione"
+  "editor.generation_progress": "Avanzamento della generazione",
+  "models.civitai_paid_hint": "File a pagamento: acquista prima l'accesso dalla sua pagina Civitai.",
+  "models.civitai_paid_download": "A pagamento su Civitai · Scarica"
 }

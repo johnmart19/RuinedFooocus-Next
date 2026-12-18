@@ -3296,5 +3296,7 @@
   "maintenance.artwork_refreshed": "Загруженные изображения обновляются при просмотре каталога онлайн.",
   "maintenance.retained_parts": "Сохранённые части загрузок",
   "maintenance.retained_parts_info": "Удаляет данные, сохранённые для повтора или продолжения. Активные загрузки и установленные модели сохраняются.",
-  "editor.generation_progress": "Ход генерации"
+  "editor.generation_progress": "Ход генерации",
+  "models.civitai_paid_hint": "Платный файл: сначала купите доступ на его странице Civitai.",
+  "models.civitai_paid_download": "Платно на Civitai · Скачать"
 }

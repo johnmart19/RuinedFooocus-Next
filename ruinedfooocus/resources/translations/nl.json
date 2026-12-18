@@ -3296,5 +3296,7 @@
   "maintenance.artwork_refreshed": "Gedownloade afbeeldingen worden vernieuwd wanneer je de catalogus online bekijkt.",
   "maintenance.retained_parts": "Bewaarde downloaddelen",
   "maintenance.retained_parts_info": "Wist gegevens die zijn bewaard om opnieuw te proberen of te hervatten. Actieve overdrachten en geïnstalleerde modellen blijven behouden.",
-  "editor.generation_progress": "Voortgang van het genereren"
+  "editor.generation_progress": "Voortgang van het genereren",
+  "models.civitai_paid_hint": "Een betaald bestand: koop eerst toegang op de Civitai-pagina.",
+  "models.civitai_paid_download": "Betaald op Civitai · Downloaden"
 }

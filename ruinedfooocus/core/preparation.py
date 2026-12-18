@@ -598,8 +598,9 @@ def transfer_file(request, staging, progress, cancelled):
                         )
                     if _civitai_host(request.url):
                         raise OSError(
-                            "Civitai denied access to this version. Check the saved Civitai key "
-                            "and that its account can download the file."
+                            "Civitai refused this file. Paid and early-access files download "
+                            "only after the account has access on the model's Civitai page; "
+                            "otherwise check the Civitai key saved in Settings."
                         )
                 except ImportError:
                     pass

@@ -1035,6 +1035,39 @@ class CivitaiClassTests(unittest.TestCase):
         self.assertEqual(entry["file"], "usable.safetensors")
         self.assertIsNone(popular_models.verification_size(entry))
 
+    def test_civitai_paid_versions_are_marked_and_video_loras_go_to_video(self):
+        from ruinedfooocus.features.models import model_media, popular_models
+
+        file = {
+            "name": "slider.safetensors",
+            "hashes": {"SHA256": "b" * 64},
+            "downloadUrl": "https://civitai.com/api/download/models/3",
+            "sizeKB": 1600,
+        }
+        item = {
+            "type": "LORA",
+            "name": "Slider",
+            "modelVersions": [
+                {
+                    "id": 3,
+                    "baseModel": "MiniMax H3",
+                    "paidAccess": {"permanent": True},
+                    "files": [file],
+                }
+            ],
+        }
+        with patch.object(popular_models, "supported_family", return_value="MiniMaxH3"):
+            [entry] = popular_models.parse_civitai([item], "LoRAs")
+        self.assertTrue(entry["paid"])
+        manager = SimpleNamespace(
+            get_model_folders=lambda folder: [],
+            download_destination=lambda folder, name, media: f"models/{media}/{folder}/{name}",
+        )
+        # ComfyUI's templates say MiniMax H3 makes video; its name has no video word.
+        with patch.object(model_media, "class_media", return_value="video"):
+            path = popular_models.installed_path(entry, manager)
+        self.assertEqual(Path(path).as_posix(), "models/video/loras/slider.safetensors")
+
     def test_civitai_workflow_links_resolve_to_a_download_only_archive(self):
         from ruinedfooocus.features.models import popular_models
 

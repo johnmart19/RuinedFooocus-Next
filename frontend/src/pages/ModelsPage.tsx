@@ -1093,6 +1093,8 @@ export const ModelsPage: React.FC = () => {
                   const isInst = Boolean(entry.installed);
                   // Civitai serves some files only to signed-in users; RF cannot download them.
                   const needsLogin = Boolean(entry.needs_login);
+                  // Sold on Civitai: it downloads once the account has bought access.
+                  const paid = Boolean(entry.paid);
                   const sizeVal =
                     typeof entry.bytes === "number"
                       ? entry.bytes
@@ -1154,7 +1156,9 @@ export const ModelsPage: React.FC = () => {
                           title={
                             needsLogin
                               ? t("Civitai only serves this file to signed-in users.")
-                              : undefined
+                              : paid
+                                ? t("A paid file: buy access on its Civitai page first.")
+                                : undefined
                           }
                           onClick={async () => {
                             try {
@@ -1187,7 +1191,9 @@ export const ModelsPage: React.FC = () => {
                               ? t("Installed")
                               : needsLogin
                                 ? t("Needs a Civitai login")
-                                : t("Download")}
+                                : paid
+                                  ? t("Paid on Civitai · Download")
+                                  : t("Download")}
                           </span>
                         </button>
                       </div>

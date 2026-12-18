@@ -3296,5 +3296,7 @@
   "maintenance.artwork_refreshed": "İndirilen görseller, katalogda çevrimiçi gezindiğinizde yenilenir.",
   "maintenance.retained_parts": "Saklanan indirme parçaları",
   "maintenance.retained_parts_info": "Yeniden deneme veya sürdürme için saklanan verileri temizler. Etkin aktarımlar ve yüklü modeller korunur.",
-  "editor.generation_progress": "Oluşturma ilerlemesi"
+  "editor.generation_progress": "Oluşturma ilerlemesi",
+  "models.civitai_paid_hint": "Ücretli dosya: önce Civitai sayfasından erişim satın alın.",
+  "models.civitai_paid_download": "Civitai'de ücretli · İndir"
 }

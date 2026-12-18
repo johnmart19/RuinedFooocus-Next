@@ -172,6 +172,8 @@ def parse_civitai(items, category, *, include_mature=False):
                 image=_thumbnail_url(image, video),
                 page=f"https://civitai.com/models/{item.get('id')}?modelVersionId={version.get('id')}",
                 mature=bool(item.get("nsfw")),
+                # Sold on Civitai: downloads only once the account has bought access.
+                paid=bool(version.get("paidAccess")),
             )
         )
     return entries
@@ -572,7 +574,13 @@ def load(
     path = _cache_file(cache_dir, source, category, sort, period, include_mature)
     saved = _saved(path)
     blocked = (offline if is_offline is None else is_offline)()
-    if saved and not force and _fresh(saved, now):
+    if (
+        saved
+        and not force
+        and _fresh(saved, now)
+        # Lists saved before paid files were marked are fetched again.
+        and (source != "Civitai" or all("paid" in e for e in saved.get("entries") or []))
+    ):
         return dict(entries=saved["entries"], fetched=saved.get("fetched"), stale=False, error="")
     if blocked:
         return dict(
@@ -649,7 +657,7 @@ def different_file(entry, path):
 def installed_path(entry, manager):
     """Where an entry's file is, or would be, in the model folders: an installed copy
     in any of them, else the folder of its media (by its base model or family)."""
-    from ruinedfooocus.features.models.model_media import family_media
+    from ruinedfooocus.features.models.model_media import class_media, family_media
 
     name = safe_filename(entry.get("file", ""))
     if not name:
@@ -665,7 +673,11 @@ def installed_path(entry, manager):
         for root in manager.get_model_folders(folder):
             if (Path(root) / name).is_file():
                 return Path(root) / name
-    media = family_media(entry.get("base"), entry.get("family"), entry.get("name"))
+    # ComfyUI's templates say what a model class makes (MiniMax H3 -> video); names
+    # are the fallback for a family ComfyUI does not know.
+    media = class_media(entry.get("family")) or family_media(
+        entry.get("base"), entry.get("family"), entry.get("name")
+    )
     return Path(manager.download_destination(folders[0], name, media=media))
 
 

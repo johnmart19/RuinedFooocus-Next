@@ -3296,5 +3296,7 @@
   "maintenance.artwork_refreshed": "在线浏览目录时会刷新已下载的图片。",
   "maintenance.retained_parts": "保留的下载片段",
   "maintenance.retained_parts_info": "清除为重试或继续而保留的数据。正在进行的传输和已安装的模型会保留。",
-  "editor.generation_progress": "生成进度"
+  "editor.generation_progress": "生成进度",
+  "models.civitai_paid_hint": "付费文件：请先在其 Civitai 页面购买访问权限。",
+  "models.civitai_paid_download": "Civitai 付费 · 下载"
 }

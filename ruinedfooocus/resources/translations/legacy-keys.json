@@ -3290,5 +3290,7 @@
   "Downloaded artwork is refreshed when you browse the catalogue online.": "maintenance.artwork_refreshed",
   "Retained download parts": "maintenance.retained_parts",
   "Clear bytes kept for retry or resume. Active transfers and installed models are preserved.": "maintenance.retained_parts_info",
-  "Generation progress": "editor.generation_progress"
+  "Generation progress": "editor.generation_progress",
+  "A paid file: buy access on its Civitai page first.": "models.civitai_paid_hint",
+  "Paid on Civitai · Download": "models.civitai_paid_download"
 }

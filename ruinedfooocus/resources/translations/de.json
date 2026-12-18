@@ -3296,5 +3296,7 @@
   "maintenance.artwork_refreshed": "Heruntergeladene Vorschaubilder werden aktualisiert, wenn du den Katalog online durchsuchst.",
   "maintenance.retained_parts": "Aufbewahrte Download-Teile",
   "maintenance.retained_parts_info": "Löscht für Wiederholen oder Fortsetzen aufbewahrte Daten. Laufende Übertragungen und installierte Modelle bleiben erhalten.",
-  "editor.generation_progress": "Generierungsfortschritt"
+  "editor.generation_progress": "Generierungsfortschritt",
+  "models.civitai_paid_hint": "Eine kostenpflichtige Datei: Kaufe zuerst den Zugang auf ihrer Civitai-Seite.",
+  "models.civitai_paid_download": "Kostenpflichtig auf Civitai · Herunterladen"
 }

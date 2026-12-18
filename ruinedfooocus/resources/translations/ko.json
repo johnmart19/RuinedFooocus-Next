@@ -3296,5 +3296,7 @@
   "maintenance.artwork_refreshed": "다운로드한 이미지는 온라인에서 카탈로그를 둘러볼 때 새로 고쳐집니다.",
   "maintenance.retained_parts": "보관된 다운로드 조각",
   "maintenance.retained_parts_info": "재시도나 재개를 위해 보관한 데이터를 지웁니다. 진행 중인 전송과 설치된 모델은 유지됩니다.",
-  "editor.generation_progress": "생성 진행률"
+  "editor.generation_progress": "생성 진행률",
+  "models.civitai_paid_hint": "유료 파일입니다. 먼저 Civitai 페이지에서 이용권을 구매하세요.",
+  "models.civitai_paid_download": "Civitai 유료 · 다운로드"
 }
