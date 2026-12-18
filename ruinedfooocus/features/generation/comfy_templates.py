@@ -2370,10 +2370,10 @@ def roles(flow, *, linked_sampling=True):
     # ResolutionSelector, a primitive) is replaced by RF's literal value. With two such
     # nodes (multi-stage templates) the template keeps its own value.
     unpromoted = {
-        "steps": (("KSampler", "KSamplerAdvanced", "BasicScheduler", "Flux2Scheduler"), "steps"),
-        "cfg": (("KSampler", "KSamplerAdvanced", "CFGGuider"), "cfg"),
-        "sampler_name": (("KSampler", "KSamplerAdvanced", "KSamplerSelect"), "sampler_name"),
-        "scheduler": (("KSampler", "KSamplerAdvanced", "BasicScheduler"), "scheduler"),
+        "steps": (SAMPLING_SOURCES["steps"][0], "steps"),
+        "cfg": (SAMPLING_SOURCES["cfg"][0], "cfg"),
+        "sampler_name": (SAMPLING_SOURCES["sampler_name"][0], "sampler_name"),
+        "scheduler": (SAMPLING_SOURCES["scheduler"][0], "scheduler"),
         "seed": (("KSampler", "RandomNoise", "KSamplerAdvanced"), ("seed", "noise_seed")),
         "width": (LATENT_NODES, "width"),
         "height": (LATENT_NODES, "height"),
@@ -2381,15 +2381,24 @@ def roles(flow, *, linked_sampling=True):
         "duration": (LATENT_NODES, "seconds"),
         "model": (tuple(MODEL_LOADERS), ("unet_name", "ckpt_name")),
     }
-    linked_defaults = sampling_used(wt.prune(flow.prompt, flow.outputs)) if linked_sampling else {}
+    running = wt.prune(flow.prompt, flow.outputs)
+    linked_defaults = sampling_used(running) if linked_sampling else {}
     for role, (classes, widgets) in unpromoted.items():
         if role in found:
             continue
         widgets = (widgets,) if isinstance(widgets, str) else widgets
+        sampling = role in ("steps", "cfg", "sampler_name", "scheduler")
         nodes = [
             (key, widget)
-            for key, node in flow.prompt.items()
-            if node["class_type"] in classes or (classes is LATENT_NODES and _latent(node))
+            # Sampling is read from the nodes that run: a template's other branch
+            # (a second sampler behind a switch) does not hide it.
+            for key, node in (running if sampling else flow.prompt).items()
+            if (
+                sampling_node(role, node["class_type"])
+                if sampling
+                else node["class_type"] in classes
+            )
+            or (classes is LATENT_NODES and _latent(node))
             for widget in widgets
             if widget in node["inputs"]
             and (
@@ -4683,35 +4692,49 @@ def staged_sources(data):
 # Where each sampling value lives in ComfyUI's sampler nodes.
 SAMPLING_SOURCES = {
     "steps": (("KSampler", "KSamplerAdvanced", "BasicScheduler"), "steps"),
-    "cfg": (("KSampler", "KSamplerAdvanced", "CFGGuider"), "cfg"),
+    "cfg": (("KSampler", "KSamplerAdvanced", "CFGGuider", "SamplerCustom"), "cfg"),
     "sampler_name": (("KSampler", "KSamplerAdvanced", "KSamplerSelect"), "sampler_name"),
     "scheduler": (("KSampler", "KSamplerAdvanced", "BasicScheduler"), "scheduler"),
 }
 
 
+def sampling_node(role, class_type):
+    """True for a node whose ``role`` input (steps, cfg, ...) sets the sampling: the
+    samplers RF knows, any model's own scheduler for steps (Flux2Scheduler,
+    LTXVScheduler, Ideogram4Scheduler...) and any guider for CFG."""
+    classes, _ = SAMPLING_SOURCES[role]
+    class_type = str(class_type or "")
+    return (
+        class_type in classes
+        or (role == "steps" and class_type.endswith("Scheduler"))
+        or (role == "cfg" and class_type.endswith("Guider"))
+    )
+
+
+# Nodes that pass one number through unchanged (a primitive feeding a scheduler).
+_PASS_THROUGH = ("ComfyNumberConvert",)
+
+
 def sampling_used(prompt):
     """Steps, CFG, sampler and scheduler of a graph with one sampler, as plain values."""
 
-    def literal(value):
-        # A widget fed by a primitive node (the template's own setting) holds its value.
-        if isinstance(value, list) and len(value) == 2:
+    def literal(value, depth=0):
+        # A widget fed by a primitive node (the template's own setting), directly or
+        # through a number converter, holds that node's value.
+        if isinstance(value, list) and len(value) == 2 and depth < 8:
             source = prompt.get(str(value[0]), {})
             inputs = source.get("inputs", {})
-            if str(source.get("class_type", "")).startswith("Primitive") and "value" in inputs:
-                return literal(inputs["value"])
+            kind = str(source.get("class_type", ""))
+            if (kind.startswith("Primitive") or kind in _PASS_THROUGH) and "value" in inputs:
+                return literal(inputs["value"], depth + 1)
         return value
 
     found = {}
-    for key, (classes, field) in SAMPLING_SOURCES.items():
+    for key, (_classes, field) in SAMPLING_SOURCES.items():
         values = [
             literal(node["inputs"][field])
             for node in prompt.values()
-            if field in node.get("inputs", {})
-            and (
-                node.get("class_type") in classes
-                # A model's own scheduler node (Ideogram4Scheduler, ...) sets its steps.
-                or (key == "steps" and str(node.get("class_type", "")).endswith("Scheduler"))
-            )
+            if field in node.get("inputs", {}) and sampling_node(key, node.get("class_type"))
         ]
         if len(values) == 1 and not isinstance(values[0], list):
             found[key] = values[0]

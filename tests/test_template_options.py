@@ -334,10 +334,32 @@ class UnpromotedRoleTests(unittest.TestCase):
             "class_type": "EmptyFlux2LatentImage",
             "inputs": {"width": ["9", 0], "height": ["9", 1]},
         }
-        found = ct.roles(Workflow(prompt, [], ["3"]))
+        # Both samplers run (both feed the saved output).
+        prompt["10"] = {"class_type": "SaveImage", "inputs": {"a": ["3", 0], "b": ["8", 0]}}
+        found = ct.roles(Workflow(prompt, [], ["10"]))
         self.assertNotIn("steps", found)
         self.assertNotIn("cfg", found)
         self.assertEqual((found["width"].node, found["height"].node), ("5", "5"))
+
+    def test_a_second_sampler_that_does_not_run_does_not_hide_sampling(self):
+        # SenseNova: a disabled branch holds a second sampler; one runs.
+        prompt = dict(self.PLAIN)
+        prompt["8"] = dict(prompt["3"], inputs=dict(prompt["3"]["inputs"]))
+        found = ct.roles(Workflow(prompt, [], ["3"]))
+        self.assertEqual((found["steps"].node, found["cfg"].node), ("3", "3"))
+
+    def test_scheduler_steps_and_sampler_custom_cfg_are_read(self):
+        prompt = {
+            "1": {"class_type": "LTXVScheduler", "inputs": {"steps": 30, "max_shift": 2.0}},
+            "2": {
+                "class_type": "SamplerCustom",
+                "inputs": {"cfg": 3.0, "sigmas": ["1", 0], "noise_seed": 1},
+            },
+            "3": {"class_type": "SaveImage", "inputs": {"images": ["2", 0]}},
+        }
+        found = ct.roles(Workflow(prompt, [], ["3"]))
+        self.assertEqual((found["steps"].node, found["cfg"].node), ("1", "2"))
+        self.assertEqual(ct.sampling_used(prompt)["cfg"], 3.0)
 
     def test_a_promoted_seed_box_feeding_the_samplers_is_the_seed(self):
         # SenseNova: two samplers whose seeds are computed from one promoted int box;
