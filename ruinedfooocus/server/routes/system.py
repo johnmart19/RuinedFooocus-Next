@@ -313,8 +313,9 @@ def _build_support_matrix(
             "requiresGpu": False,
         }
     ]
-    for value in ("cuda", "rocm", "xpu", "cpu"):
+    for value in matrix.IMAGE_LABELS:
         label = matrix.IMAGE_LABELS[value]
+        runtime_label = "ComfyUI / OpenVINO" if value == "openvino" else "ComfyUI / PyTorch"
         supported = value in image_choices
         if not supported:
             if not include_unavailable:
@@ -325,7 +326,7 @@ def _build_support_matrix(
                 {
                     "id": f"image:{value}",
                     "label": label,
-                    "runtimeLabel": "ComfyUI / PyTorch",
+                    "runtimeLabel": runtime_label,
                     "detail": note,
                     "status": "unavailable",
                     "statusLabel": "Not available",
@@ -336,7 +337,8 @@ def _build_support_matrix(
                 }
             )
             continue
-        is_installed = installed_kind == value
+        version = runtimes.get("openvino") if value == "openvino" else installed_torch
+        is_installed = bool(version) if value == "openvino" else installed_kind == value
         if value == "cpu":
             status_code = "installed"
             status_label = "Ready"
@@ -345,13 +347,15 @@ def _build_support_matrix(
         else:
             status_code = "installed" if is_installed else "available"
             status_label = "Installed" if is_installed else "Not installed"
-            detail = installed_torch if is_installed else ""
+            detail = version if is_installed else ""
+            if value == "openvino":
+                detail = "Experimental Anima text-to-image acceleration. Restart to apply."
             can_install = not is_installed
         image_rows.append(
             {
                 "id": f"image:{value}",
                 "label": label,
-                "runtimeLabel": "ComfyUI / PyTorch",
+                "runtimeLabel": runtime_label,
                 "detail": detail,
                 "status": status_code,
                 "statusLabel": status_label,
@@ -562,7 +566,9 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
             "label": label,
             "vendor": vendor,
             "supported": bid in supported_image,
-            "installed": bid == installed_kind,
+            "installed": bool(runtimes.get("openvino"))
+            if bid == "openvino"
+            else bid == installed_kind,
             "selected": bid == selected_image,
         }
         for bid, label, vendor in (
@@ -570,6 +576,7 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
             ("rocm", "AMD ROCm", "AMD"),
             ("cuda", "NVIDIA CUDA", "NVIDIA"),
             ("xpu", "Intel Arc (XPU)", "Intel"),
+            ("openvino", "Intel OpenVINO", "Intel"),
             ("cpu", "CPU", "CPU"),
         )
     ]
@@ -642,14 +649,15 @@ def get_hardware(include_unavailable: bool = Query(True)):
     return _hardware_payload(include_unavailable=include_unavailable)
 
 
-def _require_xpu_candidate(option):
-    if option != "xpu":
+def _require_intel_candidate(option):
+    if option not in ("xpu", "openvino"):
         return
     from ruinedfooocus.packaging.hardware_inventory import detect_gpus, image_backend_choices
     from ruinedfooocus.packaging.support_matrix import XPU_DEVICE_NOTE
 
-    if "xpu" not in image_backend_choices(detect_gpus()):
-        raise HTTPException(400, XPU_DEVICE_NOTE)
+    if option not in image_backend_choices(detect_gpus()):
+        note = XPU_DEVICE_NOTE if option == "xpu" else "OpenVINO needs a Windows x64 Intel GPU"
+        raise HTTPException(400, note)
 
 
 @router.post("/hardware/select", dependencies=[Depends(require_owner_mode)])
@@ -665,9 +673,9 @@ def select_hardware_target(
         raise HTTPException(400, f"Invalid hardware target: {target}")
 
     if kind == "image":
-        if option not in ("auto", "cuda", "rocm", "xpu", "cpu"):
+        if option not in ("auto", "cuda", "rocm", "xpu", "openvino", "cpu"):
             raise HTTPException(400, f"Unknown image backend: {option}")
-        _require_xpu_candidate(option)
+        _require_intel_candidate(option)
         shared.settings.default_settings["image_backend"] = option
         message = f"Saved image backend: {option}. Restart if switching GPU runtimes."
     elif kind == "llama":
@@ -719,19 +727,19 @@ def install_hardware_target(
         raise HTTPException(400, f"Invalid hardware target: {target}")
 
     if kind == "image":
-        if option not in ("cuda", "rocm", "xpu"):
+        if option not in ("cuda", "rocm", "xpu", "openvino"):
             raise HTTPException(400, f"No installation needed for image backend: {option}")
-        _require_xpu_candidate(option)
+        _require_intel_candidate(option)
         shared.settings.default_settings["image_backend"] = option
         shared.settings.save_settings()
-        marker = data_path("reinstalltorch")
-        marker.parent.mkdir(parents=True, exist_ok=True)
-        marker.touch()
+        if option != "openvino":
+            marker = data_path("reinstalltorch")
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.touch()
         data = _hardware_payload(include_unavailable=include_unavailable)
         data["status"] = "scheduled"
-        data["message"] = (
-            f"Switch to {option} scheduled. Restart online to install the selected PyTorch runtime."
-        )
+        runtime = "OpenVINO" if option == "openvino" else "the selected PyTorch runtime"
+        data["message"] = f"Switch to {option} scheduled. Restart online to install {runtime}."
         return data
 
     if kind == "llama":

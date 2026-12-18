@@ -188,11 +188,13 @@ def installed_torch_kind(version=None):
 
 def installed_runtimes(os_platform=None):
     """Cheap facts about the installed image runtime (no torch import)."""
+    from ruinedfooocus.packaging.openvino_runtime import installed_version as openvino_version
+
     try:
         version = importlib.metadata.version("torch")
     except importlib.metadata.PackageNotFoundError:
         version = None
-    return {"torch": version, "kind": installed_torch_kind(version)}
+    return {"torch": version, "kind": installed_torch_kind(version), "openvino": openvino_version()}
 
 
 def image_backend_choices(gpus, os_platform=None, installed=None, machine=None, *, decisions=None):
@@ -231,6 +233,8 @@ def image_backend_choices(gpus, os_platform=None, installed=None, machine=None, 
             for gpu in gpus
         ):
             choices.append("xpu")
+        if os_platform == "Windows" and has_vendor(gpus, "intel"):
+            choices.append("openvino")
     choices.append("cpu")
     return choices
 

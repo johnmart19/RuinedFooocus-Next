@@ -228,6 +228,7 @@ def prepare_environment(skip_install=False):
         from ruinedfooocus.packaging.runtime_support import RuntimeCandidate
         from ruinedfooocus.packaging.runtime_bundles import python_bundle_supported
         from ruinedfooocus.packaging.hardware_inventory import gpu_inventory
+        from ruinedfooocus.packaging.openvino_runtime import installed_version as openvino_version
 
         clone_git_repos(offline=False)
         core_revision = active_comfy_revision()
@@ -240,6 +241,8 @@ def prepare_environment(skip_install=False):
             or not preserve
             or not requirements_met(base_file)
             or not requirements_met(modules_file)
+            or args.openvino_image
+            and not openvino_version()
             or args.api
             and not requirements_met("requirements_api_versions.txt")
         )
@@ -364,6 +367,7 @@ def prepare_environment(skip_install=False):
                 installed=installed_torch if preserve else None,
                 api=args.api,
                 admission_evidence=evidence,
+                openvino=args.openvino_image,
             )
             from ruinedfooocus.core.paths import data_path
 
@@ -487,6 +491,22 @@ finalize_compute(args)
 
 offline = os.environ.get("RF_OFFLINE") == "1" or args.offline
 skip_install = skip_dependency_install()
+from ruinedfooocus.packaging.backend_preferences import openvino_selected
+
+backend = args._compute_status["backend"]
+args.openvino_image = openvino_selected(
+    args,
+    {
+        "image_backend": backend["saved_image_backend"],
+        "cpu_everywhere": backend["cpu_everywhere"],
+    },
+)
+if args.openvino_image:
+    from ruinedfooocus.packaging.hardware_inventory import detect_gpus, image_backend_choices
+
+    args.openvino_image = "openvino" in image_backend_choices(detect_gpus())
+    if args.openvino_image:
+        args.cpu = True
 if args.cpu:
     os.environ["TORCH_PLATFORM"] = "cpu"
 if os.environ.get("TORCH_PLATFORM") == "cpu":

@@ -2279,7 +2279,7 @@ def audio_duration_controls(prompt):
     ]
 
 
-def roles(flow):
+def roles(flow, *, linked_sampling=False):
     """{role: control} for the controls RF fills in."""
     consumers = {}
     for key, node in flow.prompt.items():
@@ -2381,6 +2381,7 @@ def roles(flow):
         "duration": (LATENT_NODES, "seconds"),
         "model": (tuple(MODEL_LOADERS), ("unet_name", "ckpt_name")),
     }
+    linked_defaults = sampling_used(wt.prune(flow.prompt, flow.outputs)) if linked_sampling else {}
     for role, (classes, widgets) in unpromoted.items():
         if role in found:
             continue
@@ -2393,13 +2394,19 @@ def roles(flow):
             if widget in node["inputs"]
             and (
                 role in ("seed", "width", "height", "length", "duration")
+                or role in ("steps", "cfg")
+                and role in linked_defaults
                 or not isinstance(node["inputs"][widget], list)
             )
         ]
         if len(nodes) == 1:
             key, widget = nodes[0]
             found[role] = wt.Control(
-                f"_rf_{role}", key, widget, flow.prompt[key]["inputs"][widget], label=role
+                f"_rf_{role}",
+                key,
+                widget,
+                linked_defaults.get(role, flow.prompt[key]["inputs"][widget]),
+                label=role,
             )
     rates = frame_rate_controls(flow.prompt)
     if rates and "frame_rate" not in found:
@@ -2445,7 +2452,11 @@ def template_roles(model, picked=""):
     """
     try:
         template = picked or template_for(model)
-        return frozenset(roles(workflow(template))) if template else None
+        return (
+            frozenset(roles(workflow(template), linked_sampling=template == "image_anima_base_v1"))
+            if template
+            else None
+        )
     except Exception:  # No template data or ComfyUI not initialised: native controls.
         return None
 
@@ -2458,7 +2469,15 @@ def template_sampling(model, picked=""):
     """
     try:
         template = picked or template_for(model)
-        return sampling_used(workflow(template).prompt) if template else {}
+        if not template:
+            return {}
+        flow = workflow(template)
+        prompt = (
+            wt.prune(flow.prompt, flow.outputs)
+            if template == "image_anima_base_v1"
+            else flow.prompt
+        )
+        return sampling_used(prompt)
     except Exception:  # No template data or ComfyUI not initialised.
         return {}
 
@@ -3408,7 +3427,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
         flow = workflow(template_id, with_image)
     else:
         flow = workflow(template_id)
-    found = roles(flow)
+    found = roles(flow, linked_sampling=template_id == "image_anima_base_v1")
     model = found.get("model")
     if model is None:
         # Several model loaders (Pixal3D's workflow loads Pixal3D and TRELLIS.2): the
@@ -4746,11 +4765,16 @@ class pipeline:
                 stopped.append(error)
 
         try:
+            from ruinedfooocus.app.arguments import args
+
             files = workflow_runner.run(
                 prompt,
                 outputs,
                 progress=progress,
                 check_cancelled=lambda: bool(stopped),
+                openvino=getattr(args, "openvino_image", False)
+                and safe_template_kind(self.template_id) == "image"
+                and native_class(self.model_path) == "Anima",
                 free_before=free_before(
                     prompt, gen_data.get(MEDIA_KEY) or safe_template_kind(self.template_id)
                 ),

@@ -10,11 +10,12 @@ from ruinedfooocus.packaging import hardware_inventory as inventory
 COMPONENTS = ("ComfyUI (PyTorch)", "llama.cpp", "xllamacpp")
 
 # Vendor each option needs; None means any machine (CPU) and "gpu" any GPU vendor.
-IMAGE_VENDORS = {"cuda": "nvidia", "rocm": "amd", "xpu": "intel", "cpu": None}
+IMAGE_VENDORS = {"cuda": "nvidia", "rocm": "amd", "xpu": "intel", "openvino": "intel", "cpu": None}
 IMAGE_LABELS = {
     "cuda": "CUDA (NVIDIA)",
     "rocm": "ROCm (AMD)",
     "xpu": "XPU (Intel)",
+    "openvino": "OpenVINO (Intel)",
     "cpu": "CPU",
 }
 LLAMA_VENDORS = {"CPU": None, "Vulkan": "gpu", "ROCm": "amd", "SYCL": "intel"}
@@ -63,6 +64,8 @@ def _unavailable_note(gpus, vendor, os_name, needs_os=None):
 
 
 def image_unavailable_note(gpus, backend, os_name):
+    if backend == "openvino":
+        return _unavailable_note(gpus, "intel", os_name, ("Windows",))
     if backend == "xpu" and os_name in ("Windows", "Linux", "WSL"):
         return XPU_DEVICE_NOTE
     return _unavailable_note(gpus, IMAGE_VENDORS[backend], os_name, ("Windows", "Linux", "WSL"))
@@ -72,10 +75,11 @@ def image_rows(gpus, system, os_name, installed, machine):
     kind = installed.get("kind")
     choices = set(inventory.image_backend_choices(gpus, system, installed, machine))
     rows = []
-    for value in ("cuda", "rocm", "xpu", "cpu"):
+    for value in IMAGE_LABELS:
         label = IMAGE_LABELS[value]
         if value in choices:
-            active = kind == value
+            version = installed.get("openvino" if value == "openvino" else "torch")
+            active = bool(version) if value == "openvino" else kind == value
             if value == "cpu" and not active:
                 rows.append(
                     _row(COMPONENTS[0], label, "Available", "Any installed build runs on CPU")
@@ -86,7 +90,7 @@ def image_rows(gpus, system, os_name, installed, machine):
                         COMPONENTS[0],
                         label,
                         "Installed" if active else "Available",
-                        (installed.get("torch") or "") if active else "",
+                        (version or "") if active else "",
                     )
                 )
         else:

@@ -24,14 +24,16 @@ ARC = {
 
 class IntelRuntimeTests(unittest.TestCase):
     def test_iris_is_a_vulkan_candidate_but_not_an_xpu_candidate(self):
-        self.assertEqual(image_backend_choices([IRIS], "Windows", {}, "AMD64"), ["auto", "cpu"])
+        self.assertEqual(
+            image_backend_choices([IRIS], "Windows", {}, "AMD64"), ["auto", "openvino", "cpu"]
+        )
         self.assertIn("Vulkan", llm_backend_choices([IRIS], "Windows", "AMD64"))
 
     def test_mixed_hardware_catalogue_keeps_cuda_and_rocm(self):
         adapters = [IRIS, {"vendor": "nvidia"}, {"vendor": "amd"}]
         self.assertEqual(
             image_backend_choices(adapters, "Windows", {}, "AMD64"),
-            ["auto", "cuda", "rocm", "cpu"],
+            ["auto", "cuda", "rocm", "openvino", "cpu"],
         )
 
     def test_catalogue_and_windows_acquisition_agree_on_device_family(self):

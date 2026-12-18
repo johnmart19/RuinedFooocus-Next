@@ -243,7 +243,7 @@ def writes_text(prompt, node_id=None):
     return bool(types) and all(kind == "STRING" for kind in types)
 
 
-def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=()):
+def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=(), openvino=False):
     """Run ``prompt`` and return the files (images, videos, audio, 3D models) its
     ``outputs`` nodes wrote.
 
@@ -252,6 +252,7 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=())
     which then raises ``WorkflowError``. Images are written to RF's cache, not to
     ComfyUI's output folder. Every loaded model is freed when a node in
     ``free_before`` starts (a video decode: see ``comfy_templates.free_before``).
+    ``openvino`` requests GPU acceleration for a supported Anima denoiser.
     """
     import comfy.model_management
     import comfy.utils
@@ -270,6 +271,11 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=())
     problems = validation_errors(prompt, outputs)
     if problems:
         raise WorkflowError("; ".join(problems[:5]))
+    accelerated = None
+    if openvino and len(outputs) == 1:
+        from ruinedfooocus.backends.comfy import openvino_image
+
+        accelerated = openvino_image.accelerated_prompt(prompt)
 
     def hook(value, total, preview=None, node_id=None):
         if check_cancelled is not None and check_cancelled():
@@ -292,7 +298,16 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=())
             # A client id makes the executor announce each node it starts.
             _server.free_before = frozenset(str(node) for node in free_before)
             extra = {"client_id": "rf"} if free_before else {}
-            result = executor.execute(prompt, str(uuid.uuid4()), extra, list(outputs))
+            graph = accelerated[0] if accelerated else prompt
+            result = executor.execute(graph, str(uuid.uuid4()), extra, list(outputs))
+            if (
+                accelerated
+                and openvino_image.retry_on_cpu(result, accelerated[1])
+                and not (check_cancelled and check_cancelled())
+            ):
+                openvino_image.LOGGER.warning("OpenVINO image execution failed. Retrying on CPU.")
+                comfy.model_management.interrupt_current_processing(False)
+                result = executor.execute(prompt, str(uuid.uuid4()), extra, list(outputs))
         finally:
             _server.free_before = frozenset()
             comfy.utils.set_progress_bar_global_hook(previous)

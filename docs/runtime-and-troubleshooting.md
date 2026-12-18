@@ -344,6 +344,15 @@ Hardware & backends offers XPU installation only for a detected Intel GPU in the
 device families. Older Iris Xe integrated graphics, such as Tiger Lake
 (`8086:9a49`), use CPU for ComfyUI when no other compatible GPU is present.
 Chat can independently use a compatible Vulkan device.
+
+On Windows x64 with an Intel GPU, **Hardware & Runtime → OpenVINO (Intel)**
+adds an optional OpenVINO wheel on the next online restart. ComfyUI runs on
+PyTorch CPU and can compile the denoiser of Anima text-to-image graphs for
+the Intel GPU. The first generation can take longer while the graph
+compiles. Other models and workflow shapes continue through ComfyUI, and
+errors in the OpenVINO denoiser or its sampler retry once on CPU. An explicit
+CPU launch or the profile's global CPU setting disables OpenVINO.
+
 Native Linux metadata uses physical KFD/DRM PCI identities, the released
 distro/kernel rows and loaded-versus-installed module source identity. AMD's
 vendor-driver branches and documented APU inbox-driver route remain distinct;

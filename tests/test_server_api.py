@@ -598,7 +598,7 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.assertIsInstance(hw.get("adapters"), list)
         backends = hw.get("image_backends", [])
         backend_ids = {b.get("id") for b in backends if isinstance(b, dict)}
-        self.assertEqual(backend_ids, {"auto", "rocm", "cuda", "xpu", "cpu"})
+        self.assertEqual(backend_ids, {"auto", "rocm", "cuda", "xpu", "openvino", "cpu"})
         llm = hw.get("llm_backends", {})
         self.assertIn("choices", llm)
         self.assertIn("installed", llm)

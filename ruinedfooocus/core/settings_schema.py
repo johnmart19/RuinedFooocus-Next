@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation
 from ipaddress import ip_address
 
 # Stable saved values per component; hardware filtering happens in hardware_inventory.
-IMAGE_BACKENDS = ("auto", "cuda", "rocm", "xpu", "cpu")
+IMAGE_BACKENDS = ("auto", "cuda", "rocm", "xpu", "openvino", "cpu")
 # xllamacpp 2026.12.13007 publishes Vulkan (Win x64/ARM64, Linux x64, macOS x64),
 # CUDA 12.8/13.2 (Win x64, Linux x64/ARM64), and ROCm 6.4/7.2 (Linux x64).
 XLLAMACPP_BACKENDS = ("Auto", "CPU", "Vulkan", "CUDA 12.8", "CUDA 13.2", "ROCm 6.4", "ROCm 7.2")

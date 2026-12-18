@@ -84,7 +84,7 @@ def torch_switch_decision(values, installed_kind, *, reinstall_pending, override
     or ``apply`` (reinstall marker present: resolve the platform and switch).
     """
     backend = "cpu" if cpu_everywhere(values) else saved_image_backend(values)
-    if backend in ("auto", "cpu"):
+    if backend in ("auto", "cpu", "openvino"):
         return {"action": "none", "backend": backend, "note": ""}
     if overrides:
         return {
@@ -111,6 +111,10 @@ def record_decision(args, **decision):
     status = getattr(args, "_compute_status", None)
     if status is not None:
         status.setdefault("backend", {}).update(decision)
+
+
+def openvino_selected(args, values):
+    return effective_backends(values)["image"] == "openvino" and not cli_overrides(args)
 
 
 def apply_saved_image_backend(args, os_platform, *, reinstall):

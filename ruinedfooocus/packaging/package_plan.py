@@ -569,6 +569,7 @@ def bootstrap_plan(
     installed=None,
     api=False,
     admission_evidence=(),
+    openvino=False,
 ):
     """Resolve the pinned embedded core and classified RF additions together.
 
@@ -616,6 +617,22 @@ def bootstrap_plan(
                 source="RuinedFooocus/requirements_api_versions.txt",
                 revision="sha256-content",
                 license="GPL-3.0",
+            )
+        )
+    if openvino:
+        from ruinedfooocus.packaging.openvino_runtime import VERSION
+
+        requirement = f"openvino=={VERSION}"
+        overlay.append(
+            PackageLayer(
+                "rf-openvino",
+                (requirement,),
+                "https://pypi.org/simple",
+                VERSION,
+                "Apache-2.0",
+                hashlib.sha256(requirement.encode()).hexdigest(),
+                artifact_index="https://pypi.org/simple",
+                artifact_sources=("https://files.pythonhosted.org/packages",),
             )
         )
     recipe_layers, indexes = [], []
