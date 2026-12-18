@@ -578,6 +578,14 @@ from ruinedfooocus.backends.comfy.comfy_compat import initialize_backend
 # The next steps print nothing for several seconds; say what is happening.
 print("Loading the image runtime...", flush=True)
 initialize_backend(args)
+try:
+    # Which attention ComfyUI chose for this GPU: PyTorch's (flash/memory-efficient
+    # SDPA kernels where the GPU has them), split or sub-quadratic.
+    from comfy.ldm.modules.attention import optimized_attention
+
+    print(f"Image attention: {optimized_attention.__name__.removeprefix('attention_')}", flush=True)
+except Exception:
+    pass
 
 from ruinedfooocus.core.paths import data_path
 
