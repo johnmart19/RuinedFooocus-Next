@@ -1,6 +1,7 @@
 """Installed models, components, checkpoint tools, optimizer, catalogue, popular lists, and downloads."""
 
 from contextlib import contextmanager
+import logging
 from pathlib import Path
 import threading
 import time
@@ -21,6 +22,7 @@ from ruinedfooocus.server.schemas import (
 from ruinedfooocus.server.ws import ws_manager
 
 router = APIRouter(prefix="/api/v1/models", tags=["models"])
+_LOG = logging.getLogger(__name__)
 
 _DOWNLOADS_LOCK = threading.RLock()
 _DOWNLOADS: dict[str, dict] = {}
@@ -1176,34 +1178,6 @@ def _start_download_subscription(dl_id: str, spec: dict):
     def watch():
         try:
             sub.result()
-            with _DOWNLOADS_LOCK:
-                if _DOWNLOAD_HANDLES.get(dl_id) is not sub:
-                    return
-                _DOWNLOAD_HANDLES.pop(dl_id, None)
-                _DOWNLOAD_SPECS.pop(dl_id, None)
-                _PAUSING_IDS.discard(dl_id)
-                rec = _DOWNLOADS.get(dl_id)
-                if rec is not None:
-                    if rec["total_bytes"]:
-                        rec["received_bytes"] = rec["total_bytes"]
-                    rec["status"] = "completed"
-                    rec["progress"] = 1.0
-                    rec["bytes_per_sec"] = 0.0
-                    rec["error"] = None
-            import ruinedfooocus.app.state as shared
-            from ruinedfooocus.core.model_formats import NATIVE_STATE_DICT_SUFFIXES
-            from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
-
-            shared.path_manager.upscaler_filenames = shared.path_manager.get_model_filenames(
-                shared.path_manager.model_paths["upscaler_path"],
-                extensions=NATIVE_STATE_DICT_SUFFIXES,
-            )
-            shared.models.update_all_models()
-            invalidate_model_catalogue()
-            ws_manager.broadcast_sync(
-                "download.completed",
-                {"id": dl_id, "filename": filename, "destination": str(destination)},
-            )
         except Exception as error:
             with _DOWNLOADS_LOCK:
                 active = _DOWNLOAD_HANDLES.get(dl_id)
@@ -1236,6 +1210,45 @@ def _start_download_subscription(dl_id: str, spec: dict):
                     "error": err_text,
                 },
             )
+            return
+
+        with _DOWNLOADS_LOCK:
+            if _DOWNLOAD_HANDLES.get(dl_id) is not sub:
+                return
+            _DOWNLOAD_HANDLES.pop(dl_id, None)
+            _DOWNLOAD_SPECS.pop(dl_id, None)
+            _PAUSING_IDS.discard(dl_id)
+            rec = _DOWNLOADS.get(dl_id)
+            if rec is not None:
+                if rec["total_bytes"]:
+                    rec["received_bytes"] = rec["total_bytes"]
+                rec["status"] = "completed"
+                rec["progress"] = 1.0
+                rec["bytes_per_sec"] = 0.0
+                rec["error"] = None
+
+        import ruinedfooocus.app.state as shared
+        from ruinedfooocus.core.model_formats import NATIVE_STATE_DICT_SUFFIXES
+        from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
+
+        try:
+            shared.path_manager.upscaler_filenames = shared.path_manager.get_model_filenames(
+                shared.path_manager.model_paths["upscaler_path"],
+                extensions=NATIVE_STATE_DICT_SUFFIXES,
+            )
+        except Exception:
+            _LOG.warning("Could not refresh upscalers after a completed download", exc_info=True)
+        try:
+            shared.models.update_all_models()
+            invalidate_model_catalogue()
+        except Exception:
+            _LOG.warning(
+                "Could not refresh model catalogues after a completed download", exc_info=True
+            )
+        ws_manager.broadcast_sync(
+            "download.completed",
+            {"id": dl_id, "filename": filename, "destination": str(destination)},
+        )
 
     threading.Thread(target=watch, name=f"rf-dl-{dl_id}", daemon=True).start()
 

@@ -214,6 +214,49 @@ class DownloadControlRouteTests(unittest.TestCase):
                         event.set()
                     service.close()
 
+    def test_verified_download_completes_when_catalogue_refresh_fails(self):
+        payload = b"verified model"
+        finished = threading.Event()
+
+        def transport(request, staging, progress, cancelled):
+            staged = staging / "completed"
+            staged.write_bytes(payload)
+            return staged
+
+        def broadcast(event, data):
+            if event == "download.completed":
+                finished.set()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            destination = root / "test.safetensors"
+            service = PreparationService(transport=transport, staging_root=root / "staging")
+            try:
+                with (
+                    mock.patch.object(preparation, "preparation_service", service),
+                    mock.patch("ruinedfooocus.app.state.path_manager", object(), create=True),
+                    mock.patch("ruinedfooocus.app.state.models", object(), create=True),
+                    mock.patch.object(
+                        models_route.ws_manager, "broadcast_sync", side_effect=broadcast
+                    ),
+                    self.assertLogs("ruinedfooocus.server.routes.models", level="WARNING"),
+                ):
+                    dl_id = models_route._enqueue_download(
+                        url="https://example.test/test.safetensors",
+                        destination=destination,
+                        filename=destination.name,
+                        sha256=hashlib.sha256(payload).hexdigest(),
+                    )
+                    self.assertTrue(finished.wait(5))
+                    [record] = self.client.get("/api/v1/models/downloads").json()["downloads"]
+                    self.assertEqual(
+                        (record["id"], record["status"], record["error"]),
+                        (dl_id, "completed", None),
+                    )
+                    self.assertEqual(destination.read_bytes(), payload)
+            finally:
+                service.close()
+
     def test_pause_resume_and_cancel_while_paused(self) -> None:
         payload = (b"DOWNLOAD-PAUSE-RESUME-" * 80000)[: 1536 * 1024]
         expected_sha = hashlib.sha256(payload).hexdigest()
