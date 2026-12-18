@@ -107,7 +107,20 @@ def projector_setting(settings):
     value = settings.get("llama_mmproj") or "Auto"
     if not isinstance(value, str):
         raise ValueError("Choose Auto, None or a matching projector path.")
-    return value.strip() or "Auto"
+    value = value.strip() or "Auto"
+    if value in ("Auto", "None") or Path(value).is_file() or value in _known_projectors():
+        return value
+    # A chat model's name was saved here by an older menu: pick its projector.
+    return "Auto"
+
+
+def _known_projectors():
+    try:
+        from ruinedfooocus.app.state import path_manager
+
+        return set(vision_projectors(path_manager))
+    except Exception:  # No catalogue yet: accept the value as it is.
+        return set()
 
 
 def projector_path(settings, model=None, progress=None):
@@ -195,11 +208,23 @@ def review_messages(image_path, request, prompt, system_prompt="", *, detail="st
 
 
 def vision_models(path_manager):
+    """Chat models the catalogue pairs with a vision projector."""
     return [
         entry["filename"]
         for entry in path_manager.DOWNLOADABLE_FILES.values()
         if entry.get("mmproj")
     ]
+
+
+def vision_projectors(path_manager):
+    """The vision projector files (mmproj) the catalogue knows, by name."""
+    return sorted(
+        {
+            entry["mmproj"]
+            for entry in path_manager.DOWNLOADABLE_FILES.values()
+            if isinstance(entry.get("mmproj"), str) and entry["mmproj"]
+        }
+    )
 
 
 def vision_entry(path_manager, model):

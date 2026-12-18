@@ -3298,5 +3298,11 @@
   "maintenance.retained_parts_info": "Löscht für Wiederholen oder Fortsetzen aufbewahrte Daten. Laufende Übertragungen und installierte Modelle bleiben erhalten.",
   "editor.generation_progress": "Generierungsfortschritt",
   "models.civitai_paid_hint": "Eine kostenpflichtige Datei: Kaufe zuerst den Zugang auf ihrer Civitai-Seite.",
-  "models.civitai_paid_download": "Kostenpflichtig auf Civitai · Herunterladen"
+  "models.civitai_paid_download": "Kostenpflichtig auf Civitai · Herunterladen",
+  "downloads.interrupted": "Beim Schließen der App unterbrochen: Fortsetzen macht weiter",
+  "chat.media_group": "Medien, die der Chat erstellen darf",
+  "chat.media_group_hint": "Medien, die der Chat mit installierten Modellen auf Wunsch erstellen darf",
+  "chat.vision_hint": "Das Chatmodell angehängte Bilder lesen lassen",
+  "chat.vision": "Bilderkennung",
+  "chat.vision_off": "Bilderkennung aus: Angehängte Bilder werden nicht gelesen, nur an Werkzeuge weitergegeben."
 }

@@ -174,6 +174,30 @@ export const ChatPage: React.FC = () => {
   const [assistants, setAssistants] = useState<AssistantItem[]>([]);
   const [selectedAssistant, setSelectedAssistant] = useState("__normal__");
   const [imageToolMode, setImageToolMode] = useState<"text" | "preview" | "run">("text");
+  // Which other media Chat may make, and whether it reads attached pictures; kept
+  // between visits.
+  const [mediaTools, setMediaTools] = useState<string[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("rf.chat.media") || "null");
+      return Array.isArray(saved) ? saved : ["video", "3d", "audio"];
+    } catch {
+      return ["video", "3d", "audio"];
+    }
+  });
+  const [visionOn, setVisionOn] = useState(() => localStorage.getItem("rf.chat.vision") !== "off");
+  const toggleMedia = (media: string) =>
+    setMediaTools((current) => {
+      const next = current.includes(media)
+        ? current.filter((m) => m !== media)
+        : [...current, media];
+      localStorage.setItem("rf.chat.media", JSON.stringify(next));
+      return next;
+    });
+  const toggleVision = () =>
+    setVisionOn((current) => {
+      localStorage.setItem("rf.chat.vision", current ? "off" : "on");
+      return !current;
+    });
 
   // Sampling & Reasoning controls
   const [samplingOpen, setSamplingOpen] = useState(false);
@@ -426,6 +450,8 @@ export const ChatPage: React.FC = () => {
           messages: historyForApi.map((m) => ({ role: m.role, content: m.content })),
           assistant: selectedAssistant,
           image_tool_mode: imageToolMode,
+          media_tools: mediaTools,
+          vision: visionOn,
           vision_reviewer: visionReviewer,
           image_detail: imageDetail,
           force_image: false,
@@ -676,6 +702,48 @@ export const ChatPage: React.FC = () => {
               {t("Auto images")}
             </button>
           </div>
+
+          <div
+            className="flex items-center gap-1 bg-[var(--rf-bg-input)] p-0.5 rounded-lg border border-[var(--rf-border)] text-xs"
+            role="group"
+            aria-label={t("Media Chat may make")}
+            title={t("Media Chat may make with installed models when you ask for them")}
+          >
+            {(
+              [
+                ["video", t("Video")],
+                ["3d", t("3D")],
+                ["audio", t("Audio")],
+              ] as const
+            ).map(([media, label]) => (
+              <button
+                key={media}
+                type="button"
+                aria-pressed={mediaTools.includes(media)}
+                onClick={() => toggleMedia(media)}
+                className={`px-2 py-1 rounded cursor-pointer ${
+                  mediaTools.includes(media)
+                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
+                    : "text-[var(--rf-text-muted)] line-through"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-pressed={visionOn}
+              onClick={toggleVision}
+              title={t("Let the chat model read attached pictures")}
+              className={`px-2 py-1 rounded cursor-pointer ${
+                visionOn
+                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
+                  : "text-[var(--rf-text-muted)] line-through"
+              }`}
+            >
+              {t("Vision")}
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -833,6 +901,7 @@ export const ChatPage: React.FC = () => {
                 size="sm"
                 value={visionReviewer}
                 onChange={(val) => setVisionReviewer(val)}
+                disabled={!visionOn}
                 searchable={false}
                 options={
                   visionReviewers.length > 0
@@ -872,9 +941,11 @@ export const ChatPage: React.FC = () => {
               <span>{t("Allow prompt updates in Images")}</span>
             </label>
             <span className="text-[0.6875rem] text-[var(--rf-text-muted)] ml-auto">
-              {modelHasVision
-                ? t("Selected chat model supports built-in vision.")
-                : t("Text-only chat model: image attachments use your Vision fallback.")}
+              {!visionOn
+                ? t("Vision is off: attached pictures are not read, only passed to tools.")
+                : modelHasVision
+                  ? t("Selected chat model supports built-in vision.")
+                  : t("Text-only chat model: image attachments use your Vision fallback.")}
             </span>
           </div>
         </div>

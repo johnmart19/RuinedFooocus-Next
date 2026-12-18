@@ -88,13 +88,15 @@ def get_chat_models():
         model_catalogue,
         model_label,
     )
-    from ruinedfooocus.features.chat.llama_vision import vision_models
+    from ruinedfooocus.features.chat.llama_vision import projector_setting, vision_projectors
     from ruinedfooocus.features.chat.model_preparation import initialized_runtime_status
     from ruinedfooocus.features.chat.sampling_sources import source_evidence
 
     models_map = local_models()
     local_paths = {str(Path(p).resolve()) for p in models_map.values()}
-    projectors = list(vision_models(shared.path_manager))
+    # The projector files, not the chat models that use them (the menu saved a chat
+    # model as the projector).
+    projectors = list(vision_projectors(shared.path_manager))
     items = []
     for name, path in models_map.items():
         p = Path(path)
@@ -165,7 +167,7 @@ def get_chat_models():
         "catalogue": catalogue_groups,
         "projectors": projectors,
         "selected": selected_name,
-        "selected_projector": shared.settings.default_settings.get("llama_mmproj", "Auto"),
+        "selected_projector": projector_setting(shared.settings.default_settings),
         "active_model": runtime.get("active_model"),
         "runtime_snapshot": runtime.get("runtime_snapshot"),
         "load_state": runtime.get("load_state"),
@@ -428,7 +430,9 @@ def _start_chat(payload, owner, request):
             image_paths.append(p)
 
     strategy, reviewer_target = ("native", None)
-    if image_paths:
+    if image_paths and not payload.vision:
+        strategy = "off"  # Pictures stay attached for tools, unread by the model.
+    elif image_paths:
         selected_path = str(selected["path"] if isinstance(selected, dict) else selected)
         strategy, reviewer_target = _resolve_vision_strategy(
             selected_path,
@@ -660,8 +664,13 @@ def _image_chat_stream(
         "enable_image_generation": enable_generation,
         "update_create_prompt": bool(payload.update_create_prompt),
         "image_settings": _create_image_settings(shared),
-        # Media tools (video, 3D, audio) start jobs: only with image actions on Run.
-        "media_tools": payload.image_tool_mode == "run",
+        # Media tools (video, 3D, audio) start jobs: the media chosen in Chat, or all
+        # of them with image actions on Run.
+        "media_tools": (
+            list(payload.media_tools)
+            if payload.media_tools is not None
+            else (["video", "3d", "audio"] if payload.image_tool_mode == "run" else [])
+        ),
         "chat_image_paths": [str(p) for p in image_paths or ()],
         "_chat_owner": owner,
     }

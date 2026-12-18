@@ -3292,5 +3292,11 @@
   "Clear bytes kept for retry or resume. Active transfers and installed models are preserved.": "maintenance.retained_parts_info",
   "Generation progress": "editor.generation_progress",
   "A paid file: buy access on its Civitai page first.": "models.civitai_paid_hint",
-  "Paid on Civitai · Download": "models.civitai_paid_download"
+  "Paid on Civitai · Download": "models.civitai_paid_download",
+  "Interrupted when the app closed: Resume continues it": "downloads.interrupted",
+  "Media Chat may make": "chat.media_group",
+  "Media Chat may make with installed models when you ask for them": "chat.media_group_hint",
+  "Let the chat model read attached pictures": "chat.vision_hint",
+  "Vision": "chat.vision",
+  "Vision is off: attached pictures are not read, only passed to tools.": "chat.vision_off"
 }

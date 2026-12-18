@@ -3298,5 +3298,11 @@
   "maintenance.retained_parts_info": "Usuwa dane zachowane do ponowienia lub wznowienia. Aktywne transfery i zainstalowane modele pozostają nienaruszone.",
   "editor.generation_progress": "Postęp generowania",
   "models.civitai_paid_hint": "Płatny plik: najpierw kup dostęp na jego stronie w Civitai.",
-  "models.civitai_paid_download": "Płatny w Civitai · Pobierz"
+  "models.civitai_paid_download": "Płatny w Civitai · Pobierz",
+  "downloads.interrupted": "Przerwane przy zamknięciu aplikacji: Wznów kontynuuje",
+  "chat.media_group": "Media, które czat może tworzyć",
+  "chat.media_group_hint": "Media, które czat może tworzyć zainstalowanymi modelami na prośbę",
+  "chat.vision_hint": "Pozwól modelowi czatu czytać załączone obrazy",
+  "chat.vision": "Wizja",
+  "chat.vision_off": "Wizja wyłączona: załączone obrazy nie są czytane, tylko przekazywane narzędziom."
 }

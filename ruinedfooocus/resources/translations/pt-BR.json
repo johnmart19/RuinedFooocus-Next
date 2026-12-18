@@ -3298,5 +3298,11 @@
   "maintenance.retained_parts_info": "Limpa os dados mantidos para tentar de novo ou retomar. Transferências ativas e modelos instalados são preservados.",
   "editor.generation_progress": "Progresso da geração",
   "models.civitai_paid_hint": "Arquivo pago: compre o acesso na página do Civitai primeiro.",
-  "models.civitai_paid_download": "Pago no Civitai · Baixar"
+  "models.civitai_paid_download": "Pago no Civitai · Baixar",
+  "downloads.interrupted": "Interrompido ao fechar o app: Retomar continua",
+  "chat.media_group": "Mídias que o chat pode criar",
+  "chat.media_group_hint": "Mídias que o chat pode criar com os modelos instalados quando você pede",
+  "chat.vision_hint": "Deixar o modelo ler as imagens anexadas",
+  "chat.vision": "Visão",
+  "chat.vision_off": "Visão desligada: as imagens anexadas não são lidas, só passadas às ferramentas."
 }

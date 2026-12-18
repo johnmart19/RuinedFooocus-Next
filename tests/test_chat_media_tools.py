@@ -40,6 +40,11 @@ class MediaToolTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def test_chat_offers_only_the_media_switched_on(self):
+        names = [tool["function"]["name"] for tool in media_tools.schemas(["3d"])]
+        self.assertEqual(names, ["generate_3d"])
+        self.assertEqual(media_tools.schemas([]), [])
+
     def test_tools_only_for_media_with_a_model(self):
         names = [tool["function"]["name"] for tool in media_tools.schemas()]
         self.assertEqual(names, ["generate_video", "generate_3d"])

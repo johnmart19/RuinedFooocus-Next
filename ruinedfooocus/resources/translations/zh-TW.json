@@ -3298,5 +3298,11 @@
   "maintenance.retained_parts_info": "清除為重試或繼續而保留的資料。進行中的傳輸和已安裝的模型會保留。",
   "editor.generation_progress": "生成進度",
   "models.civitai_paid_hint": "付費檔案：請先在其 Civitai 頁面購買存取權。",
-  "models.civitai_paid_download": "Civitai 付費 · 下載"
+  "models.civitai_paid_download": "Civitai 付費 · 下載",
+  "downloads.interrupted": "應用程式關閉時中斷：按「繼續」接著下載",
+  "chat.media_group": "聊天可產生的媒體",
+  "chat.media_group_hint": "你提出要求時聊天可用已安裝模型產生的媒體",
+  "chat.vision_hint": "讓聊天模型讀取附加的圖片",
+  "chat.vision": "視覺",
+  "chat.vision_off": "視覺已關閉：不讀取附加的圖片，僅傳給工具。"
 }

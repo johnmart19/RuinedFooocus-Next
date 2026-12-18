@@ -1012,7 +1012,8 @@ class pipeline:
         if gen_data.get("media_tools") and self.image_tool_capability().get("available") is True:
             from ruinedfooocus.features.chat import media_tools
 
-            extra = media_tools.schemas()
+            chosen = gen_data["media_tools"]
+            extra = media_tools.schemas(chosen if isinstance(chosen, (list, tuple)) else None)
             if extra:
                 tools = [*(tools or []), *extra]
                 tool_prompt += "\n" + media_tools.GUIDANCE

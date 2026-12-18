@@ -289,6 +289,11 @@ class ChatCompletionRequest(BaseModel):
     stream: bool = True
     assistant: Optional[str] = None
     image_tool_mode: str = "text"  # text | preview | run
+    # Which media Chat may make (video, 3d, audio); None keeps the old rule (all of
+    # them with image actions on Run).
+    media_tools: Optional[list[Literal["video", "3d", "audio"]]] = None
+    # False: attached pictures are not read (they can still feed 3D or edits).
+    vision: bool = True
     vision_reviewer: Optional[str] = None
     image_detail: str = "standard"  # standard | high
     force_image: bool = False

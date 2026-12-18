@@ -3298,5 +3298,11 @@
   "maintenance.retained_parts_info": "Yeniden deneme veya sürdürme için saklanan verileri temizler. Etkin aktarımlar ve yüklü modeller korunur.",
   "editor.generation_progress": "Oluşturma ilerlemesi",
   "models.civitai_paid_hint": "Ücretli dosya: önce Civitai sayfasından erişim satın alın.",
-  "models.civitai_paid_download": "Civitai'de ücretli · İndir"
+  "models.civitai_paid_download": "Civitai'de ücretli · İndir",
+  "downloads.interrupted": "Uygulama kapanırken kesildi: Sürdür devam ettirir",
+  "chat.media_group": "Sohbetin oluşturabileceği medya",
+  "chat.media_group_hint": "İstediğinizde sohbetin yüklü modellerle oluşturabileceği medya",
+  "chat.vision_hint": "Sohbet modelinin ekli resimleri okumasına izin ver",
+  "chat.vision": "Görü",
+  "chat.vision_off": "Görü kapalı: ekli resimler okunmaz, yalnızca araçlara aktarılır."
 }

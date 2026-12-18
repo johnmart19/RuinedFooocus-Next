@@ -3298,5 +3298,11 @@
   "maintenance.retained_parts_info": "再試行や再開のために保持したデータを削除します。進行中の転送とインストール済みのモデルは保持されます。",
   "editor.generation_progress": "生成の進行状況",
   "models.civitai_paid_hint": "有料ファイルです。先に Civitai のページでアクセスを購入してください。",
-  "models.civitai_paid_download": "Civitai で有料 · ダウンロード"
+  "models.civitai_paid_download": "Civitai で有料 · ダウンロード",
+  "downloads.interrupted": "アプリ終了時に中断: 再開で続きから",
+  "chat.media_group": "チャットが作成できるメディア",
+  "chat.media_group_hint": "依頼したときにチャットがインストール済みモデルで作成できるメディア",
+  "chat.vision_hint": "添付画像をチャットモデルに読ませる",
+  "chat.vision": "画像認識",
+  "chat.vision_off": "画像認識はオフ: 添付画像は読まれず、ツールに渡されるだけです。"
 }

@@ -160,10 +160,12 @@ def _describe(model):
     )
 
 
-def schemas():
-    """One tool per medium that has an installed model."""
+def schemas(media_allowed=None):
+    """One tool per medium that has an installed model (only ``media_allowed``)."""
     tools = []
     for name, media in MEDIA_TOOLS.items():
+        if media_allowed is not None and media not in media_allowed:
+            continue
         models = installed(media)
         if not models:
             continue
