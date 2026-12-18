@@ -541,6 +541,8 @@ export const useAppStore = create<AppState>((set, get) => ({
                 filename: String(payload.filename || prev?.filename || ""),
                 destination: String(payload.destination || prev?.destination || ""),
                 status: nextStatus,
+                can_pause:
+                  typeof payload.can_pause === "boolean" ? payload.can_pause : prev?.can_pause,
                 queued:
                   nextStatus === "downloading" &&
                   (type === "download.queued" || payload.queued === true),

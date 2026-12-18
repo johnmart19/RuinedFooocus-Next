@@ -32,6 +32,7 @@ from ruinedfooocus.core.cache_contract import (
 
 DEFAULT_DOWNLOAD_BYTES = 64 * 1024**3
 DEFAULT_DOWNLOAD_SECONDS = 6 * 60 * 60
+RETAINED_PART_FILES = ("artifact.part", "artifact.part.json", "hub-http.part", "hub-http.json")
 
 
 class PreparationBusy(RuntimeError):
@@ -202,11 +203,34 @@ class PreparationService:
     def discard_partial(self, url, destination, timeout=30.0) -> None:
         """Delete a stopped download's partial data (Pause keeps it to resume from).
         Waits for a cancelling job on ``destination`` to let go of its files first."""
-        import shutil
-
-        self.wait_until_clear(destination, timeout=timeout)
+        if not self.wait_until_clear(destination, timeout=timeout):
+            return
         staging = self._staging_directory(SimpleNamespace(destination=destination, url=url))
-        shutil.rmtree(staging, ignore_errors=True)
+        if not staging.is_dir():
+            return
+        try:
+            with self.idle_staging(staging):
+                for name in RETAINED_PART_FILES:
+                    (staging / name).unlink(missing_ok=True)
+        except (PreparationBusy, OSError):
+            pass
+
+    @contextmanager
+    def idle_staging(self, staging):
+        """Prevent a queued transfer in this process from starting during partial cleanup."""
+        from filelock import FileLock, Timeout
+
+        with self._condition:
+            if any(
+                self._staging_directory(job.request) == resolved_path(staging)
+                for job in self._jobs.values()
+            ):
+                raise PreparationBusy("This download is active")
+            try:
+                with FileLock(staging / "preparation.lock", timeout=0):
+                    yield
+            except Timeout as error:
+                raise PreparationBusy("This download is active in another process") from error
 
     def submit(self, request, progress=None):
         key = self._key(request.destination)
@@ -318,14 +342,17 @@ class PreparationService:
                     staging.mkdir(parents=True, exist_ok=True)
                     # The Hub SDK returns an extended `\\?\` path once a staging path is
                     # long; compare both sides in the same plain form.
-                    prepared = resolved_path(
-                        self._transport(
-                            request,
-                            staging,
-                            lambda *values: self._report(job, *values),
-                            job.cancelled,
+                    from filelock import FileLock
+
+                    with FileLock(staging / "preparation.lock", timeout=0):
+                        prepared = resolved_path(
+                            self._transport(
+                                request,
+                                staging,
+                                lambda *values: self._report(job, *values),
+                                job.cancelled,
+                            )
                         )
-                    )
                     if not prepared.is_relative_to(resolved_path(staging)):
                         raise ValueError(
                             "Transport returned an artifact outside its staging directory"

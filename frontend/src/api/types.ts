@@ -435,6 +435,7 @@ export interface DownloadItem {
   url: string;
   status: "downloading" | "paused" | "completed" | "failed" | "cancelled";
   queued?: boolean;
+  can_pause?: boolean;
   received_bytes: number;
   total_bytes: number;
   bytes_per_sec: number;

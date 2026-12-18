@@ -9,11 +9,13 @@ PCs the CPU build.
 import hashlib
 import json
 import platform
+import re
 import shutil
 import tarfile
 import threading
 import zipfile
 from pathlib import Path
+from tempfile import mkdtemp
 
 from ruinedfooocus.core.native_runtime_paths import native_runtime_root
 
@@ -105,6 +107,20 @@ def _set(**fields):
         _STATE.update(fields)
 
 
+def claim() -> bool:
+    with _LOCK:
+        if _STATE["phase"] in ("checking", "downloading", "unpacking"):
+            return False
+        _STATE.update(
+            phase="checking",
+            message="Reading audio.cpp's latest release",
+            done=0,
+            total=0,
+            error=None,
+        )
+        return True
+
+
 def _download(asset, target: Path, cancelled):
     import requests
 
@@ -147,9 +163,12 @@ def install(cancelled=lambda: False) -> dict:
     """Download, verify and unpack the latest build; keeps the previous one until the
     new one is in place."""
     _set(phase="checking", message="Reading audio.cpp's latest release", error=None, done=0)
+    staging = None
     try:
         release = latest_release()
         tag = release["tag_name"]
+        if not isinstance(tag, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", tag):
+            raise ValueError("The audio.cpp release tag is invalid.")
         kind = backend()
         names = asset_names(tag, kind)
         assets = {asset["name"]: asset for asset in release.get("assets", [])}
@@ -161,34 +180,49 @@ def install(cancelled=lambda: False) -> dict:
             message=f"Downloading audio.cpp {tag} ({kind})",
             total=sum(assets[name]["size"] for name in names),
         )
-        directory = root() / tag / kind
-        staging = root() / f".staging-{tag}-{kind}"
-        shutil.rmtree(staging, ignore_errors=True)
-        staging.mkdir(parents=True)
+        runtime_root = root()
+        directory = runtime_root / tag / kind
+        runtime_root.mkdir(parents=True, exist_ok=True)
+        staging = Path(mkdtemp(prefix=f".staging-{tag}-{kind}-", dir=runtime_root))
         for name in names:
             archive = staging / name
             _download(assets[name], archive, cancelled)
             _set(phase="unpacking", message=f"Unpacking {name}")
             _unpack(archive, staging / "build")
             archive.unlink()
+        build = staging / "build"
+        executable = next(build.rglob(_exe("audiocpp_server")), None)
+        if executable is None:
+            raise ValueError("The release build has no audiocpp_server")
+        relative_dir = executable.parent.relative_to(build)
+        if cancelled():
+            raise RuntimeError("Cancelled")
+        previous = installed()
         shutil.rmtree(directory, ignore_errors=True)
         directory.parent.mkdir(parents=True, exist_ok=True)
-        (staging / "build").replace(directory)
-        shutil.rmtree(staging, ignore_errors=True)
-        # Zips hold the programs at the top; tar archives may add a folder.
-        server = next(directory.rglob(_exe("audiocpp_server")), None)
-        if server is None:
-            raise ValueError("The release build has no audiocpp_server")
-        previous = installed()
-        info = {"tag": tag, "backend": kind, "directory": str(server.parent)}
+        build.replace(directory)
+        info = {"tag": tag, "backend": kind, "directory": str(directory / relative_dir)}
         _receipt().write_text(json.dumps(info, indent=2), encoding="utf-8")
-        if previous and Path(previous["directory"]) != directory:
-            shutil.rmtree(previous["directory"], ignore_errors=True)
+        if previous:
+            old = Path(previous["directory"]).resolve()
+            current = directory.resolve()
+            if (
+                old.is_relative_to(runtime_root.resolve())
+                and not old.is_relative_to(current)
+                and not current.is_relative_to(old)
+            ):
+                shutil.rmtree(old, ignore_errors=True)
         _set(phase="ready", message=f"audio.cpp {tag} ({kind}) is installed")
         return info
     except Exception as error:
-        _set(phase="failed", message=str(error), error=str(error))
+        if cancelled():
+            _set(phase="cancelled", message="Download cancelled.", error=None)
+        else:
+            _set(phase="failed", message=str(error), error=str(error))
         raise
+    finally:
+        if staging is not None:
+            shutil.rmtree(staging, ignore_errors=True)
 
 
 _SPECS_CACHE: dict = {}

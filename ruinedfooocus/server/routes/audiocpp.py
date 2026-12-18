@@ -36,26 +36,25 @@ def get_audiocpp(category: str = Query("")):
 def install_runtime():
     """Install or update audio.cpp to its latest release (in the background)."""
     from ruinedfooocus.backends.audiocpp import runtime, server
+    from ruinedfooocus.server.routes.models import start_tracked_installer
 
-    if runtime.status()["phase"] in ("checking", "downloading", "unpacking"):
-        raise HTTPException(409, "audio.cpp is already being installed.")
     if server.busy():
         raise HTTPException(409, "An audio.cpp job is running; update when it finishes.")
+    if not runtime.claim():
+        raise HTTPException(409, "audio.cpp is already being installed.")
 
-    def work():
+    def work(cancelled):
         server.stop()
-        try:
-            runtime.install()
-        except Exception:  # The status carries the error.
-            pass
+        runtime.install(cancelled)
 
-    _background(work)
-    return runtime.status()
+    dl_id = start_tracked_installer("audio.cpp runtime", work, runtime.status)
+    return {**runtime.status(), "download_id": dl_id}
 
 
 @router.post("/packages/{package_id}/install", dependencies=[Depends(require_owner_mode)])
 def install_package(package_id: str):
     from ruinedfooocus.backends.audiocpp import models
+    from ruinedfooocus.server.routes.models import begin_managed_download
 
     spec, package = models.find_package(package_id)
     if spec is None:
@@ -63,14 +62,20 @@ def install_package(package_id: str):
     if not models.claim_install(package_id):
         raise HTTPException(409, "This package is already downloading.")
 
+    dl_id, report = begin_managed_download(
+        package.get("display_name") or package_id, lambda: models.cancel_install(package_id)
+    )
+
     def work():
         try:
-            models.install(package_id)
+            models.install(package_id, on_progress=report)
         except Exception:  # The status carries the error.
             pass
+        finally:
+            report(models.download_status(package_id))
 
     _background(work)
-    return {"phase": "downloading"}
+    return {"phase": "downloading", "download_id": dl_id}
 
 
 @router.get("/packages/{package_id}", dependencies=[Depends(require_owner_mode)])

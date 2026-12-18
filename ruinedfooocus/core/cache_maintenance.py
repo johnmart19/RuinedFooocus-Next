@@ -16,7 +16,7 @@ from ruinedfooocus.core.cache_contract import (
     resolved_path,
 )
 from ruinedfooocus.core.paths import data_path
-from ruinedfooocus.core.preparation import PreparationBusy, preparation_service
+from ruinedfooocus.core.preparation import RETAINED_PART_FILES, PreparationBusy, preparation_service
 
 MAX_ENTRIES = 5000
 _DIGEST = re.compile(r"[0-9a-fA-F]{64}")
@@ -116,6 +116,13 @@ def _categories(manager):
             tuple(root / name for root in roots for name in ("uploads", "embeds", "rag")),
             True,
             "May be required by active or saved workflows.",
+        ),
+        Category(
+            "retained-download-parts",
+            "Retained download parts",
+            (configured / "preparation",),
+            False,
+            "Clear bytes kept for retry or resume. Active transfers and installed models are preserved.",
         ),
         Category(
             "pending",
@@ -222,7 +229,12 @@ def maintenance_categories(manager=None):
     rows = []
     for category in _categories(manager):
         files = total = 0
-        for path in _files(category.paths):
+        paths = (
+            _retained_parts(category.paths[0])
+            if category.id == "retained-download-parts"
+            else _files(category.paths)
+        )
+        for path in paths:
             try:
                 total += path.stat().st_size
                 files += 1
@@ -240,6 +252,43 @@ def maintenance_categories(manager=None):
             }
         )
     return rows
+
+
+def _retained_parts(directory):
+    if not directory.is_dir() or _linked(directory):
+        return
+    for staging in islice(directory.iterdir(), MAX_ENTRIES):
+        if not _DIGEST.fullmatch(staging.name) or not staging.is_dir() or _linked(staging):
+            continue
+        for name in RETAINED_PART_FILES:
+            path = staging / name
+            if path.is_file() and not _linked(path):
+                yield path
+
+
+def _clear_retained_parts(directory, root, protected, service, cancelled):
+    result = {"removed": 0, "bytes": 0, "skipped": 0, "errors": []}
+    for path in _retained_parts(directory):
+        if cancelled is not None and cancelled.is_set():
+            result["cancelled"] = True
+            break
+        if not _safe_path(path, root, protected):
+            result["skipped"] += 1
+            continue
+        try:
+            with service.idle_staging(path.parent):
+                if _safe_path(path, root, protected):
+                    size = path.stat().st_size
+                    path.unlink()
+                    result["removed"] += 1
+                    result["bytes"] += size
+                else:
+                    result["skipped"] += 1
+        except PreparationBusy:
+            result["skipped"] += 1
+        except OSError as error:
+            result["errors"].append(f"{path.name}: {error}")
+    return result
 
 
 def _owned_json(path, category):
@@ -294,6 +343,8 @@ def clear_category(
     protected = _protected_roots(manager)
     result = {"removed": 0, "bytes": 0, "skipped": 0, "errors": []}
     root = data_path("cache") if category_id == "startup-checks" else configured_cache_root(manager)
+    if category_id == "retained-download-parts":
+        return _clear_retained_parts(category.paths[0], root, protected, service, cancelled)
     selected = (
         None if selected_paths is None else {canonical_path_key(path) for path in selected_paths}
     )

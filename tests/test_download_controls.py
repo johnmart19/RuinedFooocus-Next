@@ -358,14 +358,20 @@ class DiscardPartialTests(unittest.TestCase):
 
         from ruinedfooocus.core.preparation import PreparationService
 
-        root = Path(tempfile.mkdtemp())
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
         service = PreparationService(staging_root=root)
+        self.addCleanup(service.close)
         destination = root / "models" / "model.safetensors"
         url = "https://example.com/model.safetensors"
         from types import SimpleNamespace
 
         staging = service._staging_directory(SimpleNamespace(destination=destination, url=url))
         staging.mkdir(parents=True)
-        (staging / "artifact.part").write_bytes(b"partial")
+        part = staging / "artifact.part"
+        part.write_bytes(b"partial")
+        (staging / "artifact.part.json").write_text("{}")
         service.discard_partial(url, destination, timeout=0.1)
-        self.assertFalse(staging.exists())
+        self.assertFalse(part.exists())
+        self.assertFalse((staging / "artifact.part.json").exists())

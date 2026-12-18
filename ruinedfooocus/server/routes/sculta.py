@@ -1,7 +1,6 @@
 """Sculta: install its runtime and run its mesh tools on a 3D result (3D → Process)."""
 
 import json
-import threading
 import uuid
 from pathlib import Path
 
@@ -39,18 +38,13 @@ def get_sculta():
 def install_runtime():
     """Install or update Sculta to its latest release (in the background)."""
     from ruinedfooocus.backends.sculta import runtime
+    from ruinedfooocus.server.routes.models import start_tracked_installer
 
     if not runtime.claim():
         raise HTTPException(409, "Sculta is already being installed.")
 
-    def work():
-        try:
-            runtime.install()
-        except Exception:  # The status carries the error.
-            pass
-
-    threading.Thread(target=work, daemon=True).start()
-    return runtime.status()
+    dl_id = start_tracked_installer("Sculta runtime", runtime.install, runtime.status)
+    return {**runtime.status(), "download_id": dl_id}
 
 
 def _publish(path: Path, parameters: dict) -> dict:

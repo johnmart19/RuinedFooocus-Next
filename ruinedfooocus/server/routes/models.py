@@ -1,5 +1,6 @@
 """Installed models, components, checkpoint tools, optimizer, catalogue, popular lists, and downloads."""
 
+from contextlib import contextmanager
 from pathlib import Path
 import threading
 import time
@@ -23,6 +24,128 @@ router = APIRouter(prefix="/api/v1/models", tags=["models"])
 
 _DOWNLOADS_LOCK = threading.RLock()
 _DOWNLOADS: dict[str, dict] = {}
+_MANAGED_CANCEL = {}
+
+
+def begin_managed_download(label, cancel, *, byte_progress=False):
+    """Track a cancellable package operation that manages its own files."""
+    dl_id = uuid.uuid4().hex[:12]
+    record = dict(
+        id=dl_id,
+        filename=label,
+        destination="",
+        url="",
+        status="downloading",
+        queued=True,
+        can_pause=False,
+        received_bytes=0,
+        total_bytes=0,
+        bytes_per_sec=0,
+        progress=0,
+        error=None,
+    )
+    with _DOWNLOADS_LOCK:
+        _DOWNLOADS[dl_id] = record
+        _MANAGED_CANCEL[dl_id] = cancel
+    ws_manager.broadcast_sync("download.queued", dict(record))
+
+    def report(status):
+        phase = status.get("phase", "downloading")
+        received, total = status.get("bytes") or 0, status.get("size") or 0
+        count = status.get("total") or 0
+        done = status.get("done") or 0
+        progress = (done + (received / total if total else 0)) / count if count else 0
+        if byte_progress:
+            received, total = done, count
+            progress = received / total if total else 0
+        state = {"ready": "completed", "failed": "failed", "cancelled": "cancelled"}.get(phase)
+        with _DOWNLOADS_LOCK:
+            if dl_id not in _MANAGED_CANCEL:
+                return
+            record.update(
+                queued=False,
+                received_bytes=received,
+                total_bytes=total,
+                bytes_per_sec=status.get("speed") or 0,
+                progress=1 if state == "completed" else min(1, progress),
+                error=status.get("error"),
+                status=state or "downloading",
+            )
+            if state:
+                _MANAGED_CANCEL.pop(dl_id, None)
+            snapshot = dict(record)
+        ws_manager.broadcast_sync(f"download.{state or 'progress'}", snapshot)
+
+    return dl_id, report
+
+
+def start_tracked_installer(label, install, status):
+    cancelled = threading.Event()
+    done = threading.Event()
+
+    def stop():
+        cancelled.set()
+        return True
+
+    dl_id, report = begin_managed_download(label, stop, byte_progress=True)
+
+    def work():
+        try:
+            install(cancelled.is_set)
+        except Exception:
+            pass  # The installer records its error.
+        finally:
+            done.set()
+
+    def watch():
+        previous = None
+        while not done.wait(0.5):
+            current = status()
+            if current != previous:
+                report(current)
+                previous = current
+        final = status()
+        if final.get("phase") not in ("ready", "failed", "cancelled"):
+            final = {"phase": "failed", "error": "Installer stopped before publishing a runtime."}
+        if cancelled.is_set() and final["phase"] != "ready":
+            final = {"phase": "cancelled"}
+        report(final)
+
+    threading.Thread(target=work, name=f"rf-install-{dl_id}", daemon=True).start()
+    threading.Thread(target=watch, name=f"rf-track-{dl_id}", daemon=True).start()
+    return dl_id
+
+
+@contextmanager
+def managed_job_download(label, cancelled, *, byte_progress=False):
+    """Create the Downloads entry when job preparation first reports a transfer."""
+    track = None
+
+    def stop():
+        cancelled.set()
+        return True
+
+    def report(status):
+        nonlocal track
+        if track is None:
+            _, track = begin_managed_download(label, stop, byte_progress=byte_progress)
+        track(status)
+
+    try:
+        yield report
+    except Exception as error:
+        if track is not None:
+            track(
+                {"phase": "cancelled"}
+                if cancelled.is_set()
+                else {"phase": "failed", "error": str(error)}
+            )
+        raise
+    else:
+        if track is not None:
+            track({"phase": "cancelled" if cancelled.is_set() else "ready"})
+
+
 _DOWNLOAD_HANDLES: dict[str, object] = {}
 _DOWNLOAD_SPECS: dict[str, dict] = {}
 _PAUSING_IDS: set[str] = set()
@@ -1028,10 +1151,12 @@ def _start_download_subscription(dl_id: str, spec: dict):
     )
     sub = preparation_service.submit(req, progress=on_progress)
     with _DOWNLOADS_LOCK:
-        sub_box[0] = sub
-        _DOWNLOAD_HANDLES[dl_id] = sub
         record = _DOWNLOADS[dl_id]
-        if record.get("queued"):
+        active = record["status"] == "downloading"
+        if active:
+            sub_box[0] = sub
+            _DOWNLOAD_HANDLES[dl_id] = sub
+        if active and record.get("queued"):
             ws_manager.broadcast_sync(
                 "download.queued",
                 {
@@ -1044,6 +1169,9 @@ def _start_download_subscription(dl_id: str, spec: dict):
                     "progress": record["progress"],
                 },
             )
+    if not active:
+        sub.cancel()
+        return
 
     def watch():
         try:
@@ -1115,20 +1243,9 @@ def _start_download_subscription(dl_id: str, spec: dict):
 def _enqueue_download(
     *, url: str, destination: Path, filename: str, expected_size=None, sha256=None, model_root=None
 ):
-    # Two templates can share a file: one download serves both.
-    resume_id = None
-    with _DOWNLOADS_LOCK:
-        for existing in _DOWNLOADS.values():
-            if existing["destination"] == str(destination):
-                if existing["status"] == "downloading":
-                    return existing["id"]
-                if existing["status"] == "paused":
-                    resume_id = existing["id"]
-                    break
-    if resume_id is not None:
-        resume_download(resume_id)
-        return resume_id
+    from ruinedfooocus.core.cache_contract import canonical_path_key
 
+    destination = Path(destination).resolve()
     dl_id = uuid.uuid4().hex[:12]
     spec = {
         "url": url,
@@ -1152,9 +1269,31 @@ def _enqueue_download(
         "error": None,
         "started_at": time.time(),
     }
+    resume_id = None
     with _DOWNLOADS_LOCK:
-        _DOWNLOADS[dl_id] = record
-        _DOWNLOAD_SPECS[dl_id] = spec
+        for existing_id, active in _DOWNLOAD_SPECS.items():
+            if canonical_path_key(active["destination"]) != canonical_path_key(destination):
+                continue
+            existing = _DOWNLOADS[existing_id]
+            if (
+                active["url"] != url
+                and not (sha256 and sha256 == active["sha256"])
+                or sha256
+                and active["sha256"]
+                and sha256 != active["sha256"]
+            ):
+                raise HTTPException(409, "A different file is already queued for this destination.")
+            if existing["status"] == "downloading":
+                return existing_id
+            if existing["status"] == "paused":
+                resume_id = existing_id
+                break
+        if resume_id is None:
+            _DOWNLOADS[dl_id] = record
+            _DOWNLOAD_SPECS[dl_id] = spec
+    if resume_id is not None:
+        resume_download(resume_id)
+        return resume_id
     try:
         _start_download_subscription(dl_id, spec)
     except Exception:
@@ -1265,6 +1404,8 @@ def pause_download(download_id: str):
         rec = _DOWNLOADS.get(download_id)
         if rec is None:
             raise HTTPException(404, "Download not found.")
+        if rec.get("can_pause") is False:
+            raise HTTPException(409, "This package download can be stopped but not paused.")
         if rec["status"] == "paused":
             return {"download": dict(rec)}
         if rec["status"] != "downloading":
@@ -1317,14 +1458,21 @@ def resume_download(download_id: str):
 def cancel_download(download_id: str):
     cancelled_payload = None
     with _DOWNLOADS_LOCK:
+        managed = _MANAGED_CANCEL.get(download_id)
         handle = _DOWNLOAD_HANDLES.get(download_id)
         rec = _DOWNLOADS.get(download_id)
         if rec is None:
             raise HTTPException(404, "Download not found.")
+        if rec["status"] not in ("paused", "downloading"):
+            raise HTTPException(409, "Download is no longer active.")
+        if managed is not None:
+            if not managed():
+                raise HTTPException(409, "Download has finished.")
+            return {"cancelled": True, "id": download_id}
         partial = (rec.get("url"), Path(rec["destination"]))
         _PAUSING_IDS.discard(download_id)
         _DOWNLOAD_SPECS.pop(download_id, None)
-        if handle is None and rec["status"] == "paused":
+        if handle is None:
             rec["status"] = "cancelled"
             rec["bytes_per_sec"] = 0.0
             rec["error"] = None

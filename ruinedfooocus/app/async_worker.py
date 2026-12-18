@@ -2190,31 +2190,54 @@ def add_task(gen_data):
         from ruinedfooocus.features.prompting.local_model import prepare_prompt_data
 
         if gen_data.get(audiocpp_pipeline.MODEL_KEY):
-            audiocpp_pipeline.prepare_packages(
-                gen_data,
-                offline=shared.models.offline,
-                check_cancelled=item.check,
-                cancelled=item.cancelled.is_set,
-                report=report_audio_download,
-            )
+            from ruinedfooocus.server.routes.models import managed_job_download
+
+            with managed_job_download("Audio model dependencies", item.cancelled) as track:
+
+                def report(package, status):
+                    report_audio_download(package, status)
+                    track(status)
+
+                audiocpp_pipeline.prepare_packages(
+                    gen_data,
+                    offline=shared.models.offline,
+                    check_cancelled=item.check,
+                    cancelled=item.cancelled.is_set,
+                    report=report,
+                )
             return prepare_prompt_data(gen_data, cancelled=item.cancelled)
         if gen_data.get("task_type") == "llama" and not gen_data.get("unload"):
             from ruinedfooocus.features.chat.model_preparation import prepare_chat_request
+            from ruinedfooocus.server.routes.models import managed_job_download
 
-            prepare_chat_request(
-                gen_data,
-                lambda *progress: add_result(task_id, "download", progress),
-                cancelled=item.cancelled,
-            )
+            with managed_job_download(
+                "Chat model dependencies", item.cancelled, byte_progress=True
+            ) as track:
+
+                def report_chat_download(received, total, speed):
+                    add_result(task_id, "download", (received, total, speed))
+                    track({"done": received, "total": total, "speed": speed})
+
+                prepare_chat_request(gen_data, report_chat_download, cancelled=item.cancelled)
         elif api_job is not None and hasattr(api_job.operation, "prepare"):
             api_job.operation.prepare(api_job)
         elif gen_data.get("task_type") == "process":
+            from ruinedfooocus.server.routes.models import managed_job_download
+
             prepare_prompt_data(gen_data, cancelled=item.cancelled)
-            return prepare_image_data(
-                gen_data,
-                check_cancelled=item.check,
-                progress=image_progress,
-            )
+            with managed_job_download(
+                "Workflow dependencies", item.cancelled, byte_progress=True
+            ) as track:
+
+                def report_image_download(received, total, speed):
+                    image_progress(received, total, speed)
+                    track({"done": received, "total": total, "speed": speed})
+
+                return prepare_image_data(
+                    gen_data,
+                    check_cancelled=item.check,
+                    progress=report_image_download,
+                )
         item.check()
         return gen_data
 

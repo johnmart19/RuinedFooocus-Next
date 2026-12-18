@@ -15,6 +15,7 @@ import tarfile
 import threading
 import zipfile
 from pathlib import Path
+from tempfile import mkdtemp
 
 from ruinedfooocus.core.native_runtime_paths import native_runtime_root
 
@@ -166,6 +167,7 @@ def install(cancelled=lambda: False) -> dict:
     """Download, verify and unpack the latest build; the previous one stays until the
     new one is in place. Call claim() first when starting from a request."""
     _set(phase="checking", message="Reading Sculta's latest release", error=None, done=0)
+    staging = None
     try:
         name = asset_name()
         if name is None:
@@ -184,9 +186,8 @@ def install(cancelled=lambda: False) -> dict:
             total=int(assets[name].get("size") or 0),
         )
         directory = root() / tag
-        staging = root() / f".staging-{tag}"
-        shutil.rmtree(staging, ignore_errors=True)
-        staging.mkdir(parents=True)
+        directory.parent.mkdir(parents=True, exist_ok=True)
+        staging = Path(mkdtemp(prefix=f".staging-{tag}-", dir=directory.parent))
         archive = staging / name
         _download(assets[name], expected, archive, cancelled)
         _set(phase="unpacking", message=f"Unpacking {name}")
@@ -201,10 +202,11 @@ def install(cancelled=lambda: False) -> dict:
                 if program.is_file():
                     program.chmod(program.stat().st_mode | 0o111)
         relative = cli.parent.relative_to(staging / "build")
+        if cancelled():
+            raise RuntimeError("Cancelled")
         previous = installed()
         shutil.rmtree(directory, ignore_errors=True)
         (staging / "build").replace(directory)
-        shutil.rmtree(staging, ignore_errors=True)
         info = {"tag": tag, "asset": name, "directory": str(directory / relative)}
         _receipt().write_text(json.dumps(info, indent=2), encoding="utf-8")
         old = root() / str((previous or {}).get("tag") or "")
@@ -213,5 +215,11 @@ def install(cancelled=lambda: False) -> dict:
         _set(phase="ready", message=f"Sculta {tag} is installed")
         return info
     except Exception as error:
-        _set(phase="failed", message=str(error), error=str(error))
+        if cancelled():
+            _set(phase="cancelled", message="Download cancelled.", error=None)
+        else:
+            _set(phase="failed", message=str(error), error=str(error))
         raise
+    finally:
+        if staging is not None:
+            shutil.rmtree(staging, ignore_errors=True)
