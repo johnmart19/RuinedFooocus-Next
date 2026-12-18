@@ -187,7 +187,14 @@ def _get_json(url, check_cancelled, *, params=None, limit=8 * 1024**2):
     installer._check(check_cancelled)
     try:
         with requests.get(
-            url, params=params, timeout=(5, 10), stream=True, allow_redirects=False
+            url,
+            params=params,
+            timeout=(5, 10),
+            stream=True,
+            allow_redirects=False,
+            # GitHub refuses some API calls (a tag's commit) from the library's
+            # default agent with HTTP 429; a named client with its media type passes.
+            headers={"User-Agent": "RuinedFooocus", "Accept": "application/vnd.github+json"},
         ) as response:
             if response.status_code != 200:
                 raise RuntimeError(f"GitHub returned HTTP {response.status_code}.")
@@ -209,6 +216,20 @@ def _stable_release(check_cancelled):
     such as ``v1.1.1`` carries no binaries, so its commit selects the build.
     """
     latest = _get_json(f"{_RELEASES}/latest", check_cancelled)
+    # The release names its build in nightly-tag.txt ("b13368"): one small file.
+    for asset in latest.get("assets") or []:
+        if asset.get("name") == "nightly-tag.txt":
+            try:
+                with requests.get(
+                    asset["browser_download_url"],
+                    timeout=(5, 10),
+                    headers={"User-Agent": "RuinedFooocus"},
+                ) as response:
+                    tag = response.text.strip() if response.status_code == 200 else ""
+            except requests.RequestException:
+                tag = ""
+            if _TAG.fullmatch(tag):
+                return _get_json(f"{_RELEASES}/tags/{tag}", check_cancelled)
     commit = _get_json(
         f"https://api.github.com/repos/ggml-org/llama.cpp/commits/{latest['tag_name']}",
         check_cancelled,

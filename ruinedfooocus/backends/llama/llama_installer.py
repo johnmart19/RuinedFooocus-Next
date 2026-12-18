@@ -632,7 +632,11 @@ def _install_server(
     if pinned.is_file():
         release = json.loads(pinned.read_text(encoding="utf-8"))
     else:
-        with requests.get(RELEASES + version, timeout=(10, 15)) as response:
+        with requests.get(
+            RELEASES + version,
+            timeout=(10, 15),
+            headers={"User-Agent": "RuinedFooocus", "Accept": "application/vnd.github+json"},
+        ) as response:
             response.raise_for_status()
             release = response.json()
     if release.get("tag_name") != version or release.get("draft") is not False:
