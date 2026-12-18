@@ -946,6 +946,16 @@ class WebSocketQueueTests(unittest.TestCase):
 
 
 class CivitaiClassTests(unittest.TestCase):
+    def test_civitai_listing_requests_the_selected_maturity_filter(self):
+        from ruinedfooocus.features.models import popular_models
+
+        with patch.object(popular_models, "_get_json", return_value={"items": []}) as request:
+            for enabled in (False, True):
+                popular_models.query(
+                    "Civitai", "LoRAs", "Newest", "This week", include_mature=enabled
+                )
+                self.assertEqual(request.call_args.args[1]["nsfw"], str(enabled).lower())
+
     def test_file_classes_replace_labels_and_mark_login_files(self) -> None:
         import json
         import tempfile

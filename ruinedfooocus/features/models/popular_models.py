@@ -336,7 +336,7 @@ def resolve_civitai_download(url):
     raise ValueError("This Civitai version has no verified model or workflow file RF can download.")
 
 
-def query(source, category, sort, period):
+def query(source, category, sort, period, *, include_mature=False):
     """One request to a public listing; returns its raw item list."""
     if source == "Civitai":
         data = _get_json(
@@ -346,6 +346,7 @@ def query(source, category, sort, period):
                 sort=SORTS[source][sort],
                 period=PERIODS[period],
                 limit=LIST_LIMIT,
+                nsfw="true" if include_mature else "false",
             ),
         )
         return data.get("items") if isinstance(data, dict) else []
@@ -591,7 +592,11 @@ def load(
                 return dict(
                     entries=other["entries"], fetched=other.get("fetched"), stale=False, error=""
                 )
-            items = (fetch_items or query)(source, category, sort, period)
+            items = (
+                fetch_items(source, category, sort, period)
+                if fetch_items is not None
+                else query(source, category, sort, period, include_mature=include_mature)
+            )
             entries = (
                 parse_civitai(items, category, include_mature=include_mature)
                 if source == "Civitai"
