@@ -151,6 +151,31 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(prompt["sample"]["inputs"]["seed"], 9)
         self.assertEqual(prompt["clip"]["inputs"]["clip_name"], "mine.safetensors")
 
+    def test_an_automatic_component_does_not_replace_a_template_file_rf_can_fetch(self):
+        # Flux 2 Klein 9B: RF's family table offered Flux 2 dev's Mistral encoder for
+        # the template's missing Qwen3 8B, so the right file was never downloaded.
+        automatic = ct.ComponentChoice(False, "/m/te/mine.safetensors", explicit=False)
+        template_file = self.prompt_clip_name()
+        with patch.object(ct, "_fetchable", return_value=True):
+            prompt, _ = ct.build(
+                "t",
+                "/m/diffusion_models/base.safetensors",
+                {"positive_prompt": "x"},
+                components={"clip": automatic},
+            )
+        self.assertEqual(prompt["clip"]["inputs"]["clip_name"], template_file)
+        with patch.object(ct, "_fetchable", return_value=False):  # offline: stand in
+            prompt, _ = ct.build(
+                "t",
+                "/m/diffusion_models/base.safetensors",
+                {"positive_prompt": "x"},
+                components={"clip": automatic},
+            )
+        self.assertEqual(prompt["clip"]["inputs"]["clip_name"], "mine.safetensors")
+
+    def prompt_clip_name(self):
+        return flow().prompt["clip"]["inputs"]["clip_name"]
+
     def test_a_random_seed_is_a_valid_comfy_seed(self):
         for seed in (-1, "-1", None):
             prompt, _ = ct.build(

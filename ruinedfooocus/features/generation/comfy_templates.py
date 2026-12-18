@@ -3365,6 +3365,22 @@ class ComponentChoice(tuple):
         return choice
 
 
+def _fetchable(template_id, name):
+    """True when the template publishes a download for this file and RF is online."""
+    try:
+        import ruinedfooocus.app.state as shared
+        from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+        if getattr(getattr(shared, "models", None), "offline", True):
+            return False
+        return any(
+            item.get("name") == name and item.get("url")
+            for item in catalogue.required_files(template_id) or []
+        )
+    except Exception:  # No catalogue data: keep RF's choice.
+        return False
+
+
 def _installed(folder, name):
     import folder_paths
 
@@ -3553,13 +3569,19 @@ def compose(template_id, model_path, data, loras=(), components=None):
             component_folder = gguf_folder
         file = None if embedded else _relative(path, component_folder) if path else None
         if file and not getattr(components[category], "explicit", True):
-            # RF's automatic choice only stands in for a template file that is missing.
+            # RF's automatic choice only stands in for a template file that is missing
+            # and cannot be fetched: online, the template's own file is downloaded
+            # (Flux 2 Klein 9B needs Qwen3 8B, not Flux 2 dev's Mistral that RF's
+            # family table would pick).
             own = [
                 node["inputs"].get(widget)
                 for node in prompt.values()
                 if node["class_type"] == loader
             ]
-            if own and all(_installed(component_folder_for(category), name) for name in own):
+            if own and all(
+                _installed(component_folder_for(category), name) or _fetchable(template_id, name)
+                for name in own
+            ):
                 continue
         if file:
             for node in prompt.values():
