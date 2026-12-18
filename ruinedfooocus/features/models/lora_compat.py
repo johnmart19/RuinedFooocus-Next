@@ -1,0 +1,136 @@
+"""Whether a LoRA fits a model, read from the files with ComfyUI's own LoRA key map.
+
+A LoRA fits a model when its layers are that model's layers. ComfyUI's
+``model_lora_keys_unet`` names every layer a LoRA can patch; the model is built on
+PyTorch's meta device from the checkpoint's header, so no weights are read. Where
+ComfyUI cannot build the model from the header (some quantized files), the
+checkpoint's own tensor names are compared instead, and where a LoRA only patches a
+text encoder, the base model it declares (Civitai, or its training metadata) decides.
+"""
+
+import functools
+import re
+from pathlib import Path
+
+FITS, NO, UNKNOWN = "fits", "no", "unknown"
+# Share of a LoRA's diffusion-model layers that must exist in the model.
+THRESHOLD = 0.5
+
+_SUFFIX = re.compile(
+    r"\.(lora_up|lora_down|lora_A|lora_B|lora\.up|lora\.down|lora_mid|alpha|diff|diff_b|"
+    r"dora_scale|hada_w1_a|hada_w1_b|hada_w2_a|hada_w2_b|lokr_w1|lokr_w2|on_input|"
+    r"reshape_weight|weight|bias|set_weight)(\.default)?(\.weight)?$"
+)
+_TEXT_ENCODER = ("lora_te", "text_encoders.", "te_", "text_encoder", "te1_", "te2_")
+_PREFIXES = (
+    "base_model.model.",
+    "model.diffusion_model.",
+    "diffusion_model.",
+    "transformer.",
+    "lora_unet_",
+)
+
+
+def _header(path):
+    from ruinedfooocus.features.models.model_identity import cached_safetensors_header
+
+    return cached_safetensors_header(Path(path))
+
+
+def lora_targets(header):
+    """(diffusion-model layer names, text-encoder layer names) a LoRA patches."""
+    names = {_SUFFIX.sub("", key) for key in header if key != "__metadata__"}
+    text = {name for name in names if name.startswith(_TEXT_ENCODER)}
+    return names - text, text
+
+
+def _signature(path):
+    stat = Path(path).stat()
+    return str(Path(path)), stat.st_size, stat.st_mtime_ns
+
+
+@functools.lru_cache(maxsize=16)
+def _key_map(signature):
+    """ComfyUI's LoRA key map for a checkpoint, or None when ComfyUI cannot build it."""
+    import torch
+
+    import comfy.lora
+    import comfy.model_detection
+
+    header = _header(signature[0])
+    state = {
+        key: torch.empty(value["shape"], dtype=torch.float16, device="meta")
+        for key, value in header.items()
+        if key != "__metadata__" and isinstance(value, dict) and "shape" in value
+    }
+    prefix = comfy.model_detection.unet_prefix_from_state_dict(state)
+    config = comfy.model_detection.model_config_from_unet(state, prefix)
+    if config is None:
+        return None
+    with torch.device("meta"):
+        model = config.get_model({})
+    return frozenset(comfy.lora.model_lora_keys_unet(model, {}))
+
+
+@functools.lru_cache(maxsize=16)
+def _layer_names(signature):
+    """The checkpoint's own layer names, in the spellings LoRAs use."""
+    names = set()
+    for key in _header(signature[0]):
+        base = re.sub(r"\.(weight|bias|scale_weight|weight_scale|input_scale)$", "", key)
+        for prefix in _PREFIXES:
+            if base.startswith(prefix):
+                base = base[len(prefix) :]
+                break
+        names.update((base, base.replace(".", "_")))
+    return frozenset(names)
+
+
+def _strip(name):
+    for prefix in _PREFIXES:
+        if name.startswith(prefix):
+            return name[len(prefix) :]
+    return name
+
+
+def lora_family(path, metadata=None):
+    """The ComfyUI model class a LoRA declares it was made for, or None."""
+    from ruinedfooocus.features.models.popular_models import supported_family
+
+    candidates = [(metadata or {}).get("baseModel")]
+    try:
+        trained = _header(path).get("__metadata__") or {}
+        candidates += [trained.get("ss_base_model_version"), trained.get("modelspec.architecture")]
+    except Exception:
+        pass
+    for value in candidates:
+        if isinstance(value, str) and value.strip():
+            name = re.sub(r"(?i)^(sdxl_base_v1-0|sdxl.*)$", "SDXL 1.0", value.split("/")[0])
+            family = supported_family(name)
+            if family:
+                return family
+    return None
+
+
+def fit(checkpoint_path, lora_path, *, checkpoint_class=None, lora_metadata=None):
+    """FITS, NO or UNKNOWN for one LoRA on one checkpoint."""
+    try:
+        unet, text = lora_targets(_header(lora_path))
+    except Exception:
+        return UNKNOWN
+    if unet:
+        try:
+            signature = _signature(checkpoint_path)
+            keys = _key_map(signature)
+            if keys is not None:
+                share = sum(1 for name in unet if name in keys) / len(unet)
+            else:
+                layers = _layer_names(signature)
+                share = sum(1 for name in unet if _strip(name) in layers) / len(unet)
+            return FITS if share >= THRESHOLD else NO
+        except Exception:
+            pass
+    family = lora_family(lora_path, lora_metadata)
+    if family and checkpoint_class:
+        return FITS if family == checkpoint_class else NO
+    return UNKNOWN

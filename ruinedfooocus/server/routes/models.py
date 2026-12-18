@@ -350,6 +350,34 @@ def _preview_for_model(
 GUEST_KINDS = ("checkpoints", "loras", "embeddings")
 
 
+@router.get("/loras/fit", dependencies=[Depends(require_auth)])
+def lora_fit(checkpoint: str = Query(...)):
+    """For each installed LoRA: "fits", "no" or "unknown" on this model, read from the
+    files with ComfyUI's LoRA key map (see features/models/lora_compat.py)."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.generation.comfy_templates import native_class
+    from ruinedfooocus.features.models import lora_compat
+
+    checkpoint_path = shared.models.get_file("checkpoints", checkpoint)
+    if checkpoint_path is None:
+        raise HTTPException(404, "Model not found.")
+    try:
+        model_class = native_class(checkpoint_path)
+    except Exception:
+        model_class = None
+    result = {}
+    for name in shared.models.get_names("loras"):
+        path = shared.models.get_file("loras", name)
+        if path is None or not str(path).lower().endswith(".safetensors"):
+            result[name] = lora_compat.UNKNOWN
+            continue
+        metadata = shared.models.get_models_by_path("loras", Path(path), fetch=False) or {}
+        result[name] = lora_compat.fit(
+            checkpoint_path, path, checkpoint_class=model_class, lora_metadata=metadata
+        )
+    return {"checkpoint": checkpoint, "model_class": model_class, "loras": result}
+
+
 @router.get("/installed", dependencies=[Depends(require_auth)])
 def list_installed_models(
     request: Request,
@@ -851,7 +879,11 @@ def _gpu_vram_bytes():
     try:
         import comfy.model_management as mm
 
-        return int(mm.get_total_memory(mm.get_torch_device()))
+        device = mm.get_torch_device()
+        # On CPU ComfyUI's device memory is system RAM: there is no GPU VRAM to report.
+        if getattr(device, "type", str(device)) == "cpu":
+            return None
+        return int(mm.get_total_memory(device))
     except Exception:
         return None
 
@@ -1075,10 +1107,13 @@ def get_popular_models(
     period: str = Query("This month"),
     include_mature: bool = Query(False),
     q: str = Query(""),
+    base: str = Query("", description="A ComfyUI model class: only what is made for it"),
+    media: str = Query("images", description="images or video (Civitai)"),
 ):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.cache_contract import configured_cache_root
     from ruinedfooocus.features.models import comfy_template_catalogue, popular_models
+    from ruinedfooocus.features.models.model_media import class_media
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     if source not in popular_models.SOURCES:
@@ -1099,17 +1134,24 @@ def get_popular_models(
                 period,
                 cache_dir=cache_dir,
                 include_mature=include_mature,
+                base=base or None,
             )
             raw_items = loaded.get("entries") or []
             status = loaded.get("error") or (
                 f"Updated {loaded['fetched']}" if loaded.get("fetched") else ""
             )
             if source == "Civitai":
-                # Each file's ComfyUI class (read from its header) replaces the label.
                 listed = raw_items
-                raw_items, hidden = popular_models.apply_file_classes(listed, cache_dir)
-                if hidden:
-                    status += f" · {hidden} hidden (no ComfyUI image workflow)"
+                if media == "video":
+                    # Video models and their LoRAs: the class ComfyUI's video
+                    # templates run.
+                    raw_items = [e for e in listed if class_media(e.get("family")) == "video"]
+                else:
+                    # Each file's ComfyUI class (read from its header) replaces the label.
+                    raw_items, hidden = popular_models.apply_file_classes(listed, cache_dir)
+                    raw_items = [e for e in raw_items if class_media(e.get("family")) != "video"]
+                    if hidden:
+                        status += f" · {hidden} hidden (no ComfyUI image workflow)"
                 if not shared.models.offline:
                     _classify_in_background(listed, cache_dir, source, cat)
         except Exception as error:
@@ -1132,22 +1174,10 @@ def get_popular_models(
             if tpath and tpath.is_file():
                 thumb = media_file_url(tpath)
         else:
+            # No stand-in picture of another model: the card shows an icon instead.
             tpath = popular_models.thumbnail_path(item, cache_dir)
             if tpath is not None and tpath.is_file():
                 thumb = media_file_url(tpath)
-            else:
-                from ruinedfooocus.core.paths import asset_path
-
-                fallback_slug = (
-                    "chat-model"
-                    if source == "Hugging Face"
-                    else "lora"
-                    if cat == "LoRAs"
-                    else "image-model"
-                )
-                fb = asset_path(f"model-previews/{fallback_slug}.jpeg")
-                if fb.is_file():
-                    thumb = media_file_url(fb)
         is_inst = False
         if source == "ComfyUI":
             is_inst = bool(comfy_template_catalogue.is_installed(item, shared.path_manager))

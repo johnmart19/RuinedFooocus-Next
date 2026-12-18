@@ -1,0 +1,68 @@
+"""LoRA fit: read from the files (ComfyUI key map, else layer names, else base model)."""
+
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import torch
+from safetensors.torch import save_file
+
+from ruinedfooocus.features.models import lora_compat
+
+
+def _write(path, names, metadata=None):
+    save_file({name: torch.zeros(1) for name in names}, str(path), metadata=metadata)
+    return path
+
+
+class LoraFitTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.model = _write(
+            self.tmp / "model.safetensors",
+            [f"model.diffusion_model.blocks.{i}.attn.qkv.weight" for i in range(4)],
+        )
+        # ComfyUI cannot build this model from its header: the layer names decide.
+        patcher = patch.object(lora_compat, "_key_map", return_value=None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        lora_compat._layer_names.cache_clear()
+
+    def test_a_lora_for_the_model_layers_fits(self):
+        lora = _write(
+            self.tmp / "fits.safetensors",
+            [f"diffusion_model.blocks.{i}.attn.qkv.lora_A.weight" for i in range(4)],
+        )
+        self.assertEqual(lora_compat.fit(self.model, lora), lora_compat.FITS)
+
+    def test_peft_names_fit_too(self):
+        lora = _write(
+            self.tmp / "peft.safetensors",
+            [f"base_model.model.blocks.{i}.attn.qkv.lora_B.weight" for i in range(4)],
+        )
+        self.assertEqual(lora_compat.fit(self.model, lora), lora_compat.FITS)
+
+    def test_a_lora_for_other_layers_does_not(self):
+        lora = _write(
+            self.tmp / "other.safetensors",
+            [f"diffusion_model.single_blocks.{i}.linear1.lora_A.weight" for i in range(4)],
+        )
+        self.assertEqual(lora_compat.fit(self.model, lora), lora_compat.NO)
+
+    def test_a_text_encoder_lora_falls_back_to_its_base_model(self):
+        lora = _write(self.tmp / "te.safetensors", ["lora_te_layers_0_mlp.lora_up.weight"])
+        self.assertEqual(lora_compat.fit(self.model, lora), lora_compat.UNKNOWN)
+        with patch(
+            "ruinedfooocus.features.models.popular_models.supported_family", return_value="Anima"
+        ):
+            self.assertEqual(
+                lora_compat.fit(
+                    self.model, lora, checkpoint_class="Anima", lora_metadata={"baseModel": "Anima"}
+                ),
+                lora_compat.FITS,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
