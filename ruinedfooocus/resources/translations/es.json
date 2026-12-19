@@ -2038,7 +2038,7 @@
   "chat.choose_an_available_quantization_then_click_load": "Elige una cuantización disponible y pulsa Cargar.",
   "chat.download_this_candidate_first_then_click_load": "Descarga primero este modelo y pulsa Cargar.",
   "chat.verifying_candidate": "Verificando el modelo…",
-  "chat.loading_model": "Cargando el modelo…",
+  "chat.loading_model": "Cargando",
   "chat.select_an_installed_model_or_a_downloadable_candidate": "Selecciona un modelo instalado o disponible para descargar.",
   "chat.thinking": "Pensando…",
   "chat.model_unloaded": "Modelo retirado de la memoria.",
@@ -3436,5 +3436,6 @@
   "progress.unwrapping_uvs": "Desplegando UV",
   "progress.removing_the_background": "Quitando el fondo",
   "settings.reserved_vram_label": "VRAM reservada para otros programas (GB, Auto)",
-  "settings.vram_headroom_label": "Margen de VRAM al cargar (GB, Auto)"
+  "settings.vram_headroom_label": "Margen de VRAM al cargar (GB, Auto)",
+  "chat.reply_token_limit": "La respuesta alcanzó su límite de tokens. Aumenta Max tokens en Sampling para una respuesta más larga."
 }

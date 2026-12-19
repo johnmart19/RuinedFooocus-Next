@@ -608,6 +608,94 @@ html[data-theme="monochrome"] .rf-hw-badge-main {
   padding: 0;
   white-space: pre;
 }
+/* Fenced code: language and Copy above, colours from the highlighter's tokens. */
+.rf-markdown .rf-code-block {
+  border: 1px solid var(--rf-border);
+  border-radius: var(--rf-radius-sm);
+  overflow: hidden;
+  margin: 0.6em 0;
+}
+.rf-markdown .rf-code-block pre {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+.rf-markdown .rf-code-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.2em 0.6em;
+  font-size: 0.75em;
+  color: var(--rf-text-muted);
+  background: var(--rf-bg-sidebar);
+  border-bottom: 1px solid var(--rf-border);
+}
+.rf-markdown .rf-code-head button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  cursor: pointer;
+  color: inherit;
+}
+.rf-markdown .rf-code-head button:hover {
+  color: var(--rf-text);
+}
+.rf-markdown .hljs-keyword,
+.rf-markdown .hljs-selector-tag,
+.rf-markdown .hljs-built_in {
+  color: #c792ea;
+}
+.rf-markdown .hljs-string,
+.rf-markdown .hljs-regexp,
+.rf-markdown .hljs-addition {
+  color: #a5d6a7;
+}
+.rf-markdown .hljs-number,
+.rf-markdown .hljs-literal,
+.rf-markdown .hljs-symbol {
+  color: #f7a86b;
+}
+.rf-markdown .hljs-comment,
+.rf-markdown .hljs-quote {
+  color: var(--rf-text-dim);
+  font-style: italic;
+}
+.rf-markdown .hljs-title,
+.rf-markdown .hljs-function,
+.rf-markdown .hljs-section {
+  color: #82aaff;
+}
+.rf-markdown .hljs-attr,
+.rf-markdown .hljs-attribute,
+.rf-markdown .hljs-variable,
+.rf-markdown .hljs-property,
+.rf-markdown .hljs-type {
+  color: #ffcb6b;
+}
+.rf-markdown .hljs-meta,
+.rf-markdown .hljs-deletion {
+  color: #ef9a9a;
+}
+html[data-theme="light"] .rf-markdown .hljs-keyword,
+html[data-theme="light"] .rf-markdown .hljs-built_in {
+  color: #7b1fa2;
+}
+html[data-theme="light"] .rf-markdown .hljs-string {
+  color: #2e7d32;
+}
+html[data-theme="light"] .rf-markdown .hljs-number,
+html[data-theme="light"] .rf-markdown .hljs-literal {
+  color: #c65d00;
+}
+html[data-theme="light"] .rf-markdown .hljs-title,
+html[data-theme="light"] .rf-markdown .hljs-function {
+  color: #1565c0;
+}
+html[data-theme="light"] .rf-markdown .hljs-attr,
+html[data-theme="light"] .rf-markdown .hljs-variable,
+html[data-theme="light"] .rf-markdown .hljs-type {
+  color: #8d6e00;
+}
 .rf-markdown blockquote {
   border-left: 3px solid var(--rf-border-strong);
   padding-left: 0.8em;

@@ -2038,7 +2038,7 @@
   "chat.choose_an_available_quantization_then_click_load": "Välj en tillgänglig kvantisering och klicka på Ladda.",
   "chat.download_this_candidate_first_then_click_load": "Ladda ned modellen först och klicka sedan på Ladda.",
   "chat.verifying_candidate": "Verifierar modellen…",
-  "chat.loading_model": "Laddar modellen…",
+  "chat.loading_model": "Läser in",
   "chat.select_an_installed_model_or_a_downloadable_candidate": "Välj en installerad eller nedladdningsbar modell.",
   "chat.thinking": "Tänker…",
   "chat.model_unloaded": "Modellen har avlastats.",
@@ -3436,5 +3436,6 @@
   "progress.unwrapping_uvs": "Vecklar ut UV",
   "progress.removing_the_background": "Tar bort bakgrunden",
   "settings.reserved_vram_label": "VRAM reserverat för andra program (GB, Auto)",
-  "settings.vram_headroom_label": "VRAM-marginal vid inläsning (GB, Auto)"
+  "settings.vram_headroom_label": "VRAM-marginal vid inläsning (GB, Auto)",
+  "chat.reply_token_limit": "Svaret nådde sin tokengräns. Höj Max tokens under Sampling för ett längre svar."
 }

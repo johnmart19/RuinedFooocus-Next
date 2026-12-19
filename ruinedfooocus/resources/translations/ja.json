@@ -2038,7 +2038,7 @@
   "chat.choose_an_available_quantization_then_click_load": "利用可能な量子化形式を選び、「読み込み」をクリックしてください。",
   "chat.download_this_candidate_first_then_click_load": "先にこのモデルをダウンロードしてから「読み込み」をクリックしてください。",
   "chat.verifying_candidate": "モデルを検証中…",
-  "chat.loading_model": "モデルを読み込み中…",
+  "chat.loading_model": "読み込み中:",
   "chat.select_an_installed_model_or_a_downloadable_candidate": "インストール済みまたはダウンロード可能なモデルを選択してください。",
   "chat.thinking": "考え中…",
   "chat.model_unloaded": "モデルをアンロードしました。",
@@ -3436,5 +3436,6 @@
   "progress.unwrapping_uvs": "UV を展開中",
   "progress.removing_the_background": "背景を削除中",
   "settings.reserved_vram_label": "他のプログラム用に確保する VRAM（GB、自動）",
-  "settings.vram_headroom_label": "読み込み時の VRAM 余裕（GB、自動）"
+  "settings.vram_headroom_label": "読み込み時の VRAM 余裕（GB、自動）",
+  "chat.reply_token_limit": "返信がトークン上限に達しました。より長い回答には Sampling の Max tokens を増やしてください。"
 }

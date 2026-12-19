@@ -158,6 +158,14 @@ export const ChatPage: React.FC = () => {
   const [selectedModel, setSelectedModel] = useState("");
   const [selectedProjector, setSelectedProjector] = useState("Auto");
   const [activeModel, setActiveModel] = useState<string | null>(null);
+  // A model loaded from elsewhere (another tab, the API, MCP) becomes the picker's
+  // choice too, so the picker and the loaded-model chip agree.
+  const activeName = activeModel ? activeModel.split(/[\\/]/).pop() || "" : "";
+  const [followedModel, setFollowedModel] = useState("");
+  if (activeName && activeName !== followedModel) {
+    setFollowedModel(activeName);
+    setSelectedModel(activeName);
+  }
   const [activeProjector, setActiveProjector] = useState<string | null>(null);
   const [modelHasVision, setModelHasVision] = useState(false);
   const [visionReviewers, setVisionReviewers] = useState<VisionReviewerOption[]>([]);
@@ -209,7 +217,8 @@ export const ChatPage: React.FC = () => {
   // Sampling & Reasoning controls
   const [samplingOpen, setSamplingOpen] = useState(false);
   const [temperature, setTemperature] = useState(0.7);
-  const [maxTokens, setMaxTokens] = useState(1024);
+  // Reasoning models think before answering; 1024 tokens often ended them mid-thought.
+  const [maxTokens, setMaxTokens] = useState(4096);
   const [topP, setTopP] = useState(0.95);
   const [topK, setTopK] = useState(40);
   const [repeatPenalty, setRepeatPenalty] = useState(1.1);
@@ -556,6 +565,13 @@ export const ChatPage: React.FC = () => {
             const finalContent = parsed?.result?.choices?.[0]?.message?.content;
             if (parsed.done && typeof finalContent === "string") {
               accumulated = finalContent;
+            }
+            if (parsed?.choices?.[0]?.finish_reason === "length") {
+              // Cut off by Max tokens: say so, as the reply may stop mid-sentence
+              // or (a reasoning model) before its answer.
+              accumulated +=
+                (accumulated ? "\n\n" : "") +
+                `*${t("The reply reached its token limit. Raise Max tokens in Sampling for a longer answer.")}*`;
             }
             setMessages((prev) => {
               const copy = [...prev];
@@ -1048,7 +1064,15 @@ export const ChatPage: React.FC = () => {
                     ? renderMessageContent(m.content, m.reasoning, handleOpenImageInEditor)
                     : m.content
                   : streaming &&
-                    idx === messages.length - 1 && <Loader2 className="w-4 h-4 animate-spin" />}
+                    idx === messages.length - 1 && (
+                      <span className="inline-flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        {/* Before the first words: loading another model, or thinking. */}
+                        {selectedModel && activeName !== (selectedModel.split(/[\\/]/).pop() || "")
+                          ? `${t("Loading")} ${selectedModel.split(/[\\/]/).pop()}...`
+                          : t("Thinking...")}
+                      </span>
+                    )}
                 {m.promptProposal && (
                   <div className="mt-2 pt-2 border-t border-[var(--rf-border)] flex items-center justify-between gap-2 text-xs">
                     <span className="truncate text-[var(--rf-text-muted)]">

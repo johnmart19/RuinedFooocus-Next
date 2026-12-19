@@ -2038,7 +2038,7 @@
   "chat.choose_an_available_quantization_then_click_load": "Kullanılabilir bir nicemleme seçin ve Yükle’ye tıklayın.",
   "chat.download_this_candidate_first_then_click_load": "Önce bu modeli indirin, ardından Yükle’ye tıklayın.",
   "chat.verifying_candidate": "Model doğrulanıyor…",
-  "chat.loading_model": "Model yükleniyor…",
+  "chat.loading_model": "Yükleniyor:",
   "chat.select_an_installed_model_or_a_downloadable_candidate": "Kurulu veya indirilebilir bir model seçin.",
   "chat.thinking": "Düşünüyor…",
   "chat.model_unloaded": "Model bellekten kaldırıldı.",
@@ -3436,5 +3436,6 @@
   "progress.unwrapping_uvs": "UV açılıyor",
   "progress.removing_the_background": "Arka plan kaldırılıyor",
   "settings.reserved_vram_label": "Diğer programlar için ayrılan VRAM (GB, Otomatik)",
-  "settings.vram_headroom_label": "Yükleme sırasında VRAM payı (GB, Otomatik)"
+  "settings.vram_headroom_label": "Yükleme sırasında VRAM payı (GB, Otomatik)",
+  "chat.reply_token_limit": "Yanıt token sınırına ulaştı. Daha uzun bir yanıt için Sampling'de Max tokens değerini artırın."
 }

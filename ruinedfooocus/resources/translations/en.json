@@ -2033,7 +2033,7 @@
   "chat.choose_an_available_quantization_then_click_load": "Choose an available quantization, then click Load.",
   "chat.download_this_candidate_first_then_click_load": "Download this candidate first, then click Load.",
   "chat.verifying_candidate": "Verifying candidate…",
-  "chat.loading_model": "Loading model…",
+  "chat.loading_model": "Loading",
   "chat.select_an_installed_model_or_a_downloadable_candidate": "Select an installed model or a downloadable candidate.",
   "chat.thinking": "Thinking…",
   "chat.model_unloaded": "Model unloaded.",
@@ -3436,5 +3436,6 @@
   "progress.unwrapping_uvs": "Unwrapping UVs",
   "progress.removing_the_background": "Removing the background",
   "settings.reserved_vram_label": "Reserved VRAM for other programs (GB, Auto)",
-  "settings.vram_headroom_label": "VRAM headroom while loading (GB, Auto)"
+  "settings.vram_headroom_label": "VRAM headroom while loading (GB, Auto)",
+  "chat.reply_token_limit": "The reply reached its token limit. Raise Max tokens in Sampling for a longer answer."
 }

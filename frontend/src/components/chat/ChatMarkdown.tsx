@@ -1,5 +1,7 @@
-import { ExternalLink } from "lucide-react";
+import { Check, Copy, ExternalLink } from "lucide-react";
+import { isValidElement, useRef, useState, type ReactNode } from "react";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
+import rehypeHighlight from "rehype-highlight";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
@@ -8,6 +10,34 @@ import { HandoffActions } from "@/components/media/HandoffActions";
 import { pathFromMediaUrl } from "@/lib/handoff";
 
 const IMAGE = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
+
+/** A fenced code block: its language and a Copy button above the highlighted code. */
+function CodeBlock({ children }: { children?: ReactNode }) {
+  const ref = useRef<HTMLPreElement>(null);
+  const [copied, setCopied] = useState(false);
+  const code = Array.isArray(children) ? children[0] : children;
+  const className = isValidElement<{ className?: string }>(code) ? code.props.className : "";
+  const language = /language-([\w+#.-]+)/.exec(className || "")?.[1];
+  const copy = () => {
+    const text = ref.current?.innerText ?? "";
+    void navigator.clipboard?.writeText(text).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    });
+  };
+  return (
+    <div className="rf-code-block">
+      <div className="rf-code-head">
+        <span>{language || "text"}</span>
+        <button type="button" onClick={copy} aria-label="Copy code" title="Copy code">
+          {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+          <span>{copied ? "Copied" : "Copy"}</span>
+        </button>
+      </div>
+      <pre ref={ref}>{children}</pre>
+    </div>
+  );
+}
 
 /**
  * A chat reply as Markdown: GitHub tables, lists, code and the inline HTML models
@@ -30,6 +60,7 @@ export function ChatMarkdown({
   });
 
   const components: Components = {
+    pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
     a: ({ href, children }) => (
       <a href={href} target="_blank" rel="noreferrer noopener">
         {children}
@@ -72,7 +103,8 @@ export function ChatMarkdown({
     <div className="rf-markdown">
       <Markdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw, rehypeSanitize]}
+        // Highlighting runs on the sanitised tree: it only adds spans to code text.
+        rehypePlugins={[rehypeRaw, rehypeSanitize, [rehypeHighlight, { detect: false }]]}
         urlTransform={defaultUrlTransform}
         components={components}
       >

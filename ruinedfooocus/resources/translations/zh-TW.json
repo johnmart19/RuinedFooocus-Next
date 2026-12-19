@@ -2038,7 +2038,7 @@
   "chat.choose_an_available_quantization_then_click_load": "選擇可用的量化版本，然後點按「載入」。",
   "chat.download_this_candidate_first_then_click_load": "請先下載此模型，再點按「載入」。",
   "chat.verifying_candidate": "正在驗證模型…",
-  "chat.loading_model": "正在載入模型…",
+  "chat.loading_model": "正在載入",
   "chat.select_an_installed_model_or_a_downloadable_candidate": "請選擇已安裝或可下載的模型。",
   "chat.thinking": "正在思考…",
   "chat.model_unloaded": "模型已卸載。",
@@ -3436,5 +3436,6 @@
   "progress.unwrapping_uvs": "正在展開 UV",
   "progress.removing_the_background": "正在移除背景",
   "settings.reserved_vram_label": "為其他程式保留的顯示記憶體（GB，自動）",
-  "settings.vram_headroom_label": "載入時的顯示記憶體餘裕（GB，自動）"
+  "settings.vram_headroom_label": "載入時的顯示記憶體餘裕（GB，自動）",
+  "chat.reply_token_limit": "回覆已達到權杖上限。如需更長的回答，請在 Sampling 中提高 Max tokens。"
 }

@@ -2038,7 +2038,7 @@
   "chat.choose_an_available_quantization_then_click_load": "사용 가능한 양자화 버전을 선택한 다음 로드를 누르세요.",
   "chat.download_this_candidate_first_then_click_load": "먼저 이 모델을 다운로드한 다음 로드를 누르세요.",
   "chat.verifying_candidate": "모델 확인 중…",
-  "chat.loading_model": "모델 로드 중…",
+  "chat.loading_model": "불러오는 중:",
   "chat.select_an_installed_model_or_a_downloadable_candidate": "설치되었거나 다운로드할 수 있는 모델을 선택하세요.",
   "chat.thinking": "생각 중…",
   "chat.model_unloaded": "모델이 메모리에서 해제되었습니다.",
@@ -3436,5 +3436,6 @@
   "progress.unwrapping_uvs": "UV 펼치는 중",
   "progress.removing_the_background": "배경 제거 중",
   "settings.reserved_vram_label": "다른 프로그램용 예약 VRAM(GB, 자동)",
-  "settings.vram_headroom_label": "로드 중 VRAM 여유(GB, 자동)"
+  "settings.vram_headroom_label": "로드 중 VRAM 여유(GB, 자동)",
+  "chat.reply_token_limit": "답변이 토큰 한도에 도달했습니다. 더 긴 답변을 원하면 Sampling에서 Max tokens를 늘리세요."
 }

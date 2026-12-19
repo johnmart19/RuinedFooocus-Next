@@ -2038,7 +2038,7 @@
   "chat.choose_an_available_quantization_then_click_load": "Выберите доступное квантование и нажмите «Загрузить».",
   "chat.download_this_candidate_first_then_click_load": "Сначала скачайте эту модель, затем нажмите «Загрузить».",
   "chat.verifying_candidate": "Проверка модели…",
-  "chat.loading_model": "Загрузка модели…",
+  "chat.loading_model": "Загрузка",
   "chat.select_an_installed_model_or_a_downloadable_candidate": "Выберите установленную или доступную для скачивания модель.",
   "chat.thinking": "Обдумывание…",
   "chat.model_unloaded": "Модель выгружена.",
@@ -3436,5 +3436,6 @@
   "progress.unwrapping_uvs": "Развёртка UV",
   "progress.removing_the_background": "Удаление фона",
   "settings.reserved_vram_label": "VRAM, оставляемая другим программам (ГБ, авто)",
-  "settings.vram_headroom_label": "Запас VRAM при загрузке (ГБ, авто)"
+  "settings.vram_headroom_label": "Запас VRAM при загрузке (ГБ, авто)",
+  "chat.reply_token_limit": "Ответ достиг лимита токенов. Увеличьте Max tokens в Sampling для более длинного ответа."
 }

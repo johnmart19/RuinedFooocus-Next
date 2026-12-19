@@ -3430,5 +3430,7 @@
   "Unwrapping UVs": "progress.unwrapping_uvs",
   "Removing the background": "progress.removing_the_background",
   "Reserved VRAM for other programs (GB, Auto)": "settings.reserved_vram_label",
-  "VRAM headroom while loading (GB, Auto)": "settings.vram_headroom_label"
+  "VRAM headroom while loading (GB, Auto)": "settings.vram_headroom_label",
+  "Loading": "chat.loading_model",
+  "The reply reached its token limit. Raise Max tokens in Sampling for a longer answer.": "chat.reply_token_limit"
 }

@@ -2038,7 +2038,7 @@
   "chat.choose_an_available_quantization_then_click_load": "Kies een beschikbare kwantisatie en klik op Laden.",
   "chat.download_this_candidate_first_then_click_load": "Download dit model eerst en klik daarna op Laden.",
   "chat.verifying_candidate": "Model wordt gecontroleerd…",
-  "chat.loading_model": "Model wordt geladen…",
+  "chat.loading_model": "Laden",
   "chat.select_an_installed_model_or_a_downloadable_candidate": "Kies een geïnstalleerd model of een model om te downloaden.",
   "chat.thinking": "Denkt na…",
   "chat.model_unloaded": "Model uit geheugen verwijderd.",
@@ -3436,5 +3436,6 @@
   "progress.unwrapping_uvs": "UV's uitvouwen",
   "progress.removing_the_background": "Achtergrond verwijderen",
   "settings.reserved_vram_label": "Gereserveerd VRAM voor andere programma's (GB, Auto)",
-  "settings.vram_headroom_label": "VRAM-marge tijdens laden (GB, Auto)"
+  "settings.vram_headroom_label": "VRAM-marge tijdens laden (GB, Auto)",
+  "chat.reply_token_limit": "Het antwoord heeft de tokenlimiet bereikt. Verhoog Max tokens in Sampling voor een langer antwoord."
 }
