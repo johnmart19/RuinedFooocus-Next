@@ -108,8 +108,13 @@ def _transfer_hub_file(url, staging, progress, cancelled, *, expected_size=None,
             and not constants.HF_HUB_OFFLINE
             and not isinstance(try_to_load_from_cache(repository, filename, revision=revision), str)
         ):
-            downloaded = _download_verified_http(
-                url, revision, expected_size, sha256, staging, progress, cancelled
+            from ruinedfooocus.core.preparation import retry_transient
+
+            downloaded = retry_transient(
+                lambda: _download_verified_http(
+                    url, revision, expected_size, sha256, staging, progress, cancelled
+                ),
+                cancelled,
             )
             if downloaded is not None:
                 if verify_sha256 is not None:

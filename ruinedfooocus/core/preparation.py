@@ -545,7 +545,66 @@ def _parse_content_range(header_value, offset):
     return end, parsed_total
 
 
+# A dropped connection, a TLS record error or a stalled read retries this many times
+# in all, resuming from the bytes already on disk.
+TRANSIENT_ATTEMPTS = 4
+
+
+def transient_network_error(error) -> bool:
+    """A network fault worth retrying: not a refusal (HTTP status), a cancel, a bad
+    file or RF's own size and time limits."""
+    import ssl
+
+    if isinstance(error, (ssl.SSLError, ConnectionError)):
+        return True
+    try:
+        import requests
+
+        if isinstance(
+            error,
+            (
+                requests.ConnectionError,
+                requests.Timeout,
+                requests.exceptions.ChunkedEncodingError,
+            ),
+        ):
+            return True
+    except ImportError:
+        pass
+    try:
+        import httpx
+
+        if isinstance(error, httpx.TransportError):
+            return True
+    except ImportError:
+        pass
+    return False
+
+
+def retry_transient(attempt_once, cancelled, *, attempts=TRANSIENT_ATTEMPTS, sleep=time.sleep):
+    """Run ``attempt_once()``; after a transient network error wait 2, 4, 8 s and
+    run it again (each attempt resumes from its partial file)."""
+    for attempt in range(attempts):
+        try:
+            return attempt_once()
+        except Exception as error:
+            if attempt == attempts - 1 or not transient_network_error(error):
+                raise
+            _check_cancelled(cancelled)
+            sleep(2 ** (attempt + 1))
+            _check_cancelled(cancelled)
+    raise RuntimeError("unreachable")
+
+
 def transfer_file(request, staging, progress, cancelled):
+    """Transport contract: return a complete staged file, never write the final path.
+    Transient network errors retry from the bytes already received."""
+    return retry_transient(
+        lambda: _transfer_file_once(request, staging, progress, cancelled), cancelled
+    )
+
+
+def _transfer_file_once(request, staging, progress, cancelled):
     """Transport contract: return a complete staged file, never write the final path."""
     if (
         urlparse(request.url).hostname == "huggingface.co"
@@ -683,9 +742,11 @@ def transfer_file(request, staging, progress, cancelled):
         return temporary
     except CancelledError:
         raise
-    except BaseException:
-        temporary.unlink(missing_ok=True)
-        receipt.unlink(missing_ok=True)
+    except BaseException as error:
+        if not transient_network_error(error):
+            # A network fault keeps its bytes for the retry to resume from.
+            temporary.unlink(missing_ok=True)
+            receipt.unlink(missing_ok=True)
         raise
 
 
