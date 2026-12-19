@@ -3434,5 +3434,7 @@
   "progress.rebuilding_the_mesh": "Reconstruyendo la malla",
   "progress.simplifying_the_mesh": "Simplificando la malla",
   "progress.unwrapping_uvs": "Desplegando UV",
-  "progress.removing_the_background": "Quitando el fondo"
+  "progress.removing_the_background": "Quitando el fondo",
+  "settings.reserved_vram_label": "VRAM reservada para otros programas (GB, Auto)",
+  "settings.vram_headroom_label": "Margen de VRAM al cargar (GB, Auto)"
 }

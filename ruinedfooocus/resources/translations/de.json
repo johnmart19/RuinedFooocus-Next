@@ -3434,5 +3434,7 @@
   "progress.rebuilding_the_mesh": "Netz wird neu aufgebaut",
   "progress.simplifying_the_mesh": "Netz wird vereinfacht",
   "progress.unwrapping_uvs": "UVs werden abgewickelt",
-  "progress.removing_the_background": "Hintergrund wird entfernt"
+  "progress.removing_the_background": "Hintergrund wird entfernt",
+  "settings.reserved_vram_label": "Für andere Programme reservierter VRAM (GB, Auto)",
+  "settings.vram_headroom_label": "VRAM-Reserve beim Laden (GB, Auto)"
 }

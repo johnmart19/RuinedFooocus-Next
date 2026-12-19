@@ -3434,5 +3434,7 @@
   "progress.rebuilding_the_mesh": "Перебудова сітки",
   "progress.simplifying_the_mesh": "Спрощення сітки",
   "progress.unwrapping_uvs": "Розгортка UV",
-  "progress.removing_the_background": "Видалення фону"
+  "progress.removing_the_background": "Видалення фону",
+  "settings.reserved_vram_label": "VRAM, залишена іншим програмам (ГБ, авто)",
+  "settings.vram_headroom_label": "Запас VRAM під час завантаження (ГБ, авто)"
 }

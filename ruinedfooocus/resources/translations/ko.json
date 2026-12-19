@@ -3434,5 +3434,7 @@
   "progress.rebuilding_the_mesh": "메시 재구성 중",
   "progress.simplifying_the_mesh": "메시 단순화 중",
   "progress.unwrapping_uvs": "UV 펼치는 중",
-  "progress.removing_the_background": "배경 제거 중"
+  "progress.removing_the_background": "배경 제거 중",
+  "settings.reserved_vram_label": "다른 프로그램용 예약 VRAM(GB, 자동)",
+  "settings.vram_headroom_label": "로드 중 VRAM 여유(GB, 자동)"
 }

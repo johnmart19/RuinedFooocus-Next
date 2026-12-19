@@ -3434,5 +3434,7 @@
   "progress.rebuilding_the_mesh": "Bygger om nätet",
   "progress.simplifying_the_mesh": "Förenklar nätet",
   "progress.unwrapping_uvs": "Vecklar ut UV",
-  "progress.removing_the_background": "Tar bort bakgrunden"
+  "progress.removing_the_background": "Tar bort bakgrunden",
+  "settings.reserved_vram_label": "VRAM reserverat för andra program (GB, Auto)",
+  "settings.vram_headroom_label": "VRAM-marginal vid inläsning (GB, Auto)"
 }

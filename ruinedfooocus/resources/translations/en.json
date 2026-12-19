@@ -3434,5 +3434,7 @@
   "progress.rebuilding_the_mesh": "Rebuilding the mesh",
   "progress.simplifying_the_mesh": "Simplifying the mesh",
   "progress.unwrapping_uvs": "Unwrapping UVs",
-  "progress.removing_the_background": "Removing the background"
+  "progress.removing_the_background": "Removing the background",
+  "settings.reserved_vram_label": "Reserved VRAM for other programs (GB, Auto)",
+  "settings.vram_headroom_label": "VRAM headroom while loading (GB, Auto)"
 }

@@ -3434,5 +3434,7 @@
   "progress.rebuilding_the_mesh": "Odbudowa siatki",
   "progress.simplifying_the_mesh": "Upraszczanie siatki",
   "progress.unwrapping_uvs": "Rozwijanie UV",
-  "progress.removing_the_background": "Usuwanie tła"
+  "progress.removing_the_background": "Usuwanie tła",
+  "settings.reserved_vram_label": "VRAM zarezerwowana dla innych programów (GB, Auto)",
+  "settings.vram_headroom_label": "Zapas VRAM podczas wczytywania (GB, Auto)"
 }

@@ -967,7 +967,7 @@ export const SettingsPage: React.FC = () => {
                 })}
                 <div>
                   <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
-                    image_reserve_vram
+                    {t("Reserved VRAM for other programs (GB, Auto)")}
                   </label>
                   <input
                     type="text"
@@ -989,7 +989,7 @@ export const SettingsPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
-                    image_vram_headroom
+                    {t("VRAM headroom while loading (GB, Auto)")}
                   </label>
                   <input
                     type="text"

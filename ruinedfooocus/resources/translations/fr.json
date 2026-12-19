@@ -3434,5 +3434,7 @@
   "progress.rebuilding_the_mesh": "Reconstruction du maillage",
   "progress.simplifying_the_mesh": "Simplification du maillage",
   "progress.unwrapping_uvs": "Dépliage des UV",
-  "progress.removing_the_background": "Suppression de l'arrière-plan"
+  "progress.removing_the_background": "Suppression de l'arrière-plan",
+  "settings.reserved_vram_label": "VRAM réservée aux autres programmes (Go, Auto)",
+  "settings.vram_headroom_label": "Marge de VRAM au chargement (Go, Auto)"
 }

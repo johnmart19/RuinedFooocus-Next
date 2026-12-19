@@ -3434,5 +3434,7 @@
   "progress.rebuilding_the_mesh": "Ağ yeniden oluşturuluyor",
   "progress.simplifying_the_mesh": "Ağ sadeleştiriliyor",
   "progress.unwrapping_uvs": "UV açılıyor",
-  "progress.removing_the_background": "Arka plan kaldırılıyor"
+  "progress.removing_the_background": "Arka plan kaldırılıyor",
+  "settings.reserved_vram_label": "Diğer programlar için ayrılan VRAM (GB, Otomatik)",
+  "settings.vram_headroom_label": "Yükleme sırasında VRAM payı (GB, Otomatik)"
 }

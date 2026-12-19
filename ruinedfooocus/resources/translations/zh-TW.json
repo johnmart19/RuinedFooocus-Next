@@ -3434,5 +3434,7 @@
   "progress.rebuilding_the_mesh": "正在重建網格",
   "progress.simplifying_the_mesh": "正在簡化網格",
   "progress.unwrapping_uvs": "正在展開 UV",
-  "progress.removing_the_background": "正在移除背景"
+  "progress.removing_the_background": "正在移除背景",
+  "settings.reserved_vram_label": "為其他程式保留的顯示記憶體（GB，自動）",
+  "settings.vram_headroom_label": "載入時的顯示記憶體餘裕（GB，自動）"
 }

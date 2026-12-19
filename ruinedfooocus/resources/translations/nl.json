@@ -3434,5 +3434,7 @@
   "progress.rebuilding_the_mesh": "Mesh opnieuw opbouwen",
   "progress.simplifying_the_mesh": "Mesh vereenvoudigen",
   "progress.unwrapping_uvs": "UV's uitvouwen",
-  "progress.removing_the_background": "Achtergrond verwijderen"
+  "progress.removing_the_background": "Achtergrond verwijderen",
+  "settings.reserved_vram_label": "Gereserveerd VRAM voor andere programma's (GB, Auto)",
+  "settings.vram_headroom_label": "VRAM-marge tijdens laden (GB, Auto)"
 }

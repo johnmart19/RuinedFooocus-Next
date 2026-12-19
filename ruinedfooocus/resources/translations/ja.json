@@ -3434,5 +3434,7 @@
   "progress.rebuilding_the_mesh": "メッシュを再構築中",
   "progress.simplifying_the_mesh": "メッシュを簡略化中",
   "progress.unwrapping_uvs": "UV を展開中",
-  "progress.removing_the_background": "背景を削除中"
+  "progress.removing_the_background": "背景を削除中",
+  "settings.reserved_vram_label": "他のプログラム用に確保する VRAM（GB、自動）",
+  "settings.vram_headroom_label": "読み込み時の VRAM 余裕（GB、自動）"
 }
