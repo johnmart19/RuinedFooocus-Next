@@ -7,14 +7,8 @@
     {
       "id": 82,
       "type": "SaveGLB",
-      "pos": [
-        536,
-        60
-      ],
-      "size": [
-        540,
-        490
-      ],
+      "pos": [536, 60],
+      "size": [540, 490],
       "flags": {},
       "order": 4,
       "mode": 0,
@@ -47,10 +41,7 @@
         },
         "Background Color": "#141414"
       },
-      "widgets_values": [
-        "3d/ComfyUI",
-        ""
-      ],
+      "widgets_values": ["3d/ComfyUI", ""],
       "widgets_values_named": {
         "filename_prefix": "3d/ComfyUI",
         "image": ""
@@ -59,14 +50,8 @@
     {
       "id": 56,
       "type": "LoadImage",
-      "pos": [
-        -350,
-        60
-      ],
-      "size": [
-        370,
-        340
-      ],
+      "pos": [-350, 60],
+      "size": [370, 340],
       "flags": {},
       "order": 0,
       "mode": 0,
@@ -77,9 +62,7 @@
           "name": "IMAGE",
           "type": "IMAGE",
           "slot_index": 0,
-          "links": [
-            180
-          ]
+          "links": [180]
         },
         {
           "label": "MASK",
@@ -94,10 +77,7 @@
         "cnr_id": "comfy-core",
         "ver": "0.3.43"
       },
-      "widgets_values": [
-        "3d_hunyuan3d_image_to_model_input_image.png",
-        "image"
-      ],
+      "widgets_values": ["3d_hunyuan3d_image_to_model_input_image.png", "image"],
       "widgets_values_named": {
         "image": "3d_hunyuan3d_image_to_model_input_image.png",
         "upload": "image"
@@ -106,14 +86,8 @@
     {
       "id": 91,
       "type": "d6c8fbe5-c16d-4062-bbce-4d3c0249bc10",
-      "pos": [
-        70,
-        60
-      ],
-      "size": [
-        420,
-        400
-      ],
+      "pos": [70, 60],
+      "size": [420, 400],
       "flags": {},
       "order": 3,
       "mode": 0,
@@ -175,9 +149,7 @@
         {
           "name": "MESH",
           "type": "MESH",
-          "links": [
-            181
-          ]
+          "links": [181]
         }
       ],
       "title": "Image to Model (Hunyuan3D 2 mini)",
@@ -219,22 +191,8 @@
     }
   ],
   "links": [
-    [
-      181,
-      91,
-      0,
-      82,
-      0,
-      "MESH"
-    ],
-    [
-      180,
-      56,
-      0,
-      91,
-      0,
-      "IMAGE"
-    ]
+    [181, 91, 0, 82, 0, "MESH"],
+    [180, 56, 0, 91, 0, "IMAGE"]
   ],
   "groups": [],
   "definitions": {
@@ -253,173 +211,103 @@
         "name": "Image to Model (Hunyuan3D 2 mini)",
         "inputNode": {
           "id": -10,
-          "bounding": [
-            -800,
-            220,
-            189.65625,
-            288
-          ]
+          "bounding": [-800, 220, 189.65625, 288]
         },
         "outputNode": {
           "id": -20,
-          "bounding": [
-            1726,
-            203,
-            128,
-            68
-          ]
+          "bounding": [1726, 203, 128, 68]
         },
         "inputs": [
           {
             "id": "27921279-0ec2-41bb-819d-29888da0dc62",
             "name": "image",
             "type": "IMAGE",
-            "linkIds": [
-              145
-            ],
+            "linkIds": [145],
             "localized_name": "image",
             "label": "image",
-            "pos": [
-              -634.34375,
-              244
-            ]
+            "pos": [-634.34375, 244]
           },
           {
             "id": "06dfcf38-25b0-4494-843f-3c2fdfbd93d2",
             "name": "shift",
             "type": "FLOAT",
-            "linkIds": [
-              183
-            ],
+            "linkIds": [183],
             "label": "model_shift",
-            "pos": [
-              -634.34375,
-              264
-            ]
+            "pos": [-634.34375, 264]
           },
           {
             "id": "1f49ebc5-7136-4640-82ad-f2125ecb6875",
             "name": "sampling",
             "type": "COMBO",
-            "linkIds": [
-              184
-            ],
+            "linkIds": [184],
             "label": "model_sampling",
-            "pos": [
-              -634.34375,
-              284
-            ]
+            "pos": [-634.34375, 284]
           },
           {
             "id": "48f6bdc6-8d94-4e6c-aa6b-860bec44405e",
             "name": "resolution",
             "type": "INT",
-            "linkIds": [
-              185
-            ],
+            "linkIds": [185],
             "label": "latent_resolution",
-            "pos": [
-              -634.34375,
-              304
-            ]
+            "pos": [-634.34375, 304]
           },
           {
             "id": "fcb1f534-5e20-4f70-995b-11b188d65086",
             "name": "steps",
             "type": "INT",
-            "linkIds": [
-              186
-            ],
-            "pos": [
-              -634.34375,
-              324
-            ]
+            "linkIds": [186],
+            "pos": [-634.34375, 324]
           },
           {
             "id": "64096b6b-30f5-4a52-b109-a3fafa284745",
             "name": "cfg",
             "type": "FLOAT",
-            "linkIds": [
-              187
-            ],
-            "pos": [
-              -634.34375,
-              344
-            ]
+            "linkIds": [187],
+            "pos": [-634.34375, 344]
           },
           {
             "id": "86f75e69-4d35-41f9-b3f4-f4eafde6471d",
             "name": "seed",
             "type": "INT",
-            "linkIds": [
-              188
-            ],
-            "pos": [
-              -634.34375,
-              364
-            ]
+            "linkIds": [188],
+            "pos": [-634.34375, 364]
           },
           {
             "id": "f4e9f0e9-b953-4d54-af78-1817025f4ac0",
             "name": "sampler_name",
             "type": "COMBO",
-            "linkIds": [
-              189
-            ],
-            "pos": [
-              -634.34375,
-              384
-            ]
+            "linkIds": [189],
+            "pos": [-634.34375, 384]
           },
           {
             "id": "e633361f-d98a-48a7-945a-33e91fb4e815",
             "name": "scheduler",
             "type": "COMBO",
-            "linkIds": [
-              191
-            ],
-            "pos": [
-              -634.34375,
-              404
-            ]
+            "linkIds": [191],
+            "pos": [-634.34375, 404]
           },
           {
             "id": "df049ea7-8a89-417b-bec7-b86e7069c1d9",
             "name": "algorithm",
             "type": "COMBO",
-            "linkIds": [
-              192
-            ],
+            "linkIds": [192],
             "label": "voxel_to_mesh_algorithm",
-            "pos": [
-              -634.34375,
-              424
-            ]
+            "pos": [-634.34375, 424]
           },
           {
             "id": "d2c95dae-ea19-4ade-a511-a5012c59fc04",
             "name": "threshold",
             "type": "FLOAT",
-            "linkIds": [
-              193
-            ],
+            "linkIds": [193],
             "label": "voxel_to_mesh_threshold",
-            "pos": [
-              -634.34375,
-              444
-            ]
+            "pos": [-634.34375, 444]
           },
           {
             "id": "f162d623-5c10-4c3f-832b-a0cd4817b690",
             "name": "ckpt_name",
             "type": "COMBO",
-            "linkIds": [
-              194
-            ],
-            "pos": [
-              -634.34375,
-              464
-            ]
+            "linkIds": [194],
+            "pos": [-634.34375, 464]
           }
         ],
         "outputs": [
@@ -427,14 +315,9 @@
             "id": "99e71f0a-232f-4b5c-983c-9e4d2f770ddb",
             "name": "MESH",
             "type": "MESH",
-            "linkIds": [
-              168
-            ],
+            "linkIds": [168],
             "localized_name": "MESH",
-            "pos": [
-              1750,
-              227
-            ]
+            "pos": [1750, 227]
           }
         ],
         "widgets": [],
@@ -442,14 +325,8 @@
           {
             "id": 3,
             "type": "KSampler",
-            "pos": [
-              660,
-              70
-            ],
-            "size": [
-              320,
-              270
-            ],
+            "pos": [660, 70],
+            "size": [320, 270],
             "flags": {},
             "order": 3,
             "mode": 0,
@@ -535,9 +412,7 @@
                 "name": "LATENT",
                 "type": "LATENT",
                 "slot_index": 0,
-                "links": [
-                  130
-                ]
+                "links": [130]
               }
             ],
             "properties": {
@@ -545,15 +420,7 @@
               "cnr_id": "comfy-core",
               "ver": "0.3.43"
             },
-            "widgets_values": [
-              242832339647017,
-              "randomize",
-              20,
-              8,
-              "euler",
-              "normal",
-              1
-            ],
+            "widgets_values": [242832339647017, "randomize", 20, 8, "euler", "normal", 1],
             "widgets_values_named": {
               "seed": 242832339647017,
               "control_after_generate": "randomize",
@@ -567,14 +434,8 @@
           {
             "id": 81,
             "type": "VoxelToMesh",
-            "pos": [
-              1400,
-              70
-            ],
-            "size": [
-              270,
-              90
-            ],
+            "pos": [1400, 70],
+            "size": [270, 90],
             "flags": {},
             "order": 7,
             "mode": 0,
@@ -609,9 +470,7 @@
                 "localized_name": "MESH",
                 "name": "MESH",
                 "type": "MESH",
-                "links": [
-                  168
-                ]
+                "links": [168]
               }
             ],
             "properties": {
@@ -619,10 +478,7 @@
               "cnr_id": "comfy-core",
               "ver": "0.3.43"
             },
-            "widgets_values": [
-              "surface net",
-              0.6
-            ],
+            "widgets_values": ["surface net", 0.6],
             "widgets_values_named": {
               "algorithm": "surface net",
               "threshold": 0.6
@@ -631,14 +487,8 @@
           {
             "id": 80,
             "type": "Hunyuan3Dv2Conditioning",
-            "pos": [
-              310,
-              70
-            ],
-            "size": [
-              310,
-              50
-            ],
+            "pos": [310, 70],
+            "size": [310, 50],
             "flags": {},
             "order": 6,
             "mode": 0,
@@ -656,18 +506,14 @@
                 "name": "positive",
                 "type": "CONDITIONING",
                 "slot_index": 0,
-                "links": [
-                  165
-                ]
+                "links": [165]
               },
               {
                 "localized_name": "negative",
                 "name": "negative",
                 "type": "CONDITIONING",
                 "slot_index": 1,
-                "links": [
-                  166
-                ]
+                "links": [166]
               }
             ],
             "properties": {
@@ -679,14 +525,8 @@
           {
             "id": 61,
             "type": "VAEDecodeHunyuan3D",
-            "pos": [
-              1030,
-              70
-            ],
-            "size": [
-              320,
-              110
-            ],
+            "pos": [1030, 70],
+            "size": [320, 110],
             "flags": {},
             "order": 5,
             "mode": 0,
@@ -713,9 +553,7 @@
                 "name": "VOXEL",
                 "type": "VOXEL",
                 "slot_index": 0,
-                "links": [
-                  167
-                ]
+                "links": [167]
               }
             ],
             "properties": {
@@ -723,10 +561,7 @@
               "cnr_id": "comfy-core",
               "ver": "0.3.43"
             },
-            "widgets_values": [
-              8000,
-              256
-            ],
+            "widgets_values": [8000, 256],
             "widgets_values_named": {
               "num_chunks": 8000,
               "octree_resolution": 256
@@ -735,14 +570,8 @@
           {
             "id": 51,
             "type": "CLIPVisionEncode",
-            "pos": [
-              20,
-              260
-            ],
-            "size": [
-              260,
-              80
-            ],
+            "pos": [20, 260],
+            "size": [260, 80],
             "flags": {},
             "order": 4,
             "mode": 0,
@@ -769,9 +598,7 @@
                 "name": "CLIP_VISION_OUTPUT",
                 "type": "CLIP_VISION_OUTPUT",
                 "slot_index": 0,
-                "links": [
-                  164
-                ]
+                "links": [164]
               }
             ],
             "properties": {
@@ -779,9 +606,7 @@
               "cnr_id": "comfy-core",
               "ver": "0.3.43"
             },
-            "widgets_values": [
-              "center"
-            ],
+            "widgets_values": ["center"],
             "widgets_values_named": {
               "crop": "center"
             }
@@ -789,14 +614,8 @@
           {
             "id": 66,
             "type": "EmptyLatentHunyuan3Dv2",
-            "pos": [
-              20,
-              430
-            ],
-            "size": [
-              270,
-              90
-            ],
+            "pos": [20, 430],
+            "size": [270, 90],
             "flags": {},
             "order": 0,
             "mode": 0,
@@ -817,9 +636,7 @@
                 "localized_name": "LATENT",
                 "name": "LATENT",
                 "type": "LATENT",
-                "links": [
-                  143
-                ]
+                "links": [143]
               }
             ],
             "properties": {
@@ -827,10 +644,7 @@
               "cnr_id": "comfy-core",
               "ver": "0.3.43"
             },
-            "widgets_values": [
-              3072,
-              1
-            ],
+            "widgets_values": [3072, 1],
             "widgets_values_named": {
               "resolution": 3072,
               "batch_size": 1
@@ -839,14 +653,8 @@
           {
             "id": 70,
             "type": "ModelSamplingAuraFlow",
-            "pos": [
-              20,
-              60
-            ],
-            "size": [
-              260,
-              90
-            ],
+            "pos": [20, 60],
+            "size": [260, 90],
             "flags": {},
             "order": 2,
             "mode": 0,
@@ -886,9 +694,7 @@
                 "name": "MODEL",
                 "type": "MODEL",
                 "slot_index": 0,
-                "links": [
-                  156
-                ]
+                "links": [156]
               }
             ],
             "properties": {
@@ -896,10 +702,7 @@
               "cnr_id": "comfy-core",
               "ver": "0.3.43"
             },
-            "widgets_values": [
-              1,
-              "flow"
-            ],
+            "widgets_values": [1, "flow"],
             "widgets_values_named": {
               "shift": 1,
               "sampling": "flow"
@@ -908,14 +711,8 @@
           {
             "id": 54,
             "type": "ImageOnlyCheckpointLoader",
-            "pos": [
-              -400,
-              90
-            ],
-            "size": [
-              370,
-              100
-            ],
+            "pos": [-400, 90],
+            "size": [370, 100],
             "flags": {},
             "order": 1,
             "mode": 0,
@@ -937,9 +734,7 @@
                 "name": "MODEL",
                 "type": "MODEL",
                 "slot_index": 0,
-                "links": [
-                  155
-                ]
+                "links": [155]
               },
               {
                 "label": "CLIP_VISION",
@@ -947,9 +742,7 @@
                 "name": "CLIP_VISION",
                 "type": "CLIP_VISION",
                 "slot_index": 1,
-                "links": [
-                  111
-                ]
+                "links": [111]
               },
               {
                 "label": "VAE",
@@ -957,9 +750,7 @@
                 "name": "VAE",
                 "type": "VAE",
                 "slot_index": 2,
-                "links": [
-                  158
-                ]
+                "links": [158]
               }
             ],
             "properties": {
@@ -974,9 +765,7 @@
                 }
               ]
             },
-            "widgets_values": [
-              "hunyuan3d-dit-v2-mini_fp16.safetensors"
-            ],
+            "widgets_values": ["hunyuan3d-dit-v2-mini_fp16.safetensors"],
             "widgets_values_named": {
               "ckpt_name": "hunyuan3d-dit-v2-mini_fp16.safetensors"
             }
@@ -986,12 +775,7 @@
           {
             "id": 1,
             "title": "Model",
-            "bounding": [
-              -410,
-              -20,
-              400,
-              300
-            ],
+            "bounding": [-410, -20, 400, 300],
             "color": "#3f789e",
             "flags": {}
           }

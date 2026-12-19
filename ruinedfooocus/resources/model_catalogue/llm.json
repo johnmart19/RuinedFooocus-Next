@@ -671,9 +671,7 @@
     "filename": "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
     "size": 23664328800,
     "sha256": "d37d19099ff3c2eebc58c0bea9e0919fb4a1a4697d61e6081660762489b5f433",
-    "parts": [
-      "llm/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf"
-    ],
+    "parts": ["llm/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf"],
     "mmproj": "mmproj-Qwen4-35B-A3B-F16.gguf"
   },
   "llm/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf": {
@@ -689,9 +687,7 @@
     "filename": "Qwen4-35B-A3B-UD-IQ2_M-00001-of-00002.gguf",
     "size": 15092736096,
     "sha256": "8d1e8959bfc6d8311ddb67caf71b3334fccff0d74550abccf89b92babd1327cd",
-    "parts": [
-      "llm/Qwen4-35B-A3B-UD-IQ2_M-00002-of-00002.gguf"
-    ],
+    "parts": ["llm/Qwen4-35B-A3B-UD-IQ2_M-00002-of-00002.gguf"],
     "mmproj": "mmproj-Qwen4-35B-A3B-F16.gguf"
   },
   "llm/Qwen4-35B-A3B-UD-IQ2_M-00002-of-00002.gguf": {

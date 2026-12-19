@@ -147,10 +147,12 @@ tools/format/.venv/Scripts/python.exe tools/format_code.py --check
 On Linux/WSL, use `venv/bin/python` and `tools/format/.venv/bin/python` for the
 corresponding interpreters. Ruff's install pin must satisfy the `pyproject.toml`
 required version (a floor); regenerate the npm lockfile after changing Prettier's exact
-pin. Vendored sources, model data and user files are excluded from formatting.
-The `Ruff` GitHub workflow runs `ruff check` and `ruff format --check` with that
-same pin on pushes to `main` and pull requests that change Python files; it runs
-no CPU tests, so run the focused `check_cpu.py` tests locally before pushing.
+pin. Vendored sources, model data, user files, Tauri's generated schemas and the
+draco decoder are excluded from formatting (`.prettierignore`).
+The `Lint` GitHub workflow runs `tools/format_code.py --check` (Ruff and Prettier,
+from those same pins) on pushes to `main` and `tauri` and on pull requests that
+change Python, Markdown, JSON, JavaScript, CSS, HTML or YAML files. It runs no CPU
+tests, so run the focused `check_cpu.py` tests locally before pushing.
 
 ## Frontend & Tauri desktop checks
 

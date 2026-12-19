@@ -5,14 +5,8 @@
     {
       "id": 21,
       "type": "UNETLoader",
-      "pos": [
-        0,
-        0
-      ],
-      "size": [
-        320,
-        82
-      ],
+      "pos": [0, 0],
+      "size": [320, 82],
       "flags": {},
       "order": 0,
       "mode": 0,
@@ -22,9 +16,7 @@
           "name": "MODEL",
           "type": "MODEL",
           "slot_index": 0,
-          "links": [
-            35
-          ]
+          "links": [35]
         }
       ],
       "properties": {
@@ -37,22 +29,13 @@
           }
         ]
       },
-      "widgets_values": [
-        "PixArt-Sigma-XL-2-1024-MS.safetensors",
-        "default"
-      ]
+      "widgets_values": ["PixArt-Sigma-XL-2-1024-MS.safetensors", "default"]
     },
     {
       "id": 22,
       "type": "CLIPLoader",
-      "pos": [
-        0,
-        120
-      ],
-      "size": [
-        320,
-        106
-      ],
+      "pos": [0, 120],
+      "size": [320, 106],
       "flags": {},
       "order": 0,
       "mode": 0,
@@ -62,10 +45,7 @@
           "name": "CLIP",
           "type": "CLIP",
           "slot_index": 0,
-          "links": [
-            34,
-            37
-          ]
+          "links": [34, 37]
         }
       ],
       "properties": {
@@ -78,23 +58,13 @@
           }
         ]
       },
-      "widgets_values": [
-        "t5xxl_fp16.safetensors",
-        "pixart",
-        "default"
-      ]
+      "widgets_values": ["t5xxl_fp16.safetensors", "pixart", "default"]
     },
     {
       "id": 23,
       "type": "VAELoader",
-      "pos": [
-        0,
-        260
-      ],
-      "size": [
-        320,
-        60
-      ],
+      "pos": [0, 260],
+      "size": [320, 60],
       "flags": {},
       "order": 0,
       "mode": 0,
@@ -104,9 +74,7 @@
           "name": "VAE",
           "type": "VAE",
           "slot_index": 0,
-          "links": [
-            36
-          ]
+          "links": [36]
         }
       ],
       "properties": {
@@ -119,17 +87,12 @@
           }
         ]
       },
-      "widgets_values": [
-        "sdxl_vae.safetensors"
-      ]
+      "widgets_values": ["sdxl_vae.safetensors"]
     },
     {
       "id": 5,
       "type": "EmptyLatentImage",
-      "pos": [
-        490,
-        613
-      ],
+      "pos": [490, 613],
       "size": {
         "0": 315,
         "1": 106
@@ -141,28 +104,19 @@
         {
           "name": "LATENT",
           "type": "LATENT",
-          "links": [
-            17
-          ],
+          "links": [17],
           "slot_index": 0
         }
       ],
       "properties": {
         "Node name for S&R": "EmptyLatentImage"
       },
-      "widgets_values": [
-        1024,
-        1024,
-        1
-      ]
+      "widgets_values": [1024, 1024, 1]
     },
     {
       "id": 8,
       "type": "VAEDecode",
-      "pos": [
-        1200,
-        192
-      ],
+      "pos": [1200, 192],
       "size": {
         "0": 210,
         "1": 46
@@ -187,9 +141,7 @@
         {
           "name": "IMAGE",
           "type": "IMAGE",
-          "links": [
-            9
-          ],
+          "links": [9],
           "slot_index": 0
         }
       ],
@@ -200,10 +152,7 @@
     {
       "id": 3,
       "type": "KSampler",
-      "pos": [
-        864,
-        192
-      ],
+      "pos": [864, 192],
       "size": {
         "0": 315,
         "1": 262
@@ -239,32 +188,19 @@
         {
           "name": "LATENT",
           "type": "LATENT",
-          "links": [
-            7
-          ],
+          "links": [7],
           "slot_index": 0
         }
       ],
       "properties": {
         "Node name for S&R": "KSampler"
       },
-      "widgets_values": [
-        274576428651941,
-        "randomize",
-        20,
-        4.5,
-        "euler",
-        "normal",
-        1
-      ]
+      "widgets_values": [274576428651941, "randomize", 20, 4.5, "euler", "normal", 1]
     },
     {
       "id": 9,
       "type": "SaveImage",
-      "pos": [
-        1440,
-        192
-      ],
+      "pos": [1440, 192],
       "size": {
         "0": 1016.8406982421875,
         "1": 1024.0550537109375
@@ -280,17 +216,12 @@
         }
       ],
       "properties": {},
-      "widgets_values": [
-        "ComfyUI"
-      ]
+      "widgets_values": ["ComfyUI"]
     },
     {
       "id": 7,
       "type": "CLIPTextEncode",
-      "pos": [
-        413,
-        389
-      ],
+      "pos": [413, 389],
       "size": {
         "0": 425.27801513671875,
         "1": 180.6060791015625
@@ -309,9 +240,7 @@
         {
           "name": "CONDITIONING",
           "type": "CONDITIONING",
-          "links": [
-            6
-          ],
+          "links": [6],
           "slot_index": 0
         }
       ],
@@ -319,19 +248,14 @@
       "properties": {
         "Node name for S&R": "CLIPTextEncode"
       },
-      "widgets_values": [
-        ""
-      ],
+      "widgets_values": [""],
       "color": "#322",
       "bgcolor": "#533"
     },
     {
       "id": 6,
       "type": "CLIPTextEncode",
-      "pos": [
-        415,
-        186
-      ],
+      "pos": [415, 186],
       "size": {
         "0": 422.84503173828125,
         "1": 164.31304931640625
@@ -351,9 +275,7 @@
         {
           "name": "CONDITIONING",
           "type": "CONDITIONING",
-          "links": [
-            4
-          ],
+          "links": [4],
           "slot_index": 0
         }
       ],
@@ -361,86 +283,21 @@
       "properties": {
         "Node name for S&R": "CLIPTextEncode"
       },
-      "widgets_values": [
-        "a small cactus with a happy face in the Sahara desert"
-      ],
+      "widgets_values": ["a small cactus with a happy face in the Sahara desert"],
       "color": "#232",
       "bgcolor": "#353"
     }
   ],
   "links": [
-    [
-      4,
-      6,
-      0,
-      3,
-      1,
-      "CONDITIONING"
-    ],
-    [
-      6,
-      7,
-      0,
-      3,
-      2,
-      "CONDITIONING"
-    ],
-    [
-      7,
-      3,
-      0,
-      8,
-      0,
-      "LATENT"
-    ],
-    [
-      9,
-      8,
-      0,
-      9,
-      0,
-      "IMAGE"
-    ],
-    [
-      17,
-      5,
-      0,
-      3,
-      3,
-      "LATENT"
-    ],
-    [
-      34,
-      22,
-      0,
-      6,
-      0,
-      "CLIP"
-    ],
-    [
-      35,
-      21,
-      0,
-      3,
-      0,
-      "MODEL"
-    ],
-    [
-      36,
-      23,
-      0,
-      8,
-      1,
-      "VAE"
-    ],
-    [
-      37,
-      22,
-      0,
-      7,
-      0,
-      "CLIP"
-    ]
+    [4, 6, 0, 3, 1, "CONDITIONING"],
+    [6, 7, 0, 3, 2, "CONDITIONING"],
+    [7, 3, 0, 8, 0, "LATENT"],
+    [9, 8, 0, 9, 0, "IMAGE"],
+    [17, 5, 0, 3, 3, "LATENT"],
+    [34, 22, 0, 6, 0, "CLIP"],
+    [35, 21, 0, 3, 0, "MODEL"],
+    [36, 23, 0, 8, 1, "VAE"],
+    [37, 22, 0, 7, 0, "CLIP"]
   ],
   "groups": [],
   "config": {},

@@ -404,6 +404,7 @@ example **Decoding and saving the video...**.
   as GLB only. Gaussian splats have no mesh and keep their own format.
   For CAD (STEP) and 3D printing (3MF), use Sculta's export (see
   [Mesh tools](#mesh-tools-optimize-unwrap-render-inspect-step3mf)).
+
 - **Gallery** has tabs for **All**, **Images**, **Videos**, **3D** and **Music &
   audio**. Double-click a result to see it across the page, with the others in a
   strip below, **Full screen**, and the arrow keys to move between them.
@@ -463,7 +464,7 @@ RF also frees its models on its own, never during a job (`app/resource_monitor.p
 the memory meter in the sidebar shows what it holds):
 
 - **Another program needs the GPU** (a game, for example): free GPU memory is
-  low *and* other programs' use has grown by 1 GiB or more since RF loaded its
+  low _and_ other programs' use has grown by 1 GiB or more since RF loaded its
   models. A large model that fills the GPU by itself stays loaded: llama.cpp fits
   it to leave about 1-2 GiB free.
 - **The system is low on RAM** while RF keeps models in system memory.

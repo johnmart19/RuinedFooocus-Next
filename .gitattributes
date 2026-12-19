@@ -11,3 +11,5 @@ RuinedFooocus.sh text eol=lf
 # Publisher resources are verified by byte hash; retain their original bytes.
 ruinedfooocus/resources/chat_templates/*.jinja -text
 ruinedfooocus/resources/chat_templates/LFM-LICENSE.txt -text whitespace=-blank-at-eol
+*.yml text eol=lf
+*.yaml text eol=lf

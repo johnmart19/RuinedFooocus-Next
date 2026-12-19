@@ -7,14 +7,8 @@
     {
       "id": 8,
       "type": "VAEDecode",
-      "pos": [
-        1209,
-        188
-      ],
-      "size": [
-        210,
-        46
-      ],
+      "pos": [1209, 188],
+      "size": [210, 46],
       "flags": {},
       "order": 9,
       "mode": 0,
@@ -35,9 +29,7 @@
           "name": "IMAGE",
           "type": "IMAGE",
           "slot_index": 0,
-          "links": [
-            127
-          ]
+          "links": [127]
         }
       ],
       "properties": {
@@ -48,14 +40,8 @@
     {
       "id": 15,
       "type": "VAELoader",
-      "pos": [
-        -70,
-        490
-      ],
-      "size": [
-        381.0045166015625,
-        58
-      ],
+      "pos": [-70, 490],
+      "size": [381.0045166015625, 58],
       "flags": {},
       "order": 0,
       "mode": 0,
@@ -64,9 +50,7 @@
         {
           "name": "VAE",
           "type": "VAE",
-          "links": [
-            34
-          ]
+          "links": [34]
         }
       ],
       "properties": {
@@ -79,21 +63,13 @@
           }
         ]
       },
-      "widgets_values": [
-        "hunyuan_image_2.1_vae_fp16.safetensors"
-      ]
+      "widgets_values": ["hunyuan_image_2.1_vae_fp16.safetensors"]
     },
     {
       "id": 13,
       "type": "UNETLoader",
-      "pos": [
-        10,
-        180
-      ],
-      "size": [
-        345.8827819824219,
-        82
-      ],
+      "pos": [10, 180],
+      "size": [345.8827819824219, 82],
       "flags": {},
       "order": 1,
       "mode": 0,
@@ -102,9 +78,7 @@
         {
           "name": "MODEL",
           "type": "MODEL",
-          "links": [
-            24
-          ]
+          "links": [24]
         }
       ],
       "properties": {
@@ -117,22 +91,13 @@
           }
         ]
       },
-      "widgets_values": [
-        "hunyuanimage2.1_fp8_e4m3fn.safetensors",
-        "default"
-      ]
+      "widgets_values": ["hunyuanimage2.1_fp8_e4m3fn.safetensors", "default"]
     },
     {
       "id": 6,
       "type": "CLIPTextEncode",
-      "pos": [
-        415,
-        186
-      ],
-      "size": [
-        422.84503173828125,
-        164.31304931640625
-      ],
+      "pos": [415, 186],
+      "size": [422.84503173828125, 164.31304931640625],
       "flags": {},
       "order": 7,
       "mode": 0,
@@ -148,9 +113,7 @@
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "slot_index": 0,
-          "links": [
-            4
-          ]
+          "links": [4]
         }
       ],
       "properties": {
@@ -163,14 +126,8 @@
     {
       "id": 7,
       "type": "CLIPTextEncode",
-      "pos": [
-        413,
-        389
-      ],
-      "size": [
-        425.27801513671875,
-        180.6060791015625
-      ],
+      "pos": [413, 389],
+      "size": [425.27801513671875, 180.6060791015625],
       "flags": {},
       "order": 6,
       "mode": 0,
@@ -186,9 +143,7 @@
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "slot_index": 0,
-          "links": [
-            6
-          ]
+          "links": [6]
         }
       ],
       "properties": {
@@ -201,14 +156,8 @@
     {
       "id": 29,
       "type": "EmptyHunyuanImageLatent",
-      "pos": [
-        570,
-        610
-      ],
-      "size": [
-        273.4507751464844,
-        106
-      ],
+      "pos": [570, 610],
+      "size": [273.4507751464844, 106],
       "flags": {},
       "order": 2,
       "mode": 0,
@@ -217,31 +166,19 @@
         {
           "name": "LATENT",
           "type": "LATENT",
-          "links": [
-            55
-          ]
+          "links": [55]
         }
       ],
       "properties": {
         "Node name for S&R": "EmptyHunyuanImageLatent"
       },
-      "widgets_values": [
-        2048,
-        2048,
-        1
-      ]
+      "widgets_values": [2048, 2048, 1]
     },
     {
       "id": 3,
       "type": "KSampler",
-      "pos": [
-        863,
-        186
-      ],
-      "size": [
-        315,
-        262
-      ],
+      "pos": [863, 186],
+      "size": [315, 262],
       "flags": {},
       "order": 8,
       "mode": 0,
@@ -272,35 +209,19 @@
           "name": "LATENT",
           "type": "LATENT",
           "slot_index": 0,
-          "links": [
-            7
-          ]
+          "links": [7]
         }
       ],
       "properties": {
         "Node name for S&R": "KSampler"
       },
-      "widgets_values": [
-        560947545375702,
-        "randomize",
-        20,
-        3.5,
-        "euler",
-        "simple",
-        1
-      ]
+      "widgets_values": [560947545375702, "randomize", 20, 3.5, "euler", "simple", 1]
     },
     {
       "id": 41,
       "type": "SaveImage",
-      "pos": [
-        1770,
-        190
-      ],
-      "size": [
-        883.3683471679688,
-        930.5321044921875
-      ],
+      "pos": [1770, 190],
+      "size": [883.3683471679688, 930.5321044921875],
       "flags": {},
       "order": 11,
       "mode": 0,
@@ -313,21 +234,13 @@
       ],
       "outputs": [],
       "properties": {},
-      "widgets_values": [
-        "ComfyUI"
-      ]
+      "widgets_values": ["ComfyUI"]
     },
     {
       "id": 56,
       "type": "Note",
-      "pos": [
-        1436.637451171875,
-        28.216772079467773
-      ],
-      "size": [
-        306.5500183105469,
-        100.29435729980469
-      ],
+      "pos": [1436.637451171875, 28.216772079467773],
+      "size": [306.5500183105469, 100.29435729980469],
       "flags": {},
       "order": 3,
       "mode": 0,
@@ -343,14 +256,8 @@
     {
       "id": 57,
       "type": "Note",
-      "pos": [
-        868.934814453125,
-        494.73626708984375
-      ],
-      "size": [
-        308.34088134765625,
-        94.9217758178711
-      ],
+      "pos": [868.934814453125, 494.73626708984375],
+      "size": [308.34088134765625, 94.9217758178711],
       "flags": {},
       "order": 4,
       "mode": 0,
@@ -366,14 +273,8 @@
     {
       "id": 26,
       "type": "DualCLIPLoader",
-      "pos": [
-        -70,
-        310
-      ],
-      "size": [
-        432.8055114746094,
-        130
-      ],
+      "pos": [-70, 310],
+      "size": [432.8055114746094, 130],
       "flags": {},
       "order": 5,
       "mode": 0,
@@ -382,10 +283,7 @@
         {
           "name": "CLIP",
           "type": "CLIP",
-          "links": [
-            53,
-            54
-          ]
+          "links": [53, 54]
         }
       ],
       "properties": {
@@ -412,78 +310,15 @@
     }
   ],
   "links": [
-    [
-      4,
-      6,
-      0,
-      3,
-      1,
-      "CONDITIONING"
-    ],
-    [
-      6,
-      7,
-      0,
-      3,
-      2,
-      "CONDITIONING"
-    ],
-    [
-      7,
-      3,
-      0,
-      8,
-      0,
-      "LATENT"
-    ],
-    [
-      24,
-      13,
-      0,
-      3,
-      0,
-      "MODEL"
-    ],
-    [
-      34,
-      15,
-      0,
-      8,
-      1,
-      "VAE"
-    ],
-    [
-      53,
-      26,
-      0,
-      7,
-      0,
-      "CLIP"
-    ],
-    [
-      54,
-      26,
-      0,
-      6,
-      0,
-      "CLIP"
-    ],
-    [
-      55,
-      29,
-      0,
-      3,
-      3,
-      "LATENT"
-    ],
-    [
-      127,
-      8,
-      0,
-      41,
-      0,
-      "IMAGE"
-    ]
+    [4, 6, 0, 3, 1, "CONDITIONING"],
+    [6, 7, 0, 3, 2, "CONDITIONING"],
+    [7, 3, 0, 8, 0, "LATENT"],
+    [24, 13, 0, 3, 0, "MODEL"],
+    [34, 15, 0, 8, 1, "VAE"],
+    [53, 26, 0, 7, 0, "CLIP"],
+    [54, 26, 0, 6, 0, "CLIP"],
+    [55, 29, 0, 3, 3, "LATENT"],
+    [127, 8, 0, 41, 0, "IMAGE"]
   ],
   "groups": [],
   "definitions": {
@@ -502,30 +337,18 @@
         "name": "Refiner Subgraph",
         "inputNode": {
           "id": -10,
-          "bounding": [
-            460,
-            -322.8434753417969,
-            120,
-            80
-          ]
+          "bounding": [460, -322.8434753417969, 120, 80]
         },
         "outputNode": {
           "id": -20,
-          "bounding": [
-            2290,
-            -312.8434753417969,
-            120,
-            60
-          ]
+          "bounding": [2290, -312.8434753417969, 120, 60]
         },
         "inputs": [
           {
             "id": "565d563c-b044-4b84-957d-3e6bae4c64ee",
             "name": "pixels",
             "type": "IMAGE",
-            "linkIds": [
-              119
-            ],
+            "linkIds": [119],
             "localized_name": "pixels",
             "pos": {
               "0": 55,
@@ -536,10 +359,7 @@
             "id": "91a49e29-0cd8-4062-bc7f-3d0da652b5fc",
             "name": "clip",
             "type": "CLIP",
-            "linkIds": [
-              125,
-              126
-            ],
+            "linkIds": [125, 126],
             "localized_name": "clip",
             "pos": {
               "0": 55,
@@ -552,9 +372,7 @@
             "id": "5da3463d-54b0-4e2a-ae4b-dae4d5873e2c",
             "name": "IMAGE",
             "type": "IMAGE",
-            "linkIds": [
-              122
-            ],
+            "linkIds": [122],
             "localized_name": "IMAGE",
             "pos": {
               "0": 20,
@@ -567,14 +385,8 @@
           {
             "id": 58,
             "type": "VAELoader",
-            "pos": [
-              800,
-              -440
-            ],
-            "size": [
-              270,
-              58
-            ],
+            "pos": [800, -440],
+            "size": [270, 58],
             "flags": {},
             "order": 0,
             "mode": 4,
@@ -584,30 +396,19 @@
                 "localized_name": "VAE",
                 "name": "VAE",
                 "type": "VAE",
-                "links": [
-                  111,
-                  113
-                ]
+                "links": [111, 113]
               }
             ],
             "properties": {
               "Node name for S&R": "VAELoader"
             },
-            "widgets_values": [
-              "hunyuan_image_refiner_vae_fp16.safetensors"
-            ]
+            "widgets_values": ["hunyuan_image_refiner_vae_fp16.safetensors"]
           },
           {
             "id": 59,
             "type": "VAEEncode",
-            "pos": [
-              1130,
-              -380
-            ],
-            "size": [
-              140,
-              46
-            ],
+            "pos": [1130, -380],
+            "size": [140, 46],
             "flags": {},
             "order": 2,
             "mode": 4,
@@ -630,9 +431,7 @@
                 "localized_name": "LATENT",
                 "name": "LATENT",
                 "type": "LATENT",
-                "links": [
-                  114
-                ]
+                "links": [114]
               }
             ],
             "properties": {
@@ -643,14 +442,8 @@
           {
             "id": 60,
             "type": "UNETLoader",
-            "pos": [
-              790,
-              -570
-            ],
-            "size": [
-              345.8827819824219,
-              82
-            ],
+            "pos": [790, -570],
+            "size": [345.8827819824219, 82],
             "flags": {},
             "order": 1,
             "mode": 4,
@@ -660,30 +453,19 @@
                 "localized_name": "MODEL",
                 "name": "MODEL",
                 "type": "MODEL",
-                "links": [
-                  115
-                ]
+                "links": [115]
               }
             ],
             "properties": {
               "Node name for S&R": "UNETLoader"
             },
-            "widgets_values": [
-              "hunyuanimage2.1_refiner_bf16.safetensors",
-              "default"
-            ]
+            "widgets_values": ["hunyuanimage2.1_refiner_bf16.safetensors", "default"]
           },
           {
             "id": 61,
             "type": "VAEDecode",
-            "pos": [
-              2020,
-              -400
-            ],
-            "size": [
-              210,
-              46
-            ],
+            "pos": [2020, -400],
+            "size": [210, 46],
             "flags": {},
             "order": 3,
             "mode": 4,
@@ -707,9 +489,7 @@
                 "name": "IMAGE",
                 "type": "IMAGE",
                 "slot_index": 0,
-                "links": [
-                  122
-                ]
+                "links": [122]
               }
             ],
             "properties": {
@@ -720,14 +500,8 @@
           {
             "id": 63,
             "type": "KSampler",
-            "pos": [
-              1610,
-              -410
-            ],
-            "size": [
-              315,
-              262
-            ],
+            "pos": [1610, -410],
+            "size": [315, 262],
             "flags": {},
             "order": 5,
             "mode": 4,
@@ -763,35 +537,19 @@
                 "name": "LATENT",
                 "type": "LATENT",
                 "slot_index": 0,
-                "links": [
-                  112
-                ]
+                "links": [112]
               }
             ],
             "properties": {
               "Node name for S&R": "KSampler"
             },
-            "widgets_values": [
-              770039891896361,
-              "fixed",
-              4,
-              1,
-              "euler",
-              "simple",
-              1
-            ]
+            "widgets_values": [770039891896361, "fixed", 4, 1, "euler", "simple", 1]
           },
           {
             "id": 62,
             "type": "HunyuanRefinerLatent",
-            "pos": [
-              1340,
-              -390
-            ],
-            "size": [
-              212.08203125,
-              98
-            ],
+            "pos": [1340, -390],
+            "size": [212.08203125, 98],
             "flags": {},
             "order": 4,
             "mode": 4,
@@ -820,45 +578,31 @@
                 "localized_name": "positive",
                 "name": "positive",
                 "type": "CONDITIONING",
-                "links": [
-                  116
-                ]
+                "links": [116]
               },
               {
                 "localized_name": "negative",
                 "name": "negative",
                 "type": "CONDITIONING",
-                "links": [
-                  117
-                ]
+                "links": [117]
               },
               {
                 "localized_name": "latent",
                 "name": "latent",
                 "type": "LATENT",
-                "links": [
-                  118
-                ]
+                "links": [118]
               }
             ],
             "properties": {
               "Node name for S&R": "HunyuanRefinerLatent"
             },
-            "widgets_values": [
-              0.1
-            ]
+            "widgets_values": [0.1]
           },
           {
             "id": 64,
             "type": "CLIPTextEncode",
-            "pos": [
-              640,
-              -340
-            ],
-            "size": [
-              422.84503173828125,
-              164.31304931640625
-            ],
+            "pos": [640, -340],
+            "size": [422.84503173828125, 164.31304931640625],
             "flags": {},
             "order": 6,
             "mode": 4,
@@ -876,9 +620,7 @@
                 "name": "CONDITIONING",
                 "type": "CONDITIONING",
                 "slot_index": 0,
-                "links": [
-                  123
-                ]
+                "links": [123]
               }
             ],
             "properties": {
@@ -891,14 +633,8 @@
           {
             "id": 65,
             "type": "CLIPTextEncode",
-            "pos": [
-              640,
-              -130
-            ],
-            "size": [
-              422.84503173828125,
-              164.31304931640625
-            ],
+            "pos": [640, -130],
+            "size": [422.84503173828125, 164.31304931640625],
             "flags": {},
             "order": 7,
             "mode": 4,
@@ -916,9 +652,7 @@
                 "name": "CONDITIONING",
                 "type": "CONDITIONING",
                 "slot_index": 0,
-                "links": [
-                  124
-                ]
+                "links": [124]
               }
             ],
             "properties": {
@@ -1052,10 +786,7 @@
   "extra": {
     "ds": {
       "scale": 0.8390545288824175,
-      "offset": [
-        127.90015938219781,
-        427.1634899345528
-      ]
+      "offset": [127.90015938219781, 427.1634899345528]
     },
     "frontendVersion": "1.26.11"
   },

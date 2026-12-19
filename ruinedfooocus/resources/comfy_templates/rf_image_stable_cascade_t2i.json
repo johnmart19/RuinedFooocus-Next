@@ -5,10 +5,7 @@
     {
       "id": 9,
       "type": "SaveImage",
-      "pos": [
-        1864,
-        269
-      ],
+      "pos": [1864, 269],
       "size": {
         "0": 971.827392578125,
         "1": 1000.2752075195312
@@ -24,21 +21,13 @@
         }
       ],
       "properties": {},
-      "widgets_values": [
-        "ComfyUI"
-      ]
+      "widgets_values": ["ComfyUI"]
     },
     {
       "id": 43,
       "type": "26cc5012-71e6-5da0-b0e8-079f3aa23edc",
-      "pos": [
-        0,
-        0
-      ],
-      "size": [
-        400,
-        400
-      ],
+      "pos": [0, 0],
+      "size": [400, 400],
       "flags": {},
       "order": 1,
       "mode": 0,
@@ -128,9 +117,7 @@
         {
           "name": "IMAGE",
           "type": "IMAGE",
-          "links": [
-            118
-          ]
+          "links": [118]
         }
       ],
       "title": "Text to Image (Stable Cascade)",
@@ -147,16 +134,7 @@
       ]
     }
   ],
-  "links": [
-    [
-      118,
-      43,
-      0,
-      9,
-      0,
-      "IMAGE"
-    ]
-  ],
+  "links": [[118, 43, 0, 9, 0, "IMAGE"]],
   "groups": [],
   "config": {},
   "version": 0.4,
@@ -177,30 +155,18 @@
         "name": "Text to Image (Stable Cascade)",
         "inputNode": {
           "id": -10,
-          "bounding": [
-            -600,
-            0,
-            160,
-            200
-          ]
+          "bounding": [-600, 0, 160, 200]
         },
         "outputNode": {
           "id": -20,
-          "bounding": [
-            1800,
-            0,
-            160,
-            80
-          ]
+          "bounding": [1800, 0, 160, 80]
         },
         "inputs": [
           {
             "id": "e655f271-a822-52c7-9712-f63d13c50e45",
             "name": "text",
             "type": "STRING",
-            "linkIds": [
-              119
-            ],
+            "linkIds": [119],
             "localized_name": "text",
             "label": "prompt"
           },
@@ -208,9 +174,7 @@
             "id": "623ea6ae-6ad8-5a85-a6dc-0a964c098be1",
             "name": "negative_prompt",
             "type": "STRING",
-            "linkIds": [
-              120
-            ],
+            "linkIds": [120],
             "localized_name": "negative_prompt",
             "label": "negative_prompt"
           },
@@ -218,10 +182,7 @@
             "id": "0b4ac999-546c-57f2-a590-db7089c7c3be",
             "name": "seed",
             "type": "INT",
-            "linkIds": [
-              121,
-              122
-            ],
+            "linkIds": [121, 122],
             "localized_name": "seed",
             "label": "seed"
           },
@@ -229,9 +190,7 @@
             "id": "feb8ad57-bc11-59e8-b26b-3d5f2dc0205d",
             "name": "width",
             "type": "INT",
-            "linkIds": [
-              123
-            ],
+            "linkIds": [123],
             "localized_name": "width",
             "label": "width"
           },
@@ -239,9 +198,7 @@
             "id": "f0ba80ab-75d0-5208-a4cf-836b84fd148f",
             "name": "height",
             "type": "INT",
-            "linkIds": [
-              124
-            ],
+            "linkIds": [124],
             "localized_name": "height",
             "label": "height"
           },
@@ -249,9 +206,7 @@
             "id": "2d3f6878-32e7-5426-be84-ed18200d60d3",
             "name": "steps",
             "type": "INT",
-            "linkIds": [
-              125
-            ],
+            "linkIds": [125],
             "localized_name": "steps",
             "label": "stage_c_steps"
           },
@@ -259,9 +214,7 @@
             "id": "795cbc9a-3f0f-5906-aec9-c0a92f80805c",
             "name": "cfg",
             "type": "FLOAT",
-            "linkIds": [
-              126
-            ],
+            "linkIds": [126],
             "localized_name": "cfg",
             "label": "stage_c_cfg"
           },
@@ -269,9 +222,7 @@
             "id": "528d2aaa-6963-5b38-b05d-97cb8ccbbfb9",
             "name": "ckpt_name",
             "type": "COMBO",
-            "linkIds": [
-              127
-            ],
+            "linkIds": [127],
             "localized_name": "ckpt_name",
             "label": "stage_c_model"
           }
@@ -281,9 +232,7 @@
             "id": "69b48b26-10b9-52f2-9d96-fccfb49f583d",
             "name": "IMAGE",
             "type": "IMAGE",
-            "linkIds": [
-              9
-            ],
+            "linkIds": [9],
             "localized_name": "IMAGE"
           }
         ],
@@ -292,10 +241,7 @@
           {
             "id": 41,
             "type": "CheckpointLoaderSimple",
-            "pos": [
-              -261,
-              356
-            ],
+            "pos": [-261, 356],
             "size": {
               "0": 336,
               "1": 98
@@ -307,19 +253,14 @@
               {
                 "name": "MODEL",
                 "type": "MODEL",
-                "links": [
-                  110
-                ],
+                "links": [110],
                 "shape": 3,
                 "slot_index": 0
               },
               {
                 "name": "CLIP",
                 "type": "CLIP",
-                "links": [
-                  111,
-                  112
-                ],
+                "links": [111, 112],
                 "shape": 3,
                 "slot_index": 1
               },
@@ -340,9 +281,7 @@
                 }
               ]
             },
-            "widgets_values": [
-              "stable_cascade_stage_c.safetensors"
-            ],
+            "widgets_values": ["stable_cascade_stage_c.safetensors"],
             "inputs": [
               {
                 "localized_name": "ckpt_name",
@@ -358,10 +297,7 @@
           {
             "id": 8,
             "type": "VAEDecode",
-            "pos": [
-              1621,
-              267
-            ],
+            "pos": [1621, 267],
             "size": {
               "0": 210,
               "1": 46
@@ -386,9 +322,7 @@
               {
                 "name": "IMAGE",
                 "type": "IMAGE",
-                "links": [
-                  9
-                ],
+                "links": [9],
                 "slot_index": 0
               }
             ],
@@ -399,10 +333,7 @@
           {
             "id": 42,
             "type": "CheckpointLoaderSimple",
-            "pos": [
-              960,
-              96
-            ],
+            "pos": [960, 96],
             "size": {
               "0": 349.90911865234375,
               "1": 98
@@ -414,9 +345,7 @@
               {
                 "name": "MODEL",
                 "type": "MODEL",
-                "links": [
-                  113
-                ],
+                "links": [113],
                 "shape": 3,
                 "slot_index": 0
               },
@@ -429,9 +358,7 @@
               {
                 "name": "VAE",
                 "type": "VAE",
-                "links": [
-                  114
-                ],
+                "links": [114],
                 "shape": 3,
                 "slot_index": 2
               }
@@ -446,17 +373,12 @@
                 }
               ]
             },
-            "widgets_values": [
-              "stable_cascade_stage_b.safetensors"
-            ]
+            "widgets_values": ["stable_cascade_stage_b.safetensors"]
           },
           {
             "id": 3,
             "type": "KSampler",
-            "pos": [
-              552,
-              293
-            ],
+            "pos": [552, 293],
             "size": {
               "0": 315,
               "1": 262
@@ -518,32 +440,19 @@
               {
                 "name": "LATENT",
                 "type": "LATENT",
-                "links": [
-                  88
-                ],
+                "links": [88],
                 "slot_index": 0
               }
             ],
             "properties": {
               "Node name for S&R": "KSampler"
             },
-            "widgets_values": [
-              314307448448003,
-              "randomize",
-              20,
-              4,
-              "euler_ancestral",
-              "simple",
-              1
-            ]
+            "widgets_values": [314307448448003, "randomize", 20, 4, "euler_ancestral", "simple", 1]
           },
           {
             "id": 33,
             "type": "KSampler",
-            "pos": [
-              1278,
-              265
-            ],
+            "pos": [1278, 265],
             "size": {
               "0": 315,
               "1": 262
@@ -587,9 +496,7 @@
               {
                 "name": "LATENT",
                 "type": "LATENT",
-                "links": [
-                  98
-                ],
+                "links": [98],
                 "slot_index": 0
               }
             ],
@@ -609,10 +516,7 @@
           {
             "id": 34,
             "type": "StableCascade_EmptyLatentImage",
-            "pos": [
-              210,
-              725
-            ],
+            "pos": [210, 725],
             "size": {
               "0": 315,
               "1": 150
@@ -624,18 +528,14 @@
               {
                 "name": "stage_c",
                 "type": "LATENT",
-                "links": [
-                  82
-                ],
+                "links": [82],
                 "shape": 3,
                 "slot_index": 0
               },
               {
                 "name": "stage_b",
                 "type": "LATENT",
-                "links": [
-                  83
-                ],
+                "links": [83],
                 "shape": 3,
                 "slot_index": 1
               }
@@ -643,12 +543,7 @@
             "properties": {
               "Node name for S&R": "StableCascade_EmptyLatentImage"
             },
-            "widgets_values": [
-              1024,
-              1024,
-              42,
-              1
-            ],
+            "widgets_values": [1024, 1024, 42, 1],
             "inputs": [
               {
                 "localized_name": "width",
@@ -673,10 +568,7 @@
           {
             "id": 6,
             "type": "CLIPTextEncode",
-            "pos": [
-              96,
-              287
-            ],
+            "pos": [96, 287],
             "size": {
               "0": 432,
               "1": 192
@@ -704,10 +596,7 @@
               {
                 "name": "CONDITIONING",
                 "type": "CONDITIONING",
-                "links": [
-                  107,
-                  116
-                ],
+                "links": [107, 116],
                 "slot_index": 0
               }
             ],
@@ -724,10 +613,7 @@
           {
             "id": 36,
             "type": "StableCascade_StageB_Conditioning",
-            "pos": [
-              960,
-              240
-            ],
+            "pos": [960, 240],
             "size": {
               "0": 277.20001220703125,
               "1": 46
@@ -752,9 +638,7 @@
               {
                 "name": "CONDITIONING",
                 "type": "CONDITIONING",
-                "links": [
-                  86
-                ],
+                "links": [86],
                 "shape": 3,
                 "slot_index": 0
               }
@@ -766,10 +650,7 @@
           {
             "id": 7,
             "type": "CLIPTextEncode",
-            "pos": [
-              96,
-              528
-            ],
+            "pos": [96, 528],
             "size": {
               "0": 432,
               "1": 96
@@ -797,10 +678,7 @@
               {
                 "name": "CONDITIONING",
                 "type": "CONDITIONING",
-                "links": [
-                  108,
-                  117
-                ],
+                "links": [108, 117],
                 "slot_index": 0
               }
             ],
@@ -808,9 +686,7 @@
             "properties": {
               "Node name for S&R": "CLIPTextEncode"
             },
-            "widgets_values": [
-              "text, watermark"
-            ],
+            "widgets_values": ["text, watermark"],
             "color": "#322",
             "bgcolor": "#533"
           }

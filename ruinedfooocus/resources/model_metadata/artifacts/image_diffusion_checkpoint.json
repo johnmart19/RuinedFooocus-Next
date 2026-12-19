@@ -182,22 +182,12 @@
           "vae": false
         },
         "source_workflow": "image_ideogram_4_6_text_to_image.json",
-        "required_runtime_nodes": [
-          "BasicGuider",
-          "Ideogram4Scheduler"
-        ],
+        "required_runtime_nodes": ["BasicGuider", "Ideogram4Scheduler"],
         "workflow_controls": [
           {
             "node": "Ideogram4Scheduler",
             "mode": 0,
-            "values": [
-              12,
-              1024,
-              1024,
-              1.25,
-              2.25,
-              0.25
-            ]
+            "values": [12, 1024, 1024, 1.25, 2.25, 0.25]
           },
           {
             "node": "BasicGuider",
@@ -223,10 +213,7 @@
         },
         "default_recipe_id": "native-ideogram46",
         "auto_recipe_supported": true,
-        "recipe_requirements": [
-          "BasicGuider",
-          "Ideogram4Scheduler"
-        ],
+        "recipe_requirements": ["BasicGuider", "Ideogram4Scheduler"],
         "behavioral_variant_source": "Exact publisher artifact named by the official Ideogram 4.6 text-to-image template; the gated header was not read."
       },
       "auto_recipe_supported": true

@@ -11,14 +11,8 @@
         "description": "Stable Cascade's three stages: Stage C makes a small latent from the prompt, Stage B enlarges it and Stage A (in the Stage B checkpoint) decodes it. ComfyUI's documented example graph.",
         "mediaType": "image",
         "mediaSubtype": "webp",
-        "tags": [
-          "Text to Image",
-          "Image"
-        ],
-        "models": [
-          "Stable Cascade",
-          "Stability"
-        ],
+        "tags": ["Text to Image", "Image"],
+        "models": ["Stable Cascade", "Stability"],
         "date": "2024-02-16",
         "openSource": true,
         "usage": 0,
@@ -33,14 +27,8 @@
         "description": "fal's open AuraFlow flow model from one checkpoint (model, Pile T5 encoder and VAE). ComfyUI's documented example graph, with AuraFlow 0.3.",
         "mediaType": "image",
         "mediaSubtype": "webp",
-        "tags": [
-          "Text to Image",
-          "Image"
-        ],
-        "models": [
-          "AuraFlow",
-          "fal"
-        ],
+        "tags": ["Text to Image", "Image"],
+        "models": ["AuraFlow", "fal"],
         "date": "2024-09-04",
         "openSource": true,
         "usage": 0,
@@ -55,14 +43,8 @@
         "description": "Tencent's bilingual (English and Chinese) diffusion transformer from one checkpoint. ComfyUI's documented example graph.",
         "mediaType": "image",
         "mediaSubtype": "webp",
-        "tags": [
-          "Text to Image",
-          "Image"
-        ],
-        "models": [
-          "Hunyuan DiT",
-          "Tencent"
-        ],
+        "tags": ["Text to Image", "Image"],
+        "models": ["Hunyuan DiT", "Tencent"],
         "date": "2024-07-30",
         "openSource": true,
         "usage": 0,
@@ -77,14 +59,8 @@
         "description": "Tencent's Hunyuan Image 2.1 at 2K, with Qwen 2.5 VL and the ByT5 glyph encoder for text in images. ComfyUI's documented example graph (base pass).",
         "mediaType": "image",
         "mediaSubtype": "webp",
-        "tags": [
-          "Text to Image",
-          "Image"
-        ],
-        "models": [
-          "Hunyuan Image 2.1",
-          "Tencent"
-        ],
+        "tags": ["Text to Image", "Image"],
+        "models": ["Hunyuan Image 2.1", "Tencent"],
         "date": "2025-09-09",
         "openSource": true,
         "usage": 0,
@@ -99,13 +75,8 @@
         "description": "PixArt-Σ 1024px with the T5-XXL encoder and the SDXL VAE. Built from ComfyUI's PixArt loaders (CLIPLoader type pixart).",
         "mediaType": "image",
         "mediaSubtype": "webp",
-        "tags": [
-          "Text to Image",
-          "Image"
-        ],
-        "models": [
-          "PixArt"
-        ],
+        "tags": ["Text to Image", "Image"],
+        "models": ["PixArt"],
         "date": "2024-04-12",
         "openSource": true,
         "usage": 0,
@@ -120,13 +91,8 @@
         "description": "PixArt-α 1024px with the T5-XXL encoder and the SD 1.5 VAE; the image size is passed as conditioning. Built from ComfyUI's PixArt loaders (CLIPLoader type pixart).",
         "mediaType": "image",
         "mediaSubtype": "webp",
-        "tags": [
-          "Text to Image",
-          "Image"
-        ],
-        "models": [
-          "PixArt"
-        ],
+        "tags": ["Text to Image", "Image"],
+        "models": ["PixArt"],
         "date": "2023-11-01",
         "openSource": true,
         "usage": 0,
@@ -141,14 +107,8 @@
         "description": "NVIDIA Cosmos Predict2 text to image (2B; the 14B model uses the same graph). ComfyUI's official template, since removed from its template list.",
         "mediaType": "image",
         "mediaSubtype": "webp",
-        "tags": [
-          "Text to Image",
-          "Image"
-        ],
-        "models": [
-          "Cosmos",
-          "NVIDIA"
-        ],
+        "tags": ["Text to Image", "Image"],
+        "models": ["Cosmos", "NVIDIA"],
         "date": "2025-06-16",
         "openSource": true,
         "usage": 0,
@@ -171,14 +131,8 @@
         "description": "NVIDIA Cosmos Predict2 Video2World: a 480p, 16 fps clip continuing a start image (2B). ComfyUI's official template, since removed from its template list.",
         "mediaType": "image",
         "mediaSubtype": "webp",
-        "tags": [
-          "Image to Video",
-          "Video"
-        ],
-        "models": [
-          "Cosmos",
-          "NVIDIA"
-        ],
+        "tags": ["Image to Video", "Video"],
+        "models": ["Cosmos", "NVIDIA"],
         "date": "2025-06-16",
         "openSource": true,
         "usage": 0,
@@ -203,14 +157,8 @@
         "description": "Genmo's Mochi 1 preview, 848×480 at 24 fps, with the T5-XXL encoder. ComfyUI's archived official template.",
         "mediaType": "image",
         "mediaSubtype": "webp",
-        "tags": [
-          "Text to Video",
-          "Video"
-        ],
-        "models": [
-          "Mochi",
-          "Genmo"
-        ],
+        "tags": ["Text to Video", "Video"],
+        "models": ["Mochi", "Genmo"],
         "date": "2024-10-22",
         "openSource": true,
         "usage": 0,
@@ -225,14 +173,8 @@
         "description": "Stability AI's SVD img2vid-XT: 25 frames at 1024×576 from one image. ComfyUI's archived official template.",
         "mediaType": "image",
         "mediaSubtype": "webp",
-        "tags": [
-          "Image to Video",
-          "Video"
-        ],
-        "models": [
-          "Stable Video Diffusion",
-          "Stability"
-        ],
+        "tags": ["Image to Video", "Video"],
+        "models": ["Stable Video Diffusion", "Stability"],
         "date": "2023-11-21",
         "openSource": true,
         "usage": 0,
@@ -265,14 +207,8 @@
         "description": "Tencent's 0.6B Hunyuan3D 2 mini shape model: a mesh from one image. ComfyUI's official Hunyuan3D 2.0 template with the mini checkpoint.",
         "mediaType": "image",
         "mediaSubtype": "webp",
-        "tags": [
-          "Image to 3D",
-          "3D"
-        ],
-        "models": [
-          "Hunyuan3D",
-          "Tencent"
-        ],
+        "tags": ["Image to 3D", "3D"],
+        "models": ["Hunyuan3D", "Tencent"],
         "date": "2025-03-18",
         "openSource": true,
         "usage": 0,

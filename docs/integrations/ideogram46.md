@@ -9,14 +9,14 @@ and
 
 ## What is implemented
 
-| Part         | Behaviour                                                                                                                                                               |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Generation   | the text-to-image template: `BasicGuider` (no negative pass, CFG 1), Euler, 12 steps, `Ideogram4Scheduler` (mu 1.25, std 2.25, alpha 0.25)                              |
-| Editing      | the edit template: the source through `ReferenceMultiLatent`, then `Ideogram46Snapback`                                                                                 |
-| Magic prompt | the templates' own `Ideogram46MagicPrompt` switch, a template option                                                                                                    |
-| Sizes        | the template's canvas first, plus 3840×2160, 2160×3840 and 2880×2880; the API allows up to 4096 px per side and 3840×2160 pixels for this family                        |
+| Part         | Behaviour                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Generation   | the text-to-image template: `BasicGuider` (no negative pass, CFG 1), Euler, 12 steps, `Ideogram4Scheduler` (mu 1.25, std 2.25, alpha 0.25)                                                  |
+| Editing      | the edit template: the source through `ReferenceMultiLatent`, then `Ideogram46Snapback`                                                                                                     |
+| Magic prompt | the templates' own `Ideogram46MagicPrompt` switch, a template option                                                                                                                        |
+| Sizes        | the template's canvas first, plus 3840×2160, 2160×3840 and 2880×2880; the API allows up to 4096 px per side and 3840×2160 pixels for this family                                            |
 | Prompts      | SD weights `(text:1.5)` and `\(` escapes are unwrapped before encoding, since its encoder reads them literally (ComfyUI's answer, `backends/comfy/text_weights.py`); plain parentheses stay |
-| Memory       | the 9.9 GB text encoder moves to system RAM after encoding (setting **Text encoder after encoding**, Auto)                                                              |
+| Memory       | the 9.9 GB text encoder moves to system RAM after encoding (setting **Text encoder after encoding**, Auto)                                                                                  |
 
 ## How to use it
 

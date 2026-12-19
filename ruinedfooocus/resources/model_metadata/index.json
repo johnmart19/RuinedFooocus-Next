@@ -18,39 +18,8 @@
       }
     },
     "hardware_policy": {
-      "gpu_tier_values_gib": [
-        2,
-        4,
-        6,
-        8,
-        10,
-        12,
-        16,
-        20,
-        24,
-        32,
-        40,
-        48,
-        64,
-        80,
-        96,
-        128,
-        192
-      ],
-      "system_ram_tier_values_gib": [
-        8,
-        16,
-        24,
-        32,
-        48,
-        64,
-        96,
-        128,
-        192,
-        256,
-        384,
-        512
-      ],
+      "gpu_tier_values_gib": [2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96, 128, 192],
+      "system_ram_tier_values_gib": [8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512],
       "cpu_tier_axes": [
         "working_set_RAM_band",
         "architecture_and_active_parameter_compute_class",
@@ -1963,221 +1932,95 @@
     },
     "generation:lens_clip": {
       "path": "families/generation_lens_clip.json",
-      "keys": [
-        "kind",
-        "display_name",
-        "evidence_scope"
-      ]
+      "keys": ["kind", "display_name", "evidence_scope"]
     },
     "generation:ming_image_clip": {
       "path": "families/generation_ming_image_clip.json",
-      "keys": [
-        "kind",
-        "display_name",
-        "evidence_scope"
-      ]
+      "keys": ["kind", "display_name", "evidence_scope"]
     },
     "generation:ming_image_vae": {
       "path": "families/generation_ming_image_vae.json",
-      "keys": [
-        "kind",
-        "display_name",
-        "evidence_scope"
-      ]
+      "keys": ["kind", "display_name", "evidence_scope"]
     },
     "generation:qwen_image21_checkpoints": {
       "path": "families/generation_qwen_image21_checkpoints.json",
-      "keys": [
-        "kind",
-        "display_name",
-        "consumers",
-        "license",
-        "evidence_scope"
-      ]
+      "keys": ["kind", "display_name", "consumers", "license", "evidence_scope"]
     },
     "generation:qwen_image21_community_lora": {
       "path": "families/generation_qwen_image21_community_lora.json",
-      "keys": [
-        "kind",
-        "display_name",
-        "consumers",
-        "license"
-      ]
+      "keys": ["kind", "display_name", "consumers", "license"]
     },
     "generation:qwen_image21_clip": {
       "path": "families/generation_qwen_image21_clip.json",
-      "keys": [
-        "kind",
-        "display_name",
-        "evidence_scope"
-      ]
+      "keys": ["kind", "display_name", "evidence_scope"]
     },
     "generation:qwen_image21_vae": {
       "path": "families/generation_qwen_image21_vae.json",
-      "keys": [
-        "kind",
-        "display_name",
-        "evidence_scope"
-      ]
+      "keys": ["kind", "display_name", "evidence_scope"]
     },
     "generation:hunyuan_image21_clip": {
       "path": "families/generation_hunyuan_image21_clip.json",
-      "keys": [
-        "kind",
-        "display_name",
-        "evidence_scope"
-      ]
+      "keys": ["kind", "display_name", "evidence_scope"]
     },
     "generation:hunyuan_image21_vae": {
       "path": "families/generation_hunyuan_image21_vae.json",
-      "keys": [
-        "kind",
-        "display_name",
-        "evidence_scope"
-      ]
+      "keys": ["kind", "display_name", "evidence_scope"]
     },
     "generation:cascade_b": {
       "path": "families/generation_cascade_b.json",
-      "keys": [
-        "kind",
-        "display_name",
-        "evidence_scope"
-      ]
+      "keys": ["kind", "display_name", "evidence_scope"]
     },
     "generation:cascade_c": {
       "path": "families/generation_cascade_c.json",
-      "keys": [
-        "kind",
-        "display_name",
-        "evidence_scope"
-      ]
+      "keys": ["kind", "display_name", "evidence_scope"]
     },
     "generation:hunyuan_refiner_vae": {
       "path": "families/generation_hunyuan_refiner_vae.json",
-      "keys": [
-        "kind",
-        "display_name",
-        "evidence_scope"
-      ]
+      "keys": ["kind", "display_name", "evidence_scope"]
     },
     "generation:reviewed_krea2_turbo": {
       "path": "families/generation_reviewed_krea2_turbo.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
+      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
     },
     "generation:reviewed_modern_ideogram46": {
       "path": "families/generation_reviewed_modern_ideogram46.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
+      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
     },
     "generation:reviewed_extended_seedvr2_codec": {
       "path": "families/generation_reviewed_extended_seedvr2_codec.json",
-      "keys": [
-        "title",
-        "consumers",
-        "license",
-        "evidence_scope"
-      ]
+      "keys": ["title", "consumers", "license", "evidence_scope"]
     },
     "generation:reviewed_extended_lotusd_depth_v1.1": {
       "path": "families/generation_reviewed_extended_lotusd_depth_v1.1.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
+      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
     },
     "generation:reviewed_extended_lotusd_sdpose_wholebody": {
       "path": "families/generation_reviewed_extended_lotusd_sdpose_wholebody.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
+      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
     },
     "generation:reviewed_extended_rt_detr_v4_sdpose_detect": {
       "path": "families/generation_reviewed_extended_rt_detr_v4_sdpose_detect.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
+      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
     },
     "generation:reviewed_extended_sam31_multiplex_3.1": {
       "path": "families/generation_reviewed_extended_sam31_multiplex_3.1.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
+      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
     },
     "generation:reviewed_extended_seedvr2_3b_int8": {
       "path": "families/generation_reviewed_extended_seedvr2_3b_int8.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
+      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
     },
     "generation:reviewed_extended_seedvr2_7b_int8": {
       "path": "families/generation_reviewed_extended_seedvr2_7b_int8.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
+      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
     },
     "generation:minimax_h3_image": {
       "path": "families/generation_minimax_h3_image.json",
-      "keys": [
-        "title",
-        "consumers",
-        "dependencies",
-        "settings",
-        "hardware_notes",
-        "sources"
-      ]
+      "keys": ["title", "consumers", "dependencies", "settings", "hardware_notes", "sources"]
     },
     "generation:bernini_image": {
       "path": "families/generation_bernini_image.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "settings",
-        "license",
-        "evidence_scope"
-      ]
+      "keys": ["title", "consumers", "native_class", "settings", "license", "evidence_scope"]
     },
     "auxiliary:cn_union_sdxl": {
       "path": "families/control_sdxl_union.json",
@@ -5144,17 +4987,11 @@
   "payload_alias_groups": [
     {
       "sha256": "a5812231fc936b42af08a5edba784195495d303d5b3248c24489ef0c4021fe01",
-      "artifact_ids": [
-        "existing:4x-UltraSharp.pth",
-        "existing:ESRGAN-UltraSharp-4x.pth"
-      ]
+      "artifact_ids": ["existing:4x-UltraSharp.pth", "existing:ESRGAN-UltraSharp-4x.pth"]
     },
     {
       "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38",
-      "artifact_ids": [
-        "existing:vae/ae.safetensors",
-        "existing:vae/lumina2_vae_fp32.safetensors"
-      ]
+      "artifact_ids": ["existing:vae/ae.safetensors", "existing:vae/lumina2_vae_fp32.safetensors"]
     }
   ],
   "source_document_sha256": "8b6fddc429e567cf01d146f09fe6be32b70bc0ce8db06e18f8046bff92639e58",
@@ -5816,39 +5653,8 @@
         }
       },
       "hardware_policy": {
-        "gpu_tier_values_gib": [
-          2,
-          4,
-          6,
-          8,
-          10,
-          12,
-          16,
-          20,
-          24,
-          32,
-          40,
-          48,
-          64,
-          80,
-          96,
-          128,
-          192
-        ],
-        "system_ram_tier_values_gib": [
-          8,
-          16,
-          24,
-          32,
-          48,
-          64,
-          96,
-          128,
-          192,
-          256,
-          384,
-          512
-        ],
+        "gpu_tier_values_gib": [2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96, 128, 192],
+        "system_ram_tier_values_gib": [8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512],
         "cpu_tier_axes": [
           "working_set_RAM_band",
           "architecture_and_active_parameter_compute_class",
@@ -5955,9 +5761,7 @@
         "a4afb801b6c5640dc9be1516e99dae224832028c1c6de78661c050002b88cc06",
         "4ca085505eebb5f5f3e1ee82e69faf19e88fa25171b8f5646ec9d35a5d5b3a24"
       ],
-      "alias_digests": [
-        "038a1c407f6347d0b0072dcfadba0b33cedc02e75b16e4fc94312dfb6fdaed05"
-      ],
+      "alias_digests": ["038a1c407f6347d0b0072dcfadba0b33cedc02e75b16e4fc94312dfb6fdaed05"],
       "source_document_sha256": "179a5e79e0b157bc971190cd3bcfcdbbfc152b23a8aeee2b519a569b9c67240f",
       "download_identities_sha256": "9783257ef74a543496859c2a12e67ffc2e460b6daf55a32b61a993cd461af8a4"
     },

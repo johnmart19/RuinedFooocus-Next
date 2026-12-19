@@ -7,14 +7,8 @@
     {
       "id": 10,
       "type": "CLIPLoader",
-      "pos": [
-        100,
-        300
-      ],
-      "size": [
-        270,
-        106
-      ],
+      "pos": [100, 300],
+      "size": [270, 106],
       "flags": {},
       "order": 0,
       "mode": 0,
@@ -23,10 +17,7 @@
         {
           "name": "CLIP",
           "type": "CLIP",
-          "links": [
-            34,
-            35
-          ]
+          "links": [34, 35]
         }
       ],
       "properties": {
@@ -41,25 +32,15 @@
           }
         ]
       },
-      "widgets_values": [
-        "oldt5_xxl_fp8_e4m3fn_scaled.safetensors",
-        "cosmos",
-        "default"
-      ],
+      "widgets_values": ["oldt5_xxl_fp8_e4m3fn_scaled.safetensors", "cosmos", "default"],
       "color": "#322",
       "bgcolor": "#533"
     },
     {
       "id": 15,
       "type": "VAELoader",
-      "pos": [
-        100,
-        450
-      ],
-      "size": [
-        270,
-        58
-      ],
+      "pos": [100, 450],
+      "size": [270, 58],
       "flags": {},
       "order": 1,
       "mode": 0,
@@ -68,10 +49,7 @@
         {
           "name": "VAE",
           "type": "VAE",
-          "links": [
-            17,
-            47
-          ]
+          "links": [17, 47]
         }
       ],
       "properties": {
@@ -86,23 +64,15 @@
           }
         ]
       },
-      "widgets_values": [
-        "wan_2.1_vae.safetensors"
-      ],
+      "widgets_values": ["wan_2.1_vae.safetensors"],
       "color": "#322",
       "bgcolor": "#533"
     },
     {
       "id": 7,
       "type": "CLIPTextEncode",
-      "pos": [
-        420,
-        390
-      ],
-      "size": [
-        420,
-        120
-      ],
+      "pos": [420, 390],
+      "size": [420, 120],
       "flags": {},
       "order": 6,
       "mode": 0,
@@ -118,9 +88,7 @@
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "slot_index": 0,
-          "links": [
-            6
-          ]
+          "links": [6]
         }
       ],
       "properties": {
@@ -128,23 +96,15 @@
         "ver": "0.3.40",
         "Node name for S&R": "CLIPTextEncode"
       },
-      "widgets_values": [
-        ""
-      ],
+      "widgets_values": [""],
       "color": "#223",
       "bgcolor": "#335"
     },
     {
       "id": 3,
       "type": "KSampler",
-      "pos": [
-        880,
-        150
-      ],
-      "size": [
-        315,
-        262
-      ],
+      "pos": [880, 150],
+      "size": [315, 262],
       "flags": {},
       "order": 9,
       "mode": 0,
@@ -175,9 +135,7 @@
           "name": "LATENT",
           "type": "LATENT",
           "slot_index": 0,
-          "links": [
-            7
-          ]
+          "links": [7]
         }
       ],
       "properties": {
@@ -185,27 +143,13 @@
         "ver": "0.3.40",
         "Node name for S&R": "KSampler"
       },
-      "widgets_values": [
-        1084135958981475,
-        "randomize",
-        35,
-        4,
-        "euler",
-        "karras",
-        1
-      ]
+      "widgets_values": [1084135958981475, "randomize", 35, 4, "euler", "karras", 1]
     },
     {
       "id": 8,
       "type": "VAEDecode",
-      "pos": [
-        890,
-        450
-      ],
-      "size": [
-        210,
-        46
-      ],
+      "pos": [890, 450],
+      "size": [210, 46],
       "flags": {},
       "order": 10,
       "mode": 0,
@@ -226,9 +170,7 @@
           "name": "IMAGE",
           "type": "IMAGE",
           "slot_index": 0,
-          "links": [
-            51
-          ]
+          "links": [51]
         }
       ],
       "properties": {
@@ -241,14 +183,8 @@
     {
       "id": 37,
       "type": "CreateVideo",
-      "pos": [
-        1220,
-        140
-      ],
-      "size": [
-        270,
-        78
-      ],
+      "pos": [1220, 140],
+      "size": [270, 78],
       "flags": {},
       "order": 11,
       "mode": 0,
@@ -269,9 +205,7 @@
         {
           "name": "VIDEO",
           "type": "VIDEO",
-          "links": [
-            52
-          ]
+          "links": [52]
         }
       ],
       "properties": {
@@ -279,21 +213,13 @@
         "ver": "0.3.40",
         "Node name for S&R": "CreateVideo"
       },
-      "widgets_values": [
-        16
-      ]
+      "widgets_values": [16]
     },
     {
       "id": 34,
       "type": "CosmosPredict2ImageToVideoLatent",
-      "pos": [
-        880,
-        540
-      ],
-      "size": [
-        320,
-        170
-      ],
+      "pos": [880, 540],
+      "size": [320, 170],
       "flags": {},
       "order": 8,
       "mode": 0,
@@ -320,9 +246,7 @@
         {
           "name": "LATENT",
           "type": "LATENT",
-          "links": [
-            48
-          ]
+          "links": [48]
         }
       ],
       "properties": {
@@ -330,24 +254,13 @@
         "ver": "0.3.40",
         "Node name for S&R": "CosmosPredict2ImageToVideoLatent"
       },
-      "widgets_values": [
-        848,
-        480,
-        93,
-        1
-      ]
+      "widgets_values": [848, 480, 93, 1]
     },
     {
       "id": 6,
       "type": "CLIPTextEncode",
-      "pos": [
-        420,
-        180
-      ],
-      "size": [
-        422.84503173828125,
-        164.31304931640625
-      ],
+      "pos": [420, 180],
+      "size": [422.84503173828125, 164.31304931640625],
       "flags": {},
       "order": 7,
       "mode": 0,
@@ -363,9 +276,7 @@
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "slot_index": 0,
-          "links": [
-            4
-          ]
+          "links": [4]
         }
       ],
       "properties": {
@@ -382,14 +293,8 @@
     {
       "id": 38,
       "type": "SaveVideo",
-      "pos": [
-        1220,
-        260
-      ],
-      "size": [
-        700,
-        690
-      ],
+      "pos": [1220, 260],
+      "size": [700, 690],
       "flags": {},
       "order": 12,
       "mode": 0,
@@ -406,23 +311,13 @@
         "ver": "0.3.40",
         "Node name for S&R": "SaveVideo"
       },
-      "widgets_values": [
-        "video/ComfyUI",
-        "auto",
-        "auto"
-      ]
+      "widgets_values": ["video/ComfyUI", "auto", "auto"]
     },
     {
       "id": 13,
       "type": "UNETLoader",
-      "pos": [
-        100,
-        180
-      ],
-      "size": [
-        280,
-        82
-      ],
+      "pos": [100, 180],
+      "size": [280, 82],
       "flags": {},
       "order": 3,
       "mode": 0,
@@ -431,9 +326,7 @@
         {
           "name": "MODEL",
           "type": "MODEL",
-          "links": [
-            33
-          ]
+          "links": [33]
         }
       ],
       "properties": {
@@ -448,24 +341,15 @@
           }
         ]
       },
-      "widgets_values": [
-        "cosmos_predict2_2B_video2world_480p_16fps.safetensors",
-        "default"
-      ],
+      "widgets_values": ["cosmos_predict2_2B_video2world_480p_16fps.safetensors", "default"],
       "color": "#322",
       "bgcolor": "#533"
     },
     {
       "id": 35,
       "type": "LoadImage",
-      "pos": [
-        130,
-        630
-      ],
-      "size": [
-        274.080078125,
-        314
-      ],
+      "pos": [130, 630],
+      "size": [274.080078125, 314],
       "flags": {},
       "order": 4,
       "mode": 0,
@@ -474,9 +358,7 @@
         {
           "name": "IMAGE",
           "type": "IMAGE",
-          "links": [
-            50
-          ]
+          "links": [50]
         },
         {
           "name": "MASK",
@@ -489,109 +371,22 @@
         "ver": "0.3.40",
         "Node name for S&R": "LoadImage"
       },
-      "widgets_values": [
-        "input.png",
-        "image"
-      ]
+      "widgets_values": ["input.png", "image"]
     }
   ],
   "links": [
-    [
-      4,
-      6,
-      0,
-      3,
-      1,
-      "CONDITIONING"
-    ],
-    [
-      6,
-      7,
-      0,
-      3,
-      2,
-      "CONDITIONING"
-    ],
-    [
-      7,
-      3,
-      0,
-      8,
-      0,
-      "LATENT"
-    ],
-    [
-      17,
-      15,
-      0,
-      8,
-      1,
-      "VAE"
-    ],
-    [
-      33,
-      13,
-      0,
-      3,
-      0,
-      "MODEL"
-    ],
-    [
-      34,
-      10,
-      0,
-      7,
-      0,
-      "CLIP"
-    ],
-    [
-      35,
-      10,
-      0,
-      6,
-      0,
-      "CLIP"
-    ],
-    [
-      47,
-      15,
-      0,
-      34,
-      0,
-      "VAE"
-    ],
-    [
-      48,
-      34,
-      0,
-      3,
-      3,
-      "LATENT"
-    ],
-    [
-      50,
-      35,
-      0,
-      34,
-      1,
-      "IMAGE"
-    ],
-    [
-      51,
-      8,
-      0,
-      37,
-      0,
-      "IMAGE"
-    ],
-    [
-      52,
-      37,
-      0,
-      38,
-      0,
-      "VIDEO"
-    ]
+    [4, 6, 0, 3, 1, "CONDITIONING"],
+    [6, 7, 0, 3, 2, "CONDITIONING"],
+    [7, 3, 0, 8, 0, "LATENT"],
+    [17, 15, 0, 8, 1, "VAE"],
+    [33, 13, 0, 3, 0, "MODEL"],
+    [34, 10, 0, 7, 0, "CLIP"],
+    [35, 10, 0, 6, 0, "CLIP"],
+    [47, 15, 0, 34, 0, "VAE"],
+    [48, 34, 0, 3, 3, "LATENT"],
+    [50, 35, 0, 34, 1, "IMAGE"],
+    [51, 8, 0, 37, 0, "IMAGE"],
+    [52, 37, 0, 38, 0, "VIDEO"]
   ],
   "groups": [],
   "config": {},

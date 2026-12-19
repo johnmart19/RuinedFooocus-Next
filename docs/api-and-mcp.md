@@ -29,9 +29,15 @@ them. This page describes how to call them correctly.
 MCP clients, for example in a project's `.mcp.json` (Claude Code and others):
 
 ```json
-{ "mcpServers": { "ruinedfooocus": {
-    "type": "http", "url": "http://127.0.0.1:7860/mcp",
-    "headers": { "Authorization": "Bearer <key>" } } } }
+{
+  "mcpServers": {
+    "ruinedfooocus": {
+      "type": "http",
+      "url": "http://127.0.0.1:7860/mcp",
+      "headers": { "Authorization": "Bearer <key>" }
+    }
+  }
+}
 ```
 
 ```powershell
@@ -49,18 +55,18 @@ The header can be left out on this computer while no key exists.
 - **Errors:** a failed call returns `isError: true` with the reason as text.
 - **Jobs:** RF runs one job at a time, so call tools one after another.
 
-| Tool | Inputs | Returns |
-|---|---|---|
-| `list_models` | none | Installed model ids grouped by type (`image`, `chat`, `vision`, `upscaler`), compact JSON. Ids that are not installed yet download on first use when RF is online. |
-| `generation_settings` | none | What `generate_image` accepts, and each image model's sizes (`WIDTHxHEIGHT`). |
-| `generate_image` | `prompt` (required), `model` (an `image/` id), `size` (`WIDTHxHEIGHT`), `negative_prompt` | The image (PNG, JPEG or WebP data). |
-| `edit_image` | `prompt` and `image_base64` (required), `model` | The edited image. |
-| `upscale_image` | `model` (an `upscaler/` id) and `image_base64` (required) | The upscaled image. |
-| `review_image` | `model` (a `vision/` id) and `image_base64` (required), `prompt` (what to look for) | Text describing the picture or its issues. |
-| `list_media_models` | none | Installed video, 3D and audio models, with what each needs (a prompt, a picture, or both), languages, and the dialogue format and voices of speech models. |
-| `generate_video` | `model` (required), `prompt`, `image_base64` | Waits for the job (up to an hour). Returns the result's file name; the file is saved in RF's outputs. |
-| `generate_3d` | `model` (required), `prompt`, `image_base64` | Same as `generate_video`: the result's file name after the job. |
-| `generate_audio` | `model` (required), `prompt` (for speech: the exact words), `speakers` (one preset voice per speaker, for dialogue models) | The result's file name, and the audio as data. |
+| Tool                  | Inputs                                                                                                                     | Returns                                                                                                                                                            |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `list_models`         | none                                                                                                                       | Installed model ids grouped by type (`image`, `chat`, `vision`, `upscaler`), compact JSON. Ids that are not installed yet download on first use when RF is online. |
+| `generation_settings` | none                                                                                                                       | What `generate_image` accepts, and each image model's sizes (`WIDTHxHEIGHT`).                                                                                      |
+| `generate_image`      | `prompt` (required), `model` (an `image/` id), `size` (`WIDTHxHEIGHT`), `negative_prompt`                                  | The image (PNG, JPEG or WebP data).                                                                                                                                |
+| `edit_image`          | `prompt` and `image_base64` (required), `model`                                                                            | The edited image.                                                                                                                                                  |
+| `upscale_image`       | `model` (an `upscaler/` id) and `image_base64` (required)                                                                  | The upscaled image.                                                                                                                                                |
+| `review_image`        | `model` (a `vision/` id) and `image_base64` (required), `prompt` (what to look for)                                        | Text describing the picture or its issues.                                                                                                                         |
+| `list_media_models`   | none                                                                                                                       | Installed video, 3D and audio models, with what each needs (a prompt, a picture, or both), languages, and the dialogue format and voices of speech models.         |
+| `generate_video`      | `model` (required), `prompt`, `image_base64`                                                                               | Waits for the job (up to an hour). Returns the result's file name; the file is saved in RF's outputs.                                                              |
+| `generate_3d`         | `model` (required), `prompt`, `image_base64`                                                                               | Same as `generate_video`: the result's file name after the job.                                                                                                    |
+| `generate_audio`      | `model` (required), `prompt` (for speech: the exact words), `speakers` (one preset voice per speaker, for dialogue models) | The result's file name, and the audio as data.                                                                                                                     |
 
 `generate_video`, `generate_3d` and `generate_audio` appear only when a model for
 that medium is installed. Their `model` input lists the installed models with
@@ -79,18 +85,18 @@ detail (samplers, styles, LoRAs, guidance fields) is at `GET /v1/capabilities`.
 
 Interactive documentation is at `/v1/docs`, and the schema at `/v1/openapi.json`.
 
-| Route | What it does |
-|---|---|
-| `GET /v1/models`, `GET /v1/models/{id}` | Models by id and type, OpenAI-style. |
-| `GET /v1/capabilities` | Full generation settings: samplers, schedulers, styles, LoRAs, each model's sizes and options. |
-| `POST /v1/chat/completions` | Chat with an installed chat model. Streaming is supported. Your `tools` are passed to the model, and `tool_calls` come back for you to run. |
-| `POST /v1/images/generations` | Make images (`prompt`, `model`, `size`, `n`, `response_format` `url` or `b64_json`). |
-| `POST /v1/images/edits` | Edit with JSON `images: [{image_url}]` (a data URL or an earlier result URL) and `prompt`, or as a multipart upload. |
-| `POST /v1/images/upscale` | Upscale `input_image` with an upscaler `model`. |
-| `POST /v1/images/review` | A vision model looks at `input_image`. |
-| `POST /v1/images/histogram` | A histogram of `input_image`. |
-| `POST /v1/rf/image-tools` | RF's image tools (background removal, face restoration, and others). |
-| `GET /v1/rf/workflows`, `/v1/rf/editor/sessions...` | RF's Editor sessions, for multi-step editing. |
+| Route                                               | What it does                                                                                                                                |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/models`, `GET /v1/models/{id}`             | Models by id and type, OpenAI-style.                                                                                                        |
+| `GET /v1/capabilities`                              | Full generation settings: samplers, schedulers, styles, LoRAs, each model's sizes and options.                                              |
+| `POST /v1/chat/completions`                         | Chat with an installed chat model. Streaming is supported. Your `tools` are passed to the model, and `tool_calls` come back for you to run. |
+| `POST /v1/images/generations`                       | Make images (`prompt`, `model`, `size`, `n`, `response_format` `url` or `b64_json`).                                                        |
+| `POST /v1/images/edits`                             | Edit with JSON `images: [{image_url}]` (a data URL or an earlier result URL) and `prompt`, or as a multipart upload.                        |
+| `POST /v1/images/upscale`                           | Upscale `input_image` with an upscaler `model`.                                                                                             |
+| `POST /v1/images/review`                            | A vision model looks at `input_image`.                                                                                                      |
+| `POST /v1/images/histogram`                         | A histogram of `input_image`.                                                                                                               |
+| `POST /v1/rf/image-tools`                           | RF's image tools (background removal, face restoration, and others).                                                                        |
+| `GET /v1/rf/workflows`, `/v1/rf/editor/sessions...` | RF's Editor sessions, for multi-step editing.                                                                                               |
 
 **Result URLs:** `response_format: "url"` returns `/v1/images/<token>` addresses.
 These work without a key and expire after 24 hours.
@@ -109,6 +115,7 @@ and `image_review`, with the same rules and keys as `/v1`.
 Inside RF, the Chat model itself calls tools.
 
 **When it has them:**
+
 - Its own chat template must take tools and write tool calls: Qwen 3, 3.5 and
   3-VL, Gemma 4, Ministral 3, GPT-OSS, Llama 3.1, Granite, InternVL, MiniCPM-V,
   Ling and others. Not Gemma 3, Mistral Small 3.1 or phi-4, whose templates take
@@ -118,6 +125,7 @@ Inside RF, the Chat model itself calls tools.
   why (`[Chat] Image tools: ...`).
 
 **Which tools:**
+
 - `generate_image` (with the Create page's current model and settings);
 - `edit_image` and `process_image` when an image is selected;
 - `inspect_image` with a vision reviewer;
@@ -126,12 +134,14 @@ Inside RF, the Chat model itself calls tools.
   in Chat.
 
 **Permissions:**
+
 - Image actions **Text only** offers no image tools.
 - **Preview** drafts only.
 - **Run** executes them.
 - Video, 3D and audio tools follow the same switch.
 
 **One tool per turn.** After an image, the model reviews it when **Review** is on:
+
 - A model with a vision projector sees the image.
 - A text-only model gets the Vision fallback model's description.
 
@@ -139,6 +149,7 @@ It says in a sentence or two whether the image matches, with thinking off and at
 most 400 tokens.
 
 **Token cost per turn** (measured with Qwen3.5-9B):
+
 - The rules for the offered tools are about 360 tokens. Edit, inspect and prompt
   rules are added only when those tools are offered.
 - The video, 3D and audio tools are roughly 300 tokens of rules plus about 100
@@ -147,6 +158,7 @@ most 400 tokens.
 - The review was about 1,700 prompt tokens with the image, and about 20 generated.
 
 **Message format across model families:**
+
 - RF replays an earlier image action as an assistant tool call (empty content,
   not null) followed by a `tool` result. Tool-capable templates accept this.
 - The review uses plain user and assistant turns, which every family's template
@@ -159,25 +171,25 @@ file inside RF's media folders; a guest may use only its own files and may then 
 what it converted. Results go to the cache's `conversions` folder for a day; the
 response's `url` serves the file.
 
-| Route | Request | Response |
-|---|---|---|
-| `GET /api/v1/media/convert-formats?path=` | | `{"formats": ["mkv", "mp3", ...]}` |
-| `POST /api/v1/media/convert` | `{"path", "format"}` | `{"path", "url", "filename"}` |
-| `POST /api/v1/media/extract-audio` | `{"path", "format": "wav"}` (`wav`, `mp3`, `flac`, `ogg`, `opus`, `m4a`) | `{"path", "url", "filename", "format"}`; 400 when the video has no sound |
-| `GET /api/v1/media/mesh-export-formats?path=` | | `{"formats": [{"format", "label", "extension", "textures", "apps"}]}`: `glb`, `gltf`, `obj`, `stl`, `ply` for a GLB; `obj`, `stl`, `ply` for a glTF; none for other files |
-| `POST /api/v1/media/mesh-export` | `{"path", "format"}` | `{"path", "url", "filename", "format", "textures": [names in the ZIP], "warnings": [text]}` |
-| `POST /api/v1/maintenance/unload-models` (owner) | | `{"unloaded": ["chat", "audio.cpp", "comfy", "auxiliary"]}` (what was loaded); 409 while a job runs, is paused or waits |
+| Route                                            | Request                                                                  | Response                                                                                                                                                                  |
+| ------------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/media/convert-formats?path=`        |                                                                          | `{"formats": ["mkv", "mp3", ...]}`                                                                                                                                        |
+| `POST /api/v1/media/convert`                     | `{"path", "format"}`                                                     | `{"path", "url", "filename"}`                                                                                                                                             |
+| `POST /api/v1/media/extract-audio`               | `{"path", "format": "wav"}` (`wav`, `mp3`, `flac`, `ogg`, `opus`, `m4a`) | `{"path", "url", "filename", "format"}`; 400 when the video has no sound                                                                                                  |
+| `GET /api/v1/media/mesh-export-formats?path=`    |                                                                          | `{"formats": [{"format", "label", "extension", "textures", "apps"}]}`: `glb`, `gltf`, `obj`, `stl`, `ply` for a GLB; `obj`, `stl`, `ply` for a glTF; none for other files |
+| `POST /api/v1/media/mesh-export`                 | `{"path", "format"}`                                                     | `{"path", "url", "filename", "format", "textures": [names in the ZIP], "warnings": [text]}`                                                                               |
+| `POST /api/v1/maintenance/unload-models` (owner) |                                                                          | `{"unloaded": ["chat", "audio.cpp", "comfy", "auxiliary"]}` (what was loaded); 409 while a job runs, is paused or waits                                                   |
 
 `gltf` and `obj` are ZIP files (`<name>-gltf.zip`, `<name>-obj.zip`).
 
 ## Who may do what
 
-| | Owner (this computer, or signed in) | Guest account | API / MCP key |
-|---|---|---|---|
-| Images | yes | yes, in the browser | yes |
-| Video, 3D, audio | yes | no | MCP |
-| Gallery, Models, Chat, Settings | yes | no | no |
-| Files | all of RF's media | only its own uploads and results | only what it sends |
+|                                 | Owner (this computer, or signed in) | Guest account                    | API / MCP key      |
+| ------------------------------- | ----------------------------------- | -------------------------------- | ------------------ |
+| Images                          | yes                                 | yes, in the browser              | yes                |
+| Video, 3D, audio                | yes                                 | no                               | MCP                |
+| Gallery, Models, Chat, Settings | yes                                 | no                               | no                 |
+| Files                           | all of RF's media                   | only its own uploads and results | only what it sends |
 
 - **Sign-in attempts:** after five wrong passwords for one name from one address
   (twenty for any names), that address waits five minutes.
