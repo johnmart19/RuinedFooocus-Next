@@ -276,9 +276,9 @@ VRAM spill into shared memory): PixArt Σ 1024×1024, 20 steps, 2.9 it/s, 13 s, 
 one image, 80 s, a 0.8 M-vertex mesh. Run as shipped, files downloaded by the job
 (time includes the download): AuraFlow 0.3 1024 px, 395 s; Hunyuan DiT 1.2, 144 s;
 PixArt α, 54 s; Stable Cascade, 204 s; Hunyuan Image 2.1 at 2048 px, 336 s; SVD-XT,
-25 frames at 1024×576, 241 s. Cosmos Predict2 Video2World (93 frames at 848×480,
-35 steps) runs at 24 s per step, about 14 minutes; only its first steps were
-timed. Mochi is not yet run on the GPU.
+25 frames at 1024×576, 241 s; Cosmos Predict2 Video2World, 93 frames at 848×480
+from one image, 35 steps at 24 s, 814 s; Mochi preview, 37 frames at 848×480, 30
+steps at 9 s, 309 s. All eleven RF templates have now run on the GPU.
 
 **Attention on AMD.** ComfyUI hands attention transposed k/v views. AOTriton reads
 them up to 7× slower once one head no longer fits in L2 (Cosmos' 38K-token video
