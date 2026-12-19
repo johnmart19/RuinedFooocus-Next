@@ -498,8 +498,15 @@ def image_handoff(gen_data, chat, original_model, original_vision):
             if item.cancelled.is_set() or isinstance(error, RuntimeError):
                 gen_data["_chat_restoration_pending"] = str(original_model)
             else:
-                options = {"prepared": prepared} if prepared is not None else {}
-                chat.load_base_model(original_model, vision=original_vision, **options)
+                # A Chat review of the image needs the model's projector: load it now
+                # instead of twice (without it here, then with it for the review).
+                vision = original_vision or bool(gen_data.get("_review_vision"))
+                options = (
+                    {"prepared": prepared}
+                    if prepared is not None and vision == original_vision
+                    else {}
+                )
+                chat.load_base_model(original_model, vision=vision, **options)
 
 
 # PNG is lossless at every level. Level 4 writes a 4096 px result in about half the

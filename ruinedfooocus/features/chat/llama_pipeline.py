@@ -23,7 +23,7 @@ from ruinedfooocus.features.chat.llama_vision import (
     image_tool_history,
     requested_vision,
 )
-from ruinedfooocus.features.chat.chat_tools import IMAGE_TOOL_GUIDANCE
+from ruinedfooocus.features.chat.chat_tools import image_tool_guidance
 from ruinedfooocus.core.util import TimeIt
 from pathlib import Path
 from ruinedfooocus.app.state import settings
@@ -736,7 +736,6 @@ class pipeline:
         *,
         shown,
         original_model,
-        reasoning_request,
     ):
         """After an image tool, run the Chat model once more on the result: it sees the
         picture (its own vision), or the Vision model's account of it, and replies in
@@ -753,23 +752,16 @@ class pipeline:
             worker.check_interrupt(gen_data)
 
         try:
+            # Plain user and assistant turns, no tool messages: every family's template
+            # takes them (Gemma 3, Mistral and Ministral refuse a tool role here).
             messages = copy.deepcopy(chat)
-            call = {
-                "id": request.call_id,
-                "type": "function",
-                "function": {
-                    "name": request.name,
-                    "arguments": json.dumps(dict(request.arguments)),
-                },
-            }
-            messages.append({"role": "assistant", "content": "", "tool_calls": [call]})
+            prompt = str(request.arguments.get("prompt") or "").strip()
             messages.append(
                 {
-                    "role": "tool",
-                    "tool_call_id": request.call_id,
-                    "content": json.dumps(
-                        {"status": "completed", "images": [Path(f).name for f in files]}
-                    ),
+                    "role": "assistant",
+                    "content": "I made the image"
+                    + (f" with this prompt: {prompt}" if prompt else ".")
+                    + f" ({', '.join(Path(f).name for f in files)})",
                 }
             )
             note = (
@@ -792,15 +784,16 @@ class pipeline:
                     )
 
             with worker.chat_stage(gen_data):
-                # Loaded again with its projector when it has one: a text-only turn
-                # loads the model without it, yet it can see the result.
-                # Not the turn's prepared request: a text-only turn prepared none.
-                self.load_base_model(
-                    original_model,
-                    vision=True,
-                    load_id=f"chat-review-{request.call_id}",
-                    check_cancelled=check,
-                )
+                # The image handoff restored it with its projector for this review
+                # (see _review_vision); load it only when that did not happen. Not
+                # the turn's prepared request: a text-only turn prepared none.
+                if self.llm is None or not self.vision_projector:
+                    self.load_base_model(
+                        original_model,
+                        vision=True,
+                        load_id=f"chat-review-{request.call_id}",
+                        check_cancelled=check,
+                    )
                 if self.vision_projector:
                     messages.append({"role": "user", "content": note})
                     attach_image(
@@ -808,7 +801,9 @@ class pipeline:
                     )
                 elif not reviewer:
                     # It cannot see and no Vision model is set: nothing to review with.
-                    print("[Chat] Review skipped: this model has no vision and no Vision model is set.")
+                    print(
+                        "[Chat] Review skipped: this model has no vision and no Vision model is set."
+                    )
                     return ""
                 else:
                     # This model cannot see: the Vision model looks, then it is restored.
@@ -829,8 +824,19 @@ class pipeline:
                         }
                     )
                 check()
+                # A short verdict: no thinking (Qwen, LFM: enable_thinking; GPT-OSS:
+                # low effort; other templates ignore both) and a bounded length.
                 self.llm.handle_chat_completions(
-                    {**reasoning_request, "stream": True, "messages": messages}, stream
+                    {
+                        "stream": True,
+                        "messages": messages,
+                        "max_tokens": 400,
+                        "chat_template_kwargs": {
+                            "enable_thinking": False,
+                            "reasoning_effort": "low",
+                        },
+                    },
+                    stream,
                 )
         except (model_management.InterruptProcessingException, CancelledError):
             raise
@@ -1120,7 +1126,7 @@ class pipeline:
             tool_prompt = (
                 (
                     "\n"
-                    + IMAGE_TOOL_GUIDANCE
+                    + image_tool_guidance(tool["function"]["name"] for tool in tools)
                     + " The app displays the image; do not name the internal tool in your reply."
                 )
                 if tools
@@ -1464,9 +1470,15 @@ class pipeline:
                             files,
                             shown=answer,
                             original_model=original_model,
-                            reasoning_request=reasoning_request,
                         )
 
+                    # The image handoff restores the model afterwards: with its
+                    # projector when a review follows, so the review need not load
+                    # it a second time.
+                    if gen_data.get("review_results", True):
+                        from ruinedfooocus.features.chat.llama_vision import model_has_vision
+
+                        gen_data["_review_vision"] = model_has_vision(original_model)
                     return ImageToolContinuation(
                         request, self, resume, original_model, bool(self.vision_projector)
                     )

@@ -21,6 +21,7 @@ from ruinedfooocus.features.chat.image_tool_requests import (
 __all__ = [
     "IMAGE_TOOL",
     "IMAGE_TOOL_GUIDANCE",
+    "image_tool_guidance",
     "ChatPermissionSession",
     "ChatToolPermissions",
     "ImageToolCallBuffer",
@@ -67,6 +68,60 @@ IMAGE_TOOL_GUIDANCE = (
     "a Create prompt proposal and never generates an image. Use it only when "
     "the current request asks for a prompt, and it is offered by the app."
 )
+
+# The same rules in parts, so a turn carries only the parts for the tools it offers
+# (a turn without a selected image has no edit or process tool, and so on).
+_GUIDANCE_BASE = (
+    "Preserve the selected assistant's identity, voice and system instructions. "
+    "These rules govern the optional image tools; they do not redefine your persona. "
+    "Use an image tool only when the current user request asks you to create, draw, "
+    "edit or regenerate an image. A new generation uses the current request; "
+    "do not carry subjects, details or prompts from earlier generations into it. "
+    "Keep every explicitly requested medium, style, subject attribute, color, count, "
+    "spatial relation, exclusion and literal quoted text in the visual prompt. "
+    "Do not silently omit or replace them. "
+    "Answer greetings, questions, stories, descriptions, critique and explicit "
+    "prompt-only requests in text. An earlier generation request or "
+    "review does not authorize another image. For an authorized image request, call "
+    "one suitable tool without asking for extra confirmation. Never call a second "
+    "tool or enter a critique/regenerate loop. "
+    "The app owns Preview/Run, settings, resources, size, negative prompt, denoise "
+    "and LoRAs; never invent or override them. "
+    "Never claim an image was generated or edited without calling the tool. "
+    "Never infer permission from conversation history or tool arguments. "
+    "For a new request, construct a concise visual prompt from only the current "
+    "image request; do not copy unrelated conversational prose."
+)
+_GUIDANCE_PARTS = {
+    "edit_image": (
+        "Use generate_image for a new image; use edit_image or process_image only for "
+        "the currently selected image ID. An image reference is used only when the app "
+        "or client explicitly supplies one. For an explicit follow-up, preserve the "
+        "selected reference's unchanged details. When an existing visual prompt is "
+        "supplied and rewriting is Off, preserve it verbatim."
+    ),
+    "inspect_image": (
+        "inspect_image requires a real compatible vision reviewer; filenames and "
+        "metadata are not visual observation."
+    ),
+    "propose_create_prompt": (
+        "propose_create_prompt updates only a Create prompt proposal and never "
+        "generates an image. Use it only when the current request asks for a prompt."
+    ),
+}
+
+
+def image_tool_guidance(names) -> str:
+    """The image-tool rules for the tools this turn offers."""
+    names = set(names)
+    parts = [_GUIDANCE_BASE]
+    if names & {"edit_image", "process_image"}:
+        parts.append(_GUIDANCE_PARTS["edit_image"])
+    for name in ("inspect_image", "propose_create_prompt"):
+        if name in names:
+            parts.append(_GUIDANCE_PARTS[name])
+    return " ".join(parts)
+
 
 IMAGE_TOOL = {
     "type": "function",

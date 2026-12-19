@@ -9,6 +9,7 @@ media with an installed model; each tool lists those models and what they need.
 """
 
 import json
+import re
 from pathlib import Path
 
 MEDIA_TOOLS = {"generate_video": "video", "generate_3d": "3d", "generate_audio": "audio"}
@@ -57,7 +58,7 @@ def installed(media):
             if path is None or model_kind(path) != media:
                 continue
             settings = media_settings(path) or {}
-            about = _template_about(template_for(path))
+            about = _brief(_template_about(template_for(path)))
         except Exception:
             continue
         found.append(
@@ -98,7 +99,7 @@ def installed(media):
                                 f"{speakers['example']!r}."
                                 if speakers
                                 else "",
-                                str(entry.get("description") or ""),
+                                _brief(entry.get("description")),
                             )
                             if part
                         ),
@@ -140,6 +141,13 @@ def _template_about(template_id):
         return str(entry.get("description") or entry.get("title") or "")
     except Exception:
         return ""
+
+
+def _brief(text, limit=100):
+    """A blurb's first sentence, at most ``limit`` characters: what the model is for."""
+    text = " ".join(str(text or "").split())
+    first = re.split(r"(?<=[.!?])\s", text, maxsplit=1)[0]
+    return first if len(first) <= limit else first[: limit - 3].rstrip() + "..."
 
 
 def _describe(model):

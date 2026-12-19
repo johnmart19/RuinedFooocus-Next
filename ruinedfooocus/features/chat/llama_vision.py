@@ -35,7 +35,9 @@ def image_tool_history(content, call_id):
             return [
                 {
                     "role": "assistant",
-                    "content": None,
+                    # "", not None: several templates (GPT-OSS, Ministral, Qwen3-VL)
+                    # fail on a null content beside tool calls.
+                    "content": "",
                     "tool_calls": [
                         {
                             "id": call_id,
