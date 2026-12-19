@@ -1,6 +1,7 @@
 """Installed models, components, checkpoint tools, optimizer, catalogue, popular lists, and downloads."""
 
 from contextlib import contextmanager
+import json
 import logging
 from pathlib import Path
 import os
@@ -701,23 +702,45 @@ def convert_checkpoint_weights(name: str, payload: CheckpointToolRequest):
     from ruinedfooocus.features.models import gpu_optimizer
     from ruinedfooocus.features.models.checkpoint_tools import create_bf16_copy, create_fp16_copy
 
+    from ruinedfooocus.core.model_cache import model_cache_file
+
     path = shared.models.get_file("checkpoints", name)
     if path is None:
         raise HTTPException(404, f"Checkpoint '{name}' is not installed.")
-    dtype = payload.target_dtype.lower()
+    path = Path(path)
+    create = {
+        "int8": gpu_optimizer.create_int8_copy,
+        "fp8": gpu_optimizer.create_fp8_copy,
+        "bf16": create_bf16_copy,
+    }.get(payload.target_dtype.lower(), create_fp16_copy)
+    # The copy carries the source's record and preview, saved in the checkpoint cache.
+    record = model_cache_file(shared.models, "checkpoints", path, source=path)
     try:
-        if dtype == "int8":
-            output_path = gpu_optimizer.create_int8_copy(Path(path))
-        elif dtype == "fp8":
-            output_path = gpu_optimizer.create_fp8_copy(Path(path))
-        elif dtype == "bf16":
-            output_path = create_bf16_copy(Path(path))
-        else:
-            output_path = create_fp16_copy(Path(path))
+        info = json.loads(record.with_suffix(".json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        info = None
+    preview = next(
+        (
+            candidate
+            for candidate in map(record.with_suffix, (".jpeg", ".jpg", ".png", ".webp"))
+            if candidate.is_file()
+        ),
+        None,
+    )
+    try:
+        result = create(
+            path,
+            shared.models.cache_paths["checkpoints"],
+            model_info=info if isinstance(info, dict) else None,
+            preview=preview,
+        )
     except Exception as error:
         raise HTTPException(400, str(error)) from error
+    if not result.get("path"):
+        raise HTTPException(400, result.get("message") or "No copy was created.")
     shared.models.update_all_models()
-    return {"output_path": str(output_path), "filename": Path(output_path).name}
+    output = Path(result["path"])
+    return {"output_path": str(output), "filename": output.name, "message": result.get("message")}
 
 
 def _catalogue_entry_runnable(key, info):

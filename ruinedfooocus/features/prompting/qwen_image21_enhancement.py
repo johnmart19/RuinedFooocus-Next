@@ -137,7 +137,8 @@ def generate_answer(
     previous_hook = utils.PROGRESS_BAR_HOOK
 
     def progress(current, total, preview, *, node_id=None):
-        check_cancelled()
+        if check_cancelled is not None:
+            check_cancelled()
         if previous_hook is not None:
             previous_hook(current, total, preview, node_id=node_id)
 
