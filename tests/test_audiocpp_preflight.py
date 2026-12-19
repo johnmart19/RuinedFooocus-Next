@@ -163,7 +163,15 @@ LATENTSYNC = {
     "package_defaults": HF,
     "packages": [_package("latentsync_q8_0", "LatentSync", "latentsync.gguf")],
 }
-SPECS = [KOKORO, QWEN3_TTS, SORTFORMER, ADAPTED, FILES, DITTO, LATENTSYNC]
+# Drama 3's spec calls its transcript optional; the model refuses a reference without it.
+DRAMA3 = {
+    "family": "fish_drama3",
+    "tasks": ["tts", "clone"],
+    "options": {"request": [{"name": "reference_text", "type": "string", "required": False}]},
+    "package_defaults": HF,
+    "packages": [_package("fish_drama3_q8_0", "Drama 3", "drama3.gguf")],
+}
+SPECS = [KOKORO, QWEN3_TTS, SORTFORMER, ADAPTED, FILES, DITTO, LATENTSYNC, DRAMA3]
 NPY = b"\x93NUMPY\x01\x00v\x00{'descr': '<f4', 'fortran_order': False, 'shape': (4,), }" + b" " * 40
 
 
@@ -275,6 +283,22 @@ class AudioCppPreflightTests(unittest.TestCase):
         response = self.post("kokoro_82m_q8_0@tts", {"audiocpp": {"speed": 1.2}})
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(len(self.queued), 1)
+
+    def test_a_drama3_clone_needs_the_reference_transcript(self):
+        self.install("Drama-3/drama3.gguf")
+        reference = self.root / "uploads" / "reference.wav"
+        reference.write_bytes(b"RIFF")
+        self.assertRejected(
+            self.post("fish_drama3_q8_0@clone", media_audio=str(reference)),
+            "Reference transcript",
+        )
+        self.assertEqual(self.queued, [])
+        response = self.post(
+            "fish_drama3_q8_0@clone",
+            {"audiocpp": {"reference_text": "Hello, this is a test."}},
+            media_audio=str(reference),
+        )
+        self.assertEqual(response.status_code, 200, response.text)
 
     def test_a_job_records_which_page_started_it(self):
         self.install("Kokoro-82M-GGUF/kokoro.gguf")

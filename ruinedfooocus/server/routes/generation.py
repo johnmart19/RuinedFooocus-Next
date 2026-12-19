@@ -649,6 +649,11 @@ def _load_pil(path_str: str):
         return img.copy()
 
 
+# audio.cpp families that need the reference recording's transcript (Drama 3 stops
+# with "reference audio requires reference_text").
+NEEDS_REFERENCE_TEXT = frozenset({"fish_drama3"})
+
+
 def _check_audiocpp_job(model_ref, gen_data):
     """Reject an audio.cpp job that cannot run before it is queued: unknown model,
     missing required options, values outside the spec, and file options outside the
@@ -668,6 +673,21 @@ def _check_audiocpp_job(model_ref, gen_data):
     settings = audiocpp_models.model_settings(model_ref)
     groups = gen_data.get(comfy_templates.OPTIONS_KEY) or {}
     chosen = dict(groups.get(audiocpp_pipeline.REQUEST_GROUP) or {})
+    # audio.cpp's spec marks the transcript optional, yet these models refuse a
+    # reference recording without it, after loading. Say so before queuing.
+    spec, _ = audiocpp_models.find_package(model_ref)
+    if (
+        spec is not None
+        and spec.get("family") in NEEDS_REFERENCE_TEXT
+        and gen_data.get("media_audio_path")
+        and any(option["name"] == "reference_text" for option in settings["options"])
+        and not str(chosen.get("reference_text") or "").strip()
+    ):
+        raise HTTPException(
+            400,
+            "This model needs the words spoken in the reference recording: "
+            "fill in 'Reference transcript'.",
+        )
 
     def resolve(option, raw):
         # A file the server reads from disk: inside the allowed folders, still there
