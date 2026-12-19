@@ -2426,7 +2426,11 @@ def roles(flow, *, linked_sampling=True):
         "cfg": (SAMPLING_SOURCES["cfg"][0], "cfg"),
         "sampler_name": (SAMPLING_SOURCES["sampler_name"][0], "sampler_name"),
         "scheduler": (SAMPLING_SOURCES["scheduler"][0], "scheduler"),
-        "seed": (("KSampler", "RandomNoise", "KSamplerAdvanced"), ("seed", "noise_seed")),
+        # SamplerCustom holds its own noise_seed (SDXL Turbo's official template).
+        "seed": (
+            ("KSampler", "RandomNoise", "KSamplerAdvanced", "SamplerCustom"),
+            ("seed", "noise_seed"),
+        ),
         "width": (LATENT_NODES, "width"),
         "height": (LATENT_NODES, "height"),
         "length": (LATENT_NODES, "length"),

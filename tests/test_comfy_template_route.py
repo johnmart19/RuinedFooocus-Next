@@ -183,6 +183,19 @@ class RouteTests(unittest.TestCase):
             )
             self.assertGreaterEqual(prompt["sample"]["inputs"]["seed"], 0)
 
+    def test_samplercustom_noise_seed_takes_the_job_seed(self):
+        """SDXL Turbo's official template seeds through SamplerCustom's own
+        noise_seed; left unbound, every image used seed 0 and repeated prompts
+        returned ComfyUI's cached picture."""
+        custom = flow()
+        sample = custom.prompt["sample"]
+        sample["class_type"] = "SamplerCustom"
+        sample["inputs"]["noise_seed"] = sample["inputs"].pop("seed")
+        # As in that template, the seed is not a promoted input.
+        custom.controls = [control for control in custom.controls if control.name != "seed"]
+        seed = ct.roles(custom)["seed"]
+        self.assertEqual((seed.node, seed.widget), ("sample", "noise_seed"))
+
     def test_gguf_files_use_comfyui_ggufs_loaders(self):
         prompt, _ = ct.build(
             "t",
