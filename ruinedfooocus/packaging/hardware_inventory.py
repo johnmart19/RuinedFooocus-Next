@@ -251,9 +251,17 @@ def llm_backend_choices(gpus, system=None, machine=None, *, decisions=None):
         )
     from ruinedfooocus.backends.llama.llama_installer import backend_choices
 
+    from ruinedfooocus.packaging.vendor_admission import xpu_device_family_supported
+
     choices = backend_choices(system, machine)
     nvidia, amd = has_vendor(gpus, "nvidia"), has_vendor(gpus, "amd")
-    intel = has_vendor(gpus, "intel")
+    # SYCL uses the same oneAPI Level Zero runtime as PyTorch XPU: on an older
+    # Iris Xe (Tiger Lake) both crash while listing devices, so only Arc and
+    # Core Ultra GPUs get it.
+    intel = any(
+        gpu.get("vendor") == "intel" and xpu_device_family_supported(gpu.get("name", ""))
+        for gpu in gpus
+    )
     result = []
     for choice in choices:
         if choice in ("Auto", "CPU"):

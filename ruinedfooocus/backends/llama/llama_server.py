@@ -97,12 +97,19 @@ def resolve_runtime(gpu, backend, *, check_cancelled=None, progress_callback=Non
     if automatic and not os.environ.get("LLAMA_SERVER"):
         from ruinedfooocus.packaging.hardware_inventory import detect_gpus, llama_installed
 
-        vendors = {item.get("vendor") for item in detect_gpus()}
+        from ruinedfooocus.packaging.vendor_admission import xpu_device_family_supported
+
+        gpus = detect_gpus()
+        vendors = {item.get("vendor") for item in gpus}
         cached = set(llama_installed())
         alternatives = []
         if "nvidia" in vendors:
             alternatives += [CUDA_BACKEND, "CUDA 12.4" if system == "Windows" else "CUDA 12.8"]
-        if "intel" in vendors:
+        # SYCL only for Arc / Core Ultra: on an older Iris Xe it crashes listing devices.
+        if any(
+            item.get("vendor") == "intel" and xpu_device_family_supported(item.get("name", ""))
+            for item in gpus
+        ):
             alternatives += ["SYCL"]
         if "amd" in vendors:
             alternatives += ["ROCm"]

@@ -29,6 +29,20 @@ class IntelRuntimeTests(unittest.TestCase):
         )
         self.assertIn("Vulkan", llm_backend_choices([IRIS], "Windows", "AMD64"))
 
+    def test_sycl_only_for_arc_and_core_ultra(self):
+        # Tiger Lake's Level Zero runtime crashes SYCL llama.cpp listing devices.
+        self.assertNotIn("SYCL", llm_backend_choices([IRIS], "Windows", "AMD64"))
+        self.assertIn("SYCL", llm_backend_choices([ARC], "Windows", "AMD64"))
+        from ruinedfooocus.packaging import support_matrix
+
+        with patch.object(support_matrix.inventory, "llama_installed", return_value=[]):
+            rows = {
+                row["option"]: row
+                for row in support_matrix.llama_rows([IRIS], "Windows", "Windows", "AMD64")
+            }
+        self.assertEqual(rows["SYCL"]["status"], "Not available")
+        self.assertEqual(rows["SYCL"]["note"], support_matrix.XPU_DEVICE_NOTE)
+
     def test_mixed_hardware_catalogue_keeps_cuda_and_rocm(self):
         adapters = [IRIS, {"vendor": "nvidia"}, {"vendor": "amd"}]
         self.assertEqual(

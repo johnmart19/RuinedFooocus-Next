@@ -118,6 +118,9 @@ def llama_rows(gpus, system, os_name, machine):
     rows = []
     for choice in official:
         vendor = "nvidia" if "CUDA" in choice else LLAMA_VENDORS.get(choice)
+        if choice == "SYCL" and choice not in usable and _vendor_ok(gpus, "intel"):
+            rows.append(_row(COMPONENTS[1], choice, "Not available", XPU_DEVICE_NOTE))
+            continue
         if choice in usable:
             note = WSL_VULKAN_NOTE if choice == "Vulkan" and os_name == "WSL" else ""
             rows.append(
