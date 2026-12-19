@@ -10,6 +10,15 @@ import torch
 from ruinedfooocus.features.image_processing.caption_runtime import caption_device, run_caption
 
 
+# Each caption model at a fixed commit: an upstream change cannot alter what loads.
+REVISIONS = {
+    "Salesforce/blip-image-captioning-base": "82a37760796d32b1411fe092ab5d4e227313294b",
+    "braintacles/brainblip": "ea65875e437d844fcaf011b73d1c578c0d3348e0",
+    "florence-community/Florence-2-large": "4271c66b88cdbc05735372ec13b2360108de5317",
+    "florence-community/Florence-2-base": "00921df66db728a9ceb750f5eca43e5c203a2051",
+}
+
+
 @lru_cache(maxsize=1)
 def caption_model(kind):
     from transformers import (
@@ -21,23 +30,29 @@ def caption_model(kind):
 
     options = {"local_files_only": args.offline or os.environ.get("RF_OFFLINE") == "1"}
     if kind == "brainblip":
-        processor = AutoProcessor.from_pretrained(
-            "Salesforce/blip-image-captioning-base", **options
-        )
+        base = "Salesforce/blip-image-captioning-base"
+        processor = AutoProcessor.from_pretrained(base, revision=REVISIONS[base], **options)
         model = BlipForConditionalGeneration.from_pretrained(
-            "braintacles/brainblip", dtype=torch.float32, **options
+            "braintacles/brainblip",
+            revision=REVISIONS["braintacles/brainblip"],
+            dtype=torch.float32,
+            **options,
         )
     elif kind == "florence-large":
         checkpoint = "florence-community/Florence-2-large"
-        processor = AutoProcessor.from_pretrained(checkpoint, **options)
+        processor = AutoProcessor.from_pretrained(
+            checkpoint, revision=REVISIONS[checkpoint], **options
+        )
         model = Florence2ForConditionalGeneration.from_pretrained(
-            checkpoint, dtype=torch.float32, **options
+            checkpoint, revision=REVISIONS[checkpoint], dtype=torch.float32, **options
         )
     else:
         checkpoint = "florence-community/Florence-2-base"
-        processor = AutoProcessor.from_pretrained(checkpoint, **options)
+        processor = AutoProcessor.from_pretrained(
+            checkpoint, revision=REVISIONS[checkpoint], **options
+        )
         model = Florence2ForConditionalGeneration.from_pretrained(
-            checkpoint, dtype=torch.float32, **options
+            checkpoint, revision=REVISIONS[checkpoint], dtype=torch.float32, **options
         )
     return processor, model
 

@@ -95,7 +95,6 @@ export async function latestGalleryItem(kind: GalleryKind): Promise<GalleryItem 
 
 export {
   handoffKind,
-  imageInputModels,
   pathFromMediaUrl,
   textureWorkflow,
   type HandoffFile,
