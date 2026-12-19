@@ -139,7 +139,14 @@ def cached_sampling_source(path, *, cache_dir=None):
             and value.get("schema") == SCHEMA
             and value.get("signature") == file_signature(path)
             and value.get("status")
-            in ("reviewed", "reviewed_variant", "source_unverified", "not_found", "offline")
+            in (
+                "reviewed",
+                "reviewed_update",
+                "reviewed_variant",
+                "source_unverified",
+                "not_found",
+                "offline",
+            )
             and isinstance(value.get("repositories", []), list)
             and len(value.get("repositories", [])) <= 4
             and all(huggingface_repository(repo) == repo for repo in value.get("repositories", []))
@@ -148,7 +155,9 @@ def cached_sampling_source(path, *, cache_dir=None):
         ):
             if value["status"] == "reviewed_variant" and not verified_sampling_profile(value):
                 return {}
-            if value["status"] == "reviewed" and reviewed_source_artifact(path, value) is None:
+            if value["status"] in ("reviewed", "reviewed_update") and (
+                reviewed_source_artifact(path, value) is None
+            ):
                 return {}
             return value
     except (OSError, ValueError, TypeError):
@@ -156,10 +165,45 @@ def cached_sampling_source(path, *, cache_dir=None):
     return {}
 
 
+def updated_artifact(path):
+    """The reviewed artifact this file updates (same repository and filename, bytes
+    the publisher listed later; see live_sources), or None."""
+    import sys
+
+    from ruinedfooocus.features.chat.live_sources import updated_source_artifact
+    from ruinedfooocus.features.models.model_capabilities import catalogue_artifact
+
+    downloads = getattr(
+        getattr(sys.modules.get("ruinedfooocus.app.state"), "path_manager", None),
+        "DOWNLOADABLE_FILES",
+        None,
+    )
+    if downloads is None:
+        from ruinedfooocus.core.model_catalogue import load_catalogue
+
+        downloads = load_catalogue()[0]
+    try:
+        row = catalogue_artifact(Path(path).name, downloads)
+        row = updated_source_artifact(path, row, downloads)
+    except (OSError, ValueError, TypeError, KeyError):
+        return None
+    return row if row is not None and row.get("identity_evidence") else None
+
+
 def reviewed_source_artifact(path, source):
     """A renamed GGUF inherits defaults only from a current exact Chat artifact."""
     from ruinedfooocus.features.models.model_registry import load_registry, RegistryError
 
+    if isinstance(source, dict) and source.get("status") == "reviewed_update":
+        row = updated_artifact(path) if source.get("signature") == file_signature(path) else None
+        if (
+            row is not None
+            and row["id"] == source.get("artifact_id")
+            and row["profile_id"] == source.get("profile_id")
+            and row["artifact"]["sha256"] == source.get("sha256")
+        ):
+            return row
+        return None
     if not isinstance(source, dict) or source.get("status") != "reviewed":
         return None
     try:
@@ -247,7 +291,8 @@ def _refresh_sampling_source(path, *, offline=None, force=False, cache_dir=None)
     checked = cached.get("checked", 0)
     ttl = (
         86400
-        if cached.get("status") in ("reviewed", "reviewed_variant", "source_unverified")
+        if cached.get("status")
+        in ("reviewed", "reviewed_update", "reviewed_variant", "source_unverified")
         else 300
     )
     if (
@@ -285,7 +330,15 @@ def _refresh_sampling_source(path, *, offline=None, force=False, cache_dir=None)
         status="offline" if offline else "not_found",
         repositories=repositories,
     )
-    if candidates or (repositories and not offline):
+    updated = updated_artifact(path)
+    if updated is not None:
+        value.update(
+            status="reviewed_update",
+            sha256=updated["artifact"]["sha256"],
+            artifact_id=updated["id"],
+            profile_id=updated["profile_id"],
+        )
+    elif candidates or (repositories and not offline):
         checksum = cached_file_sha256(path, data_path("cache", "hashes")).lower()
         value["sha256"] = checksum
         matched = [row for row in candidates if row["artifact"]["sha256"] == checksum]
@@ -405,6 +458,7 @@ def source_evidence(path):
     status = source.get("status", "not_prepared")
     messages = {
         "reviewed": "Exact content verified; packaged publisher recommendations, when published, apply on load.",
+        "reviewed_update": "The publisher's updated file of a reviewed model (same repository and filename); its packaged recommendations apply on load.",
         "reviewed_variant": "Exact content matched the reviewed variant revision; its packaged sampling advice, when published, applies on load. Runtime and reasoning support remain separate.",
         "source_unverified": "No publisher defaults for this file; runtime defaults and explicit overrides remain usable.",
         "offline": "Recommendations unavailable offline; runtime defaults and explicit overrides remain usable.",

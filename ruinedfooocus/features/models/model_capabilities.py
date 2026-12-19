@@ -141,16 +141,19 @@ def verified_local_artifact(path, downloads):
     from ruinedfooocus.core.paths import data_path
     from ruinedfooocus.features.models.model_identity import cached_file_sha256
 
+    from ruinedfooocus.features.chat.live_sources import updated_source_artifact
+
     path = Path(path)
     row = catalogue_artifact(path.name, downloads)
-    if (
-        row is None
-        or path.stat().st_size != row["artifact"]["bytes"]
-        or not row["artifact"]["sha256"]
-    ):
+    if row is None or not row["artifact"]["sha256"]:
         return None
-    checksum = cached_file_sha256(path, data_path("cache", "hashes"))
-    return row if checksum.lower() == row["artifact"]["sha256"] else None
+    if path.stat().st_size == row["artifact"]["bytes"]:
+        checksum = cached_file_sha256(path, data_path("cache", "hashes"))
+        if checksum.lower() == row["artifact"]["sha256"]:
+            return row
+    # The publisher's updated file under the same repository and filename keeps
+    # the reviewed profile, marked as updated bytes (features/chat/live_sources.py).
+    return updated_source_artifact(path, row, downloads)
 
 
 @lru_cache(maxsize=32)

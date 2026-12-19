@@ -245,6 +245,50 @@ def _pin(repository, filename, revision):
     return "/".join(parts[:2]), commit, int(size), sha
 
 
+def repository_files(repository):
+    """The current commit and LFS files of a Hugging Face model repository.
+
+    One ``/api/models/<repo>?blobs=true`` call: ``{"repository", "commit", "files":
+    {filename: {"size", "sha256"}}}``. A renamed repository answers under its new
+    name. Small Git files (no LFS hash) are left out: they cannot be verified."""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*", repository):
+        raise ValueError("Invalid Hugging Face repository")
+    client = get_session()
+    response = client.get(
+        f"{_HUB}/api/models/{repository}",
+        params={"blobs": "true"},
+        headers=build_hf_headers(token=_saved_token()),
+        follow_redirects=True,
+        timeout=_HTTP_TIMEOUT,
+    )
+    if urlparse(str(response.url)).hostname != "huggingface.co":
+        raise ValueError("Hugging Face listing redirected off huggingface.co")
+    response.raise_for_status()
+    data = response.json()
+    commit, name = data.get("sha"), data.get("id")
+    if not (
+        isinstance(commit, str)
+        and re.fullmatch("[0-9a-f]{40}", commit)
+        and isinstance(name, str)
+        and name.casefold().count("/") == 1
+    ):
+        raise ValueError("Unexpected Hugging Face listing")
+    files = {}
+    for sibling in data.get("siblings") or ():
+        lfs = sibling.get("lfs") if isinstance(sibling, dict) else None
+        filename = sibling.get("rfilename") if isinstance(sibling, dict) else None
+        if (
+            isinstance(lfs, dict)
+            and isinstance(filename, str)
+            and isinstance(lfs.get("sha256"), str)
+            and re.fullmatch("[0-9a-f]{64}", lfs["sha256"])
+            and type(lfs.get("size")) is int
+            and lfs["size"] > 0
+        ):
+            files[filename] = {"size": lfs["size"], "sha256": lfs["sha256"]}
+    return {"repository": name, "commit": commit, "files": files}
+
+
 def _check_sha256(path, sha256, cancelled):
     import hashlib
 

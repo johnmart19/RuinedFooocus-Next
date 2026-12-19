@@ -146,9 +146,8 @@ class PathManager:
 
         from ruinedfooocus.core.model_catalogue import load_catalogue
 
-        entries, provenance = load_catalogue()
+        entries, _ = load_catalogue()
         self.DOWNLOADABLE_FILES.update(entries)
-        self.CATALOGUE_SOURCES = provenance
 
     def set_settings_path(self, subfolder=None):
         from ruinedfooocus.core.profile_store import ensure_profile_folder, profile_name
@@ -552,6 +551,11 @@ class PathManager:
             ),
             Path(destination).parent,
         )
+        if info["path"] in ("path_llm", "path_vision"):
+            # Chat files follow the publisher's current Hugging Face file.
+            from ruinedfooocus.features.chat.live_sources import follow_live_source
+
+            info = follow_live_source(info, destination)
         return PreparationRequest(
             info["url"],
             destination,
@@ -560,15 +564,8 @@ class PathManager:
             model_root=root,
         )
 
-    def prepare_file(self, file_key, progress=None, *, destination=None):
-        """Start preparation without taking a compute slot; return a caller-owned handle."""
-        from ruinedfooocus.core.preparation import preparation_service
-
-        request = self.preparation_request(file_key, destination=destination)
-        return preparation_service.submit(request, progress)
-
     def download_file(self, file_key, progress=None, *, destination=None):
-        """Synchronous compatibility entry point; asynchronous callers use prepare_file."""
+        """Download through the shared preparation service and wait for the result."""
         from ruinedfooocus.core.preparation import preparation_service
 
         request = self.preparation_request(file_key, destination=destination)
