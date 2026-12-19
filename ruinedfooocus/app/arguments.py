@@ -1,4 +1,5 @@
 import argparse
+import os
 from ruinedfooocus.packaging.startup_options import LEGACY_SKIP_FLAG
 
 parser = argparse.ArgumentParser()
@@ -157,3 +158,6 @@ for option in ("api", "mcp", "listen"):
 # Network access saved in Settings falls back to this PC when it isn't safe yet;
 # --listen on the command line is refused instead.
 args._listen_from_profile = "--listen" not in options and bool(args.listen)
+from ruinedfooocus.app.startup_port import use_saved_port
+
+use_saved_port(args, profile, os.environ)

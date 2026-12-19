@@ -3081,7 +3081,6 @@
   "desktop.access_just_now": "Щойно",
   "desktop.access_last_sign_in": "Останній вхід",
   "desktop.access_last_used": "Останнє використання",
-  "desktop.access_lets_ai_assistants_such_as_claude_desktop_use_ru": "Дає змогу ШІ-асистентам, як-от Claude Desktop, використовувати RuinedFooocus як інструмент за адресою /mcp. Потрібен API і використовуються його ключі.",
   "desktop.access_lets_other_programs_generate_images_and_chat_thr": "Дає змогу іншим програмам створювати зображення й спілкуватися через /v1, як з API OpenAI. Типово вимкнено.",
   "desktop.access_mcp": "MCP",
   "desktop.access_mcp_client": "Клієнт MCP",
@@ -3442,5 +3441,6 @@
   "desktop.chat.copy_code": "Копіювати код",
   "desktop.chat.thinking": "Думає...",
   "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Sage встановлюється під час перезапуску, якщо ввімкнено встановлення залежностей. Для Flash потрібен заздалегідь установлений пакет.",
-  "settings.integrated_shared_memory": "Вбудована, спільна пам'ять"
+  "settings.integrated_shared_memory": "Вбудована, спільна пам'ять",
+  "desktop.access_mcp_turns_on_the_api_too": "Дає ШІ-асистентам, як-от Claude Desktop, використовувати RuinedFooocus як інструмент за адресою /mcp. Також вмикає API й використовує його ключі."
 }

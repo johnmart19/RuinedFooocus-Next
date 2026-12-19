@@ -221,6 +221,9 @@ impl BackendProcessManager {
             )
             .args(if repair { vec!["--repair"] } else { vec![] })
             .env("RF_SESSION_TOKEN", &token)
+            // With the API, MCP or network access on, the backend moves to the saved
+            // port and its RF_SERVER_READY line names the address in use.
+            .env("RF_DESKTOP", "1")
             // UTF-8 output on every Windows code page; the readers below decode lossily.
             .env("PYTHONUTF8", "1")
             .env("PYTHONIOENCODING", "utf-8")

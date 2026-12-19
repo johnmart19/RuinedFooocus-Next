@@ -3081,7 +3081,6 @@
   "desktop.access_just_now": "Nyss",
   "desktop.access_last_sign_in": "Senaste inloggning",
   "desktop.access_last_used": "Senast använd",
-  "desktop.access_lets_ai_assistants_such_as_claude_desktop_use_ru": "Låter AI-assistenter som Claude Desktop använda RuinedFooocus som verktyg på /mcp. Kräver API:et och använder dess nycklar.",
   "desktop.access_lets_other_programs_generate_images_and_chat_thr": "Låter andra program skapa bilder och chatta via /v1, som med OpenAI:s API. Av som standard.",
   "desktop.access_mcp": "MCP",
   "desktop.access_mcp_client": "MCP-klient",
@@ -3442,5 +3441,6 @@
   "desktop.chat.copy_code": "Kopiera kod",
   "desktop.chat.thinking": "Tänker...",
   "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Sage installeras vid omstart om installation av beroenden är påslagen. Flash kräver ett förinstallerat paket.",
-  "settings.integrated_shared_memory": "Integrerad, delat minne"
+  "settings.integrated_shared_memory": "Integrerad, delat minne",
+  "desktop.access_mcp_turns_on_the_api_too": "Låter AI-assistenter som Claude Desktop använda RuinedFooocus som verktyg på /mcp. Slår även på API:t och använder dess nycklar."
 }

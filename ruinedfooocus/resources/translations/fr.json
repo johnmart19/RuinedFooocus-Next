@@ -3081,7 +3081,6 @@
   "desktop.access_just_now": "À l'instant",
   "desktop.access_last_sign_in": "Dernière connexion",
   "desktop.access_last_used": "Dernière utilisation",
-  "desktop.access_lets_ai_assistants_such_as_claude_desktop_use_ru": "Permet aux assistants IA comme Claude Desktop d'utiliser RuinedFooocus comme outil sur /mcp. Nécessite l'API et utilise ses clés.",
   "desktop.access_lets_other_programs_generate_images_and_chat_thr": "Permet à d'autres programmes de générer des images et de discuter via /v1, comme l'API OpenAI. Désactivé par défaut.",
   "desktop.access_mcp": "MCP",
   "desktop.access_mcp_client": "Client MCP",
@@ -3442,5 +3441,6 @@
   "desktop.chat.copy_code": "Copier le code",
   "desktop.chat.thinking": "Réflexion...",
   "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Sage s'installe au redémarrage si l'installation des dépendances est activée. Flash nécessite un paquet déjà installé.",
-  "settings.integrated_shared_memory": "Intégrée, mémoire partagée"
+  "settings.integrated_shared_memory": "Intégrée, mémoire partagée",
+  "desktop.access_mcp_turns_on_the_api_too": "Permet aux assistants IA comme Claude Desktop d'utiliser RuinedFooocus comme outil sur /mcp. Active aussi l'API et utilise ses clés."
 }

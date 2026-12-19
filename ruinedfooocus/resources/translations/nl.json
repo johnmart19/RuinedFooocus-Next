@@ -3081,7 +3081,6 @@
   "desktop.access_just_now": "Zojuist",
   "desktop.access_last_sign_in": "Laatste aanmelding",
   "desktop.access_last_used": "Laatst gebruikt",
-  "desktop.access_lets_ai_assistants_such_as_claude_desktop_use_ru": "Laat AI-assistenten zoals Claude Desktop RuinedFooocus als tool gebruiken via /mcp. Vereist de API en gebruikt de sleutels ervan.",
   "desktop.access_lets_other_programs_generate_images_and_chat_thr": "Laat andere programma's via /v1 afbeeldingen maken en chatten, zoals met de OpenAI-API. Standaard uit.",
   "desktop.access_mcp": "MCP",
   "desktop.access_mcp_client": "MCP-client",
@@ -3442,5 +3441,6 @@
   "desktop.chat.copy_code": "Code kopiëren",
   "desktop.chat.thinking": "Denkt na...",
   "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Sage wordt bij een herstart geïnstalleerd als het installeren van afhankelijkheden aanstaat. Flash vereist een vooraf geïnstalleerd pakket.",
-  "settings.integrated_shared_memory": "Geïntegreerd, gedeeld geheugen"
+  "settings.integrated_shared_memory": "Geïntegreerd, gedeeld geheugen",
+  "desktop.access_mcp_turns_on_the_api_too": "Laat AI-assistenten zoals Claude Desktop RuinedFooocus als hulpmiddel gebruiken op /mcp. Zet ook de API aan en gebruikt de sleutels daarvan."
 }

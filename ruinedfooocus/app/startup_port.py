@@ -101,6 +101,22 @@ def available(host, port):
         return False
 
 
+def use_saved_port(args, profile, environ):
+    """The desktop app starts the backend on a free port of its own. With the API, MCP
+    or network access on, other programs and devices need a fixed address: use the
+    saved port then, keeping the desktop's port for when the saved one is taken."""
+    args._fallback_port = None
+    if not (
+        environ.get("RF_DESKTOP") == "1"
+        and getattr(args, "backend_only", False)
+        and (args.api or args.mcp or args.listen)
+    ):
+        return
+    saved = profile.get("startup_port") or 7860
+    if saved != args.port:
+        args._fallback_port, args.port = args.port, saved
+
+
 def configure_port(args):
     host = args.listen or os.environ.get("RF_SERVER_HOST", "127.0.0.1")
     explicit = args.port is not None
@@ -111,6 +127,11 @@ def configure_port(args):
     except (ValueError, TypeError):
         print("Invalid listen port. Use --port with a number from 1 to 65535.")
         raise SystemExit(1) from None
+    fallback = getattr(args, "_fallback_port", None)
+    if fallback and not available(host, port):
+        print(f"Port {port} is in use; RuinedFooocus uses port {fallback} this time.")
+        args.port, args._fallback_port = fallback, None
+        return
     if available(host, port):
         args.port = port
         return

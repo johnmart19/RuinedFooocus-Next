@@ -3081,7 +3081,6 @@
   "desktop.access_just_now": "방금",
   "desktop.access_last_sign_in": "마지막 로그인",
   "desktop.access_last_used": "마지막 사용",
-  "desktop.access_lets_ai_assistants_such_as_claude_desktop_use_ru": "Claude Desktop 같은 AI 도우미가 /mcp에서 RuinedFooocus를 도구로 사용할 수 있습니다. API가 필요하며 그 키를 사용합니다.",
   "desktop.access_lets_other_programs_generate_images_and_chat_thr": "다른 프로그램이 OpenAI API처럼 /v1을 통해 이미지를 생성하고 채팅할 수 있습니다. 기본값은 꺼짐입니다.",
   "desktop.access_mcp": "MCP",
   "desktop.access_mcp_client": "MCP 클라이언트",
@@ -3442,5 +3441,6 @@
   "desktop.chat.copy_code": "코드 복사",
   "desktop.chat.thinking": "생각 중...",
   "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "종속성 설치가 켜져 있으면 Sage는 다시 시작할 때 설치됩니다. Flash는 미리 설치된 패키지가 필요합니다.",
-  "settings.integrated_shared_memory": "내장, 공유 메모리"
+  "settings.integrated_shared_memory": "내장, 공유 메모리",
+  "desktop.access_mcp_turns_on_the_api_too": "Claude Desktop 같은 AI 어시스턴트가 /mcp에서 RuinedFooocus를 도구로 사용할 수 있습니다. API도 켜지며 API 키를 사용합니다."
 }

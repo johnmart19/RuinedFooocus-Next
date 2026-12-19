@@ -203,7 +203,9 @@ export function SecurityPanel(props: {
     (running.api !== savedApi ||
       running.mcp !== (savedApi && savedMcp) ||
       runningLan !== savedLan ||
-      (running.port != null && running.port !== savedPort));
+      // The desktop app picks its own port unless the API or network access needs
+      // a fixed one (MCP needs the API).
+      ((savedApi || savedLan) && running.port != null && running.port !== savedPort));
   const port = running?.port ?? savedPort;
   const hosts = ["127.0.0.1", ...(runningLan ? (state?.lan_addresses ?? []) : [])];
 
@@ -241,13 +243,15 @@ export function SecurityPanel(props: {
         />
         <Toggle
           checked={savedApi && savedMcp}
-          disabled={!savedApi}
           label={t("MCP server")}
           hint={t(
-            "Lets AI assistants such as Claude Desktop use RuinedFooocus as a tool at /mcp. Needs the API and uses its keys.",
+            "Lets AI assistants such as Claude Desktop use RuinedFooocus as a tool at /mcp. Turns on the API too and uses its keys.",
           )}
           onChange={async (v) => {
-            await props.updateSettingValues({ startup_mcp: v });
+            // MCP runs on the API: switching it on switches the API on as well.
+            await props.updateSettingValues(
+              v ? { startup_mcp: true, startup_api: true } : { startup_mcp: false },
+            );
             await load();
           }}
         />

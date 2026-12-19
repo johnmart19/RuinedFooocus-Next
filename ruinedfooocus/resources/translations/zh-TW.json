@@ -3081,7 +3081,6 @@
   "desktop.access_just_now": "剛剛",
   "desktop.access_last_sign_in": "上次登入",
   "desktop.access_last_used": "上次使用",
-  "desktop.access_lets_ai_assistants_such_as_claude_desktop_use_ru": "讓 Claude Desktop 等 AI 助理在 /mcp 將 RuinedFooocus 當作工具使用。需要啟用 API，並使用其金鑰。",
   "desktop.access_lets_other_programs_generate_images_and_chat_thr": "讓其他程式像使用 OpenAI API 一樣透過 /v1 生成影像和聊天。預設關閉。",
   "desktop.access_mcp": "MCP",
   "desktop.access_mcp_client": "MCP 用戶端",
@@ -3442,5 +3441,6 @@
   "desktop.chat.copy_code": "複製程式碼",
   "desktop.chat.thinking": "思考中...",
   "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "啟用相依套件安裝時，Sage 會在重新啟動時安裝。Flash 需要預先安裝的套件。",
-  "settings.integrated_shared_memory": "內建顯示晶片，共用記憶體"
+  "settings.integrated_shared_memory": "內建顯示晶片，共用記憶體",
+  "desktop.access_mcp_turns_on_the_api_too": "讓 Claude Desktop 等 AI 助理在 /mcp 將 RuinedFooocus 當作工具使用。同時會開啟 API 並使用其金鑰。"
 }
