@@ -383,9 +383,25 @@ example **Decoding and saving the video...**.
 
 - **Save as...** beside **Save a copy** (on the stage and in the Gallery) converts a
   copy of a video to MP4, MKV, MOV or WebM, and audio, or a video's soundtrack, to WAV,
-  MP3, FLAC, Ogg, Opus or M4A; the result itself is not changed.
-- **Export as...** in the 3D viewer writes a mesh as GLB, OBJ, STL or PLY. Gaussian
-  splats have no mesh and keep their own format.
+  MP3, FLAC, Ogg, Opus or M4A; the result itself is not changed. **Extract audio**
+  writes a video's soundtrack as WAV (or MP3/FLAC) to hand to Audio → Process; a
+  video without sound says so.
+- **Export as...** in the 3D viewer writes a GLB result for other 3D tools, textures
+  included where the format has them:
+  - **GLB** (the file itself) and **glTF + BIN** (ZIP): Blender (File → Import →
+    glTF 2.0), Godot, Unreal, Unity with the glTFast package.
+  - **OBJ + MTL + textures** (ZIP): Blender, Unity (drag the unzipped folder into
+    Assets), Maya, 3ds Max, Cinema 4D. The MTL names the base colour (`map_Kd`),
+    normal (`map_Bump`), emissive (`map_Ke`) and the metallic and roughness images
+    split from glTF's packed image (`map_Pm`, `map_Pr`; Blender reads them).
+  - **STL**: geometry only, Z up, for slicers and CAD.
+  - **PLY**: vertex colours, Z up; a textured mesh gets its base-colour image sampled
+    into the vertex colours (detail follows the mesh's density).
+
+  FBX, Collada (DAE) and USDZ are not offered: writing them needs the FBX SDK or
+  Blender, pycollada and usd-core, which RF does not ship. For FBX, import the GLB in
+  Blender and export FBX there. Models compressed with Draco or meshopt are exported
+  as GLB only. Gaussian splats have no mesh and keep their own format.
   For CAD (STEP) and 3D printing (3MF), use Sculta's export (see
   [Mesh tools](#mesh-tools-optimize-unwrap-render-inspect-step3mf)).
 - **Gallery** has tabs for **All**, **Images**, **Videos**, **3D** and **Music &
@@ -421,6 +437,27 @@ ComfyUI's 3D templates (Models → 3D) make:
 
 For a character, first make a full-body, front-facing picture on a plain background
 in Images (for example with Anima), then use it as the 3D input.
+
+#### Moving between models, and Free GPU memory
+
+One heavy runtime holds the GPU at a time. RF frees the previous one when a job
+needs another:
+
+- Loading the Chat model stops audio.cpp's server; an audio.cpp job unloads the Chat
+  model. Any image, video or 3D job stops audio.cpp.
+- ComfyUI's loaded models are freed when the next job is a different kind of work:
+  image → 3D model → mesh tools → texturing (UltraTex) → another 3D or video
+  template. Two jobs of the same work (a batch, or image after image) keep their
+  models loaded, so they start at once.
+- A mesh tool that runs out of GPU memory frees ComfyUI's models and tries once
+  more on the GPU. If it fails again, Sculta runs it on the processor; the job's
+  status line and the result's settings (`mesh_tool_note`) say why, and that
+  Sculta's result has no texture or vertex colours.
+
+**Free GPU memory** (Settings → Maintenance → **Unload all models**, and **Free GPU
+memory and retry** in the 3D viewer) unloads the Chat model, stops audio.cpp and
+frees ComfyUI's and helper models. While a job runs, is paused or waits, it is
+refused (the job keeps its models); try again when the job ends.
 
 - **MIDI** results play in the window with a simple built-in synth, and **Save as WAV**
   renders them to audio. The MIDI file keeps every instrument for a music app.

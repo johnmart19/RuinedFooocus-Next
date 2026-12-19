@@ -232,28 +232,93 @@ def media_convert_formats(path: str = Query(...)):
     return {"formats": media_convert.formats_for(_resolve_allowed_file(path))}
 
 
+def _conversion_folder() -> Path:
+    """A fresh folder in the cache's ``conversions``; day-old ones are removed."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+
+    conversions = configured_cache_root(shared.path_manager) / "conversions"
+    _forget_old_conversions(conversions)
+    return conversions / uuid.uuid4().hex
+
+
+def _converted(target: Path, **extra) -> dict:
+    """The response for a converted copy; a guest may open what it converted."""
+    from ruinedfooocus.integrations.media_paths import media_file_url
+    from ruinedfooocus.server.security_policy import CURRENT_GUEST, grant
+
+    grant(CURRENT_GUEST.get(), target)
+    return {"path": str(target), "url": media_file_url(target), "filename": target.name, **extra}
+
+
 @router.post("/convert", dependencies=[Depends(require_auth)])
 def convert_media_file(body: dict):
     """Write a converted copy to the cache; the page then saves it where the user picks."""
-    import ruinedfooocus.app.state as shared
     from ruinedfooocus.core import media_convert
-    from ruinedfooocus.core.cache_contract import configured_cache_root
-    from ruinedfooocus.integrations.media_paths import media_file_url
 
     source = _resolve_allowed_file(str(body.get("path") or ""))
     fmt = str(body.get("format") or "").lower()
     if fmt not in media_convert.TARGETS:
         raise HTTPException(400, f"Unknown format: {fmt}")
-    conversions = configured_cache_root(shared.path_manager) / "conversions"
-    _forget_old_conversions(conversions)
-    folder = conversions / uuid.uuid4().hex
     try:
-        target = media_convert.convert(source, fmt, folder)
+        target = media_convert.convert(source, fmt, _conversion_folder())
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
     except Exception as error:
         raise HTTPException(500, f"Could not convert {source.name}: {error}") from error
-    return {"path": str(target), "url": media_file_url(target), "filename": target.name}
+    return _converted(target)
+
+
+class ExtractAudioRequest(BaseModel):
+    path: str
+    format: str = "wav"
+
+
+@router.post("/extract-audio", dependencies=[Depends(require_auth)])
+def extract_audio(body: ExtractAudioRequest):
+    """A video's soundtrack as an audio file, for Audio -> Process or a download."""
+    from ruinedfooocus.core import media_convert
+
+    source = _resolve_allowed_file(body.path)
+    fmt = body.format.lower()
+    try:
+        target = media_convert.extract_audio(source, _conversion_folder(), fmt)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    except Exception as error:
+        raise HTTPException(500, f"Could not extract audio from {source.name}: {error}") from error
+    return _converted(target, format=fmt)
+
+
+@router.get("/mesh-export-formats", dependencies=[Depends(require_auth)])
+def mesh_export_formats(path: str = Query(...)):
+    """The formats a 3D result can be exported as, for Blender, Unity and others."""
+    from ruinedfooocus.core import mesh_export
+
+    return {"formats": mesh_export.formats_for(_resolve_allowed_file(path))}
+
+
+class MeshExportRequest(BaseModel):
+    path: str
+    format: str
+
+
+@router.post("/mesh-export", dependencies=[Depends(require_auth)])
+def export_mesh(body: MeshExportRequest):
+    """Write a 3D result as GLB, glTF (zip), OBJ + MTL + textures (zip), STL or PLY."""
+    from ruinedfooocus.core import mesh_export
+
+    source = _resolve_allowed_file(body.path)
+    fmt = body.format.lower()
+    try:
+        result = mesh_export.export(source, fmt, _conversion_folder())
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    except Exception as error:
+        raise HTTPException(500, f"Could not export {source.name}: {error}") from error
+    return _converted(
+        result["path"], format=fmt, textures=result["textures"], warnings=result["warnings"]
+    )
 
 
 @router.post("/upload", dependencies=[Depends(require_auth)])

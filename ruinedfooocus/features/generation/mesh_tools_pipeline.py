@@ -13,6 +13,8 @@ from pathlib import Path
 # The job field naming the tool, and the Editor value that selects it.
 KEY = "mesh_tool"
 ENGINE_KEY = "mesh_tool_engine"
+# Why a GPU run fell back to the CPU, and what that dropped (saved with the result).
+NOTE_KEY = "mesh_tool_note"
 PREFIX = "mesh:"
 GROUP = "mesh_tools"
 TOOLS = ("decimate", "unwrap", "render")
@@ -540,6 +542,29 @@ def _sculta_opens(source, name="render", values=None) -> bool:
     return True
 
 
+def out_of_memory(error) -> bool:
+    """Whether a failure (or what caused it) was the GPU running out of memory."""
+    seen = set()
+    while error is not None and id(error) not in seen:
+        seen.add(id(error))
+        text = f"{type(error).__name__} {error}".lower()
+        if "outofmemory" in text or "out of memory" in text:
+            return True
+        error = error.__cause__ or error.__context__
+    return False
+
+
+def fallback_note(name, source, error) -> str:
+    """What the CPU fallback (Sculta) changes, for the result's settings and the log."""
+    reason = "ran out of GPU memory" if out_of_memory(error) else f"failed ({error})"
+    note = f"The GPU {name} {reason}; Sculta ran it on the CPU instead."
+    if name in ("decimate", "unwrap") and colours(source):
+        note += " Sculta cannot carry colours over: the result has no texture or vertex colours."
+    elif name == "render":
+        note += " Sculta renders clay shading only."
+    return note
+
+
 class pipeline:
     pipeline_type = ["mesh_tools"]
     model_hash = ""
@@ -561,9 +586,10 @@ class pipeline:
         values = options(gen_data)
         if callback is not None:
             callback(0, 0, 0, 1, None)
+        gpu_error = None
         if gpu_device() is not None:
             try:
-                results = self._comfy(name, source, values, gen_data, callback)
+                results = self._comfy_with_retry(name, source, values, gen_data, callback)
                 gen_data[ENGINE_KEY] = "ComfyUI (GPU)"
                 return results
             except ValueError:
@@ -576,8 +602,17 @@ class pipeline:
                 if not _sculta_opens(source, name, values):
                     raise
                 # Out of GPU memory, a node gone after an update...: Sculta on the CPU.
-                log.warning("GPU mesh tool failed, using Sculta on the CPU: %s", error)
+                gpu_error = error
         if _sculta_opens(source, name, values):
+            if gpu_error is not None:
+                note = fallback_note(name, source, gpu_error)
+                gen_data[NOTE_KEY] = note
+                log.warning("%s", note)
+                if gen_data.get("task_id") is not None:
+                    import ruinedfooocus.app.async_worker as worker
+
+                    # The job's status line says it, not only the log.
+                    worker.add_result(gen_data["task_id"], "preview", (-1, note, None))
             results = self._sculta(name, source, values, gen_data)
             gen_data[ENGINE_KEY] = "Sculta (CPU)"
         else:
@@ -588,6 +623,22 @@ class pipeline:
         if callback is not None:
             callback(1, 0, 0, 1, None)
         return results
+
+    def _comfy_with_retry(self, name, source, values, gen_data, callback):
+        """ComfyUI's mesh nodes; out of GPU memory, once more after freeing every
+        model ComfyUI still holds (an earlier job's image or 3D model)."""
+        try:
+            return self._comfy(name, source, values, gen_data, callback)
+        except Exception as error:
+            if not out_of_memory(error):
+                raise
+            import ruinedfooocus.app.async_worker as worker
+            from ruinedfooocus.backends.comfy import workflow_runner
+
+            worker.check_interrupt(gen_data)
+            log.warning("Mesh tool ran out of GPU memory; freeing ComfyUI's models and retrying")
+            workflow_runner.release()
+            return self._comfy(name, source, values, gen_data, callback)
 
     def _comfy(self, name, source, values, gen_data, callback):
         from ruinedfooocus.backends.comfy import workflow_runner

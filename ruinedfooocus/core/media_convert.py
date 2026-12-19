@@ -55,6 +55,27 @@ def formats_for(path) -> list[str]:
     return [name for name in names if TARGETS[name].suffix != suffix]
 
 
+def has_audio(path) -> bool:
+    """Whether a video or audio file has a soundtrack."""
+    import av
+
+    try:
+        with av.open(str(path)) as source:
+            return bool(source.streams.audio)
+    except Exception:
+        return False
+
+
+def extract_audio(source_path, dest_dir, fmt="wav") -> Path:
+    """A video's soundtrack as an audio file (WAV by default: what Audio -> Process
+    and audio.cpp read without another decode)."""
+    if fmt not in AUDIO_TARGETS:
+        raise ValueError(f"{str(fmt).upper()} is not an audio format.")
+    if not has_audio(source_path):
+        raise ValueError("This file has no soundtrack to extract.")
+    return convert(source_path, fmt, dest_dir)
+
+
 def convert(source_path, fmt, dest_dir) -> Path:
     """Write `source_path` as `fmt` in `dest_dir`; return the new file."""
     import av

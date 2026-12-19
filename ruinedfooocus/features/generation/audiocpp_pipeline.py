@@ -308,6 +308,10 @@ class pipeline:
         stage, native_progress = _progress_reporter(progress, settings["task_label"])
         stage("Preparing audio.cpp...")
         _unload_comfy()
+        from ruinedfooocus.app.resource_lifecycle import release_chat_runtime
+
+        # One heavy runtime at a time: a loaded chat model (llama.cpp) goes first.
+        release_chat_runtime()
         server.use_session(server_id, session, load, run_mode(gen_data, settings))
 
         def infer(run, *args, **kwargs):

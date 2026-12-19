@@ -514,6 +514,30 @@ def _release_native():
         module.soft_empty_cache()
 
 
+def release_audio_runtime() -> bool:
+    """Stop audio.cpp's server, whose model keeps its VRAM between jobs. Not while a
+    job is using it. True when a running server was stopped."""
+    server = sys.modules.get("ruinedfooocus.backends.audiocpp.server")
+    if server is None or not server.running() or server.busy():
+        return False  # Never started in this process, already stopped, or in use.
+    server.stop()
+    return True
+
+
+def release_chat_runtime() -> bool:
+    """Unload the chat model (llama.cpp's server). True when one was loaded."""
+    candidates = [_PIPELINES.get("chat")]
+    state = getattr(sys.modules.get("ruinedfooocus.app.state"), "state", None)
+    if state is not None:
+        candidates.append(state.get("pipeline"))
+    unloaded = False
+    for selected in {id(item): item for item in candidates if item is not None}.values():
+        if "llama" in getattr(selected, "pipeline_type", ()) and selected.llm is not None:
+            selected.unload()
+            unloaded = True
+    return unloaded
+
+
 def _release_service(service):
     selected = _PIPELINES.get(service)
     if service == "chat":
@@ -521,6 +545,9 @@ def _release_service(service):
             selected.unload()
     elif service in ("image", "upscale", "caption"):
         _release_native()
+        if service == "image":
+            # audio.cpp jobs run in the image service; its server holds VRAM too.
+            release_audio_runtime()
     elif service == "rembg":
         from ruinedfooocus.features.image_processing.auxiliary_resources import release_except
 
@@ -575,6 +602,75 @@ def service_scope(service, state, *, item=None):
                     _release_service(service)
                     _RESIDENT = previous_service
                 state["pipeline"] = previous_pipeline
+
+
+class ComputeBusy(RuntimeError):
+    """A job is running, paused or waiting: its models stay loaded."""
+
+
+def _release_image_models():
+    """ComfyUI's models and cached node outputs, and utility models kept on the
+    current pipeline. True when ComfyUI was loaded."""
+    state = getattr(sys.modules.get("ruinedfooocus.app.state"), "state", None)
+    selected = state.get("pipeline") if state is not None else None
+    kinds = getattr(selected, "pipeline_type", ())
+    if "native_vision" in kinds:
+        from ruinedfooocus.features.image_processing.native_seedvr2 import (
+            clear_model as clear_seedvr2,
+        )
+        from ruinedfooocus.features.image_processing.native_vision import clear_model
+
+        clear_model(selected)
+        clear_seedvr2(selected)
+    if "depth_utility" in kinds:
+        from ruinedfooocus.features.image_processing import still_image_utilities
+
+        still_image_utilities.clear_model(selected)
+    if sys.modules.get("comfy.model_management") is None:
+        return False
+    _release_native()
+    runner = sys.modules.get("ruinedfooocus.backends.comfy.workflow_runner")
+    if runner is not None:
+        runner.release()  # Also drops cached node outputs that hold tensors.
+    return True
+
+
+def release_all() -> list[str]:
+    """Free GPU memory of every runtime: the chat model (llama.cpp), audio.cpp,
+    ComfyUI's models and auxiliary models. Refused (ComputeBusy) while a job holds
+    or waits for the compute domain: a running or paused job keeps its models.
+    Returns the names of what was released."""
+    import gc
+
+    global _RESIDENT
+    with admission.condition:
+        if admission.held.get("compute:shared") is not None or admission.waiters:
+            raise ComputeBusy("A job is running; free GPU memory when it finishes.")
+    item = WorkItem(
+        JobIdentity(0, uuid.uuid4().hex, ("internal", "release-all")), threading.Event()
+    )
+    released = []
+    with admission.lease(item, ("compute:shared",)):
+        audio = sys.modules.get("ruinedfooocus.backends.audiocpp.server")
+        if audio is not None and audio.running() and audio.busy():
+            raise ComputeBusy("audio.cpp is in use; free GPU memory when it finishes.")
+        if release_chat_runtime():
+            released.append("chat")
+        if release_audio_runtime():
+            released.append("audio.cpp")
+        if _release_image_models():
+            released.append("comfy")
+        from ruinedfooocus.features.image_processing import auxiliary_resources
+
+        try:
+            if len(auxiliary_resources._resources):
+                auxiliary_resources.release_except()
+                released.append("auxiliary")
+        except RuntimeError as error:
+            raise ComputeBusy(str(error)) from error
+        _RESIDENT = None
+        gc.collect()
+    return released
 
 
 def cleanup_interrupt(item):

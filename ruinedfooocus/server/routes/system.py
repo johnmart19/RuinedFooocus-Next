@@ -840,22 +840,19 @@ def clean_cache(payload: Optional[CacheCleanRequest] = Body(default=None)):
 
 @router.post("/maintenance/unload-models", dependencies=[Depends(require_owner_mode)])
 def unload_models():
-    unloaded = []
-    try:
-        from ruinedfooocus.backends.comfy import workflow_runner
+    """Free GPU memory: the chat model (llama.cpp), audio.cpp's server, ComfyUI's
+    models and auxiliary models. 409 while a job runs, is paused or is waiting."""
+    from ruinedfooocus.app.resource_lifecycle import ComputeBusy, release_all
 
-        workflow_runner.release()
-        unloaded.append("comfy")
-    except Exception:
-        pass
     try:
-        from ruinedfooocus.features.chat import llama_pipeline
+        unloaded = release_all()
+    except ComputeBusy as error:
+        raise HTTPException(409, str(error)) from error
+    if "chat" in unloaded:
+        from ruinedfooocus.server.ws import ws_manager
 
-        if hasattr(llama_pipeline, "unload_chat_model"):
-            llama_pipeline.unload_chat_model()
-            unloaded.append("llama")
-    except Exception:
-        pass
+        # Chat's status line and model picker refresh on this event.
+        ws_manager.broadcast_sync("chat.model_unloaded", {"task_id": None})
     return {"unloaded": unloaded}
 
 

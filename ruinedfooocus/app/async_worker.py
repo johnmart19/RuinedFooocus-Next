@@ -1253,6 +1253,9 @@ def _process(gen_data):
             if gen_data.get("mesh_tool"):
                 # Which engine ran it (ComfyUI on the GPU, or the CPU fallback).
                 prompt["image_engine"] = gen_data.get("mesh_tool_engine") or "mesh tools"
+                if gen_data.get("mesh_tool_note"):
+                    # The CPU fallback's reason and what it dropped (textures).
+                    prompt["mesh_tool_note"] = gen_data["mesh_tool_note"]
                 prompt["base_model_name"] = f"mesh:{gen_data['mesh_tool']}"
                 prompt["base_model_hash"] = ""
                 for key in AUDIOCPP_UNUSED_SETTINGS:

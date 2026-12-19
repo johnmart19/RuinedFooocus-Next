@@ -431,12 +431,17 @@ class pipeline:
             [file_signature(load_profile.template_path)] if load_profile.template_path else []
         )
         runtime_load.check()
-        from ruinedfooocus.app.resource_lifecycle import require_compute_owner
+        from ruinedfooocus.app.resource_lifecycle import (
+            release_audio_runtime,
+            require_compute_owner,
+        )
 
         # service_scope already reclaims inactive resident service weights under
         # shared admission. A direct caller cannot evict or load outside it.
         require_compute_owner()
         self.unload()
+        # One heavy runtime at a time: audio.cpp keeps its model in VRAM after a job.
+        release_audio_runtime()
         self.model_annotation = annotation
         self.vision_projector = projector
         if progress:

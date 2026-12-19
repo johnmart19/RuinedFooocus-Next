@@ -152,6 +152,24 @@ most 400 tokens.
 - The review uses plain user and assistant turns, which every family's template
   takes, including Gemma 3, Mistral Small and phi-4, which refuse a `tool` role.
 
+## Media files: conversion, soundtrack, 3D export, freeing the GPU
+
+The app's own routes (`/api/v1`, signed in or with the session token). `path` is a
+file inside RF's media folders; a guest may use only its own files and may then open
+what it converted. Results go to the cache's `conversions` folder for a day; the
+response's `url` serves the file.
+
+| Route | Request | Response |
+|---|---|---|
+| `GET /api/v1/media/convert-formats?path=` | | `{"formats": ["mkv", "mp3", ...]}` |
+| `POST /api/v1/media/convert` | `{"path", "format"}` | `{"path", "url", "filename"}` |
+| `POST /api/v1/media/extract-audio` | `{"path", "format": "wav"}` (`wav`, `mp3`, `flac`, `ogg`, `opus`, `m4a`) | `{"path", "url", "filename", "format"}`; 400 when the video has no sound |
+| `GET /api/v1/media/mesh-export-formats?path=` | | `{"formats": [{"format", "label", "extension", "textures", "apps"}]}`: `glb`, `gltf`, `obj`, `stl`, `ply` for a GLB; `obj`, `stl`, `ply` for a glTF; none for other files |
+| `POST /api/v1/media/mesh-export` | `{"path", "format"}` | `{"path", "url", "filename", "format", "textures": [names in the ZIP], "warnings": [text]}` |
+| `POST /api/v1/maintenance/unload-models` (owner) | | `{"unloaded": ["chat", "audio.cpp", "comfy", "auxiliary"]}` (what was loaded); 409 while a job runs, is paused or waits |
+
+`gltf` and `obj` are ZIP files (`<name>-gltf.zip`, `<name>-obj.zip`).
+
 ## Who may do what
 
 | | Owner (this computer, or signed in) | Guest account | API / MCP key |

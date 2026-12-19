@@ -264,20 +264,30 @@ class EngineChoiceTests(unittest.TestCase):
         self.result = [media_files.MediaResult(source, "3d", {})]
         self.calls = []
         self.pipeline = mt.pipeline()
-        self.worker = SimpleNamespace(check_interrupt=lambda gen_data: None)
+        self.statuses = []
+        self.worker = SimpleNamespace(
+            check_interrupt=lambda gen_data: None,
+            add_result=lambda task_id, flag, product: self.statuses.append(product[1]),
+        )
+        self.releases = []
         for item in (
             patch.object(mt.pipeline, "_comfy", side_effect=lambda *a: self.engine("comfy", a)),
             patch.object(mt.pipeline, "_sculta", side_effect=lambda *a: self.engine("sculta", a)),
             # RF's worker (it imports ComfyUI): only its stop check is used here.
             patch.dict(sys.modules, {"ruinedfooocus.app.async_worker": self.worker}),
+            patch(
+                "ruinedfooocus.backends.comfy.workflow_runner.release",
+                side_effect=lambda: self.releases.append(True),
+            ),
         ):
             item.start()
             self.addCleanup(item.stop)
         self.comfy_error = None
+        self.comfy_fails = 1
 
     def engine(self, name, args):
         self.calls.append((name, args[1], args[2]))
-        if name == "comfy" and self.comfy_error is not None and len(self.calls) == 1:
+        if name == "comfy" and self.comfy_error is not None and len(self.calls) <= self.comfy_fails:
             raise self.comfy_error
         return self.result
 
@@ -304,12 +314,44 @@ class EngineChoiceTests(unittest.TestCase):
         self.assertEqual([call[0] for call in self.calls], ["sculta"])
 
     def test_a_failed_gpu_run_falls_back_to_sculta(self):
-        self.comfy_error = RuntimeError("CUDA out of memory")
+        self.comfy_error = RuntimeError("node missing")
         self.run_with(gpu=True, sculta=True)
         self.assertEqual([call[0] for call in self.calls], ["comfy", "sculta"])
+        self.assertFalse(self.releases)
+
+    def test_out_of_memory_frees_comfyui_and_retries_on_the_gpu(self):
+        self.comfy_error = RuntimeError("CUDA out of memory")
+        data = dict(self.gen_data)
+        with (
+            patch.object(mt, "gpu_device", return_value="cuda"),
+            patch.object(runtime, "installed", return_value={"tag": "v"}),
+        ):
+            self.pipeline.process(data)
+        self.assertEqual([call[0] for call in self.calls], ["comfy", "comfy"])
+        self.assertEqual(self.releases, [True])
+        self.assertEqual(data[mt.ENGINE_KEY], "ComfyUI (GPU)")
+        self.assertNotIn(mt.NOTE_KEY, data)
+
+    def test_the_cpu_fallback_says_what_it_dropped(self):
+        self.comfy_error = RuntimeError("CUDA out of memory")
+        self.comfy_fails = 2
+        data = dict(self.gen_data, task_id=7)
+        with (
+            patch.object(mt, "gpu_device", return_value="cuda"),
+            patch.object(runtime, "installed", return_value={"tag": "v"}),
+            patch.object(mt, "colours", return_value="texture"),
+        ):
+            self.pipeline.process(data)
+        self.assertEqual([call[0] for call in self.calls], ["comfy", "comfy", "sculta"])
+        note = data[mt.NOTE_KEY]
+        self.assertIn("out of GPU memory", note)
+        self.assertIn("no texture", note)
+        self.assertEqual(self.statuses, [note])
+        self.assertEqual(data[mt.ENGINE_KEY], "Sculta (CPU)")
 
     def test_without_sculta_a_gpu_failure_is_reported(self):
         self.comfy_error = RuntimeError("CUDA out of memory")
+        self.comfy_fails = 2
         with self.assertRaisesRegex(RuntimeError, "out of memory"):
             self.run_with(gpu=True, sculta=False)
 
@@ -356,6 +398,7 @@ class EngineChoiceTests(unittest.TestCase):
         # Sculta cannot carry the look over: ComfyUI does it, on the processor.
         self.assertEqual([call[0] for call in self.calls], ["comfy"])
         self.comfy_error = RuntimeError("CUDA out of memory")
+        self.comfy_fails = 2  # The retry after freeing ComfyUI fails too.
         self.calls.clear()
         with (
             patch.object(mt, "gpu_device", return_value="cuda"),

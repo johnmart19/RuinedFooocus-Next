@@ -47,7 +47,59 @@ def _select_image_pipeline(gen_data):
     return _switch_engine(current, template)
 
 
+# What ComfyUI last ran for a job: see ``_runtime_key``.
+_LAST_RUNTIME = {"key": None}
+
+
+def _runtime_key(selected):
+    """Which ComfyUI workload a pipeline is, for freeing models between media.
+
+    Image templates share one key: ComfyUI swaps image models itself, and two jobs of
+    one model keep it loaded. A video, audio or 3D template is keyed by template (its
+    models are large and seldom shared: 3D shape -> texturing differ), and mesh tools
+    and audio.cpp by runtime. None: not ComfyUI (chat, automation) or a utility."""
+    kinds = getattr(selected, "pipeline_type", ())
+    if "mesh_tools" in kinds:
+        return "mesh_tools"
+    if "audiocpp" in kinds:
+        return "audiocpp"
+    if "comfy_template" in kinds:
+        from ruinedfooocus.features.generation.comfy_templates import safe_template_kind
+
+        template_id = getattr(selected, "template_id", None)
+        kind = safe_template_kind(template_id) if template_id else "image"
+        return "template:image" if kind == "image" else f"template:{kind}:{template_id}"
+    return None
+
+
+def release_on_runtime_change(selected):
+    """Free ComfyUI's loaded models when this job's workload differs from the last
+    one's (image -> 3D -> mesh tools -> texturing...): mesh nodes and the next model
+    then get the whole GPU instead of spilling or failing out of memory. Two jobs of
+    the same workload keep their models (batches stay fast). True when released."""
+    key = _runtime_key(selected)
+    if key is None:
+        return False
+    previous, _LAST_RUNTIME["key"] = _LAST_RUNTIME["key"], key
+    if previous is None or previous == key:
+        return False
+    import sys
+
+    if sys.modules.get("comfy.model_management") is None:
+        return False  # ComfyUI never loaded a model in this process.
+    from ruinedfooocus.backends.comfy import workflow_runner
+
+    workflow_runner.release()
+    return True
+
+
 def update(gen_data):
+    selected = _update(gen_data)
+    release_on_runtime_change(selected)
+    return selected
+
+
+def _update(gen_data):
     from ruinedfooocus.features.image_processing.utility_kinds import (
         NATIVE_VISION_KINDS,
         normalized,

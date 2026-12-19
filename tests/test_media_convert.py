@@ -83,6 +83,20 @@ class MediaConvertTests(unittest.TestCase):
         out = media_convert.convert(self.video, "mp3", self.dir / "out")
         self.assertEqual(_duration(out)[1:], (False, True))
 
+    def test_extract_audio(self):
+        out = media_convert.extract_audio(self.video, self.dir / "out")
+        self.assertEqual(out.suffix, ".wav")
+        seconds, has_video, has_audio = _duration(out)
+        self.assertEqual((has_video, has_audio), (False, True))
+        self.assertAlmostEqual(seconds, 1.0, delta=0.15)
+        silent = self.dir / "silent.mp4"
+        _write_clip(silent, audio=False)
+        self.assertFalse(media_convert.has_audio(silent))
+        with self.assertRaises(ValueError):
+            media_convert.extract_audio(silent, self.dir / "out")
+        with self.assertRaises(ValueError):
+            media_convert.extract_audio(self.video, self.dir / "out", "mp4")
+
     def test_offered_formats(self):
         self.assertNotIn("mp4", media_convert.formats_for(self.video))
         self.assertIn("mkv", media_convert.formats_for(self.video))
