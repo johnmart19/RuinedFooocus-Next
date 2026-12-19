@@ -112,7 +112,10 @@ class TemplateClassTests(unittest.TestCase):
 
         tc._refresh["started"] = False
         try:
-            with patch.object(tc, "freshness", return_value="stale"):
+            with (
+                patch.object(tc, "freshness", return_value="stale"),
+                patch("importlib.util.find_spec", return_value=object()),
+            ):
                 self.assertFalse(tc.ensure_current(offline=True, start=Thread))
                 self.assertTrue(tc.ensure_current(offline=False, start=Thread))
                 self.assertFalse(tc.ensure_current(offline=False, start=Thread))
@@ -121,6 +124,22 @@ class TemplateClassTests(unittest.TestCase):
         finally:
             tc._refresh["started"] = False
         self.assertEqual(started, ["template-classes"])
+
+    def test_no_rebuild_where_comfyui_cannot_be_imported(self):
+        # Tests and tools: classifying would fail on every template after fetching it.
+        started = []
+        tc._refresh["started"] = False
+        try:
+            with (
+                patch.object(tc, "freshness", return_value="stale"),
+                patch("importlib.util.find_spec", return_value=None),
+            ):
+                self.assertFalse(
+                    tc.ensure_current(offline=False, start=lambda **kw: started.append(kw))
+                )
+        finally:
+            tc._refresh["started"] = False
+        self.assertEqual(started, [])
 
     def test_an_update_keeps_the_closest_earlier_map_until_the_rebuild(self):
         import tempfile

@@ -266,6 +266,13 @@ def ensure_current(*, offline=None, start=threading.Thread):
     (online). Until then the closest earlier map stays in use."""
     if freshness() == "current":
         return False
+    import importlib.util
+
+    # Classifying needs ComfyUI's own model detection. Where ComfyUI is not on the
+    # path (tests, tools), a rebuild would only fail on every template, after
+    # fetching their headers: the closest earlier map stays in use instead.
+    if importlib.util.find_spec("comfy") is None:
+        return False
     if offline is None:
         from ruinedfooocus.app.arguments import args
 
