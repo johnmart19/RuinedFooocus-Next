@@ -537,12 +537,11 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
 
     vram_info = {}
     try:
-        from ruinedfooocus.backends.comfy import vram_budget
+        from ruinedfooocus.app import resource_monitor
 
-        if hasattr(vram_budget, "snapshot"):
-            vram_info = vram_budget.snapshot()
-    except Exception:
-        pass
+        vram_info = resource_monitor.status().get("vram") or {}
+    except Exception:  # The page still shows the rest.
+        vram_info = {}
 
     llama_info = {}
     try:
@@ -836,6 +835,15 @@ def clean_cache(payload: Optional[CacheCleanRequest] = Body(default=None)):
                 raise HTTPException(500, f"Could not clean {sub}: {error}") from error
     upload_folder(shared.path_manager)
     return {"cleaned": removed}
+
+
+@router.get("/system/resources", dependencies=[Depends(require_auth)])
+def system_resources():
+    """RAM and VRAM held by RF (by runtime) and by other programs, how long RF has
+    been idle, its idle-unload setting and the last time it freed its models."""
+    from ruinedfooocus.app import resource_monitor
+
+    return resource_monitor.status()
 
 
 @router.post("/maintenance/unload-models", dependencies=[Depends(require_owner_mode)])

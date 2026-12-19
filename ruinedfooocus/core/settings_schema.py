@@ -69,6 +69,8 @@ INTEGER_RANGES = {
     "startup_port": (1, 65535),
 }
 FLOAT_RANGES = {
+    # Free RF's models after this many idle minutes; 0 keeps them (resource_monitor).
+    "unload_idle_minutes": (0, 1440),
     "krea_style_strength": (-10, 10),
     "llama_moe_cache_cpu_share": (0, 1),
     "shader_amount": (-1, 1),

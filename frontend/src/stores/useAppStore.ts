@@ -601,6 +601,12 @@ export const useAppStore = create<AppState>((set, get) => ({
             ? { bootstrap: { ...s.bootstrap, health: { ...s.bootstrap.health, offline } } }
             : s,
         );
+      } else if (type === "system.memory_released") {
+        // RF freed its models on its own (idle, or another program needed memory).
+        get().pushToast(
+          "info",
+          `${String(payload.reason || "Freed GPU memory")}: ${(payload.unloaded as string[] | undefined)?.join(", ") || ""}`,
+        );
       } else if (type === "models.artwork_updated") {
         set((s) => ({ artworkTick: s.artworkTick + 1 }));
       } else if (type.startsWith("chat.model_")) {

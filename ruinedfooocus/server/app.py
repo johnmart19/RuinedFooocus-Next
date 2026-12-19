@@ -97,9 +97,14 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
         # An audio.cpp server a killed RF left running still holds its model's
         # VRAM; stop it now rather than when the next audio or image job starts.
         await asyncio.to_thread(_stop_leftover_audio)
+        # RAM/VRAM sampling, and freeing idle models when other programs need them.
+        from ruinedfooocus.app import resource_monitor
+
+        monitor = resource_monitor.start()
         try:
             yield
         finally:
+            monitor.set()
             # Shutdown: stop waiting for model downloads (they resume next time)
             # and stop audio.cpp, so exit is not held up by either.
             await asyncio.to_thread(_shut_down_runtimes)

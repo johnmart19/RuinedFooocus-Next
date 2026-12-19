@@ -4879,6 +4879,8 @@ class pipeline:
                 free_before=free_before(
                     prompt, gen_data.get(MEDIA_KEY) or safe_template_kind(self.template_id)
                 ),
+                # What each node does, for the progress bar's text (the worker's).
+                stage=getattr(callback, "stage", None),
             )
         except workflow_runner.WorkflowError:
             if stopped:

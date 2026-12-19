@@ -1,4 +1,3 @@
-from ruinedfooocus.core.paths import resource_path
 import threading
 import math
 import time
@@ -93,6 +92,12 @@ def _image_progress(gen_data, index, step, steps, total_steps, image_number):
     """
     # The workflow reports its own step count, which need not match RF's Steps.
     total = total_steps or steps
+    sampler, samplers = gen_data.get("_sampler_stage") or (0, 0)
+    if samplers > 1:
+        # A graph with several samplers (Wan 2.2's high and low noise, a 3D model's
+        # shape then texture): each fills its share of the image's bar.
+        done = (max(sampler, 1) - 1 + min(step / max(total, 1), 1)) / samplers
+        return (index + done) / max(image_number, 1)
     if gen_data.get("_progress_hires"):
         within = 0.5 + 0.5 * min(step / max(total, 1), 1)
     elif gen_data.get("hires_enabled"):
@@ -745,7 +750,7 @@ def _process(gen_data):
             ),
         )
 
-        if "silent" not in gen_data:
+        if "silent" not in gen_data and loras:
             _publish_output([gen_data["task_id"], "preview", (-1, "Loading LoRA models ...", None)])
     elif not native_utility:
         # Retain the utility's initializer without resolving a diffusion checkpoint.
@@ -800,15 +805,72 @@ def _process(gen_data):
     if not isinstance(seed, int) or seed == -1:
         seed = random.randint(0, max_seed)
 
-    with open(resource_path("render.txt"), "r", encoding="utf-8") as f:
-        lines = f.readlines()
-    status = random.choice(lines)
-    status = f"{status}"
+    def output_kind():
+        """What this job makes, for the progress text."""
+        if gen_data.get("audiocpp_model"):
+            return "audio"
+        if gen_data.get("mesh_tool"):
+            return "3d"
+        return gen_data.get("comfy_media") or "image"
+
+    def making(kind=None):
+        from ruinedfooocus.core.translation_manager import localize
+
+        noun = {
+            "video": "Generating the video",
+            "audio": "Generating the audio",
+            "3d": "Generating the 3D model",
+        }.get(kind or output_kind(), "Generating the image")
+        text = localize(noun, None)
+        if image_number > 1:
+            text += f" {i + 1}/{image_number}"
+        return text
+
+    def stage(words, sampler, samplers):
+        """ComfyUI starts a node: say what it does; a sampler starts its share."""
+        if "silent" in gen_data:
+            return
+        check_interrupt(gen_data)
+        from ruinedfooocus.core.translation_manager import localize
+
+        gen_data["_node_is_sampler"] = bool(sampler)
+        gen_data["_stage_words"] = words
+        if sampler:
+            gen_data["_sampler_stage"] = (sampler, samplers)
+            gen_data.pop("_step_rate", None)  # each sampler's own pace
+            return
+        prefix = f"{making()} · " if image_number > 1 else ""
+        _publish_output(
+            [
+                gen_data["task_id"],
+                "preview",
+                (gen_data.get("_last_percent", -1), prefix + localize(words, None), None),
+            ]
+        )
 
     def callback(step, x0, x, total_steps, y):
-        global status
         check_interrupt(gen_data)
         if "silent" in gen_data:
+            return
+        if gen_data.get("_node_is_sampler") is False:
+            # A node other than a sampler counting its own work (depth estimation,
+            # mesh building): its count goes in the text; the bar stays where the
+            # samplers left it.
+            from ruinedfooocus.core.translation_manager import localize
+
+            prefix = f"{making()} · " if image_number > 1 else ""
+            words = localize(gen_data.get("_stage_words") or "Working", None)
+            _publish_output(
+                [
+                    gen_data["task_id"],
+                    "preview",
+                    (
+                        gen_data.get("_last_percent", -1),
+                        f"{prefix}{words} · {step}/{total_steps or steps}",
+                        None,
+                    ),
+                ]
+            )
             return
 
         # With one image the last step needs no preview: the finished image follows.
@@ -822,8 +884,6 @@ def _process(gen_data):
         if last_single:
             y = None
 
-        # Get status based on time (for very slow generations)
-        status = lines[int(time.time() // 10) % len(lines)]
         from ruinedfooocus.app.progress_rate import Rate, describe
         from ruinedfooocus.core.translation_manager import localize
 
@@ -877,34 +937,45 @@ def _process(gen_data):
             preview = None
 
         if gen_data.get("task_type", None) != "tool_call":
+            percent = int(
+                100
+                * (
+                    gen_data["index"][0]
+                    + _image_progress(gen_data, i, step, steps, total_steps, image_number)
+                )
+                / max(gen_data["index"][1], 1)
+            )
+            # The bar never moves back (a second sampler, a new image's start), and
+            # stops short of full while decoding, baking and saving still run: the
+            # finished job fills it.
+            percent = min(95, max(percent, gen_data.get("_last_percent", 0)))
+            gen_data["_last_percent"] = percent
+            sampler, samplers = gen_data.get("_sampler_stage") or (0, 0)
+            text = making()
+            if samplers > 1:
+                text += " · " + localize("stage {k}/{n}", None, k=sampler, n=samplers)
+            text += " · " + localize(
+                "step {step}/{total}", None, step=step, total=total_steps or steps
+            )
+            if pace:
+                text += f" · {pace}"
             _publish_output(
                 [
                     gen_data["task_id"],
                     "preview",
                     (
-                        int(
-                            100
-                            * (
-                                gen_data["index"][0]
-                                + _image_progress(
-                                    gen_data, i, step, steps, total_steps, image_number
-                                )
-                            )
-                            / max(gen_data["index"][1], 1)
-                        ),
+                        percent,
                         (
                             localize(
                                 {
                                     "video": "Decoding and saving the video...",
                                     "audio": "Decoding and saving the audio...",
                                     "3d": "Building and saving the 3D model...",
-                                }.get(
-                                    gen_data.get("comfy_media"), "Decoding and saving the image..."
-                                ),
+                                }.get(output_kind(), "Decoding and saving the image..."),
                                 None,
                             )
-                            if last_single
-                            else f"{status} - {step}/{total_steps}" + (f" · {pace}" if pace else "")
+                            if last_single and sampler >= samplers
+                            else text
                         ),
                         preview,
                     ),
@@ -931,6 +1002,8 @@ def _process(gen_data):
     # fix does); every image of the batch starts from the requested size again.
     base_size = gen_data["width"], gen_data["height"]
     for i in range(max(image_number, 1)):
+        for key in ("_sampler_stage", "_node_is_sampler", "_stage_words"):
+            gen_data.pop(key, None)
         gen_data["seed"] = abs(seed)  # Update seed
         gen_data["width"], gen_data["height"] = base_size
         gen_data.pop("_hires_base_size", None)
@@ -999,6 +1072,7 @@ def _process(gen_data):
                         add_result(gen_data["task_id"], "preview", (-1, text, None))
 
                 callback.status = writing
+                callback.stage = stage
                 imgs = pipeline.process(
                     gen_data=gen_data,
                     callback=callback,

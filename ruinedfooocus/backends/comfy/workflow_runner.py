@@ -243,7 +243,29 @@ def writes_text(prompt, node_id=None):
     return bool(types) and all(kind == "STRING" for kind in types)
 
 
-def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=(), openvino=None):
+def _synchronize(management):
+    try:
+        device = management.get_torch_device()
+        import torch
+
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+        elif device.type == "xpu" and hasattr(torch, "xpu"):
+            torch.xpu.synchronize(device)
+    except Exception:  # Progress is approximate rather than failing the run.
+        pass
+
+
+def run(
+    prompt,
+    outputs,
+    *,
+    progress=None,
+    check_cancelled=None,
+    free_before=(),
+    openvino=None,
+    stage=None,
+):
     """Run ``prompt`` and return the files (images, videos, audio, 3D models) its
     ``outputs`` nodes wrote.
 
@@ -254,6 +276,9 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=(),
     ``free_before`` starts (a video decode: see ``comfy_templates.free_before``).
     ``openvino`` (default: the OpenVINO image backend chosen in Hardware & Runtime)
     compiles every sampled model for an Intel GPU, retrying on CPU if that fails.
+    ``stage(words, sampler, samplers)`` hears each node as it starts: what it does
+    (``stage_labels.describe``) and, for a sampler, its number among the graph's
+    samplers (0 for other nodes), so several samplers share one progress bar.
     """
     import comfy.model_management
     import comfy.utils
@@ -286,6 +311,10 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=(),
         if check_cancelled is not None and check_cancelled():
             comfy.model_management.interrupt_current_processing(True)
         if progress is not None:
+            # The GPU runs queued work behind the Python thread: without waiting, the
+            # bar reaches the last step at once (at a made-up speed) and then sits
+            # while the GPU catches up. One wait per step keeps steps and speed real.
+            _synchronize(comfy.model_management)
             image = preview[1] if isinstance(preview, tuple) and len(preview) > 1 else None
             progress(value, total, image, writes_text(prompt, node_id))
 
@@ -299,10 +328,42 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=(),
         executor = _get_executor()
         previous = comfy.utils.PROGRESS_BAR_HOOK
         comfy.utils.set_progress_bar_global_hook(hook)
+        previous_events = _server.events
+        if stage is not None:
+            from ruinedfooocus.backends.comfy import stage_labels
+
+            samplers = [
+                node_id
+                for node_id, node in prompt.items()
+                if stage_labels.is_sampler(str(node.get("class_type", "")))
+            ]
+
+            started = []
+
+            def on_event(event, data, forward=previous_events):
+                if event == "executing" and isinstance(data, dict) and data.get("node"):
+                    node_id = str(data["node"])
+                    kind = str(prompt.get(node_id, {}).get("class_type", ""))
+                    # Samplers are numbered in the order they run, not graph order.
+                    if node_id in samplers and node_id not in started:
+                        started.append(node_id)
+                    number = started.index(node_id) + 1 if node_id in samplers else 0
+                    if not number and stage_labels.is_quiet(kind):
+                        if forward is not None:
+                            forward(event, data)
+                        return
+                    try:
+                        stage(stage_labels.describe(kind), number, len(samplers))
+                    except Exception:  # The bar's text never stops a run.
+                        pass
+                if forward is not None:
+                    forward(event, data)
+
+            _server.events = on_event
         try:
             # A client id makes the executor announce each node it starts.
             _server.free_before = frozenset(str(node) for node in free_before)
-            extra = {"client_id": "rf"} if free_before else {}
+            extra = {"client_id": "rf"} if free_before or stage is not None else {}
             graph = accelerated[0] if accelerated else prompt
             result = executor.execute(graph, str(uuid.uuid4()), extra, list(outputs))
             if (
@@ -315,6 +376,7 @@ def run(prompt, outputs, *, progress=None, check_cancelled=None, free_before=(),
                 result = executor.execute(prompt, str(uuid.uuid4()), extra, list(outputs))
         finally:
             _server.free_before = frozenset()
+            _server.events = previous_events
             comfy.utils.set_progress_bar_global_hook(previous)
             comfy.model_management.interrupt_current_processing(False)
     if not getattr(result, "success", False):

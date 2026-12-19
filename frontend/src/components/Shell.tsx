@@ -34,6 +34,7 @@ import { useImageDrop } from "@/hooks/useImageDrop";
 import { jobPlaceOf } from "@/lib/jobPlace";
 import { ChangelogDialog } from "@/components/ui/ChangelogDialog";
 import { BackendConsole } from "@/components/BackendConsole";
+import { MemoryMeter } from "@/components/MemoryMeter";
 import { DownloadsPopover } from "@/components/DownloadsPopover";
 import { parseConsoleLogs } from "@/lib/consoleLogs";
 
@@ -420,6 +421,8 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               </span>
             </button>
           )}
+
+          <MemoryMeter />
 
           <div className="flex flex-col items-center gap-1.5 nav-wide:flex-row nav-wide:items-center nav-wide:justify-between text-xs nav-wide:px-1.5 text-[var(--rf-text-muted)]">
             <span className="flex items-center gap-1.5 truncate">

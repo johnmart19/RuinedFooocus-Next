@@ -1009,6 +1009,34 @@ export const SettingsPage: React.FC = () => {
                     className="rf-input w-full px-2.5 py-1.5 text-xs"
                   />
                 </div>
+                <div>
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                    {t("Free idle models after (minutes, 0 = never)")}
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={1440}
+                    value={String(vals.unload_idle_minutes ?? 15)}
+                    onBlur={(e) =>
+                      updateSettingValues({ unload_idle_minutes: Number(e.target.value) || 0 })
+                    }
+                    onChange={(e) =>
+                      setSettingsData((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              values: { ...prev.values, unload_idle_minutes: e.target.value },
+                            }
+                          : prev,
+                      )
+                    }
+                    title={t(
+                      "RF also frees its models at once when it is idle and other programs, such as a game, need the GPU or RAM.",
+                    )}
+                    className="rf-input w-full px-2.5 py-1.5 text-xs"
+                  />
+                </div>
               </div>
               <div className="flex flex-wrap gap-4 pt-1">
                 {(
