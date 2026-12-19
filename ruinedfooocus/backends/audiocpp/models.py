@@ -169,7 +169,7 @@ EXTRA_TASKS = {
                 "semantic_edit: Replace 'old words' with 'new words'."
             ),
         )
-    }
+    },
 }
 
 
