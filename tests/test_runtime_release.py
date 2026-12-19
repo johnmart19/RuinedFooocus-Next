@@ -90,7 +90,10 @@ class RuntimeReleaseTests(unittest.TestCase):
         from ruinedfooocus.server.routes import system
 
         with patch("ruinedfooocus.server.ws.ws_manager.broadcast_sync") as broadcast:
-            self.assertEqual(system.unload_models(), {"unloaded": ["chat", "audio.cpp", "comfy"]})
+            reply = system.unload_models()
+        self.assertEqual(reply["unloaded"], ["chat", "audio.cpp", "comfy"])
+        # What the device still holds afterwards (None without a GPU).
+        self.assertIn("gpu_memory", reply)
         broadcast.assert_called_once_with("chat.model_unloaded", {"task_id": None})
         with lifecycle.admission.lease(_item()):
             with self.assertRaises(HTTPException) as caught:

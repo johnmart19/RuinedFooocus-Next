@@ -853,7 +853,27 @@ def unload_models():
 
         # Chat's status line and model picker refresh on this event.
         ws_manager.broadcast_sync("chat.model_unloaded", {"task_id": None})
-    return {"unloaded": unloaded}
+    return {"unloaded": unloaded, "gpu_memory": _gpu_memory()}
+
+
+def _gpu_memory():
+    """What PyTorch still holds after a release (GB), and the device's free memory:
+    memory beyond PyTorch's reservation belongs to the driver or other programs."""
+    try:
+        import torch
+
+        if not torch.cuda.is_available():
+            return None
+        free, total = torch.cuda.mem_get_info()
+        gib = 1024**3
+        return {
+            "torch_allocated": round(torch.cuda.memory_allocated() / gib, 2),
+            "torch_reserved": round(torch.cuda.memory_reserved() / gib, 2),
+            "device_used": round((total - free) / gib, 2),
+            "device_total": round(total / gib, 2),
+        }
+    except Exception:  # Report what was freed even when the device cannot be asked.
+        return None
 
 
 def _default_checkpoint(shared, defaults, checkpoints=None):
