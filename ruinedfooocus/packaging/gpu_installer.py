@@ -423,12 +423,9 @@ def _ensure_xllamacpp(torch_platform, os_platform, reinstall, installed_torch, c
     needs_rocm = "/rocm-" in index
     wrong_backend = (
         not cached_xllamacpp_backend_matches(index, cpu=choice == "CPU")
-        or needs_vulkan
-        and not has_vulkan_xllamacpp()
-        or needs_cuda
-        and not has_cuda_xllamacpp()
-        or needs_rocm
-        and not has_xllamacpp_device("ROCm")
+        or (needs_vulkan and not has_vulkan_xllamacpp())
+        or (needs_cuda and not has_cuda_xllamacpp())
+        or (needs_rocm and not has_xllamacpp_device("ROCm"))
     )
     installed_before = is_installed(xlc_version)
     if reinstall or not installed_before or wrong_backend:
@@ -479,7 +476,7 @@ def _ensure_xllamacpp(torch_platform, os_platform, reinstall, installed_torch, c
         )
         # All wheel backends support CPU acquisition; actual GPU visibility is
         # verified below/at activation and is never claimed by this package plan.
-        execute_plan(plan, plan.digest, force=reinstall or wrong_backend and installed_before)
+        execute_plan(plan, plan.digest, force=reinstall or (wrong_backend and installed_before))
         if needs_cuda and not has_cuda_xllamacpp():
             raise RuntimeError(
                 "xllamacpp CUDA installed but no CUDA device is available. Check the NVIDIA driver, or use native llama.cpp with Vulkan."

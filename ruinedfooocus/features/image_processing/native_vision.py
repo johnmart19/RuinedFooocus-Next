@@ -129,7 +129,7 @@ def native_model_choices(manager, kind):
 def _number(value, label, minimum, maximum, *, integer=False):
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         raise ValueError(f"{label} must be a finite number.")
-    if not minimum <= value <= maximum or integer and int(value) != value:
+    if not minimum <= value <= maximum or (integer and int(value) != value):
         raise ValueError(f"{label} must be between {minimum} and {maximum}.")
     return int(value) if integer else float(value)
 
@@ -202,7 +202,7 @@ def capture_assets(data, manager, kind):
         result["vision_threshold"] = _number(result.get("vision_threshold", 0.5), "Threshold", 0, 1)
     if kind == "detect":
         label = result.get("detect_class", "all")
-        if not isinstance(label, str) or label != "all" and label not in coco_classes():
+        if not isinstance(label, str) or (label != "all" and label not in coco_classes()):
             raise ValueError("Choose all or an exact native COCO class name.")
         result["detect_class"] = label
         result["detect_max_count"] = _number(
@@ -319,8 +319,7 @@ def process(owner, data, manager, check_cancelled):
         if (
             cached is None
             or cached[:2] != (signature, kind)
-            or needs_text
-            and (len(cached) < 4 or cached[3] is None)
+            or (needs_text and (len(cached) < 4 or cached[3] is None))
         ):
             clear_model(owner)
             clip = None

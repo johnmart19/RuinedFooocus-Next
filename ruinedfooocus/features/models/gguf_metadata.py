@@ -159,8 +159,7 @@ def read_gguf_header(path, *, include_storage=False):
             expected = (
                 8
                 if key in ("general.architecture", "config", *variants)
-                or include_storage
-                and key in ("general.type", "adapter.type")
+                or (include_storage and key in ("general.type", "adapter.type"))
                 or key.startswith("comfy.gguf.quant.")
                 else 9
                 if key.startswith("comfy.gguf.orig_shape.")

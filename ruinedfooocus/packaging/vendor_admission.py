@@ -432,10 +432,8 @@ def linux_recipe_evidence(
                 os_ok = (
                     None
                     if distro is None or release is None
-                    else distro == "ubuntu"
-                    and release in ("22.04", "24.04", "26.04")
-                    or distro == "debian"
-                    and release == "13"
+                    else (distro == "ubuntu" and release in ("22.04", "24.04", "26.04"))
+                    or (distro == "debian" and release == "13")
                 )
                 host = windows_recipe_evidence(recipe, [adapter], host_inventory or {})[0]
                 hardware = combined_evidence((hardware, host["hardware_supported"], os_ok))

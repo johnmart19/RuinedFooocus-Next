@@ -89,10 +89,8 @@ def capture_sampling_replay(data, models, *, _literal_boundary=True):
     whether a metadata document is being imported.
     """
     result = dict(data)
-    if (
-        result.get("_metadata_prompt")
-        or _literal_boundary
-        and ("_api_job" in result or result.get("task_type") == "tool_call")
+    if result.get("_metadata_prompt") or (
+        _literal_boundary and ("_api_job" in result or result.get("task_type") == "tool_call")
     ):
         return result
     _, meta = _prompt_document(result)

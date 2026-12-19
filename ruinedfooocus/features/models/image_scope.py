@@ -225,9 +225,11 @@ def unsupported_tensor_family(tensors):
             projection = shape("img_in.proj.weight")
             if (
                 any(name.startswith(prefix + "vector_in.") for name in tensors)
-                or len(projection) == 5
-                and projection[1] in (32, 33)
-                and projection[2:] != [1, 1, 1]
+                or (
+                    len(projection) == 5
+                    and projection[1] in (32, 33)
+                    and projection[2:] != [1, 1, 1]
+                )
                 or shape("vision_in.proj.0.weight")[:1] == [1152]
             ):
                 return "Hunyuan Video"

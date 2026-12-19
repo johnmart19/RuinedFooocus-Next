@@ -158,9 +158,12 @@ def operations(signatures, check_cancelled, *, policy, transfer=False, finishing
             node
             for node in trees[4].body
             if getattr(node, "name", None) in functions
-            or isinstance(node, ast.Assign)
-            and any(
-                isinstance(target, ast.Name) and target.id in constants for target in node.targets
+            or (
+                isinstance(node, ast.Assign)
+                and any(
+                    isinstance(target, ast.Name) and target.id in constants
+                    for target in node.targets
+                )
             )
         ]
         compile_nodes(body, FILES[4])

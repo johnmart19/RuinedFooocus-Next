@@ -145,7 +145,7 @@ def _source(data):
         if mode == "mask"
         else None
     )
-    if image is None or mode == "mask" and mask is None:
+    if image is None or (mode == "mask" and mask is None):
         raise ValueError("Add the AliMama source and a white-edit/black-preserve mask.")
     if mask is not None and mask.size != image.size:
         raise ValueError("The AliMama mask must match its source image dimensions.")
@@ -172,7 +172,7 @@ def capture_source_size(data, controls=None):
     from ruinedfooocus.features.image_editing.control_candidates import CONTROL_KINDS
 
     if recipe != "ordinary" and (
-        kind not in CONTROL_KINDS or recipe == "alimama-inpaint" and kind != "control"
+        kind not in CONTROL_KINDS or (recipe == "alimama-inpaint" and kind != "control")
     ):
         if explicit:
             raise ValueError("Select the matching native ControlNet tool for this named recipe.")

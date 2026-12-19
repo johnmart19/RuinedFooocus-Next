@@ -1372,12 +1372,8 @@ def _enqueue_download(
             if canonical_path_key(active["destination"]) != canonical_path_key(destination):
                 continue
             existing = _DOWNLOADS[existing_id]
-            if (
-                active["url"] != url
-                and not (sha256 and sha256 == active["sha256"])
-                or sha256
-                and active["sha256"]
-                and sha256 != active["sha256"]
+            if (active["url"] != url and not (sha256 and sha256 == active["sha256"])) or (
+                sha256 and active["sha256"] and sha256 != active["sha256"]
             ):
                 raise HTTPException(409, "A different file is already queued for this destination.")
             if existing["status"] == "downloading":

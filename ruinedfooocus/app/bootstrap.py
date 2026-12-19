@@ -221,8 +221,7 @@ def prepare_environment(skip_install=False):
                 or keep_xpu
                 or keep_rocm
                 or keep_cuda
-                or args.cpu
-                and not (REINSTALL_ALL or REINSTALL_TORCH)
+                or (args.cpu and not (REINSTALL_ALL or REINSTALL_TORCH))
             )
         )
         from ruinedfooocus.packaging.package_plan import (
@@ -248,10 +247,8 @@ def prepare_environment(skip_install=False):
             or not preserve
             or not requirements_met(base_file)
             or not requirements_met(modules_file)
-            or args.openvino_image
-            and not openvino_version()
-            or args.api
-            and not requirements_met("requirements_api_versions.txt")
+            or (args.openvino_image and not openvino_version())
+            or (args.api and not requirements_met("requirements_api_versions.txt"))
         )
         if needs_packages:
             commands = (

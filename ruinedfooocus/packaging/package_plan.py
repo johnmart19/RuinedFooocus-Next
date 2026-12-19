@@ -397,11 +397,8 @@ def execute_plan(plan, digest, *, runner=None, force=False, interpreter=None):
                 name.startswith(("rocm-sdk-", "nvidia-", "pytorch-triton", "triton"))
                 or name == "rocm"
             )
-            if (
-                name in native_names
-                and name.replace("-", "_") in sys.modules
-                or vendor_library
-                and "torch" in sys.modules
+            if (name in native_names and name.replace("-", "_") in sys.modules) or (
+                vendor_library and "torch" in sys.modules
             ):
                 try:
                     same = importlib.metadata.version(artifact.name) == artifact.version

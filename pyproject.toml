@@ -7,8 +7,9 @@ extend-exclude = ["ruinedfooocus/backends/vendor/**"]
 
 [tool.ruff.lint]
 # Pyflakes and bugbear: unused or undefined names, closures over loop variables,
-# unchecked zip lengths, mutable defaults and similar mistakes.
-select = ["E9", "F", "B"]
+# unchecked zip lengths, mutable defaults and similar mistakes; RUF021: "a and b or c"
+# needs parentheses, so its meaning is visible.
+select = ["E9", "F", "B", "RUF021"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI reads Depends, File and Body defaults from the signature; that is its API.

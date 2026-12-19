@@ -59,8 +59,7 @@ class PerformanceSettings:
             name: value
             for name, value in data.items()
             if name in self.RETIRED_PRESETS
-            or value.get("video_models")
-            and not value.get("image_models")
+            or (value.get("video_models") and not value.get("image_models"))
         }
         current = {name: value for name, value in data.items() if name not in self.legacy_options}
         options = {

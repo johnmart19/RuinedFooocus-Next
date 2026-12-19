@@ -83,7 +83,7 @@ def capture(data, image):
         categories = _text_parser()(text) if text else []
     except (ValueError, OverflowError) as error:
         raise ValueError("Use native SAM categories such as person:3, dog:2.") from error
-    if text and not categories or len(categories) > 16:
+    if (text and not categories) or len(categories) > 16:
         raise ValueError("Use one to 16 native SAM text categories.")
     maximum = result.get("segment_max_instances", DEFAULTS["segment_max_instances"])
     if (
@@ -185,8 +185,7 @@ def detect(model, clip, pixels, data, check_cancelled):
         or not masks.is_floating_point()
         or tuple(masks.shape[1:]) != tuple(pixels.shape[1:3])
         or masks.shape[0] > (data["_sam_mask_limit"] if individual else 1)
-        or not individual
-        and masks.shape[0] != 1
+        or (not individual and masks.shape[0] != 1)
         or masks.numel() > MAX_MASK_PIXELS
         or not torch.isfinite(masks).all()
     ):

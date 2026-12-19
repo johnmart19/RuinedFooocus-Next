@@ -361,8 +361,7 @@ def _bind_component_acquisitions(components, paths):
         entry = paths.DOWNLOADABLE_FILES.get(row.download_key)
         if (
             entry is None
-            or row.source
-            and row.source != entry.get("url", "")
+            or (row.source and row.source != entry.get("url", ""))
             or row.category != entry.get("path", "").removeprefix("path_")
             or row.filename != entry.get("filename")
         ):
@@ -375,10 +374,8 @@ def _bind_component_acquisitions(components, paths):
             raise ValueError(
                 "Image component acquisition must use an immutable preparation request."
             )
-        if (
-            row.expected_bytes is not None
-            and row.expected_bytes != request.expected_size
-            or row.acquisition is not None
+        if (row.expected_bytes is not None and row.expected_bytes != request.expected_size) or (
+            row.acquisition is not None
             and (row.acquisition != request or row.catalogue_identity != identity)
         ):
             raise ValueError(
@@ -669,8 +666,10 @@ def _size(data, controls, resolutions, replay, *, processing=False):
         raise ValueError("The image size plan must be captured by the native size owner.")
     source_owned = bool(
         data.get("inpaint_toggle")
-        or data.get("input_image") is not None
-        and data.get("image_resize_mode", "preserve") == "preserve"
+        or (
+            data.get("input_image") is not None
+            and data.get("image_resize_mode", "preserve") == "preserve"
+        )
     )
     ownership = (
         "replay"

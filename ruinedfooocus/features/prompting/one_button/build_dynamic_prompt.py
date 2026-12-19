@@ -2511,8 +2511,8 @@ def build_dynamic_prompt(
                 and imagetype != "all - anime"
             ):
                 completeprompt += " " + imagetype + ", "
-            elif (
-                imagetype == "all - force multiple" or unique_dist(insanitylevel) and not anime_mode
+            elif imagetype == "all - force multiple" or (
+                unique_dist(insanitylevel) and not anime_mode
             ):
                 amountofimagetypes = random.randint(2, 3)
             elif imagetype == "only other types":
@@ -2638,9 +2638,8 @@ def build_dynamic_prompt(
             # outfitmode = 2 IS NORMAL
             if overrideoutfit != "":
                 outfitmode = 2
-            if (
-                animalashuman
-                or subjectchooser
+            if animalashuman or (
+                subjectchooser
                 in [
                     "human",
                     "fictional",
@@ -4277,7 +4276,7 @@ def build_dynamic_prompt(
     # Doesnt work if someone puts in a manual subject
     if (
         mainchooser == "humanoid"
-        and (givensubject == "" or subjectingivensubject and givensubject != "")
+        and (givensubject == "" or (subjectingivensubject and givensubject != ""))
         and subjectchooser != "manwomanmultiple"
     ):
         samehumanreplacementlist = [
@@ -4308,7 +4307,7 @@ def build_dynamic_prompt(
 
         # Sometimes change he/she to the actual subject
     if mainchooser in ["animal", "object"] and (
-        givensubject == "" or subjectingivensubject and givensubject != ""
+        givensubject == "" or (subjectingivensubject and givensubject != "")
     ):
         sameobjectreplacementlist = [
             "-heshe-",

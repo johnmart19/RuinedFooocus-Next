@@ -170,7 +170,7 @@ def package_name(system, machine, gpu, rocm=False, backend="Auto", *, version=VE
 
 
 def rocm_target(gpu, windows=False):
-    if not gpu or platform.system() != "Linux" and not windows:
+    if not gpu or (platform.system() != "Linux" and not windows):
         return None
     # Native ROCm is an independent process and SDK. A CPU/CUDA image Torch
     # build must not hide an AMD adapter or choose its target for this engine.

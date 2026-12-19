@@ -285,7 +285,7 @@ def _refresh_sampling_source(path, *, offline=None, force=False, cache_dir=None)
     if (
         cached
         and not force
-        and (offline or type(checked) in (int, float) and 0 <= time.time() - checked < ttl)
+        and (offline or (type(checked) in (int, float) and 0 <= time.time() - checked < ttl))
     ):
         return cached
     signature = file_signature(path)

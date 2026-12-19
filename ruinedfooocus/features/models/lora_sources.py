@@ -364,9 +364,8 @@ def bind_prepared(original_data, prepared_data):
             raise ValueError(
                 "The image LoRA preparation receipt does not match its missing source."
             )
-        if (
-            after.signature[0] != str(item.source)
-            or item.request.expected_size is not None
+        if after.signature[0] != str(item.source) or (
+            item.request.expected_size is not None
             and after.signature[1] != item.request.expected_size
         ):
             raise ValueError(

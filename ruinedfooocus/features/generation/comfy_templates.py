@@ -2451,8 +2451,7 @@ def roles(flow, *, linked_sampling=True):
             if widget in node["inputs"]
             and (
                 role in ("seed", "width", "height", "length", "duration")
-                or role in ("steps", "cfg")
-                and role in linked_defaults
+                or (role in ("steps", "cfg") and role in linked_defaults)
                 or not isinstance(node["inputs"][widget], list)
             )
         ]

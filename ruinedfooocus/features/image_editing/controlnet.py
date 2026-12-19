@@ -90,10 +90,8 @@ def model_asset(type, gen_data=None):
     explicit = get_settings(gen_data or {}).get("model")
     if explicit and not isinstance((gen_data or {}).get(KEY), ImageAssets):
         raise ValueError("Capture the selected control model before native loading.")
-    if (
-        type not in controlnet_models
-        or controlnet_models[type] is None
-        and not (type == "control" and explicit)
+    if type not in controlnet_models or (
+        controlnet_models[type] is None and not (type == "control" and explicit)
     ):
         yield None
         return

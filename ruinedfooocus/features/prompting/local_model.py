@@ -32,9 +32,8 @@ def helper_requested(data):
         if isinstance(prompt, str):
             selected.extend(normalize_selection(re.findall(r"<style:([^>]+)>", prompt)))
     helper_styles = {name.casefold() for name in STYLE_ALIASES}
-    return (
-        any(name.casefold() in helper_styles for name in selected)
-        or not data.get("_metadata_prompt")
+    return any(name.casefold() in helper_styles for name in selected) or (
+        not data.get("_metadata_prompt")
         and str(data.get("OBP_promptenhance", "")).lower() in _OBP_HELPERS
     )
 

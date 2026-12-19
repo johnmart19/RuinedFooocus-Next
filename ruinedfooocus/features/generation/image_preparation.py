@@ -970,10 +970,8 @@ def _plan_component_assets(data, manager, existing):
                 )
             request = row.acquisition
         if row.acquisition is None and (
-            row.source
-            and request.url != row.source
-            or row.expected_bytes is not None
-            and request.expected_size != row.expected_bytes
+            (row.source and request.url != row.source)
+            or (row.expected_bytes is not None and request.expected_size != row.expected_bytes)
         ):
             raise ValueError(
                 f"Image component {row.key} acquisition metadata changed after capture. Submit it again."
@@ -1204,7 +1202,7 @@ def capture_image_assets(
                 )
             artifacts.append(replace(item, name=kind))
         else:
-            if kind == "control" or models is not None and model_family(family) != "SDXL":
+            if kind == "control" or (models is not None and model_family(family) != "SDXL"):
                 raise ValueError("Choose a local control model for this image checkpoint.")
             artifacts.append(_artifact(manager, "controlnet", "controlnet", kind, "cn_" + kind))
     depth_name = None

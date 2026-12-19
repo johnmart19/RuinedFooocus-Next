@@ -898,10 +898,8 @@ class ImageRequest(_GenerationRequest):
                     raise ValueError(
                         "AliMama uses controlnet.type=control and its own source image."
                     )
-                if (
-                    not self.control_inpaint_image
-                    or self.control_inpaint_mode == "mask"
-                    and not self.control_inpaint_mask
+                if not self.control_inpaint_image or (
+                    self.control_inpaint_mode == "mask" and not self.control_inpaint_mask
                 ):
                     raise ValueError(
                         "Add the AliMama source and white-edit mask, or choose canvas extension."
@@ -924,8 +922,7 @@ class ImageRequest(_GenerationRequest):
                 or not self.input_image
                 or self.mask is not None
                 or self.borders is not None
-                or self.controlnet is not None
-                and self.controlnet.type != "edit"
+                or (self.controlnet is not None and self.controlnet.type != "edit")
             ):
                 raise ValueError(
                     "Krea style settings require the unmasked native reference operation."

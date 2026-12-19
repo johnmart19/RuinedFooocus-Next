@@ -40,7 +40,7 @@ def settings(data):
     )
     if type(steps) is not int or not 2 <= steps <= 200:
         raise ValueError("SDXL staging requires 2 through 200 total steps.")
-    if split is None or type(split) is int and split == 0:
+    if split is None or (type(split) is int and split == 0):
         # The native example hands off at 20 of 25 steps. Keep the same
         # proportion when the user changes total steps, including short runs.
         split = min(steps - 1, max(1, steps * 4 // 5))

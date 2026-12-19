@@ -50,9 +50,8 @@ def _explicit_cpu():
     launch = getattr(sys.modules.get("ruinedfooocus.app.arguments"), "args", None)
     status = getattr(launch, "_compute_status", {})
     backend = status.get("backend", {})
-    if (
-        "--cpu" in status.get("cli", ())
-        or backend.get("cpu_origin") in ("cli", "environment", "saved")
+    if "--cpu" in status.get("cli", ()) or (
+        backend.get("cpu_origin") in ("cli", "environment", "saved")
         and getattr(launch, "cpu", False)
     ):
         return True

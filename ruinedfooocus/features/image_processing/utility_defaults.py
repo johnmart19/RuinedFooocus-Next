@@ -113,7 +113,7 @@ def default_components(manager, kind, values=None):
     result = dict(values or {})
     for field in PREFERENCES.get(kind, {}):
         selected = result.get(field)
-        if selected is None or isinstance(selected, str) and not selected.strip():
+        if selected is None or (isinstance(selected, str) and not selected.strip()):
             choices = component_choices(manager, kind, field)
             if choices:
                 result[field] = choices[0][1]

@@ -210,10 +210,12 @@ def capture_size_plan(data, resolutions, *, family=None, controls=None):
         or (
             (
                 result.get("input_image") is not None
-                or kind == "control"
-                and result.get("control_recipe") == "alimama-inpaint"
-                and result.get("control_inpaint_mode", "mask") == "mask"
-                and result.get("control_inpaint_image") is not None
+                or (
+                    kind == "control"
+                    and result.get("control_recipe") == "alimama-inpaint"
+                    and result.get("control_inpaint_mode", "mask") == "mask"
+                    and result.get("control_inpaint_image") is not None
+                )
             )
             and result.get("image_resize_mode", "preserve") == "preserve"
         )

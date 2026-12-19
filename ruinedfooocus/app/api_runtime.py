@@ -1161,7 +1161,7 @@ def _image_size_request(
         if alimama_outpaint or family in ("HiDreamO1", "HiDream O1", "QwenImage21", "Ideogram46")
         else 2048
     )
-    multiple = 16 if layered or family in ("QwenImage21", "Ideogram46") and not source else 8
+    multiple = 16 if layered or (family in ("QwenImage21", "Ideogram46") and not source) else 8
     max_pixels = (
         4096 * 4096
         if alimama_outpaint
@@ -1328,7 +1328,7 @@ def _native_vision_operation(payload, control, *, owner=None):
             if adjustment
             else decode_image(payload["input_image"], **decode_options)
         )
-    if kind == "depth-map" or depth_utility and not adjustment:
+    if kind == "depth-map" or (depth_utility and not adjustment):
         width, height = image.size
         if payload.get("size") not in (None, "auto", f"{width}x{height}"):
             raise ValueError(
@@ -1639,7 +1639,7 @@ def _image_operation(
         else False
     )
     qwen_reference_edit = family == "QwenImage21" and (
-        control is None or isinstance(control, dict) and control.get("type") == "edit"
+        control is None or (isinstance(control, dict) and control.get("type") == "edit")
     )
     painting = payload.get("mask") is not None or payload.get("borders") is not None
     named_control = payload.get("control_recipe", "ordinary") != "ordinary"
@@ -1647,8 +1647,7 @@ def _image_operation(
     if named_control and (
         painting
         or native_utility
-        or isinstance(control, dict)
-        and control.get("type") in ("rembg", "upscale")
+        or (isinstance(control, dict) and control.get("type") in ("rembg", "upscale"))
     ):
         raise ValueError("Named control recipes require their own image operation.")
     recipe_defaults = defaults if defaults.get("base_model_name") == selected.get("name") else {}
@@ -1704,8 +1703,8 @@ def _image_operation(
             )
         source = decode_image(payload["input_image"])
         paint_size, paint_data = _capture_inpaint(payload, source)
-    utility = (
-        native_utility or isinstance(control, dict) and control.get("type") in ("rembg", "upscale")
+    utility = native_utility or (
+        isinstance(control, dict) and control.get("type") in ("rembg", "upscale")
     )
     if utility and (
         payload.get("model_recipe_path")

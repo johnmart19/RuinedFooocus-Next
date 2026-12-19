@@ -152,10 +152,14 @@ def _local_category(path):
     if not keys:
         return None
     if any(
-        name.endswith(".lora_down.weight")
-        and name.removesuffix(".lora_down.weight") + ".lora_up.weight" in keys
-        or name.endswith(".lora_A.weight")
-        and name.removesuffix(".lora_A.weight") + ".lora_B.weight" in keys
+        (
+            name.endswith(".lora_down.weight")
+            and name.removesuffix(".lora_down.weight") + ".lora_up.weight" in keys
+        )
+        or (
+            name.endswith(".lora_A.weight")
+            and name.removesuffix(".lora_A.weight") + ".lora_B.weight" in keys
+        )
         for name in keys
     ):
         return "loras"

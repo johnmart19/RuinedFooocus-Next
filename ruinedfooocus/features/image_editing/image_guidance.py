@@ -386,7 +386,7 @@ def restore_guidance_metadata(metadata, family=None):
     mode = metadata.get("effective_sampling_shift_mode", group.get("effective_sampling_shift_mode"))
     # Qwen's native Flux sampler uses exponential shift; the AuraFlow override
     # uses a direct ratio. Untyped older Qwen Auto metadata is ambiguous too.
-    compatible = mode == "flow" or mode is None and ALIASES.get(family, family) != "QwenImage"
+    compatible = mode == "flow" or (mode is None and ALIASES.get(family, family) != "QwenImage")
     can_promote = (
         compatible
         and supported is not False

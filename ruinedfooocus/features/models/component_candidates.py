@@ -433,10 +433,8 @@ def _with_companions(key, candidate, rows):
         and row["category"] == "clip"
         and row["status"] != "Embedded in checkpoint"
     ]
-    if (
-        candidate["format"] == ".gguf"
-        and any(row.get("scaled_fp8") for row in companions)
-        or candidate["scaled_fp8"]
+    if (candidate["format"] == ".gguf" and any(row.get("scaled_fp8") for row in companions)) or (
+        candidate["scaled_fp8"]
         and any(Path(row["filename"]).suffix.lower() == ".gguf" for row in companions)
     ):
         return dict(candidate, compatibility="incompatible")
