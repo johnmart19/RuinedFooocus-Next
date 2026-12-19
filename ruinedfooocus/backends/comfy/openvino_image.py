@@ -42,8 +42,13 @@ def _anima_source(node):
     return None
 
 
-def accelerated_prompt(prompt):
-    """(graph, handled node ids) with each sampled model compiled, or None."""
+def accelerated_prompt(prompt, *, general=True):
+    """(graph, handled node ids) with each sampled model compiled, or None.
+
+    ``general=False`` (Automatic on an Intel iGPU) accelerates only direct Anima
+    loaders and leaves every other model on PyTorch CPU, where the general
+    torch.compile route is slower than the CPU on integrated graphics.
+    """
     sources = {}
     for key, node in prompt.items():
         model = node.get("inputs", {}).get("model")
@@ -60,12 +65,14 @@ def accelerated_prompt(prompt):
         direct = _anima_source(prompt.get(source, {})) if output == 0 else None
         if direct:
             graph[wrapper_id] = {"class_type": ANIMA_NODE, "inputs": direct}
-        else:
+        elif general:
             graph[wrapper_id] = {"class_type": NODE, "inputs": {"model": [source, output]}}
+        else:
+            continue
         for user in users:
             graph[user]["inputs"]["model"] = [wrapper_id, 0]
         handled.update({wrapper_id, *users})
-    return graph, handled
+    return (graph, handled) if handled else None
 
 
 def retry_on_cpu(result, nodes):

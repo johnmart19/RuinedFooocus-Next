@@ -357,9 +357,29 @@ listed Arc/Core Ultra families, Windows 11 and driver 32.0.101.8801 or later fro
 Linux/WSL require separate released
 OS/driver and guest-visibility evidence; a Windows host record is insufficient.
 Hardware & backends offers XPU installation only for a detected Intel GPU in the supported
-device families. Older Iris Xe integrated graphics, such as Tiger Lake
-(`8086:9a49`), use CPU for ComfyUI when no other compatible GPU is present.
-Chat can independently use a compatible Vulkan device.
+device families. Chat can independently use a compatible Vulkan device.
+
+### Integrated GPUs
+
+RF recognises integrated Intel and AMD graphics from the PCI device ID and name
+(`ruinedfooocus/packaging/integrated_gpu.py`), on Windows, Linux and through WSL,
+and marks them **Integrated, shared memory** under **Settings → Hardware &
+Runtime**. What **Automatic** does with them:
+
+| Integrated GPU                                                                | Image generation with Automatic                                                            |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Intel Arc graphics of Core Ultra (Meteor, Arrow, Lunar, Panther Lake)         | PyTorch XPU                                                                                |
+| Other Intel HD 500, UHD, Iris and Iris Xe graphics (Gen9 / Skylake and newer) | OpenVINO for direct BF16 Anima checkpoints, PyTorch CPU for everything else                |
+| Intel graphics before Gen9                                                    | CPU (OpenVINO's GPU plugin does not support them)                                          |
+| AMD Radeon integrated graphics (680M, 780M, 880M, 8060S...)                   | ROCm where AMD supports the GFX target, otherwise CPU; OpenVINO's GPU plugin is Intel-only |
+
+A discrete NVIDIA or AMD card keeps its own route. With Automatic on an Intel
+iGPU, the next online start installs the OpenVINO wheel and asks it for the GPU;
+the log then says _Automatic uses OpenVINO on … for Anima, CPU otherwise_, or why
+it stays on the CPU (no driver, offline without the wheel). Other models stay on
+PyTorch CPU because the general OpenVINO path is slower than the CPU on
+integrated graphics; choosing **OpenVINO (Intel)** explicitly applies it to
+every model anyway.
 
 Verified on an i5-1135G7 (Iris Xe `8086:9a49`, Lenovo OEM driver 31.0.101.5522,
 20 GB RAM, Windows 11): PyTorch XPU 2.15 and the llama.cpp SYCL build both stop with
@@ -367,6 +387,9 @@ an access violation while listing devices, so RF keeps both off there. Intel's
 newest driver for 11th–14th gen (32.0.101.7095) is still below XPU's minimum
 32.0.101.9033. A fresh `RuinedFooocus.bat` install picks CPU PyTorch and builds
 the interface; Anima at 768×768 takes about 140 s per sampling step on the CPU.
+With Automatic, Anima base at 512×512 and 12 steps took 161.5 s for the first
+image (58 s of it preparing the GPU model once) and 99.7 s for the next, about
+7.3 s per step for both GPU predictions; free RAM stayed above 4 GB.
 The sidebar memory meter shows an integrated GPU's dedicated plus shared memory,
 labelled **Shared GPU memory**.
 
@@ -377,7 +400,8 @@ tools) compiles the models that feed its samplers and guiders for the Intel
 GPU; operations OpenVINO cannot run stay in PyTorch. The first generation of a
 model takes longer while it compiles. If a compiled run fails, it is repeated
 once on CPU. An explicit CPU launch or the profile's global CPU setting
-disables OpenVINO. It is offered only where an Intel GPU is found.
+disables OpenVINO. It is offered only for Intel GPUs that OpenVINO's GPU plugin
+supports (Gen9 and newer).
 
 For **Anima** on a shared-memory Intel GPU, start with a direct BF16 safetensors
 checkpoint, one 512×512 image, and no LoRA. RF maps the weights from disk and

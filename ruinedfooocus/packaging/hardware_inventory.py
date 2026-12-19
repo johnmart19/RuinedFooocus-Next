@@ -43,9 +43,12 @@ def identify_adapters(gpus, *, location="native", source="pci"):
     A PCI product ID is not a physical identity. Ordinal fallback IDs explicitly
     have ``identity_stable=False`` and must be rebound at runtime verification.
     """
+    from ruinedfooocus.packaging.integrated_gpu import is_integrated
+
     found, occurrences = [], {}
     for item in gpus:
         gpu = dict(item)
+        gpu.setdefault("integrated", is_integrated(gpu))
         gpu.setdefault("location", location)
         gpu.setdefault("source", source)
         gpu.setdefault("kind", "gpu")
@@ -233,7 +236,9 @@ def image_backend_choices(gpus, os_platform=None, installed=None, machine=None, 
             for gpu in gpus
         ):
             choices.append("xpu")
-        if os_platform in ("Windows", "Linux") and has_vendor(gpus, "intel"):
+        from ruinedfooocus.packaging.integrated_gpu import openvino_gpu_supported
+
+        if any(openvino_gpu_supported(gpu) for gpu in gpus):
             choices.append("openvino")
     choices.append("cpu")
     return choices

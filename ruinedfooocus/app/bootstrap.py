@@ -506,7 +506,11 @@ finalize_compute(args)
 
 offline = os.environ.get("RF_OFFLINE") == "1" or args.offline
 skip_install = skip_dependency_install()
-from ruinedfooocus.packaging.backend_preferences import openvino_selected
+from ruinedfooocus.packaging.backend_preferences import (
+    cli_overrides,
+    openvino_selected,
+    record_decision,
+)
 
 backend = args._compute_status["backend"]
 args.openvino_image = openvino_selected(
@@ -521,6 +525,20 @@ if args.openvino_image:
 
     args.openvino_image = "openvino" in image_backend_choices(detect_gpus())
     if args.openvino_image:
+        args.cpu = True
+elif (
+    backend["saved_image_backend"] == "auto"
+    and not backend["cpu_everywhere"]
+    and not args.cpu
+    and not cli_overrides(args)
+):
+    from ruinedfooocus.packaging.hardware_inventory import detect_gpus
+    from ruinedfooocus.packaging.integrated_gpu import automatic_openvino
+
+    # Automatic on an Intel iGPU without PyTorch XPU: OpenVINO for the models it
+    # accelerates, PyTorch CPU for the rest (the device check follows the install).
+    if automatic_openvino(detect_gpus()):
+        args.openvino_image = "auto"
         args.cpu = True
 if args.cpu:
     os.environ["TORCH_PLATFORM"] = "cpu"
@@ -569,6 +587,21 @@ if not skip_install:
     if native_sources.verify_sources(git_repos, script_path) is False:
         # The rejected revision's packages may differ; match the restored one.
         prepare_environment(skip_install)
+if args.openvino_image == "auto":
+    from ruinedfooocus.packaging.integrated_gpu import openvino_gpu_available
+    from ruinedfooocus.packaging.openvino_runtime import installed_version as openvino_version
+
+    available, detail = (
+        openvino_gpu_available()
+        if openvino_version()
+        else (False, "OpenVINO is not installed (dependency installation is off)")
+    )
+    if available:
+        print(f"Image backend: Automatic uses OpenVINO on {detail} for Anima, CPU otherwise.")
+    else:
+        args.openvino_image = False
+        print(f"Image backend: Automatic uses the CPU. {detail}.")
+    record_decision(args, automatic_openvino=available, automatic_openvino_detail=detail)
 from ruinedfooocus.packaging.sage_attention import prepare_sage
 
 prepare_sage(args, install=not skip_install)

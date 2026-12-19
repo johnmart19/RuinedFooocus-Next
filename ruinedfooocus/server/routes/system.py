@@ -299,14 +299,30 @@ def _build_support_matrix(
     installed_torch = runtimes.get("torch") or ""
     hidden_unsupported = 0
 
+    from ruinedfooocus.packaging.integrated_gpu import automatic_openvino
+
+    auto_runtime, auto_detail = "ComfyUI / PyTorch", "Uses your detected GPU automatically"
+    auto_ready = True
+    if system in ("Windows", "Linux") and automatic_openvino(raw_adapters):
+        auto_runtime = "ComfyUI / OpenVINO + PyTorch CPU"
+        auto_ready = bool(runtimes.get("openvino"))
+        auto_detail = (
+            "Intel integrated GPU through OpenVINO for Anima, CPU for other models"
+            if auto_ready
+            else "Intel integrated GPU: OpenVINO installs on the next online start"
+        )
+    elif all(gpu.get("integrated") for gpu in raw_adapters) and inventory.has_vendor(
+        raw_adapters, "amd"
+    ):
+        auto_detail = "AMD integrated graphics: ROCm where AMD supports it, otherwise CPU"
     image_rows = [
         {
             "id": "image:auto",
             "label": "Automatic (recommended)",
-            "runtimeLabel": "ComfyUI / PyTorch",
-            "detail": "Uses your detected GPU automatically",
-            "status": "installed",
-            "statusLabel": "Ready",
+            "runtimeLabel": auto_runtime,
+            "detail": auto_detail,
+            "status": "installed" if auto_ready else "available",
+            "statusLabel": "Ready" if auto_ready else "Not installed",
             "isMain": image_choice == "auto",
             "canSetMain": True,
             "canInstall": False,
@@ -349,7 +365,10 @@ def _build_support_matrix(
             status_label = "Installed" if is_installed else "Not installed"
             detail = version if is_installed else ""
             if value == "openvino":
-                detail = "Experimental Anima text-to-image acceleration. Restart to apply."
+                detail = (
+                    "Anima runs on the Intel GPU; other models compile for it too and can "
+                    "be slower than CPU on integrated graphics. Restart to apply."
+                )
             can_install = not is_installed
         image_rows.append(
             {

@@ -3441,5 +3441,6 @@
   "chat.reply_token_limit": "Svaret nådde sin tokengräns. Höj Max tokens under Sampling för ett längre svar.",
   "desktop.chat.copy_code": "Kopiera kod",
   "desktop.chat.thinking": "Tänker...",
-  "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Sage installeras vid omstart om installation av beroenden är påslagen. Flash kräver ett förinstallerat paket."
+  "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Sage installeras vid omstart om installation av beroenden är påslagen. Flash kräver ett förinstallerat paket.",
+  "settings.integrated_shared_memory": "Integrerad, delat minne"
 }

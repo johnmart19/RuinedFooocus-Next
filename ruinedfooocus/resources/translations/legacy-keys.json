@@ -3436,5 +3436,6 @@
   "The reply reached its token limit. Raise Max tokens in Sampling for a longer answer.": "chat.reply_token_limit",
   "Copy code": "desktop.chat.copy_code",
   "Thinking...": "desktop.chat.thinking",
-  "Sage installs on restart with dependency installation enabled. Flash requires a preinstalled package.": "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package"
+  "Sage installs on restart with dependency installation enabled. Flash requires a preinstalled package.": "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package",
+  "Integrated, shared memory": "settings.integrated_shared_memory"
 }

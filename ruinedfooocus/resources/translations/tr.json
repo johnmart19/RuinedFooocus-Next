@@ -3441,5 +3441,6 @@
   "chat.reply_token_limit": "Yanıt token sınırına ulaştı. Daha uzun bir yanıt için Sampling'de Max tokens değerini artırın.",
   "desktop.chat.copy_code": "Kodu kopyala",
   "desktop.chat.thinking": "Düşünüyor...",
-  "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Bağımlılık kurulumu açıksa Sage yeniden başlatmada kurulur. Flash önceden kurulmuş bir paket gerektirir."
+  "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Bağımlılık kurulumu açıksa Sage yeniden başlatmada kurulur. Flash önceden kurulmuş bir paket gerektirir.",
+  "settings.integrated_shared_memory": "Tümleşik, paylaşılan bellek"
 }

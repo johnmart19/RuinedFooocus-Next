@@ -63,8 +63,16 @@ def _unavailable_note(gpus, vendor, os_name, needs_os=None):
     return "Not supported on this PC"
 
 
+OPENVINO_AMD_NOTE = "OpenVINO runs on Intel GPUs only; AMD graphics use ROCm or CPU"
+OPENVINO_LEGACY_NOTE = "Needs Intel HD 500, UHD, Iris or Arc graphics or newer"
+
+
 def image_unavailable_note(gpus, backend, os_name):
     if backend == "openvino":
+        if os_name in ("Windows", "Linux") and inventory.has_vendor(gpus, "intel"):
+            return OPENVINO_LEGACY_NOTE
+        if os_name in ("Windows", "Linux") and inventory.has_vendor(gpus, "amd"):
+            return OPENVINO_AMD_NOTE
         return _unavailable_note(gpus, "intel", os_name, ("Windows", "Linux"))
     if backend == "xpu" and os_name in ("Windows", "Linux", "WSL"):
         return XPU_DEVICE_NOTE

@@ -3441,5 +3441,6 @@
   "chat.reply_token_limit": "回复已达到令牌上限。如需更长的回答，请在 Sampling 中提高 Max tokens。",
   "desktop.chat.copy_code": "复制代码",
   "desktop.chat.thinking": "思考中...",
-  "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "启用依赖项安装时，Sage 会在重启时安装。Flash 需要预先安装的软件包。"
+  "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "启用依赖项安装时，Sage 会在重启时安装。Flash 需要预先安装的软件包。",
+  "settings.integrated_shared_memory": "集成显卡，共享内存"
 }

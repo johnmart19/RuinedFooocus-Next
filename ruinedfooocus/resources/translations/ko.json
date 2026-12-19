@@ -3441,5 +3441,6 @@
   "chat.reply_token_limit": "답변이 토큰 한도에 도달했습니다. 더 긴 답변을 원하면 Sampling에서 Max tokens를 늘리세요.",
   "desktop.chat.copy_code": "코드 복사",
   "desktop.chat.thinking": "생각 중...",
-  "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "종속성 설치가 켜져 있으면 Sage는 다시 시작할 때 설치됩니다. Flash는 미리 설치된 패키지가 필요합니다."
+  "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "종속성 설치가 켜져 있으면 Sage는 다시 시작할 때 설치됩니다. Flash는 미리 설치된 패키지가 필요합니다.",
+  "settings.integrated_shared_memory": "내장, 공유 메모리"
 }

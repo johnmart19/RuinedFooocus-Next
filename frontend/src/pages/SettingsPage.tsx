@@ -194,6 +194,7 @@ export const SettingsPage: React.FC = () => {
       name?: string;
       pci_id?: string;
       location?: string;
+      integrated?: boolean | null;
     }>;
     runtimes?: { torch?: string | null; kind?: string | null };
     image_backends?: Array<{
@@ -794,6 +795,7 @@ export const SettingsPage: React.FC = () => {
                         <div className="font-medium text-xs truncate">{gpu.name}</div>
                         <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
                           {gpu.vendor_label || gpu.vendor?.toUpperCase() || "GPU"}
+                          {gpu.integrated ? ` · ${t("Integrated, shared memory")}` : ""}
                           {gpu.pci_id ? ` · ${gpu.pci_id}` : ""}
                         </div>
                       </div>

@@ -306,11 +306,12 @@ def run(
     if openvino is None:
         from ruinedfooocus.app.arguments import args
 
-        openvino = bool(getattr(args, "openvino_image", False))
+        openvino = getattr(args, "openvino_image", False)
     if openvino:
         from ruinedfooocus.backends.comfy import openvino_image
 
-        accelerated = openvino_image.accelerated_prompt(prompt)
+        # Automatic on an Intel iGPU ("auto") accelerates only the saved Anima denoiser.
+        accelerated = openvino_image.accelerated_prompt(prompt, general=openvino != "auto")
 
     def hook(value, total, preview=None, node_id=None):
         if check_cancelled is not None and check_cancelled():

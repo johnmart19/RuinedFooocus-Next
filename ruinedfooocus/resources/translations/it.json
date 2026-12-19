@@ -3441,5 +3441,6 @@
   "chat.reply_token_limit": "La risposta ha raggiunto il limite di token. Aumenta Max tokens in Sampling per una risposta più lunga.",
   "desktop.chat.copy_code": "Copia codice",
   "desktop.chat.thinking": "Sto pensando...",
-  "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Sage si installa al riavvio se l'installazione delle dipendenze è attiva. Flash richiede un pacchetto già installato."
+  "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Sage si installa al riavvio se l'installazione delle dipendenze è attiva. Flash richiede un pacchetto già installato.",
+  "settings.integrated_shared_memory": "Integrata, memoria condivisa"
 }
