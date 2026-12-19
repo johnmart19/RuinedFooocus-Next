@@ -110,11 +110,26 @@ def backend() -> str:
     return runtime.installed()["backend"]
 
 
-def _config(port, entries):
+def backend_for(model_ref: str | None = None) -> str:
+    """The backend a job's model runs on: the server's, or the CPU for a family the
+    GPU backend cannot run (models.CPU_ON_BACKEND). The server restarts on that
+    backend for the job and returns to the GPU with the next one."""
+    chosen = backend()
+    if model_ref:
+        spec, _ = models.find_package(models.parse_model_id(model_ref)[0])
+        family = (spec or {}).get("family")
+        if chosen != "cpu" and (
+            (family, chosen) in models.CPU_ON_BACKEND or (family, "*") in models.CPU_ON_BACKEND
+        ):
+            return "cpu"
+    return chosen
+
+
+def _config(port, entries, chosen=None):
     return {
         "host": "127.0.0.1",
         "port": port,
-        "backend": backend(),
+        "backend": chosen or backend(),
         "device": 0,
         "lazy_load": True,
         "max_loaded_models": 1,
@@ -458,6 +473,73 @@ def save_artifacts(result: dict, cache_dir: Path, prefix: str, kinds: dict) -> l
     return paths
 
 
+def _varlen(value: int) -> bytes:
+    out = [value & 0x7F]
+    value >>= 7
+    while value:
+        out.append((value & 0x7F) | 0x80)
+        value >>= 7
+    return bytes(reversed(out))
+
+
+def notes_midi(notes, path: Path, ticks_per_second: int = 960) -> Path:
+    """A standard MIDI file (format 1, one track per instrument) from
+    ``(start_seconds, end_seconds, pitch, track)`` notes, at 120 BPM so that
+    480 ticks per quarter note are 960 ticks per second."""
+    import struct
+
+    tracks: dict[int, list] = {}
+    for start, end, pitch, track in notes:
+        if not 0 <= pitch <= 127 or end <= start:
+            continue
+        on, off = round(start * ticks_per_second), round(end * ticks_per_second)
+        channel = track % 16
+        tracks.setdefault(track, []).extend(
+            [
+                (on, 1, bytes((0x90 | channel, pitch, 96))),
+                (off, 0, bytes((0x80 | channel, pitch, 0))),
+            ]
+        )
+    chunks = []
+    for events in tracks.values():
+        body, last = b"", 0
+        for tick, _, message in sorted(events):
+            body += _varlen(tick - last) + message
+            last = tick
+        body += b"\x00\xff\x2f\x00"
+        chunks.append(b"MTrk" + struct.pack(">I", len(body)) + body)
+    header = b"MThd" + struct.pack(">IHHH", 6, 1, len(chunks), ticks_per_second // 2)
+    Path(path).write_bytes(header + b"".join(chunks))
+    return Path(path)
+
+
+def events_midi(result: dict, cache_dir: Path, prefix: str) -> list[Path]:
+    """MIDI from a model's note events where it returns no MIDI of its own:
+    SheetSage2 gives an ABC score and per-subbeat notes (sheetsage2-events-json)."""
+    paths = []
+    for artifact in result.get("artifacts") or []:
+        meta = artifact.get("meta") if isinstance(artifact.get("meta"), dict) else {}
+        if meta.get("format") != "sheetsage2-events-json" or not artifact.get("payload"):
+            continue
+        data = json.loads(_decode_b64_bytes(artifact["payload"]))
+        notes = [
+            (
+                float(event.get("time") or 0),
+                float(note["end_time"]),
+                int(note["pitch"]),
+                int(note.get("track") or 0),
+            )
+            for event in data.get("events") or []
+            for note in event.get("notes") or []
+            if "pitch" in note and "end_time" in note
+        ]
+        if notes:
+            Path(cache_dir).mkdir(parents=True, exist_ok=True)
+            out = Path(cache_dir) / f"{prefix}-notes-{uuid.uuid4().hex[:8]}.mid"
+            paths.append(notes_midi(notes, out))
+    return paths
+
+
 _ARTIFACT_SUFFIX = re.compile(r"\.(safetensors|npy|json|bin|txt|csv|mid)$", re.I)
 
 
@@ -630,18 +712,20 @@ def watch_progress(on_event):
             thread.join()
 
 
-def ensure_running() -> int:
-    """The port of a server that serves every installed model."""
+def ensure_running(model_ref: str | None = None) -> int:
+    """The port of a server that serves every installed model, on the backend
+    ``model_ref`` needs (backend_for)."""
     server = runtime.server_path()
     if server is None:
         raise RuntimeError("Install audio.cpp in Models → Audio first.")
     entries = models.installed_models(models.ALL_TASKS)
     if not entries:
         raise RuntimeError("Install an audio.cpp model in Models → Audio first.")
+    chosen = backend_for(model_ref)
     signature = json.dumps(
         [
             str(server),
-            backend(),
+            chosen,
             entries,
             {entry["id"]: _SESSIONS.get(entry["id"]) for entry in entries},
         ],
@@ -655,7 +739,7 @@ def ensure_running() -> int:
         port = _free_port()
         cache = _cache()
         config = cache / "server.json"
-        config.write_text(json.dumps(_config(port, entries), indent=2), encoding="utf-8")
+        config.write_text(json.dumps(_config(port, entries, chosen), indent=2), encoding="utf-8")
         command = [str(server), "--config", str(config), "--log"]
         if _has_load_progress(server):
             command.extend(("--load-progress", "1"))
@@ -726,7 +810,7 @@ def speech(
     cancelled=None,
 ) -> bytes:
     """WAV bytes for ``text`` spoken by an installed text-to-speech model."""
-    port = ensure_running()
+    port = ensure_running(model_id)
     server_id, _ = resolve_server_id(model_id)
     body = {"model": server_id, "input": text}
     if options:
@@ -748,7 +832,7 @@ def stream_task(model_id: str, request: dict, on_audio, cancelled=lambda: False)
     it; ``cancelled()`` is checked between chunks and closes the stream."""
     import requests
 
-    port = ensure_running()
+    port = ensure_running(model_id)
     server_id, _ = resolve_server_id(model_id)
     body = {"model": server_id + STREAM, "request": request, "stream_format": "sse"}
     with requests.post(
@@ -779,7 +863,7 @@ def stream_task(model_id: str, request: dict, on_audio, cancelled=lambda: False)
 
 def run_task(model_id: str, request: dict, cancelled=None) -> dict:
     """Run any task on ``POST /v1/tasks/run`` and return its result dict."""
-    port = ensure_running()
+    port = ensure_running(model_id)
     server_id, _ = resolve_server_id(model_id)
     body = {"model": server_id, "request": request}
     response = _post(f"http://127.0.0.1:{port}/v1/tasks/run", body, cancelled)

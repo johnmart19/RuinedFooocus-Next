@@ -3459,5 +3459,6 @@
   "models.audiocpp_vram_of_total": "~{vram} VRAM of {total}",
   "progress.saving_the_result": "Saving the result...",
   "workspace.audiocpp_heartmula_tags_hint": "Music tags, comma-separated: piano, calm, ambient, female vocals.",
-  "models.audiocpp_f5_windows": "audio.cpp's Windows build cannot run F5-TTS yet: its CPU graph step is not found when the CPU backend is a separate DLL."
+  "models.audiocpp_f5_windows": "audio.cpp's Windows build cannot run F5-TTS yet: its CPU graph step is not found when the CPU backend is a separate DLL.",
+  "models.audiocpp_flashhead_vulkan": "audio.cpp's Vulkan backend lacks an operation this model's video decoder needs (IM2COL_3D); it runs with audio.cpp's CUDA build."
 }

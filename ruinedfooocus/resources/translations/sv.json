@@ -3459,5 +3459,6 @@
   "models.audiocpp_vram_of_total": "~{vram} VRAM av {total}",
   "progress.saving_the_result": "Sparar resultatet...",
   "workspace.audiocpp_heartmula_tags_hint": "Musiktaggar, kommaseparerade: piano, calm, ambient, female vocals.",
-  "models.audiocpp_f5_windows": "audio.cpp:s Windows-version kan inte köra F5-TTS än: dess CPU-grafsteg hittas inte när CPU-backend är en separat DLL."
+  "models.audiocpp_f5_windows": "audio.cpp:s Windows-version kan inte köra F5-TTS än: dess CPU-grafsteg hittas inte när CPU-backend är en separat DLL.",
+  "models.audiocpp_flashhead_vulkan": "audio.cpp:s Vulkan-backend saknar en operation som modellens videoavkodare behöver (IM2COL_3D); den körs med audio.cpp:s CUDA-version."
 }

@@ -314,6 +314,8 @@ class pipeline:
 
         stage, native_progress = _progress_reporter(progress, settings["task_label"])
         stage("Preparing audio.cpp...")
+        # A package audio.cpp reads only after its own converter ran (VibeASR BitNet).
+        models.convert_downloaded(models.parse_model_id(server_id)[0], report=stage)
         _unload_comfy()
         from ruinedfooocus.app.resource_lifecycle import release_chat_runtime
 
@@ -528,6 +530,9 @@ class pipeline:
                 return [media_files.MediaResult(path, "video", media_files.video_info(path))]
             if settings["output"] == "midi":
                 files = server.save_artifacts(result, cache, task, {"midi": ".mid"})
+                # SheetSage2 returns notes and an ABC score (saved with the data
+                # files) instead of MIDI: the notes become a MIDI file.
+                files = files or server.events_midi(result, cache, task)
                 if not files:
                     raise RuntimeError("audio.cpp returned no MIDI for this clip.")
                 if callback is not None:

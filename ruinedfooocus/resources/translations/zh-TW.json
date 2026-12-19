@@ -3459,5 +3459,6 @@
   "models.audiocpp_vram_of_total": "約 {vram} 顯示記憶體 / 共 {total}",
   "progress.saving_the_result": "正在儲存結果...",
   "workspace.audiocpp_heartmula_tags_hint": "音樂標籤，以逗號分隔：piano, calm, ambient, female vocals.",
-  "models.audiocpp_f5_windows": "audio.cpp 的 Windows 版本暫時無法執行 F5-TTS：當 CPU 後端是獨立 DLL 時，找不到其 CPU 圖計算步驟。"
+  "models.audiocpp_f5_windows": "audio.cpp 的 Windows 版本暫時無法執行 F5-TTS：當 CPU 後端是獨立 DLL 時，找不到其 CPU 圖計算步驟。",
+  "models.audiocpp_flashhead_vulkan": "audio.cpp 的 Vulkan 後端缺少此模型影片解碼器所需的運算（IM2COL_3D）；它可在 audio.cpp 的 CUDA 版本上執行。"
 }

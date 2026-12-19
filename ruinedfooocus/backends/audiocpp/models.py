@@ -498,6 +498,53 @@ def espeak_session(spec) -> dict:
 _VAD_FAMILIES = ("silero_vad", "firered_vad", "pulsevad", "marblenet_vad", "earshot_vad")
 
 
+# Packages audio.cpp's own converter must fix once after download: VibeVoice-ASR
+# BitNet is published with its fork's tensor type ids ("still use VibeASR fork type
+# ids"), which the runtime cannot read until tools/gguf/vibeasr_convert.py remaps
+# them in place (same size, so the package stays installed).
+CONVERT_AFTER_DOWNLOAD = {"vibeasr": "vibeasr_convert.py"}
+_CONVERTED = ".rf-converted"
+
+
+def convert_downloaded(package_id: str, report=print) -> None:
+    """Run audio.cpp's converter on a package that needs it, once."""
+    import subprocess
+    import sys
+
+    spec, package = find_package(package_id)
+    tool_name = CONVERT_AFTER_DOWNLOAD.get((spec or {}).get("family"))
+    if tool_name is None or not is_installed(package):
+        return
+    marker = package_directory(package) / _CONVERTED
+    if marker.is_file():
+        return
+    directory = (runtime.installed() or {}).get("directory")
+    tool = Path(directory or "") / "tools" / "gguf" / tool_name
+    if not tool.is_file():
+        raise RuntimeError(f"audio.cpp's {tool_name} is missing; reinstall audio.cpp.")
+    for path in package_files(package):
+        if path.suffix.lower() != ".gguf":
+            continue
+        check = subprocess.run(
+            [sys.executable, str(tool), "--input", str(path), "--check"],
+            capture_output=True,
+            text=True,
+        )
+        if check.returncode == 0 and "already" in check.stdout + check.stderr:
+            continue
+        report(f"Converting {path.name} for audio.cpp (once)...")
+        done = subprocess.run(
+            [sys.executable, str(tool), "--input", str(path), "--in-place"],
+            capture_output=True,
+            text=True,
+        )
+        if done.returncode != 0:
+            raise RuntimeError(
+                f"Converting {path.name} failed: {(done.stderr or done.stdout)[-300:]}"
+            )
+    marker.write_text("converted\n", encoding="utf-8")
+
+
 def companion_session(spec) -> dict:
     """Paths of installed companion models a family's session names (SESSION_MODELS)."""
     names = {
@@ -648,6 +695,21 @@ def rf_task(spec, task: str) -> str:
     return task
 
 
+# Families that run only on the CPU with a given GPU backend, as audio.cpp's builds
+# stand: SheetSage2's encoder reserves one 4.1 GB buffer, above Vulkan's largest
+# single allocation, whatever its tiling options (on the CPU it runs).
+# VibeVoice-ASR BitNet's ternary I2_S and INT8 I8_S operations exist only on the CPU
+# ("Offline, CPU only" in audio.cpp's catalogue): "*" means every GPU backend.
+CPU_ON_BACKEND = {("sheetsage2", "vulkan"), ("vibeasr", "*")}
+# Families a GPU backend lacks an operation for, with the reason shown: SoulX
+# FlashHead's LTX video VAE uses IM2COL_3D, which audio.cpp's Vulkan backend has
+# not got (on the CPU a five-second clip takes over ten minutes).
+BACKEND_LIMITS = {
+    ("soulx_flashhead", "vulkan"): "audio.cpp's Vulkan backend lacks an operation this "
+    "model's video decoder needs (IM2COL_3D); it runs with audio.cpp's CUDA build.",
+}
+
+
 # Families audio.cpp's own builds cannot run on a platform, with the reason shown.
 # F5-TTS calls ggml_graph_compute_with_ctx, which its loader finds only in static
 # builds and on Linux; the Windows release loads the CPU backend as a DLL, so every
@@ -662,7 +724,12 @@ def unrouted(spec) -> str | None:
     """Why RF does not run the family's tasks on this computer, or None."""
     import platform
 
-    return PLATFORM_LIMITS.get(((spec or {}).get("family"), platform.system()))
+    family = (spec or {}).get("family")
+    reason = PLATFORM_LIMITS.get((family, platform.system()))
+    if reason is None:
+        installed = runtime.installed() or {}
+        reason = BACKEND_LIMITS.get((family, installed.get("backend")))
+    return reason
 
 
 # Limits the specs state only in prose ("Must be finite and positive."). A rule that

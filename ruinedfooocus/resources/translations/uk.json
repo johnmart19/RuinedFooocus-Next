@@ -3459,5 +3459,6 @@
   "models.audiocpp_vram_of_total": "~{vram} відеопам'яті з {total}",
   "progress.saving_the_result": "Збереження результату...",
   "workspace.audiocpp_heartmula_tags_hint": "Музичні теги через кому: piano, calm, ambient, female vocals.",
-  "models.audiocpp_f5_windows": "Збірка audio.cpp для Windows поки не запускає F5-TTS: крок графа на CPU не знаходиться, коли CPU-бекенд — окрема DLL."
+  "models.audiocpp_f5_windows": "Збірка audio.cpp для Windows поки не запускає F5-TTS: крок графа на CPU не знаходиться, коли CPU-бекенд — окрема DLL.",
+  "models.audiocpp_flashhead_vulkan": "У Vulkan-бекенді audio.cpp немає операції, потрібної відеодекодеру цієї моделі (IM2COL_3D); вона працює зі збіркою audio.cpp для CUDA."
 }
