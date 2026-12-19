@@ -5,6 +5,13 @@ installed with ComfyUI) through ComfyUI's own executor. A model or feature that 
 with an official template works in RF without model-specific code; RF adds only what
 a template cannot express.
 
+The package splits its data into bundles: `comfyui_workflow_templates_json` holds the
+template JSON and `index.json`, which RF reads directly; thumbnails, audio samples and
+input media sit in the media bundles and are found through the package's manifest API
+(`comfyui_workflow_templates_core.get_template_entry` / `get_asset_path` /
+`iter_assets`, in `backends/comfy/template_package.py`), never by the bundles' folder
+layout.
+
 ## What is implemented
 
 | Part      | Module                                 | Behaviour                                                                                                                                                                                                             |

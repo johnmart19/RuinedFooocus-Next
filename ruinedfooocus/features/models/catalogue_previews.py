@@ -67,19 +67,10 @@ _template_lock = threading.Lock()
 
 def _template_thumbnail(stem):
     """The installed official thumbnail of a ComfyUI workflow template, if any."""
-    import importlib.util
+    from ruinedfooocus.backends.comfy.template_package import template_assets
 
-    spec = importlib.util.find_spec("comfyui_workflow_templates_json")
-    if spec is None or not spec.origin:
-        return None
-    packages = Path(spec.origin).resolve().parent.parent
-    for candidate in sorted(
-        packages.glob(f"comfyui_workflow_templates_media_*/templates/{stem}-*.webp"),
-        key=lambda path: (not path.name.endswith("-1.webp"), path.name),
-    ):
-        if candidate.is_file():
-            return candidate
-    return None
+    found = template_assets(stem, ".webp")
+    return found[0] if found else None
 
 
 @functools.lru_cache(maxsize=1)

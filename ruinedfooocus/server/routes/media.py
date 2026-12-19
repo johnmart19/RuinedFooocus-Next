@@ -44,17 +44,9 @@ ALLOWED_UPLOAD_EXTENSIONS = (
 
 
 def _template_media_roots() -> list[Path]:
-    import importlib.util
+    from ruinedfooocus.backends.comfy.template_package import media_roots
 
-    spec = importlib.util.find_spec("comfyui_workflow_templates_json")
-    if spec is None or not spec.origin:
-        return []
-    packages = Path(spec.origin).resolve().parent.parent
-    roots = []
-    for candidate in sorted(packages.glob("comfyui_workflow_templates_media_*/templates")):
-        if candidate.is_dir():
-            roots.append(candidate.resolve())
-    return roots
+    return list(media_roots())
 
 
 def _allowed_roots():

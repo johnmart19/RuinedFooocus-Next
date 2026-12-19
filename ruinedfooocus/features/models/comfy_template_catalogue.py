@@ -148,19 +148,10 @@ def thumbnail(name: str) -> Path | None:
 
 def audio_preview(name: str) -> Path | None:
     """The installed official audio sample (.mp3) of an audio template, if any."""
-    import importlib.util
+    from ruinedfooocus.backends.comfy.template_package import template_assets
 
-    spec = importlib.util.find_spec("comfyui_workflow_templates_json")
-    if spec is None or not spec.origin:
-        return None
-    packages = Path(spec.origin).resolve().parent.parent
-    for candidate in sorted(
-        packages.glob(f"comfyui_workflow_templates_media_*/templates/{name}-*.mp3"),
-        key=lambda path: (not path.name.endswith("-1.mp3"), path.name),
-    ):
-        if candidate.is_file():
-            return candidate
-    return None
+    found = template_assets(name, ".mp3")
+    return found[0] if found else None
 
 
 def _model_files(document) -> list[dict]:
