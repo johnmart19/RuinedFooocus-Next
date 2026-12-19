@@ -190,6 +190,9 @@ TTS_NEEDS_VOICE = {
     "glm_tts": (),
     "vevo2": (),
     "cosyvoice3": (),
+    "miotts": (),
+    "confucius4_tts": (),
+    "firered_audio": (),
 }
 # Families (or packages, by marker) with no clone route of their own: Voice Cloning
 # runs on their tts route with the clip as voice_ref (XTTS v2; VieNeu's base model
@@ -211,6 +214,19 @@ TASK_INPUTS = {
     # Qwen-Audio-Jev answers a question about the clip ("requires text_input or a
     # question option"): the prompt box asks it.
     ("qwen_audio_jev", "classify"): dict(text="prompt"),
+    # MuLaCover covers a song ("requires reference audio or melody_file and
+    # chord_file"): the source clip, with the style in the prompt.
+    ("mulacover", "music"): dict(source="audio"),
+}
+# Request options a task cannot run without though the spec marks them optional.
+TASK_REQUIRED = {("heartmula", "music"): ("lyrics",)}
+# A length audio.cpp needs that RF estimates from the text when none is given
+# (AuK: "no-reference synthesis requires an explicit duration").
+DURATION_FROM_TEXT = {("auk", "tts"): "duration_sec"}
+# Packages left out of the catalogue, with why: they run but return no usable result.
+BROKEN_PACKAGES = {
+    # "Kitten TTS 2 sampler has no finite logits" on the GPU; its Q8 packages work.
+    "kitten_tts2_q4",
 }
 # Session options naming a model of another family, filled from the installed one
 # (MioTTS speaks through MioCodec: "model path does not exist" without it).
@@ -591,6 +607,7 @@ def _downloadable(spec, package) -> bool:
         and bool(source.get("repo"))
         and bool(package.get("files"))
         and package.get("format") in ("gguf", "safetensors", None)
+        and package.get("id") not in BROKEN_PACKAGES
     )
 
 
@@ -1367,7 +1384,7 @@ def model_settings(package_id: str) -> dict | None:
     info = TASKS.get(task) or TASKS["tts"]
     if (spec["family"], task) in TASK_INPUTS:
         info = {**info, "place": "editor", **TASK_INPUTS[(spec["family"], task)]}
-    needed = set(info.get("required") or ())
+    needed = set(info.get("required") or ()) | set(TASK_REQUIRED.get((spec["family"], task), ()))
     extra = EXTRA_TASKS.get(spec["family"], {}).get(task) or {}
     prompt_option = extra.get("prompt_option")
     fixed = TASK_OPTIONS.get(spec["family"], {}).get(task) or {}
@@ -1538,6 +1555,7 @@ def model_settings(package_id: str) -> dict | None:
         prompt_option=prompt_option,
         prompt_hint=extra.get("prompt_hint"),
         fixed_options=dict(fixed),
+        duration_option=DURATION_FROM_TEXT.get((spec["family"], task)),
         source=info.get("source"),
         text=info.get("text"),
         output=info["output"],

@@ -460,6 +460,10 @@ class pipeline:
                 raise ValueError(f"{settings['task_label']} needs an audio or video source.")
             request: dict = {} if seed is None else {"seed": seed}
             request.update(fields)
+            name = settings.get("duration_option")
+            if name and prompt_text and options.get(name) in (None, ""):
+                # About 14 characters a second of ordinary speech, never under 2 s.
+                options[name] = round(max(2.0, len(prompt_text) / 14), 1)
             if prompt_text and settings.get("prompt_option"):
                 # The family reads this task's prompt from a request option
                 # (FireRedTTS3's edit instruction).
