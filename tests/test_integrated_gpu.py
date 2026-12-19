@@ -76,6 +76,36 @@ class IntegratedGpuTests(unittest.TestCase):
             with self.subTest(gpus=[card["name"] for card in gpus]):
                 self.assertIs(automatic_openvino(gpus), expected)
 
+    def test_automatic_chat_uses_the_cpu_build_on_an_intel_igpu_without_xpu(self):
+        from ruinedfooocus.packaging.integrated_gpu import chat_prefers_cpu
+
+        for gpus, expected in (
+            ([IRIS], True),
+            ([UHD, HD4000], True),
+            ([CORE_ULTRA], False),
+            ([ARC_A770], False),
+            ([IRIS, RTX], False),
+            ([PHOENIX], False),
+            ([], False),
+        ):
+            with self.subTest(gpus=[card["name"] for card in gpus]):
+                self.assertIs(chat_prefers_cpu(gpus), expected)
+
+    @patch.dict("os.environ", LLAMA_SERVER="")
+    def test_chat_auto_resolves_to_cpu_on_iris(self):
+        from ruinedfooocus.backends.llama import llama_server, llama_update
+
+        with (
+            patch("ruinedfooocus.packaging.hardware_inventory.detect_gpus", return_value=[IRIS]),
+            patch.object(llama_update, "automatic_update_enabled", return_value=False),
+            patch.object(llama_update, "selected_build", return_value=("b1", None)),
+            patch.object(llama_server, "server_path", return_value="cpu/llama-server") as path,
+            patch.object(llama_server, "runtime_environment", return_value={}),
+        ):
+            result = llama_server.resolve_runtime(True, "Auto")
+        self.assertEqual(result[3], "CPU")
+        self.assertIs(path.call_args.args[0], False)
+
     def test_openvino_choice_and_note_for_amd_and_old_intel(self):
         from ruinedfooocus.packaging import support_matrix
 

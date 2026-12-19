@@ -50,6 +50,15 @@ def resolve_runtime(gpu, backend, *, check_cancelled=None, progress_callback=Non
     """Try cached vendor builds, Vulkan, and uncached vendor builds before CPU."""
     system = {"win32": "Windows", "linux": "Linux"}.get(sys.platform, sys.platform)
     automatic = gpu and backend == "Auto"
+    if automatic and not os.environ.get("LLAMA_SERVER"):
+        from ruinedfooocus.packaging.hardware_inventory import detect_gpus
+        from ruinedfooocus.packaging.integrated_gpu import chat_prefers_cpu
+
+        if chat_prefers_cpu(detect_gpus()):
+            print(
+                "Chat Auto uses the CPU build: it generates faster than Vulkan on this Intel iGPU."
+            )
+            automatic, gpu = False, False
     preferred = preferred_backend(system, backend, gpu=gpu)
     failures = []
     uncached = []

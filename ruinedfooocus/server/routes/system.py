@@ -298,7 +298,7 @@ def _build_support_matrix(
     installed_torch = runtimes.get("torch") or ""
     hidden_unsupported = 0
 
-    from ruinedfooocus.packaging.integrated_gpu import automatic_openvino
+    from ruinedfooocus.packaging.integrated_gpu import automatic_openvino, chat_prefers_cpu
 
     auto_runtime, auto_detail = "ComfyUI / PyTorch", "Uses your detected GPU automatically"
     auto_ready = True
@@ -400,7 +400,11 @@ def _build_support_matrix(
             "id": "llama:Auto",
             "label": "Automatic (recommended)",
             "runtimeLabel": "llama.cpp",
-            "detail": "Uses your detected GPU automatically",
+            "detail": (
+                "CPU build: on this Intel integrated GPU it replies faster than Vulkan"
+                if chat_prefers_cpu(raw_adapters)
+                else "Uses your detected GPU automatically"
+            ),
             "status": "installed",
             "statusLabel": "Ready",
             "isMain": llm_runtime_choice == "llama.cpp" and llama_choice == "Auto",

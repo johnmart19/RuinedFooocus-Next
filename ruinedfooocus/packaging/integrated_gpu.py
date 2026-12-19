@@ -90,6 +90,23 @@ def automatic_openvino(gpus):
     return any(is_integrated(gpu) and openvino_gpu_supported(gpu) for gpu in intel)
 
 
+def chat_prefers_cpu(gpus):
+    """Automatic Chat on an Intel iGPU without XPU: the CPU build generates faster.
+
+    Measured on Iris Xe (i5-1135G7) with Qwen3.5-4B Q4_K_M and llama.cpp b13368:
+    CPU 6.8 tokens/s generation, Vulkan 3.8 (5.9 with the weights on the CPU);
+    Vulkan reads prompts faster (99 against 57 tokens/s), but replies dominate
+    a chat turn.
+    """
+    from ruinedfooocus.packaging.vendor_admission import xpu_device_family_supported
+
+    if not gpus or any(gpu.get("vendor") != "intel" for gpu in gpus):
+        return False
+    return all(
+        is_integrated(gpu) and not xpu_device_family_supported(gpu.get("name", "")) for gpu in gpus
+    )
+
+
 def openvino_gpu_available():
     """(available, device name or reason), asking the installed OpenVINO runtime."""
     try:
