@@ -147,9 +147,11 @@ def _ensure_ws_listener():
                     for path in files
                 ]
                 duration_ms = None
+                seed = _first_seed(files)
                 if job_rec is not None:
                     job_rec["status"] = "completed"
                     job_rec["images"] = images
+                    job_rec["seed"] = seed
                     job_rec["finished_at"] = time.time()
                     duration_ms = int((job_rec["finished_at"] - job_rec["created_at"]) * 1000)
                 ws_manager.broadcast_sync(
@@ -160,6 +162,7 @@ def _ensure_ws_listener():
                         "text": job_rec.get("text") if job_rec is not None else None,
                         "details": job_rec.get("details") if job_rec is not None else None,
                         "duration_ms": duration_ms,
+                        "seed": seed,
                     },
                     owner=owner,
                 )
@@ -1124,6 +1127,24 @@ def preview_generation_route(payload: GenerationJobRequest):
 def submit_generation_job(payload: GenerationJobRequest, request: Request):
     _refuse_guest_job(payload)
     return submit_job(payload, current_request_owner(request))
+
+
+def _first_seed(files) -> int | None:
+    """The seed saved with a job's first picture (Create's "use last seed"); a
+    batch's preview grid has none and is skipped."""
+    from ruinedfooocus.features.gallery.imagebrowser import format_metadata, get_png_metadata
+
+    for path in files:
+        target = Path(path)
+        if target.suffix.lower() != ".png" or target.name.startswith("preview-"):
+            continue
+        try:
+            settings = format_metadata(get_png_metadata(str(target))).get("Settings") or {}
+            seed = settings.get("Seed")
+            return int(seed) if seed not in (None, "") else None
+        except Exception:  # No readable metadata: no seed to offer.
+            return None
+    return None
 
 
 def _prune_job_records(limit=128) -> None:

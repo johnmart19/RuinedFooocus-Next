@@ -63,7 +63,6 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
 
   const [submitting, setSubmitting] = useState(false);
   const [selectedResultIdx, setSelectedResultIdx] = useState(0);
-  const [lastMeta, setLastMeta] = useState<Record<string, unknown> | null>(null);
 
   const configSeqRef = useRef(0);
   // Bumped to fetch the model config again (a sampling edit's response that
@@ -330,17 +329,6 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
 
   const results: GeneratedImageItem[] = useMemo(() => activeJob?.images || [], [activeJob]);
 
-  useEffect(() => {
-    if (!activeJob || activeJob.status !== "completed" || results.length === 0) return;
-    const first = results[0];
-    if (!first || (first.kind && first.kind !== "image")) return;
-    apiFetch<{ metadata: Record<string, unknown> }>(
-      `/api/v1/gallery/metadata?path=${encodeURIComponent(first.path)}`,
-    )
-      .then((res) => setLastMeta(res.metadata))
-      .catch(() => {});
-  }, [activeJob, results]);
-
   const handleGenerate = useCallback(async () => {
     if (submitting || isRunning || validationIssues.length > 0) return;
     // A field still being edited (a CFG typed, then Ctrl+Enter) commits first.
@@ -440,10 +428,9 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     });
   };
 
+  // The seed the backend read from the last completed job's first picture.
   const lastSeed =
-    lastMeta && (lastMeta.Seed !== undefined || lastMeta.seed !== undefined)
-      ? Number(lastMeta.Seed ?? lastMeta.seed)
-      : null;
+    activeJob?.status === "completed" && typeof activeJob.seed === "number" ? activeJob.seed : null;
 
   return (
     <div className="flex-1 min-h-0 flex flex-col p-3 gap-3 overflow-hidden">
@@ -532,7 +519,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
                 config={activeConfig}
                 caps={caps}
                 draft={draft}
-                lastMeta={lastMeta}
+                lastSeed={lastSeed}
                 onUpdateDraft={(patch) => updateDraft("images", patch)}
                 onSelectCheckpoint={handleSelectCheckpoint}
                 onConfigUpdated={handleConfigUpdated}

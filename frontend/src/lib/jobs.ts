@@ -81,7 +81,8 @@ export function applyJobEvent(
   } else if (type === "job.progress") {
     next = {
       ...current,
-      status: "running",
+      // A preview already on its way when the job paused leaves it paused.
+      status: current.status === "paused" ? "paused" : "running",
       progress:
         typeof payload.progress === "number" || payload.progress === null
           ? payload.progress
@@ -98,6 +99,11 @@ export function applyJobEvent(
       status_text: "Completed",
       images: Array.isArray(payload.images) ? (payload.images as GenerationJob["images"]) : [],
       text: typeof payload.text === "string" ? payload.text : (current.text ?? null),
+      seed: typeof payload.seed === "number" ? payload.seed : (current.seed ?? null),
+      details:
+        payload.details && typeof payload.details === "object"
+          ? (payload.details as Record<string, unknown>)
+          : (current.details ?? null),
       finished_at: timestamp,
     };
   } else if (type === "job.paused" || type === "job.resumed") {

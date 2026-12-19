@@ -71,16 +71,6 @@ def model_spec(model_id=MODEL_ID):
     raise ValueError("Choose a listed Chat embedding model.")
 
 
-def model_choices():
-    return [
-        (
-            f"{item.label} · {sum(size for _, size, _ in item.files) / 1024**2:.0f} MiB",
-            item.model_id,
-        )
-        for item in model_specs()
-    ]
-
-
 # Public default constants retain the existing migration and caller contract.
 MODEL_FILES = model_spec().files
 

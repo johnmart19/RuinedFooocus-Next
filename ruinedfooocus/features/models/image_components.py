@@ -470,38 +470,3 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
         "alternatives, and local presence does not verify checksums. "
         "Missing custom overrides require a local file, or reset the component to Automatic in Settings.",
     )
-
-
-def download_missing(
-    checkpoint, family, settings, paths, *, offline=False, progress=None, component_overrides=None
-):
-    """Explicit user action. Recompute selected image requirements; accept no client file list."""
-    if offline:
-        raise ValueError("Offline mode: component downloads are disabled")
-    state = inventory(checkpoint, family, settings, paths, component_overrides=component_overrides)
-    downloaded = []
-    for row in state["rows"]:
-        if row["download_available"]:
-            if Path(row["location"]).exists():
-                continue
-            if progress:
-                progress(0, desc="Downloading " + row["filename"])
-
-            def update(received, total, speed, row=row):
-                if progress:
-                    progress(
-                        received / total if total else 0, desc="Downloading " + row["filename"]
-                    )
-
-            if row.get("download_key"):
-                paths.download_file(row["download_key"], progress=update)
-            elif row.get("template_item"):
-                from ruinedfooocus.features.models import comfy_template_catalogue
-
-                _, subscription = comfy_template_catalogue.start_download(
-                    row["template_item"], paths, progress=update
-                )
-                if subscription is not None:
-                    subscription.result()
-            downloaded.append(row["filename"])
-    return downloaded

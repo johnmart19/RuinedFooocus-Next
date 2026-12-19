@@ -7,17 +7,6 @@ import warnings
 from .data_store import artist_index, read_rows, source_file, table_rows, user_file
 
 
-def random_read_from_csv(filename):
-    rows = tuple(
-        row
-        for row in read_rows(source_file("./csvfiles/", filename + ".csv"), ",")
-        if row and any(row)
-    )
-    if not rows:
-        raise ValueError(f"Prompt dataset {filename!r} has no choices")
-    return random.choice([row[0] for row in rows])
-
-
 def csv_to_list(
     csvfilename,
     antilist=None,

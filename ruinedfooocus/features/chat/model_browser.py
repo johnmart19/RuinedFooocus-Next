@@ -17,7 +17,3 @@ def catalogue_local_file(value, downloads, roots):
             if target.is_relative_to(root) and target.is_file():
                 return target
     return None
-
-
-def size_label(value):
-    return "Unknown" if value is None else f"{value / 1024**3:.2f} GiB ({value:,} bytes)"

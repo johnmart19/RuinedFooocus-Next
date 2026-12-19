@@ -50,18 +50,8 @@ def _ensure_chat_ws_listener():
         if flag == "cancelled":
             # Ended by the queue before it ran: the UI's loading state ends too.
             flag, product = "results", product or {"error": "The operation was stopped."}
-        if flag == "download" and isinstance(product, (list, tuple)) and len(product) >= 3:
-            ws_manager.broadcast_sync(
-                "chat.download_progress",
-                {
-                    "task_id": task_id,
-                    "received_bytes": product[0],
-                    "total_bytes": product[1],
-                    "bytes_per_sec": product[2],
-                },
-                owner=task_owner,
-            )
-        elif flag == "results":
+        # Download progress shows in Downloads (managed_job_download), not here.
+        if flag == "results":
             with _CHAT_TASKS_LOCK:
                 _CHAT_TASKS.pop(task_id, None)
             if isinstance(product, dict) and product.get("error"):

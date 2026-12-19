@@ -3,8 +3,6 @@
 import json
 import os
 import platform
-import subprocess
-import time
 
 
 LABEL = "CUDA (local build)"
@@ -66,31 +64,3 @@ def built_server():
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return None
-
-
-def _run(command, stage, log_path, env):
-    """Yield bounded log tails, including when a compiler is quiet for a while."""
-    from ruinedfooocus.core.child_process import start_process
-
-    with log_path.open("a", encoding="utf-8") as log:
-        log.write("\n" + stage + "\n")
-        log.flush()
-        process, _ = start_process(command, stdout=log, stderr=subprocess.STDOUT, env=env)
-        try:
-            while process.poll() is None:
-                with log_path.open("rb") as source:
-                    source.seek(max(0, log_path.stat().st_size - 4000))
-                    tail = source.read().decode("utf-8", errors="replace")
-                yield stage + "\n\n" + tail
-                time.sleep(1)
-            if process.returncode:
-                raise RuntimeError(f"{stage} failed. See {log_path}")
-        finally:
-            if process.poll() is None:
-                process.terminate()
-                try:
-                    process.wait(timeout=15)
-                except subprocess.TimeoutExpired:
-                    # A compiler that ignores termination must not outlive the build lock.
-                    process.kill()
-                    process.wait(timeout=15)

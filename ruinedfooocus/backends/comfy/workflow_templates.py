@@ -762,17 +762,6 @@ def prune(prompt, outputs):
     return {key: value for key, value in prompt.items() if key in keep}
 
 
-def bind(workflow, values):
-    """Executable prompt with ``values`` ({control name: value}) applied and pruned."""
-    prompt = json.loads(json.dumps(workflow.prompt))
-    by_name = {control.name: control for control in workflow.controls}
-    for name, value in values.items():
-        control = by_name.get(name)
-        if control is not None and value is not None:
-            prompt[control.node]["inputs"][control.widget] = value
-    return prune(prompt, workflow.outputs)
-
-
 def templates_root():
     """The installed official template JSON folder, or ``None``."""
     try:

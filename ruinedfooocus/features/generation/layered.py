@@ -200,16 +200,6 @@ def validate_budget(layers, generations, width, height):
         )
 
 
-def source_frame(plan, width, height, resize_mode):
-    from ruinedfooocus.features.image_editing.image_geometry import reference_plan
-
-    if plan.source_size is None:
-        return None
-    frame = reference_plan(plan.source_size, (width, height), resize_mode, multiple=16)
-    validate_budget(plan.layers, plan.generations, frame["canvas_width"], frame["canvas_height"])
-    return frame
-
-
 def outputs(data, images):
     plan = data.get(KEY)
     if not isinstance(plan, LayeredPlan) or len(images) != plan.layers:

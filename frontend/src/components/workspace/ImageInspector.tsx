@@ -83,7 +83,8 @@ export const ImageInspector: React.FC<{
   config: ModelConfigPayload | null;
   caps: DerivedCapabilities;
   draft: WorkspaceDraft;
-  lastMeta: Record<string, unknown> | null;
+  /** Seed of the last completed job's first picture, for "use last seed". */
+  lastSeed: number | null;
   onUpdateDraft: (
     patch: Partial<WorkspaceDraft> | ((prev: WorkspaceDraft) => WorkspaceDraft),
   ) => void;
@@ -97,7 +98,7 @@ export const ImageInspector: React.FC<{
   config,
   caps,
   draft,
-  lastMeta,
+  lastSeed,
   onUpdateDraft,
   onSelectCheckpoint,
   onConfigUpdated,
@@ -370,11 +371,6 @@ export const ImageInspector: React.FC<{
       pushToast("error", err instanceof Error ? err.message : t("Save failed."));
     }
   };
-
-  const lastSeed =
-    lastMeta && (lastMeta.Seed !== undefined || lastMeta.seed !== undefined)
-      ? Number(lastMeta.Seed ?? lastMeta.seed)
-      : null;
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">

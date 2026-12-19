@@ -18,7 +18,6 @@ The byte difference was its final CRLF, with identical CSV rows.
 | API / identity                                              | Delimiter                   | Header and shape                                                                                 |
 | ----------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------ |
 | `csv_to_list`, ordinary datasets and custom CSV/TXT         | `;` unless caller overrides | Caller-owned `skipheader`; first column is value, second is gender when filtering                |
-| `random_read_from_csv`                                      | `,`                         | No header skip; first column, duplicate rows keep selection weight                               |
 | `artists_and_category`                                      | `,`                         | Named Artist, Tags, Medium, Description and category columns; rows and duplicates remain ordered |
 | `special_lists/negativewords`                               | `;`                         | Named primer/negative columns; paired rows never filtered independently                          |
 | `config/default_config[_suffix]` and user `config[_suffix]` | `;`                         | First row ignored as legacy header; comments start with `#` in any cell; two columns required    |

@@ -431,7 +431,9 @@ export const ChatPage: React.FC = () => {
 
   const handleAttachLatestImage = async () => {
     try {
-      const res = await apiFetch<{ items: GalleryItem[] }>("/api/v1/gallery?limit=1");
+      const res = await apiFetch<{ items: GalleryItem[] }>(
+        "/api/v1/gallery?page_size=1&kind=image",
+      );
       const first = res.items?.[0];
       if (!first?.path) {
         pushToast("warning", t("No generated images in Gallery yet."));
@@ -450,7 +452,9 @@ export const ChatPage: React.FC = () => {
     setGalleryPickerOpen(true);
     setGalleryLoading(true);
     try {
-      const res = await apiFetch<{ items: GalleryItem[] }>("/api/v1/gallery?limit=48");
+      const res = await apiFetch<{ items: GalleryItem[] }>(
+        "/api/v1/gallery?page_size=48&kind=image",
+      );
       setGalleryItems(res.items || []);
     } catch {
       setGalleryItems([]);

@@ -316,6 +316,10 @@ export interface GenerationJob {
   preview_url: string | null;
   images: GeneratedImageItem[];
   text?: string | null;
+  /** Seed saved with the first picture of a completed job ("use last seed"). */
+  seed?: number | null;
+  /** What the engine reported besides its files (audio.cpp: speakers, timings). */
+  details?: Record<string, unknown> | null;
   error: string | null;
   created_at: number;
   finished_at: number | null;

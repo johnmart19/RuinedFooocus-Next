@@ -107,19 +107,6 @@ def offline_mode(offline=None):
     )
 
 
-def is_projector(path):
-    if "mmproj" in Path(path).stem.casefold():
-        return True
-    try:
-        metadata = gguf_source_metadata(path)
-    except (OSError, ValueError, TypeError, ImportError, AttributeError, KeyError):
-        return False
-    return (
-        metadata.get("general.architecture") in ("clip", "mmproj")
-        or metadata.get("general.type") == "projector"
-    )
-
-
 def _cache_file(path, cache_dir):
     identity = str(Path(path).resolve())
     return Path(cache_dir or data_path("cache", "chat_sources")) / (

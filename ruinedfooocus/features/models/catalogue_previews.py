@@ -11,11 +11,6 @@ from ruinedfooocus.features.models.model_previews import (
     valid_preview,
     write_preview,
 )
-from ruinedfooocus.features.models import model_sources
-
-
-def _read(url, limit):
-    return model_sources.hf_metadata.read(url, limit)
 
 
 _PREVIEW_DEPRIORITIZED = (

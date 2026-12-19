@@ -16,12 +16,6 @@ _lock = threading.Lock()
 _sync_version = 0
 
 
-def sync_version() -> int:
-    """Monotonic counter incremented whenever any prepared artifact is published."""
-    with _lock:
-        return _sync_version
-
-
 def bump_sync_version() -> int:
     """Increment and return the global download-sync version."""
     global _sync_version

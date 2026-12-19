@@ -78,9 +78,3 @@ def capture_assets(data, manager, models, family):
         }
     )
     return result, (artifact(asset),)
-
-
-def offload(owner):
-    cached = getattr(owner, "_native_hypernetwork", None)
-    if cached is not None:
-        cached[1].to(cached[3])
