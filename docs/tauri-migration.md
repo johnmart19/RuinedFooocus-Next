@@ -534,7 +534,9 @@ Ordered by value. Each item names where to start.
    prediction matched PyTorch within 0.63 % relative error. Open: integrated-GPU
    classification beyond the Iris Xe comes from PCI IDs and names, not from
    running hardware (UHD, Iris Plus, AMD APUs untested); other models stay on CPU
-   under Automatic.
+   under Automatic. Chat's Automatic uses the llama.cpp CPU build there (6.8
+   against Vulkan's 3.8 tokens/s for Qwen3.5-4B), and Kokoro runs on audio.cpp
+   Vulkan at twice real time.
 9. **Untested:** NVIDIA CUDA, Intel XPU (Arc, Core Ultra), runtime install actions
    (`/api/v1/hardware/install`), FLUX.2 Klein 9B (requires a user Hugging Face token
    saved under **Settings → Connections & Keys → Hugging Face token** with licence

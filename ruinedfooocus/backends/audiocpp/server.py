@@ -96,11 +96,16 @@ def _free_port():
 
 
 def backend() -> str:
-    """The installed build's GPU backend, or ``cpu`` when RF runs with --cpu (every
-    audio.cpp build includes its CPU backend)."""
-    import os
+    """The installed build's GPU backend, or ``cpu`` when CPU is chosen for everything
+    (--cpu or the global CPU setting; every audio.cpp build includes its CPU backend).
+    A CPU choice for images alone, including the automatic one on GPUs PyTorch
+    cannot use, leaves audio.cpp on its own GPU backend."""
+    import sys
 
-    if os.environ.get("TORCH_PLATFORM") == "cpu":
+    from ruinedfooocus.packaging.backend_preferences import force_cpu_for_auxiliary
+
+    args = getattr(sys.modules.get("ruinedfooocus.app.arguments"), "args", None)
+    if args is not None and force_cpu_for_auxiliary(args):
         return "cpu"
     return runtime.installed()["backend"]
 

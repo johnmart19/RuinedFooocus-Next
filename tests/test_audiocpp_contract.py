@@ -1123,10 +1123,34 @@ class AudioCppContractTests(unittest.TestCase):
         self.assertEqual(entry["session_options"], {"auk.model_gguf": "auk-base-q8_0.gguf"})
 
     def test_cpu_mode_keeps_audiocpp_off_the_gpu(self):
-        with patch.dict("os.environ", {"TORCH_PLATFORM": "cpu"}):
-            self.assertEqual(server.backend(), "cpu")
-        with patch.dict("os.environ", {"TORCH_PLATFORM": "rocm"}):
-            self.assertEqual(server.backend(), "vulkan")
+        from types import SimpleNamespace
+
+        everywhere = SimpleNamespace(cpu=True, _compute_status={"cli": ["--cpu"], "backend": {}})
+        # CPU for images only (here the automatic choice on an Intel iGPU without XPU)
+        # leaves audio.cpp on its Vulkan build.
+        images_only = SimpleNamespace(
+            cpu=True,
+            _compute_status={
+                "cli": [],
+                "backend": {"cpu_origin": "automatic", "cpu_scope": "image"},
+            },
+        )
+        for args, expected in ((everywhere, "cpu"), (images_only, "vulkan")):
+            modules = {"ruinedfooocus.app.arguments": SimpleNamespace(args=args)}
+            with self.subTest(expected=expected), patch.dict("sys.modules", modules):
+                self.assertEqual(server.backend(), expected)
+
+    def test_vulkan_build_for_amd_and_intel_gpus_without_a_torch_gpu(self):
+        from ruinedfooocus.backends.audiocpp import runtime
+
+        iris = [{"vendor": "intel", "pci_id": "8086:9a49", "name": "Iris Xe"}]
+        with (
+            patch("platform.system", return_value="Windows"),
+            patch("ruinedfooocus.packaging.hardware_inventory.detect_gpus", return_value=iris),
+        ):
+            self.assertEqual(runtime.backend(), "vulkan")
+        with patch("ruinedfooocus.packaging.hardware_inventory.detect_gpus", return_value=[]):
+            self.assertEqual(runtime.backend(), "cpu")
 
 
 if __name__ == "__main__":

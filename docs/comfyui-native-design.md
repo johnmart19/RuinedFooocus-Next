@@ -126,9 +126,10 @@ model registry (`resources/model_catalogue`, `resources/model_metadata`).
 not (`ruinedfooocus/backends/audiocpp/`):
 
 - **Runtime:** **Models → audio.cpp → Install** downloads audio.cpp's latest
-  official release for the PC (Vulkan build for AMD and Intel GPUs, CUDA build
-  with its CUDA runtime for NVIDIA: CUDA 13.3 from driver 580, CUDA 12.4 before
-  it; otherwise CPU), checks each archive against
+  official release for the PC (Vulkan build for AMD and Intel GPUs, found in the
+  PCI scan even when PyTorch runs on the CPU, CUDA build with its CUDA runtime
+  for NVIDIA: CUDA 13.3 from driver 580, CUDA 12.4 before it; otherwise CPU),
+  checks each archive against
   GitHub's SHA-256 digest, and unpacks it under `repositories/audio.cpp/<tag>/`.
   **Update** installs a newer release the same way. On AMD the release's ROCm
   test build runs with RF's own ROCm 10.2 libraries but was slower than Vulkan on
@@ -289,7 +290,9 @@ not (`ruinedfooocus/backends/audiocpp/`):
   Evidence is counted separately: frontend payloads, backend preflight, executed
   pipeline runs, task-type pipeline tests and live GPU runs (with revision,
   runtime and date).
-- **Runtime:** with `--cpu` audio.cpp runs on its CPU backend. RF frees ComfyUI's
+- **Runtime:** with `--cpu` or the global CPU setting audio.cpp runs on its CPU
+  backend; a CPU choice for images alone (including Automatic on an Intel iGPU
+  without XPU) leaves it on its GPU build. RF frees ComfyUI's
   VRAM before an audio.cpp job and stops the server before other GPU work.
   eSpeak-ng (for Kokoro and other phonemizing models) comes from `espeakng-loader`.
 

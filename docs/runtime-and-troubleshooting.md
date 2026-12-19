@@ -235,7 +235,9 @@ independently of the image runtime. Select explicit ROCm, CUDA, SYCL or CPU unde
 only on the Intel GPUs that XPU supports (Arc, Core Ultra); on older Iris Xe it crashes
 while listing devices. If an older profile selects SYCL on Iris Xe, Chat stops
 before launching the managed runtime. Choose **Auto** or **Vulkan** in Hardware
-& Runtime. When no compatible GPU is available,
+& Runtime. On an Intel integrated GPU without XPU (Iris Xe, UHD) Auto uses the
+CPU build: there it generates replies faster than Vulkan (see
+[Integrated GPUs](#integrated-gpus)). When no compatible GPU is available,
 Auto logs the reasons and uses CPU. If a runtime fails during execution, the error stays
 visible for diagnosis. The alternative XLlamacpp runtime is installed only when
 selected; choose its wheel (CPU, Vulkan, CUDA 12.8 / 13.2, or ROCm 7.2 on Linux/WSL)
@@ -379,7 +381,8 @@ the log then says _Automatic uses OpenVINO on … for Anima, CPU otherwise_, or 
 it stays on the CPU (no driver, offline without the wheel). Other models stay on
 PyTorch CPU because the general OpenVINO path is slower than the CPU on
 integrated graphics; choosing **OpenVINO (Intel)** explicitly applies it to
-every model anyway.
+every model anyway. On these Intel iGPUs, Chat's Automatic uses the llama.cpp CPU
+build, and audio.cpp uses its Vulkan build even though PyTorch runs on the CPU.
 
 Verified on an i5-1135G7 (Iris Xe `8086:9a49`, Lenovo OEM driver 31.0.101.5522,
 20 GB RAM, Windows 11): PyTorch XPU 2.15 and the llama.cpp SYCL build both stop with
@@ -392,6 +395,20 @@ image (58 s of it preparing the GPU model once) and 99.7 s for the next, about
 7.3 s per step for both GPU predictions. With the turbo LoRA (8 steps, CFG 1,
 one 3.6 s GPU prediction per step) and the VAE decoder on the GPU, a 512×512
 image takes **34.7 s** once prepared; free RAM stayed above 3.5 GB.
+
+Chat on the same laptop, Qwen3.5-4B Q4_K_M with RF's llama.cpp b13368 builds
+(`llama-bench`, tokens per second):
+
+| Build                         | Prompt (pp512) | Reply (tg128) |
+| ----------------------------- | -------------: | ------------: |
+| CPU, 4 or 8 threads           |          54–59 |           6.8 |
+| Vulkan, all layers on the GPU |             99 |           3.8 |
+| Vulkan, weights on the CPU    |             75 |           5.9 |
+
+Replies dominate a chat turn, so Automatic uses the CPU build there: a 200-token
+reply through RF took 29.7 s (6.7 tokens/s) once the model was loaded. Kokoro
+82M (Q8_0) on audio.cpp's Vulkan build speaks 14.5 s of audio in about 7.3 s,
+twice real time; the CPU build needs about 14.5 s.
 The sidebar memory meter shows an integrated GPU's dedicated plus shared memory,
 labelled **Shared GPU memory**.
 

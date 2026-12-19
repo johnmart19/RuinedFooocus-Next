@@ -67,6 +67,15 @@ def backend() -> str:
             return "vulkan"  # AMD (ROCm) and Intel GPUs.
     except Exception:  # No Torch here: the portable CPU build always runs.
         pass
+    # CPU PyTorch (an Intel iGPU without XPU, or an image-only CPU choice) says
+    # nothing about Vulkan: an AMD or Intel GPU in the PCI scan still has a driver.
+    try:
+        from ruinedfooocus.packaging.hardware_inventory import detect_gpus
+
+        if any(gpu.get("vendor") in ("amd", "intel") for gpu in detect_gpus()):
+            return "vulkan"
+    except Exception:  # Detection is best effort; the CPU build always runs.
+        pass
     return "cpu"
 
 
