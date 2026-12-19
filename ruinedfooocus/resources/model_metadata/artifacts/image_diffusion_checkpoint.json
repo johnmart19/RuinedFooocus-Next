@@ -113,108 +113,6 @@
       "native_family": "QwenImage21",
       "behavioral_variant": "base"
     },
-    "existing:checkpoints/sd_xl_base_1.0_0.9vae.safetensors": {
-      "id": "existing:checkpoints/sd_xl_base_1.0_0.9vae.safetensors",
-      "catalogue_key": "checkpoints/sd_xl_base_1.0_0.9vae.safetensors",
-      "state": "existing",
-      "profile_id": "generation:sdxl_base_1_0_0_9vae",
-      "label": "Stable Diffusion XL 1.0 Base (0.9 VAE)",
-      "role": "image_diffusion_checkpoint",
-      "chat_weight": false,
-      "uses_chat_runtime": false,
-      "architecture": null,
-      "format": "safetensors",
-      "quantization": {
-        "label": "unspecified_original",
-        "training": "unspecified_or_post_training",
-        "source": "filename_label_not_tensor_audit",
-        "aggressive_low_bit": false
-      },
-      "download_identity": "c2156accde65b84a955c442478accc205df71d14a3d7a2ba9a0c6c5710f3d4e5",
-      "artifact": {
-        "bytes": 6938078334,
-        "sha256": "e6bb9ea85bbf7bf6478a7c6d18b71246f22e95d41bcdd80ed40aa212c33cfeff",
-        "hash_evidence": "publisher_hf_lfs",
-        "full_file_hash_recomputed": false,
-        "pinned_url": "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/resolve/462165984030d82259a11f4367a4eed129e94a7b/sd_xl_base_1.0_0.9vae.safetensors",
-        "availability": "payload_reachable_bounded",
-        "checked_utc": "2026-11-07T23:55:46.647834+00:00",
-        "evidence_scope": "Remote metadata and bounded prefix; not local file integrity or inference."
-      },
-      "runtime": {
-        "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
-        "loader_profile_id": "generation:sdxl_base_1_0_0_9vae"
-      },
-      "companions": {
-        "text": [],
-        "image": []
-      },
-      "hardware": {
-        "standalone_vram_status": "profile_or_workflow_dependent"
-      },
-      "artifact_publication": {
-        "date": null,
-        "status": "not_established"
-      },
-      "repository_license_declaration": {
-        "license": "openrail++"
-      }
-    },
-    "existing:checkpoints/SDXL 1.0/top5_v10.safetensors": {
-      "id": "existing:checkpoints/SDXL 1.0/top5_v10.safetensors",
-      "catalogue_key": "checkpoints/SDXL 1.0/top5_v10.safetensors",
-      "state": "existing",
-      "profile_id": "generation:top5_v1",
-      "label": "Top5 v1.0 (SDXL)",
-      "role": "image_diffusion_checkpoint",
-      "chat_weight": false,
-      "uses_chat_runtime": false,
-      "architecture": null,
-      "format": "safetensors",
-      "quantization": {
-        "label": "unspecified_original",
-        "training": "unspecified_or_post_training",
-        "source": "filename_label_not_tensor_audit",
-        "aggressive_low_bit": false
-      },
-      "download_identity": "7d00a482d7862a65690ccdd286084945975f440be6ca47d846491ab8cd81d42b",
-      "artifact": {
-        "bytes": 7308039776,
-        "sha256": "3dc9076fabe5c17115f6725993b94db96005e7a7911ac1df35f648ace25b9da3",
-        "hash_evidence": "Civitai_exact_file_version_metadata_not_recomputed",
-        "full_file_hash_recomputed": false,
-        "pinned_url": null,
-        "availability": "blocked",
-        "checked_utc": "2026-11-07T23:55:46.647834+00:00",
-        "evidence_scope": "Remote metadata and bounded prefix; not local file integrity or inference."
-      },
-      "runtime": {
-        "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
-        "loader_profile_id": "generation:top5_v1"
-      },
-      "companions": {
-        "text": [],
-        "image": []
-      },
-      "hardware": {
-        "standalone_vram_status": "profile_or_workflow_dependent"
-      },
-      "artifact_publication": {
-        "date": null,
-        "status": "not_established"
-      },
-      "repository_license_declaration": {}
-    },
     "existing:checkpoints/x4-upscaler-ema.ckpt": {
       "id": "existing:checkpoints/x4-upscaler-ema.ckpt",
       "catalogue_key": "checkpoints/x4-upscaler-ema.ckpt",
@@ -223,7 +121,10 @@
       "label": "Stable Diffusion x4 Upscaler",
       "role": "image_diffusion_checkpoint",
       "native_family": "SD_X4Upscaler",
-      "bundled_components": ["clip", "vae"],
+      "bundled_components": [
+        "clip",
+        "vae"
+      ],
       "chat_weight": false,
       "uses_chat_runtime": false,
       "architecture": "SD_X4Upscaler with bundled CLIP-H and dedicated VAE",
@@ -595,7 +496,10 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/qwen_2.5_vl_fp16.safetensors", "existing:vae/ae.safetensors"],
+        "text": [
+          "existing:clip/qwen_2.5_vl_fp16.safetensors",
+          "existing:vae/ae.safetensors"
+        ],
         "image": []
       },
       "component_contract": {
@@ -629,13 +533,21 @@
           "native_class": "Omnigen2",
           "native_config": {
             "image_model": "omnigen2",
-            "axes_dim_rope": [40, 40, 40],
-            "axes_lens": [1024, 1664, 1664],
+            "axes_dim_rope": [
+              40,
+              40,
+              40
+            ],
+            "axes_lens": [
+              1024,
+              1664,
+              1664
+            ],
             "ffn_dim_multiplier": null,
             "hidden_size": 2520,
             "in_channels": 16,
             "multiple_of": 256,
-            "norm_eps": 1e-5,
+            "norm_eps": 1e-05,
             "num_attention_heads": 21,
             "num_kv_heads": 7,
             "num_layers": 32,
@@ -744,8 +656,16 @@
           "native_class": "Kandinsky5Image",
           "native_config": {
             "model_dim": 2560,
-            "axes_dims": [32, 48, 48],
-            "rope_scale_factor": [1.0, 1.0, 1.0],
+            "axes_dims": [
+              32,
+              48,
+              48
+            ],
+            "rope_scale_factor": [
+              1.0,
+              1.0,
+              1.0
+            ],
             "time_dim": 512,
             "image_model": "kandinsky5",
             "ff_dim": 10240,
@@ -850,7 +770,11 @@
           "native_class": "FluxSchnell",
           "native_config": {
             "image_model": "flux",
-            "axes_dim": [16, 56, 56],
+            "axes_dim": [
+              16,
+              56,
+              56
+            ],
             "num_heads": 24,
             "mlp_ratio": 4.0,
             "theta": 10000,
@@ -982,14 +906,69 @@
           "native_config": {
             "image_model": "hidream",
             "attention_head_dim": 128,
-            "axes_dims_rope": [64, 32, 32],
-            "caption_channels": [4096, 4096],
-            "max_resolution": [128, 128],
+            "axes_dims_rope": [
+              64,
+              32,
+              32
+            ],
+            "caption_channels": [
+              4096,
+              4096
+            ],
+            "max_resolution": [
+              128,
+              128
+            ],
             "in_channels": 16,
             "llama_layers": [
-              0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
-              24, 25, 26, 27, 28, 29, 30, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31,
-              31, 31, 31
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31
             ],
             "num_attention_heads": 20,
             "num_routed_experts": 4,
@@ -1114,14 +1093,69 @@
           "native_config": {
             "image_model": "hidream",
             "attention_head_dim": 128,
-            "axes_dims_rope": [64, 32, 32],
-            "caption_channels": [4096, 4096],
-            "max_resolution": [128, 128],
+            "axes_dims_rope": [
+              64,
+              32,
+              32
+            ],
+            "caption_channels": [
+              4096,
+              4096
+            ],
+            "max_resolution": [
+              128,
+              128
+            ],
             "in_channels": 16,
             "llama_layers": [
-              0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
-              24, 25, 26, 27, 28, 29, 30, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31, 31,
-              31, 31, 31
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31,
+              31
             ],
             "num_attention_heads": 20,
             "num_routed_experts": 4,
@@ -1568,7 +1602,10 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/qwen3vl_8b_fp8_scaled.safetensors", "existing:vae/ae.safetensors"],
+        "text": [
+          "existing:clip/qwen3vl_8b_fp8_scaled.safetensors",
+          "existing:vae/ae.safetensors"
+        ],
         "image": []
       },
       "component_contract": {
@@ -1596,12 +1633,18 @@
           {
             "node": "ModelSamplingAuraFlow",
             "mode": 0,
-            "values": [3.16]
+            "values": [
+              3.16
+            ]
           },
           {
             "node": "BasicScheduler",
             "mode": 0,
-            "values": ["simple", 25, 1]
+            "values": [
+              "simple",
+              25,
+              1
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -1682,7 +1725,10 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/qwen3vl_8b_fp8_scaled.safetensors", "existing:vae/ae.safetensors"],
+        "text": [
+          "existing:clip/qwen3vl_8b_fp8_scaled.safetensors",
+          "existing:vae/ae.safetensors"
+        ],
         "image": []
       },
       "component_contract": {
@@ -1786,7 +1832,10 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/t5-v1_1-xxl-encoder-Q3_K_S.gguf", "existing:vae/ae.safetensors"],
+        "text": [
+          "existing:clip/t5-v1_1-xxl-encoder-Q3_K_S.gguf",
+          "existing:vae/ae.safetensors"
+        ],
         "image": []
       },
       "component_contract": {
@@ -1814,17 +1863,25 @@
           {
             "node": "CFGGuider",
             "mode": 0,
-            "values": [3.5]
+            "values": [
+              3.5
+            ]
           },
           {
             "node": "ModelSamplingAuraFlow",
             "mode": 0,
-            "values": [1]
+            "values": [
+              1
+            ]
           },
           {
             "node": "BasicScheduler",
             "mode": 0,
-            "values": ["beta", 26, 1]
+            "values": [
+              "beta",
+              26,
+              1
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -1839,7 +1896,11 @@
           "native_class": "Chroma",
           "native_config": {
             "image_model": "chroma",
-            "axes_dim": [16, 56, 56],
+            "axes_dim": [
+              16,
+              56,
+              56
+            ],
             "num_heads": 24,
             "mlp_ratio": 4.0,
             "theta": 10000,
@@ -1917,7 +1978,9 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/t5-v1_1-xxl-encoder-Q3_K_S.gguf"],
+        "text": [
+          "existing:clip/t5-v1_1-xxl-encoder-Q3_K_S.gguf"
+        ],
         "image": []
       },
       "component_contract": {
@@ -1934,22 +1997,32 @@
           "vae": false
         },
         "source_workflow": "image_chroma1_radiance_text_to_image.json",
-        "required_runtime_nodes": ["BetaSamplingScheduler(alpha=0.4,beta=0.4)"],
+        "required_runtime_nodes": [
+          "BetaSamplingScheduler(alpha=0.4,beta=0.4)"
+        ],
         "workflow_controls": [
           {
             "node": "CFGGuider",
             "mode": 0,
-            "values": [3.5]
+            "values": [
+              3.5
+            ]
           },
           {
             "node": "ModelSamplingAuraFlow",
             "mode": 0,
-            "values": [1]
+            "values": [
+              1
+            ]
           },
           {
             "node": "BetaSamplingScheduler",
             "mode": 0,
-            "values": [30, 0.4, 0.4]
+            "values": [
+              30,
+              0.4,
+              0.4
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -1964,7 +2037,11 @@
           "native_class": "ChromaRadiance",
           "native_config": {
             "image_model": "chroma_radiance",
-            "axes_dim": [16, 56, 56],
+            "axes_dim": [
+              16,
+              56,
+              56
+            ],
             "num_heads": 24,
             "mlp_ratio": 4.0,
             "theta": 10000,
@@ -1997,7 +2074,9 @@
         },
         "default_recipe_id": "native-chromaradiance-radiance-x0",
         "auto_recipe_supported": true,
-        "recipe_requirements": ["BetaSamplingScheduler(alpha=0.4,beta=0.4)"],
+        "recipe_requirements": [
+          "BetaSamplingScheduler(alpha=0.4,beta=0.4)"
+        ],
         "behavioral_variant_source": "Exact immutable publisher artifact referenced by the inspected official variant workflow; never local filename matching."
       },
       "auto_recipe_supported": true
@@ -2053,7 +2132,10 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/qwen3vl_4b_bf16.safetensors", "existing:vae/flux2-vae.safetensors"],
+        "text": [
+          "existing:clip/qwen3vl_4b_bf16.safetensors",
+          "existing:vae/flux2-vae.safetensors"
+        ],
         "image": []
       },
       "component_contract": {
@@ -2097,7 +2179,13 @@
             "n_layers": 44,
             "n_refiner_layers": 2,
             "perceiver_layers": 2,
-            "injection_layers": [6, 14, 22, 30, 38],
+            "injection_layers": [
+              6,
+              14,
+              22,
+              30,
+              38
+            ],
             "ffn_dim": 9728
           },
           "header_sha256": "6c7badc0172bcd01321751019e92b0783358f2e91ab750c8eaa26e7f04ebff38",
@@ -2161,7 +2249,10 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/qwen3vl_4b_bf16.safetensors", "existing:vae/flux2-vae.safetensors"],
+        "text": [
+          "existing:clip/qwen3vl_4b_bf16.safetensors",
+          "existing:vae/flux2-vae.safetensors"
+        ],
         "image": []
       },
       "component_contract": {
@@ -2205,7 +2296,13 @@
             "n_layers": 44,
             "n_refiner_layers": 2,
             "perceiver_layers": 2,
-            "injection_layers": [6, 14, 22, 30, 38],
+            "injection_layers": [
+              6,
+              14,
+              22,
+              30,
+              38
+            ],
             "ffn_dim": 9728
           },
           "header_sha256": "6c7badc0172bcd01321751019e92b0783358f2e91ab750c8eaa26e7f04ebff38",
@@ -2315,7 +2412,11 @@
           "native_class": "Flux",
           "native_config": {
             "image_model": "flux",
-            "axes_dim": [16, 56, 56],
+            "axes_dim": [
+              16,
+              56,
+              56
+            ],
             "num_heads": 24,
             "mlp_ratio": 4.0,
             "theta": 10000,
@@ -2431,7 +2532,9 @@
           {
             "node": "FluxGuidance",
             "mode": 0,
-            "values": [2.5]
+            "values": [
+              2.5
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -2446,7 +2549,11 @@
           "native_class": "Flux",
           "native_config": {
             "image_model": "flux",
-            "axes_dim": [16, 56, 56],
+            "axes_dim": [
+              16,
+              56,
+              56
+            ],
             "num_heads": 24,
             "mlp_ratio": 4.0,
             "theta": 10000,
@@ -2560,7 +2667,9 @@
           {
             "node": "FluxGuidance",
             "mode": 0,
-            "values": [30]
+            "values": [
+              30
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -2575,7 +2684,11 @@
           "native_class": "FluxInpaint",
           "native_config": {
             "image_model": "flux",
-            "axes_dim": [16, 56, 56],
+            "axes_dim": [
+              16,
+              56,
+              56
+            ],
             "num_heads": 24,
             "mlp_ratio": 4.0,
             "theta": 10000,
@@ -2653,7 +2766,10 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/Qwen3-4B-Q4_K_M.gguf", "existing:vae/flux2-vae.safetensors"],
+        "text": [
+          "existing:clip/Qwen3-4B-Q4_K_M.gguf",
+          "existing:vae/flux2-vae.safetensors"
+        ],
         "image": []
       },
       "component_contract": {
@@ -2676,27 +2792,41 @@
           "vae": false
         },
         "source_workflow": "image_flux2_klein_image_edit_4b_base.json",
-        "required_runtime_nodes": ["Flux2Scheduler"],
+        "required_runtime_nodes": [
+          "Flux2Scheduler"
+        ],
         "workflow_controls": [
           {
             "node": "Flux2Scheduler",
             "mode": 0,
-            "values": [20, 1024, 1024]
+            "values": [
+              20,
+              1024,
+              1024
+            ]
           },
           {
             "node": "CFGGuider",
             "mode": 0,
-            "values": [5]
+            "values": [
+              5
+            ]
           },
           {
             "node": "CFGGuider",
             "mode": 0,
-            "values": [5]
+            "values": [
+              5
+            ]
           },
           {
             "node": "Flux2Scheduler",
             "mode": 0,
-            "values": [20, 1024, 1024]
+            "values": [
+              20,
+              1024,
+              1024
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -2711,7 +2841,12 @@
           "native_class": "Flux2",
           "native_config": {
             "image_model": "flux2",
-            "axes_dim": [32, 32, 32, 32],
+            "axes_dim": [
+              32,
+              32,
+              32,
+              32
+            ],
             "num_heads": 24,
             "mlp_ratio": 3.0,
             "theta": 2000,
@@ -2722,7 +2857,9 @@
             "ops_bias": false,
             "default_ref_method": "index",
             "ref_index_scale": 10.0,
-            "txt_ids_dims": [3],
+            "txt_ids_dims": [
+              3
+            ],
             "in_channels": 128,
             "hidden_size": 3072,
             "context_in_dim": 7680,
@@ -2739,7 +2876,9 @@
         },
         "default_recipe_id": "native-flux2klein4b-klein-base-4b",
         "auto_recipe_supported": true,
-        "recipe_requirements": ["Flux2Scheduler"],
+        "recipe_requirements": [
+          "Flux2Scheduler"
+        ],
         "behavioral_variant_source": "Exact immutable publisher artifact referenced by the inspected official variant workflow; never local filename matching."
       },
       "auto_recipe_supported": true
@@ -2794,7 +2933,10 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/Qwen3-4B-Q4_K_M.gguf", "existing:vae/flux2-vae.safetensors"],
+        "text": [
+          "existing:clip/Qwen3-4B-Q4_K_M.gguf",
+          "existing:vae/flux2-vae.safetensors"
+        ],
         "image": []
       },
       "component_contract": {
@@ -2817,27 +2959,41 @@
           "vae": false
         },
         "source_workflow": "image_flux2_klein_image_edit_4b_distilled.json",
-        "required_runtime_nodes": ["Flux2Scheduler"],
+        "required_runtime_nodes": [
+          "Flux2Scheduler"
+        ],
         "workflow_controls": [
           {
             "node": "Flux2Scheduler",
             "mode": 0,
-            "values": [4, 1024, 1024]
+            "values": [
+              4,
+              1024,
+              1024
+            ]
           },
           {
             "node": "CFGGuider",
             "mode": 0,
-            "values": [1]
+            "values": [
+              1
+            ]
           },
           {
             "node": "Flux2Scheduler",
             "mode": 0,
-            "values": [4, 1024, 1024]
+            "values": [
+              4,
+              1024,
+              1024
+            ]
           },
           {
             "node": "CFGGuider",
             "mode": 0,
-            "values": [1]
+            "values": [
+              1
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -2852,7 +3008,12 @@
           "native_class": "Flux2",
           "native_config": {
             "image_model": "flux2",
-            "axes_dim": [32, 32, 32, 32],
+            "axes_dim": [
+              32,
+              32,
+              32,
+              32
+            ],
             "num_heads": 24,
             "mlp_ratio": 3.0,
             "theta": 2000,
@@ -2863,7 +3024,9 @@
             "ops_bias": false,
             "default_ref_method": "index",
             "ref_index_scale": 10.0,
-            "txt_ids_dims": [3],
+            "txt_ids_dims": [
+              3
+            ],
             "in_channels": 128,
             "hidden_size": 3072,
             "context_in_dim": 7680,
@@ -2880,7 +3043,9 @@
         },
         "default_recipe_id": "native-flux2klein4b-klein-distilled-4b",
         "auto_recipe_supported": true,
-        "recipe_requirements": ["Flux2Scheduler"],
+        "recipe_requirements": [
+          "Flux2Scheduler"
+        ],
         "behavioral_variant_source": "Exact immutable publisher artifact referenced by the inspected official variant workflow; never local filename matching."
       },
       "auto_recipe_supported": true
@@ -2935,7 +3100,10 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/Qwen3-8B-Q8_0.gguf", "existing:vae/flux2-vae.safetensors"],
+        "text": [
+          "existing:clip/Qwen3-8B-Q8_0.gguf",
+          "existing:vae/flux2-vae.safetensors"
+        ],
         "image": []
       },
       "component_contract": {
@@ -2958,17 +3126,26 @@
           "vae": false
         },
         "source_workflow": "image_flux2_klein_9b_kv_image_edit.json",
-        "required_runtime_nodes": ["Flux2Scheduler", "FluxKVCache"],
+        "required_runtime_nodes": [
+          "Flux2Scheduler",
+          "FluxKVCache"
+        ],
         "workflow_controls": [
           {
             "node": "CFGGuider",
             "mode": 0,
-            "values": [1]
+            "values": [
+              1
+            ]
           },
           {
             "node": "Flux2Scheduler",
             "mode": 0,
-            "values": [4, 1024, 1024]
+            "values": [
+              4,
+              1024,
+              1024
+            ]
           },
           {
             "node": "FluxKVCache",
@@ -2988,7 +3165,12 @@
           "native_class": "Flux2",
           "native_config": {
             "image_model": "flux2",
-            "axes_dim": [32, 32, 32, 32],
+            "axes_dim": [
+              32,
+              32,
+              32,
+              32
+            ],
             "num_heads": 32,
             "mlp_ratio": 3.0,
             "theta": 2000,
@@ -2999,7 +3181,9 @@
             "ops_bias": false,
             "default_ref_method": "index",
             "ref_index_scale": 10.0,
-            "txt_ids_dims": [3],
+            "txt_ids_dims": [
+              3
+            ],
             "in_channels": 128,
             "hidden_size": 4096,
             "context_in_dim": 12288,
@@ -3016,7 +3200,10 @@
         },
         "default_recipe_id": "native-flux2klein9b-klein-distilled-9b-kv",
         "auto_recipe_supported": true,
-        "recipe_requirements": ["Flux2Scheduler", "FluxKVCache"],
+        "recipe_requirements": [
+          "Flux2Scheduler",
+          "FluxKVCache"
+        ],
         "behavioral_variant_source": "Exact immutable publisher artifact referenced by the inspected official variant workflow; never local filename matching."
       },
       "auto_recipe_supported": true
@@ -3097,12 +3284,19 @@
           "vae": false
         },
         "source_workflow": "image_flux2.json",
-        "required_runtime_nodes": ["Flux2Scheduler", "FluxGuidance(4)"],
+        "required_runtime_nodes": [
+          "Flux2Scheduler",
+          "FluxGuidance(4)"
+        ],
         "workflow_controls": [
           {
             "node": "Flux2Scheduler",
             "mode": 0,
-            "values": [20, 1248, 832]
+            "values": [
+              20,
+              1248,
+              832
+            ]
           },
           {
             "node": "BasicGuider",
@@ -3112,12 +3306,17 @@
           {
             "node": "FluxGuidance",
             "mode": 0,
-            "values": [4]
+            "values": [
+              4
+            ]
           },
           {
             "node": "LoraLoaderModelOnly",
             "mode": 0,
-            "values": ["Flux_2-Turbo-LoRA_comfyui.safetensors", 1]
+            "values": [
+              "Flux_2-Turbo-LoRA_comfyui.safetensors",
+              1
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -3132,7 +3331,12 @@
           "native_class": "Flux2",
           "native_config": {
             "image_model": "flux2",
-            "axes_dim": [32, 32, 32, 32],
+            "axes_dim": [
+              32,
+              32,
+              32,
+              32
+            ],
             "num_heads": 48,
             "mlp_ratio": 3.0,
             "theta": 2000,
@@ -3143,7 +3347,9 @@
             "ops_bias": false,
             "default_ref_method": "index",
             "ref_index_scale": 10.0,
-            "txt_ids_dims": [3],
+            "txt_ids_dims": [
+              3
+            ],
             "in_channels": 128,
             "hidden_size": 6144,
             "context_in_dim": 15360,
@@ -3160,7 +3366,10 @@
         },
         "default_recipe_id": "native-flux2-dev",
         "auto_recipe_supported": true,
-        "recipe_requirements": ["Flux2Scheduler", "FluxGuidance(4)"],
+        "recipe_requirements": [
+          "Flux2Scheduler",
+          "FluxGuidance(4)"
+        ],
         "behavioral_variant_source": "Exact immutable publisher artifact referenced by the inspected official variant workflow; never local filename matching."
       },
       "auto_recipe_supported": true
@@ -3220,7 +3429,9 @@
           "existing:clip/qwen3vl_8b_fp8_scaled.safetensors",
           "existing:vae/flux2-vae.safetensors"
         ],
-        "image": ["existing:diffusion_models/ideogram4_unconditional_fp8_scaled.safetensors"]
+        "image": [
+          "existing:diffusion_models/ideogram4_unconditional_fp8_scaled.safetensors"
+        ]
       },
       "component_contract": {
         "roles": [
@@ -3242,17 +3453,28 @@
           "vae": false
         },
         "source_workflow": "image_ideogram4_t2i.json",
-        "required_runtime_nodes": ["DualModelGuider", "Ideogram4Scheduler"],
+        "required_runtime_nodes": [
+          "DualModelGuider",
+          "Ideogram4Scheduler"
+        ],
         "workflow_controls": [
           {
             "node": "Ideogram4Scheduler",
             "mode": 0,
-            "values": [20, 1024, 1024, 0.5, 1.75]
+            "values": [
+              20,
+              1024,
+              1024,
+              0.5,
+              1.75
+            ]
           },
           {
             "node": "DualModelGuider",
             "mode": 0,
-            "values": [7]
+            "values": [
+              7
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately.",
@@ -3276,7 +3498,10 @@
         },
         "default_recipe_id": "native-ideogram4-conditional",
         "auto_recipe_supported": true,
-        "recipe_requirements": ["DualModelGuider", "Ideogram4Scheduler"],
+        "recipe_requirements": [
+          "DualModelGuider",
+          "Ideogram4Scheduler"
+        ],
         "behavioral_variant_source": "Exact immutable publisher artifact referenced by the inspected official variant workflow; never local filename matching."
       },
       "auto_recipe_supported": true
@@ -3350,12 +3575,22 @@
           "vae": false
         },
         "source_workflow": "image_ideogram_4_6_text_to_image.json",
-        "required_runtime_nodes": ["BasicGuider", "Ideogram4Scheduler"],
+        "required_runtime_nodes": [
+          "BasicGuider",
+          "Ideogram4Scheduler"
+        ],
         "workflow_controls": [
           {
             "node": "Ideogram4Scheduler",
             "mode": 0,
-            "values": [12, 1024, 1024, 1.25, 2.25, 0.25]
+            "values": [
+              12,
+              1024,
+              1024,
+              1.25,
+              2.25,
+              0.25
+            ]
           },
           {
             "node": "BasicGuider",
@@ -3381,7 +3616,10 @@
         },
         "default_recipe_id": "native-ideogram46",
         "auto_recipe_supported": true,
-        "recipe_requirements": ["BasicGuider", "Ideogram4Scheduler"],
+        "recipe_requirements": [
+          "BasicGuider",
+          "Ideogram4Scheduler"
+        ],
         "behavioral_variant_source": "Exact publisher artifact named by the official Ideogram 4.6 text-to-image template; the gated header was not read."
       },
       "auto_recipe_supported": true
@@ -3479,7 +3717,11 @@
             "image_model": "joyimage",
             "in_channels": 16,
             "hidden_size": 4096,
-            "patch_size": [1, 2, 2],
+            "patch_size": [
+              1,
+              2,
+              2
+            ],
             "num_layers": 40,
             "num_attention_heads": 32,
             "text_dim": 4096
@@ -3573,12 +3815,16 @@
           {
             "node": "FluxGuidance",
             "mode": 0,
-            "values": [4]
+            "values": [
+              4
+            ]
           },
           {
             "node": "FluxGuidance",
             "mode": 0,
-            "values": [4]
+            "values": [
+              4
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -3593,13 +3839,20 @@
           "native_class": "LongCatImage",
           "native_config": {
             "image_model": "flux",
-            "axes_dim": [16, 56, 56],
+            "axes_dim": [
+              16,
+              56,
+              56
+            ],
             "num_heads": 24,
             "mlp_ratio": 4.0,
             "theta": 10000,
             "out_channels": 16,
             "qkv_bias": true,
-            "txt_ids_dims": [1, 2],
+            "txt_ids_dims": [
+              1,
+              2
+            ],
             "in_channels": 16,
             "hidden_size": 3072,
             "context_in_dim": 3584,
@@ -3700,12 +3953,16 @@
           {
             "node": "FluxGuidance",
             "mode": 0,
-            "values": [4.5]
+            "values": [
+              4.5
+            ]
           },
           {
             "node": "FluxGuidance",
             "mode": 0,
-            "values": [4.5]
+            "values": [
+              4.5
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -3720,13 +3977,20 @@
           "native_class": "LongCatImage",
           "native_config": {
             "image_model": "flux",
-            "axes_dim": [16, 56, 56],
+            "axes_dim": [
+              16,
+              56,
+              56
+            ],
             "num_heads": 24,
             "mlp_ratio": 4.0,
             "theta": 10000,
             "out_channels": 16,
             "qkv_bias": true,
-            "txt_ids_dims": [1, 2],
+            "txt_ids_dims": [
+              1,
+              2
+            ],
             "in_channels": 16,
             "hidden_size": 3072,
             "context_in_dim": 3584,
@@ -3834,7 +4098,9 @@
           {
             "node": "ModelSamplingAuraFlow",
             "mode": 0,
-            "values": [6]
+            "values": [
+              6
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -3857,8 +4123,16 @@
             "qk_norm": true,
             "n_heads": 24,
             "n_kv_heads": 8,
-            "axes_dims": [32, 32, 32],
-            "axes_lens": [300, 512, 512],
+            "axes_dims": [
+              32,
+              32,
+              32
+            ],
+            "axes_lens": [
+              300,
+              512,
+              512
+            ],
             "rope_theta": 10000.0,
             "ffn_dim_multiplier": 4.0,
             "clip_text_dim": 1024
@@ -3952,7 +4226,9 @@
           {
             "node": "ModelSamplingAuraFlow",
             "mode": 0,
-            "values": [4]
+            "values": [
+              4
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -3975,8 +4251,16 @@
             "qk_norm": true,
             "n_heads": 24,
             "n_kv_heads": 8,
-            "axes_dims": [32, 32, 32],
-            "axes_lens": [300, 512, 512],
+            "axes_dims": [
+              32,
+              32,
+              32
+            ],
+            "axes_lens": [
+              300,
+              512,
+              512
+            ],
             "rope_theta": 10000.0,
             "ffn_dim_multiplier": 4.0
           },
@@ -4072,7 +4356,12 @@
           {
             "node": "SkipLayerGuidanceDiTSimple",
             "mode": 0,
-            "values": ["", "22", 0, 0.5]
+            "values": [
+              "",
+              "22",
+              0,
+              0.5
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -4185,7 +4474,12 @@
           {
             "node": "SkipLayerGuidanceDiTSimple",
             "mode": 0,
-            "values": ["", "22", 0, 0.5]
+            "values": [
+              "",
+              "22",
+              0,
+              0.5
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -4264,7 +4558,9 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/gemma_2_2b_it_elm_fp8_scaled.safetensors"],
+        "text": [
+          "existing:clip/gemma_2_2b_it_elm_fp8_scaled.safetensors"
+        ],
         "image": []
       },
       "component_contract": {
@@ -4385,12 +4681,17 @@
           {
             "node": "ModelSamplingAuraFlow",
             "mode": 0,
-            "values": [3.1000000000000005]
+            "values": [
+              3.1000000000000005
+            ]
           },
           {
             "node": "LoraLoaderModelOnly",
             "mode": 0,
-            "values": ["Qwen-Image-Lightning-8steps-V1.0.safetensors", 1]
+            "values": [
+              "Qwen-Image-Lightning-8steps-V1.0.safetensors",
+              1
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -4497,12 +4798,17 @@
           {
             "node": "ModelSamplingAuraFlow",
             "mode": 0,
-            "values": [3.1000000000000005]
+            "values": [
+              3.1000000000000005
+            ]
           },
           {
             "node": "LoraLoaderModelOnly",
             "mode": 0,
-            "values": ["Qwen-Image-2512-Lightning-4steps-V1.0-fp32.safetensors", 1]
+            "values": [
+              "Qwen-Image-2512-Lightning-4steps-V1.0-fp32.safetensors",
+              1
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -4609,12 +4915,17 @@
           {
             "node": "ModelSamplingAuraFlow",
             "mode": 0,
-            "values": [3]
+            "values": [
+              3
+            ]
           },
           {
             "node": "LoraLoaderModelOnly",
             "mode": 0,
-            "values": ["Qwen-Image-Edit-Lightning-4steps-V1.0-bf16.safetensors", 1]
+            "values": [
+              "Qwen-Image-Edit-Lightning-4steps-V1.0-bf16.safetensors",
+              1
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -4721,12 +5032,17 @@
           {
             "node": "ModelSamplingAuraFlow",
             "mode": 0,
-            "values": [3]
+            "values": [
+              3
+            ]
           },
           {
             "node": "LoraLoaderModelOnly",
             "mode": 0,
-            "values": ["Qwen-Image-Edit-2509-Lightning-4steps-V1.0-bf16.safetensors", 1]
+            "values": [
+              "Qwen-Image-Edit-2509-Lightning-4steps-V1.0-bf16.safetensors",
+              1
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -4836,12 +5152,17 @@
           {
             "node": "ModelSamplingAuraFlow",
             "mode": 0,
-            "values": [3.1]
+            "values": [
+              3.1
+            ]
           },
           {
             "node": "LoraLoaderModelOnly",
             "mode": 0,
-            "values": ["Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors", 1]
+            "values": [
+              "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+              1
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -4949,12 +5270,16 @@
           {
             "node": "ModelSamplingAuraFlow",
             "mode": 0,
-            "values": [1]
+            "values": [
+              1
+            ]
           },
           {
             "node": "ModelSamplingAuraFlow",
             "mode": 0,
-            "values": [1]
+            "values": [
+              1
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -5034,7 +5359,10 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/Qwen3-4B-Q4_K_M.gguf", "existing:vae/lumina2_vae_fp32.safetensors"],
+        "text": [
+          "existing:clip/Qwen3-4B-Q4_K_M.gguf",
+          "existing:vae/lumina2_vae_fp32.safetensors"
+        ],
         "image": []
       },
       "component_contract": {
@@ -5062,7 +5390,9 @@
           {
             "node": "ModelSamplingAuraFlow",
             "mode": 0,
-            "values": [3]
+            "values": [
+              3
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -5085,8 +5415,16 @@
             "qk_norm": true,
             "n_heads": 30,
             "n_kv_heads": 30,
-            "axes_dims": [32, 48, 48],
-            "axes_lens": [1536, 512, 512],
+            "axes_dims": [
+              32,
+              48,
+              48
+            ],
+            "axes_lens": [
+              1536,
+              512,
+              512
+            ],
             "rope_theta": 256.0,
             "ffn_dim_multiplier": 2.6666666666666665,
             "z_image_modulation": true,
@@ -5153,7 +5491,10 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/Qwen3-4B-Q4_K_M.gguf", "existing:vae/lumina2_vae_fp32.safetensors"],
+        "text": [
+          "existing:clip/Qwen3-4B-Q4_K_M.gguf",
+          "existing:vae/lumina2_vae_fp32.safetensors"
+        ],
         "image": []
       },
       "component_contract": {
@@ -5181,7 +5522,9 @@
           {
             "node": "ModelSamplingAuraFlow",
             "mode": 0,
-            "values": [3]
+            "values": [
+              3
+            ]
           }
         ],
         "compatibility_basis": "Native family selector roles; source workflow and any compatible alternative encoder precision are recorded separately."
@@ -5204,8 +5547,16 @@
             "qk_norm": true,
             "n_heads": 30,
             "n_kv_heads": 30,
-            "axes_dims": [32, 48, 48],
-            "axes_lens": [1536, 512, 512],
+            "axes_dims": [
+              32,
+              48,
+              48
+            ],
+            "axes_lens": [
+              1536,
+              512,
+              512
+            ],
             "rope_theta": 256.0,
             "ffn_dim_multiplier": 2.6666666666666665,
             "z_image_modulation": true,
@@ -5270,7 +5621,10 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/ministral-3-3b.safetensors", "existing:vae/flux2-vae.safetensors"],
+        "text": [
+          "existing:clip/ministral-3-3b.safetensors",
+          "existing:vae/flux2-vae.safetensors"
+        ],
         "image": []
       },
       "component_contract": {
@@ -5366,7 +5720,10 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/ministral-3-3b.safetensors", "existing:vae/flux2-vae.safetensors"],
+        "text": [
+          "existing:clip/ministral-3-3b.safetensors",
+          "existing:vae/flux2-vae.safetensors"
+        ],
         "image": []
       },
       "component_contract": {
@@ -5458,7 +5815,9 @@
         }
       },
       "companions": {
-        "text": ["existing:clip/clip_g.safetensors"],
+        "text": [
+          "existing:clip/clip_g.safetensors"
+        ],
         "image": []
       },
       "component_contract": {
@@ -5504,7 +5863,18 @@
           {
             "node": "KSamplerAdvanced",
             "mode": 0,
-            "values": ["disable", 0, "fixed", 25, 8, "euler", "normal", 20, 10000, "disable"]
+            "values": [
+              "disable",
+              0,
+              "fixed",
+              25,
+              8,
+              "euler",
+              "normal",
+              20,
+              10000,
+              "disable"
+            ]
           }
         ]
       },
@@ -5526,10 +5896,42 @@
             "in_channels": 4,
             "out_channels": 4,
             "model_channels": 384,
-            "num_res_blocks": [2, 2, 2, 2],
-            "transformer_depth": [0, 0, 4, 4, 4, 4, 0, 0],
-            "transformer_depth_output": [0, 0, 0, 4, 4, 4, 4, 4, 4, 0, 0, 0],
-            "channel_mult": [1, 2, 4, 4],
+            "num_res_blocks": [
+              2,
+              2,
+              2,
+              2
+            ],
+            "transformer_depth": [
+              0,
+              0,
+              4,
+              4,
+              4,
+              4,
+              0,
+              0
+            ],
+            "transformer_depth_output": [
+              0,
+              0,
+              0,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              0,
+              0,
+              0
+            ],
+            "channel_mult": [
+              1,
+              2,
+              4,
+              4
+            ],
             "transformer_depth_middle": 4,
             "use_linear_in_transformer": true,
             "context_dim": 1280,
@@ -5632,7 +6034,15 @@
           {
             "node": "KSampler",
             "mode": 0,
-            "values": [585483408983215, "randomize", 20, 4.01, "euler", "sgm_uniform", 1]
+            "values": [
+              585483408983215,
+              "randomize",
+              20,
+              4.01,
+              "euler",
+              "sgm_uniform",
+              1
+            ]
           }
         ]
       },

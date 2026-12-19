@@ -18,8 +18,39 @@
       }
     },
     "hardware_policy": {
-      "gpu_tier_values_gib": [2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96, 128, 192],
-      "system_ram_tier_values_gib": [8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512],
+      "gpu_tier_values_gib": [
+        2,
+        4,
+        6,
+        8,
+        10,
+        12,
+        16,
+        20,
+        24,
+        32,
+        40,
+        48,
+        64,
+        80,
+        96,
+        128,
+        192
+      ],
+      "system_ram_tier_values_gib": [
+        8,
+        16,
+        24,
+        32,
+        48,
+        64,
+        96,
+        128,
+        192,
+        256,
+        384,
+        512
+      ],
       "cpu_tier_axes": [
         "working_set_RAM_band",
         "architecture_and_active_parameter_compute_class",
@@ -104,36 +135,6 @@
         "chat_template",
         "runtime_status",
         "acceptance_limits"
-      ]
-    },
-    "generation:sdxl_base_1_0_0_9vae": {
-      "path": "families/generation_sdxl_base_1_0_0_9vae.json",
-      "keys": [
-        "title",
-        "provenance",
-        "consumers",
-        "release",
-        "license",
-        "dependencies",
-        "settings",
-        "hardware_notes",
-        "sources",
-        "standalone_vram_status"
-      ]
-    },
-    "generation:top5_v1": {
-      "path": "families/generation_top5_v1.json",
-      "keys": [
-        "title",
-        "provenance",
-        "consumers",
-        "release",
-        "license",
-        "dependencies",
-        "settings",
-        "hardware_notes",
-        "sources",
-        "standalone_vram_status"
       ]
     },
     "generation:omnigen2_encoder": {
@@ -2073,283 +2074,731 @@
     },
     "generation:lens_checkpoints": {
       "path": "families/generation_lens_checkpoints.json",
-      "keys": ["kind", "display_name", "evidence_scope"]
+      "keys": [
+        "kind",
+        "display_name",
+        "evidence_scope"
+      ]
     },
     "generation:lens_clip": {
       "path": "families/generation_lens_clip.json",
-      "keys": ["kind", "display_name", "evidence_scope"]
+      "keys": [
+        "kind",
+        "display_name",
+        "evidence_scope"
+      ]
     },
     "generation:ming_image_checkpoints": {
       "path": "families/generation_ming_image_checkpoints.json",
-      "keys": ["kind", "display_name", "evidence_scope"]
+      "keys": [
+        "kind",
+        "display_name",
+        "evidence_scope"
+      ]
     },
     "generation:ming_image_clip": {
       "path": "families/generation_ming_image_clip.json",
-      "keys": ["kind", "display_name", "evidence_scope"]
+      "keys": [
+        "kind",
+        "display_name",
+        "evidence_scope"
+      ]
     },
     "generation:ming_image_vae": {
       "path": "families/generation_ming_image_vae.json",
-      "keys": ["kind", "display_name", "evidence_scope"]
+      "keys": [
+        "kind",
+        "display_name",
+        "evidence_scope"
+      ]
     },
     "generation:qwen_image21_checkpoints": {
       "path": "families/generation_qwen_image21_checkpoints.json",
-      "keys": ["kind", "display_name", "consumers", "license", "evidence_scope"]
+      "keys": [
+        "kind",
+        "display_name",
+        "consumers",
+        "license",
+        "evidence_scope"
+      ]
     },
     "generation:qwen_image21_community_lora": {
       "path": "families/generation_qwen_image21_community_lora.json",
-      "keys": ["kind", "display_name", "consumers", "license"]
+      "keys": [
+        "kind",
+        "display_name",
+        "consumers",
+        "license"
+      ]
     },
     "generation:qwen_image21_clip": {
       "path": "families/generation_qwen_image21_clip.json",
-      "keys": ["kind", "display_name", "evidence_scope"]
+      "keys": [
+        "kind",
+        "display_name",
+        "evidence_scope"
+      ]
     },
     "generation:qwen_image21_vae": {
       "path": "families/generation_qwen_image21_vae.json",
-      "keys": ["kind", "display_name", "evidence_scope"]
+      "keys": [
+        "kind",
+        "display_name",
+        "evidence_scope"
+      ]
     },
     "generation:hunyuan_image21_clip": {
       "path": "families/generation_hunyuan_image21_clip.json",
-      "keys": ["kind", "display_name", "evidence_scope"]
+      "keys": [
+        "kind",
+        "display_name",
+        "evidence_scope"
+      ]
     },
     "generation:hunyuan_image21_vae": {
       "path": "families/generation_hunyuan_image21_vae.json",
-      "keys": ["kind", "display_name", "evidence_scope"]
+      "keys": [
+        "kind",
+        "display_name",
+        "evidence_scope"
+      ]
     },
     "generation:cascade_b": {
       "path": "families/generation_cascade_b.json",
-      "keys": ["kind", "display_name", "evidence_scope"]
+      "keys": [
+        "kind",
+        "display_name",
+        "evidence_scope"
+      ]
     },
     "generation:cascade_c": {
       "path": "families/generation_cascade_c.json",
-      "keys": ["kind", "display_name", "evidence_scope"]
+      "keys": [
+        "kind",
+        "display_name",
+        "evidence_scope"
+      ]
     },
     "generation:hunyuan_refiner_vae": {
       "path": "families/generation_hunyuan_refiner_vae.json",
-      "keys": ["kind", "display_name", "evidence_scope"]
+      "keys": [
+        "kind",
+        "display_name",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_anima_base": {
       "path": "families/generation_reviewed_anima_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_omnigen2_base": {
       "path": "families/generation_reviewed_omnigen2_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_kandinsky5image_base": {
       "path": "families/generation_reviewed_kandinsky5image_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_fluxschnell_schnell": {
       "path": "families/generation_reviewed_fluxschnell_schnell.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_hidream_dev": {
       "path": "families/generation_reviewed_hidream_dev.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_hidream_fast": {
       "path": "families/generation_reviewed_hidream_fast.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_hidreamo1_dev": {
       "path": "families/generation_reviewed_hidreamo1_dev.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_mageflow_base": {
       "path": "families/generation_reviewed_mageflow_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_mageflow_turbo": {
       "path": "families/generation_reviewed_mageflow_turbo.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_krea2_turbo": {
       "path": "families/generation_reviewed_krea2_turbo.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_boogu_edit": {
       "path": "families/generation_reviewed_modern_boogu_edit.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_boogu_turbo": {
       "path": "families/generation_reviewed_modern_boogu_turbo.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_chroma_base": {
       "path": "families/generation_reviewed_modern_chroma_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_chromaradiance_radiance_x0": {
       "path": "families/generation_reviewed_modern_chromaradiance_radiance_x0.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_fibo2_dev": {
       "path": "families/generation_reviewed_modern_fibo2_dev.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_fibo2_edit_turbo": {
       "path": "families/generation_reviewed_modern_fibo2_edit_turbo.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_flux_1_d_krea_dev": {
       "path": "families/generation_reviewed_modern_flux_1_d_krea_dev.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_flux_1_d_kontext_dev": {
       "path": "families/generation_reviewed_modern_flux_1_d_kontext_dev.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_fluxinpaint_fill_dev": {
       "path": "families/generation_reviewed_modern_fluxinpaint_fill_dev.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_flux2klein4b_klein_base_4b": {
       "path": "families/generation_reviewed_modern_flux2klein4b_klein_base_4b.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_flux2klein4b_klein_distilled_4b": {
       "path": "families/generation_reviewed_modern_flux2klein4b_klein_distilled_4b.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_flux2klein9b_klein_distilled_9b_kv": {
       "path": "families/generation_reviewed_modern_flux2klein9b_klein_distilled_9b_kv.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_flux2_dev": {
       "path": "families/generation_reviewed_modern_flux2_dev.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_ideogram4_conditional": {
       "path": "families/generation_reviewed_modern_ideogram4_conditional.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_ideogram4_unconditional_companion": {
       "path": "families/generation_reviewed_modern_ideogram4_unconditional_companion.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_ideogram46": {
       "path": "families/generation_reviewed_modern_ideogram46.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_joyimage_edit": {
       "path": "families/generation_reviewed_modern_joyimage_edit.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_longcatimage_base": {
       "path": "families/generation_reviewed_modern_longcatimage_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_longcatimage_edit": {
       "path": "families/generation_reviewed_modern_longcatimage_edit.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_newbieimage_exp0.1": {
       "path": "families/generation_reviewed_modern_newbieimage_exp0.1.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_lumina2_netayume_v3.5": {
       "path": "families/generation_reviewed_modern_lumina2_netayume_v3.5.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_mossimage_base": {
       "path": "families/generation_reviewed_modern_mossimage_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_mossimage_sft": {
       "path": "families/generation_reviewed_modern_mossimage_sft.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_pixelditt2i_t2i": {
       "path": "families/generation_reviewed_modern_pixelditt2i_t2i.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_qwenimage_base": {
       "path": "families/generation_reviewed_modern_qwenimage_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_qwenimage_2512": {
       "path": "families/generation_reviewed_modern_qwenimage_2512.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_qwenimage_edit": {
       "path": "families/generation_reviewed_modern_qwenimage_edit.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_qwenimage_edit_2509": {
       "path": "families/generation_reviewed_modern_qwenimage_edit_2509.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_qwenimage_edit_2511": {
       "path": "families/generation_reviewed_modern_qwenimage_edit_2511.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_qwenimage_layered": {
       "path": "families/generation_reviewed_modern_qwenimage_layered.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_zimage_base": {
       "path": "families/generation_reviewed_modern_zimage_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_zimage_turbo": {
       "path": "families/generation_reviewed_modern_zimage_turbo.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_ernieimage_base": {
       "path": "families/generation_reviewed_modern_ernieimage_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_ernieimage_turbo": {
       "path": "families/generation_reviewed_modern_ernieimage_turbo.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_modern_qwen_layered_codec": {
       "path": "families/generation_reviewed_modern_qwen_layered_codec.json",
-      "keys": ["title", "consumers", "architecture", "license", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "architecture",
+        "license",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_extended_seedvr2_codec": {
       "path": "families/generation_reviewed_extended_seedvr2_codec.json",
-      "keys": ["title", "consumers", "license", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "license",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_extended_sdxlrefiner_base": {
       "path": "families/generation_reviewed_extended_sdxlrefiner_base.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_extended_sd3_3.5_large": {
       "path": "families/generation_reviewed_extended_sd3_3.5_large.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_extended_lotusd_depth_v1.1": {
       "path": "families/generation_reviewed_extended_lotusd_depth_v1.1.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_extended_lotusd_sdpose_wholebody": {
       "path": "families/generation_reviewed_extended_lotusd_sdpose_wholebody.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_extended_rt_detr_v4_sdpose_detect": {
       "path": "families/generation_reviewed_extended_rt_detr_v4_sdpose_detect.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_extended_sam31_multiplex_3.1": {
       "path": "families/generation_reviewed_extended_sam31_multiplex_3.1.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_extended_seedvr2_3b_int8": {
       "path": "families/generation_reviewed_extended_seedvr2_3b_int8.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:reviewed_extended_seedvr2_7b_int8": {
       "path": "families/generation_reviewed_extended_seedvr2_7b_int8.json",
-      "keys": ["title", "consumers", "native_class", "license", "settings", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "license",
+        "settings",
+        "evidence_scope"
+      ]
     },
     "generation:minimax_h3_image": {
       "path": "families/generation_minimax_h3_image.json",
-      "keys": ["title", "consumers", "dependencies", "settings", "hardware_notes", "sources"]
+      "keys": [
+        "title",
+        "consumers",
+        "dependencies",
+        "settings",
+        "hardware_notes",
+        "sources"
+      ]
     },
     "generation:bernini_image": {
       "path": "families/generation_bernini_image.json",
-      "keys": ["title", "consumers", "native_class", "settings", "license", "evidence_scope"]
+      "keys": [
+        "title",
+        "consumers",
+        "native_class",
+        "settings",
+        "license",
+        "evidence_scope"
+      ]
     },
     "auxiliary:cn_union_sdxl": {
       "path": "families/control_sdxl_union.json",
@@ -2544,58 +2993,6 @@
         "hardware_notes"
       ]
     },
-    "comfyui_template:anima_preview3_base_safetensors": {
-      "path": "families/comfyui_templates_synced.json",
-      "keys": ["display_name", "purpose", "source_url", "consumers", "architecture", "sources"]
-    },
-    "comfyui_template:anima_turbo_lora_v0_2_safetensors": {
-      "path": "families/comfyui_templates_synced.json",
-      "keys": ["display_name", "purpose", "source_url", "consumers", "architecture", "sources"]
-    },
-    "comfyui_template:clip_vision_g_safetensors": {
-      "path": "families/comfyui_templates_synced.json",
-      "keys": ["display_name", "purpose", "source_url", "consumers", "architecture", "sources"]
-    },
-    "comfyui_template:firered_image_edit_1_0_lightning_8steps_v1_0_safetensors": {
-      "path": "families/comfyui_templates_synced.json",
-      "keys": ["display_name", "purpose", "source_url", "consumers", "architecture", "sources"]
-    },
-    "comfyui_template:firered_image_edit_1_1_transformer_safetensors": {
-      "path": "families/comfyui_templates_synced.json",
-      "keys": ["display_name", "purpose", "source_url", "consumers", "architecture", "sources"]
-    },
-    "comfyui_template:flux2_vae_small_safetensors": {
-      "path": "families/comfyui_templates_synced.json",
-      "keys": ["display_name", "purpose", "source_url", "consumers", "architecture", "sources"]
-    },
-    "comfyui_template:qwen_image_2512_fun_controlnet_union_2602_safetensors": {
-      "path": "families/comfyui_templates_synced.json",
-      "keys": ["display_name", "purpose", "source_url", "consumers", "architecture", "sources"]
-    },
-    "comfyui_template:qwen_image_edit_2511_lightning_4steps_v1_0_bf16_safetensors": {
-      "path": "families/comfyui_templates_synced.json",
-      "keys": ["display_name", "purpose", "source_url", "consumers", "architecture", "sources"]
-    },
-    "comfyui_template:qwen_image_edit_lightning_4steps_v1_0_bf16_safetensors": {
-      "path": "families/comfyui_templates_synced.json",
-      "keys": ["display_name", "purpose", "source_url", "consumers", "architecture", "sources"]
-    },
-    "comfyui_template:qwen_image_instantx_controlnet_inpainting_safetensors": {
-      "path": "families/comfyui_templates_synced.json",
-      "keys": ["display_name", "purpose", "source_url", "consumers", "architecture", "sources"]
-    },
-    "comfyui_template:qwen_image_instantx_controlnet_union_safetensors": {
-      "path": "families/comfyui_templates_synced.json",
-      "keys": ["display_name", "purpose", "source_url", "consumers", "architecture", "sources"]
-    },
-    "comfyui_template:qwen_image_lightning_4steps_v1_0_safetensors": {
-      "path": "families/comfyui_templates_synced.json",
-      "keys": ["display_name", "purpose", "source_url", "consumers", "architecture", "sources"]
-    },
-    "comfyui_template:qwen_image_lightning_8steps_v1_0_safetensors": {
-      "path": "families/comfyui_templates_synced.json",
-      "keys": ["display_name", "purpose", "source_url", "consumers", "architecture", "sources"]
-    },
     "curated:joycaption_beta_one": {
       "path": "families/popular_llm_vision.json",
       "keys": [
@@ -2699,20 +3096,6 @@
       "state": "existing",
       "role": "language_model",
       "profile_id": "language:lfm25_1_2b"
-    },
-    "existing:checkpoints/sd_xl_base_1.0_0.9vae.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/sd_xl_base_1.0_0.9vae.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:sdxl_base_1_0_0_9vae"
-    },
-    "existing:checkpoints/SDXL 1.0/top5_v10.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/SDXL 1.0/top5_v10.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:top5_v1"
     },
     "existing:clip/qwen_2.5_vl_fp16.safetensors": {
       "path": "artifacts/text_conditioning_encoder.json",
@@ -5206,97 +5589,6 @@
       "role": "language_model",
       "profile_id": "curated:internvl3_8b_instruct"
     },
-    "existing:diffusion_models/anima-preview3-base.safetensors": {
-      "path": "artifacts/comfyui_templates_synced.json",
-      "catalogue_key": "diffusion_models/anima-preview3-base.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "comfyui_template:anima_preview3_base_safetensors"
-    },
-    "existing:loras/anima-turbo-lora-v0.2.safetensors": {
-      "path": "artifacts/comfyui_templates_synced.json",
-      "catalogue_key": "loras/anima-turbo-lora-v0.2.safetensors",
-      "state": "existing",
-      "role": "acceleration_lora",
-      "profile_id": "comfyui_template:anima_turbo_lora_v0_2_safetensors"
-    },
-    "existing:clip_vision/clip_vision_g.safetensors": {
-      "path": "artifacts/comfyui_templates_synced.json",
-      "catalogue_key": "clip_vision/clip_vision_g.safetensors",
-      "state": "existing",
-      "role": "conditioning_adapter",
-      "profile_id": "comfyui_template:clip_vision_g_safetensors"
-    },
-    "existing:loras/FireRed-Image-Edit-1.0-Lightning-8steps-v1.0.safetensors": {
-      "path": "artifacts/comfyui_templates_synced.json",
-      "catalogue_key": "loras/FireRed-Image-Edit-1.0-Lightning-8steps-v1.0.safetensors",
-      "state": "existing",
-      "role": "acceleration_lora",
-      "profile_id": "comfyui_template:firered_image_edit_1_0_lightning_8steps_v1_0_safetensors"
-    },
-    "existing:diffusion_models/FireRed-Image-Edit-1.1-transformer.safetensors": {
-      "path": "artifacts/comfyui_templates_synced.json",
-      "catalogue_key": "diffusion_models/FireRed-Image-Edit-1.1-transformer.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "comfyui_template:firered_image_edit_1_1_transformer_safetensors"
-    },
-    "existing:vae/flux2-vae_small.safetensors": {
-      "path": "artifacts/comfyui_templates_synced.json",
-      "catalogue_key": "vae/flux2-vae_small.safetensors",
-      "state": "existing",
-      "role": "latent_autoencoder",
-      "profile_id": "comfyui_template:flux2_vae_small_safetensors"
-    },
-    "existing:controlnet/Qwen-Image-2512-Fun-Controlnet-Union-2602.safetensors": {
-      "path": "artifacts/comfyui_templates_synced.json",
-      "catalogue_key": "controlnet/Qwen-Image-2512-Fun-Controlnet-Union-2602.safetensors",
-      "state": "existing",
-      "role": "control_conditioning",
-      "profile_id": "comfyui_template:qwen_image_2512_fun_controlnet_union_2602_safetensors"
-    },
-    "existing:loras/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors": {
-      "path": "artifacts/comfyui_templates_synced.json",
-      "catalogue_key": "loras/Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
-      "state": "existing",
-      "role": "acceleration_lora",
-      "profile_id": "comfyui_template:qwen_image_edit_2511_lightning_4steps_v1_0_bf16_safetensors"
-    },
-    "existing:loras/Qwen-Image-Edit-Lightning-4steps-V1.0-bf16.safetensors": {
-      "path": "artifacts/comfyui_templates_synced.json",
-      "catalogue_key": "loras/Qwen-Image-Edit-Lightning-4steps-V1.0-bf16.safetensors",
-      "state": "existing",
-      "role": "acceleration_lora",
-      "profile_id": "comfyui_template:qwen_image_edit_lightning_4steps_v1_0_bf16_safetensors"
-    },
-    "existing:controlnet/Qwen-Image-InstantX-ControlNet-Inpainting.safetensors": {
-      "path": "artifacts/comfyui_templates_synced.json",
-      "catalogue_key": "controlnet/Qwen-Image-InstantX-ControlNet-Inpainting.safetensors",
-      "state": "existing",
-      "role": "control_conditioning",
-      "profile_id": "comfyui_template:qwen_image_instantx_controlnet_inpainting_safetensors"
-    },
-    "existing:controlnet/Qwen-Image-InstantX-ControlNet-Union.safetensors": {
-      "path": "artifacts/comfyui_templates_synced.json",
-      "catalogue_key": "controlnet/Qwen-Image-InstantX-ControlNet-Union.safetensors",
-      "state": "existing",
-      "role": "control_conditioning",
-      "profile_id": "comfyui_template:qwen_image_instantx_controlnet_union_safetensors"
-    },
-    "existing:loras/Qwen-Image-Lightning-4steps-V1.0.safetensors": {
-      "path": "artifacts/comfyui_templates_synced.json",
-      "catalogue_key": "loras/Qwen-Image-Lightning-4steps-V1.0.safetensors",
-      "state": "existing",
-      "role": "acceleration_lora",
-      "profile_id": "comfyui_template:qwen_image_lightning_4steps_v1_0_safetensors"
-    },
-    "existing:loras/Qwen-Image-Lightning-8steps-V1.0.safetensors": {
-      "path": "artifacts/comfyui_templates_synced.json",
-      "catalogue_key": "loras/Qwen-Image-Lightning-8steps-V1.0.safetensors",
-      "state": "existing",
-      "role": "acceleration_lora",
-      "profile_id": "comfyui_template:qwen_image_lightning_8steps_v1_0_safetensors"
-    },
     "existing:vision/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf": {
       "path": "artifacts/popular_llm_vision.json",
       "catalogue_key": "vision/llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
@@ -5340,7 +5632,6 @@
     "proposed:gemma_4_31b_it_qat": "qualification/proposed_gemma_4_31b_it_qat.json",
     "proposed:gemma_4_e4b_it_qat": "qualification/proposed_gemma_4_e4b_it_qat.json",
     "proposed:gemma_4_e2b_it_qat": "qualification/proposed_gemma_4_e2b_it_qat.json",
-    "generation:sdxl_base_1_0_0_9vae": "qualification/generation_sdxl_base_1_0_0_9vae.json",
     "generation:lcm_sdxl_lora": "qualification/generation_lcm_sdxl_lora.json",
     "auxiliary:2x_animesharpv4_fast_rcan_pu_safetensors": "qualification/auxiliary_2x_animesharpv4_fast_rcan_pu_safetensors.json",
     "auxiliary:dat_4x_pth": "qualification/auxiliary_dat_4x_pth.json"
@@ -5360,12 +5651,6 @@
     },
     "families/language_atomic_lfm3_1_7b.json": {
       "sha256": "b6e316ad385d08f812d38d2f6b64e13c0f8b583647a7be916a8fc985efbdf817"
-    },
-    "families/generation_sdxl_base_1_0_0_9vae.json": {
-      "sha256": "ba6ab49d3937b24139e5a78a983fe033a7ad20b061337d812d09aad4bbf15495"
-    },
-    "families/generation_top5_v1.json": {
-      "sha256": "562408f03e79bf20c79edf3975b9097f43bf0d2d40ef7745c855cca1a515b2e1"
     },
     "families/generation_omnigen2_encoder.json": {
       "sha256": "401b55bb2e83c3eb18bbf12107ef54b5ffe5404317e261517417741715b058a6"
@@ -5955,9 +6240,6 @@
     "families/popular_llm_vision.json": {
       "sha256": "7cc56d9cca538472f01eaa6b3f41f5768ddd95af35e515cb216d5a74cddd7a1d"
     },
-    "families/comfyui_templates_synced.json": {
-      "sha256": "9b906482f1e4b12a70b0f878b9307a050e0a64385e1173363d73c4f13895a13a"
-    },
     "artifacts/mediapipe_face.json": {
       "sha256": "10c9fd95f74e0ad389d0fd5b1e78d0c9669bec2d854d76ec59504673d333238d"
     },
@@ -5968,7 +6250,7 @@
       "sha256": "179c5c023b9d0c79d71d22ad499516b380606bc60837bd4d0371ce04fd7ac59a"
     },
     "artifacts/image_diffusion_checkpoint.json": {
-      "sha256": "df1e6b019b4ef23ec4f190c9252b4140697d93dbf1579b21c03b125870f8d1a3"
+      "sha256": "8ef672b87b515aacb0a48d617948e96c55906bc2dcf68a3eb4fc6f79a5fe152f"
     },
     "artifacts/acceleration_lora.json": {
       "sha256": "a101d7eaeb3487c982b21b17db2ce5457d84bfe90cc2b252f28fb3d76a06bd67"
@@ -5983,7 +6265,7 @@
       "sha256": "69ef11fc758ca7f1b6ce0d371a9ae5eb499d1d6e5a30fe19fc9f2cb08408e200"
     },
     "artifacts/language_model.json": {
-      "sha256": "73aa75a2ec209bfa6b66d504a6509ccbcf0de9f6c44957d6545b40688567e4c4"
+      "sha256": "6160f0a2f41e59f70d65effc38b23f128cc62bdb5b7da45b43cb216768b2fc8b"
     },
     "artifacts/text_conditioning_encoder.json": {
       "sha256": "6d6666621fa1ba530e25b6f90a6e7783cf3a79c8568d9445a0381fe9920e7fd4"
@@ -6035,9 +6317,6 @@
     },
     "artifacts/popular_llm_vision.json": {
       "sha256": "74d5cd69407447c449495fa8e1ec6b69fbb08edc6cc80686b06feadd3556730c"
-    },
-    "artifacts/comfyui_templates_synced.json": {
-      "sha256": "5fc8eb61e66765f24e26e89e60e55284f7c452095dc97bf1a091366b39f122f7"
     },
     "qualification/language_qwen3_1_7b.json": {
       "sha256": "6f1e1d43db724030e46828e09345f5fca90f1901678d413aab479c9605c7ecd3"
@@ -6119,9 +6398,6 @@
     },
     "qualification/proposed_gemma_4_e2b_it_qat.json": {
       "sha256": "a6ebedae4e345100ee864ca058923748dd1dd953fa7041f613ebaf0ec39aa72a"
-    },
-    "qualification/generation_sdxl_base_1_0_0_9vae.json": {
-      "sha256": "384c23d7780c9a67f715bf4fb037e5f069ac368e691b30e92db1bafd824776c3"
     },
     "qualification/generation_lcm_sdxl_lora.json": {
       "sha256": "59f479f1cc11241311fbbb04202115741f2ad027550e12e0d76c67938a619651"
@@ -6261,7 +6537,6 @@
     "proposed:gemma_4_e2b_it_qat",
     "proposed:gemma_4_e2b_it_qat",
     "proposed:gemma_4_e2b_it_qat",
-    "generation:sdxl_base_1_0_0_9vae",
     "generation:lcm_sdxl_lora",
     "auxiliary:2x_animesharpv4_fast_rcan_pu_safetensors",
     "auxiliary:dat_4x_pth",
@@ -6270,11 +6545,17 @@
   "payload_alias_groups": [
     {
       "sha256": "a5812231fc936b42af08a5edba784195495d303d5b3248c24489ef0c4021fe01",
-      "artifact_ids": ["existing:4x-UltraSharp.pth", "existing:ESRGAN-UltraSharp-4x.pth"]
+      "artifact_ids": [
+        "existing:4x-UltraSharp.pth",
+        "existing:ESRGAN-UltraSharp-4x.pth"
+      ]
     },
     {
       "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38",
-      "artifact_ids": ["existing:vae/ae.safetensors", "existing:vae/lumina2_vae_fp32.safetensors"]
+      "artifact_ids": [
+        "existing:vae/ae.safetensors",
+        "existing:vae/lumina2_vae_fp32.safetensors"
+      ]
     },
     {
       "sha256": "1598f3d24932bcfe6634e8b618ea1e30ab1d57f5aad13a6d2de446d2199f2341",
@@ -6950,8 +7231,39 @@
         }
       },
       "hardware_policy": {
-        "gpu_tier_values_gib": [2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96, 128, 192],
-        "system_ram_tier_values_gib": [8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512],
+        "gpu_tier_values_gib": [
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          16,
+          20,
+          24,
+          32,
+          40,
+          48,
+          64,
+          80,
+          96,
+          128,
+          192
+        ],
+        "system_ram_tier_values_gib": [
+          8,
+          16,
+          24,
+          32,
+          48,
+          64,
+          96,
+          128,
+          192,
+          256,
+          384,
+          512
+        ],
         "cpu_tier_axes": [
           "working_set_RAM_band",
           "architecture_and_active_parameter_compute_class",
@@ -7058,7 +7370,9 @@
         "a4afb801b6c5640dc9be1516e99dae224832028c1c6de78661c050002b88cc06",
         "4ca085505eebb5f5f3e1ee82e69faf19e88fa25171b8f5646ec9d35a5d5b3a24"
       ],
-      "alias_digests": ["038a1c407f6347d0b0072dcfadba0b33cedc02e75b16e4fc94312dfb6fdaed05"],
+      "alias_digests": [
+        "038a1c407f6347d0b0072dcfadba0b33cedc02e75b16e4fc94312dfb6fdaed05"
+      ],
       "source_document_sha256": "179a5e79e0b157bc971190cd3bcfcdbbfc152b23a8aeee2b519a569b9c67240f",
       "download_identities_sha256": "9783257ef74a543496859c2a12e67ffc2e460b6daf55a32b61a993cd461af8a4"
     },
