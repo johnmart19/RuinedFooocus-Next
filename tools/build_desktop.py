@@ -49,6 +49,41 @@ def tool(name):
     return None
 
 
+VC_TOOLS = "Microsoft.VisualStudio.Component.VC.Tools.x86.x64"
+BUILD_TOOLS_HINT = (
+    "- Visual Studio C++ Build Tools (Rust's MSVC linker and the Windows SDK): install "
+    "Build Tools for Visual Studio with the 'Desktop development with C++' workload: "
+    "https://visualstudio.microsoft.com/visual-cpp-build-tools/"
+)
+
+
+def msvc_installed(vswhere=None, run=subprocess.run):
+    """True when Visual Studio or its Build Tools carry the x64 C++ tools."""
+    if vswhere is None:
+        base = os.environ.get("ProgramFiles(x86)") or r"C:\Program Files (x86)"
+        vswhere = Path(base) / "Microsoft Visual Studio" / "Installer" / "vswhere.exe"
+    if not Path(vswhere).is_file():
+        return False
+    try:
+        found = run(
+            [
+                str(vswhere),
+                "-products",
+                "*",
+                "-requires",
+                VC_TOOLS,
+                "-property",
+                "installationPath",
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout.strip()
+    except OSError:
+        return False
+    return bool(found)
+
+
 def check_prerequisites():
     missing = []
     hints = {
@@ -59,6 +94,10 @@ def check_prerequisites():
     for name in ("npm", "cargo", "git"):
         if tool(name) is None:
             missing.append(f"- {name}: install {hints[name]}")
+    # Rust's Windows toolchain links with MSVC; without it `tauri build` fails late
+    # with "link.exe not found".
+    if WINDOWS and not msvc_installed():
+        missing.append(BUILD_TOOLS_HINT)
     if missing:
         print("These tools are needed to build the desktop app:\n" + "\n".join(missing))
         if not WINDOWS:

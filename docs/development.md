@@ -191,7 +191,9 @@ ships into `dist/`: on Windows the MSI and setup.exe (carrying RF and its own Py
 and the portable zip with `RuinedFooocus.exe`; on Linux the `.deb`, `.rpm` and
 AppImage; plus a `SHA256SUMS` file. Both run `tools/build_desktop.py` (options:
 `--out`, `--no-portable`), the same steps as the release workflow. They need Node.js
-22+, Rust (stable) and Git, and on Linux Tauri's libraries (`libwebkit2gtk-4.1-dev
+22+, Rust (stable) and Git; on Windows also the Visual Studio C++ Build Tools
+("Desktop development with C++", for Rust's MSVC linker and the Windows SDK), which
+the script checks with `vswhere`; on Linux Tauri's libraries (`libwebkit2gtk-4.1-dev
 libappindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev build-essential
 file`). The app files come from the current commit, so commit before building.
 
