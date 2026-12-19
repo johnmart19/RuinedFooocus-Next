@@ -3363,5 +3363,7 @@
   "tools.list_media": "Video-, 3D- und Audiomodelle auflisten",
   "tools.video": "Ein Video erstellen",
   "tools.3d": "Ein 3D-Modell erstellen",
-  "tools.audio": "Musik, Klang oder Sprache erstellen"
+  "tools.audio": "Musik, Klang oder Sprache erstellen",
+  "chat.review": "Prüfen",
+  "chat.review_hint": "Nach dem Erstellen eines Bildes sieht das Modell es sich an (eigene Bilderkennung oder das Vision-Modell) und sagt, ob es passt"
 }

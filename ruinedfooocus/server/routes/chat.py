@@ -672,6 +672,7 @@ def _image_chat_stream(
             else (["video", "3d", "audio"] if payload.image_tool_mode == "run" else [])
         ),
         "chat_image_paths": [str(p) for p in image_paths or ()],
+        "review_results": bool(payload.review_results),
         "_chat_owner": owner,
     }
     if image_paths:

@@ -798,6 +798,15 @@ JSON example, configured folders, compatibility checks and exact replay.
   **Vision fallback** under **Sampling** (**Auto**, an installed Vision LLM GGUF, or **Florence-2**,
   **Florence-2 Large**, **BrainBLIP**, **Anime tagger (PixAI)** or **CLIP**). Choose **Standard (1024 px)**
   or **High detail (2048 px)** under **Image detail**.
+- **Which models can make images:** any Chat model whose own chat template takes tools (Qwen 3.5,
+  Gemma, Mistral, GPT-OSS and others), also one RF has no profile for and after a llama.cpp
+  update. A custom `--chat-template` keeps tools off. The console says on each turn whether image
+  tools are on and, if not, why (`[Chat] Image tools: ...`).
+- **Review:** with **Review** on (beside **Vision**), after Chat makes an image the model looks at
+  it and says in a sentence or two whether it matches your request and, if not, the one change that
+  would fix it. A model with a vision projector sees the image itself (it is loaded again with its
+  projector, even after a text-only message); a text-only model gets the **Vision fallback** model's
+  description; with neither, there is no review. The review adds one model load after the image.
 - **Video, 3D, music and speech from Chat:** with **Auto images** selected and a Chat model
   that supports tool calls (GPT-OSS, Qwen 3.5 and others), Chat can also start a video, a 3D
   model or audio (music, sound or speech) when you ask for one. It is told which models are

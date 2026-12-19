@@ -3363,5 +3363,7 @@
   "tools.list_media": "Listar modelos de vídeo, 3D e áudio",
   "tools.video": "Criar um vídeo",
   "tools.3d": "Criar um modelo 3D",
-  "tools.audio": "Criar música, som ou fala"
+  "tools.audio": "Criar música, som ou fala",
+  "chat.review": "Revisar",
+  "chat.review_hint": "Depois de criar uma imagem, o modelo a examina (com a própria visão ou o modelo de visão) e diz se combina"
 }

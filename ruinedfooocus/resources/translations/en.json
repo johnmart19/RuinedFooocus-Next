@@ -3363,5 +3363,7 @@
   "tools.list_media": "List video, 3D and audio models",
   "tools.video": "Make a video",
   "tools.3d": "Make a 3D model",
-  "tools.audio": "Make music, sound or speech"
+  "tools.audio": "Make music, sound or speech",
+  "chat.review": "Review",
+  "chat.review_hint": "After making an image, the model looks at it (its own vision or the Vision model) and says whether it matches"
 }

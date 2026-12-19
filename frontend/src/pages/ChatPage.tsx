@@ -198,6 +198,13 @@ export const ChatPage: React.FC = () => {
       localStorage.setItem("rf.chat.vision", current ? "off" : "on");
       return !current;
     });
+  // After making an image, the model looks at it and says whether it fits.
+  const [reviewOn, setReviewOn] = useState(() => localStorage.getItem("rf.chat.review") !== "off");
+  const toggleReview = () =>
+    setReviewOn((current) => {
+      localStorage.setItem("rf.chat.review", current ? "off" : "on");
+      return !current;
+    });
 
   // Sampling & Reasoning controls
   const [samplingOpen, setSamplingOpen] = useState(false);
@@ -476,6 +483,7 @@ export const ChatPage: React.FC = () => {
           image_tool_mode: imageToolMode,
           media_tools: mediaTools,
           vision: visionOn,
+          review_results: reviewOn,
           vision_reviewer: visionReviewer,
           image_detail: imageDetail,
           force_image: false,
@@ -766,6 +774,21 @@ export const ChatPage: React.FC = () => {
               }`}
             >
               {t("Vision")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={reviewOn}
+              onClick={toggleReview}
+              title={t(
+                "After making an image, the model looks at it (its own vision or the Vision model) and says whether it matches",
+              )}
+              className={`px-2 py-1 rounded cursor-pointer ${
+                reviewOn
+                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
+                  : "text-[var(--rf-text-muted)] line-through"
+              }`}
+            >
+              {t("Review")}
             </button>
           </div>
         </div>

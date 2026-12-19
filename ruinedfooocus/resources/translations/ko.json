@@ -3363,5 +3363,7 @@
   "tools.list_media": "비디오, 3D, 오디오 모델 목록",
   "tools.video": "비디오 만들기",
   "tools.3d": "3D 모델 만들기",
-  "tools.audio": "음악, 소리 또는 음성 만들기"
+  "tools.audio": "음악, 소리 또는 음성 만들기",
+  "chat.review": "검토",
+  "chat.review_hint": "이미지를 만든 뒤 모델이 직접(자체 비전 또는 비전 모델로) 보고 요청과 맞는지 알려 줍니다"
 }

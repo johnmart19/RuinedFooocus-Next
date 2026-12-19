@@ -294,6 +294,9 @@ class ChatCompletionRequest(BaseModel):
     media_tools: Optional[list[Literal["video", "3d", "audio"]]] = None
     # False: attached pictures are not read (they can still feed 3D or edits).
     vision: bool = True
+    # After an image tool, the Chat model looks at the result (its own vision or the
+    # Vision model) and says whether it matches the request.
+    review_results: bool = True
     vision_reviewer: Optional[str] = None
     image_detail: str = "standard"  # standard | high
     force_image: bool = False

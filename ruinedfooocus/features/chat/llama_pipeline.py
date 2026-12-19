@@ -560,12 +560,12 @@ class pipeline:
                 annotation,
                 load_settings,
                 close=client.close if isinstance(client, NativeServer) else None,
+                # A model without a profile still brings its own template: it decides
+                # whether this model can call tools.
                 template=(
                     load_profile.template
                     if load_profile.template is not None
                     else embedded_reasoning_template(llm_path)
-                    if annotation is not None
-                    else None
                 ),
                 initialized=True,
                 sampling_source=sampling_source,
@@ -726,6 +726,120 @@ class pipeline:
         finally:
             if previous_leases is not None:
                 previous_leases.close()
+
+    def _review_tool_result(
+        self,
+        gen_data,
+        chat,
+        request,
+        files,
+        *,
+        shown,
+        original_model,
+        reasoning_request,
+    ):
+        """After an image tool, run the Chat model once more on the result: it sees the
+        picture (its own vision), or the Vision model's account of it, and replies in
+        a sentence or two. Nothing when it could not see either way, or when Chat's
+        Review switch is off. The image model unloaded it, so it loads
+        again first."""
+        import copy
+
+        reviewer = gen_data.get("vision_model") if gen_data.get("vision_enabled") else None
+        if not gen_data.get("review_results", True) or not files:
+            return ""
+
+        def check():
+            worker.check_interrupt(gen_data)
+
+        try:
+            messages = copy.deepcopy(chat)
+            call = {
+                "id": request.call_id,
+                "type": "function",
+                "function": {
+                    "name": request.name,
+                    "arguments": json.dumps(dict(request.arguments)),
+                },
+            }
+            messages.append({"role": "assistant", "content": "", "tool_calls": [call]})
+            messages.append(
+                {
+                    "role": "tool",
+                    "tool_call_id": request.call_id,
+                    "content": json.dumps(
+                        {"status": "completed", "images": [Path(f).name for f in files]}
+                    ),
+                }
+            )
+            note = (
+                "The tool finished and the user now sees the image. Check it against the "
+                "request: in one or two sentences say whether it matches and, if not, the "
+                "one change that would fix it. Do not call a tool."
+            )
+            reply = {"text": ""}
+
+            def stream(chunk):
+                check()
+                for choice in chunk.get("choices", []):
+                    reply["text"] += (choice.get("delta") or {}).get("content") or ""
+                if reply["text"]:
+                    worker.add_result(
+                        gen_data["task_id"],
+                        "preview",
+                        gen_data["history"]
+                        + [{"role": "assistant", "content": shown + "\n\n" + reply["text"]}],
+                    )
+
+            with worker.chat_stage(gen_data):
+                # Loaded again with its projector when it has one: a text-only turn
+                # loads the model without it, yet it can see the result.
+                # Not the turn's prepared request: a text-only turn prepared none.
+                self.load_base_model(
+                    original_model,
+                    vision=True,
+                    load_id=f"chat-review-{request.call_id}",
+                    check_cancelled=check,
+                )
+                if self.vision_projector:
+                    messages.append({"role": "user", "content": note})
+                    attach_image(
+                        messages, files[0], detail=gen_data.get("image_detail", "standard")
+                    )
+                elif not reviewer:
+                    # It cannot see and no Vision model is set: nothing to review with.
+                    print("[Chat] Review skipped: this model has no vision and no Vision model is set.")
+                    return ""
+                else:
+                    # This model cannot see: the Vision model looks, then it is restored.
+                    observation = self.inspect_image(
+                        review_messages(
+                            files[0], request_text(chat), request.arguments.get("prompt", "")
+                        ),
+                        reviewer,
+                        original_model,
+                        gen_data,
+                    )
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": note
+                            + "\nThe Vision model's account of the image (you do not see it):\n"
+                            + str(observation)[:8000],
+                        }
+                    )
+                check()
+                self.llm.handle_chat_completions(
+                    {**reasoning_request, "stream": True, "messages": messages}, stream
+                )
+        except (model_management.InterruptProcessingException, CancelledError):
+            raise
+        except Exception as error:
+            # The image is made; a failed look at it must not lose it.
+            print(f"[Chat] Review failed: {error}")
+            return ""
+        text = re.sub(r"<think>.*?</think>", "", reply["text"], flags=re.S).strip()
+        return "\n\n" + text if text else ""
 
     def complete_text(self, messages, check_cancelled=None):
         parts = []
@@ -996,6 +1110,13 @@ class pipeline:
 
                 tool_context = capture_image_tool_context(gen_data, pipeline=self)
             tools = image_tool_schemas(tool_context, tool_capability)
+            # Says in the console why a turn has no tools (the model's template, a
+            # custom template, a changed file...).
+            print(
+                "[Chat] Image tools: "
+                + ("on" if tools else "off")
+                + (f" ({tool_capability.get('reason')})" if tool_capability.get("reason") else "")
+            )
             tool_prompt = (
                 (
                     "\n"
@@ -1335,7 +1456,16 @@ class pipeline:
                             # "Previous generated image" resolves only what this registers.
                             remember_image(url, file, prompt)
                             answer += f"\n*{prompt}*\n\n![Image]({url})\n"
-                        return answer
+                        # The Chat model looks at what it made and says whether it fits.
+                        return answer + self._review_tool_result(
+                            gen_data,
+                            chat,
+                            request,
+                            files,
+                            shown=answer,
+                            original_model=original_model,
+                            reasoning_request=reasoning_request,
+                        )
 
                     return ImageToolContinuation(
                         request, self, resume, original_model, bool(self.vision_projector)

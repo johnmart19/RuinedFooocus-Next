@@ -3363,5 +3363,7 @@
   "tools.list_media": "Lista video-, 3D- och ljudmodeller",
   "tools.video": "Skapa en video",
   "tools.3d": "Skapa en 3D-modell",
-  "tools.audio": "Skapa musik, ljud eller tal"
+  "tools.audio": "Skapa musik, ljud eller tal",
+  "chat.review": "Granska",
+  "chat.review_hint": "När en bild är skapad tittar modellen på den (egen syn eller synmodellen) och säger om den stämmer"
 }

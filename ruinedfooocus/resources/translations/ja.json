@@ -3363,5 +3363,7 @@
   "tools.list_media": "動画・3D・音声モデルの一覧",
   "tools.video": "動画を作成",
   "tools.3d": "3D モデルを作成",
-  "tools.audio": "音楽・効果音・音声を作成"
+  "tools.audio": "音楽・効果音・音声を作成",
+  "chat.review": "確認",
+  "chat.review_hint": "画像を作った後、モデルがそれを見て（自身の視覚またはビジョンモデル）要望に合っているか伝えます"
 }

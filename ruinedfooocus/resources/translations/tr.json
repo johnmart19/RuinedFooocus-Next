@@ -3363,5 +3363,7 @@
   "tools.list_media": "Video, 3D ve ses modellerini listeleme",
   "tools.video": "Video oluşturma",
   "tools.3d": "3B model oluşturma",
-  "tools.audio": "Müzik, ses veya konuşma oluşturma"
+  "tools.audio": "Müzik, ses veya konuşma oluşturma",
+  "chat.review": "İncele",
+  "chat.review_hint": "Bir görsel oluşturduktan sonra model ona bakar (kendi görme yeteneği veya görme modeli) ve uyup uymadığını söyler"
 }

@@ -3363,5 +3363,7 @@
   "tools.list_media": "Lista modeli wideo, 3D i audio",
   "tools.video": "Tworzenie wideo",
   "tools.3d": "Tworzenie modelu 3D",
-  "tools.audio": "Tworzenie muzyki, dźwięku lub mowy"
+  "tools.audio": "Tworzenie muzyki, dźwięku lub mowy",
+  "chat.review": "Sprawdź",
+  "chat.review_hint": "Po utworzeniu obrazu model go ogląda (własnym widzeniem lub modelem wizyjnym) i mówi, czy pasuje"
 }

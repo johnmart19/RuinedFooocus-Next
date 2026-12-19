@@ -3363,5 +3363,7 @@
   "tools.list_media": "列出视频、3D 和音频模型",
   "tools.video": "生成视频",
   "tools.3d": "生成 3D 模型",
-  "tools.audio": "生成音乐、音效或语音"
+  "tools.audio": "生成音乐、音效或语音",
+  "chat.review": "检查",
+  "chat.review_hint": "生成图像后，模型会查看它（用自身视觉或视觉模型）并说明是否符合要求"
 }
