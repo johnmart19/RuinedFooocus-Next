@@ -804,8 +804,10 @@ JSON example, configured folders, compatibility checks and exact replay.
   installed for each and what each needs (a prompt, a picture, or both), picks one and writes
   its prompt; for speech the prompt is the exact words. A model that needs a picture uses the
   picture attached to your message, or the latest generated image. The job shows in the reply
-  as it runs, then as a player or 3D viewer with **Open in Editor**. Assistants connected over
-  MCP get the same with `list_media_models` and `generate_media`.
+  as it runs, then as a player or 3D viewer with **Open in Editor**. These tools follow the
+  image tools' permission: they are offered only when image actions are on **Run**. Assistants
+  connected over MCP get the same tools by the same names (`generate_video`, `generate_3d`,
+  `generate_audio`), sending a picture as `image_base64`; MCP never uses your latest image.
 - **Attach files** displays accepted extensions (`.txt`, `.md`, `.csv`, `.json`, `.pdf`, `.docx` and `.rag` when
   the configured parser supports them), up to four files of 256 KiB each, and `.rag` alone. Ready files keep
   Remove/export.

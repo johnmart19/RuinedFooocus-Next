@@ -3347,5 +3347,21 @@
   "console.smaller_text": "Kleinerer Text",
   "console.larger_text": "Größerer Text",
   "console.dock": "Unter der Seite andocken",
-  "console.detach": "Als schwebendes Fenster lösen"
+  "console.detach": "Als schwebendes Fenster lösen",
+  "tools.title": "Werkzeuge",
+  "tools.intro": "Dieselben Aktionen für das Chat-Modell, MCP-Clients und die API. Ohne API-Schlüssel können nur dieser Computer API und MCP nutzen; Gäste erstellen nur Bilder im Browser.",
+  "tools.needs_model": "Zuerst ein Modell dafür installieren",
+  "tools.chat": "Mit einem installierten Chat-Modell sprechen",
+  "tools.list_models": "Installierte Modelle auflisten",
+  "tools.settings": "Stile, Größen und Einstellungen, die RF annimmt",
+  "tools.generate_image": "Ein Bild aus einem Prompt erstellen",
+  "tools.edit_image": "Ein Bild nach einem Prompt ändern",
+  "tools.process_image": "Bildwerkzeuge: hochskalieren, Hintergrund entfernen, Gesichter restaurieren...",
+  "tools.upscale": "Ein Bild hochskalieren",
+  "tools.review": "Ein Bild ansehen und es oder seine Fehler beschreiben",
+  "tools.propose": "Einen Prompt für die Erstellen-Seite vorschlagen",
+  "tools.list_media": "Video-, 3D- und Audiomodelle auflisten",
+  "tools.video": "Ein Video erstellen",
+  "tools.3d": "Ein 3D-Modell erstellen",
+  "tools.audio": "Musik, Klang oder Sprache erstellen"
 }

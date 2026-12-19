@@ -280,6 +280,8 @@ def start(name, arguments, *, attached=(), owner=None, latest=True):
         if picture is None and "image" in model["needs"]:
             raise MediaToolError(
                 "This model needs a picture: attach one or generate an image first."
+                if latest
+                else "This model needs a picture: send one as image_base64."
             )
     if not prompt and not picture:
         raise MediaToolError("Describe what to make, or give the model a picture.")

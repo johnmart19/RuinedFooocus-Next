@@ -3347,5 +3347,21 @@
   "console.smaller_text": "Kleinere tekst",
   "console.larger_text": "Grotere tekst",
   "console.dock": "Onder de pagina vastzetten",
-  "console.detach": "Losmaken als zwevend venster"
+  "console.detach": "Losmaken als zwevend venster",
+  "tools.title": "Hulpmiddelen",
+  "tools.intro": "Dezelfde acties voor het chatmodel, MCP-clients en de API. Zonder API-sleutel kan alleen deze computer de API en MCP gebruiken; gasten maken alleen afbeeldingen in de browser.",
+  "tools.needs_model": "Installeer er eerst een model voor",
+  "tools.chat": "Praten met een geïnstalleerd chatmodel",
+  "tools.list_models": "Geïnstalleerde modellen tonen",
+  "tools.settings": "Stijlen, formaten en instellingen die RF accepteert",
+  "tools.generate_image": "Een afbeelding maken van een prompt",
+  "tools.edit_image": "Een afbeelding aanpassen volgens een prompt",
+  "tools.process_image": "Afbeeldingshulpmiddelen: vergroten, achtergrond verwijderen, gezichten herstellen...",
+  "tools.upscale": "Een afbeelding vergroten",
+  "tools.review": "Een afbeelding bekijken en haar of haar fouten beschrijven",
+  "tools.propose": "Een prompt voorstellen voor de pagina Maken",
+  "tools.list_media": "Video-, 3D- en audiomodellen tonen",
+  "tools.video": "Een video maken",
+  "tools.3d": "Een 3D-model maken",
+  "tools.audio": "Muziek, geluid of spraak maken"
 }

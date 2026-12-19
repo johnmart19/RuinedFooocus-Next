@@ -210,6 +210,20 @@ def _running(request: Request) -> dict:
     }
 
 
+@router.get("/tools")
+def tool_overview(request: Request):
+    """Every tool, and where it is offered: Chat's model, MCP, the API."""
+    from ruinedfooocus.server import tool_catalog
+
+    launch = getattr(request.app.state, "rf_launch", {}) or {}
+    return {
+        "tools": tool_catalog.rows(),
+        "api_running": bool(launch.get("api")),
+        "mcp_enabled": bool(launch.get("mcp")),
+        "keys": len(access_store.read()["api_keys"]),
+    }
+
+
 @router.get("")
 def access_state(request: Request):
     from ruinedfooocus.server.ws import ws_manager
@@ -397,6 +411,8 @@ def sign_out_session(session_id: str, request: Request):
 # the OpenAI-compatible API, so it needs the API on and uses the same keys.
 
 MCP_PROTOCOL = "2025-06-18"
+# The tools every MCP client sees; video, 3D and audio are added per installed medium
+# by mcp_tools(), from the same definitions Chat's model uses.
 MCP_TOOLS = [
     {
         "name": "list_models",
@@ -428,33 +444,79 @@ MCP_TOOLS = [
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
-        "name": "generate_media",
-        "description": "Make a video, 3D model or audio with an installed model (see list_media_models), wait for it and return the result files.",
+        "name": "edit_image",
+        "description": "Change a picture as the prompt says (an image model that edits) and return it.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "media": {"type": "string", "enum": ["video", "3d", "audio"]},
-                "model": {"type": "string", "description": "Model value from list_media_models."},
-                "prompt": {"type": "string", "description": "What to make; for speech, the words."},
-                "image_base64": {
-                    "type": "string",
-                    "description": "A PNG or JPEG picture, base64, for models that take one.",
-                },
-                "speakers": {
-                    "type": "array",
-                    "items": {"type": "string"},
-                    "description": "Dialogue audio models: one preset voice per speaker "
-                    "(preset:af_heart...), in the order the text tags them; see "
-                    "list_media_models for each model's format and presets.",
-                },
+                "prompt": {"type": "string", "description": "What to change."},
+                "image_base64": {"type": "string", "description": "The picture, base64."},
+                "model": {"type": "string", "description": "Model id from list_models."},
             },
-            "required": ["media", "model"],
+            "required": ["prompt", "image_base64"],
+        },
+    },
+    {
+        "name": "upscale_image",
+        "description": "Upscale a picture with an installed upscaler (see list_models) and return it.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "model": {"type": "string", "description": "An upscaler id from list_models."},
+                "image_base64": {"type": "string", "description": "The picture, base64."},
+            },
+            "required": ["model", "image_base64"],
+        },
+    },
+    {
+        "name": "review_image",
+        "description": "Look at a picture with an installed vision model and describe it or its issues.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "model": {"type": "string", "description": "A vision model id from list_models."},
+                "image_base64": {"type": "string", "description": "The picture, base64."},
+                "prompt": {"type": "string", "description": "What to look for (optional)."},
+            },
+            "required": ["model", "image_base64"],
         },
     },
 ]
 
 
-# A picture sent to generate_media: at most 32 MB of base64 (about 24 MB of image).
+def mcp_tools() -> list[dict]:
+    """MCP's tools: the fixed ones, then Chat's generate_video / generate_3d /
+    generate_audio for each medium with an installed model, with the same names and
+    inputs, except that a picture comes as image_base64 (an MCP client attaches none)."""
+    from ruinedfooocus.features.chat import media_tools
+
+    tools = list(MCP_TOOLS)
+    for tool in media_tools.schemas():
+        function = tool["function"]
+        properties = dict(function["parameters"]["properties"])
+        if properties.pop("picture", None) is not None:
+            properties["image_base64"] = {
+                "type": "string",
+                "description": "A picture (PNG or JPEG, base64) for a model that takes one.",
+            }
+        tools.append(
+            {
+                "name": function["name"],
+                "description": function["description"].replace(
+                    "the app shows the job and its result",
+                    "waits for it (up to an hour) and returns the result",
+                ),
+                "inputSchema": {
+                    "type": "object",
+                    "properties": properties,
+                    "required": ["model"],
+                },
+            }
+        )
+    return tools
+
+
+# A picture sent to a media tool: at most 32 MB of base64 (about 24 MB of image).
 MCP_IMAGE_MAX_BASE64 = 32 * 1024 * 1024
 
 
@@ -467,10 +529,9 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
     from ruinedfooocus.features.chat import media_tools
     from ruinedfooocus.server.routes import generation
 
-    media = args.get("media")
-    tool = next((name for name, kind in media_tools.MEDIA_TOOLS.items() if kind == media), None)
-    if tool is None:
-        return [{"type": "text", "text": "media must be video, 3d or audio."}]
+    tool = args.get("tool")
+    if tool not in media_tools.MEDIA_TOOLS:
+        return [{"type": "text", "text": "Unknown media tool."}]
     attached = []
     if args.get("image_base64"):
         import io
@@ -596,8 +657,51 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
             lambda: {media: media_tools.installed(media) for media in ("video", "3d", "audio")}
         )
         return [{"type": "text", "text": json.dumps(listed, indent=1)}]
-    if name == "generate_media":
-        return await _generate_media(request, args)
+    from ruinedfooocus.features.chat import media_tools
+
+    if name in media_tools.MEDIA_TOOLS:
+        return await _generate_media(request, {**args, "tool": name})
+    if name in ("upscale_image", "review_image", "edit_image"):
+        image = str(args.get("image_base64") or "")
+        if len(image) > MCP_IMAGE_MAX_BASE64:
+            return [{"type": "text", "text": "image_base64 is larger than 32 MB."}]
+        if not image.startswith("data:"):
+            image = f"data:{_image_mime(image)};base64,{image}"
+        if name == "edit_image":
+            body = {
+                "prompt": str(args.get("prompt") or ""),
+                "images": [{"image_url": image}],
+                "response_format": "b64_json",
+            }
+            if args.get("model"):
+                body["model"] = str(args["model"])
+            data = await _call_api(request, "POST", "/v1/images/edits", body)
+            images = [d for d in data.get("data", []) if d.get("b64_json")]
+            if not images:
+                return [{"type": "text", "text": "The edit returned no image."}]
+            return [
+                {"type": "image", "data": d["b64_json"], "mimeType": _image_mime(d["b64_json"])}
+                for d in images
+            ]
+        if name == "review_image":
+            body = {"model": str(args.get("model") or ""), "input_image": image}
+            if args.get("prompt"):
+                body["prompt"] = str(args["prompt"])
+            data = await _call_api(request, "POST", "/tools/image_review", body)
+            return [{"type": "text", "text": str(data.get("feedback") or "")}]
+        body = {
+            "model": str(args.get("model") or ""),
+            "input_image": image,
+            "response_format": "b64_json",
+        }
+        data = await _call_api(request, "POST", "/tools/image_upscale", body)
+        images = [d for d in data.get("data", []) if d.get("b64_json")]
+        if not images:
+            return [{"type": "text", "text": "The upscale returned no image."}]
+        return [
+            {"type": "image", "data": d["b64_json"], "mimeType": _image_mime(d["b64_json"])}
+            for d in images
+        ]
     if name == "generate_image":
         body = {"prompt": str(args.get("prompt") or ""), "response_format": "b64_json", "n": 1}
         for key in ("model", "size", "negative_prompt"):
@@ -668,7 +772,9 @@ def install_mcp(app) -> None:
         if method == "ping":
             return _reply(msg_id, {})
         if method == "tools/list":
-            return _reply(msg_id, {"tools": MCP_TOOLS})
+            import asyncio
+
+            return _reply(msg_id, {"tools": await asyncio.to_thread(mcp_tools)})
         if method == "tools/call":
             try:
                 content = await _run_tool(

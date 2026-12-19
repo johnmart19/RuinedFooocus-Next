@@ -3347,5 +3347,21 @@
   "console.smaller_text": "文字を小さく",
   "console.larger_text": "文字を大きく",
   "console.dock": "ページの下にドッキング",
-  "console.detach": "フローティングウィンドウとして切り離す"
+  "console.detach": "フローティングウィンドウとして切り離す",
+  "tools.title": "ツール",
+  "tools.intro": "チャットのモデル、MCP クライアント、API で同じ操作が使えます。API キーがない場合、API と MCP はこのコンピューターからのみ使えます。ゲストはブラウザーで画像の作成のみ行えます。",
+  "tools.needs_model": "先に対応するモデルをインストールしてください",
+  "tools.chat": "インストール済みのチャットモデルと会話",
+  "tools.list_models": "インストール済みモデルの一覧",
+  "tools.settings": "RF が受け付けるスタイル・サイズ・設定",
+  "tools.generate_image": "プロンプトから画像を作成",
+  "tools.edit_image": "プロンプトどおりに画像を変更",
+  "tools.process_image": "画像ツール：拡大、背景除去、顔の修復など",
+  "tools.upscale": "画像を拡大",
+  "tools.review": "画像を見て内容や問題点を説明",
+  "tools.propose": "作成ページ用のプロンプトを提案",
+  "tools.list_media": "動画・3D・音声モデルの一覧",
+  "tools.video": "動画を作成",
+  "tools.3d": "3D モデルを作成",
+  "tools.audio": "音楽・効果音・音声を作成"
 }

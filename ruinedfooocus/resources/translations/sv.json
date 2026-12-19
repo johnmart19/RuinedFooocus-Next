@@ -3347,5 +3347,21 @@
   "console.smaller_text": "Mindre text",
   "console.larger_text": "Större text",
   "console.dock": "Docka under sidan",
-  "console.detach": "Lossa som flytande fönster"
+  "console.detach": "Lossa som flytande fönster",
+  "tools.title": "Verktyg",
+  "tools.intro": "Samma åtgärder för chattmodellen, MCP-klienter och API:t. Utan API-nyckel kan bara den här datorn använda API:t och MCP; gäster skapar bara bilder i webbläsaren.",
+  "tools.needs_model": "Installera en modell för det först",
+  "tools.chat": "Prata med en installerad chattmodell",
+  "tools.list_models": "Lista installerade modeller",
+  "tools.settings": "Stilar, storlekar och inställningar som RF tar emot",
+  "tools.generate_image": "Skapa en bild från en prompt",
+  "tools.edit_image": "Ändra en bild enligt en prompt",
+  "tools.process_image": "Bildverktyg: skala upp, ta bort bakgrund, återställ ansikten...",
+  "tools.upscale": "Skala upp en bild",
+  "tools.review": "Titta på en bild och beskriva den eller dess fel",
+  "tools.propose": "Föreslå en prompt för sidan Skapa",
+  "tools.list_media": "Lista video-, 3D- och ljudmodeller",
+  "tools.video": "Skapa en video",
+  "tools.3d": "Skapa en 3D-modell",
+  "tools.audio": "Skapa musik, ljud eller tal"
 }

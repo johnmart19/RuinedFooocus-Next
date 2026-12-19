@@ -115,3 +115,22 @@ class SessionExpiryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ToolCatalogTests(unittest.TestCase):
+    def test_the_table_names_real_tools(self):
+        from ruinedfooocus.features.chat import media_tools
+        from ruinedfooocus.server import tool_catalog
+        from ruinedfooocus.server.access import MCP_TOOLS
+
+        video = {"value": "v", "label": "v", "needs": [], "accepts": [], "from_prompt": True}
+        with patch.object(media_tools, "installed", side_effect=lambda m: [video]):
+            from ruinedfooocus.server.access import mcp_tools
+
+            mcp = {tool["name"] for tool in mcp_tools()}
+            rows = tool_catalog.rows()
+        self.assertEqual({r["mcp"] for r in rows if r["mcp"]}, mcp)
+        self.assertTrue({t["name"] for t in MCP_TOOLS} <= mcp)
+        chat = {r["chat"] for r in rows if r["chat"]}
+        self.assertTrue(set(media_tools.MEDIA_TOOLS) <= chat)
+        self.assertFalse(any(r["needs_model"] for r in rows))

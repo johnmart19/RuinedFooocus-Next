@@ -10,6 +10,7 @@ import {
   Trash2,
   UserPlus,
   Users,
+  Wrench,
 } from "lucide-react";
 import { apiFetch, invokeTauri, isTauri } from "@/api/client";
 import type { BackendInfo } from "@/api/types";
@@ -313,6 +314,8 @@ export function SecurityPanel(props: {
           })}
         </div>
       </div>
+
+      <ToolOverview />
 
       <div className="rf-panel rounded-xl p-5 space-y-2">
         <h2 className="text-sm font-semibold flex items-center gap-2">
@@ -745,6 +748,98 @@ export function SecurityPanel(props: {
             {t("Block")}
           </button>
         </form>
+      </div>
+    </div>
+  );
+}
+
+interface ToolRow {
+  name: string;
+  what: string;
+  chat: string | null;
+  mcp: string | null;
+  api: string | null;
+  needs_model: boolean;
+}
+
+/** Every action RF offers, and where: Chat's model, MCP clients, the API. */
+function ToolOverview() {
+  const { t } = useI18n();
+  const loginRequired = useAppStore((s) => s.loginRequired);
+  const [data, setData] = useState<{
+    tools: ToolRow[];
+    api_running: boolean;
+    mcp_enabled: boolean;
+    keys: number;
+  } | null>(null);
+  // Loaded again once signed in.
+  useEffect(() => {
+    if (loginRequired) return;
+    apiFetch<typeof data>("/api/v1/access/tools")
+      .then(setData)
+      .catch(() => setData(null));
+  }, [loginRequired]);
+  if (!data) return null;
+  const cell = (value: string | null, on: boolean) =>
+    value ? (
+      <code className={`text-[0.6875rem] whitespace-nowrap ${on ? "" : "opacity-50"}`}>
+        {value}
+      </code>
+    ) : (
+      <span className="text-[var(--rf-text-dim)]">—</span>
+    );
+  return (
+    <div className="rf-panel rounded-xl p-5 space-y-3">
+      <h2 className="text-sm font-semibold flex items-center gap-2">
+        <Wrench className="w-4 h-4" />
+        {t("Tools")}
+      </h2>
+      <p className="text-[var(--rf-text-muted)]">
+        {t(
+          "The same actions for Chat's model, MCP clients and the API. Without an API key only this computer can use the API and MCP; guests make images in the browser only.",
+        )}
+      </p>
+      <div className="flex flex-wrap gap-2 text-[0.6875rem]">
+        <span className="px-2 py-0.5 rounded-full border border-[var(--rf-border)]">
+          {t("API")}: {data.api_running ? t("On") : t("Off")}
+        </span>
+        <span className="px-2 py-0.5 rounded-full border border-[var(--rf-border)]">
+          MCP: {data.mcp_enabled ? t("On") : t("Off")}
+        </span>
+        <span className="px-2 py-0.5 rounded-full border border-[var(--rf-border)]">
+          {t("API keys")}: {data.keys}
+        </span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead className="text-left text-[var(--rf-text-dim)]">
+            <tr>
+              <th className="py-1 pr-3 font-medium">{t("Action")}</th>
+              <th className="py-1 pr-3 font-medium">{t("Chat")}</th>
+              <th className="py-1 pr-3 font-medium">MCP</th>
+              <th className="py-1 font-medium">{t("API")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.tools.map((row) => (
+              <tr key={row.name} className="border-t border-[var(--rf-border)] align-top">
+                <td className="py-1.5 pr-3 min-w-[12rem]">
+                  <div>{t(row.what)}</div>
+                  {row.needs_model && (
+                    <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+                      {t("Install a model for it first")}
+                    </div>
+                  )}
+                </td>
+                <td className="py-1.5 pr-3">{cell(row.chat, !row.needs_model)}</td>
+                <td className="py-1.5 pr-3">
+                  {cell(row.mcp, data.mcp_enabled && !row.needs_model)}
+                </td>
+                <td className="py-1.5">{cell(row.api, data.api_running)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );

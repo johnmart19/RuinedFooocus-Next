@@ -3347,5 +3347,21 @@
   "console.smaller_text": "Daha küçük metin",
   "console.larger_text": "Daha büyük metin",
   "console.dock": "Sayfanın altına yerleştir",
-  "console.detach": "Yüzen pencere olarak ayır"
+  "console.detach": "Yüzen pencere olarak ayır",
+  "tools.title": "Araçlar",
+  "tools.intro": "Sohbet modeli, MCP istemcileri ve API için aynı işlemler. API anahtarı yoksa API'yi ve MCP'yi yalnızca bu bilgisayar kullanabilir; konuklar tarayıcıda yalnızca görsel oluşturur.",
+  "tools.needs_model": "Önce bunun için bir model yükleyin",
+  "tools.chat": "Yüklü bir sohbet modeliyle konuşma",
+  "tools.list_models": "Yüklü modelleri listeleme",
+  "tools.settings": "RF'nin kabul ettiği stiller, boyutlar ve ayarlar",
+  "tools.generate_image": "İstemden görsel oluşturma",
+  "tools.edit_image": "Bir resmi isteme göre değiştirme",
+  "tools.process_image": "Görsel araçları: büyütme, arka plan kaldırma, yüz onarma...",
+  "tools.upscale": "Bir resmi büyütme",
+  "tools.review": "Bir resme bakıp onu veya sorunlarını anlatma",
+  "tools.propose": "Oluştur sayfası için istem önerme",
+  "tools.list_media": "Video, 3D ve ses modellerini listeleme",
+  "tools.video": "Video oluşturma",
+  "tools.3d": "3B model oluşturma",
+  "tools.audio": "Müzik, ses veya konuşma oluşturma"
 }

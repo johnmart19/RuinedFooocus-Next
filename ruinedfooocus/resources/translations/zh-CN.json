@@ -3347,5 +3347,21 @@
   "console.smaller_text": "缩小文字",
   "console.larger_text": "放大文字",
   "console.dock": "停靠到页面下方",
-  "console.detach": "分离为浮动窗口"
+  "console.detach": "分离为浮动窗口",
+  "tools.title": "工具",
+  "tools.intro": "聊天模型、MCP 客户端和 API 使用同样的操作。没有 API 密钥时，只有这台电脑能使用 API 和 MCP；访客只能在浏览器中生成图像。",
+  "tools.needs_model": "请先为此安装模型",
+  "tools.chat": "与已安装的聊天模型对话",
+  "tools.list_models": "列出已安装的模型",
+  "tools.settings": "RF 接受的风格、尺寸和设置",
+  "tools.generate_image": "根据提示词生成图像",
+  "tools.edit_image": "按提示词修改图片",
+  "tools.process_image": "图像工具：放大、去除背景、修复人脸等",
+  "tools.upscale": "放大图片",
+  "tools.review": "查看图片并描述其内容或问题",
+  "tools.propose": "为创建页面建议提示词",
+  "tools.list_media": "列出视频、3D 和音频模型",
+  "tools.video": "生成视频",
+  "tools.3d": "生成 3D 模型",
+  "tools.audio": "生成音乐、音效或语音"
 }

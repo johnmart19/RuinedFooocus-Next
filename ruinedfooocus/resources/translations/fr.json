@@ -3347,5 +3347,21 @@
   "console.smaller_text": "Texte plus petit",
   "console.larger_text": "Texte plus grand",
   "console.dock": "Ancrer sous la page",
-  "console.detach": "Détacher en fenêtre flottante"
+  "console.detach": "Détacher en fenêtre flottante",
+  "tools.title": "Outils",
+  "tools.intro": "Les mêmes actions pour le modèle du chat, les clients MCP et l'API. Sans clé d'API, seul cet ordinateur peut utiliser l'API et MCP ; les invités ne font que des images dans le navigateur.",
+  "tools.needs_model": "Installez d'abord un modèle pour cela",
+  "tools.chat": "Discuter avec un modèle de chat installé",
+  "tools.list_models": "Lister les modèles installés",
+  "tools.settings": "Styles, tailles et réglages acceptés par RF",
+  "tools.generate_image": "Créer une image à partir d'un prompt",
+  "tools.edit_image": "Modifier une image selon un prompt",
+  "tools.process_image": "Outils d'image : agrandir, retirer le fond, restaurer les visages...",
+  "tools.upscale": "Agrandir une image",
+  "tools.review": "Examiner une image et la décrire ou ses défauts",
+  "tools.propose": "Proposer un prompt pour la page Créer",
+  "tools.list_media": "Lister les modèles vidéo, 3D et audio",
+  "tools.video": "Créer une vidéo",
+  "tools.3d": "Créer un modèle 3D",
+  "tools.audio": "Créer de la musique, du son ou de la parole"
 }

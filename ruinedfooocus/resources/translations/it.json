@@ -3347,5 +3347,21 @@
   "console.smaller_text": "Testo più piccolo",
   "console.larger_text": "Testo più grande",
   "console.dock": "Aggancia sotto la pagina",
-  "console.detach": "Stacca come finestra mobile"
+  "console.detach": "Stacca come finestra mobile",
+  "tools.title": "Strumenti",
+  "tools.intro": "Le stesse azioni per il modello della chat, i client MCP e l'API. Senza chiave API solo questo computer può usare API e MCP; gli ospiti creano solo immagini nel browser.",
+  "tools.needs_model": "Prima installa un modello per questo",
+  "tools.chat": "Parlare con un modello di chat installato",
+  "tools.list_models": "Elenca i modelli installati",
+  "tools.settings": "Stili, dimensioni e impostazioni accettati da RF",
+  "tools.generate_image": "Creare un'immagine da un prompt",
+  "tools.edit_image": "Modificare un'immagine secondo un prompt",
+  "tools.process_image": "Strumenti immagine: ingrandire, rimuovere lo sfondo, restaurare i volti...",
+  "tools.upscale": "Ingrandire un'immagine",
+  "tools.review": "Guardare un'immagine e descriverla o i suoi difetti",
+  "tools.propose": "Suggerire un prompt per la pagina Crea",
+  "tools.list_media": "Elenca i modelli video, 3D e audio",
+  "tools.video": "Creare un video",
+  "tools.3d": "Creare un modello 3D",
+  "tools.audio": "Creare musica, suoni o voce"
 }

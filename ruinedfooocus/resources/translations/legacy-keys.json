@@ -3341,5 +3341,21 @@
   "Smaller text": "console.smaller_text",
   "Larger text": "console.larger_text",
   "Dock below the page": "console.dock",
-  "Detach as a floating window": "console.detach"
+  "Detach as a floating window": "console.detach",
+  "Tools": "tools.title",
+  "The same actions for Chat's model, MCP clients and the API. Without an API key only this computer can use the API and MCP; guests make images in the browser only.": "tools.intro",
+  "Install a model for it first": "tools.needs_model",
+  "Talk to an installed chat model": "tools.chat",
+  "List installed models": "tools.list_models",
+  "Styles, sizes and settings RF accepts": "tools.settings",
+  "Make an image from a prompt": "tools.generate_image",
+  "Change a picture as a prompt says": "tools.edit_image",
+  "Image tools: upscale, remove background, restore faces...": "tools.process_image",
+  "Upscale a picture": "tools.upscale",
+  "Look at a picture and describe it or its issues": "tools.review",
+  "Suggest a prompt for the Create page": "tools.propose",
+  "List video, 3D and audio models": "tools.list_media",
+  "Make a video": "tools.video",
+  "Make a 3D model": "tools.3d",
+  "Make music, sound or speech": "tools.audio"
 }

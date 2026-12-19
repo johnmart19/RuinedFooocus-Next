@@ -167,11 +167,22 @@ class MediaToolTests(unittest.TestCase):
                 {"model": "audiocpp:vibevoice", "prompt": "x", "speakers": ["preset:zz"]},
             )
 
-    def test_mcp_lists_the_media_tools(self):
-        from ruinedfooocus.server.access import MCP_TOOLS
+    def test_mcp_offers_chats_media_tools_with_a_picture_as_base64(self):
+        from ruinedfooocus.server.access import mcp_tools
 
-        names = {tool["name"] for tool in MCP_TOOLS}
-        self.assertTrue({"list_media_models", "generate_media"} <= names)
+        tools = {tool["name"]: tool for tool in mcp_tools()}
+        self.assertTrue(
+            {"list_models", "generate_image", "upscale_image", "review_image"} <= set(tools)
+        )
+        # Chat's tools for each medium with a model: video and 3D, no audio here.
+        self.assertIn("generate_video", tools)
+        self.assertIn("generate_3d", tools)
+        self.assertNotIn("generate_audio", tools)
+        # The same inputs as Chat's, but a picture is sent, not picked from Chat.
+        properties = tools["generate_3d"]["inputSchema"]["properties"]
+        self.assertIn("image_base64", properties)
+        self.assertNotIn("picture", properties)
+        self.assertEqual(properties["model"]["enum"], ["pixal3d.safetensors"])
 
     def test_optional_stream_placeholders_do_not_break_a_tool_call(self):
         from ruinedfooocus.features.chat.image_tool_requests import ImageToolCallBuffer

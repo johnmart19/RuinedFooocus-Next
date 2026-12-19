@@ -266,17 +266,27 @@ requests stay pending when installation is disabled.
   (`/mcp`, needs the API) and **Allow other devices on your network**, and set the
   port. These apply after a restart; the page offers **Restart backend** in the
   desktop app and lists the addresses to use, with copy buttons.
+- **Tools:** one table of every action RF offers and where: Chat's model, MCP
+  clients and the API, by the name each uses (for example Chat's `inspect_image`
+  is MCP's `review_image` and `POST /v1/images/review`). Video, 3D and audio tools
+  appear once a model for them is installed.
 - **Sign-in:** **Ask for sign-in in the browser** makes every browser sign in with
-  an account. **Also lock this desktop app at start** asks the desktop window for
+  an account. After five wrong passwords for one name from one address (twenty
+  for any names), that address waits five minutes. Browser sign-ins end after a
+  week unused or a month. **Also lock this desktop app at start** asks the desktop window for
   an owner password each time it opens. Both need an owner account. Network access
   is refused at start until sign-in is on, unless `--auth`/`RF_UI_AUTH` is given.
 - **Accounts:** owners can use everything; guests get only the Images workspace,
   where they pick any installed model, LoRA or embedding and generate (no Gallery,
-  Models page, Chat or Settings, and no file paths). Change passwords, switch roles, block or delete
+  Models page, Chat or Settings, and no file paths). The server holds guests to the
+  same: they make images only, open only the files they uploaded or generated
+  (never your outputs, uploads or Library), and see only their own jobs. Change passwords, switch roles, block or delete
   accounts; blocking or changing an account signs its browsers out. The last owner
   can't be removed while sign-in is on. Passwords are stored as PBKDF2 hashes.
-- **API keys:** each key is shown once and kept only as a hash. Once any key
-  exists, the API and MCP require `Authorization: Bearer <key>`. Each key lists
+- **API keys:** each key is shown once and kept only as a hash. Without a key,
+  only this computer can use the API and MCP; once any key exists, every client
+  must send `Authorization: Bearer <key>`. Deleting the last key closes them to
+  other computers again at once. Each key lists
   when, from where and how often it was used.
 - **Active connections:** **Connected now** lists every open live connection
   (desktop app, signed-in browsers) and drops it as soon as it disconnects.

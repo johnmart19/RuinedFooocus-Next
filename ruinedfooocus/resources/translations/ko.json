@@ -3347,5 +3347,21 @@
   "console.smaller_text": "글자 작게",
   "console.larger_text": "글자 크게",
   "console.dock": "페이지 아래에 고정",
-  "console.detach": "떠 있는 창으로 분리"
+  "console.detach": "떠 있는 창으로 분리",
+  "tools.title": "도구",
+  "tools.intro": "채팅 모델, MCP 클라이언트, API에서 같은 작업을 씁니다. API 키가 없으면 이 컴퓨터만 API와 MCP를 쓸 수 있으며, 게스트는 브라우저에서 이미지만 만듭니다.",
+  "tools.needs_model": "먼저 이를 위한 모델을 설치하세요",
+  "tools.chat": "설치된 채팅 모델과 대화",
+  "tools.list_models": "설치된 모델 목록",
+  "tools.settings": "RF가 받는 스타일, 크기, 설정",
+  "tools.generate_image": "프롬프트로 이미지 만들기",
+  "tools.edit_image": "프롬프트대로 그림 바꾸기",
+  "tools.process_image": "이미지 도구: 업스케일, 배경 제거, 얼굴 복원 등",
+  "tools.upscale": "그림 업스케일",
+  "tools.review": "그림을 보고 내용이나 문제를 설명",
+  "tools.propose": "만들기 페이지용 프롬프트 제안",
+  "tools.list_media": "비디오, 3D, 오디오 모델 목록",
+  "tools.video": "비디오 만들기",
+  "tools.3d": "3D 모델 만들기",
+  "tools.audio": "음악, 소리 또는 음성 만들기"
 }

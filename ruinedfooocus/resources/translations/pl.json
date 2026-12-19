@@ -3347,5 +3347,21 @@
   "console.smaller_text": "Mniejszy tekst",
   "console.larger_text": "Większy tekst",
   "console.dock": "Zadokuj pod stroną",
-  "console.detach": "Odłącz jako pływające okno"
+  "console.detach": "Odłącz jako pływające okno",
+  "tools.title": "Narzędzia",
+  "tools.intro": "Te same działania dla modelu czatu, klientów MCP i API. Bez klucza API tylko ten komputer może używać API i MCP; goście tworzą tylko obrazy w przeglądarce.",
+  "tools.needs_model": "Najpierw zainstaluj do tego model",
+  "tools.chat": "Rozmowa z zainstalowanym modelem czatu",
+  "tools.list_models": "Lista zainstalowanych modeli",
+  "tools.settings": "Style, rozmiary i ustawienia, które przyjmuje RF",
+  "tools.generate_image": "Tworzenie obrazu z promptu",
+  "tools.edit_image": "Zmiana obrazu według promptu",
+  "tools.process_image": "Narzędzia obrazu: powiększanie, usuwanie tła, naprawa twarzy...",
+  "tools.upscale": "Powiększenie obrazu",
+  "tools.review": "Obejrzenie obrazu i opis jego lub jego wad",
+  "tools.propose": "Propozycja promptu dla strony Tworzenie",
+  "tools.list_media": "Lista modeli wideo, 3D i audio",
+  "tools.video": "Tworzenie wideo",
+  "tools.3d": "Tworzenie modelu 3D",
+  "tools.audio": "Tworzenie muzyki, dźwięku lub mowy"
 }
