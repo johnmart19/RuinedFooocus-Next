@@ -3461,5 +3461,6 @@
   "workspace.audiocpp_heartmula_tags_hint": "Музыкальные теги через запятую: piano, calm, ambient, female vocals.",
   "models.audiocpp_f5_windows": "Сборка audio.cpp для Windows пока не может запускать F5-TTS: шаг графа на CPU не находится, когда CPU-бэкенд — отдельная DLL.",
   "models.audiocpp_flashhead_vulkan": "В Vulkan-бэкенде audio.cpp нет операции, нужной видеодекодеру этой модели (IM2COL_3D); она работает со сборкой audio.cpp для CUDA.",
-  "editor.audiocpp_d1_questions_hint": "Один вопрос «да/нет» о клипе в строке, например: Кто-то говорит?"
+  "editor.audiocpp_d1_questions_hint": "Один вопрос «да/нет» о клипе в строке, например: Кто-то говорит?",
+  "models.audiocpp_liveavatar_vulkan": "Весам NVFP4 и видео-VAE этого пакета нужна сборка audio.cpp для CUDA: в Vulkan буфер VAE не выделяется."
 }

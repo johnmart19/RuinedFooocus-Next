@@ -3461,5 +3461,6 @@
   "workspace.audiocpp_heartmula_tags_hint": "Virgülle ayrılmış müzik etiketleri: piano, calm, ambient, female vocals.",
   "models.audiocpp_f5_windows": "audio.cpp'nin Windows sürümü henüz F5-TTS çalıştıramıyor: CPU arka ucu ayrı bir DLL olduğunda CPU grafik adımı bulunamıyor.",
   "models.audiocpp_flashhead_vulkan": "audio.cpp'nin Vulkan arka ucunda bu modelin video kod çözücüsünün ihtiyaç duyduğu bir işlem (IM2COL_3D) yok; audio.cpp'nin CUDA sürümüyle çalışır.",
-  "editor.audiocpp_d1_questions_hint": "Satır başına klip hakkında bir evet/hayır sorusu, ör. Biri konuşuyor mu?"
+  "editor.audiocpp_d1_questions_hint": "Satır başına klip hakkında bir evet/hayır sorusu, ör. Biri konuşuyor mu?",
+  "models.audiocpp_liveavatar_vulkan": "Bu paketin NVFP4 ağırlıkları ve video VAE'si audio.cpp'nin CUDA sürümünü gerektirir: Vulkan'da VAE arabelleği ayrılamıyor."
 }

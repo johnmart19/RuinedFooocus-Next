@@ -3461,5 +3461,6 @@
   "workspace.audiocpp_heartmula_tags_hint": "쉼표로 구분한 음악 태그: piano, calm, ambient, female vocals.",
   "models.audiocpp_f5_windows": "audio.cpp의 Windows 빌드는 아직 F5-TTS를 실행할 수 없습니다. CPU 백엔드가 별도 DLL이면 CPU 그래프 단계를 찾지 못합니다.",
   "models.audiocpp_flashhead_vulkan": "audio.cpp의 Vulkan 백엔드에는 이 모델의 비디오 디코더가 필요로 하는 연산(IM2COL_3D)이 없습니다. audio.cpp의 CUDA 빌드에서는 실행됩니다.",
-  "editor.audiocpp_d1_questions_hint": "클립에 대한 예/아니요 질문을 한 줄에 하나씩, 예: 누군가 말하나요?"
+  "editor.audiocpp_d1_questions_hint": "클립에 대한 예/아니요 질문을 한 줄에 하나씩, 예: 누군가 말하나요?",
+  "models.audiocpp_liveavatar_vulkan": "이 패키지의 NVFP4 가중치와 비디오 VAE에는 audio.cpp의 CUDA 빌드가 필요합니다. Vulkan에서는 VAE 버퍼를 할당할 수 없습니다."
 }

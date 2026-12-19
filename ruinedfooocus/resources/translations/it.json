@@ -3461,5 +3461,6 @@
   "workspace.audiocpp_heartmula_tags_hint": "Tag musicali separati da virgole: piano, calm, ambient, female vocals.",
   "models.audiocpp_f5_windows": "La build Windows di audio.cpp non può ancora eseguire F5-TTS: il suo passo di grafo su CPU non viene trovato quando il backend CPU è una DLL separata.",
   "models.audiocpp_flashhead_vulkan": "Al backend Vulkan di audio.cpp manca un'operazione richiesta dal decoder video di questo modello (IM2COL_3D); funziona con la build CUDA di audio.cpp.",
-  "editor.audiocpp_d1_questions_hint": "Una domanda sì/no sulla clip per riga, ad es. Qualcuno parla?"
+  "editor.audiocpp_d1_questions_hint": "Una domanda sì/no sulla clip per riga, ad es. Qualcuno parla?",
+  "models.audiocpp_liveavatar_vulkan": "I pesi NVFP4 e il VAE video di questo pacchetto richiedono la build CUDA di audio.cpp: su Vulkan il buffer del VAE non può essere allocato."
 }

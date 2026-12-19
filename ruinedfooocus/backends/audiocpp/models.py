@@ -308,6 +308,9 @@ PACKAGE_LANGUAGES = {
     "sanotts_hfc": ("en",),
     "sanotts_kristin": ("en",),
     "sanotts_vi": ("vi",),
+    # Kokoro Q8_0 bundles only its English voices ("Japanese voices are not bundled
+    # in this GGUF; re-export with --embed-multilingual-resources").
+    "kokoro_82m_q8_0": ("en", "en-gb"),
 }
 # eSpeak-ng's names for language codes the specs use (ZipVoice: "no voice matching zh").
 ESPEAK_LANGUAGES = {"zh": "cmn", "zh-cn": "cmn"}
@@ -829,6 +832,8 @@ CPU_ON_BACKEND = {("sheetsage2", "vulkan"), ("vibeasr", "*")}
 # FlashHead's LTX video VAE uses IM2COL_3D, which audio.cpp's Vulkan backend has
 # not got (on the CPU a five-second clip takes over ten minutes).
 BACKEND_LIMITS = {
+    ("liveavatar", "vulkan"): "This package's NVFP4 weights and video VAE need audio.cpp's "
+    "CUDA build: on Vulkan its VAE buffer cannot be allocated.",
     ("soulx_flashhead", "vulkan"): "audio.cpp's Vulkan backend lacks an operation this "
     "model's video decoder needs (IM2COL_3D); it runs with audio.cpp's CUDA build.",
 }
@@ -1331,6 +1336,16 @@ def package_sizes(spec, package):
     )
 
 
+def vram_estimate(package_id: str) -> int | None:
+    """A package's estimated VRAM (as the catalogue shows it), or None."""
+    spec, package = find_package(package_id)
+    if spec is None:
+        return None
+    spec_packages = [p for p in spec.get("packages", []) if _downloadable(spec, p)]
+    sizes = {p["id"]: package_sizes(spec, p) for p in spec_packages}
+    return _estimated_vram_bytes(spec, package, spec_packages, sizes)
+
+
 def _estimated_vram_bytes(spec, package, spec_packages, sizes_by_id):
     """Conservative VRAM estimate for a non-component audio.cpp package."""
     if is_component(spec, package):
@@ -1628,8 +1643,9 @@ def model_settings(package_id: str) -> dict | None:
     languages = [
         str(item) for item in spec.get("languages") or [] if _LANGUAGE_CODE.match(str(item))
     ]
-    # One listed language is no choice, except for alignment, which must send it.
-    if (len(languages) > 1 or (languages and task == "align")) and not any(
+    # One listed language is no choice, except for alignment, which must send it
+    # (MMS lists only "multilingual": a code is typed, e.g. eng).
+    if (len(languages) > 1 or task == "align") and not any(
         option["name"] == "language" for option in options
     ):
         options.insert(
@@ -1648,6 +1664,15 @@ def model_settings(package_id: str) -> dict | None:
         for option in options:
             if option["name"] == "language":
                 option.update(kind="COMBO", choices=list(spoken), default=spoken[0], suggestions=[])
+    if spoken and spec["family"] == "kokoro_tts":
+        # Only the voices of the languages it bundles (Kokoro names them by letter).
+        letters = {KOKORO_LANG_LETTERS[code] for code in spoken if code in KOKORO_LANG_LETTERS}
+        for option in options:
+            if option["name"] == "voice_id" and option.get("choices"):
+                option["choices"] = [c for c in option["choices"] if str(c)[:1] in letters]
+    if spec["family"] == "ming3_tts" and task == "design":
+        # Its built-in voices belong to the ip template, which voice design is not.
+        options = [option for option in options if option["name"] != "voice_id"]
     voices = (spec.get("ui") or {}).get("builtin_voices") or []
     if spec["family"] == "kitten_tts" and "mini_0_8" in clean_id:
         # The spec's voice list spans every Kitten package; Mini 0.8 has only its

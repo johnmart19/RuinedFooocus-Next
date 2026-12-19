@@ -115,14 +115,31 @@ def backend_for(model_ref: str | None = None) -> str:
     GPU backend cannot run (models.CPU_ON_BACKEND). The server restarts on that
     backend for the job and returns to the GPU with the next one."""
     chosen = backend()
-    if model_ref:
-        spec, _ = models.find_package(models.parse_model_id(model_ref)[0])
+    if model_ref and chosen != "cpu":
+        package_id = models.parse_model_id(model_ref)[0]
+        spec, _ = models.find_package(package_id)
         family = (spec or {}).get("family")
-        if chosen != "cpu" and (
-            (family, chosen) in models.CPU_ON_BACKEND or (family, "*") in models.CPU_ON_BACKEND
-        ):
+        if (family, chosen) in models.CPU_ON_BACKEND or (family, "*") in models.CPU_ON_BACKEND:
+            return "cpu"
+        # Larger than the GPU (MiniMax-H3 needs about 39 GB): audio.cpp cannot spill
+        # to system RAM, so the model runs on the CPU instead of failing to allocate.
+        estimate, total = models.vram_estimate(package_id), _gpu_memory()
+        if estimate and total and estimate > total:
             return "cpu"
     return chosen
+
+
+def _gpu_memory() -> int | None:
+    """The GPU's total memory as ComfyUI sees it, or None (CPU, or not loaded)."""
+    try:
+        import comfy.model_management as mm
+
+        device = mm.get_torch_device()
+        if getattr(device, "type", str(device)) == "cpu":
+            return None
+        return int(mm.get_total_memory(device))
+    except Exception:
+        return None
 
 
 def _config(port, entries, chosen=None):

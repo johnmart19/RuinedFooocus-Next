@@ -3456,5 +3456,6 @@
   "Music tags, comma-separated: piano, calm, ambient, female vocals.": "workspace.audiocpp_heartmula_tags_hint",
   "audio.cpp's Windows build cannot run F5-TTS yet: its CPU graph step is not found when the CPU backend is a separate DLL.": "models.audiocpp_f5_windows",
   "audio.cpp's Vulkan backend lacks an operation this model's video decoder needs (IM2COL_3D); it runs with audio.cpp's CUDA build.": "models.audiocpp_flashhead_vulkan",
-  "One yes/no question about the clip per line, e.g. Does someone speak?": "editor.audiocpp_d1_questions_hint"
+  "One yes/no question about the clip per line, e.g. Does someone speak?": "editor.audiocpp_d1_questions_hint",
+  "This package's NVFP4 weights and video VAE need audio.cpp's CUDA build: on Vulkan its VAE buffer cannot be allocated.": "models.audiocpp_liveavatar_vulkan"
 }
