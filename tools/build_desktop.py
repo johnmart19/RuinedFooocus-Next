@@ -46,6 +46,11 @@ def tool(name):
         found = shutil.which(candidate)
         if found:
             return found
+    # rustup puts cargo here; a terminal opened before the install lacks it on PATH.
+    cargo_bin = Path.home() / ".cargo" / "bin" / (f"{name}.exe" if WINDOWS else name)
+    if cargo_bin.is_file():
+        os.environ["PATH"] = f"{cargo_bin.parent}{os.pathsep}{os.environ.get('PATH', '')}"
+        return str(cargo_bin)
     return None
 
 
@@ -100,6 +105,10 @@ def check_prerequisites():
         missing.append(BUILD_TOOLS_HINT)
     if missing:
         print("These tools are needed to build the desktop app:\n" + "\n".join(missing))
+        if WINDOWS:
+            print(
+                "Run `install_prerequisites.bat desktop` to install them, then open a new terminal."
+            )
         if not WINDOWS:
             print(
                 "On Ubuntu also: sudo apt install libwebkit2gtk-4.1-dev libappindicator3-dev "

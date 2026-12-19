@@ -18,7 +18,12 @@ STAMP = ".rf-source-sha256"
 LOCK_STAMP = ".rf-lock-sha256"
 # Inputs of `npm run build`; src-tauri (the desktop shell) and outputs are not.
 _SKIP = frozenset({"node_modules", "dist", "src-tauri"})
-NPM_HINT = "Install Node.js 22 or newer (https://nodejs.org) and start RuinedFooocus again."
+NPM_HINT = (
+    "Run install_prerequisites.bat to install it, or install Node.js 22 or newer "
+    "(https://nodejs.org), then start RuinedFooocus again."
+    if sys.platform == "win32"
+    else "Install Node.js 22 or newer (https://nodejs.org) and start RuinedFooocus again."
+)
 
 
 def _npm():

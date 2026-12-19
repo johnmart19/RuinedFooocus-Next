@@ -94,9 +94,13 @@ Downloads are on the
 
 A current GPU driver is required either way.
 
-**From source** (Windows, Linux and WSL), you need [Git](https://git-scm.com/) and
+**From source** (Windows, Linux and WSL), you need [Git](https://git-scm.com/),
 Python **3.11–3.14** (3.13 is a good
-choice for a new install; Python 3.10 still works but is deprecated).
+choice for a new install; Python 3.10 still works but is deprecated) and, for the
+browser interface, [Node.js](https://nodejs.org) 22 or newer: the first start builds
+the interface with it. On Windows, `install_prerequisites.bat` checks for them and
+offers to install each missing one with winget; `install_prerequisites.bat desktop`
+adds Rust and the Visual Studio C++ Build Tools that `build_desktop.bat` needs.
 
 ```sh
 git clone https://github.com/johnmart19/RuinedFooocus-Next.git RuinedFooocus
@@ -113,7 +117,8 @@ Then start it:
 The launcher creates a `venv`, installs the PyTorch build for your GPU and opens
 the interface in your browser. For the desktop window, install it from the
 release, or build the installers yourself with `build_desktop.bat` (Windows) or
-`./build_desktop.sh` (Linux) into `dist/` (needs Node.js, Rust and Git; see
+`./build_desktop.sh` (Linux) into `dist/` (needs Node.js, Rust and Git, and on
+Windows the Visual Studio C++ Build Tools; see
 [development](docs/development.md#building-the-desktop-app-locally)). The first install downloads several GB. To use another
 interpreter, set `PYTHON` or activate a virtual environment first; on apt-based
 Linux the launcher can install missing Python, venv and OpenMP packages for you. On

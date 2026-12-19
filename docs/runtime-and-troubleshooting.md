@@ -77,6 +77,13 @@ CPU checks remain separate from rendered browser or device qualification.
     cd RuinedFooocus
     RuinedFooocus.bat
 
+`install_prerequisites.bat` reports whether Python, Node.js and Git are installed and,
+for each missing one, asks before installing it from its publisher with winget
+(`install_prerequisites.bat desktop` adds Rust and the Visual Studio C++ Build Tools;
+`check` only reports). The first start builds the browser interface (`frontend/dist`)
+with npm, and rebuilds it after an update changes it; offline or without Node.js it
+says so and serves no interface page.
+
 Set `PYTHON` to a python.exe, or activate a virtual environment, to use it instead of `venv`.
 The order is explicit `PYTHON`, active environment, local `venv`, then creation
 of a new local environment. Arguments and the application's exit code are kept.

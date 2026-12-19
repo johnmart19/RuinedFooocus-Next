@@ -11,5 +11,11 @@ if not defined RF_BUILD_PY (
   where py >nul 2>&1 && set "RF_BUILD_PY=py -3"
 )
 if not defined RF_BUILD_PY set "RF_BUILD_PY=python"
+%RF_BUILD_PY% -c "import sys; sys.exit(sys.version_info < (3, 10))" >nul 2>&1
+if errorlevel 1 (
+  echo Python 3.10 or newer was not found. Run install_prerequisites.bat desktop to install
+  echo Python, Node.js, Git, Rust and the Visual Studio C++ Build Tools.
+  exit /b 1
+)
 %RF_BUILD_PY% tools\build_desktop.py %*
 exit /b %errorlevel%

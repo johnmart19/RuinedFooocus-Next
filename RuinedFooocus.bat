@@ -27,7 +27,8 @@ if not errorlevel 1 goto create_with_python
 py -3 -c "import sys; sys.exit(sys.version_info < (3, 10))" >nul 2>&1
 if not errorlevel 1 goto create_with_launcher
 echo Python 3.10 or newer was not found or could not start.
-echo Install Python from https://www.python.org/downloads/windows/ and reopen your terminal.
+echo Run install_prerequisites.bat to install Python, Node.js and Git, or install Python
+echo from https://www.python.org/downloads/windows/ and reopen your terminal.
 echo Alternatively, set PYTHON to the full path of a working Python executable.
 exit /b 1
 
