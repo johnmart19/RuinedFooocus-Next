@@ -100,7 +100,8 @@ class OwnTokensTokenizer(FileTokenizer):
 
 def _config(tokenizer):
     class Config:
-        def clip_target(self, state_dict={}):
+        def clip_target(self, state_dict=None):
+            state_dict = state_dict or {}
             return SimpleNamespace(tokenizer=tokenizer)
 
     return Config
@@ -109,7 +110,8 @@ def _config(tokenizer):
 class PicksByWeights:
     """Flux 2's shape: the tokenizer depends on the encoder found in the weights."""
 
-    def clip_target(self, state_dict={}):
+    def clip_target(self, state_dict=None):
+        state_dict = state_dict or {}
         if "a" in state_dict:
             return comfy.text_encoders.fake.LiteralInnerTokenizer  # noqa: F821
         raise ValueError("no encoder in an empty state dict")
