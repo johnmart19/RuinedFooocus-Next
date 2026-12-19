@@ -465,14 +465,15 @@ Ordered by value. Each item names where to start.
 1. **Bundled model lists ([model sources](model-sources.md)):** RF keeps lists only where
    no updatable source exists. `tools/check_model_links.py` checks them; the page says
    how to re-pin. Left to do:
-   - Read the template package instead of `native_core_*`, `native_modern_*`,
-     `native_extended_sd3` and `native_extended_sdxlrefiner`, then remove them. Two
-     users remain: downloading a model picked by catalogue name
-     (`features/generation/image_preparation.py`, around lines 176-215) and recognising
-     a dropped file by its hash (`features/models/model_inbox.py`, around line 241).
-   - Trim `clip.json` and `vae.json` to the files `RESOURCE_DEFAULTS` names, and retire
-     them with the `IMAGE_COMPONENTS` fallback once every family's workflow names its
-     own encoders.
+   - Retire the legacy `IMAGE_COMPONENTS` slot table and `clip.json`, `vae.json`,
+     `native_image_components.json` with it. Templates name their own encoders, but the
+     table still drives component overrides and checks
+     (`backends/comfy/component_selection.py`, `features/models/component_profiles.py`,
+     `acquisition.py`, `popular_models.py`, `features/image_editing/image_guidance.py`,
+     `lora_hooks.py`, `features/prompting/token_variation.py`),
+     and SD 4x (`SD_X4Upscaler`) and Bernini have no ComfyUI template. SD 4x cannot run
+     through a template at all; remove it with its API branches
+     (`app/api_runtime.py`) and its three catalogue rows.
    - Chat: resolve the recommended models' current revision and SHA-256 from Hugging
      Face when downloading, instead of pinning them, and match verified metadata by
      repository and file. Nemotron 3.5 Bolt now also ships a vision projector.

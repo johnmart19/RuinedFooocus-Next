@@ -158,6 +158,50 @@ def is_native_checkpoint_source(row):
     )
 
 
+def template_source(name):
+    """The ComfyUI template file called ``name``, or None.
+
+    A copy of the template's own `models` entry (name, Hugging Face URL, RF folder,
+    template id) plus ``native_class``: ComfyUI's class of the file when it is a
+    template's main model (from the template class map), else None.
+    """
+    from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+    root = catalogue.templates_root()
+    if root is None or not name:
+        return None
+    try:
+        stamp = (root / "index.json").stat().st_mtime
+    except OSError:
+        return None
+    found = _template_files(str(root), stamp).get(Path(str(name)).name)
+    return dict(found) if found else None
+
+
+@lru_cache(maxsize=2)
+def _template_files(root, stamp):
+    from ruinedfooocus.backends.comfy import template_classes
+    from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+    classes = {}
+    for row in template_classes.load().values():
+        if row.get("file") and row.get("class"):
+            classes.setdefault(row["file"], row["class"])
+    files = {}
+    for category in catalogue.CATEGORIES:
+        for entry in catalogue.entries(category):
+            for item in entry["files"]:
+                files.setdefault(
+                    item["name"],
+                    dict(
+                        item,
+                        template=entry["template"],
+                        native_class=classes.get(item["name"]),
+                    ),
+                )
+    return files
+
+
 def verified_native_source(path, metadata, *, current_signature=None):
     """Reuse only a current explicit verification of a packaged source identity."""
     from ruinedfooocus.features.models.model_registry import load_registry, RegistryError

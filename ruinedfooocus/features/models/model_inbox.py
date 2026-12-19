@@ -89,6 +89,14 @@ def _image_category(header, gguf_arch=None):
     return None
 
 
+def _template_category(path):
+    """The folder ComfyUI's templates keep a file of this name in (offline data)."""
+    from ruinedfooocus.features.models.model_identity import template_source
+
+    item = template_source(path.name)
+    return item["folder"] if item else None
+
+
 def _local_category(path):
     from ruinedfooocus.features.models.model_identity import cached_safetensors_header
 
@@ -270,7 +278,7 @@ class InboxSorter:
                 or (is_safetensors(path) and is_safetensors("model" + suffix))
             }
             return next(iter(categories)) if len(categories) == 1 else None
-        category = _local_category(path)
+        category = _local_category(path) or _template_category(path)
         if category or self.offline:
             return category
 

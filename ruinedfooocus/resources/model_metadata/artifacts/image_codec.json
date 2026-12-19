@@ -46,60 +46,6 @@
         "standalone_vram_status": "profile_or_workflow_dependent"
       }
     },
-    "existing:vae/qwen_image_layered_vae.safetensors": {
-      "id": "existing:vae/qwen_image_layered_vae.safetensors",
-      "catalogue_key": "vae/qwen_image_layered_vae.safetensors",
-      "state": "existing",
-      "profile_id": "generation:reviewed_modern_qwen_layered_codec",
-      "label": "Qwen Image Layered RGBA VAE",
-      "role": "image_codec",
-      "chat_weight": false,
-      "uses_chat_runtime": false,
-      "architecture": "QwenImageLayeredVAE",
-      "native_family": "QwenImageLayered",
-      "format": "safetensors",
-      "quantization": {
-        "label": "BF16",
-        "source": "bounded_pinned_publisher_header",
-        "aggressive_low_bit": false
-      },
-      "download_identity": "7ba938f7196b60987ed3640079fb26815d442ed51e76a42436a3a68b2468ef8d",
-      "artifact": {
-        "bytes": 253816616,
-        "sha256": "c5320595fc61859ccdd0282184208f7b781c983b8ce4c6bc3e7723a807d3d28d",
-        "hash_evidence": "publisher_hf_lfs_manifest",
-        "full_file_hash_recomputed": false,
-        "pinned_url": "https://huggingface.co/Comfy-Org/Qwen-Image-Layered_ComfyUI/resolve/02130716aaf54a36f84c9fcfa8a373ab06284e2b/split_files/vae/qwen_image_layered_vae.safetensors",
-        "availability": "bounded_header_range_reachable",
-        "header_sha256": "21aecaad515892db3b9019ac582d8c2cff296f5a117021b60e843b0a6b4df777",
-        "header_bytes": 21176,
-        "checked_date_utc": "2026-11-11"
-      },
-      "runtime": {
-        "comfy": {
-          "status": "native_vae_header_layout_reviewed_not_executed",
-          "pin": "fca60fe70e5b84c5c6b058263653d15cb3401e44"
-        }
-      },
-      "companions": {
-        "text": [],
-        "image": []
-      },
-      "component_contract": {
-        "image_channels": 4,
-        "latent_channels": 16,
-        "encoder_input_shape": [96, 4, 3, 3, 3],
-        "source_workflow": "image_qwen_image_layered.json",
-        "incompatible_with": ["ordinary RGB QwenImage", "Anima RGB VAE"]
-      },
-      "hardware": {
-        "standalone_vram_status": "unqualified_workload_and_components_dependent"
-      },
-      "evidence": {
-        "source_url": "https://huggingface.co/Comfy-Org/Qwen-Image-Layered_ComfyUI",
-        "source_revision": "02130716aaf54a36f84c9fcfa8a373ab06284e2b"
-      }
-    },
     "existing:vae/seedvr2_ema_vae_fp16.safetensors": {
       "id": "existing:vae/seedvr2_ema_vae_fp16.safetensors",
       "catalogue_key": "vae/seedvr2_ema_vae_fp16.safetensors",

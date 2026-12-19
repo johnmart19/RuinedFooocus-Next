@@ -161,21 +161,6 @@
         "standalone_vram_status"
       ]
     },
-    "generation:auraflow_encoder": {
-      "path": "families/generation_auraflow_encoder.json",
-      "keys": [
-        "title",
-        "provenance",
-        "consumers",
-        "release",
-        "license",
-        "dependencies",
-        "settings",
-        "hardware_notes",
-        "sources",
-        "standalone_vram_status"
-      ]
-    },
     "generation:sd4x_checkpoint": {
       "path": "families/generation_sd4x_checkpoint.json",
       "keys": [
@@ -347,21 +332,6 @@
         "standalone_vram_status"
       ]
     },
-    "generation:qwen3vl8_generic_override": {
-      "path": "families/generation_qwen3vl8_generic_override.json",
-      "keys": [
-        "title",
-        "provenance",
-        "consumers",
-        "release",
-        "license",
-        "dependencies",
-        "settings",
-        "hardware_notes",
-        "sources",
-        "standalone_vram_status"
-      ]
-    },
     "generation:minimax_official_encoder": {
       "path": "families/generation_minimax_official_encoder.json",
       "keys": [
@@ -497,21 +467,6 @@
         "standalone_vram_status"
       ]
     },
-    "generation:t5_old_cosmos": {
-      "path": "families/generation_t5_old_cosmos.json",
-      "keys": [
-        "title",
-        "provenance",
-        "consumers",
-        "release",
-        "license",
-        "dependencies",
-        "settings",
-        "hardware_notes",
-        "sources",
-        "standalone_vram_status"
-      ]
-    },
     "generation:t5_v11_xxl": {
       "path": "families/generation_t5_v11_xxl.json",
       "keys": [
@@ -529,21 +484,6 @@
     },
     "generation:flux1_vae": {
       "path": "families/generation_flux1_vae.json",
-      "keys": [
-        "title",
-        "provenance",
-        "consumers",
-        "release",
-        "license",
-        "dependencies",
-        "settings",
-        "hardware_notes",
-        "sources",
-        "standalone_vram_status"
-      ]
-    },
-    "generation:auraflow_vae": {
-      "path": "families/generation_auraflow_vae.json",
       "keys": [
         "title",
         "provenance",
@@ -634,21 +574,6 @@
     },
     "generation:wan21_vae": {
       "path": "families/generation_wan21_vae.json",
-      "keys": [
-        "title",
-        "provenance",
-        "consumers",
-        "release",
-        "license",
-        "dependencies",
-        "settings",
-        "hardware_notes",
-        "sources",
-        "standalone_vram_status"
-      ]
-    },
-    "generation:pixart_vaes": {
-      "path": "families/generation_pixart_vaes.json",
       "keys": [
         "title",
         "provenance",
@@ -2072,24 +1997,8 @@
         "cpu_feasibility"
       ]
     },
-    "generation:lens_checkpoints": {
-      "path": "families/generation_lens_checkpoints.json",
-      "keys": [
-        "kind",
-        "display_name",
-        "evidence_scope"
-      ]
-    },
     "generation:lens_clip": {
       "path": "families/generation_lens_clip.json",
-      "keys": [
-        "kind",
-        "display_name",
-        "evidence_scope"
-      ]
-    },
-    "generation:ming_image_checkpoints": {
-      "path": "families/generation_ming_image_checkpoints.json",
       "keys": [
         "kind",
         "display_name",
@@ -2187,272 +2096,8 @@
         "evidence_scope"
       ]
     },
-    "generation:reviewed_anima_base": {
-      "path": "families/generation_reviewed_anima_base.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_omnigen2_base": {
-      "path": "families/generation_reviewed_omnigen2_base.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_kandinsky5image_base": {
-      "path": "families/generation_reviewed_kandinsky5image_base.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_fluxschnell_schnell": {
-      "path": "families/generation_reviewed_fluxschnell_schnell.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_hidream_dev": {
-      "path": "families/generation_reviewed_hidream_dev.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_hidream_fast": {
-      "path": "families/generation_reviewed_hidream_fast.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_hidreamo1_dev": {
-      "path": "families/generation_reviewed_hidreamo1_dev.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_mageflow_base": {
-      "path": "families/generation_reviewed_mageflow_base.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_mageflow_turbo": {
-      "path": "families/generation_reviewed_mageflow_turbo.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
     "generation:reviewed_krea2_turbo": {
       "path": "families/generation_reviewed_krea2_turbo.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_boogu_edit": {
-      "path": "families/generation_reviewed_modern_boogu_edit.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_boogu_turbo": {
-      "path": "families/generation_reviewed_modern_boogu_turbo.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_chroma_base": {
-      "path": "families/generation_reviewed_modern_chroma_base.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_chromaradiance_radiance_x0": {
-      "path": "families/generation_reviewed_modern_chromaradiance_radiance_x0.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_fibo2_dev": {
-      "path": "families/generation_reviewed_modern_fibo2_dev.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_fibo2_edit_turbo": {
-      "path": "families/generation_reviewed_modern_fibo2_edit_turbo.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_flux_1_d_krea_dev": {
-      "path": "families/generation_reviewed_modern_flux_1_d_krea_dev.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_flux_1_d_kontext_dev": {
-      "path": "families/generation_reviewed_modern_flux_1_d_kontext_dev.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_fluxinpaint_fill_dev": {
-      "path": "families/generation_reviewed_modern_fluxinpaint_fill_dev.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_flux2klein4b_klein_base_4b": {
-      "path": "families/generation_reviewed_modern_flux2klein4b_klein_base_4b.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_flux2klein4b_klein_distilled_4b": {
-      "path": "families/generation_reviewed_modern_flux2klein4b_klein_distilled_4b.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_flux2klein9b_klein_distilled_9b_kv": {
-      "path": "families/generation_reviewed_modern_flux2klein9b_klein_distilled_9b_kv.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_flux2_dev": {
-      "path": "families/generation_reviewed_modern_flux2_dev.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_ideogram4_conditional": {
-      "path": "families/generation_reviewed_modern_ideogram4_conditional.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_ideogram4_unconditional_companion": {
-      "path": "families/generation_reviewed_modern_ideogram4_unconditional_companion.json",
       "keys": [
         "title",
         "consumers",
@@ -2473,242 +2118,12 @@
         "evidence_scope"
       ]
     },
-    "generation:reviewed_modern_joyimage_edit": {
-      "path": "families/generation_reviewed_modern_joyimage_edit.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_longcatimage_base": {
-      "path": "families/generation_reviewed_modern_longcatimage_base.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_longcatimage_edit": {
-      "path": "families/generation_reviewed_modern_longcatimage_edit.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_newbieimage_exp0.1": {
-      "path": "families/generation_reviewed_modern_newbieimage_exp0.1.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_lumina2_netayume_v3.5": {
-      "path": "families/generation_reviewed_modern_lumina2_netayume_v3.5.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_mossimage_base": {
-      "path": "families/generation_reviewed_modern_mossimage_base.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_mossimage_sft": {
-      "path": "families/generation_reviewed_modern_mossimage_sft.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_pixelditt2i_t2i": {
-      "path": "families/generation_reviewed_modern_pixelditt2i_t2i.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_qwenimage_base": {
-      "path": "families/generation_reviewed_modern_qwenimage_base.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_qwenimage_2512": {
-      "path": "families/generation_reviewed_modern_qwenimage_2512.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_qwenimage_edit": {
-      "path": "families/generation_reviewed_modern_qwenimage_edit.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_qwenimage_edit_2509": {
-      "path": "families/generation_reviewed_modern_qwenimage_edit_2509.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_qwenimage_edit_2511": {
-      "path": "families/generation_reviewed_modern_qwenimage_edit_2511.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_qwenimage_layered": {
-      "path": "families/generation_reviewed_modern_qwenimage_layered.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_zimage_base": {
-      "path": "families/generation_reviewed_modern_zimage_base.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_zimage_turbo": {
-      "path": "families/generation_reviewed_modern_zimage_turbo.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_ernieimage_base": {
-      "path": "families/generation_reviewed_modern_ernieimage_base.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_ernieimage_turbo": {
-      "path": "families/generation_reviewed_modern_ernieimage_turbo.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_modern_qwen_layered_codec": {
-      "path": "families/generation_reviewed_modern_qwen_layered_codec.json",
-      "keys": [
-        "title",
-        "consumers",
-        "architecture",
-        "license",
-        "evidence_scope"
-      ]
-    },
     "generation:reviewed_extended_seedvr2_codec": {
       "path": "families/generation_reviewed_extended_seedvr2_codec.json",
       "keys": [
         "title",
         "consumers",
         "license",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_extended_sdxlrefiner_base": {
-      "path": "families/generation_reviewed_extended_sdxlrefiner_base.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
-        "evidence_scope"
-      ]
-    },
-    "generation:reviewed_extended_sd3_3.5_large": {
-      "path": "families/generation_reviewed_extended_sd3_3.5_large.json",
-      "keys": [
-        "title",
-        "consumers",
-        "native_class",
-        "license",
-        "settings",
         "evidence_scope"
       ]
     },
@@ -3111,13 +2526,6 @@
       "role": "text_conditioning_encoder",
       "profile_id": "generation:joyimage_encoder"
     },
-    "existing:clip/clip_aura.safetensors": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/clip_aura.safetensors",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:auraflow_encoder"
-    },
     "existing:checkpoints/x4-upscaler-ema.ckpt": {
       "path": "artifacts/image_diffusion_checkpoint.json",
       "catalogue_key": "checkpoints/x4-upscaler-ema.ckpt",
@@ -3146,33 +2554,12 @@
       "role": "text_conditioning_encoder",
       "profile_id": "generation:clip_g"
     },
-    "existing:clip/clip_g_hidream.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/clip_g_hidream.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:clip_g"
-    },
     "existing:clip/clip_l.safetensors": {
       "path": "artifacts/text_conditioning_encoder.json",
       "catalogue_key": "clip/clip_l.safetensors",
       "state": "existing",
       "role": "text_conditioning_encoder",
       "profile_id": "generation:clip_l"
-    },
-    "existing:clip/clip_l_hidream.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/clip_l_hidream.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:clip_l"
-    },
-    "existing:clip/cow-mistral3-small-q2_k.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/cow-mistral3-small-q2_k.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:flux2_mistral_encoder"
     },
     "existing:clip/gemma_2_2b_fp16.safetensors": {
       "path": "artifacts/text_conditioning_encoder.json",
@@ -3181,26 +2568,12 @@
       "role": "text_conditioning_encoder",
       "profile_id": "generation:gemma2_base_lumina"
     },
-    "existing:clip/gemma_2_2b_it_elm_bf16.safetensors": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/gemma_2_2b_it_elm_bf16.safetensors",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:pixeldit_gemma2_elm"
-    },
     "existing:clip/gemma_2_2b_it_elm_fp8_scaled.safetensors": {
       "path": "artifacts/text_conditioning_encoder.json",
       "catalogue_key": "clip/gemma_2_2b_it_elm_fp8_scaled.safetensors",
       "state": "existing",
       "role": "text_conditioning_encoder",
       "profile_id": "generation:pixeldit_gemma2_elm"
-    },
-    "existing:clip/gemma-3-4b-it-Q5_K_M.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/gemma-3-4b-it-Q5_K_M.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:gemma3_4b_newbie"
     },
     "existing:clip/gemma_3_4b_it_bf16.safetensors": {
       "path": "artifacts/text_conditioning_encoder.json",
@@ -3230,40 +2603,12 @@
       "role": "text_conditioning_encoder",
       "profile_id": "generation:qwen3vl8_boogu_ideogram"
     },
-    "existing:clip/Qwen3-VL-8B-Instruct-Q5_K_M.gguf": {
-      "path": "artifacts/text_conditioning_encoder_candidate.json",
-      "catalogue_key": "clip/Qwen3-VL-8B-Instruct-Q5_K_M.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder_candidate",
-      "profile_id": "generation:qwen3vl8_generic_override"
-    },
-    "existing:clip/Qwen3VL-8B-Uncensored-HauhauCS-Aggressive-Q6_K.gguf": {
-      "path": "artifacts/text_conditioning_encoder_candidate.json",
-      "catalogue_key": "clip/Qwen3VL-8B-Uncensored-HauhauCS-Aggressive-Q6_K.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder_candidate",
-      "profile_id": "generation:qwen3vl8_generic_override"
-    },
     "existing:clip/qwen3vl_32b_minimax_h3_int8_convrot.safetensors": {
       "path": "artifacts/text_and_image_conditioning_encoder.json",
       "catalogue_key": "clip/qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
       "state": "existing",
       "role": "text_and_image_conditioning_encoder",
       "profile_id": "generation:minimax_official_encoder"
-    },
-    "existing:clip/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors": {
-      "path": "artifacts/text_and_image_conditioning_encoder.json",
-      "catalogue_key": "clip/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
-      "state": "existing",
-      "role": "text_and_image_conditioning_encoder",
-      "profile_id": "generation:minimax_official_encoder"
-    },
-    "existing:clip/qwen3.5_9b_w4a8_gptq.safetensors": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/qwen3.5_9b_w4a8_gptq.safetensors",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:qwen35_moss"
     },
     "existing:clip/qwen3.5_9b_int8_convrot.safetensors": {
       "path": "artifacts/text_conditioning_encoder.json",
@@ -3300,20 +2645,6 @@
       "role": "text_conditioning_encoder",
       "profile_id": "generation:ernie_ministral"
     },
-    "existing:clip/Qwen2.5-VL-7B-Instruct-Q4_K_S.gguf": {
-      "path": "artifacts/text_and_image_conditioning_encoder.json",
-      "catalogue_key": "clip/Qwen2.5-VL-7B-Instruct-Q4_K_S.gguf",
-      "state": "existing",
-      "role": "text_and_image_conditioning_encoder",
-      "profile_id": "generation:qwen25_image"
-    },
-    "existing:clip/qwen_2.5_vl_7b_edit-q2_k.gguf": {
-      "path": "artifacts/text_and_image_conditioning_encoder.json",
-      "catalogue_key": "clip/qwen_2.5_vl_7b_edit-q2_k.gguf",
-      "state": "existing",
-      "role": "text_and_image_conditioning_encoder",
-      "profile_id": "generation:qwen25_image"
-    },
     "existing:clip/qwen_2.5_vl_7b_fp8_scaled.safetensors": {
       "path": "artifacts/text_and_image_conditioning_encoder.json",
       "catalogue_key": "clip/qwen_2.5_vl_7b_fp8_scaled.safetensors",
@@ -3328,30 +2659,9 @@
       "role": "text_conditioning_encoder",
       "profile_id": "generation:anima_qwen06"
     },
-    "existing:clip/qwen_3_4b.safetensors": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/qwen_3_4b.safetensors",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:qwen3_4b_generation"
-    },
-    "existing:clip/Qwen3-4B-Q2_K.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/Qwen3-4B-Q2_K.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:qwen3_4b_generation"
-    },
     "existing:clip/Qwen3-4B-Q4_K_M.gguf": {
       "path": "artifacts/text_conditioning_encoder.json",
       "catalogue_key": "clip/Qwen3-4B-Q4_K_M.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:qwen3_4b_generation"
-    },
-    "existing:clip/Qwen3-4B-Q8_0.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/Qwen3-4B-Q8_0.gguf",
       "state": "existing",
       "role": "text_conditioning_encoder",
       "profile_id": "generation:qwen3_4b_generation"
@@ -3363,93 +2673,9 @@
       "role": "text_conditioning_encoder",
       "profile_id": "generation:qwen3_8b_generation"
     },
-    "existing:clip/Qwen3-8B-Q4_K_M.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/Qwen3-8B-Q4_K_M.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:qwen3_8b_generation"
-    },
-    "existing:clip/t5xxl_old_fp32-q4_0.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/t5xxl_old_fp32-q4_0.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:t5_old_cosmos"
-    },
-    "existing:clip/t5-v1_1-xxl-encoder-Q3_K_L.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/t5-v1_1-xxl-encoder-Q3_K_L.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:t5_v11_xxl"
-    },
-    "existing:clip/t5-v1_1-xxl-encoder-Q3_K_M.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/t5-v1_1-xxl-encoder-Q3_K_M.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:t5_v11_xxl"
-    },
     "existing:clip/t5-v1_1-xxl-encoder-Q3_K_S.gguf": {
       "path": "artifacts/text_conditioning_encoder.json",
       "catalogue_key": "clip/t5-v1_1-xxl-encoder-Q3_K_S.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:t5_v11_xxl"
-    },
-    "existing:clip/t5-v1_1-xxl-encoder-Q4_K_M.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/t5-v1_1-xxl-encoder-Q4_K_M.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:t5_v11_xxl"
-    },
-    "existing:clip/t5-v1_1-xxl-encoder-Q4_K_S.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/t5-v1_1-xxl-encoder-Q4_K_S.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:t5_v11_xxl"
-    },
-    "existing:clip/t5-v1_1-xxl-encoder-Q5_K_M.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/t5-v1_1-xxl-encoder-Q5_K_M.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:t5_v11_xxl"
-    },
-    "existing:clip/t5-v1_1-xxl-encoder-Q5_K_S.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/t5-v1_1-xxl-encoder-Q5_K_S.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:t5_v11_xxl"
-    },
-    "existing:clip/t5-v1_1-xxl-encoder-Q6_K.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/t5-v1_1-xxl-encoder-Q6_K.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:t5_v11_xxl"
-    },
-    "existing:clip/t5-v1_1-xxl-encoder-Q8_0.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/t5-v1_1-xxl-encoder-Q8_0.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:t5_v11_xxl"
-    },
-    "existing:clip/t5-v1_1-xxl-encoder-f16.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/t5-v1_1-xxl-encoder-f16.gguf",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:t5_v11_xxl"
-    },
-    "existing:clip/t5-v1_1-xxl-encoder-f32.gguf": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/t5-v1_1-xxl-encoder-f32.gguf",
       "state": "existing",
       "role": "text_conditioning_encoder",
       "profile_id": "generation:t5_v11_xxl"
@@ -4462,27 +3688,6 @@
       "role": "latent_autoencoder",
       "profile_id": "generation:flux1_vae"
     },
-    "existing:vae/auraflow_vae_fp32.safetensors": {
-      "path": "artifacts/latent_autoencoder.json",
-      "catalogue_key": "vae/auraflow_vae_fp32.safetensors",
-      "state": "existing",
-      "role": "latent_autoencoder",
-      "profile_id": "generation:auraflow_vae"
-    },
-    "existing:vae/flux-vae.safetensors": {
-      "path": "artifacts/latent_autoencoder.json",
-      "catalogue_key": "vae/flux-vae.safetensors",
-      "state": "existing",
-      "role": "latent_autoencoder",
-      "profile_id": "generation:flux1_vae"
-    },
-    "existing:vae/pig_flux2_vae_fp32-f16.gguf": {
-      "path": "artifacts/latent_autoencoder.json",
-      "catalogue_key": "vae/pig_flux2_vae_fp32-f16.gguf",
-      "state": "existing",
-      "role": "latent_autoencoder",
-      "profile_id": "generation:flux2_vae"
-    },
     "existing:vae/flux2-vae.safetensors": {
       "path": "artifacts/latent_autoencoder.json",
       "catalogue_key": "vae/flux2-vae.safetensors",
@@ -4504,33 +3709,12 @@
       "role": "latent_autoencoder",
       "profile_id": "generation:sd3_vae"
     },
-    "existing:vae/lumina2_vae_fp8.safetensors": {
-      "path": "artifacts/latent_autoencoder.json",
-      "catalogue_key": "vae/lumina2_vae_fp8.safetensors",
-      "state": "existing",
-      "role": "latent_autoencoder",
-      "profile_id": "generation:lumina2_vae"
-    },
-    "existing:vae/lumina2_vae_fp16.safetensors": {
-      "path": "artifacts/latent_autoencoder.json",
-      "catalogue_key": "vae/lumina2_vae_fp16.safetensors",
-      "state": "existing",
-      "role": "latent_autoencoder",
-      "profile_id": "generation:lumina2_vae"
-    },
     "existing:vae/lumina2_vae_fp32.safetensors": {
       "path": "artifacts/latent_autoencoder.json",
       "catalogue_key": "vae/lumina2_vae_fp32.safetensors",
       "state": "existing",
       "role": "latent_autoencoder",
       "profile_id": "generation:lumina2_vae"
-    },
-    "existing:vae/mage_flow_vae.safetensors": {
-      "path": "artifacts/latent_autoencoder.json",
-      "catalogue_key": "vae/mage_flow_vae.safetensors",
-      "state": "existing",
-      "role": "latent_autoencoder",
-      "profile_id": "generation:mage_flow_vae"
     },
     "existing:vae/mage_flow_vae_bf16.safetensors": {
       "path": "artifacts/latent_autoencoder.json",
@@ -4546,33 +3730,12 @@
       "role": "latent_autoencoder",
       "profile_id": "generation:wan21_vae"
     },
-    "existing:vae/pixart_sigma_vae_fp16.safetensors": {
-      "path": "artifacts/latent_autoencoder.json",
-      "catalogue_key": "vae/pixart_sigma_vae_fp16.safetensors",
-      "state": "existing",
-      "role": "latent_autoencoder",
-      "profile_id": "generation:pixart_vaes"
-    },
-    "existing:vae/pixart_vae_fp16.safetensors": {
-      "path": "artifacts/latent_autoencoder.json",
-      "catalogue_key": "vae/pixart_vae_fp16.safetensors",
-      "state": "existing",
-      "role": "latent_autoencoder",
-      "profile_id": "generation:pixart_vaes"
-    },
     "existing:vae/qwen_image_vae.safetensors": {
       "path": "artifacts/latent_autoencoder.json",
       "catalogue_key": "vae/qwen_image_vae.safetensors",
       "state": "existing",
       "role": "latent_autoencoder",
       "profile_id": "generation:qwen_image_vae"
-    },
-    "existing:vae/pig_wan_vae_fp32-f16.gguf": {
-      "path": "artifacts/latent_autoencoder.json",
-      "catalogue_key": "vae/pig_wan_vae_fp32-f16.gguf",
-      "state": "existing",
-      "role": "latent_autoencoder",
-      "profile_id": "generation:wan21_vae"
     },
     "existing:vae/sd15_vae.safetensors": {
       "path": "artifacts/latent_autoencoder.json",
@@ -4889,26 +4052,12 @@
       "role": "vision_projector",
       "profile_id": "proposed:gemma_4_e2b_it_qat"
     },
-    "existing:checkpoints/lens_bf16.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/lens_bf16.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:lens_checkpoints"
-    },
     "existing:clip/gpt_oss_20b_nvfp4.safetensors": {
       "path": "artifacts/text_conditioning_encoder.json",
       "catalogue_key": "clip/gpt_oss_20b_nvfp4.safetensors",
       "state": "existing",
       "role": "text_conditioning_encoder",
       "profile_id": "generation:lens_clip"
-    },
-    "existing:checkpoints/ming_image_0.1_design_int8_convrot.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/ming_image_0.1_design_int8_convrot.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:ming_image_checkpoints"
     },
     "existing:clip/ming_image_0.1_ling_mini_2.0_int8_convrot.safetensors": {
       "path": "artifacts/text_conditioning_encoder.json",
@@ -4924,13 +4073,6 @@
       "role": "latent_autoencoder",
       "profile_id": "generation:ming_image_vae"
     },
-    "existing:checkpoints/qwen_image_2.1_int8_convrot.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/qwen_image_2.1_int8_convrot.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:qwen_image21_checkpoints"
-    },
     "existing:clip/qwen3vl_8b_int8_convrot.safetensors": {
       "path": "artifacts/image_text_encoder.json",
       "catalogue_key": "clip/qwen3vl_8b_int8_convrot.safetensors",
@@ -4944,174 +4086,6 @@
       "state": "existing",
       "role": "latent_autoencoder",
       "profile_id": "generation:qwen_image21_vae"
-    },
-    "existing:diffusion_models/anima-base-v1.0.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/anima-base-v1.0.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_anima_base"
-    },
-    "existing:diffusion_models/omnigen2_fp16.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/omnigen2_fp16.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_omnigen2_base"
-    },
-    "existing:diffusion_models/kandinsky5lite_t2i.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/kandinsky5lite_t2i.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_kandinsky5image_base"
-    },
-    "existing:checkpoints/flux1-schnell-fp8.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/flux1-schnell-fp8.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_fluxschnell_schnell"
-    },
-    "existing:diffusion_models/hidream_i1_dev_fp8.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/hidream_i1_dev_fp8.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_hidream_dev"
-    },
-    "existing:diffusion_models/hidream_i1_fast_fp8.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/hidream_i1_fast_fp8.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_hidream_fast"
-    },
-    "existing:checkpoints/hidream_o1_image_dev_fp8_scaled.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/hidream_o1_image_dev_fp8_scaled.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_hidreamo1_dev"
-    },
-    "existing:diffusion_models/mage_flow_int8_convrot.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/mage_flow_int8_convrot.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_mageflow_base"
-    },
-    "existing:diffusion_models/mage_flow_turbo_int8_convrot.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/mage_flow_turbo_int8_convrot.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_mageflow_turbo"
-    },
-    "existing:diffusion_models/krea2_turbo_fp8_scaled.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/krea2_turbo_fp8_scaled.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_krea2_turbo"
-    },
-    "existing:diffusion_models/boogu_image_edit_fp8_scaled.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/boogu_image_edit_fp8_scaled.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_boogu_edit"
-    },
-    "existing:diffusion_models/boogu_image_turbo_fp8_scaled.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/boogu_image_turbo_fp8_scaled.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_boogu_turbo"
-    },
-    "existing:diffusion_models/Chroma1-HD-fp8mixed.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/Chroma1-HD-fp8mixed.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_chroma_base"
-    },
-    "existing:diffusion_models/chroma-radiance-x0.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/chroma-radiance-x0.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_chromaradiance_radiance_x0"
-    },
-    "existing:diffusion_models/fibo2_dev_int8_convrot.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/fibo2_dev_int8_convrot.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_fibo2_dev"
-    },
-    "existing:diffusion_models/fibo2_edit_turbo_int8_convrot.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/fibo2_edit_turbo_int8_convrot.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_fibo2_edit_turbo"
-    },
-    "existing:diffusion_models/flux1-krea-dev_fp8_scaled.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/flux1-krea-dev_fp8_scaled.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_flux_1_d_krea_dev"
-    },
-    "existing:diffusion_models/flux1-dev-kontext_fp8_scaled.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/flux1-dev-kontext_fp8_scaled.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_flux_1_d_kontext_dev"
-    },
-    "existing:diffusion_models/flux1-fill-dev.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/flux1-fill-dev.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_fluxinpaint_fill_dev"
-    },
-    "existing:diffusion_models/flux-2-klein-base-4b-fp8.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/flux-2-klein-base-4b-fp8.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_flux2klein4b_klein_base_4b"
-    },
-    "existing:diffusion_models/flux-2-klein-4b-fp8.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/flux-2-klein-4b-fp8.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_flux2klein4b_klein_distilled_4b"
-    },
-    "existing:diffusion_models/flux-2-klein-9b-kv-fp8.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/flux-2-klein-9b-kv-fp8.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_flux2klein9b_klein_distilled_9b_kv"
-    },
-    "existing:diffusion_models/flux2_dev_fp8mixed.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/flux2_dev_fp8mixed.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_flux2_dev"
-    },
-    "existing:diffusion_models/ideogram4_fp8_scaled.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/ideogram4_fp8_scaled.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_ideogram4_conditional"
     },
     "existing:diffusion_models/ideogram_4.6_int8_convrot.safetensors": {
       "path": "artifacts/image_diffusion_checkpoint.json",
@@ -5127,166 +4101,12 @@
       "role": "image_lora",
       "profile_id": "generation:reviewed_modern_ideogram46"
     },
-    "existing:diffusion_models/ideogram4_unconditional_fp8_scaled.safetensors": {
-      "path": "artifacts/image_diffusion_companion.json",
-      "catalogue_key": "diffusion_models/ideogram4_unconditional_fp8_scaled.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_companion",
-      "profile_id": "generation:reviewed_modern_ideogram4_unconditional_companion"
-    },
-    "existing:diffusion_models/joyai_image_edit_int8_convrot.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/joyai_image_edit_int8_convrot.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_joyimage_edit"
-    },
-    "existing:diffusion_models/longcat_image_bf16.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/longcat_image_bf16.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_longcatimage_base"
-    },
-    "existing:diffusion_models/longcat_image_edit_bf16.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/longcat_image_edit_bf16.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_longcatimage_edit"
-    },
-    "existing:diffusion_models/NewBie-Image-Exp0.1-bf16.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/NewBie-Image-Exp0.1-bf16.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_newbieimage_exp0.1"
-    },
-    "existing:checkpoints/NetaYumev35_pretrained_all_in_one.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/NetaYumev35_pretrained_all_in_one.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_lumina2_netayume_v3.5"
-    },
-    "existing:diffusion_models/moss_image_base_int8_convrot.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/moss_image_base_int8_convrot.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_mossimage_base"
-    },
-    "existing:diffusion_models/moss_image_sft_int8_convrot.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/moss_image_sft_int8_convrot.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_mossimage_sft"
-    },
-    "existing:diffusion_models/pixeldit_1300m_1024px_bf16.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/pixeldit_1300m_1024px_bf16.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_pixelditt2i_t2i"
-    },
-    "existing:diffusion_models/qwen_image_fp8_e4m3fn.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/qwen_image_fp8_e4m3fn.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_qwenimage_base"
-    },
-    "existing:diffusion_models/qwen_image_2512_fp8_e4m3fn.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/qwen_image_2512_fp8_e4m3fn.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_qwenimage_2512"
-    },
-    "existing:diffusion_models/qwen_image_edit_fp8_e4m3fn.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/qwen_image_edit_fp8_e4m3fn.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_qwenimage_edit"
-    },
-    "existing:diffusion_models/qwen_image_edit_2509_fp8_e4m3fn.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/qwen_image_edit_2509_fp8_e4m3fn.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_qwenimage_edit_2509"
-    },
-    "existing:diffusion_models/qwen_image_edit_2511_int8_convrot.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/qwen_image_edit_2511_int8_convrot.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_qwenimage_edit_2511"
-    },
-    "existing:diffusion_models/qwen_image_layered_bf16.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/qwen_image_layered_bf16.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_qwenimage_layered"
-    },
-    "existing:diffusion_models/z_image_int8_convrot.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/z_image_int8_convrot.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_zimage_base"
-    },
-    "existing:diffusion_models/z_image_turbo_int8_convrot.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/z_image_turbo_int8_convrot.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_zimage_turbo"
-    },
-    "existing:diffusion_models/ernie-image.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/ernie-image.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_ernieimage_base"
-    },
-    "existing:diffusion_models/ernie-image-turbo.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "diffusion_models/ernie-image-turbo.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_modern_ernieimage_turbo"
-    },
-    "existing:vae/qwen_image_layered_vae.safetensors": {
-      "path": "artifacts/image_codec.json",
-      "catalogue_key": "vae/qwen_image_layered_vae.safetensors",
-      "state": "existing",
-      "role": "image_codec",
-      "profile_id": "generation:reviewed_modern_qwen_layered_codec"
-    },
     "existing:vae/seedvr2_ema_vae_fp16.safetensors": {
       "path": "artifacts/image_codec.json",
       "catalogue_key": "vae/seedvr2_ema_vae_fp16.safetensors",
       "state": "existing",
       "role": "image_codec",
       "profile_id": "generation:reviewed_extended_seedvr2_codec"
-    },
-    "existing:checkpoints/sd_xl_refiner_1.0.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/sd_xl_refiner_1.0.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_sdxlrefiner_base"
-    },
-    "existing:checkpoints/sd3.5_large_fp8_scaled.safetensors": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/sd3.5_large_fp8_scaled.safetensors",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:reviewed_extended_sd3_3.5_large"
     },
     "existing:geometry_estimation/lotus-depth-d-v1-1.safetensors": {
       "path": "artifacts/depth_estimation.json",
@@ -5658,9 +4478,6 @@
     "families/generation_joyimage_encoder.json": {
       "sha256": "c140330c77fad258ecc6e8919e6bbfe38664058092dbb8c2d70240654f612623"
     },
-    "families/generation_auraflow_encoder.json": {
-      "sha256": "a039591b23211a362329eba78fb395f00f6fed669a5796c886a3aaaea7ac786a"
-    },
     "families/generation_sd4x_checkpoint.json": {
       "sha256": "2e99bd7123f60c15a1b2cd2bebc2877b2a6d63ea7a6a9a0dcf01ac7af8af2c30"
     },
@@ -5697,9 +4514,6 @@
     "families/generation_qwen3vl8_boogu_ideogram.json": {
       "sha256": "c12bd15b980d7cbc8a9844b91257dc3a2a492b95d48d3cea409776eac2752164"
     },
-    "families/generation_qwen3vl8_generic_override.json": {
-      "sha256": "afc6c4ec4aeb9130b5a352503618a2e2df0a8269d6ef4b51819d243a9fe67387"
-    },
     "families/generation_minimax_official_encoder.json": {
       "sha256": "438862fbcc444273ca6856754dca28991abdff7684817e4e68f5cb6ce6bd604a"
     },
@@ -5727,17 +4541,11 @@
     "families/generation_qwen3_8b_generation.json": {
       "sha256": "69dae83932f633b039a044af3c338a482159bc8f2340480928e4fd1e6c80dff3"
     },
-    "families/generation_t5_old_cosmos.json": {
-      "sha256": "e930f274543d47a20d9b8be42b6feae59da86ac4164e9d4ec9d04869bc448280"
-    },
     "families/generation_t5_v11_xxl.json": {
       "sha256": "fc58f4d70b8cf77651614c0e8c32b903ac0de529928a0aff6fc1bb7d4171fa69"
     },
     "families/generation_flux1_vae.json": {
       "sha256": "4dfcfd00e3fb66ecbc78a0ce4a77c953965b548f29020d6b75217c4be436f282"
-    },
-    "families/generation_auraflow_vae.json": {
-      "sha256": "73f81b1ef3baba954ab4e4128fb6cc1736c20ffe3efca1470575cf468b59dc85"
     },
     "families/generation_flux2_vae.json": {
       "sha256": "20cf1fa723ca0b3494d0f01b4068462fb105aca616ea54f020c273ac713210aa"
@@ -5756,9 +4564,6 @@
     },
     "families/generation_wan21_vae.json": {
       "sha256": "3666a67a221412e9a257fdf79db70a201a77567ecb1786e35af7d1e0f8b73d3e"
-    },
-    "families/generation_pixart_vaes.json": {
-      "sha256": "94d4f131c4e8d733fe6f76324ea699a6ea2ed0b852270a5f69f67e617d1f161e"
     },
     "families/generation_qwen_image_vae.json": {
       "sha256": "895e12961cb6e352ce0f23019baf9126b48798fe2785d4a745d0dd836af6c4d9"
@@ -6021,14 +4826,8 @@
     "families/auxiliary_geometry_estimation_depth_anything_3_base_safetensors.json": {
       "sha256": "5efcad3e984f9658991145887e57cc6036f2d9ba468ecbed0cfbed45b5c49a56"
     },
-    "families/generation_lens_checkpoints.json": {
-      "sha256": "bc319968d324120a42e00f34ac66f541441ab0c7e2688a844d8cca588d208ccf"
-    },
     "families/generation_lens_clip.json": {
       "sha256": "a1693e87bcdee0c4321d6a8d74d66d1bef40841ac60e20ff5493798609c67faf"
-    },
-    "families/generation_ming_image_checkpoints.json": {
-      "sha256": "c68ab3a9f0990da7a033bc874f621313983b21d0aa874e1e6d3ae90013fc3213"
     },
     "families/generation_ming_image_clip.json": {
       "sha256": "665c027daf10cde313da11e570aee6c59f5c954e07afeeb9659412767c85a0cc"
@@ -6063,149 +4862,14 @@
     "families/generation_hunyuan_refiner_vae.json": {
       "sha256": "923374a453d0dee5f811631ddaed6a4936833ce311484c88ca9b9620481908ef"
     },
-    "families/generation_reviewed_anima_base.json": {
-      "sha256": "60d7d064c346be39d4828b4c89a9102ebbf5226d9b0dc6cb97b6ac6f672dd563"
-    },
-    "families/generation_reviewed_omnigen2_base.json": {
-      "sha256": "28198923761eb6e69b719a5777089eb700fd0837e97b692013343593ffd4d0b3"
-    },
-    "families/generation_reviewed_kandinsky5image_base.json": {
-      "sha256": "7ed01c654aa1d4d46f1bff677e1d9c5511afd4262ce03243d60ca8d6774b8046"
-    },
-    "families/generation_reviewed_fluxschnell_schnell.json": {
-      "sha256": "0876b61a741d34873ed2e9031518608dd9bce44cd1a43691742b11bacbe05768"
-    },
-    "families/generation_reviewed_hidream_dev.json": {
-      "sha256": "de59b598c0c6ad4afd50d08a1a8b62cbd3cd4c37f068b5f695773f12f88bd6ae"
-    },
-    "families/generation_reviewed_hidream_fast.json": {
-      "sha256": "134f75f82b761cf3e536ef2576a34ccba92bf80d3142f13c871c61a2164421b3"
-    },
-    "families/generation_reviewed_hidreamo1_dev.json": {
-      "sha256": "d1ce94550890c2f0fe053fe030db0802b9693cd5cc314b8db6b170c3fb8fecf2"
-    },
-    "families/generation_reviewed_mageflow_base.json": {
-      "sha256": "5a2ff4de239c7e17d309a5caaaf347f65938a4d1d8a046cdfa6c2ff54150c90e"
-    },
-    "families/generation_reviewed_mageflow_turbo.json": {
-      "sha256": "ea41a26946caf1121795e69d2da11b7a43b3e416fb844a52b8da9a6160cfd12a"
-    },
     "families/generation_reviewed_krea2_turbo.json": {
       "sha256": "a24649548e508bbaa12ec6c4c113315e3c82ed682f1bdf138e082b4b99fa0ec0"
-    },
-    "families/generation_reviewed_modern_boogu_edit.json": {
-      "sha256": "73561df258f267a84fb163f55852a1a216e7b47818699367a11b5fde8c66efa5"
-    },
-    "families/generation_reviewed_modern_boogu_turbo.json": {
-      "sha256": "401286553c426db05b0b2b4f87f567c0b05d61e4c0169bbea3b95bce78595b92"
-    },
-    "families/generation_reviewed_modern_chroma_base.json": {
-      "sha256": "327cb52325b5ef68338a0e12fb16f144c4aa67d3a55ea9a0e4dc3ccc0b8b1423"
-    },
-    "families/generation_reviewed_modern_chromaradiance_radiance_x0.json": {
-      "sha256": "cba475f0a7c77f3d15e76ed37048c772cd23335fc7337cffa8fde16b713e5fac"
-    },
-    "families/generation_reviewed_modern_fibo2_dev.json": {
-      "sha256": "e76376900d4051f1d31d047feca1ddd9017b973ad11cad921102657864b65390"
-    },
-    "families/generation_reviewed_modern_fibo2_edit_turbo.json": {
-      "sha256": "5e8a34c628bfdfe7526a24e9a9e054de6a7d79bee4d25f88c394a047a63edd3d"
-    },
-    "families/generation_reviewed_modern_flux_1_d_krea_dev.json": {
-      "sha256": "07cec8ca7191eb853b91b65ef1e5ae731938eb74cbd876896556312973be0177"
-    },
-    "families/generation_reviewed_modern_flux_1_d_kontext_dev.json": {
-      "sha256": "9621ac9344b39e3d1f56a58c638c1df05c39cc31d4aa3dea9663501e4b973f83"
-    },
-    "families/generation_reviewed_modern_fluxinpaint_fill_dev.json": {
-      "sha256": "1db3e3908176fc76f0a33d3329351dd3b2b9a7c4ce74ac4521d9b6aa642a58c3"
-    },
-    "families/generation_reviewed_modern_flux2klein4b_klein_base_4b.json": {
-      "sha256": "73c8ebbddb26585f06ae0c923a90f1336fb48d07d713a9e54d2f148c5fd10548"
-    },
-    "families/generation_reviewed_modern_flux2klein4b_klein_distilled_4b.json": {
-      "sha256": "b85de71ec554d4fae675144a3c1220ed93e3e7fa495b6801887a20065765fe62"
-    },
-    "families/generation_reviewed_modern_flux2klein9b_klein_distilled_9b_kv.json": {
-      "sha256": "fd1bac9cd9c536a2c7171f120df94f0b16d934767707f0a29e13c1cdb425ceba"
-    },
-    "families/generation_reviewed_modern_flux2_dev.json": {
-      "sha256": "286333a02009fc164dcbd3693853ad57fe2a44d1b73431e762ab2aeb9d1c958f"
-    },
-    "families/generation_reviewed_modern_ideogram4_conditional.json": {
-      "sha256": "51f385c6a9bf6a59afa31cdc1f025bba960d20761c59319d67988c504f05f8ef"
-    },
-    "families/generation_reviewed_modern_ideogram4_unconditional_companion.json": {
-      "sha256": "a525cc102a3e3fc5e64c54910168a99659f0cb43a9d6c0c42517e76bce7b5b2a"
     },
     "families/generation_reviewed_modern_ideogram46.json": {
       "sha256": "50dbdb8f74db3f2601b37cf3d38cede3918814575edabd6a7ba41600a62eceb3"
     },
-    "families/generation_reviewed_modern_joyimage_edit.json": {
-      "sha256": "181d2cf5f63b41f163c5a4620de907b3b8a5ebcf6a534ec01e81642e0661be73"
-    },
-    "families/generation_reviewed_modern_longcatimage_base.json": {
-      "sha256": "2e7b0f255a4e1be0a19baca761091903a93c2bbc8a627070e27da1f59b94f100"
-    },
-    "families/generation_reviewed_modern_longcatimage_edit.json": {
-      "sha256": "d9f3c4e1025da2a23c6ec99c249e52c67de727c759396d1d64d4d99c9b4825c9"
-    },
-    "families/generation_reviewed_modern_newbieimage_exp0.1.json": {
-      "sha256": "d89e706ff0b7fbacff1ddc82398e0b44b638c8e7d14eb9108cd0bf036bcc8eb9"
-    },
-    "families/generation_reviewed_modern_lumina2_netayume_v3.5.json": {
-      "sha256": "2bdca66b84e3553af7d4f1400767dd8aacc97465af57d1a25510e56e0c5d055b"
-    },
-    "families/generation_reviewed_modern_mossimage_base.json": {
-      "sha256": "a2fb4a83007ab8d438f5d919615d99af30e206a0b6e081474074b8b053e9f9e3"
-    },
-    "families/generation_reviewed_modern_mossimage_sft.json": {
-      "sha256": "3371c944b0e5e930bc7970a5bea1a363133d13d1d483447b5d3f8d8713e914b2"
-    },
-    "families/generation_reviewed_modern_pixelditt2i_t2i.json": {
-      "sha256": "d955a1c63828505761a5463f73c1aab2faea4bad97f35c4320b10767facdaabf"
-    },
-    "families/generation_reviewed_modern_qwenimage_base.json": {
-      "sha256": "b2f586621ce36f705aed28c9175389d0fd1ebb7a4701972997720e5fac5186b1"
-    },
-    "families/generation_reviewed_modern_qwenimage_2512.json": {
-      "sha256": "93584563b0e8303b4863d4af8d9bfd072252a240319b24166cffae472e3af7c4"
-    },
-    "families/generation_reviewed_modern_qwenimage_edit.json": {
-      "sha256": "c6f42239d52265b47918737852393f2cebc946056edf314c87237e44f52416f5"
-    },
-    "families/generation_reviewed_modern_qwenimage_edit_2509.json": {
-      "sha256": "78c0130df1ff63d8fb0507778d68b55df58f158e36a689908683aa590aaaffdc"
-    },
-    "families/generation_reviewed_modern_qwenimage_edit_2511.json": {
-      "sha256": "6266fff7f533084a24d921920236dba0c3a53021b36eca8d80f683d010e2a206"
-    },
-    "families/generation_reviewed_modern_qwenimage_layered.json": {
-      "sha256": "7a04c980130d1da115ae05ca046b8c31011b21e4e5801f9a3a5bb97130c304f2"
-    },
-    "families/generation_reviewed_modern_zimage_base.json": {
-      "sha256": "a83701f8126885ec3ffaea53bd6bc3289024c28e9293e2813b4b26f07dde4cda"
-    },
-    "families/generation_reviewed_modern_zimage_turbo.json": {
-      "sha256": "1a8e02ef7c2d93197f2d77b2071b6f90fecbd6668063dac893af04ef48a15b32"
-    },
-    "families/generation_reviewed_modern_ernieimage_base.json": {
-      "sha256": "3470ed55a53bb45205335874a5c5339a09740edcd432db4f6c21cf806cd2a3a4"
-    },
-    "families/generation_reviewed_modern_ernieimage_turbo.json": {
-      "sha256": "e2d0c3a021bb3ff7b5bdad93f7619be8a22aa520c332187db9c0a88306e1a412"
-    },
-    "families/generation_reviewed_modern_qwen_layered_codec.json": {
-      "sha256": "947d2bf7fedfe1bb390a98971690f8789ba347875f21e97a6478343fc5c81626"
-    },
     "families/generation_reviewed_extended_seedvr2_codec.json": {
       "sha256": "a0c67adf09b5ea1bad4a13382d04f23cdfbf1dc5f1af25908fa6e97e0f76a9cf"
-    },
-    "families/generation_reviewed_extended_sdxlrefiner_base.json": {
-      "sha256": "181cb9370c2a5bd02196e984e3aaf65a192d59ed55744a65441f2129e2b3a14b"
-    },
-    "families/generation_reviewed_extended_sd3_3.5_large.json": {
-      "sha256": "d2ec8bce766858f661eef5ed4261f075cd98100c1dc2e5db65e556b57ade9e00"
     },
     "families/generation_reviewed_extended_lotusd_depth_v1.1.json": {
       "sha256": "c095024a2bfce1b25f67c4dc280a47ee7c7dcbe0b014ca854bb88274a4ab4e5a"
@@ -6250,7 +4914,7 @@
       "sha256": "179c5c023b9d0c79d71d22ad499516b380606bc60837bd4d0371ce04fd7ac59a"
     },
     "artifacts/image_diffusion_checkpoint.json": {
-      "sha256": "8ef672b87b515aacb0a48d617948e96c55906bc2dcf68a3eb4fc6f79a5fe152f"
+      "sha256": "c0c80ff1d0932069258688f1fa36186d94744bef252cd5c1f8001888baa309fa"
     },
     "artifacts/acceleration_lora.json": {
       "sha256": "a101d7eaeb3487c982b21b17db2ce5457d84bfe90cc2b252f28fb3d76a06bd67"
@@ -6268,16 +4932,13 @@
       "sha256": "6160f0a2f41e59f70d65effc38b23f128cc62bdb5b7da45b43cb216768b2fc8b"
     },
     "artifacts/text_conditioning_encoder.json": {
-      "sha256": "6d6666621fa1ba530e25b6f90a6e7783cf3a79c8568d9445a0381fe9920e7fd4"
+      "sha256": "b708ac69c5e2603d8713c3bb2ed2d4511e66204972f9859aac43f540ed9c57d7"
     },
     "artifacts/image_codec.json": {
-      "sha256": "bd5c760789081c7d9b39cb1168e4cf5f2c04d7202c692455a4fe3935a70c8148"
-    },
-    "artifacts/text_conditioning_encoder_candidate.json": {
-      "sha256": "21576e9ddcba94684aa8490ef2cb62e249576df7dbe1810fe42351693b43230d"
+      "sha256": "4164ca05a49829690134b8895ac3789f671a29ccd822b84d8bc5f5477ad31848"
     },
     "artifacts/text_and_image_conditioning_encoder.json": {
-      "sha256": "47d45509fdc6ac3dd83d911eba98c3ba1c2f4ce8e3657ac93589d90b6aef4740"
+      "sha256": "eed72fba5432c84c1714dd1ab94c1f40080b3d1dae81039d2fe75525da761a8a"
     },
     "artifacts/pixel_upscaler.json": {
       "sha256": "70626acaa9b031a8706a2b00a0623ff9f469b699be029dbed8bd91aaa839d401"
@@ -6295,16 +4956,13 @@
       "sha256": "f0cc66eaa7d7060ada1b386cf1f5a379a94381c9cd2dc4b37051f02aa6eed7e0"
     },
     "artifacts/latent_autoencoder.json": {
-      "sha256": "9162c9ad9e9a37a16ddd51beb91dafd6b76db6a737729e720444a76992ee85af"
+      "sha256": "3fc09f539c561fa754b5f069b6a729068bd22a9c3bff6965c65181705a7831a8"
     },
     "artifacts/image_text_encoder.json": {
       "sha256": "292eaeb71923d6276e076363510c337fecc7977a1bb094adeb82170610474626"
     },
     "artifacts/ideogram46_magic_prompt.json": {
       "sha256": "033ef88b43e1ed6f78c1ef46c854bb85ba4806ec8ae14b18c2cab623ed8ba923"
-    },
-    "artifacts/image_diffusion_companion.json": {
-      "sha256": "718f928191748fe0201f755f4241044e6198f6aed9e01fbac129535f6570db64"
     },
     "artifacts/image_utility_model.json": {
       "sha256": "ea4edc00ecf7e03b10932f295e32ed4191561581e4acd4be38a66a1f27c925f6"
@@ -6555,20 +5213,6 @@
       "artifact_ids": [
         "existing:vae/ae.safetensors",
         "existing:vae/lumina2_vae_fp32.safetensors"
-      ]
-    },
-    {
-      "sha256": "1598f3d24932bcfe6634e8b618ea1e30ab1d57f5aad13a6d2de446d2199f2341",
-      "artifact_ids": [
-        "existing:vae/auraflow_vae_fp32.safetensors",
-        "existing:vae/sdxl_vae.safetensors"
-      ]
-    },
-    {
-      "sha256": "34e076dc1e8a15321e1e07be5111d59cf16dd10b804b7c7e20b4de29013427e0",
-      "artifact_ids": [
-        "existing:vae/mage_flow_vae.safetensors",
-        "existing:vae/mage_flow_vae_bf16.safetensors"
       ]
     }
   ],

@@ -9,14 +9,53 @@ own bundled list only where no such source exists.
 | Audio models (speech, music, sound, recognition) | audio.cpp's own model catalogue, read by `backends/audiocpp/` | audio.cpp updates |
 | Community image and video models and LoRAs | Civitai, live (Models → Download → Civitai) | Every visit |
 | Chat models beyond the recommended ones | Hugging Face, live (Models → Download → Chat → Hugging Face) | Every visit |
-| Recommended chat models, their vision projectors, the default chat model, the RAG embedding model | RF's catalogue (`resources/model_catalogue/llm*.json`, `manifests/`) with verified metadata (`resources/model_metadata/`) | RF releases |
+| Recommended chat models, their vision projectors, the default chat model, the RAG embedding model | RF's catalogue (`resources/model_catalogue/llm.json`, `llm_vision.json`, `manifests/`) with verified metadata (`resources/model_metadata/`); the download itself follows the publisher's current file on Hugging Face (below) | RF releases for the list; the Hugging Face repository for the file |
 | Utility tools: upscalers, background removal, depth, detection and segmentation, face restoration and landmarks, ControlNet models for SDXL | RF's catalogue (`upscalers.json`, `background_removal.json`, `geometry_estimation.json`, `faceswap.json`, `native_mediapipe_face.json`, `native_extended_*.json`, `controlnet.json`) | RF releases |
-| Fallback text encoders and VAEs for a family whose workflow does not name its own | RF's catalogue (`clip.json`, `vae.json`, `native_image_components.json`) | RF releases |
-| Template models chosen by file name, and recognising a dropped file by its hash | RF's older copies of template models (`native_core_*`, `native_modern_*`, `native_extended_sd3`, `native_extended_sdxlrefiner`) | RF releases; to be replaced by the template package (see Open work in [tauri-migration](tauri-migration.md)) |
+| Default text encoders and VAEs of RF's component slots (`image_components.IMAGE_COMPONENTS`), and SD 4x | RF's catalogue (`clip.json`, `vae.json`, `native_image_components.json`): only the files `resource_defaults.RESOURCE_DEFAULTS` names (and the SD 15 VAE Lotus depth uses) | RF releases |
+| Image models RF still verifies itself: Qwen Image 2.1 turbo and GGUF, Ideogram 4.6, MiniMax H3, Bernini | RF's catalogue (`qwen_image21.json`, `gated_ideogram46.json`, `native_minimax_image.json`, `bernini_image.json`) | RF releases |
 
 No updatable source lists the files of RF's own tools, so RF keeps those lists.
-Copies of template files that nothing else read are gone (the synced template
-list, the retired SDXL checkpoints).
+RF keeps no copies of template model files; a slot default that a template also
+lists stays because the slot names it.
+
+## Template models by name
+
+A model picked by file name that is not installed (the default model on a new
+install, an API job naming a file) downloads from the template that lists it:
+`model_identity.template_source(name)` returns the template's Hugging Face URL and
+folder, and ComfyUI's class of the file from the template class map. Preparation pins
+the file to its current commit, size and SHA-256 (`comfy_template_catalogue.resolve`),
+downloads it, and checks that the file's header has that class
+(`image_preparation._prepare_template_primary`).
+
+A file dropped into the Model Inbox is sorted by its header first; a file the header
+does not place goes to the folder its template keeps it in
+(`model_inbox._template_category`).
+
+## Chat downloads follow the publisher
+
+A chat file (`path_llm`, `path_vision`) about to be downloaded is resolved live by
+`features/chat/live_sources.py`, hooked into `PathManager.preparation_request`:
+
+- One `https://huggingface.co/api/models/<repo>?blobs=true` call gives the
+  repository's current commit and each file's LFS size and SHA-256. RF downloads
+  that commit and verifies that hash; a file renamed upstream with unchanged bytes
+  is found by its pinned SHA-256.
+- The listing is cached for 24 hours in `<cache>/model-sources/huggingface/`, with
+  every hash each filename has had. Offline (`--offline`, `RF_OFFLINE`,
+  `HF_HUB_OFFLINE`, Settings' local metadata) or with the Hub unreachable, the last
+  listing seen is used, then the pinned link. A failed lookup waits ten minutes
+  before the next try. A listing without an LFS hash is never used.
+- An installed file keeps verifying offline: against the pinned size and hash,
+  or against the recorded publisher file of its size.
+- When the publisher has replaced the file, the download is allowed (it is their
+  current file) and logged. Its verified metadata then matches by repository and
+  filename instead of bytes (`updated_source_artifact`, used by
+  `verified_local_artifact`): the model keeps its reviewed sampling and thinking
+  profile, its annotation carries the new size and SHA-256 with
+  `identity_evidence: same_repository_filename_updated`, and Chat's source evidence
+  reads "reviewed_update". Exact-bytes tweaks (Qwen3 1.7B, LFM2.5 candidates) do
+  not apply to updated bytes.
 
 ## Keeping RF's lists alive
 

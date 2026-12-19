@@ -15,6 +15,8 @@ from ruinedfooocus.features.models.model_identity import file_signature
 
 KEY = "_native_image_assets"
 PENDING_KEY = "_pending_image_selection"
+# Pending primaries from ComfyUI's template package carry this key prefix.
+TEMPLATE_SOURCE = "comfyui:"
 CONTROL_MODELS = {
     "canny": "control-lora-canny-rank128.safetensors",
     "depth": "control-lora-depth-rank128.safetensors",
@@ -227,7 +229,12 @@ def capture_pending_image_selection(
             )
         matches.append((key, dict(info), row, request))
     if not matches:
-        return None
+        # Most image models come from ComfyUI's templates, which list each file's
+        # Hugging Face source and folder; the class map names its ComfyUI class.
+        template = _template_primary(supplied, manager, categories)
+        if template is None:
+            return None
+        matches.append(template)
     if len(matches) != 1:
         raise ValueError("Choose one unambiguous registered primary image source.")
     key, info, row, request = matches[0]
@@ -248,7 +255,9 @@ def capture_pending_image_selection(
         row.get("native_class", row.get("architecture")),
         row.get("behavioral_variant"),
         tuple(info.items()),
-        _pending_source_identity(row),
+        _template_identity(row, info)
+        if key.startswith(TEMPLATE_SOURCE)
+        else _pending_source_identity(row),
         primary,
     )
     result[KEY] = ImageAssets(
@@ -263,6 +272,99 @@ def capture_pending_image_selection(
         cache_root=Path(manager.model_paths["cache_path"]).resolve()
         if getattr(manager, "model_paths", {}).get("cache_path")
         else None,
+    )
+    return result
+
+
+def _template_primary(supplied, manager, categories):
+    """(key, file, source row, request) for a ComfyUI template's main model file."""
+    from ruinedfooocus.features.models.image_scope import require_image_family
+    from ruinedfooocus.features.models.model_identity import template_source
+
+    if supplied.is_absolute() or len(supplied.parts) > 2:
+        return None
+    if len(supplied.parts) == 2 and supplied.parts[0] not in categories:
+        return None
+    item = template_source(supplied.name)
+    if item is None or item["folder"] not in categories or not item.get("native_class"):
+        return None
+    native_class = item["native_class"]
+    try:
+        require_image_family(native_class)
+    except ValueError:
+        return None  # A 3D or audio model is not an image primary.
+    destination = Path(
+        manager.download_destination(item["folder"], item["name"], media=item.get("media"))
+    ).resolve()
+    roots = tuple(Path(root).resolve() for root in manager.get_model_folders(item["folder"]))
+    if not any(destination.is_relative_to(root) for root in roots) or (
+        destination.suffix.lower() not in (".safetensors", ".sft", ".gguf")
+    ):
+        raise ValueError(
+            "The selected primary needs a supported file in its configured image model folders."
+        )
+    key = f"{TEMPLATE_SOURCE}{item['template']}/{item['name']}"
+    row = dict(
+        id=key,
+        profile_id=TEMPLATE_SOURCE + item["template"],
+        native_family=native_class,
+        native_class=native_class,
+        behavioral_variant=None,
+    )
+    # The template's URL may name a branch: preparation pins its commit, size and SHA256.
+    request = PreparationRequest(item["url"], destination, model_root=destination.parent)
+    return key, item, row, request
+
+
+def _template_identity(row, info):
+    return (row["id"], row["native_class"], info.get("url"), info.get("folder"))
+
+
+def _prepare_template_primary(data, pending, *, check_cancelled, progress, service):
+    """Download a template's main model, pinned to its current Hugging Face commit."""
+    from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+    captured = data[KEY]
+    primary = pending.primary
+    destination = primary.request.destination
+    check_cancelled()
+    if not destination.is_file():
+        if captured.offline:
+            raise ValueError(f"Offline mode: image primary is missing: {primary.name}.")
+        pinned = catalogue.resolve(dict(pending.catalogue_entry))
+        request = PreparationRequest(
+            pinned["url"],
+            destination,
+            expected_size=pinned["bytes"],
+            sha256=pinned["sha256"],
+            model_root=primary.request.model_root,
+        )
+        primary = replace(primary, request=request)
+        captured = replace(captured, artifacts=(primary,))
+        _check_disk_capacity(captured)
+        subscription = service.submit(request, progress)
+        try:
+            while True:
+                check_cancelled()
+                try:
+                    subscription.result(timeout=0.1)
+                    break
+                except TimeoutError:
+                    if subscription.done():
+                        raise
+        finally:
+            if not subscription.done():
+                subscription.cancel()
+    with service.artifact_lease(destination, cancelled=_Cancellation(check_cancelled)) as path:
+        _validate_primary_source(pending, path, captured.cache_root)
+        primary = replace(primary, signature=tuple(file_signature(path)), receipt_required=False)
+    check_cancelled()
+    result = {key: value for key, value in data.items() if key not in (KEY, PENDING_KEY)}
+    result.update(
+        base_model_name=str(destination),
+        _prepared_primary_asset=primary,
+        _image_source_warnings=captured.source_warnings,
+        _image_preparation_policy=(captured.reserve_gib, captured.allow_unknown_size),
     )
     return result
 
@@ -335,6 +437,10 @@ def prepare_pending_image_selection(
     pending = pending_image_selection(data)
     if pending is None:
         return data
+    if pending.catalogue_key.startswith(TEMPLATE_SOURCE):
+        return _prepare_template_primary(
+            data, pending, check_cancelled=check_cancelled, progress=progress, service=service
+        )
     from ruinedfooocus.features.models.model_registry import load_registry
 
     row = load_registry().annotations_for(pending.catalogue_key, dict(pending.catalogue_entry))
