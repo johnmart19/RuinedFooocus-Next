@@ -3464,5 +3464,6 @@
   "editor.audiocpp_d1_questions_hint": "每行一个关于片段的是/否问题，例如：有人在说话吗？",
   "models.audiocpp_liveavatar_vulkan": "此包的 NVFP4 权重和视频 VAE 需要 audio.cpp 的 CUDA 版本：在 Vulkan 上无法分配其 VAE 缓冲区。",
   "models.audiocpp_ditto_vulkan": "audio.cpp 的 Vulkan 后端缺少此模型渲染器所需的运算（IM2COL_3D）；它可在 audio.cpp 的 CUDA 版本上运行。",
-  "jobs.audiocpp_server_lost": "运行此模型时 audio.cpp 停止了，通常是 GPU 显存不足：请尝试更小的设置或其他版本的模型。"
+  "jobs.audiocpp_server_lost": "运行此模型时 audio.cpp 停止了，通常是 GPU 显存不足：请尝试更小的设置或其他版本的模型。",
+  "models.audiocpp_auk_vulkan": "audio.cpp 的 Vulkan 后端对 AuK 只输出噪声（v0.9.8-mr3）；它可在 audio.cpp 的 CUDA 版本上运行。"
 }

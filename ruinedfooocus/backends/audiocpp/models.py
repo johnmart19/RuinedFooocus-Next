@@ -833,8 +833,21 @@ CPU_ON_BACKEND = {("sheetsage2", "vulkan"), ("vibeasr", "*")}
 # not got (on the CPU a five-second clip takes over ten minutes).
 # Request options a family needs on a GPU backend, unless the job sets them:
 # LatentSync's U-Net fits Vulkan only one frame at a time (4 crashed the server).
+# Request options a task needs unless the job sets them. AuK speaks the text only
+# with a voice description in "instruct"; without one it reads the text as its full
+# upstream instruction and returns noise (audio.cpp's AuK docs).
+AUK_VOICE = "A clear, natural voice speaking at a calm, even pace."
+REQUEST_DEFAULTS = {
+    ("auk", "tts"): {"instruct": AUK_VOICE},
+    ("auk", "clone"): {"instruct": AUK_VOICE},
+}
 BACKEND_DEFAULTS = {("latentsync", "vulkan"): {"frames_per_chunk": 1}}
 BACKEND_LIMITS = {
+    # Every AuK output on Vulkan is clipped full-scale noise (RMS 32767): Q8 and F16
+    # models, BF16 and Q8 Qwen, with or without guidance, audio.cpp's own example
+    # included; AuK has no CPU path.
+    ("auk", "vulkan"): "audio.cpp's Vulkan backend returns only noise for AuK "
+    "(v0.9.8-mr3); it runs with audio.cpp's CUDA build.",
     ("ditto", "vulkan"): "audio.cpp's Vulkan backend lacks an operation this model's "
     "renderer needs (IM2COL_3D); it runs with audio.cpp's CUDA build.",
     ("liveavatar", "vulkan"): "This package's NVFP4 weights and video VAE need audio.cpp's "
@@ -1610,6 +1623,15 @@ def model_settings(package_id: str) -> dict | None:
     for option in options:
         if option["name"] in needed:
             option.update(required=True, advanced=False)
+        if (spec["family"], task) in REQUEST_DEFAULTS and option["name"] in REQUEST_DEFAULTS[
+            (spec["family"], task)
+        ]:
+            # A main field with the value RF sends when it is left empty.
+            option.update(
+                default=REQUEST_DEFAULTS[(spec["family"], task)][option["name"]],
+                advanced=False,
+                label="Voice description" if option["name"] == "instruct" else option["label"],
+            )
         if task == "align" and option["name"] == "language":
             # Aligners read the transcript's language from the request's text input
             # (MMS: "requires transcript text and language"), not from an option.

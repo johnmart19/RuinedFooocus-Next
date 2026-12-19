@@ -3464,5 +3464,6 @@
   "editor.audiocpp_d1_questions_hint": "En ja/nej-fråga om klippet per rad, t.ex. Pratar någon?",
   "models.audiocpp_liveavatar_vulkan": "Paketets NVFP4-vikter och video-VAE behöver audio.cpp:s CUDA-version: på Vulkan kan VAE-bufferten inte allokeras.",
   "models.audiocpp_ditto_vulkan": "audio.cpp:s Vulkan-backend saknar en operation som modellens renderare behöver (IM2COL_3D); den körs med audio.cpp:s CUDA-version.",
-  "jobs.audiocpp_server_lost": "audio.cpp stannade under den här modellen, oftast för att GPU-minnet tog slut: prova mindre inställningar eller en annan version av modellen."
+  "jobs.audiocpp_server_lost": "audio.cpp stannade under den här modellen, oftast för att GPU-minnet tog slut: prova mindre inställningar eller en annan version av modellen.",
+  "models.audiocpp_auk_vulkan": "audio.cpp:s Vulkan-backend ger bara brus för AuK (v0.9.8-mr3); den körs med audio.cpp:s CUDA-version."
 }

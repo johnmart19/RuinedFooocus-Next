@@ -3464,5 +3464,6 @@
   "editor.audiocpp_d1_questions_hint": "Jedno pytanie tak/nie o klip w wierszu, np. Czy ktoś mówi?",
   "models.audiocpp_liveavatar_vulkan": "Wagi NVFP4 i wideo VAE tego pakietu wymagają wersji CUDA audio.cpp: w Vulkan nie da się przydzielić bufora VAE.",
   "models.audiocpp_ditto_vulkan": "Backendowi Vulkan w audio.cpp brakuje operacji potrzebnej rendererowi tego modelu (IM2COL_3D); działa z wersją CUDA audio.cpp.",
-  "jobs.audiocpp_server_lost": "audio.cpp zatrzymał się podczas tego modelu, zwykle z braku pamięci GPU: spróbuj mniejszych ustawień lub innej wersji modelu."
+  "jobs.audiocpp_server_lost": "audio.cpp zatrzymał się podczas tego modelu, zwykle z braku pamięci GPU: spróbuj mniejszych ustawień lub innej wersji modelu.",
+  "models.audiocpp_auk_vulkan": "Backend Vulkan w audio.cpp zwraca dla AuK tylko szum (v0.9.8-mr3); działa z wersją CUDA audio.cpp."
 }

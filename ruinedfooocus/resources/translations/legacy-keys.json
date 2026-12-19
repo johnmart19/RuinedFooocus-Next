@@ -3459,5 +3459,6 @@
   "One yes/no question about the clip per line, e.g. Does someone speak?": "editor.audiocpp_d1_questions_hint",
   "This package's NVFP4 weights and video VAE need audio.cpp's CUDA build: on Vulkan its VAE buffer cannot be allocated.": "models.audiocpp_liveavatar_vulkan",
   "audio.cpp's Vulkan backend lacks an operation this model's renderer needs (IM2COL_3D); it runs with audio.cpp's CUDA build.": "models.audiocpp_ditto_vulkan",
-  "audio.cpp stopped while running this model, most often because the GPU ran out of memory: try smaller settings or another version of the model.": "jobs.audiocpp_server_lost"
+  "audio.cpp stopped while running this model, most often because the GPU ran out of memory: try smaller settings or another version of the model.": "jobs.audiocpp_server_lost",
+  "audio.cpp's Vulkan backend returns only noise for AuK (v0.9.8-mr3); it runs with audio.cpp's CUDA build.": "models.audiocpp_auk_vulkan"
 }

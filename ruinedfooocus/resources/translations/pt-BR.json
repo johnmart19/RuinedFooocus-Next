@@ -3464,5 +3464,6 @@
   "editor.audiocpp_d1_questions_hint": "Uma pergunta de sim/não sobre o clipe por linha, ex.: Alguém fala?",
   "models.audiocpp_liveavatar_vulkan": "Os pesos NVFP4 e o VAE de vídeo deste pacote precisam da versão CUDA do audio.cpp: no Vulkan o buffer do VAE não pode ser alocado.",
   "models.audiocpp_ditto_vulkan": "O backend Vulkan do audio.cpp não tem uma operação de que o renderizador deste modelo precisa (IM2COL_3D); ele funciona com a versão CUDA do audio.cpp.",
-  "jobs.audiocpp_server_lost": "O audio.cpp parou ao executar este modelo, quase sempre por falta de memória da GPU: tente configurações menores ou outra versão do modelo."
+  "jobs.audiocpp_server_lost": "O audio.cpp parou ao executar este modelo, quase sempre por falta de memória da GPU: tente configurações menores ou outra versão do modelo.",
+  "models.audiocpp_auk_vulkan": "O backend Vulkan do audio.cpp só retorna ruído para o AuK (v0.9.8-mr3); ele funciona com a versão CUDA do audio.cpp."
 }

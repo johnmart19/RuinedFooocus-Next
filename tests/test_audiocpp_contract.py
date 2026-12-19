@@ -701,6 +701,8 @@ class AudioCppContractTests(unittest.TestCase):
         self.assertEqual(config["session_options"], {"yue2.model_gguf": "yue2-3b-bf16.gguf"})
 
     def test_auk_flash_downloads_its_conditioner_and_vae_and_loads_the_flash_variant(self):
+        # About AuK's parts: the Vulkan noise notice (BACKEND_LIMITS) is not tested here.
+        self.enterContext(patch.dict(models.BACKEND_LIMITS, clear=True))
         spec = {
             "family": "auk",
             "tasks": ["tts"],

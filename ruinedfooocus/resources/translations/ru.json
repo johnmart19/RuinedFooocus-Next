@@ -3464,5 +3464,6 @@
   "editor.audiocpp_d1_questions_hint": "Один вопрос «да/нет» о клипе в строке, например: Кто-то говорит?",
   "models.audiocpp_liveavatar_vulkan": "Весам NVFP4 и видео-VAE этого пакета нужна сборка audio.cpp для CUDA: в Vulkan буфер VAE не выделяется.",
   "models.audiocpp_ditto_vulkan": "В Vulkan-бэкенде audio.cpp нет операции, нужной рендереру этой модели (IM2COL_3D); она работает со сборкой audio.cpp для CUDA.",
-  "jobs.audiocpp_server_lost": "audio.cpp остановился при работе этой модели, чаще всего из-за нехватки видеопамяти: попробуйте меньшие настройки или другую версию модели."
+  "jobs.audiocpp_server_lost": "audio.cpp остановился при работе этой модели, чаще всего из-за нехватки видеопамяти: попробуйте меньшие настройки или другую версию модели.",
+  "models.audiocpp_auk_vulkan": "Vulkan-бэкенд audio.cpp выдаёт для AuK только шум (v0.9.8-mr3); модель работает со сборкой audio.cpp для CUDA."
 }

@@ -3464,5 +3464,6 @@
   "editor.audiocpp_d1_questions_hint": "Satır başına klip hakkında bir evet/hayır sorusu, ör. Biri konuşuyor mu?",
   "models.audiocpp_liveavatar_vulkan": "Bu paketin NVFP4 ağırlıkları ve video VAE'si audio.cpp'nin CUDA sürümünü gerektirir: Vulkan'da VAE arabelleği ayrılamıyor.",
   "models.audiocpp_ditto_vulkan": "audio.cpp'nin Vulkan arka ucunda bu modelin işleyicisinin ihtiyaç duyduğu bir işlem (IM2COL_3D) yok; audio.cpp'nin CUDA sürümüyle çalışır.",
-  "jobs.audiocpp_server_lost": "audio.cpp bu modeli çalıştırırken durdu, çoğunlukla GPU belleği yetmediği için: daha küçük ayarlar veya modelin başka bir sürümünü deneyin."
+  "jobs.audiocpp_server_lost": "audio.cpp bu modeli çalıştırırken durdu, çoğunlukla GPU belleği yetmediği için: daha küçük ayarlar veya modelin başka bir sürümünü deneyin.",
+  "models.audiocpp_auk_vulkan": "audio.cpp'nin Vulkan arka ucu AuK için yalnızca gürültü üretiyor (v0.9.8-mr3); audio.cpp'nin CUDA sürümüyle çalışır."
 }

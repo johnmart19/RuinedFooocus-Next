@@ -3464,5 +3464,6 @@
   "editor.audiocpp_d1_questions_hint": "Eine Ja/Nein-Frage zum Clip pro Zeile, z. B. Spricht jemand?",
   "models.audiocpp_liveavatar_vulkan": "Die NVFP4-Gewichte und der Video-VAE dieses Pakets brauchen den CUDA-Build von audio.cpp: Unter Vulkan lässt sich der VAE-Puffer nicht anlegen.",
   "models.audiocpp_ditto_vulkan": "Dem Vulkan-Backend von audio.cpp fehlt eine Operation, die der Renderer dieses Modells braucht (IM2COL_3D); es läuft mit dem CUDA-Build von audio.cpp.",
-  "jobs.audiocpp_server_lost": "audio.cpp wurde während dieses Modells beendet, meist weil der GPU-Speicher nicht reichte: kleinere Einstellungen oder eine andere Version des Modells versuchen."
+  "jobs.audiocpp_server_lost": "audio.cpp wurde während dieses Modells beendet, meist weil der GPU-Speicher nicht reichte: kleinere Einstellungen oder eine andere Version des Modells versuchen.",
+  "models.audiocpp_auk_vulkan": "Das Vulkan-Backend von audio.cpp liefert für AuK nur Rauschen (v0.9.8-mr3); es läuft mit dem CUDA-Build von audio.cpp."
 }

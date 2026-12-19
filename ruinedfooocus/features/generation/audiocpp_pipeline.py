@@ -482,6 +482,11 @@ class pipeline:
                 options["template_name"] = "ip"
             if settings["family_id"] == "kokoro_tts":
                 _kokoro_voice(options, settings, fields)
+            for name, value in models.REQUEST_DEFAULTS.get(
+                (settings["family_id"], settings["task"]), {}
+            ).items():
+                if options.get(name) in (None, ""):
+                    options[name] = value
             for name, value in models.BACKEND_DEFAULTS.get(
                 (settings["family_id"], server.backend_for(server_id)), {}
             ).items():

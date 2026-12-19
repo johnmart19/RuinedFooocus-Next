@@ -3464,5 +3464,6 @@
   "editor.audiocpp_d1_questions_hint": "클립에 대한 예/아니요 질문을 한 줄에 하나씩, 예: 누군가 말하나요?",
   "models.audiocpp_liveavatar_vulkan": "이 패키지의 NVFP4 가중치와 비디오 VAE에는 audio.cpp의 CUDA 빌드가 필요합니다. Vulkan에서는 VAE 버퍼를 할당할 수 없습니다.",
   "models.audiocpp_ditto_vulkan": "audio.cpp의 Vulkan 백엔드에는 이 모델의 렌더러가 필요로 하는 연산(IM2COL_3D)이 없습니다. audio.cpp의 CUDA 빌드에서는 실행됩니다.",
-  "jobs.audiocpp_server_lost": "이 모델을 실행하는 중 audio.cpp가 멈췄습니다. 대부분 GPU 메모리 부족 때문입니다. 설정을 줄이거나 다른 버전을 사용해 보세요."
+  "jobs.audiocpp_server_lost": "이 모델을 실행하는 중 audio.cpp가 멈췄습니다. 대부분 GPU 메모리 부족 때문입니다. 설정을 줄이거나 다른 버전을 사용해 보세요.",
+  "models.audiocpp_auk_vulkan": "audio.cpp의 Vulkan 백엔드에서는 AuK가 잡음만 출력합니다(v0.9.8-mr3). audio.cpp의 CUDA 빌드에서는 실행됩니다."
 }
