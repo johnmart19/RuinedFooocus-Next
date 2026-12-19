@@ -274,9 +274,9 @@ def automatic_rocm_plan(os_platform, selected_platform, force=False):
         return None
     targets = []
     if not force and not override and selected_platform == "cpu":
-        from torchruntime.device_db import get_gpus
+        from ruinedfooocus.packaging.hardware_inventory import scan_gpus
 
-        if not any(gpu.vendor_id.lower() == "1002" for gpu in get_gpus()):
+        if not any(gpu.vendor_id.lower() == "1002" for gpu in scan_gpus()):
             # WSL can expose AMD through DXG without a PCI device entry.
             if os_platform == "Linux" and "microsoft" in platform.release().lower():
                 targets = detect_rocminfo_targets()

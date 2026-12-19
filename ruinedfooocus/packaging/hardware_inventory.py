@@ -31,6 +31,86 @@ def _vendor(vendor_id):
     return VENDORS.get(str(vendor_id or "").lower(), "other")
 
 
+def _windows_gpu_names():
+    """{(vendor, device): adapter name} from ``Win32_VideoController``; {} if unavailable."""
+    executable = shutil.which("powershell") or shutil.which("powershell.exe")
+    if not executable:
+        return {}
+    try:
+        result = subprocess.run(
+            [executable, "-NoProfile", "-NonInteractive", "-Command", _HOST_QUERY],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    names = {}
+    for gpu in parse_host_gpus(result.stdout) if result.returncode == 0 else []:
+        names[tuple(gpu["pci_id"].split(":"))] = gpu["name"]
+    return names
+
+
+def _linux_gpu_names(output):
+    """{(vendor, device): name} from ``lspci -nn`` text."""
+    names = {}
+    for line in (output or "").splitlines():
+        match = re.search(r"\]:\s*(.+?)\s*\[([0-9a-f]{4}):([0-9a-f]{4})\]", line, re.I)
+        if match:
+            names[(match[2].lower(), match[3].lower())] = match[1]
+    return names
+
+
+def scan_gpus(device_db=None):
+    """torchruntime's PCI scan, keeping GPUs its device database does not list.
+
+    The database lags new hardware (for example many Meteor Lake, Arrow Lake,
+    Lunar Lake, Panther Lake and Battlemage IDs), and ``get_gpus`` silently drops
+    unknown IDs. Those come back with the operating system's adapter name, an
+    Intel code name where the ID identifies one, and integrated/discrete from
+    ``integrated_gpu``. Returns ``torchruntime.device_db.GPU`` objects.
+    """
+    from ruinedfooocus.packaging import integrated_gpu
+
+    if device_db is None:
+        from torchruntime import device_db
+    if not hasattr(device_db, "get_pci_ids"):
+        return device_db.get_gpus()
+    pci_ids = device_db.get_pci_ids()
+    known = list(device_db.get_device_infos(pci_ids))
+    named = {(gpu.vendor_id.lower(), gpu.device_id.lower()) for gpu in known}
+    missing = [
+        (vendor.lower(), device.lower())
+        for vendor, device in dict.fromkeys(pci_ids)
+        if vendor.lower() in VENDORS and (vendor.lower(), device.lower()) not in named
+    ]
+    if not missing:
+        return known
+    system = platform.system()
+    if system == "Windows":
+        names = _windows_gpu_names()
+    elif system == "Linux":
+        names = _linux_gpu_names(device_db.get_linux_output())
+    else:
+        names = {}
+    for vendor, device in missing:
+        name = names.get((vendor, device)) or f"{VENDOR_LABELS[VENDORS[vendor]]} GPU"
+        family = integrated_gpu.intel_family(device) if vendor == integrated_gpu.INTEL else None
+        if family and family.lower() not in name.lower():
+            name = f"{family} [{name}]"
+        gpu = {"vendor": VENDORS[vendor], "pci_id": f"{vendor}:{device}", "name": name}
+        known.append(
+            device_db.GPU(
+                vendor,
+                VENDOR_LABELS[VENDORS[vendor]],
+                device,
+                name,
+                integrated_gpu.is_integrated(gpu) is not True,
+            )
+        )
+    return known
+
+
 def is_wsl(system=None, release=None):
     system = system or platform.system()
     release = (release if release is not None else platform.release()).lower()
@@ -119,9 +199,7 @@ def detect_gpus(refresh=False):
         return [dict(gpu) for gpu in _gpus]
     found = []
     try:
-        from torchruntime.device_db import get_gpus
-
-        for gpu in get_gpus():
+        for gpu in scan_gpus():
             hardware_id = getattr(gpu, "instance_id", None) or getattr(gpu, "pci_bus_id", None)
             found.append(
                 {

@@ -317,3 +317,82 @@ class IntegratedGpuTests(unittest.TestCase):
         self.assertEqual(graph["4"]["class_type"], openvino_image.VAE_NODE)
         self.assertEqual(graph["4"]["inputs"]["vae_folder"], "checkpoints")
         self.assertEqual(handled, {"3", "6", "7"})
+
+
+class UnlistedGpuTests(unittest.TestCase):
+    """GPUs torchruntime's PCI database does not list still reach RF's rules."""
+
+    def device_db(self, pci_ids):
+        from torchruntime import device_db as real
+
+        class Fake:
+            GPU = real.GPU
+
+            @staticmethod
+            def get_pci_ids():
+                return pci_ids
+
+            @staticmethod
+            def get_device_infos(ids):
+                return [
+                    real.GPU(
+                        "8086", "Intel Corporation", "9a49", "Tiger Lake [Iris Xe Graphics]", False
+                    )
+                    for vendor, device in ids
+                    if (vendor, device) == ("8086", "9a49")
+                ]
+
+            @staticmethod
+            def get_linux_output():
+                return ""
+
+        return Fake
+
+    def scan(self, pci_ids, names):
+        from ruinedfooocus.packaging import hardware_inventory
+
+        with (
+            patch.object(hardware_inventory.platform, "system", return_value="Windows"),
+            patch.object(hardware_inventory, "_windows_gpu_names", return_value=names),
+        ):
+            return hardware_inventory.scan_gpus(self.device_db(pci_ids))
+
+    def test_unlisted_intel_gpus_keep_their_windows_name_and_family(self):
+        from ruinedfooocus.packaging.vendor_admission import xpu_device_family_supported
+
+        gpus = self.scan(
+            [("8086", "9a49"), ("8086", "7d45"), ("8086", "e20d"), ("8086", "46d3")],
+            {
+                ("8086", "7d45"): "Intel(R) Graphics",
+                ("8086", "e20d"): "Intel(R) Arc(TM) B580 Graphics",
+                ("8086", "46d3"): "Intel(R) UHD Graphics",
+            },
+        )
+        by_id = {gpu.device_id: gpu for gpu in gpus}
+        self.assertEqual(set(by_id), {"9a49", "7d45", "e20d", "46d3"})
+        self.assertEqual(by_id["7d45"].device_name, "Meteor Lake [Intel(R) Graphics]")
+        self.assertFalse(by_id["7d45"].is_discrete)
+        self.assertTrue(by_id["e20d"].is_discrete)
+        self.assertFalse(by_id["46d3"].is_discrete)
+        self.assertTrue(xpu_device_family_supported(by_id["7d45"].device_name))
+        self.assertTrue(xpu_device_family_supported(by_id["e20d"].device_name))
+        self.assertFalse(xpu_device_family_supported(by_id["46d3"].device_name))
+        alder = {"vendor": "intel", "pci_id": "8086:46d3", "name": by_id["46d3"].device_name}
+        self.assertTrue(automatic_openvino([alder]))
+
+    def test_unlisted_gpu_without_an_os_name_is_still_kept(self):
+        gpus = self.scan([("8086", "b0b0"), ("1414", "008c")], {})
+        self.assertEqual([gpu.device_id for gpu in gpus], ["b0b0"])
+        self.assertEqual(gpus[0].device_name, "Panther Lake [Intel GPU]")
+
+    def test_lspci_names(self):
+        from ruinedfooocus.packaging.hardware_inventory import _linux_gpu_names
+
+        text = (
+            "00:02.0 VGA compatible controller [0300]: Intel Corporation Meteor Lake-P "
+            "[Intel Graphics] [8086:7d45] (rev 08)"
+        )
+        self.assertEqual(
+            _linux_gpu_names(text),
+            {("8086", "7d45"): "Intel Corporation Meteor Lake-P [Intel Graphics]"},
+        )

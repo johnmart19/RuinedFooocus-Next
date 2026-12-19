@@ -40,6 +40,24 @@ _AMD_APU_WORDS = (
 _AMD_DISCRETE_WORDS = ("radeon rx", "radeon pro", "instinct", "firepro", "radeon vii")
 
 
+# Intel code names by device ID, for adapters whose OS name is generic
+# ("Intel(R) Graphics"): PyTorch XPU eligibility is decided by family.
+_INTEL_FAMILY_IDS = {
+    "Meteor Lake": {"7d40", "7d45", "7d55", "7d60", "7dd5"},
+    "Arrow Lake": {"7d41", "7d51", "7d67", "7dd1"},
+}
+_INTEL_FAMILY_PREFIXES = {"64": "Lunar Lake", "b0": "Panther Lake"}
+
+
+def intel_family(device):
+    """Intel code name for a PCI device ID where RF's GPU rules depend on it, else None."""
+    device = str(device or "").lower()
+    for family, ids in _INTEL_FAMILY_IDS.items():
+        if device in ids:
+            return family
+    return _INTEL_FAMILY_PREFIXES.get(device[:2])
+
+
 def _ids(gpu):
     vendor, _, device = str(gpu.get("pci_id") or "").lower().partition(":")
     return vendor, device

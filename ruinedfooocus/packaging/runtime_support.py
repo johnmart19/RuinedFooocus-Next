@@ -755,7 +755,9 @@ def select_torch_platform(
     elif installed_cuda:
         selected = installed_cuda_platform(installed_cuda)
     else:
-        gpus = torchruntime.device_db.get_gpus()
+        from ruinedfooocus.packaging.hardware_inventory import scan_gpus
+
+        gpus = scan_gpus(torchruntime.device_db)
         if os_platform == "Linux":
             gpus = wsl_device_infos(torchruntime, gpus)
         from ruinedfooocus.packaging.cuda_selection import select_cuda, nvidia_info

@@ -366,7 +366,14 @@ device families. Chat can independently use a compatible Vulkan device.
 RF recognises integrated Intel and AMD graphics from the PCI device ID and name
 (`ruinedfooocus/packaging/integrated_gpu.py`), on Windows, Linux and through WSL,
 and marks them **Integrated, shared memory** under **Settings → Hardware &
-Runtime**. What **Automatic** does with them:
+Runtime**. torchruntime's PCI database lags new chips (in December 2026 it was
+missing 33 current Intel IDs, among them Meteor Lake, Arrow Lake, Lunar Lake,
+Panther Lake, newer Alder/Raptor Lake and Battlemage), so
+`hardware_inventory.scan_gpus` keeps every GPU the scan finds: an unlisted one
+takes its name from Windows (`Win32_VideoController`) or `lspci`, plus the Intel
+code name where the device ID decides XPU support. Both the installer's PyTorch
+choice and the runtime backend choices use this scan. What **Automatic** does
+with them:
 
 | Integrated GPU                                                                | Image generation with Automatic                                                                                     |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
