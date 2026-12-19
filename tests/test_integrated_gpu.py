@@ -206,6 +206,26 @@ class IntegratedGpuTests(unittest.TestCase):
             self.assertEqual(graph["3"]["class_type"], openvino_image.STATIC_NODE)
             self.assertEqual(handled, {"2", "3"})
 
+    def test_scheduler_nodes_follow_the_static_model(self):
+        """SDXL Turbo's template feeds the model to SDTurboScheduler as well: left on
+        the checkpoint, ComfyUI would load the whole FP32 denoiser into RAM."""
+        from ruinedfooocus.backends.comfy import openvino_image
+
+        prompt = {
+            "1": {
+                "class_type": "CheckpointLoaderSimple",
+                "inputs": {"ckpt_name": "turbo.safetensors"},
+            },
+            "2": {"class_type": "SDTurboScheduler", "inputs": {"model": ["1", 0], "steps": 1}},
+            "3": {"class_type": "SamplerCustom", "inputs": {"model": ["1", 0], "sigmas": ["2", 0]}},
+        }
+        direct = ("1", {"folder": "checkpoints", "name": "turbo.safetensors"}, [])
+        with patch.object(openvino_image, "static_source", return_value=direct):
+            graph, _ = openvino_image.accelerated_prompt(prompt, general=False)
+        self.assertEqual(graph["3"]["inputs"]["model"], ["4", 0])
+        self.assertEqual(graph["2"]["inputs"]["model"], ["4", 0])
+        self.assertEqual(graph["1"]["class_type"], openvino_image.CHECKPOINT_NODE)
+
     def test_preparing_refuses_when_free_ram_is_short(self):
         from pathlib import Path
 

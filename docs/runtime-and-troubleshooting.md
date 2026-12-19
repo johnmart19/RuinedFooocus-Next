@@ -368,16 +368,16 @@ RF recognises integrated Intel and AMD graphics from the PCI device ID and name
 and marks them **Integrated, shared memory** under **Settings → Hardware &
 Runtime**. What **Automatic** does with them:
 
-| Integrated GPU                                                                | Image generation with Automatic                                                                                       |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Intel Arc graphics of Core Ultra (Meteor, Arrow, Lunar, Panther Lake)         | PyTorch XPU                                                                                                           |
-| Other Intel HD 500, UHD, Iris and Iris Xe graphics (Gen9 / Skylake and newer) | OpenVINO for Anima and SDXL checkpoints (with model-only LoRAs) and their VAE decode, PyTorch CPU for everything else |
-| Intel graphics before Gen9                                                    | CPU (OpenVINO's GPU plugin does not support them)                                                                     |
-| AMD Radeon integrated graphics (680M, 780M, 880M, 8060S...)                   | ROCm where AMD supports the GFX target, otherwise CPU; OpenVINO's GPU plugin is Intel-only                            |
+| Integrated GPU                                                                | Image generation with Automatic                                                                                     |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Intel Arc graphics of Core Ultra (Meteor, Arrow, Lunar, Panther Lake)         | PyTorch XPU                                                                                                         |
+| Other Intel HD 500, UHD, Iris and Iris Xe graphics (Gen9 / Skylake and newer) | OpenVINO for Anima, SDXL and PixelDiT (with model-only LoRAs) and their VAE decode, PyTorch CPU for everything else |
+| Intel graphics before Gen9                                                    | CPU (OpenVINO's GPU plugin does not support them)                                                                   |
+| AMD Radeon integrated graphics (680M, 780M, 880M, 8060S...)                   | ROCm where AMD supports the GFX target, otherwise CPU; OpenVINO's GPU plugin is Intel-only                          |
 
 A discrete NVIDIA or AMD card keeps its own route. With Automatic on an Intel
 iGPU, the next online start installs the OpenVINO wheel and asks it for the GPU;
-the log then says _Automatic uses OpenVINO on … for Anima and SDXL, CPU otherwise_, or why
+the log then says _Automatic uses OpenVINO on … for Anima, SDXL and PixelDiT, CPU otherwise_, or why
 it stays on the CPU (no driver, offline without the wheel). Other models stay on
 PyTorch CPU because the general OpenVINO path is slower than the CPU on
 integrated graphics; choosing **OpenVINO (Intel)** explicitly applies it to
@@ -404,13 +404,28 @@ SDXL base 1.0 (FP16 checkpoint) on the same laptop with Automatic:
 | 1024×1024 | 20, 7      |                        504.3 s |     265.5 s |              6.2 s |     17.3 s |
 
 Free RAM fell to 1.1 GB while the 1024×1024 model was prepared and stayed above
-2.7 GB afterwards.
+2.7 GB afterwards. The other image models that fit this laptop, at 512×512:
 
-SD 3.5 Medium and Lumina 2 (NetaYume) are not accelerated. ComfyUI's SD 3.5
-model has no hook for a replacement denoiser, and on CPU its T5-XXL text encoder
-alone takes about 14.5 GB of RAM. Lumina 2's Gemma text encoder stays in RAM at
-about 8 GB, its prompt length (and so the saved model) changes with every
-prompt, and preparing it next to that encoder ran a 20 GB laptop out of memory.
+| Model                     | Steps, CFG | Next images | Per GPU prediction | Notes                                   |
+| ------------------------- | ---------- | ----------: | -----------------: | --------------------------------------- |
+| SDXL Turbo (FP16)         | 4, 1       |      13.2 s |              1.6 s | official template's `SDTurboScheduler`  |
+| Anima Preview 3           | 12, 4      |     106.8 s |        about 4.0 s | as Anima base                           |
+| PixelDiT 1.3B (pixel DiT) | 12, 4      |     123.3 s |              4.4 s | FP32 (FP16 overflows); no VAE; CPU 11 s |
+
+PixelDiT's GPU prediction matches PyTorch within 0.001 %; it pads every prompt
+to 300 tokens, so one saved model serves all prompts.
+
+The other current ComfyUI image models do not fit a 20 GB laptop with an iGPU:
+FLUX.1/.2/3, Qwen-Image 2.x/2512, HiDream, Krea 2, Ideogram 4, Chroma, ERNIE,
+MiniMax, MOSS, Lens, LongCat, Ovis, Kandinsky 5, Boogu and Capybara have 8–20B
+denoisers (several only as INT8 "convrot" files OpenVINO cannot read); Z-Image,
+FLUX.2 Klein 4B, Mage-Flow, Cosmos Predict2, NewBie, OmniGen2 and PixArt need
+Qwen-VL, Qwen3-4B, Gemma 3 or T5-XXL text encoders of 8–16 GB in RAM on the CPU.
+SD 3.5 Medium and Lumina 2 (NetaYume) are not accelerated either: ComfyUI's SD
+3.5 model has no hook for a replacement denoiser and its T5-XXL alone takes about
+14.5 GB of RAM; Lumina 2's Gemma text encoder stays in RAM at about 8 GB, its
+prompt length (and so the saved model) changes with every prompt, and preparing
+it next to that encoder ran a 20 GB laptop out of memory.
 
 Chat on the same laptop, Qwen3.5-4B Q4_K_M with RF's llama.cpp b13368 builds
 (`llama-bench`, tokens per second):

@@ -598,7 +598,7 @@ if args.openvino_image == "auto":
     )
     if available:
         print(
-            f"Image backend: Automatic uses OpenVINO on {detail} for Anima and SDXL, CPU otherwise."
+            f"Image backend: Automatic uses OpenVINO on {detail} for Anima, SDXL and PixelDiT, CPU otherwise."
         )
     else:
         args.openvino_image = False

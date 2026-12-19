@@ -40,6 +40,44 @@ def traceable_rms_rope_split_half(q, k, freqs, q_scale, k_scale=None, epsilon=1e
     return one(q, q_scale), one(k, k_scale)
 
 
+def traceable_apply_rope1(x, freqs):
+    """ComfyUI's interleaved rope (``flux.math._apply_rope1``) without the in-place
+    ``addcmul_`` that OpenVINO's PyTorch frontend cannot convert."""
+    t = x.to(dtype=freqs.dtype).reshape(*x.shape[:-1], -1, 1, 2)
+    if t.shape[2] != 1 and freqs.shape[2] != 1 and t.shape[2] != freqs.shape[2]:
+        freqs = freqs[:, :, : t.shape[2]]
+    return (freqs[..., 0] * t[..., 0] + freqs[..., 1] * t[..., 1]).reshape(*x.shape).type_as(x)
+
+
+def traceable_apply_rope(q, k, freqs):
+    return traceable_apply_rope1(q, freqs), traceable_apply_rope1(k, freqs)
+
+
+def _constant_rope():
+    """Flux-style rope tables (PixelDiT) depend only on the image and prompt sizes,
+    which a static export fixes: build them with tracing paused so they enter the
+    model as constants. Their float64 ``einsum`` has no OpenVINO conversion."""
+    import torch
+    import comfy.ldm.flux.math as flux_math
+
+    original = flux_math.rope
+
+    def rope(pos, dim, theta):
+        state = torch._C._get_tracing_state()
+        torch._C._set_tracing_state(None)
+        try:
+            return original(pos, dim, theta)
+        finally:
+            torch._C._set_tracing_state(state)
+
+    for module in list(sys.modules.values()):
+        if (
+            getattr(module, "__name__", "").startswith("comfy.ldm.")
+            and getattr(module, "rope", None) is original
+        ):
+            module.rope = rope
+
+
 def _merge_loras(base, loras):
     """Apply model-only LoRAs to ``base`` exactly as ComfyUI's LoraLoaderModelOnly does."""
     import torch
@@ -64,8 +102,10 @@ def _comfy():
     comfy_args.use_pytorch_cross_attention = True
     import comfy.quant_ops
 
-    # comfy_kitchen's fused kernel is opaque to OpenVINO: trace the same math.
-    comfy.quant_ops.ck.rms_rope_split_half = traceable_rms_rope_split_half
+    # comfy_kitchen's fused kernels are opaque to OpenVINO: trace the same math.
+    ck = comfy.quant_ops.ck
+    ck.rms_rope_split_half = traceable_rms_rope_split_half
+    ck.apply_rope, ck.apply_rope1 = traceable_apply_rope, traceable_apply_rope1
 
 
 def _anima_fp16_range(inner):
@@ -110,6 +150,7 @@ def export(weights, xml, inputs, spec):
     dtype = next(inner.parameters()).dtype if family == "Anima" else torch.float32
     if family == "Anima":
         _anima_fp16_range(inner)
+    _constant_rope()  # after the model's modules are imported
     tensors = torch.load(inputs, weights_only=True)
     order, scalars = spec["order"], spec["scalars"]
     example = tuple(

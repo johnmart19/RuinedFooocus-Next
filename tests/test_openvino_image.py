@@ -92,6 +92,14 @@ class OpenVINOImageTests(unittest.TestCase):
             openvino_static._prune(Path(root) / "older")
             # The entry in use and one other survive; an export in progress is never touched.
             self.assertEqual(sorted(os.listdir(root)), ["current", "older", "tmp-export"])
+            # A folder that lost its model files (only compiled kernels left) is not
+            # ready, so the next run prepares it again instead of failing to load it.
+            broken = Path(root) / "current"
+            (broken / "kernels").mkdir()
+            self.assertFalse(openvino_static.ready(broken))
+            (broken / "model.xml").write_text("<net/>")
+            (broken / "model.bin").write_bytes(b"")
+            self.assertTrue(openvino_static.ready(broken))
 
     def test_static_anima_uses_only_direct_unmodified_weights(self):
         from ruinedfooocus.backends.comfy.openvino_image import CHECKPOINT_NODE

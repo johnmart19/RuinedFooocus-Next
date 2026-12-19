@@ -527,7 +527,7 @@ Ordered by value. Each item names where to start.
    downloaded through RF, SYCL hidden, shared-memory meter, `build_desktop.bat`
    producing the MSI, setup.exe and portable zip. Integrated Intel and AMD GPUs
    are recognised; **Automatic** picks OpenVINO on an Intel iGPU without XPU and
-   runs Anima and SDXL checkpoints there as saved static denoisers (see
+   runs Anima, SDXL and PixelDiT there as saved static denoisers (see
    [runtime](runtime-and-troubleshooting.md#integrated-gpus)), with model-only
    LoRAs merged in and the VAE decoder on the GPU too: a turbo-LoRA Anima
    512×512 image takes 33.6 s once prepared, SDXL 512×512 (12 steps) 37.7 s and

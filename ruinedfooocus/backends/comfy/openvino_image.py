@@ -21,6 +21,9 @@ SAMPLING_NODES = (
     "ModelSamplingDiscrete",
     "ModelSamplingContinuousEDM",
 )
+# Nodes that read a model only for its sampling settings (sigmas), never running it:
+# they take the replacement too, or the checkpoint's own denoiser would still load.
+SIGMA_NODES = ("BasicScheduler", "SDTurboScheduler", "BetaSamplingScheduler")
 LOGGER = logging.getLogger(__name__)
 
 
@@ -140,6 +143,12 @@ def accelerated_prompt(prompt, *, general=True):
         for user in users:
             graph[user]["inputs"]["model"] = [previous, 0]
         handled.update(users)
+        for node in graph.values():
+            if node.get("class_type") in SIGMA_NODES and node["inputs"].get("model") == [
+                source,
+                output,
+            ]:
+                node["inputs"]["model"] = [previous, 0]
     if not handled:
         return None
     _drop_checkpoint_models(graph, loaders)

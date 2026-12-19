@@ -1,6 +1,6 @@
 """Saved static OpenVINO denoisers and VAE decoders for file-backed image models.
 
-A supported diffusion model (Anima, SDXL) loaded straight from a BF16 or FP16
+A supported diffusion model (Anima, SDXL, PixelDiT) loaded straight from a BF16 or FP16
 safetensors file, with model-only LoRAs of fixed strength, is traced once per
 weights, LoRAs and input shapes in a helper process and saved under
 ``cache/gpu-kernels/openvino``; OpenVINO's kernel cache makes later loads fast.
@@ -27,7 +27,11 @@ import time
 from ruinedfooocus.core.paths import APP_ROOT, data_path
 
 # ComfyUI model classes with a static export, and the GPU precision each runs in.
-FAMILIES = {"Anima": "f16", "SDXL": "f16"}
+FAMILIES = {
+    "Anima": "f16",  # with its residual stream rescaled into FP16 range at export
+    "SDXL": "f16",
+    "PixelDiTT2I": "f32",  # FP16 predictions overflow (non-finite on Iris Xe)
+}
 # Free RAM preparing a denoiser needs, per byte of its weights: the helper maps the
 # weights and holds OpenVINO's copy while tracing.
 PREPARE_RAM_FACTOR = 1.5
@@ -41,12 +45,13 @@ def _prepare(folder, arguments, precision):
     ``folder``, then compile the result once in a second helper so RF itself only
     ever loads compiled kernels from the cache."""
     folder.parent.mkdir(parents=True, exist_ok=True)
+    if folder.exists():  # left incomplete by an interrupted export or prune
+        shutil.rmtree(folder)
     with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
         xml = str(Path(tmp) / "model.xml")
         _helper([xml if argument == "{xml}" else str(argument) for argument in arguments])
         # Publish both files together only after a successful trace.
-        if not folder.exists():
-            Path(tmp).rename(folder)
+        Path(tmp).rename(folder)
     # Compiled at its final path, which the kernel cache entries refer to.
     _helper(["compile", str(folder / "model.xml"), str(folder / "kernels"), precision])
 
@@ -77,6 +82,11 @@ def _helper(arguments):
             raise RuntimeError(f"OpenVINO export failed: {log.read().decode(errors='replace')}")
 
 
+def ready(folder):
+    """Whether a saved model is complete (its files can outlive a partial delete)."""
+    return (folder / "model.xml").is_file() and (folder / "model.bin").is_file()
+
+
 def _prune(current, keep=KEEP_SAVED):
     os.utime(current)
     saved = sorted(
@@ -84,9 +94,21 @@ def _prune(current, keep=KEEP_SAVED):
         key=lambda entry: entry.stat().st_mtime,
         reverse=True,
     )
-    for entry in saved[keep:]:
-        if entry != current and not entry.name.startswith("tmp"):
+    for entry in saved:
+        if entry.name.startswith("tmp-delete-"):  # a file was briefly locked last time
             shutil.rmtree(entry, ignore_errors=True)
+    saved = [entry for entry in saved if not entry.name.startswith("tmp")]
+    for entry in saved[keep:]:
+        if entry == current:
+            continue
+        # Windows refuses to rename a folder whose files OpenVINO still has open: an
+        # entry in use stays whole instead of losing some of its files.
+        doomed = entry.with_name(f"tmp-delete-{entry.name}")
+        try:
+            entry.rename(doomed)
+        except OSError:
+            continue
+        shutil.rmtree(doomed, ignore_errors=True)
 
 
 def call_spec(forward, args, kwargs):
@@ -168,7 +190,7 @@ def _compile(path, family, sample, scalars, loras=()):
         )
     key = f"v3-{version}-{digest[:24]}-{hashlib.sha256(identity.encode()).hexdigest()[:16]}"
     folder = data_path("cache", "gpu-kernels", "openvino", key)
-    if not folder.exists():
+    if not ready(folder):
         _require_ram(path)
         names = " + ".join([path.name, *(Path(lora).name for lora, _ in loras)])
         shapes = ", ".join(f"{name} {tuple(value.shape)}" for name, value in sample)
@@ -267,6 +289,10 @@ def mapped_model(path, manual_cast):
 
     weights, metadata = utils.load_torch_file(str(path), return_metadata=True)
     prefix = model_detection.unet_prefix_from_state_dict(weights)
+    if not any(key.startswith(prefix) for key in weights):
+        # As comfy.sd.load_diffusion_model_state_dict: a bare diffusion model whose
+        # keys do not carry the guessed prefix (PixelDiT's "core.") uses none.
+        prefix = ""
     config, family = _family(weights, prefix, metadata)
     dtypes = {t.dtype for k, t in weights.items() if k.startswith(prefix)}
     if len(dtypes) != 1 or dtypes.pop() not in (torch.bfloat16, torch.float16):
@@ -358,7 +384,7 @@ def _compile_vae(folder_name, path, shape):
     version = openvino.__version__.split("-")[0]
     key = f"vae2-{version}-{digest[:32]}-{'x'.join(map(str, shape))}"
     folder = data_path("cache", "gpu-kernels", "openvino-vae", key)
-    if not folder.exists():
+    if not ready(folder):
         print(f"OpenVINO: preparing the VAE decoder of {path.name}, latent {shape}", flush=True)
         _prepare(folder, ["vae", folder_name, path, "{xml}", json.dumps(list(shape))], "f32")
     _prune(folder)
