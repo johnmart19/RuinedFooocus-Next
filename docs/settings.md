@@ -241,11 +241,27 @@ and offline policy; clearing its marker does not install packages.
 thumbnail copies toward 256 MiB and 2,048 files, with cleanup deferred while a copy
 is in use. Clearing this category preserves original images and metadata.
 
+It can also clear, as whole folders:
+
+| Category                            | What                                                            | Comes back                         |
+| ----------------------------------- | --------------------------------------------------------------- | ---------------------------------- |
+| Temporary files                     | `tmp`, `conversions`, `comfy-output`, `3d-posters`              | made again when needed             |
+| GPU kernel caches                   | `gpu-kernels` (MIOpen, Triton, Inductor, CUDA)                  | rebuilt; the next runs slower once |
+| Download chunk cache                | `downloads/hf-xet`                                              | not needed by installed models     |
+| Caption models (Hugging Face cache) | `huggingface-hub`, `torch-hub` (Florence-2, BLIP, anime tagger) | downloaded again when next used    |
+| Model catalogue lists               | `popular/popular-models`                                        | fetched again when browsing online |
+
+Temporary files, kernel caches and caption models are refused while a job runs or
+waits. RF keeps these caches in its own `cache` folder: at start-up it points
+`HF_XET_CACHE`, `HF_HUB_CACHE`, `TORCH_HOME`, the MIOpen/Triton/Inductor/CUDA
+kernel caches and `TMP`/`TEMP` there (a variable you set yourself is kept; the
+Hugging Face login in `HF_HOME` stays where it is), and removes day-old temp files.
+Step previews and batch preview grids are written to `cache/native-image-previews`,
+not to outputs.
+
 Active or queued entries are skipped. Legacy hash records, artwork, uploaded
 inputs, Chat sources, resumable downloads, Inbox state, installed runtimes,
-models, outputs and profiles are retained. Other tools and external framework
-caches keep their own maintenance actions. See the
-cache ownership guide for exact categories.
+models, outputs and profiles are retained.
 
 ## Offline and access
 

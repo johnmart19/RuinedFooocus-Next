@@ -518,8 +518,8 @@ Models the site marks as mature are left out unless you tick the box; either
 way only pictures the site rates for everyone are shown, and an entry without
 one keeps the captioned category artwork.
 
-A list is saved in `cache/popular-models` and its pictures in
-`cache/catalogue-previews/popular`. It is fetched again when it is older than
+A list is saved in `cache/popular/popular-models` and its pictures in
+`cache/popular/catalogue-previews/popular`. It is fetched again when it is older than
 six hours or when you press **Refresh now**; a saved list is shown at once
 while the new one loads, and stays if the site cannot be reached. Offline mode
 shows the saved list only. Requests contain the chosen category, sort order and
