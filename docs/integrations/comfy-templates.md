@@ -266,6 +266,16 @@ others are flat graphs whose roles sit on single nodes.
 - The class map (`resources/comfy_template_classes.json`) holds RF templates' rows
   too: `regenerate` classifies both folders (`generate_all`).
 
+**Admission.** `image_scope.without_template` reads the class map, so a class with an
+RF template is admitted like one with an official template; its fixed list of
+template-less families only answers before ComfyUI is loaded.
+
+**Verified on an RX 7900 XTX** (Create job API, template defaults, warm ComfyUI, no
+VRAM spill into shared memory): PixArt Σ 1024×1024, 20 steps, 2.9 it/s, 13 s, peak
+14.3 GB; Cosmos Predict2 2B 1024×1024, 35 steps, 1.24 it/s, 32 s; Hunyuan3D 2 mini from
+one image, 80 s, a 0.8 M-vertex mesh. The other eight graphs are checked by
+`tools/comfy_coverage.py` only (their models were not downloaded).
+
 **Left out.** Direct3D-V3 (an official refine template exists upstream but not yet in
 the pinned template data, and each of its three stages loads its own model, which
 does not fit one selected model; it arrives with the next template update);

@@ -156,5 +156,24 @@ class RFTemplateLookupTests(unittest.TestCase):
             self.assertFalse(catalogue._own_template_used("image_auraflow_official"))
 
 
+class RFTemplateAdmissionTests(unittest.TestCase):
+    def test_a_class_with_an_rf_template_is_admitted_and_one_without_is_refused(self):
+        from ruinedfooocus.features.models import image_scope
+
+        classes = ({"PixArtSigma", "SD15", "ZImagePixelSpace"}, {"PixArtSigma", "SDXL"})
+        with patch.object(image_scope, "_comfy_classes", return_value=classes):
+            self.assertFalse(image_scope.without_template("PixArtSigma"))
+            image_scope.require_image_family("PixArtSigma")
+            self.assertTrue(image_scope.without_template("ZImagePixelSpace"))
+            with self.assertRaisesRegex(ValueError, "has no ComfyUI template"):
+                image_scope.require_image_family("ZImagePixelSpace")
+            # RF's own labels for families ComfyUI does not name stay refused.
+            self.assertTrue(image_scope.without_template("StableCascade_C"))
+        with patch.object(image_scope, "_comfy_classes", return_value=None):
+            # Before ComfyUI loads, only the fixed list answers.
+            self.assertTrue(image_scope.without_template("PixArtSigma"))
+            self.assertFalse(image_scope.without_template("SDXL"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -4273,7 +4273,7 @@ def _candidate(data, values=None):
     else:
         template = template_for(model_path) if model_path else None
     if template is None:
-        return f"no official ComfyUI template for {family or 'this model'}"
+        return f"no ComfyUI template for {family or 'this model'}"
     return template, model_path, _components(plan)
 
 

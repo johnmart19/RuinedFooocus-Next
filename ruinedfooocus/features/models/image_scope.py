@@ -42,30 +42,30 @@ _RETIRED_SUFFIXES = frozenset(
     )
 )
 MESSAGE = "RuinedFooocus makes images and videos and runs local Chat; this media operation is unavailable."
-# Image families without an official ComfyUI template; RF runs models through
-# ComfyUI's templates and no longer carries model-specific code for these.
+# Image families without a ComfyUI template (official or RF's own), for when ComfyUI's
+# data is not loaded yet; once it is, the class map decides (`without_template`).
 _NO_TEMPLATE_FAMILIES = frozenset(
     """Stable_Cascade_C StableCascade_C Stable_Cascade_B StableCascade_B SD21UnclipL
     SD21UnclipH SD21UNCLIP SD15_instructpix2pix SDXL_instructpix2pix AuraFlow PixArt
     PixArtAlpha PixArtSigma HunyuanDiT HunyuanDiT1 HunyuanImage21 HunyuanImage21Refiner
     CosmosPredict2 CosmosT2IPredict2 ZImagePixelSpace PiD""".split()
 )
-NO_TEMPLATE_MESSAGE = (
-    "This model family has no official ComfyUI template, so RuinedFooocus no longer runs it."
-)
+NO_TEMPLATE_MESSAGE = "This model family has no ComfyUI template, so RuinedFooocus does not run it."
 
 
 def without_template(family):
-    """True for a ComfyUI model class that ComfyUI ships no image workflow for
-    (SD 1.5, Stable Cascade...). Decided from ComfyUI's own data, so a model gains
-    support as soon as a ComfyUI update adds its workflow."""
-    if family in _NO_TEMPLATE_FAMILIES:
-        return True
+    """True for a ComfyUI model class with no workflow RF can run: no official
+    template and none of RF's own (`resources/comfy_templates`). Decided from the
+    class map, so a model gains support as soon as a template for its class exists;
+    the fixed list only answers while ComfyUI is not loaded."""
     classes = _comfy_classes()
     if classes is None:
-        return False  # ComfyUI not loaded yet (first-run setup): decide later.
+        # ComfyUI not loaded yet (first-run setup): the fixed list, else decide later.
+        return family in _NO_TEMPLATE_FAMILIES
     known, runnable = classes
-    return family in known and family not in runnable
+    if family in runnable:
+        return False
+    return family in known or family in _NO_TEMPLATE_FAMILIES
 
 
 _CLASSES = {"at": -1e9, "value": None}
