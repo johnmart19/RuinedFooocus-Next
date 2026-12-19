@@ -177,7 +177,13 @@ class AudioCppTaskTests(unittest.TestCase):
                 self.assertEqual(len(sent), 1)
                 model, request = sent[0]
                 self.assertEqual(model, f"fam_{task}_q8_0@{task}")
-                self.assertEqual(request["options"], CASES[task][1])  # zero and false kept
+                if task == "align":
+                    # An aligner's language goes with the transcript, as the request's
+                    # own field (MMS reads it from there only).
+                    self.assertEqual(request["language"], "en")
+                    self.assertNotIn("options", request)
+                else:
+                    self.assertEqual(request["options"], CASES[task][1])  # zero and false kept
                 # None of these specs declares a seed; servers refuse one they don't.
                 self.assertNotIn("seed", request)
                 if task == "sfx":

@@ -1605,6 +1605,10 @@ def model_settings(package_id: str) -> dict | None:
     for option in options:
         if option["name"] in needed:
             option.update(required=True, advanced=False)
+        if task == "align" and option["name"] == "language":
+            # Aligners read the transcript's language from the request's text input
+            # (MMS: "requires transcript text and language"), not from an option.
+            option.update(field="language", required=True, advanced=False)
         if spec["family"] == "lfm_d1_omni" and option["name"] == "questions":
             # The prompt's yes/no questions stand in for it.
             option.update(required=False, advanced=True)
