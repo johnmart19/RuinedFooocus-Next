@@ -90,6 +90,33 @@ def rag_root() -> Path:
     return old if _has_files(old) and not _has_files(new) else new
 
 
+# What each audio model folder is for: two engines keep their models differently.
+AUDIO_FOLDERS_README = """Audio models in RuinedFooocus
+
+audio_cpp\\
+  Models run by audio.cpp (speech, voice cloning, music, speech recognition and
+  the other audio.cpp tasks). Each model is a package in its own folder, as
+  audio.cpp loads it: usually one GGUF that carries its tokenizer and settings
+  inside, sometimes with sidecar files (tokenizers, voices, a second GGUF) that
+  must stay beside it. Download and remove them in Models -> Audio -> audio.cpp;
+  a model's parts (a codec, a VAD model) come with it.
+
+checkpoints\\, diffusion_models\\, text_encoders\\, vae\\, loras\\
+  Audio models run through ComfyUI workflows (for example Stable Audio or
+  ACE-Step templates), split by kind as ComfyUI expects. They stay empty until
+  such a model is installed.
+"""
+
+
+def _write_readme(path, text):
+    """Leave a short explanation in a models folder, once (an edited copy stays)."""
+    try:
+        if not path.exists() and path.parent.is_dir():
+            path.write_text(text, encoding="utf-8")
+    except OSError:  # A read-only or linked folder simply has none.
+        pass
+
+
 class PathManager:
     DEFAULT_PATHS = {
         "path_checkpoints": ["../models/checkpoints/"],
@@ -230,6 +257,7 @@ class PathManager:
         for media, names in MEDIA_FOLDERS.items():
             for name in names:
                 ensure_model_root(data_path("models", media, name))
+        _write_readme(Path(data_path("models", "audio")) / "README.txt", AUDIO_FOLDERS_README)
 
     def load_paths(self):
         from ruinedfooocus.core.profile_store import read_object, recover_profile
