@@ -212,6 +212,15 @@ class AudioCppTests(unittest.TestCase):
                     "audio-v1-cudart-windows-x64-cuda13.3.zip",
                 ],
             )
+            # A driver before the 580 series cannot run CUDA 13 builds.
+            self.assertEqual(
+                runtime.asset_names("v1", "cuda", driver=566),
+                [
+                    "audio-v1-bin-windows-x64-cuda12.4.zip",
+                    "audio-v1-cudart-windows-x64-cuda12.4.zip",
+                ],
+            )
+            self.assertIn("cuda13.3", runtime.asset_names("v1", "cuda", driver=581)[0])
         with patch.object(runtime.platform, "system", return_value="Linux"):
             self.assertEqual(
                 runtime.asset_names("v1", "cpu"), ["audio-v1-bin-ubuntu-x64-cpu-portable.tar.gz"]

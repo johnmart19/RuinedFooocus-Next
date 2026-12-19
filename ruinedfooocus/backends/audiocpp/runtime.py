@@ -70,15 +70,39 @@ def backend() -> str:
     return "cpu"
 
 
-def asset_names(tag: str, kind: str) -> list[str]:
-    """The release archives to install for ``kind`` (cuda, vulkan, metal, cpu)."""
+# CUDA 13 builds need an NVIDIA driver from the 580 series on; older drivers get the
+# CUDA 12.4 build, which runs on drivers from 527.
+CUDA13_DRIVER = 580
+
+
+def nvidia_driver_major() -> int | None:
+    """The installed NVIDIA driver's major version (nvidia-smi), or None."""
+    import subprocess
+
+    try:
+        output = subprocess.run(
+            ["nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        ).stdout
+        return int(output.strip().splitlines()[0].split(".")[0])
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return None
+
+
+def asset_names(tag: str, kind: str, driver: int | None = None) -> list[str]:
+    """The release archives to install for ``kind`` (cuda, vulkan, metal, cpu).
+    ``driver``: the NVIDIA driver's major version, when known."""
     system = platform.system()
     prefix = f"audio-{tag}"
     if system == "Windows":
         if kind == "cuda":
+            cuda = "cuda12.4" if driver is not None and driver < CUDA13_DRIVER else "cuda13.3"
             return [
-                f"{prefix}-bin-windows-x64-cuda13.3.zip",
-                f"{prefix}-cudart-windows-x64-cuda13.3.zip",
+                f"{prefix}-bin-windows-x64-{cuda}.zip",
+                f"{prefix}-cudart-windows-x64-{cuda}.zip",
             ]
         flavour = "vulkan-portable" if kind == "vulkan" else "cpu-portable"
         return [f"{prefix}-bin-windows-x64-{flavour}.zip"]
@@ -198,7 +222,7 @@ def install(cancelled=lambda: False) -> dict:
         if not isinstance(tag, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", tag):
             raise ValueError("The audio.cpp release tag is invalid.")
         kind = backend()
-        names = asset_names(tag, kind)
+        names = asset_names(tag, kind, nvidia_driver_major() if kind == "cuda" else None)
         assets = {asset["name"]: asset for asset in release.get("assets", [])}
         missing = [name for name in names if name not in assets]
         if missing:

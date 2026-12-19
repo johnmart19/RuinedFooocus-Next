@@ -127,9 +127,13 @@ not (`ruinedfooocus/backends/audiocpp/`):
 
 - **Runtime:** **Models → audio.cpp → Install** downloads audio.cpp's latest
   official release for the PC (Vulkan build for AMD and Intel GPUs, CUDA build
-  with its CUDA runtime for NVIDIA, otherwise CPU), checks each archive against
+  with its CUDA runtime for NVIDIA: CUDA 13.3 from driver 580, CUDA 12.4 before
+  it; otherwise CPU), checks each archive against
   GitHub's SHA-256 digest, and unpacks it under `repositories/audio.cpp/<tag>/`.
-  **Update** installs a newer release the same way.
+  **Update** installs a newer release the same way. On AMD the release's ROCm
+  test build runs with RF's own ROCm 10.2 libraries but was slower than Vulkan on
+  an RX 7900 XTX (30 s of music 2.2 s against 1.4 s, speech 2.6 s against 2.0 s,
+  models loaded), so Vulkan stays the AMD choice.
 - **Models:** read from the release's own `model_specs/*.json`: each family's
   description, category (text to speech, music, voice conversion, audio tools,
   speech recognition, speech analysis), tasks, request options and packages. A
