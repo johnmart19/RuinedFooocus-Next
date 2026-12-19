@@ -3380,5 +3380,6 @@
   "editor.make_3d_title": "Zapisz edycję w Galerii i utwórz z niej model 3D",
   "editor.animate_title": "Zapisz edycję w Galerii i utwórz wideo zaczynające się od niej",
   "maintenance.unloaded_names": "Zwolniono: {names}",
-  "maintenance.nothing_loaded": "Żaden model nie był załadowany."
+  "maintenance.nothing_loaded": "Żaden model nie był załadowany.",
+  "desktop.signed_in_sign_out": "Zalogowano jako {name}. Wyloguj"
 }

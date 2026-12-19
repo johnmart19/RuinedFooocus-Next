@@ -3380,5 +3380,6 @@
   "editor.make_3d_title": "Spara redigeringen i Galleriet och skapa en 3D-modell av den",
   "editor.animate_title": "Spara redigeringen i Galleriet och skapa en video som börjar med den",
   "maintenance.unloaded_names": "Urladdat: {names}",
-  "maintenance.nothing_loaded": "Inga modeller var laddade."
+  "maintenance.nothing_loaded": "Inga modeller var laddade.",
+  "desktop.signed_in_sign_out": "Inloggad som {name}. Logga ut"
 }

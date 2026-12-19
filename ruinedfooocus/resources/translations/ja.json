@@ -3380,5 +3380,6 @@
   "editor.make_3d_title": "編集をギャラリーに保存し、そこから3Dモデルを作成",
   "editor.animate_title": "編集をギャラリーに保存し、そこから始まる動画を作成",
   "maintenance.unloaded_names": "解放しました: {names}",
-  "maintenance.nothing_loaded": "読み込まれているモデルはありませんでした。"
+  "maintenance.nothing_loaded": "読み込まれているモデルはありませんでした。",
+  "desktop.signed_in_sign_out": "{name} としてサインイン中。サインアウト"
 }

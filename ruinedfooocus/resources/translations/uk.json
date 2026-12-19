@@ -3380,5 +3380,6 @@
   "editor.make_3d_title": "Зберегти правку в Галерею та зробити з неї 3D-модель",
   "editor.animate_title": "Зберегти правку в Галерею та зробити відео, що починається з неї",
   "maintenance.unloaded_names": "Вивантажено: {names}",
-  "maintenance.nothing_loaded": "Завантажених моделей не було."
+  "maintenance.nothing_loaded": "Завантажених моделей не було.",
+  "desktop.signed_in_sign_out": "Ви увійшли як {name}. Вийти"
 }

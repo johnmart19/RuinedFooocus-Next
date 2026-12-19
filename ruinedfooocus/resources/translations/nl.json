@@ -3380,5 +3380,6 @@
   "editor.make_3d_title": "De bewerking in de Galerij opslaan en er een 3D-model van maken",
   "editor.animate_title": "De bewerking in de Galerij opslaan en een video maken die ermee begint",
   "maintenance.unloaded_names": "Ontladen: {names}",
-  "maintenance.nothing_loaded": "Er waren geen modellen geladen."
+  "maintenance.nothing_loaded": "Er waren geen modellen geladen.",
+  "desktop.signed_in_sign_out": "Aangemeld als {name}. Afmelden"
 }

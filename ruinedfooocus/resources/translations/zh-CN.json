@@ -3380,5 +3380,6 @@
   "editor.make_3d_title": "将编辑结果保存到图库并生成 3D 模型",
   "editor.animate_title": "将编辑结果保存到图库并制作以其开头的视频",
   "maintenance.unloaded_names": "已卸载：{names}",
-  "maintenance.nothing_loaded": "没有已加载的模型。"
+  "maintenance.nothing_loaded": "没有已加载的模型。",
+  "desktop.signed_in_sign_out": "已以 {name} 身份登录。退出登录"
 }

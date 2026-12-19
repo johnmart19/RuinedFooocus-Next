@@ -89,6 +89,11 @@ class AccessSecurityTests(unittest.TestCase):
         self.assertEqual(blocked.status_code, 400)
         sessions = self.owner.get("/api/v1/access").json()["sessions"]
         self.assertEqual([s["user"] for s in sessions], ["alice"])
+        # The browser knows its account (the UI offers Sign out) and can sign out.
+        self.assertEqual(browser.get("/api/v1/auth/me").json()["account"], "alice")
+        self.assertIsNone(self.owner.get("/api/v1/auth/me").json()["account"])
+        self.assertEqual(browser.post("/api/v1/auth/logout").status_code, 200)
+        self.assertEqual(browser.get("/api/v1/settings").status_code, 401)
 
     def test_guest_accounts_stay_out_of_owner_pages(self):
         for name, role in (("alice", "owner"), ("guest", "guest")):

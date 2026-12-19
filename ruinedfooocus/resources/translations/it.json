@@ -3380,5 +3380,6 @@
   "editor.make_3d_title": "Salva la modifica nella Galleria e crea un modello 3D",
   "editor.animate_title": "Salva la modifica nella Galleria e crea un video che parte da essa",
   "maintenance.unloaded_names": "Scaricato: {names}",
-  "maintenance.nothing_loaded": "Nessun modello era caricato."
+  "maintenance.nothing_loaded": "Nessun modello era caricato.",
+  "desktop.signed_in_sign_out": "Accesso effettuato come {name}. Esci"
 }

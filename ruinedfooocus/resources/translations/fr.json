@@ -3380,5 +3380,6 @@
   "editor.make_3d_title": "Enregistrer la retouche dans la Galerie et en faire un modèle 3D",
   "editor.animate_title": "Enregistrer la retouche dans la Galerie et créer une vidéo qui commence par elle",
   "maintenance.unloaded_names": "Déchargé : {names}",
-  "maintenance.nothing_loaded": "Aucun modèle n'était chargé."
+  "maintenance.nothing_loaded": "Aucun modèle n'était chargé.",
+  "desktop.signed_in_sign_out": "Connecté en tant que {name}. Se déconnecter"
 }

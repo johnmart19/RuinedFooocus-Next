@@ -23,6 +23,7 @@ import {
   Wrench,
   Download,
   Pause,
+  LogOut,
 } from "lucide-react";
 import { apiFetch, invokeTauri, isTauri, setApiConnection } from "@/api/client";
 import type { AppTab, BackendInfo } from "@/api/types";
@@ -133,6 +134,8 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const [remoteUrl, setRemoteUrl] = useState("http://127.0.0.1:7860");
   const [remoteToken, setRemoteToken] = useState("");
   const downloadsOpen = useAppStore((s) => s.downloadsOpen);
+  const account = useAppStore((s) => s.account);
+  const signOut = useAppStore((s) => s.signOut);
   const setDownloadsOpen = useAppStore((s) => s.setDownloadsOpen);
 
   const liveDownloads = Object.values(downloads).filter(
@@ -402,6 +405,21 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
             </button>
           )}
           <DownloadsPopover open={downloadsOpen} onClose={() => setDownloadsOpen(false)} />
+
+          {account && (
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              title={t("Signed in as {name}. Sign out", { name: account })}
+              className="flex items-center justify-center nav-wide:justify-between gap-1.5 text-xs min-h-8 px-2 nav-wide:px-2.5 rounded-lg border border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:border-[var(--rf-accent)] hover:text-[var(--rf-text)] transition-colors cursor-pointer"
+            >
+              <span className="hidden nav-wide:inline truncate">{account}</span>
+              <span className="flex items-center gap-1 shrink-0">
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden nav-wide:inline">{t("Sign out")}</span>
+              </span>
+            </button>
+          )}
 
           <div className="flex flex-col items-center gap-1.5 nav-wide:flex-row nav-wide:items-center nav-wide:justify-between text-xs nav-wide:px-1.5 text-[var(--rf-text-muted)]">
             <span className="flex items-center gap-1.5 truncate">

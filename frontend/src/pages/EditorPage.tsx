@@ -20,6 +20,7 @@ import {
   Film,
 } from "lucide-react";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
+import { backendWs } from "@/api/ws";
 import { MediaEditor, type MediaKind, type MediaSource } from "@/components/editor/MediaEditor";
 import type { EditorCapabilities, EditorSnapshot, GalleryItem } from "@/api/types";
 import {
@@ -142,6 +143,16 @@ export const EditorPage: React.FC = () => {
   // A video, audio clip or 3D model open in the media editor (null: the image editor).
   const [mediaSource, setMediaSource] = useState<MediaSource | null>(null);
   const [snapshot, setSnapshot] = useState<EditorSnapshot | null>(null);
+  // An edit run on this session from another tab (or window) shows here too.
+  const sessionId = snapshot?.session_id;
+  useEffect(() => {
+    if (!sessionId) return;
+    return backendWs.subscribe(({ type, payload }) => {
+      if (type !== "editor.updated" || payload.session_id !== sessionId) return;
+      const next = payload.snapshot as EditorSnapshot | undefined;
+      if (next) setSnapshot(next);
+    });
+  }, [sessionId]);
   const [action, setAction] = useState<EditorAction>("template");
   const [actionCategory, setActionCategory] = useState<
     "all" | "ai-edit" | "mask-cutout" | "restore-upscale" | "adjust-compose"

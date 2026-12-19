@@ -115,12 +115,18 @@ def create_auth_router() -> APIRouter:
 
     @router.get("/me")
     def auth_me(request: Request):
-        from ruinedfooocus.integrations.web_access import ui_login_required
+        from ruinedfooocus.integrations.web_access import login_token, ui_login_required
 
         app = request.app
         auth_cfg = getattr(app.state, "auth", None)
         authed = is_authenticated(request)
+        # The account this browser signed in with (None for the desktop's own
+        # session or a key): the UI then offers Sign out.
+        token = login_token(request)
+        sessions = getattr(app.state, "rf_sessions", None) or {}
+        account = sessions.get(token) if token else None
         return {
+            "account": account if isinstance(account, str) else None,
             "authenticated": authed,
             "auth_required": ui_login_required(request),
             "login_required": bool(auth_cfg is not None and not authed),

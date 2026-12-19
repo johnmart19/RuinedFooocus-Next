@@ -3380,5 +3380,6 @@
   "editor.make_3d_title": "Guardar la edición en la Galería y crear un modelo 3D a partir de ella",
   "editor.animate_title": "Guardar la edición en la Galería y crear un vídeo que empiece con ella",
   "maintenance.unloaded_names": "Descargado: {names}",
-  "maintenance.nothing_loaded": "No había modelos cargados."
+  "maintenance.nothing_loaded": "No había modelos cargados.",
+  "desktop.signed_in_sign_out": "Sesión iniciada como {name}. Cerrar sesión"
 }

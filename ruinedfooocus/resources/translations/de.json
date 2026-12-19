@@ -3380,5 +3380,6 @@
   "editor.make_3d_title": "Die Bearbeitung in der Galerie speichern und daraus ein 3D-Modell erstellen",
   "editor.animate_title": "Die Bearbeitung in der Galerie speichern und ein Video erstellen, das damit beginnt",
   "maintenance.unloaded_names": "Entladen: {names}",
-  "maintenance.nothing_loaded": "Es waren keine Modelle geladen."
+  "maintenance.nothing_loaded": "Es waren keine Modelle geladen.",
+  "desktop.signed_in_sign_out": "Angemeldet als {name}. Abmelden"
 }

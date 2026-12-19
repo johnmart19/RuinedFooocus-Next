@@ -3380,5 +3380,6 @@
   "editor.make_3d_title": "Düzenlemeyi Galeriye kaydet ve ondan 3B model oluştur",
   "editor.animate_title": "Düzenlemeyi Galeriye kaydet ve onunla başlayan bir video oluştur",
   "maintenance.unloaded_names": "Bellekten kaldırıldı: {names}",
-  "maintenance.nothing_loaded": "Yüklü model yoktu."
+  "maintenance.nothing_loaded": "Yüklü model yoktu.",
+  "desktop.signed_in_sign_out": "{name} olarak oturum açıldı. Oturumu kapat"
 }

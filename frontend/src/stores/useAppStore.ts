@@ -46,6 +46,9 @@ interface AppState {
   loginRequired: boolean;
   /** API & Security locks the desktop window until an owner password is entered. */
   appLocked: boolean;
+  /** The account this browser signed in with; null for the desktop's own session. */
+  account: string | null;
+  signOut: () => Promise<void>;
   consoleOpen: boolean;
   downloadsOpen: boolean;
   setDownloadsOpen: (open: boolean) => void;
@@ -183,6 +186,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   bootstrapping: true,
   loginRequired: false,
   appLocked: false,
+  account: null,
+  signOut: async () => {
+    try {
+      await apiFetch("/api/v1/auth/logout", { method: "POST" });
+    } finally {
+      backendWs.disconnect();
+      set({ account: null, bootstrap: null, loginRequired: true });
+    }
+  },
   consoleOpen: false,
   downloadsOpen: false,
   setDownloadsOpen: (open) => set({ downloadsOpen: open }),
@@ -393,9 +405,11 @@ export const useAppStore = create<AppState>((set, get) => ({
         authenticated: boolean;
         login_required: boolean;
         desktop_lock?: boolean;
+        account?: string | null;
       }>("/api/v1/auth/me");
       set({
         appLocked: isTauri() && Boolean(me.desktop_lock) && !sessionStorage.getItem("rf-unlocked"),
+        account: me.account ?? null,
       });
       if (me.login_required) {
         set({ loginRequired: true, bootstrapping: false });

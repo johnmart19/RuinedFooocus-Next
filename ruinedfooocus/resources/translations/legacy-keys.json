@@ -3374,5 +3374,6 @@
   "Save the edit to the Gallery and make a 3D model from it": "editor.make_3d_title",
   "Save the edit to the Gallery and make a video that starts from it": "editor.animate_title",
   "Unloaded: {names}": "maintenance.unloaded_names",
-  "No models were loaded.": "maintenance.nothing_loaded"
+  "No models were loaded.": "maintenance.nothing_loaded",
+  "Signed in as {name}. Sign out": "desktop.signed_in_sign_out"
 }

@@ -38,8 +38,9 @@ def get_styles():
     return {"styles": items}
 
 
-@router.post("/styles/preview", dependencies=[Depends(require_auth)])
-def preview_styles(payload: StyleTextRequest):
+@router.post("/styles/bake", dependencies=[Depends(require_auth)])
+def bake_styles(payload: StyleTextRequest):
+    """The prompt and negative prompt with the selected styles written in."""
     from ruinedfooocus.features.prompting.sdxl_styles import apply_style
 
     prompt = payload.prompt
@@ -47,11 +48,6 @@ def preview_styles(payload: StyleTextRequest):
     for style in payload.styles:
         prompt, negative = apply_style(style, prompt, negative, [])
     return {"prompt": prompt, "negative_prompt": negative}
-
-
-@router.post("/styles/bake", dependencies=[Depends(require_auth)])
-def bake_styles(payload: StyleTextRequest):
-    return preview_styles(payload)
 
 
 _WILDCARD_WORD_MAP = {
