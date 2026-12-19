@@ -569,6 +569,9 @@ if not skip_install:
     if native_sources.verify_sources(git_repos, script_path) is False:
         # The rejected revision's packages may differ; match the restored one.
         prepare_environment(skip_install)
+from ruinedfooocus.packaging.sage_attention import prepare_sage
+
+prepare_sage(args, install=not skip_install)
 finalize_compute(args)
 
 if not skip_install and REINSTALL_ALL:

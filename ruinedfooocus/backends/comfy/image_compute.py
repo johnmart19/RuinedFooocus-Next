@@ -54,7 +54,7 @@ ADVANCED_CONTROLS = (
     (
         "image_attention",
         "Attention implementation",
-        "PyTorch SDPA, Flash, Sage, Comfy Kitchen (CK), split or quad attention. Flash and Sage need their package installed; without it RF keeps Auto.",
+        "Sage installs on restart with dependency installation enabled. Flash requires a preinstalled package.",
     ),
     (
         "image_attention_upcast",
@@ -292,18 +292,22 @@ def apply_compute(args, values, options=()):
         "--use-" + kind + "-attention"
         for kind in ("pytorch-cross", "split-cross", "quad-cross", "sage", "flash", "ck")
     }
+    if options.intersection(attention_flags):
+        attention = "Auto"
+    if attention == "Sage":
+        args._request_sage = True
+        attention = "Auto"  # Resolve after the selected Torch build is ready.
     package = ATTENTION_PACKAGES.get(attention)
     if package is not None and not _installed(package):
         # ComfyUI exits at startup when the chosen attention package is missing.
         print(f"{attention} attention needs the {package} package; using Auto.", flush=True)
         attention = "Auto"
-    if attention != "Auto" and not options.intersection(attention_flags):
+    if attention != "Auto":
         attr = {
             "PyTorch": "use_pytorch_cross_attention",
             "Split": "use_split_cross_attention",
             "Quad": "use_quad_cross_attention",
             "Flash": "use_flash_attention",
-            "Sage": "use_sage_attention",
             "CK": "use_ck_attention",
         }[attention]
         setattr(args, attr, True)

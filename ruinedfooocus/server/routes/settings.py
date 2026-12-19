@@ -15,14 +15,19 @@ router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
 
 
 def _compute_choices(choices):
-    """Saved compute choices, leaving out attention backends whose package is missing."""
+    """Sage can be installed on demand when the active Torch build supports it."""
     from ruinedfooocus.backends.comfy.image_compute import ATTENTION_PACKAGES, _installed
+    from ruinedfooocus.packaging import sage_attention
 
     result = {key: list(values) for key, values in choices.items()}
     result["image_attention"] = [
         value
         for value in result.get("image_attention", [])
-        if value not in ATTENTION_PACKAGES or _installed(ATTENTION_PACKAGES[value])
+        if (
+            sage_attention.supported()
+            if value == "Sage"
+            else value not in ATTENTION_PACKAGES or _installed(ATTENTION_PACKAGES[value])
+        )
     ]
     return result
 
