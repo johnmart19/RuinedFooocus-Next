@@ -506,13 +506,34 @@ def configure_torch_allocator(torch_platform, os_platform, launch_args=None, *, 
         )
 
 
-def configure_rocm_attention():
-    """Keep the gfx11 wide-head safeguard without overriding other AMD GPUs.
+# Strided k/v at least this large (bytes for one head's k and v) are copied first.
+STRIDED_KV_COPY_BYTES = 2 * 1024 * 1024
 
-    Torch 2.14/2.15 + ROCm 10 on gfx11 dispatches Flash/efficient kernels for these
-    shapes, which then fail to launch (hipErrorProfilerNotInitialized). Gemma 4's
-    512-wide global attention (LTX 2.5's text encoder) hits this; CUDA already
-    falls back to math. Smaller heads keep the fast kernels.
+
+def contiguous_strided_kv(key, value):
+    """``key`` and ``value``, copied when they are strided views big enough for
+    AMD's attention kernels to slow down on them."""
+    if (
+        key.ndim == 4
+        and not (key.is_contiguous() and value.is_contiguous())
+        and key.shape[-2] * key.shape[-1] * key.element_size() * 2 >= STRIDED_KV_COPY_BYTES
+    ):
+        return key.contiguous(), value.contiguous()
+    return key, value
+
+
+def configure_rocm_attention():
+    """ROCm fixes around Torch's SDPA, for every caller (ComfyUI models, encoders).
+
+    - Wide heads on gfx11: Torch 2.14/2.15 + ROCm 10 dispatches Flash/efficient
+      kernels for heads over 256, which then fail to launch
+      (hipErrorProfilerNotInitialized). Gemma 4's 512-wide global attention (LTX
+      2.5's text encoder) hits this; CUDA already falls back to math.
+    - Strided k/v: ComfyUI hands attention transposed views (B,S,H,D -> B,H,S,D).
+      AOTriton reads those far slower once one head no longer fits in L2: on an
+      RX 7900 XTX one Cosmos Predict2 video step (38K tokens) took 111 s instead
+      of about 25 s. Copying k and v first costs a few milliseconds (ComfyUI does
+      the same for gfx1151 only, `SDPA_CONTIGUOUS_KV_L2_SIZE`).
     """
     import torch
     import torch.nn.functional as functional
@@ -533,6 +554,8 @@ def configure_rocm_attention():
         return not arch or arch.startswith("gfx11")
 
     def scaled_dot_product_attention(query, key, value, *args, **kwargs):
+        if query.is_cuda:
+            key, value = contiguous_strided_kv(key, value)
         if query.shape[-1] > 256 and query.is_cuda and needs_math(query.device):
             with sdpa_kernel(SDPBackend.MATH):
                 return original(query, key, value, *args, **kwargs)

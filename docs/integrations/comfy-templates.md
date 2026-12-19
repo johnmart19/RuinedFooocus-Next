@@ -273,8 +273,18 @@ template-less families only answers before ComfyUI is loaded.
 **Verified on an RX 7900 XTX** (Create job API, template defaults, warm ComfyUI, no
 VRAM spill into shared memory): PixArt Σ 1024×1024, 20 steps, 2.9 it/s, 13 s, peak
 14.3 GB; Cosmos Predict2 2B 1024×1024, 35 steps, 1.24 it/s, 32 s; Hunyuan3D 2 mini from
-one image, 80 s, a 0.8 M-vertex mesh. The other eight graphs are checked by
-`tools/comfy_coverage.py` only (their models were not downloaded).
+one image, 80 s, a 0.8 M-vertex mesh. Run as shipped, files downloaded by the job
+(time includes the download): AuraFlow 0.3 1024 px, 395 s; Hunyuan DiT 1.2, 144 s;
+PixArt α, 54 s; Stable Cascade, 204 s; Hunyuan Image 2.1 at 2048 px, 336 s; SVD-XT,
+25 frames at 1024×576, 241 s. Cosmos Predict2 Video2World (93 frames at 848×480,
+35 steps) runs at 24 s per step, about 14 minutes; only its first steps were
+timed. Mochi is not yet run on the GPU.
+
+**Attention on AMD.** ComfyUI hands attention transposed k/v views. AOTriton reads
+them up to 7× slower once one head no longer fits in L2 (Cosmos' 38K-token video
+step: 111 s, 24 s with contiguous k/v). `comfy_compat.configure_rocm_attention`
+copies strided k/v of 2 MiB or more per head before every Torch SDPA call on ROCm
+(`contiguous_strided_kv`); ComfyUI does this only for gfx1151.
 
 **Left out.** Direct3D-V3 (an official refine template exists upstream but not yet in
 the pinned template data, and each of its three stages loads its own model, which
