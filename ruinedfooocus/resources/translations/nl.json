@@ -3462,5 +3462,7 @@
   "models.audiocpp_f5_windows": "De Windows-build van audio.cpp kan F5-TTS nog niet draaien: de CPU-grafiekstap wordt niet gevonden als de CPU-backend een aparte DLL is.",
   "models.audiocpp_flashhead_vulkan": "De Vulkan-backend van audio.cpp mist een bewerking die de videodecoder van dit model nodig heeft (IM2COL_3D); het draait met de CUDA-build van audio.cpp.",
   "editor.audiocpp_d1_questions_hint": "Eén ja/nee-vraag over de clip per regel, bijv. Spreekt er iemand?",
-  "models.audiocpp_liveavatar_vulkan": "De NVFP4-gewichten en video-VAE van dit pakket hebben de CUDA-build van audio.cpp nodig: op Vulkan kan de VAE-buffer niet worden toegewezen."
+  "models.audiocpp_liveavatar_vulkan": "De NVFP4-gewichten en video-VAE van dit pakket hebben de CUDA-build van audio.cpp nodig: op Vulkan kan de VAE-buffer niet worden toegewezen.",
+  "models.audiocpp_ditto_vulkan": "De Vulkan-backend van audio.cpp mist een bewerking die de renderer van dit model nodig heeft (IM2COL_3D); het draait met de CUDA-build van audio.cpp.",
+  "jobs.audiocpp_server_lost": "audio.cpp stopte tijdens dit model, meestal door te weinig GPU-geheugen: probeer kleinere instellingen of een andere versie van het model."
 }

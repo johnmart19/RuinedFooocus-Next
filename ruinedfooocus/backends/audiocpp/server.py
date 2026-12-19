@@ -801,6 +801,12 @@ def ensure_running(model_ref: str | None = None) -> int:
     raise RuntimeError("audio.cpp's server did not start in time.")
 
 
+_SERVER_LOST = (
+    "audio.cpp stopped while running this model, most often because the GPU ran "
+    "out of memory: try smaller settings or another version of the model."
+)
+
+
 def _post(url: str, body: dict, cancelled=None):
     """POST to the server; with ``cancelled``, the request waits on a side thread
     and Stop shuts the server down (ending the request and freeing its memory)
@@ -808,7 +814,10 @@ def _post(url: str, body: dict, cancelled=None):
     import requests
 
     if cancelled is None:
-        return requests.post(url, json=body, timeout=1800)
+        try:
+            return requests.post(url, json=body, timeout=1800)
+        except requests.ConnectionError as error:
+            raise RuntimeError(_SERVER_LOST) from error
     import concurrent.futures
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
@@ -816,6 +825,8 @@ def _post(url: str, body: dict, cancelled=None):
         while True:
             try:
                 return future.result(timeout=0.5)
+            except requests.ConnectionError as error:
+                raise RuntimeError(_SERVER_LOST) from error
             except concurrent.futures.TimeoutError:
                 if cancelled():
                     stop()

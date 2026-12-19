@@ -831,7 +831,12 @@ CPU_ON_BACKEND = {("sheetsage2", "vulkan"), ("vibeasr", "*")}
 # Families a GPU backend lacks an operation for, with the reason shown: SoulX
 # FlashHead's LTX video VAE uses IM2COL_3D, which audio.cpp's Vulkan backend has
 # not got (on the CPU a five-second clip takes over ten minutes).
+# Request options a family needs on a GPU backend, unless the job sets them:
+# LatentSync's U-Net fits Vulkan only one frame at a time (4 crashed the server).
+BACKEND_DEFAULTS = {("latentsync", "vulkan"): {"frames_per_chunk": 1}}
 BACKEND_LIMITS = {
+    ("ditto", "vulkan"): "audio.cpp's Vulkan backend lacks an operation this model's "
+    "renderer needs (IM2COL_3D); it runs with audio.cpp's CUDA build.",
     ("liveavatar", "vulkan"): "This package's NVFP4 weights and video VAE need audio.cpp's "
     "CUDA build: on Vulkan its VAE buffer cannot be allocated.",
     ("soulx_flashhead", "vulkan"): "audio.cpp's Vulkan backend lacks an operation this "

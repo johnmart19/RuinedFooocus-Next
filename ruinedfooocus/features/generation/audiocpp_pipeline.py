@@ -482,6 +482,10 @@ class pipeline:
                 options["template_name"] = "ip"
             if settings["family_id"] == "kokoro_tts":
                 _kokoro_voice(options, settings, fields)
+            for name, value in models.BACKEND_DEFAULTS.get(
+                (settings["family_id"], server.backend_for(server_id)), {}
+            ).items():
+                options.setdefault(name, value)
             spec, _ = models.find_package(models.parse_model_id(server_id)[0])
             if models.espeak_session(spec):
                 # Families that phonemize with eSpeak-ng take its language names.
