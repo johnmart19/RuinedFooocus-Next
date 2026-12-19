@@ -121,12 +121,22 @@ def backend_for(model_ref: str | None = None) -> str:
         family = (spec or {}).get("family")
         if (family, chosen) in models.CPU_ON_BACKEND or (family, "*") in models.CPU_ON_BACKEND:
             return "cpu"
-        # Larger than the GPU (MiniMax-H3 needs about 39 GB): audio.cpp cannot spill
-        # to system RAM, so the model runs on the CPU instead of failing to allocate.
-        estimate, total = models.vram_estimate(package_id), _gpu_memory()
-        if estimate and total and estimate > total:
-            return "cpu"
     return chosen
+
+
+def too_large(package_id: str) -> str | None:
+    """Why a model cannot run on this GPU, when its VRAM estimate exceeds the GPU's
+    memory (audio.cpp cannot spill to system RAM; RF does not fall back to the CPU,
+    which takes far too long for these models). None when it fits or is unknown."""
+    if backend() == "cpu":
+        return None
+    estimate, total = models.vram_estimate(package_id), _gpu_memory()
+    if estimate and total and estimate > total:
+        return (
+            f"This model needs about {estimate / 1024**3:.0f} GB of VRAM; "
+            f"this GPU has {total / 1024**3:.0f} GB."
+        )
+    return None
 
 
 def _gpu_memory() -> int | None:

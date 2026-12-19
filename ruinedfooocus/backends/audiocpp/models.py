@@ -1985,6 +1985,10 @@ def validate(
     problems = eligibility(package_id, allow_downloads=allow_downloads) if check_install else []
     if problems:
         return problems
+    from ruinedfooocus.backends.audiocpp.server import too_large
+
+    if reason := too_large(parse_model_id(package_id)[0]):
+        return [reason]
     settings = model_settings(package_id)
     if settings is None:
         return [f"Unknown audio.cpp model: {package_id}"]
