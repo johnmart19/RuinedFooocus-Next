@@ -149,20 +149,28 @@ export const MediaInspector: React.FC<{
 
         {activeConfig?.media && (
           <div className="flex flex-wrap gap-1" data-section="model-inputs">
-            {inputLabels(activeConfig.media, caps.supportsPrompt).map((label) => (
-              <span
-                key={label}
-                className={`rounded px-1.5 py-0.5 text-[0.625rem] ${
-                  label.startsWith("Needs")
-                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
-                    : "bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)]"
-                }`}
-              >
-                {label === ONE_OF
-                  ? `${t(label)}: ${describeWays(activeConfig.media?.ways ?? [], t)}`
-                  : t(label)}
-              </span>
-            ))}
+            {inputLabels(activeConfig.media, caps.supportsPrompt).map((label) => {
+              // A requirement the workspace already has an input for reads as met.
+              const met =
+                (label === "Needs an image" && !!draft.startImage) ||
+                (label === "Needs a video" && !!draft.inputVideo) ||
+                (label === "Needs audio" && !!draft.inputAudio);
+              return (
+                <span
+                  key={label}
+                  className={`rounded px-1.5 py-0.5 text-[0.625rem] ${
+                    label.startsWith("Needs") && !met
+                      ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                      : "bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)]"
+                  }`}
+                >
+                  {met && "✓ "}
+                  {label === ONE_OF
+                    ? `${t(label)}: ${describeWays(activeConfig.media?.ways ?? [], t)}`
+                    : t(label)}
+                </span>
+              );
+            })}
           </div>
         )}
 
