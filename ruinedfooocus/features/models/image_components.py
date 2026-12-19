@@ -257,7 +257,13 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
 
     from ruinedfooocus.features.generation import comfy_templates
 
-    tpl_comp = comfy_templates.class_template_components(architecture)
+    # The model's own template: one class can cover variants with different text
+    # encoders (Flux 2 dev with Mistral 24B, Klein 9B with Qwen3 8B).
+    try:
+        own_template = comfy_templates.template_for(checkpoint)
+    except Exception:  # No template data: the class's primary template.
+        own_template = None
+    tpl_comp = comfy_templates.class_template_components(architecture, own_template)
     if architecture not in IMAGE_COMPONENTS:
         pixel_space = bool(tpl_comp and tpl_comp.get("pixel_space"))
         template_slots = []

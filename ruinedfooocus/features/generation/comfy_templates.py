@@ -326,6 +326,57 @@ def native_class(model):
         return None
 
 
+# Words in a model file name that say how it is stored, not which variant it is.
+_STORAGE_WORDS = frozenset(
+    "safetensors gguf fp8 fp16 bf16 fp32 int8 int4 nf4 mixed scaled convrot e4m3fn e5m2 "
+    "fp8mixed fp8scaled q4 q5 q6 q8 k m s 0 1 v1 v2".split()
+)
+_SIZE = re.compile(r"^\d+(?:\.\d+)?b$")
+
+
+def _variant_words(name) -> set[str]:
+    stem = Path(str(name)).name.lower().removesuffix(".safetensors").removesuffix(".gguf")
+    parts = [part for part in re.split(r"[^a-z0-9.]+", stem) if part]
+    # "flux-2" and "flux2" name the same family.
+    words = set(parts) | {
+        a + b for a, b in zip(parts, parts[1:], strict=False) if b.isdigit() and not a.isdigit()
+    }
+    return {word for word in words if word not in _STORAGE_WORDS}
+
+
+def closest_variant(candidates, model_name):
+    """The templates whose own model file is the same variant as ``model_name``.
+
+    One ComfyUI class can cover several models (Flux 2 dev with Mistral 24B, Klein
+    4B and 9B with Qwen3 4B or 8B): their templates differ in text encoder. A
+    different size ("4b" against "9b") rules a template out; then the most words
+    shared with the file name win (klein, base, dev ...). Without a clear winner all
+    candidates stay, for the usual most-used choice."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    candidates = list(candidates)
+    if len(candidates) < 2 or not model_name:
+        return candidates
+    mine = _variant_words(model_name)
+    my_sizes = {word for word in mine if _SIZE.match(word)}
+    files = template_classes.load()
+    scored = []
+    for template_id in candidates:
+        theirs = _variant_words((files.get(template_id) or {}).get("file") or "")
+        sizes = {word for word in theirs if _SIZE.match(word)}
+        if my_sizes and sizes and not my_sizes & sizes:
+            continue
+        scored.append((len(mine & theirs), template_id))
+    if not scored:
+        return candidates
+    best = max(score for score, _ in scored)
+    return (
+        [template_id for score, template_id in scored if score == best]
+        if best
+        else [template_id for _, template_id in scored]
+    )
+
+
 def _by_usage(candidates):
     return min(
         candidates,
@@ -387,7 +438,7 @@ def template_for(model):
             if from_prompt(template_id)
         ]
         if candidates:
-            return _by_usage(candidates)
+            return _by_usage(closest_variant(candidates, path.name))
     media_match = _media_defaults().get(path.name)
     if media_match:
         return media_match
@@ -398,7 +449,7 @@ def template_for(model):
             if media_inputs(template_id) is not None
         ]
         if media_candidates:
-            return _by_usage(media_candidates)
+            return _by_usage(closest_variant(media_candidates, path.name))
     if model_class and _relative(path, "checkpoints") is not None:
         return basic_template()
     return None
@@ -433,7 +484,10 @@ def media_template_for(model, with_image, with_video=False, with_audio=False):
             candidates.append(template_id)
     if default in candidates:
         return default
-    return _by_usage(candidates) if candidates else None
+    if not candidates:
+        return None
+    path = _resolve(model)
+    return _by_usage(closest_variant(candidates, path.name if path is not None else model))
 
 
 def media_ways(model) -> list[list[str]]:
@@ -1596,8 +1650,9 @@ _CLIP_LOADER_TYPES = frozenset(
 
 
 @lru_cache(maxsize=128)
-def class_template_components(model_class) -> dict | None:
-    """Text encoders and VAE declared by the primary ComfyUI template for `model_class`."""
+def class_template_components(model_class, template_id=None) -> dict | None:
+    """Text encoders and VAE declared by ``template_id`` (the model's own template),
+    else by the primary ComfyUI template for `model_class`."""
     from ruinedfooocus.backends.comfy import template_classes
     from ruinedfooocus.features.models import comfy_template_catalogue
 
@@ -1607,7 +1662,7 @@ def class_template_components(model_class) -> dict | None:
     if not tids:
         return None
     t2i = [tid for tid in tids if text_to_image(tid)]
-    chosen = _by_usage(t2i) if t2i else _by_usage(tids)
+    chosen = template_id if template_id in tids else (_by_usage(t2i) if t2i else _by_usage(tids))
     root = wt.templates_root()
     if root is None:
         return None

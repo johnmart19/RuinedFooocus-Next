@@ -25,7 +25,13 @@ workflow template.
 1. The template is chosen by ComfyUI's own model class, never by RF family names:
    the template that ships the selected file, else the most used Text to Image
    template whose model file has the same ComfyUI class (`SDXL`, `Anima`,
-   `Ideogram46`, ...). A model whose class has no template is not supported.
+   `Ideogram46`, ...). When one class covers several models with different text
+   encoders (`Flux2`: dev with Mistral 24B, Klein 4B and 9B with Qwen3 4B and 8B),
+   `closest_variant` first keeps the templates whose own file is the same variant: a
+   different size word (`4b`, `9b`) rules a template out, then the most shared name
+   words (`klein`, `base`, `dev`) win; a file name that says nothing keeps them all.
+   The Models page's component list uses the same template. A model whose class has
+   no template is not supported.
    The selected file's class comes from ComfyUI's detector on its tensor header.
    Each template's class comes from `resources/comfy_template_classes.json`
    (`backends/comfy/template_classes.py`): the header of the file in the template's
