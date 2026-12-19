@@ -201,9 +201,10 @@ example `RuinedFooocus.bat --port 7861`.
 
 **Settings → API & Security** switches on an OpenAI-compatible API for Chat and
 images (`/v1`) and an MCP server (`/mcp`) that assistants such as Claude Desktop
-can use as a tool: it can list the installed models and make images, videos, 3D
-models, music and speech. Create an API key there for each program; once a key exists,
-both accept only requests that send one. The same page opens RF to your network,
+can use as a tool: it lists the installed models, makes and edits images, upscales and
+reviews them, and makes videos, 3D models, music and speech, with the same tools Chat's
+model uses. Without a key only this computer can use them; create an API key there for
+each program on another computer. The same page opens RF to your network,
 adds owner and guest accounts, and shows who is connected, with buttons to sign
 them out or block their address. `--api`, `--mcp` and `--api-key` still work
 for a single run.
