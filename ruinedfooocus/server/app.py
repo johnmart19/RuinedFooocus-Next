@@ -48,6 +48,32 @@ def _resolve_frontend_dist(args) -> Path | None:
     return None
 
 
+def _stop_leftover_audio() -> None:
+    try:
+        from ruinedfooocus.backends.audiocpp import server
+
+        server._stop_leftover()
+    except Exception:  # No path manager yet (tests) or nothing to stop.
+        pass
+
+
+def _shut_down_runtimes() -> None:
+    import sys
+
+    preparation = sys.modules.get("ruinedfooocus.app.preparation_admission")
+    if preparation is not None:
+        try:
+            preparation.preparation_admission.close(wait=False)
+        except Exception:
+            pass
+    audio = sys.modules.get("ruinedfooocus.backends.audiocpp.server")
+    if audio is not None:
+        try:
+            audio.stop()
+        except Exception:
+            pass
+
+
 def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
     """Build the FastAPI + WebSocket application without forcing GPU initialization."""
     cfg = (
@@ -68,7 +94,15 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         ws_manager.bind_loop(asyncio.get_running_loop())
-        yield
+        # An audio.cpp server a killed RF left running still holds its model's
+        # VRAM; stop it now rather than when the next audio or image job starts.
+        await asyncio.to_thread(_stop_leftover_audio)
+        try:
+            yield
+        finally:
+            # Shutdown: stop waiting for model downloads (they resume next time)
+            # and stop audio.cpp, so exit is not held up by either.
+            await asyncio.to_thread(_shut_down_runtimes)
 
     app = FastAPI(
         title="RuinedFooocus Backend",

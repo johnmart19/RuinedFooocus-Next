@@ -433,12 +433,13 @@ class AudioCppPreflightTests(unittest.TestCase):
         def started(command, **_kwargs):
             self.assertEqual(command[-3:], ["--log", "--load-progress", "1"])
             signatures.append(server._SERVER["signature"])
-            return SimpleNamespace(poll=lambda: None, pid=1)
+            # start_process hands back the process and the job tying it to RF.
+            return SimpleNamespace(poll=lambda: None, pid=1), None
 
         def stop():
             if server._SERVER.get("log"):
                 server._SERVER["log"].close()
-            server._SERVER.update(process=None, port=None, signature=None, log=None)
+            server._SERVER.update(process=None, port=None, signature=None, log=None, job=None)
 
         self.addCleanup(stop)
 
@@ -450,7 +451,7 @@ class AudioCppPreflightTests(unittest.TestCase):
             patch.object(server, "running", side_effect=lambda: bool(signatures)),
             patch.object(server, "_stop_leftover"),
             patch.object(server, "stop", side_effect=stop),
-            patch("subprocess.Popen", side_effect=started),
+            patch.object(server, "start_process", side_effect=started),
         ):
             server.use_session(model, {}, {})
             server.ensure_running()

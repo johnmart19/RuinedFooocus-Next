@@ -21,6 +21,7 @@ import wave
 from pathlib import Path
 
 from ruinedfooocus.backends.audiocpp import models, runtime
+from ruinedfooocus.core.child_process import start_process
 
 _DATA_URI_RE = re.compile(r"^data:[^;]+;base64,", re.IGNORECASE)
 _SAFE_STEM_RE = re.compile(r"[^A-Za-z0-9._-]+")
@@ -29,7 +30,7 @@ _PROGRESS_LINE = re.compile(r"^\[(?:TRACE|TIMING) ts=[^\]]+\] (\S+) (.*)$")
 SERVER_TASKS = {task: info["route"] for task, info in models.TASKS.items()}
 
 _LOCK = threading.Lock()
-_SERVER = {"process": None, "port": None, "signature": None, "log": None}
+_SERVER = {"process": None, "port": None, "signature": None, "log": None, "job": None}
 # Session (and load) options per registered model id; a change reloads that model.
 _SESSIONS: dict[str, dict] = {}
 # Jobs using the server right now; updating the runtime or removing a model waits.
@@ -194,7 +195,9 @@ def stop():
                 process.kill()
         if _SERVER["log"] is not None:
             _SERVER["log"].close()
-        _SERVER.update(process=None, port=None, signature=None, log=None)
+        if _SERVER.get("job") is not None:
+            _SERVER["job"].close()
+        _SERVER.update(process=None, port=None, signature=None, log=None, job=None)
     try:
         _stop_leftover()  # Also one a killed RF process left running.
     except Exception:  # No path manager yet (startup, tests).
@@ -591,7 +594,9 @@ def ensure_running() -> int:
             command.extend(("--load-progress", "1"))
         log = (cache / "server.log").open("ab")
         try:
-            process = subprocess.Popen(
+            # Tied to RF like llama-server: a killed or crashed RF takes the server
+            # (and the VRAM its model holds) with it.
+            process, job = start_process(
                 command,
                 cwd=str(server.parent),
                 env=_environment(),
@@ -602,7 +607,7 @@ def ensure_running() -> int:
         except OSError:
             log.close()
             raise
-        _SERVER.update(process=process, port=port, signature=signature, log=log)
+        _SERVER.update(process=process, port=port, signature=signature, log=log, job=job)
         (cache / "server.pid").write_text(str(process.pid), encoding="utf-8")
     deadline = time.monotonic() + START_SECONDS
     while time.monotonic() < deadline:
@@ -618,12 +623,42 @@ def ensure_running() -> int:
     raise RuntimeError("audio.cpp's server did not start in time.")
 
 
-def speech(
-    model_id: str, text: str, *, options=None, seed=None, voice=None, language=None
-) -> bytes:
-    """WAV bytes for ``text`` spoken by an installed text-to-speech model."""
+def _post(url: str, body: dict, cancelled=None):
+    """POST to the server; with ``cancelled``, the request waits on a side thread
+    and Stop shuts the server down (ending the request and freeing its memory)
+    instead of waiting up to half an hour for the model to finish."""
     import requests
 
+    if cancelled is None:
+        return requests.post(url, json=body, timeout=1800)
+    import concurrent.futures
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(requests.post, url, json=body, timeout=1800)
+        while True:
+            try:
+                return future.result(timeout=0.5)
+            except concurrent.futures.TimeoutError:
+                if cancelled():
+                    stop()
+                    try:
+                        future.result(timeout=20)
+                    except Exception:  # The stopped server's closed connection.
+                        pass
+                    raise InterruptedError("Cancelled while audio.cpp was working.") from None
+
+
+def speech(
+    model_id: str,
+    text: str,
+    *,
+    options=None,
+    seed=None,
+    voice=None,
+    language=None,
+    cancelled=None,
+) -> bytes:
+    """WAV bytes for ``text`` spoken by an installed text-to-speech model."""
     port = ensure_running()
     server_id, _ = resolve_server_id(model_id)
     body = {"model": server_id, "input": text}
@@ -635,7 +670,7 @@ def speech(
         body["language"] = language
     if seed is not None:
         body["seed"] = str(seed)
-    response = requests.post(f"http://127.0.0.1:{port}/v1/audio/speech", json=body, timeout=1800)
+    response = _post(f"http://127.0.0.1:{port}/v1/audio/speech", body, cancelled)
     _raise_for_error(response)
     return response.content
 
@@ -675,14 +710,12 @@ def stream_task(model_id: str, request: dict, on_audio, cancelled=lambda: False)
     raise RuntimeError("audio.cpp's stream ended without a result.")
 
 
-def run_task(model_id: str, request: dict) -> dict:
+def run_task(model_id: str, request: dict, cancelled=None) -> dict:
     """Run any task on ``POST /v1/tasks/run`` and return its result dict."""
-    import requests
-
     port = ensure_running()
     server_id, _ = resolve_server_id(model_id)
     body = {"model": server_id, "request": request}
-    response = requests.post(f"http://127.0.0.1:{port}/v1/tasks/run", json=body, timeout=1800)
+    response = _post(f"http://127.0.0.1:{port}/v1/tasks/run", body, cancelled)
     _raise_for_error(response)
     payload = response.json()
     result = payload.get("result")

@@ -119,8 +119,12 @@ def pause_processing(task_id, *, owner=None, paused=True):
 
 
 def interrupt_processing(task_id=None, *, owner=None):
-    """Cancel only this authenticated UI session's selected/latest job."""
-    if not registry.cancel(task_id, owner=owner):
+    """Cancel only this authenticated UI session's selected/latest job. False for a
+    job that is unknown, pruned, finished or another session's."""
+    try:
+        if not registry.cancel(task_id, owner=owner):
+            return False
+    except (ValueError, PermissionError):
         return False
     with registry.condition:
         item = _active_job
@@ -1727,7 +1731,8 @@ def worker():
                             "The worker ended before returning a result; retry the request"
                         )
                     elif item.external is None and not item.terminal:
-                        registry.publish(
+                        # add_result also tells the listeners (job records, UI).
+                        add_result(
                             item.task_id,
                             "results",
                             {
@@ -2360,6 +2365,9 @@ def add_result(task_id, flag, product):
 
 
 worker_thread = None
+# Jobs the registry ends itself (cancelled before they ran, stranded by a dying
+# worker) reach the same listeners as the worker's own results.
+registry.announce = _notify_listeners
 
 
 def start_worker():
@@ -2391,11 +2399,14 @@ def _worker_entry():
             if job is not None:
                 job.fail("The worker stopped unexpectedly; retry the request")
             else:
-                registry.publish(
-                    item.task_id,
-                    "results",
-                    {"error": "The worker stopped unexpectedly; retry the request"},
-                )
+                try:
+                    add_result(
+                        item.task_id,
+                        "results",
+                        {"error": "The worker stopped unexpectedly; retry the request"},
+                    )
+                except Exception:  # Failing the job must not hide the worker's error.
+                    pass
             registry.finish(item)
         raise
     finally:

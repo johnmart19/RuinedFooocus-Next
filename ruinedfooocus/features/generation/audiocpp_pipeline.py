@@ -416,9 +416,19 @@ class pipeline:
                 return False
 
             if task == "tts" and not streaming:
-                wav = infer(
-                    server.speech, server_id, prompt_text, options=options, seed=seed, **fields
-                )
+                try:
+                    wav = infer(
+                        server.speech,
+                        server_id,
+                        prompt_text,
+                        options=options,
+                        seed=seed,
+                        cancelled=stopped,
+                        **fields,
+                    )
+                except InterruptedError:
+                    worker.check_interrupt(gen_data)  # reports the job as cancelled
+                    raise
                 path = cache / f"speech-{uuid.uuid4().hex}.wav"
                 path.write_bytes(wav)
                 report()
@@ -464,7 +474,11 @@ class pipeline:
                     worker.check_interrupt(gen_data)  # reports the job as cancelled
                     raise
             else:
-                result = infer(server.run_task, server_id, request)
+                try:
+                    result = infer(server.run_task, server_id, request, stopped)
+                except InterruptedError:
+                    worker.check_interrupt(gen_data)  # reports the job as cancelled
+                    raise
             # Data the model returns besides its result (speaker probabilities,
             # embeddings): saved in outputs and named with the result.
             outputs = Path(shared.path_manager.model_paths.get("temp_outputs_path") or cache)

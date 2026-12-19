@@ -162,7 +162,7 @@ class AudioCppTaskTests(unittest.TestCase):
         with (
             patch.dict(sys.modules, {"ruinedfooocus.app.async_worker": worker}),
             patch.object(
-                server, "run_task", side_effect=lambda m, r: sent.append((m, r)) or result
+                server, "run_task", side_effect=lambda m, r, *_: sent.append((m, r)) or result
             ),
             patch.object(server, "speech", side_effect=AssertionError("not a speech task")),
             patch.object(media_files, "audio_info", return_value={"duration": 0.5}),
@@ -229,7 +229,7 @@ class AudioCppTaskTests(unittest.TestCase):
         with (
             patch.dict(sys.modules, {"ruinedfooocus.app.async_worker": worker}),
             patch.object(
-                server, "run_task", side_effect=lambda m, r: sent.append((m, r)) or result
+                server, "run_task", side_effect=lambda m, r, *_: sent.append((m, r)) or result
             ),
         ):
             produced = audiocpp_pipeline.pipeline().process(gen_data)
@@ -263,7 +263,7 @@ class AudioCppTaskTests(unittest.TestCase):
         with (
             patch.dict(sys.modules, {"ruinedfooocus.app.async_worker": worker}),
             patch.object(
-                server, "run_task", side_effect=lambda m, r: sent.append(r) or {"text": "ok"}
+                server, "run_task", side_effect=lambda m, r, *_: sent.append(r) or {"text": "ok"}
             ),
         ):
             audiocpp_pipeline.pipeline().process(gen_data)

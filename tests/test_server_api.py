@@ -872,7 +872,7 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
             submitted_tasks.append(dict(gen_data))
             return 999
 
-        def fake_result(tid):
+        def fake_result(tid, **_kwargs):
             return ("results", [{"role": "assistant", "content": "Done."}])
 
         import sys

@@ -228,6 +228,32 @@ class JobRegistry:
         self.jobs = OrderedDict()
         self.ready = deque()
         self.sequence = 0
+        # Called with (task_id, flag, product, owner) for a job the registry ends
+        # itself (cancelled before it ran, failed by a dying worker), so the routes'
+        # job records and the UI hear of it as they do of the worker's results.
+        self.announce = None
+
+    def _end(self, item, flag, product):
+        """Inside the lock: publish ``product`` as the job's last result and finish it.
+        Returns the event to announce once the lock is released."""
+        event = None
+        if self.publish(item.task_id, "results", product):
+            event = (item.task_id, flag, product, item.owner)
+        self.finish(item)
+        return event
+
+    def _tell(self, *events):
+        """Outside the lock: hand registry-ended jobs to the listeners."""
+        hook = self.announce
+        if hook is None:
+            return
+        for event in events:
+            if event is None:
+                continue
+            try:
+                hook(*event)
+            except Exception:  # A listener's failure never stops the queue.
+                pass
 
     def create(self, *, owner=None, cancelled=None):
         with self.condition:
@@ -269,15 +295,15 @@ class JobRegistry:
         with self.condition:
             if item.finished:
                 return False
-            if item.cancelled.is_set():
-                self.publish(
-                    item.task_id, "results", {"error": "The operation was stopped. You can retry."}
-                )
-                self.finish(item)
-                return False
-            self.ready.append((item, data))
-            self.condition.notify_all()
-            return True
+            if not item.cancelled.is_set():
+                self.ready.append((item, data))
+                self.condition.notify_all()
+                return True
+            event = self._end(
+                item, "cancelled", {"error": "The operation was stopped. You can retry."}
+            )
+        self._tell(event)
+        return False
 
     def take(self, timeout=0.25):
         with self.condition:
@@ -330,17 +356,22 @@ class JobRegistry:
                 item = (active or matches)[-1]
             else:
                 item = self.get(task_id, owner=owner)
+            if item.finished or item.terminal:
+                # Already done: its result stands (a late Stop must not turn a
+                # completed job into a cancelled one).
+                return False
             item.cancelled.set()
             if item.preparation is not None:
                 item.preparation.cancel()
+            event = None
             if not item.started:
                 self.ready = deque(entry for entry in self.ready if entry[0] is not item)
-                self.publish(
-                    item.task_id, "results", {"error": "The operation was stopped. You can retry."}
+                event = self._end(
+                    item, "cancelled", {"error": "The operation was stopped. You can retry."}
                 )
-                self.finish(item)
             self.condition.notify_all()
-            return True
+        self._tell(event)
+        return True
 
     def pause(self, task_id, *, owner=None, paused=True):
         """Pause or resume a job; False when it is unknown, another session's or done."""
@@ -391,8 +422,9 @@ class JobRegistry:
         for item, _ in stranded:
             if item.external is not None:
                 item.external.fail(message)
-            self.publish(item.task_id, "results", {"error": message})
-            self.finish(item)
+            with self.condition:
+                event = self._end(item, "results", {"error": message})
+            self._tell(event)
 
 
 class FairAdmission:

@@ -19,6 +19,12 @@ from ruinedfooocus.server.ws import ws_manager
 router = APIRouter(prefix="/api/v1/generation", tags=["generation"])
 
 _JOBS_LOCK = threading.RLock()
+# A job record in one of these states never changes again.
+_FINAL = frozenset({"completed", "failed", "cancelled"})
+# Events of a job whose record does not exist yet (add_task failed it on the
+# submitting thread); the submit route replays them once the record exists.
+_EARLY: dict[int, list] = {}
+_ON_EVENT = None
 _JOBS: dict[int, dict] = {}
 _LISTENER_INSTALLED = False
 
@@ -34,6 +40,34 @@ def _ensure_ws_listener():
     def on_worker_event(task_id, flag, product, owner):
         with _JOBS_LOCK:
             job_rec = _JOBS.get(task_id)
+            if job_rec is None and flag in ("error", "results", "cancelled"):
+                _EARLY.setdefault(task_id, []).append((flag, product, owner))
+                while len(_EARLY) > 64:
+                    _EARLY.pop(next(iter(_EARLY)))
+                return
+        if flag == "cancelled":
+            # Ended by the queue before it ran (Stop, sign-out): marked once, and
+            # announced unless the cancel route already did.
+            if job_rec is not None and job_rec.get("status") not in _FINAL:
+                job_rec["status"] = "cancelled"
+                job_rec["finished_at"] = time.time()
+                ws_manager.broadcast_sync("job.cancelled", {"job_id": task_id}, owner=owner)
+            return
+        if (
+            flag in ("error", "results")
+            and job_rec is not None
+            and job_rec.get("status") == "cancelled"
+            and (
+                not product
+                or flag == "error"
+                or (isinstance(product, dict) and product.get("error"))
+            )
+        ):
+            # A cancelled job ends with the engine's interruption error (ComfyUI's
+            # execution_interrupted) or an empty result: it stays cancelled, with no
+            # job.failed after job.cancelled. A batch cancelled after some results
+            # still shows those.
+            return
         if flag == "error":
             # An image job reports its failure here, then sends empty results.
             if job_rec is not None:
@@ -54,8 +88,11 @@ def _ensure_ws_listener():
                         preview_url = f"{base_preview}{sep}v={int(time.time() * 1000)}"
                 except Exception:
                     preview_url = None
+            if job_rec is not None and job_rec.get("status") in _FINAL:
+                return  # A late progress event never revives a cancelled job.
             if job_rec is not None:
-                job_rec["status"] = "running"
+                if job_rec.get("status") != "paused":
+                    job_rec["status"] = "running"
                 job_rec["progress"] = progress_val
                 job_rec["status_text"] = status_text
                 if preview_url:
@@ -81,10 +118,6 @@ def _ensure_ws_listener():
             if job_rec is not None and isinstance(product, dict):
                 job_rec["details"] = product
         elif flag == "results":
-            if job_rec is not None and job_rec.get("status") == "cancelled" and not product:
-                # A cancelled job ends with an empty result: it stays cancelled
-                # (a batch cancelled after some results still shows those).
-                return
             if isinstance(product, dict) and product.get("error"):
                 err = product["error"]
                 if job_rec is not None:
@@ -131,6 +164,8 @@ def _ensure_ws_listener():
                     owner=owner,
                 )
 
+    global _ON_EVENT
+    _ON_EVENT = on_worker_event
     worker.register_event_listener(on_worker_event)
     _LISTENER_INSTALLED = True
 
@@ -1091,6 +1126,37 @@ def submit_generation_job(payload: GenerationJobRequest, request: Request):
     return submit_job(payload, current_request_owner(request))
 
 
+def _prune_job_records(limit=128) -> None:
+    """Keep the newest ``limit`` records; only finished jobs are dropped."""
+    with _JOBS_LOCK:
+        while len(_JOBS) > limit:
+            oldest = next((jid for jid, rec in _JOBS.items() if rec["status"] in _FINAL), None)
+            if oldest is None:
+                return
+            _JOBS.pop(oldest, None)
+
+
+def _cancel_owner(job_id, owner):
+    """Whose job to cancel: the record's owner when the caller may see it (the
+    local owner stopping a guest's job), else the caller."""
+    with _JOBS_LOCK:
+        rec = _JOBS.get(job_id)
+    if rec is not None and (rec.get("owner") == owner or _sees_all_jobs(owner)):
+        return rec.get("owner") or owner
+    return owner
+
+
+def _mark_cancelled(job_id, owner) -> None:
+    """Record and announce a cancel once; a finished job keeps its own state."""
+    with _JOBS_LOCK:
+        rec = _JOBS.get(job_id)
+        if rec is None or rec["status"] in _FINAL:
+            return
+        rec["status"] = "cancelled"
+        rec["finished_at"] = time.time()
+    ws_manager.broadcast_sync("job.cancelled", {"job_id": job_id}, owner=owner)
+
+
 def _sees_all_jobs(owner) -> bool:
     """The owner's local sessions see every job; a guest (also an anonymous one on a
     --guest server, whose session looks local) only its own."""
@@ -1169,18 +1235,8 @@ def submit_job(payload: GenerationJobRequest, owner) -> dict:
 
     from ruinedfooocus.app.resource_lifecycle import _REQUEST_OWNER
 
-    token = _REQUEST_OWNER.set(owner)
-    try:
-        task_id = worker.add_task(gen_data)
-    except ValueError as error:
-        raise HTTPException(400, str(error)) from error
-    except RuntimeError as error:
-        raise HTTPException(429, str(error)) from error
-    finally:
-        _REQUEST_OWNER.reset(token)
-
     record = {
-        "job_id": task_id,
+        "job_id": None,
         "status": "queued",
         "prompt": payload.prompt,
         "checkpoint": checkpoint,
@@ -1199,23 +1255,41 @@ def submit_job(payload: GenerationJobRequest, owner) -> dict:
         "finished_at": None,
         "owner": owner,
     }
-    with _JOBS_LOCK:
-        _JOBS[task_id] = record
-        while len(_JOBS) > 128:
-            oldest = next(iter(_JOBS))
-            _JOBS.pop(oldest, None)
-
-    ws_manager.broadcast_sync(
-        "job.queued",
-        {
-            "job_id": task_id,
-            "checkpoint": checkpoint,
-            "prompt": payload.prompt,
-            "origin": payload.origin or "api",
-        },
-        owner=owner,
-    )
-    return {k: v for k, v in record.items() if k != "owner"}
+    token = _REQUEST_OWNER.set(owner)
+    # The record exists, and job.queued is sent, before any event of the job can
+    # arrive: a job that fails at once (offline, a missing file) still ends failed,
+    # and the UI hears job.queued first. Listeners wait on this lock, never the
+    # other way round, and the queue calls them outside its own lock.
+    try:
+        with _JOBS_LOCK:
+            task_id = worker.add_task(gen_data)
+            record["job_id"] = task_id
+            _JOBS[task_id] = record
+            _prune_job_records()
+            ws_manager.broadcast_sync(
+                "job.queued",
+                {
+                    "job_id": task_id,
+                    "checkpoint": checkpoint,
+                    "prompt": payload.prompt,
+                    "origin": payload.origin or "api",
+                },
+                owner=owner,
+            )
+            early = _EARLY.pop(task_id, ())
+            reply = {k: v for k, v in record.items() if k != "owner"}
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    except RuntimeError as error:
+        raise HTTPException(429, str(error)) from error
+    finally:
+        _REQUEST_OWNER.reset(token)
+    if early and _ON_EVENT is not None:
+        for flag, product, event_owner in early:
+            _ON_EVENT(task_id, flag, product, event_owner)
+        with _JOBS_LOCK:
+            reply = {k: v for k, v in record.items() if k != "owner"}
+    return reply
 
 
 @router.get("/jobs", dependencies=[Depends(require_auth)])
@@ -1245,21 +1319,17 @@ def cancel_generation_job(job_id: int, request: Request):
     from ruinedfooocus.app import async_worker as worker
 
     owner = current_request_owner(request)
-    ok = worker.interrupt_processing(job_id, owner=owner)
-    if not ok:
+    job_owner = _cancel_owner(job_id, owner)
+    if not worker.interrupt_processing(job_id, owner=job_owner):
         raise HTTPException(404, "Job is not active or belongs to another session.")
-    with _JOBS_LOCK:
-        if job_id in _JOBS:
-            _JOBS[job_id]["status"] = "cancelled"
-            _JOBS[job_id]["finished_at"] = time.time()
-    ws_manager.broadcast_sync("job.cancelled", {"job_id": job_id}, owner=owner)
+    _mark_cancelled(job_id, job_owner)
     return {"cancelled": True, "job_id": job_id}
 
 
 def _set_paused(job_id, request, paused):
     from ruinedfooocus.app import async_worker as worker
 
-    owner = current_request_owner(request)
+    owner = _cancel_owner(job_id, current_request_owner(request))
     if not worker.pause_processing(job_id, owner=owner, paused=paused):
         raise HTTPException(404, "Job is not active or belongs to another session.")
     with _JOBS_LOCK:
@@ -1295,12 +1365,12 @@ def stop_active_generation(request: Request):
             and (rec.get("owner") == owner or _sees_all_jobs(owner))
         ]
     for jid in active_ids:
-        if worker.interrupt_processing(jid, owner=owner):
+        # Each job as its own owner: one that cannot be stopped (already done,
+        # pruned) no longer stops the rest with an error.
+        job_owner = _cancel_owner(jid, owner)
+        if worker.interrupt_processing(jid, owner=job_owner):
             stopped.append(jid)
-            with _JOBS_LOCK:
-                _JOBS[jid]["status"] = "cancelled"
-                _JOBS[jid]["finished_at"] = time.time()
-            ws_manager.broadcast_sync("job.cancelled", {"job_id": jid}, owner=owner)
+            _mark_cancelled(jid, job_owner)
     return {"stopped": stopped}
 
 

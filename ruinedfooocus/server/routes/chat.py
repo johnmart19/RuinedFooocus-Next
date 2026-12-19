@@ -23,7 +23,10 @@ router = APIRouter(prefix="/api/v1/chat", tags=["chat"])
 
 _ACTIVE_CHAT_LOCK = threading.Lock()
 _ACTIVE_CHAT_JOBS: dict[tuple, object] = {}
-_CHAT_TASKS_LOCK = threading.Lock()
+_CHAT_TASKS_LOCK = threading.RLock()
+# Final events of a load/unload task that ended before its entry existed.
+_CHAT_EARLY: dict[int, list] = {}
+_CHAT_ON_EVENT = None
 _CHAT_TASKS: dict[int, tuple[str, object]] = {}
 _CHAT_LISTENER_INSTALLED = False
 
@@ -37,9 +40,16 @@ def _ensure_chat_ws_listener():
     def on_worker_event(task_id, flag, product, owner):
         with _CHAT_TASKS_LOCK:
             entry = _CHAT_TASKS.get(task_id)
+            if entry is None and flag in ("results", "cancelled"):
+                _CHAT_EARLY.setdefault(task_id, []).append((flag, product, owner))
+                while len(_CHAT_EARLY) > 64:
+                    _CHAT_EARLY.pop(next(iter(_CHAT_EARLY)))
         if entry is None:
             return
         kind, task_owner = entry
+        if flag == "cancelled":
+            # Ended by the queue before it ran: the UI's loading state ends too.
+            flag, product = "results", product or {"error": "The operation was stopped."}
         if flag == "download" and isinstance(product, (list, tuple)) and len(product) >= 3:
             ws_manager.broadcast_sync(
                 "chat.download_progress",
@@ -74,8 +84,23 @@ def _ensure_chat_ws_listener():
                     owner=task_owner,
                 )
 
+    global _CHAT_ON_EVENT
+    _CHAT_ON_EVENT = on_worker_event
     worker.register_event_listener(on_worker_event)
     _CHAT_LISTENER_INSTALLED = True
+
+
+def _add_chat_task(worker, data, kind, owner):
+    """Queue a load/unload task with its entry in place before any of its events
+    (a task can end at once, on this thread or another)."""
+    with _CHAT_TASKS_LOCK:
+        task_id = worker.add_task(data)
+        _CHAT_TASKS[task_id] = (kind, owner)
+        early = _CHAT_EARLY.pop(task_id, ())
+    for flag, product, event_owner in early:
+        if _CHAT_ON_EVENT is not None:
+            _CHAT_ON_EVENT(task_id, flag, product, event_owner)
+    return task_id
 
 
 @router.get("/models", dependencies=[Depends(require_owner_mode)])
@@ -276,18 +301,19 @@ def load_chat_model(payload: ChatLoadRequest, request: Request):
     shared.settings.save_settings()
     vision_enabled = bool(payload.projector and payload.projector not in ("", "None"))
     try:
-        task_id = worker.add_task(
+        task_id = _add_chat_task(
+            worker,
             {
                 "task_type": "llama",
                 "load_only": True,
                 "model": payload.model,
                 "vision_enabled": vision_enabled,
-            }
+            },
+            "load",
+            owner,
         )
     except (ValueError, RuntimeError) as error:
         raise HTTPException(400, str(error)) from error
-    with _CHAT_TASKS_LOCK:
-        _CHAT_TASKS[task_id] = ("load", owner)
     return {"task_id": task_id, "model": payload.model, "status": "loading"}
 
 
@@ -297,9 +323,10 @@ def unload_chat_model(request: Request):
 
     _ensure_chat_ws_listener()
     owner = current_request_owner(request)
-    task_id = worker.add_task({"task_type": "llama", "unload": True})
-    with _CHAT_TASKS_LOCK:
-        _CHAT_TASKS[task_id] = ("unload", owner)
+    try:
+        task_id = _add_chat_task(worker, {"task_type": "llama", "unload": True}, "unload", owner)
+    except (ValueError, RuntimeError) as error:
+        raise HTTPException(400, str(error)) from error
     return {"task_id": task_id, "status": "unloading"}
 
 
@@ -706,10 +733,9 @@ def _image_chat_stream(
         _REQUEST_OWNER.reset(token)
 
     def next_result():
-        while True:
-            result = worker.registry.result(task_id)
-            if result is not None:
-                return result
+        # Short waits, so a closed tab is noticed between events even while an
+        # image tool call runs for minutes.
+        return worker.registry.result(task_id, timeout=0.5)
 
     def reply(history_or_text):
         if isinstance(history_or_text, list) and history_or_text:
@@ -718,16 +744,31 @@ def _image_chat_stream(
         return history_or_text if isinstance(history_or_text, str) else ""
 
     async def event_stream():
+        ended = False
+        try:
+            async for chunk in _turn_events():
+                yield chunk
+            ended = True
+        finally:
+            # Closed by the client or the server (a disconnect, a cancelled
+            # response): the turn and its image tool calls stop too.
+            if not ended:
+                worker.interrupt_processing(task_id)
+
+    async def _turn_events():
         sent = ""
         while True:
             if await request.is_disconnected():
                 worker.interrupt_processing(task_id)
                 return
             try:
-                flag, product = await asyncio.to_thread(next_result)
+                event = await asyncio.to_thread(next_result)
             except RuntimeError as error:
                 yield f"data: {json.dumps({'error': str(error)})}\n\n"
                 return
+            if event is None:
+                continue
+            flag, product = event
             if flag == "preview":
                 text = reply(product)
                 if text.startswith(sent) and len(text) > len(sent):
