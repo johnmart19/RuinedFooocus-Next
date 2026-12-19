@@ -13,6 +13,7 @@ each prompt would need its own export, and its 8 GB text encoder plus the export
 does not fit in 20 GB of RAM).
 """
 
+import gc
 import hashlib
 import inspect
 import json
@@ -23,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import weakref
 
 from ruinedfooocus.core.paths import APP_ROOT, data_path
 
@@ -40,6 +42,9 @@ PREPARE_RAM_FACTOR = 1.5
 KEEP_SAVED = 2
 # Written by Intel's GPU compiler (IGC) into the working directory during a compile.
 COMPILER_LOG = "kernel.errors.txt"
+# Denoisers of loaders ComfyUI still caches: only one keeps a compiled GPU model,
+# since every compiled model lives in the same shared RAM.
+_LIVE = weakref.WeakSet()
 
 
 def _prepare(folder, arguments, precision):
@@ -247,6 +252,7 @@ class _Denoiser:
     def __init__(self, path, family, loras=()):
         self.path, self.family, self.loras = path, family, tuple(loras)
         self.identity = self.compiled = None
+        _LIVE.add(self)
 
     def __call__(self, executor, *args, **kwargs):
         import torch
@@ -268,7 +274,13 @@ class _Denoiser:
         first = [(name, sample(value, 0)) for name, value in tensors]
         identity = _signature(first, scalars)
         if self.identity != identity or self.compiled is None:
-            self.compiled = None
+            # A new size: release the previous size's GPU models (they live in the
+            # same shared RAM) before checking and preparing the new one.
+            # Another model's loader may still sit in ComfyUI's cache with its own.
+            for denoiser in _LIVE:
+                denoiser.compiled = denoiser.identity = None
+            RFOpenVINOVAEDecode.compiled.clear()
+            gc.collect()
             self.compiled = _compile(self.path, self.family, first, scalars, self.loras)
             self.identity = identity
         outputs = []
