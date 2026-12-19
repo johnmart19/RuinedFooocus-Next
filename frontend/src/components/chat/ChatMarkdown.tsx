@@ -1,5 +1,5 @@
 import { Check, Copy, ExternalLink } from "lucide-react";
-import { isValidElement, useRef, useState, type ReactNode } from "react";
+import { createContext, isValidElement, useContext, useRef, useState, type ReactNode } from "react";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import rehypeRaw from "rehype-raw";
@@ -41,6 +41,63 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   );
 }
 
+/** What an image in one reply needs: its original paths and the Editor handoff. */
+const ReplyImages = createContext<{
+  originals: Map<string, string>;
+  onOpenEditor: (pathOrUrl: string) => void;
+}>({ originals: new Map(), onOpenEditor: () => {} });
+
+function ChatImage({ src, alt }: { src?: unknown; alt?: string }) {
+  const { t } = useI18n();
+  const { originals, onOpenEditor } = useContext(ReplyImages);
+  const url = typeof src === "string" ? src : "";
+  const path = pathFromMediaUrl(originals.get(url) || url);
+  return (
+    <span className="my-2 block space-y-1">
+      <img
+        src={url}
+        alt={alt || "Image"}
+        className="max-w-sm max-h-72 rounded-lg border border-[var(--rf-border)] object-contain"
+      />
+      <span className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => onOpenEditor(originals.get(url) || url)}
+          className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+        >
+          <ExternalLink className="w-3 h-3" />
+          <span>{t("Open in Editor")}</span>
+        </button>
+        {path && (
+          <HandoffActions
+            file={{ path, url }}
+            kind="image"
+            buttonClassName="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+            iconClassName="w-3 h-3"
+          />
+        )}
+      </span>
+    </span>
+  );
+}
+
+// Defined once: renderers made during render would remount every code block and
+// image on each streamed token (resetting "Copied" and reloading pictures).
+const COMPONENTS: Components = {
+  pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
+  a: ({ href, children }) => (
+    <a href={href} target="_blank" rel="noreferrer noopener">
+      {children}
+    </a>
+  ),
+  img: ({ src, alt }) => <ChatImage src={src} alt={alt} />,
+};
+const REMARK = [remarkGfm];
+// Highlighting runs on the sanitised tree: it only adds spans to code text.
+const REHYPE = [rehypeRaw, rehypeSanitize, [rehypeHighlight, { detect: false }]] as NonNullable<
+  Parameters<typeof Markdown>[0]["rehypePlugins"]
+>;
+
 /**
  * A chat reply as Markdown: GitHub tables, lists, code and the inline HTML models
  * emit (`<br>` in table cells). Raw HTML is sanitised, so a reply cannot run script
@@ -53,7 +110,6 @@ export function ChatMarkdown({
   text: string;
   onOpenEditor: (pathOrUrl: string) => void;
 }) {
-  const { t } = useI18n();
   // Local paths are not URLs the sanitiser allows; map them to RF's media route first.
   const originals = new Map<string, string>();
   const source = text.replace(IMAGE, (_, alt: string, src: string) => {
@@ -62,57 +118,18 @@ export function ChatMarkdown({
     return `![${alt}](${resolved})`;
   });
 
-  const components: Components = {
-    pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
-    a: ({ href, children }) => (
-      <a href={href} target="_blank" rel="noreferrer noopener">
-        {children}
-      </a>
-    ),
-    img: ({ src, alt }) => {
-      const url = typeof src === "string" ? src : "";
-      const path = pathFromMediaUrl(originals.get(url) || url);
-      return (
-        <span className="my-2 block space-y-1">
-          <img
-            src={url}
-            alt={alt || "Image"}
-            className="max-w-sm max-h-72 rounded-lg border border-[var(--rf-border)] object-contain"
-          />
-          <span className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => onOpenEditor(originals.get(url) || url)}
-              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
-            >
-              <ExternalLink className="w-3 h-3" />
-              <span>{t("Open in Editor")}</span>
-            </button>
-            {path && (
-              <HandoffActions
-                file={{ path, url }}
-                kind="image"
-                buttonClassName="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
-                iconClassName="w-3 h-3"
-              />
-            )}
-          </span>
-        </span>
-      );
-    },
-  };
-
   return (
     <div className="rf-markdown">
-      <Markdown
-        remarkPlugins={[remarkGfm]}
-        // Highlighting runs on the sanitised tree: it only adds spans to code text.
-        rehypePlugins={[rehypeRaw, rehypeSanitize, [rehypeHighlight, { detect: false }]]}
-        urlTransform={defaultUrlTransform}
-        components={components}
-      >
-        {source}
-      </Markdown>
+      <ReplyImages.Provider value={{ originals, onOpenEditor }}>
+        <Markdown
+          remarkPlugins={REMARK}
+          rehypePlugins={REHYPE}
+          urlTransform={defaultUrlTransform}
+          components={COMPONENTS}
+        >
+          {source}
+        </Markdown>
+      </ReplyImages.Provider>
     </div>
   );
 }

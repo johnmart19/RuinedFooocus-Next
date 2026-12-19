@@ -296,10 +296,6 @@ def frontend_messages():
                     yield "desktop", text, str(path.relative_to(ROOT)), number
 
 
-def untranslated_properties():
-    return []
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--extract", action="store_true")

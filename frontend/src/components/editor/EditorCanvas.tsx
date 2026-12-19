@@ -39,15 +39,18 @@ interface EditorCanvasProps {
   onChangeBoxes?: (boxes: SegmentBox[]) => void;
 }
 
+const NO_POINTS: NonNullable<EditorCanvasProps["points"]> = [];
+const NO_BOXES: NonNullable<EditorCanvasProps["boxes"]> = [];
+
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   imageUrl,
   originalUrl,
   mode,
   onExportMask,
   onApplyPaint,
-  points = [],
+  points = NO_POINTS,
   onChangePoints,
-  boxes = [],
+  boxes = NO_BOXES,
   onChangeBoxes,
 }) => {
   const baseCanvasRef = useRef<HTMLCanvasElement | null>(null);

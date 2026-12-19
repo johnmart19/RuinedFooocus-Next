@@ -109,12 +109,14 @@ function evaluateLinear(points: CurvePoint[], x: number): number {
 const isIdentityCurve = (pts: CurvePoint[]): boolean =>
   pts.length === 2 && pts[0][0] === 0 && pts[0][1] === 0 && pts[1][0] === 1 && pts[1][1] === 1;
 
+const INTERPOLATIONS = ["monotone_cubic", "linear"];
+
 export const CurvesEditor: React.FC<CurvesEditorProps> = ({
   curves,
   onChange,
   interpolation,
   onInterpolationChange,
-  interpolationOptions = ["monotone_cubic", "linear"],
+  interpolationOptions = INTERPOLATIONS,
 }) => {
   const { t } = useI18n();
   const [channel, setChannel] = useState<CurveChannelKey>("curve_master");

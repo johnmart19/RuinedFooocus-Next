@@ -15,25 +15,6 @@ from ruinedfooocus.features.models.model_registry import ModelRegistry, load_reg
 from ruinedfooocus.features.models.model_registry import metadata_digest as document_digest
 
 
-def baseline_manifest(document):
-    """Retain exact migration identities when later features add new resources."""
-    return {
-        "profiles": list(document["profiles"]),
-        "artifact_ids": [entry["id"] for entry in document["artifacts"]],
-        "benchmark_digests": [document_digest(row) for row in document["benchmarks"]],
-        "alias_digests": [document_digest(row) for row in document.get("payload_alias_groups", [])],
-        "provenance": document.get("provenance", {}),
-        "source_document_sha256": document_digest(document),
-        "download_identities_sha256": document_digest(
-            {
-                entry["catalogue_key"]: entry["download_identity"]
-                for entry in document["artifacts"]
-                if entry["state"] == "existing"
-            }
-        ),
-    }
-
-
 def restore_artifact_evidence(artifacts, baseline):
     """Put back the original evidence of artifacts whose file evidence was later reviewed.
 
