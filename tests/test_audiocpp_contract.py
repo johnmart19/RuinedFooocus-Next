@@ -285,6 +285,39 @@ class AudioCppContractTests(unittest.TestCase):
         }
         self.assertIsNotNone(models._option(kept))
 
+    def test_a_model_brings_the_other_models_it_loads(self):
+        codec = {"family": "miocodec", "packages": [{"id": "miocodec_q8_0"}]}
+        vad = {"family": "firered_vad", "packages": [{"id": "firered_vad_f32"}]}
+        miotts = {"family": "miotts", "packages": [{"id": "miotts_q8"}]}
+        asr = {
+            "family": "sense_asr",
+            "options": {"session": [{"name": "vad_model_path"}]},
+            "packages": [{"id": "sense_q8"}],
+        }
+        specs = [codec, vad, miotts, asr]
+
+        def find(package_id):
+            for spec in specs:
+                for package in spec["packages"]:
+                    if package["id"] == package_id:
+                        return spec, package
+            return None, None
+
+        with (
+            patch.object(models.runtime, "specs", return_value=specs),
+            patch.object(models, "find_package", side_effect=find),
+            patch.object(models, "is_installed", return_value=False),
+        ):
+            self.assertEqual([p["id"] for p in models._cross_parts(miotts)], ["miocodec_q8_0"])
+            self.assertEqual([p["id"] for p in models._cross_parts(asr)], ["firered_vad_f32"])
+        with (
+            patch.object(models.runtime, "specs", return_value=specs),
+            patch.object(models, "find_package", side_effect=find),
+            patch.object(models, "is_installed", return_value=True),
+        ):
+            # Already installed (any VAD family will do): nothing more to download.
+            self.assertEqual(models._cross_parts(asr), [])
+
     def test_fireredtts3_instruct_edits_through_its_tts_route(self):
         spec = {
             "family": "fireredtts3",

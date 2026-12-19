@@ -697,14 +697,47 @@ def is_installed(package) -> bool:
     return bool(files) and all(path.is_file() for path in files)
 
 
+# Models of other families a family loads (codec_model_path), and the VAD model the
+# ASR families chunk with (vad_model_path; audio.cpp's default Silero file is not
+# shipped): downloaded with the model unless one of that family is installed.
+CROSS_PARTS = {"miotts": ("miocodec", "miocodec_q8_0")}
+VAD_PART = ("firered_vad", "firered_vad_f32")
+
+
+def _cross_parts(spec) -> list[dict]:
+    wanted = []
+    if spec["family"] in CROSS_PARTS:
+        wanted.append(CROSS_PARTS[spec["family"]])
+    session = ((spec.get("options") or {}).get("session")) or []
+    if any(entry.get("name") == "vad_model_path" for entry in session):
+        wanted.append(VAD_PART)
+    parts = []
+    for family, package_id in wanted:
+        families = _VAD_FAMILIES if (family, package_id) == VAD_PART else (family,)
+        installed = any(
+            is_installed(package)
+            for other in runtime.specs()
+            if other.get("family") in families
+            for package in other.get("packages", [])
+        )
+        if installed:
+            continue
+        _, part = find_package(package_id)
+        if part is not None:
+            parts.append(part)
+    return parts
+
+
 def _required_components(spec, package):
-    """Packages for the runtime's default weights that are published separately."""
+    """Packages for the runtime's default weights that are published separately,
+    and the other families' models it loads (CROSS_PARTS, a VAD model)."""
     dependencies = ()
     if spec["family"] == "yue2" and package["id"].startswith("yue2_main_"):
         dependencies = ("yue2_vae_f16",)
     elif spec["family"] == "auk" and package["id"].startswith(("auk_base_", "auk_flash_")):
         dependencies = ("auk_qwen_bf16", "auk_vae_f32")
-    return [part for part in spec.get("packages", []) if part["id"] in dependencies]
+    own = [part for part in spec.get("packages", []) if part["id"] in dependencies]
+    return own + _cross_parts(spec)
 
 
 def required_parts(package_id: str) -> list[dict]:
