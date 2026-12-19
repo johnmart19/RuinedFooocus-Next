@@ -1,12 +1,11 @@
 from PIL import Image
 from PIL.PngImagePlugin import PngImageFile
 import json
-from typing import Dict
 from pathlib import Path
 from ruinedfooocus.app.state import settings, path_manager
 
 
-def format_metadata(metadata: Dict) -> Dict:
+def format_metadata(metadata: dict) -> dict:
     """Format metadata into a more readable structure."""
     try:
         # Create formatted output dictionary
@@ -83,7 +82,7 @@ def format_metadata(metadata: Dict) -> Dict:
                 formatted["Software"] = params["software"]
 
             # LoRAs if present
-            if "loras" in params and params["loras"]:
+            if params.get("loras"):
                 formatted["LoRAs"] = params["loras"]
 
         return formatted
@@ -92,7 +91,7 @@ def format_metadata(metadata: Dict) -> Dict:
         return metadata
 
 
-def get_png_metadata(image_path: str) -> Dict:
+def get_png_metadata(image_path: str) -> dict:
     """Extract metadata from PNG file."""
     with Image.open(image_path) as img:
         if getattr(img, "n_frames", 1) != 1:

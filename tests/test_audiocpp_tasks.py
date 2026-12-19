@@ -147,7 +147,7 @@ class AudioCppTaskTests(unittest.TestCase):
         self.source.write_bytes(_wav())
 
     def run_task(self, task):
-        request, values, result, output = CASES[task]
+        _request, values, result, output = CASES[task]
         sent, events = [], []
         worker = SimpleNamespace(add_result=lambda *args: events.append(args))
         model = f"fam_{task}_q8_0@{task}"
@@ -308,7 +308,7 @@ class AudioCppTaskTests(unittest.TestCase):
         )
 
     def test_alignment_needs_its_transcript(self):
-        request, values, result, _output = CASES["align"]
+        _request, _values, _result, _output = CASES["align"]
         worker = SimpleNamespace(add_result=lambda *args: None)
         gen_data = {
             "task_id": 1,

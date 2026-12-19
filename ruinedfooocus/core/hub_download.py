@@ -84,7 +84,7 @@ def _transfer_hub_file(url, staging, progress, cancelled, *, expected_size=None,
             # rebuilt file, a little over its size); the finished file's size and
             # SHA-256 are checked afterwards, so this only stops a runaway download.
             if self.n > (expected_size or DEFAULT_DOWNLOAD_BYTES) * 1.25 + 64 * 2**20:
-                raise IOError("Artifact download exceeds its size limit")
+                raise OSError("Artifact download exceeds its size limit")
             if now - self.started >= DEFAULT_DOWNLOAD_SECONDS:
                 raise TimeoutError("Artifact download exceeded its time limit")
             if progress and now - self.last_update >= 0.5:
@@ -210,9 +210,9 @@ def _download_in_child(repository, filename, revision, staging, progress_class, 
     if failure:
         if failure.get("status") in (401, 403):
             raise RuntimeError(_access_message(Path(filename).name, repository))
-        raise IOError(failure.get("message") or "Hugging Face download failed")
+        raise OSError(failure.get("message") or "Hugging Face download failed")
     if result is None:
-        raise IOError("Hugging Face download ended without a file")
+        raise OSError("Hugging Face download ended without a file")
     return result
 
 

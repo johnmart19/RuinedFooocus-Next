@@ -75,7 +75,7 @@ def run_llama(system_file, prompt, *, instruction=None, check_cancelled=None, pr
         prompt = prompt[system.end() :]
     else:
         try:
-            with open(system_file, "r", encoding="utf-8") as file:
+            with open(system_file, encoding="utf-8") as file:
                 name = name if name is not None else file.readline().strip()
                 system_prompt = file.read().strip()
         except Exception:

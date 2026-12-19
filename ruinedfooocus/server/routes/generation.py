@@ -1098,10 +1098,10 @@ def preview_generation_route(payload: GenerationJobRequest):
     if isinstance(route, str):
         return {"template": None, "mode": None, "reason": route}
     template = route[0]
-    modes = dict(
-        (found, mode)
+    modes = {
+        found: mode
         for mode, found in comfy_templates.mode_templates(gen_data.get("base_model_name") or "")
-    )
+    }
     mode = modes.get(template)
     # A route can pick a template with no controls or one outside the default
     # mode list (e.g. a different number of references). Return its exact rows.

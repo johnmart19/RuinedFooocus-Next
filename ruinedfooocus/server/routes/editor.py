@@ -376,7 +376,7 @@ def get_editor_capabilities():
         coco = []
 
     return {
-        "upscalers": [u for u in shared.path_manager.upscaler_filenames],
+        "upscalers": list(shared.path_manager.upscaler_filenames),
         "rembg_models": rembg_models,
         "depth_models": depth_models,
         "vision_models": vision_models,

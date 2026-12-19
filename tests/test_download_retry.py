@@ -76,7 +76,7 @@ class RetryTests(unittest.TestCase):
                 self.assertTrue(preparation.transient_network_error(error))
 
     def test_other_errors_are_not_retried(self):
-        for error in (IOError("Artifact download exceeds its size limit"), ValueError("bad")):
+        for error in (OSError("Artifact download exceeds its size limit"), ValueError("bad")):
             with self.subTest(error=error), self.assertRaises(type(error)):
                 self.run_with([error])
 

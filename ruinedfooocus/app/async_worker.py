@@ -1098,10 +1098,9 @@ def _process(gen_data):
                 print(f"ERROR: {iex}")
                 if "_api_job" in gen_data or gen_data.get("_raise_errors"):
                     raise
-                else:
-                    # Generate forever must not repeat a request that cannot succeed.
-                    gen_data["_generation_failed"] = request["_generation_failed"] = True
-                    add_result(gen_data["task_id"], "error", describe_error(iex))
+                # Generate forever must not repeat a request that cannot succeed.
+                gen_data["_generation_failed"] = request["_generation_failed"] = True
+                add_result(gen_data["task_id"], "error", describe_error(iex))
 
         if not stop_batch:
             if isinstance(imgs, ImageOutputBatch):
@@ -1631,9 +1630,9 @@ def worker():
 
     def process(gen_data):
         # Check some needed items
-        if not "image_total" in gen_data:
+        if "image_total" not in gen_data:
             gen_data["image_total"] = 1
-        if not "generate_forever" in gen_data:
+        if "generate_forever" not in gen_data:
             gen_data["generate_forever"] = False
 
         shared.state["preview_total"] = max(gen_data["image_total"], 1)
@@ -1699,7 +1698,7 @@ def worker():
     def txt2txt_process(gen_data):
 
         pipeline = pipelines.update(gen_data)
-        if pipeline == None:
+        if pipeline is None:
             raise RuntimeError("No chat pipeline is available.")
 
         try:

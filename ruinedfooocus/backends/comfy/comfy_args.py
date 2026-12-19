@@ -324,7 +324,7 @@ def add_comfy_arguments(parser):
         nargs="*",
         type=PerformanceFeature,
         help="Enable some untested and potentially quality deteriorating optimizations. This is used to test new features so using it might crash your comfyui. --fast with no arguments enables everything. You can pass a list specific optimizations if you only want to enable specific ones. Current valid optimizations: {}".format(
-            " ".join(map(lambda c: c.value, PerformanceFeature))
+            " ".join(c.value for c in PerformanceFeature)
         ),
     )
     parser.add_argument(

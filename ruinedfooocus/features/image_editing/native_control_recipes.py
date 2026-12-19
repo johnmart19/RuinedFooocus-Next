@@ -301,7 +301,7 @@ def capture(data, manager, models, controls):
         raise ValueError(
             "This named ControlNet recipe does not match the selected checkpoint family."
         )
-    path, signature, info = selected_control(
+    path, signature, _info = selected_control(
         manager, controls["model"], family, controls.get("model_signature")
     )
     from ruinedfooocus.core.model_formats import is_safetensors

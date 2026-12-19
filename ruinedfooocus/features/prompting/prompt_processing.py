@@ -55,7 +55,7 @@ def process_wildcards(wildcard_text, directory=None, *, _stack=()):
         if placeholder.startswith("onebutton"):
             continue
 
-        elif placeholder not in placeholder_choices:
+        if placeholder not in placeholder_choices:
             file_path = files.get(placeholder)
             if file_path is not None:
                 words = wildcard_choices(file_path)

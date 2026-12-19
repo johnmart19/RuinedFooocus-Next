@@ -3,7 +3,6 @@
 import os
 import platform
 import shutil
-from typing import Optional
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 
@@ -829,7 +828,7 @@ def toggle_reinstall_torch(payload: TorchReinstallRequest):
 
 
 @router.post("/maintenance/clean-cache", dependencies=[Depends(require_owner_mode)])
-def clean_cache(payload: Optional[CacheCleanRequest] = Body(default=None)):
+def clean_cache(payload: CacheCleanRequest | None = Body(default=None)):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.cache_contract import configured_cache_root
     from ruinedfooocus.core.cache_maintenance import clear_category

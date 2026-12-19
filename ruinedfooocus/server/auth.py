@@ -3,7 +3,6 @@
 import hashlib
 import secrets
 import time
-from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
@@ -14,7 +13,7 @@ class LoginRequest(BaseModel):
     password: str
 
 
-def _parse_auth(raw: Optional[str]) -> Optional[tuple[str, str]]:
+def _parse_auth(raw: str | None) -> tuple[str, str] | None:
     if not raw:
         return None
     username, sep, password = raw.partition("/")
@@ -24,7 +23,7 @@ def _parse_auth(raw: Optional[str]) -> Optional[tuple[str, str]]:
 
 
 def configure_auth(
-    app, *, auth: Optional[str] = None, session_token: Optional[str] = None, guest: bool = False
+    app, *, auth: str | None = None, session_token: str | None = None, guest: bool = False
 ):
     """Attach auth state to FastAPI app.state."""
     app.state.legacy_auth = _parse_auth(auth)
@@ -48,7 +47,7 @@ def refresh_login(app):
     app.state.auth = legacy or (_ACCOUNTS if access_store.login_ready() else None)
 
 
-def session_role(request: Request) -> Optional[str]:
+def session_role(request: Request) -> str | None:
     """'guest' for a signed-in guest account, otherwise None."""
     from ruinedfooocus.integrations.web_access import login_token
 
@@ -235,7 +234,7 @@ def _desktop_lock() -> bool:
     return bool(data["desktop_lock"]) and bool(access_store.owners(data))
 
 
-def owner_from_websocket(websocket) -> Optional[tuple]:
+def owner_from_websocket(websocket) -> tuple | None:
     """Validate token/cookie on a WebSocket connection and return its owner tuple."""
     app = websocket.app
     expected_token = getattr(app.state, "session_token", None)

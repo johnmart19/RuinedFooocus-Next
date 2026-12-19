@@ -1192,7 +1192,7 @@ def capture_image_assets(
                 raise ValueError(
                     "Capture the selected control model with the checkpoint inventory."
                 )
-            path, signature, info = selected_control(
+            path, signature, _info = selected_control(
                 manager, name, family, controls.get("model_signature")
             )
             item = _artifact(manager, "controlnet", "controlnet", name)

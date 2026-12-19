@@ -115,7 +115,7 @@ def resolve_setup(value, models):
         # An audio.cpp model: Create selects it while its package is installed.
         from ruinedfooocus.backends.audiocpp import models as audiocpp_models
 
-        spec, package = audiocpp_models.find_package(model_id(saved))
+        _spec, package = audiocpp_models.find_package(model_id(saved))
         if package is None or not audiocpp_models.is_installed(package):
             raise ValueError(f"Install the audio.cpp model {model_id(saved)} in Models first.")
         checkpoint = saved

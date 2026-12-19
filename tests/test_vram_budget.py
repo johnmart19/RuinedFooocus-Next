@@ -78,13 +78,13 @@ class VramBudgetTests(unittest.TestCase):
         control.set_simple_vram_headroom.assert_called_once_with(6 * GIB)
 
     def test_windows_rocm_aimdo_scales_8gb_card_margin(self):
-        management, _ = self.stand_ins(is_amd=True, total_memory=8 * GIB)
+        _management, _ = self.stand_ins(is_amd=True, total_memory=8 * GIB)
         with patch.object(vram_budget.platform, "system", return_value="Windows"):
             reserve = vram_budget.apply(external=2 * GIB)
         self.assertEqual(reserve, 2 * GIB + (8 * GIB) // 6)
 
     def test_windows_rocm_legacy_loader_keeps_base_margin(self):
-        management, control = self.stand_ins(
+        _management, control = self.stand_ins(
             aimdo_enabled=False, is_amd=True, total_memory=24 * GIB
         )
         with patch.object(vram_budget.platform, "system", return_value="Windows"):
@@ -93,7 +93,7 @@ class VramBudgetTests(unittest.TestCase):
         control.set_simple_vram_headroom.assert_not_called()
 
     def test_comfys_default_is_the_floor(self):
-        management, _ = self.stand_ins()
+        _management, _ = self.stand_ins()
         self.assertEqual(vram_budget.apply(external=0), 700 * 1024**2)
 
     def test_explicit_reserve_vram_wins(self):

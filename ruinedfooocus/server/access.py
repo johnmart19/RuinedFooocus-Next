@@ -9,7 +9,6 @@ import socket
 import threading
 import time
 from ipaddress import ip_address
-from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
@@ -22,7 +21,7 @@ _SEEN_FOR = 15 * 60
 _MAX_CONNECTIONS = 200
 
 
-def _loopback(ip: Optional[str]) -> bool:
+def _loopback(ip: str | None) -> bool:
     try:
         return ip_address((ip or "").strip("[]")).is_loopback
     except ValueError:
@@ -180,8 +179,8 @@ router = APIRouter(
 
 
 class OptionsBody(BaseModel):
-    require_login: Optional[bool] = None
-    desktop_lock: Optional[bool] = None
+    require_login: bool | None = None
+    desktop_lock: bool | None = None
 
 
 class AccountBody(BaseModel):
@@ -191,9 +190,9 @@ class AccountBody(BaseModel):
 
 
 class AccountPatch(BaseModel):
-    password: Optional[str] = None
-    role: Optional[str] = None
-    blocked: Optional[bool] = None
+    password: str | None = None
+    role: str | None = None
+    blocked: bool | None = None
 
 
 class KeyBody(BaseModel):

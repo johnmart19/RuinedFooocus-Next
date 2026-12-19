@@ -10,7 +10,7 @@ hires fix) keep the native pipeline.
 """
 
 from contextlib import contextmanager
-from functools import lru_cache
+from functools import lru_cache, cache
 import copy
 import json
 import re
@@ -67,7 +67,7 @@ def template_document(template_id) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-@lru_cache(maxsize=None)
+@cache
 def text_to_image(template_id):
     """Create runs templates ComfyUI tags Text to Image that load no input image."""
     if "Text to Image" not in (template_index().get(template_id, {}).get("tags") or []):
@@ -126,7 +126,7 @@ def output_kinds(prompt, outputs) -> list:
     ]
 
 
-@lru_cache(maxsize=None)
+@cache
 def template_kind(template_id, with_image=False):
     """What the template makes: image, video, audio or 3d, read from its save node."""
     flow = workflow(template_id, with_image)
@@ -147,7 +147,7 @@ def _input_loaders(template_id, with_image=False):
     )
 
 
-@lru_cache(maxsize=None)
+@cache
 def media_loader_specs(template_id):
     """Input requirements for a video, audio or 3D template Create can run, else None.
 
@@ -184,7 +184,7 @@ def media_loader_specs(template_id):
     }
 
 
-@lru_cache(maxsize=None)
+@cache
 def media_inputs(template_id):
     """(kind, images, optional image) for a video, audio or 3D template Create can
     run, else None."""
@@ -194,7 +194,7 @@ def media_inputs(template_id):
     return specs["kind"], specs["images"], specs["optional_image"]
 
 
-@lru_cache(maxsize=None)
+@cache
 def edit_inputs(template_id):
     """What a workflow run as shipped takes and makes, for the Editor: the kind it
     makes and how many images, videos, audio clips and 3D models it loads; None when
@@ -407,7 +407,7 @@ def basic_template():
     return _by_usage(candidates) if candidates else None
 
 
-@lru_cache(maxsize=None)
+@cache
 def _loader(template_id):
     from ruinedfooocus.backends.comfy.template_classes import model_file
 
@@ -537,7 +537,7 @@ def media_fields(template):
         control = found.get(role)
         if control is None or isinstance(control.default, list):
             return None
-        kind, options = wt.widget_schema(
+        _kind, options = wt.widget_schema(
             _node_class(flow.prompt[control.node]["class_type"]), control.widget
         )
         row = {"default": control.default}
@@ -629,7 +629,7 @@ def media_image(data):
 EDIT_KEY = "_comfy_edit_images"
 
 
-@lru_cache(maxsize=None)
+@cache
 def image_loaders(template_id):
     """The template's active LoadImage nodes in graph order (source first)."""
     try:

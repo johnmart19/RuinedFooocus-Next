@@ -81,7 +81,7 @@ def get_lora_hashes(model):
 def url_to_filename(url):
     import string
 
-    keep = "-_.() %s%s" % (string.ascii_letters, string.digits)
+    keep = f"-_.() {string.ascii_letters}{string.digits}"
     url = url.replace(" ", "_")
     url = "".join(c for c in url if c in keep)
     return url

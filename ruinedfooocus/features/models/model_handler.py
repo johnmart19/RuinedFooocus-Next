@@ -76,7 +76,7 @@ class Models:
                     items.append((name, path))
 
         if not items:
-            return
+            return None
 
         from ruinedfooocus.features.models.model_previews import (
             SUFFIXES,

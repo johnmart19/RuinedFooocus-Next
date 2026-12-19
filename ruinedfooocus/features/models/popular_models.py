@@ -390,9 +390,7 @@ def civitai_base_models(cache_dir=None):
     if offline():
         return []
     try:
-        names = [
-            n for n in _get_json("https://civitai.com/api/v1/enums", {}).get("BaseModel") or []
-        ]
+        names = list(_get_json("https://civitai.com/api/v1/enums", {}).get("BaseModel") or [])
     except Exception:
         return saved["entries"] if saved else []
     path.parent.mkdir(parents=True, exist_ok=True)

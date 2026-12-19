@@ -61,7 +61,7 @@ VAE_CHANNELS = {
     "vae_hunyuan_refiner": 32,
     "vae_minimax_h3_image": 24,
 }
-VAE_LAYOUTS = {key: "planar" for key in VAE_CHANNELS}
+VAE_LAYOUTS = dict.fromkeys(VAE_CHANNELS, "planar")
 VAE_LAYOUTS.update(vae_qwen_image="wan21", vae_wan="wan21")
 VAE_LAYOUTS["vae_bernini"] = "wan21"
 VAE_LAYOUTS.update(vae_flux2="planar_bn_packed", vae_mage_flow="mage")

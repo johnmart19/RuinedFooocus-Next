@@ -652,7 +652,7 @@ except FileNotFoundError:
 except PermissionError:
     pass
 except Exception as e:
-    print(f"An error occurred: {str(e)}")
+    print(f"An error occurred: {e!s}")
 
 
 def launch_server():

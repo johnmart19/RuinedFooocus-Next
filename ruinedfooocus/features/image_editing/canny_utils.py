@@ -1,8 +1,7 @@
 import math
-from typing import Tuple
 
 
-def sanitize_canny_thresholds(low: float, high: float) -> Tuple[float, float]:
+def sanitize_canny_thresholds(low: float, high: float) -> tuple[float, float]:
     """
     Normalize Canny thresholds to the valid range expected by kornia.
 

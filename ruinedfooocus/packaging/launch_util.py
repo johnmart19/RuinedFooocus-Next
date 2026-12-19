@@ -88,7 +88,7 @@ def git_clone(url, dir, name, hash=None):
         print(f"{name} update check complete.")
         return True
     except Exception as e:
-        print(f"Git clone failed for {name}: {str(e)}", flush=True)
+        print(f"Git clone failed for {name}: {e!s}", flush=True)
         return False
     finally:
         if repo is not None:
@@ -184,7 +184,7 @@ def _requirement_met(requirement, checked):
 def requirements_met(requirements_file):
     """Check applicable PEP 508 requirements and their installed extra closure."""
     checked = set()
-    with open(requirements_file, "r", encoding="utf8") as file:
+    with open(requirements_file, encoding="utf8") as file:
         for line in file:
             line = line.strip()
             if not line or line.startswith(("#", "--")):

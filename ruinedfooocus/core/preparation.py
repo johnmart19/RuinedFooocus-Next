@@ -442,7 +442,7 @@ class PreparationService:
                     output.flush()
                     os.fsync(output.fileno())
                 if copied != expected_size:
-                    raise IOError("Prepared artifact changed while copying for publication")
+                    raise OSError("Prepared artifact changed while copying for publication")
                 verify_file(temporary, request, cancelled)
                 publish(temporary)
             finally:
@@ -482,11 +482,11 @@ def verify_file(path, request, cancelled=None):
     _check_cancelled(cancelled)
     size = path.stat().st_size
     if not path.is_file() or size <= 0:
-        raise IOError("Prepared artifact must be a nonempty regular file")
+        raise OSError("Prepared artifact must be a nonempty regular file")
     if request.expected_size is not None and size != request.expected_size:
-        raise IOError("Prepared artifact size does not match expected size")
+        raise OSError("Prepared artifact size does not match expected size")
     if request.max_bytes is not None and size > request.max_bytes:
-        raise IOError("Prepared artifact exceeds its size limit")
+        raise OSError("Prepared artifact exceeds its size limit")
     if request.sha256 is not None:
         digest = hashlib.sha256()
         with path.open("rb") as source:
@@ -494,7 +494,7 @@ def verify_file(path, request, cancelled=None):
                 _check_cancelled(cancelled)
                 digest.update(chunk)
         if digest.hexdigest() != request.sha256:
-            raise IOError("Prepared artifact SHA256 does not match")
+            raise OSError("Prepared artifact SHA256 does not match")
     _check_cancelled(cancelled)
 
 
@@ -533,15 +533,15 @@ def _parse_content_range(header_value, offset):
         r"bytes\s+(\d+)-(\d+)/(\d+|\*)", (header_value or "").strip(), re.IGNORECASE
     )
     if not match:
-        raise IOError("Invalid Content-Range header for resumed download")
+        raise OSError("Invalid Content-Range header for resumed download")
     start = int(match.group(1))
     end = int(match.group(2))
     total_raw = match.group(3)
     parsed_total = None if total_raw == "*" else int(total_raw)
     if start != offset or end < start:
-        raise IOError("Unexpected Content-Range bounds for resumed download")
+        raise OSError("Unexpected Content-Range bounds for resumed download")
     if parsed_total is not None and end + 1 != parsed_total:
-        raise IOError("Inconsistent Content-Range total for resumed download")
+        raise OSError("Inconsistent Content-Range total for resumed download")
     return end, parsed_total
 
 
@@ -689,7 +689,7 @@ def _transfer_file_once(request, staging, progress, cancelled):
                     from ruinedfooocus.core.secrets import _civitai_host, _huggingface_host
 
                     if _huggingface_host(request.url):
-                        raise IOError(
+                        raise OSError(
                             "This Hugging Face file requires a token with its licence accepted. "
                             "Accept the licence on huggingface.co and save your Hugging Face token "
                             "in Settings → Connections & API."
@@ -708,13 +708,13 @@ def _transfer_file_once(request, staging, progress, cancelled):
             declared = response.headers.get("content-length")
             if declared is not None:
                 if not declared.isascii() or not declared.isdecimal():
-                    raise IOError("Invalid artifact download length")
+                    raise OSError("Invalid artifact download length")
                 declared = declared.lstrip("0") or "0"
                 wire_limit = max(limit, DEFAULT_DOWNLOAD_BYTES) if encoded else limit
                 if request.max_bytes is not None:
                     wire_limit = request.max_bytes if encoded else limit
                 if len(declared) > len(str(wire_limit)) or int(declared) > wire_limit:
-                    raise IOError("Declared artifact download exceeds its size limit")
+                    raise OSError("Declared artifact download exceeds its size limit")
                 declared = int(declared)
 
             resuming = response.status_code == 206 and offset > 0 and not encoded
@@ -724,15 +724,15 @@ def _transfer_file_once(request, staging, progress, cancelled):
                 )
                 total = parsed_total
                 if total is not None and total > limit:
-                    raise IOError("Declared artifact download exceeds its size limit")
+                    raise OSError("Declared artifact download exceeds its size limit")
                 if declared is not None and declared != (range_end - offset + 1):
-                    raise IOError("Declared Content-Length does not match resumed range")
+                    raise OSError("Declared Content-Length does not match resumed range")
             else:
                 offset = 0
                 total = None if encoded else declared
 
             if total is not None and request.expected_size is not None and total != limit:
-                raise IOError("Declared artifact download does not match its expected size")
+                raise OSError("Declared artifact download does not match its expected size")
 
             save_json(
                 receipt,
@@ -751,7 +751,7 @@ def _transfer_file_once(request, staging, progress, cancelled):
                 for chunk in response.iter_content(chunk_size=min(1024 * 1024, limit + 1)):
                     now = check_transfer()
                     if received + len(chunk) > limit:
-                        raise IOError("Artifact download exceeds its size limit")
+                        raise OSError("Artifact download exceeds its size limit")
                     received += output.write(chunk)
                     if now - last_update >= 0.5:
                         progress(
@@ -763,7 +763,7 @@ def _transfer_file_once(request, staging, progress, cancelled):
                 output.flush()
                 os.fsync(output.fileno())
             if total is not None and received != total:
-                raise IOError("Incomplete model download; retry to download again")
+                raise OSError("Incomplete model download; retry to download again")
         check_transfer()
         receipt.unlink(missing_ok=True)
         return temporary

@@ -116,7 +116,7 @@ def lora_family(path, metadata=None):
 def fit(checkpoint_path, lora_path, *, checkpoint_class=None, lora_metadata=None):
     """FITS, NO or UNKNOWN for one LoRA on one checkpoint."""
     try:
-        unet, text = lora_targets(_header(lora_path))
+        unet, _text = lora_targets(_header(lora_path))
     except Exception:
         return UNKNOWN
     if unet:

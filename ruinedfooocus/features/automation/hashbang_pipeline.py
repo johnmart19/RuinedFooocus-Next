@@ -172,7 +172,7 @@ class pipeline:
                 except (FileNotFoundError, PermissionError):
                     pass
                 except Exception as e:
-                    print(f"ERROR: {str(e)}")
+                    print(f"ERROR: {e!s}")
 
             case "branch":
                 import pygit2

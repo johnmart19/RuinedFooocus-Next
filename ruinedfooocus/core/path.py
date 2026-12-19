@@ -498,9 +498,7 @@ class PathManager:
         return file_path
 
     def get_folder_file_path(self, folder, filename, default=None, progress=None):
-        return self.get_file_path(
-            f"{str(folder)}/{str(filename)}", default=default, progress=progress
-        )
+        return self.get_file_path(f"{folder!s}/{filename!s}", default=default, progress=progress)
 
     def get_folder_list(self, folder):
         folder = FOLDER_SETTINGS.get(folder, folder)

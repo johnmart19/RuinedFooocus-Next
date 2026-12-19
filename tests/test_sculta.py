@@ -333,7 +333,7 @@ class RunTests(unittest.TestCase):
         result = runner.run(
             "export", self.source, {"format": "step", "longest_side": 0}, target_for=self.target
         )
-        (export_args, script), (inspect_args, _) = self.calls
+        (_export_args, script), (inspect_args, _) = self.calls
         self.assertNotIn("scale(", script)
         self.assertEqual(inspect_args, ["inspect", "--json", "--unit", "mm", "source.glb"])
         self.assertEqual(result.text, "Saved as STEP. Size: 2 × 2 × 4 mm")

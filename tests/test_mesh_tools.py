@@ -96,7 +96,7 @@ class GraphTests(unittest.TestCase):
         self.assertIn("bake_color", unwrap)
 
     def test_render_views(self):
-        prompt, outputs = mt.graph("render", "3d/m.glb", {"view": "quad", "size": 2048})
+        prompt, _outputs = mt.graph("render", "3d/m.glb", {"view": "quad", "size": 2048})
         orbit = _inputs(prompt, "cameras")
         self.assertEqual((orbit["count"], orbit["yaw"]), (4, 360.0))
         self.assertEqual(orbit["camera_info"], ["mesh", 0])

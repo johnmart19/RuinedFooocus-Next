@@ -118,7 +118,7 @@ class ResolutionSettings:
                 and self.is_custom(f"{width}x{height} ({name})")
             )
         ]
-        recommended, source, recipe = self._recommendation(family, checkpoint, performance)
+        recommended, _source, recipe = self._recommendation(family, checkpoint, performance)
         publisher = set(recipe.get("publisher", ()))
         from ruinedfooocus.features.models.native_resolutions import aspect_ratio_label
 

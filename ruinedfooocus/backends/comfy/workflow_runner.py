@@ -206,7 +206,7 @@ def validation_errors(prompt, outputs):
     """Readable validation problems; an empty list means the prompt can run."""
     import execution
 
-    valid, error, good, node_errors = asyncio.run(
+    valid, error, _good, node_errors = asyncio.run(
         execution.validate_prompt(str(uuid.uuid4()), prompt, list(outputs))
     )
     if valid:

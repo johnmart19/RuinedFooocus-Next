@@ -159,7 +159,7 @@ def _named_tokenizers_agree(config) -> bool | None:
     return answers.pop() if len(answers) == 1 else None
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def honours_weights(native_class: str | None) -> bool | None:
     """True when ``native_class`` (a ``comfy.supported_models`` class name, as the
     template map records it) reads prompt weights, False when its encoder takes

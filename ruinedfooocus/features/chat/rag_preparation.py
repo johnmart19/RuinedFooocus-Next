@@ -185,7 +185,7 @@ def prepare_rag(prepared, *, cancelled=None, progress=None, service=preparation_
                 and cached_file_sha256(artifact.destination, data_path("cache", "hashes")).lower()
                 != artifact.sha256
             ):
-                raise IOError("Prepared RAG artifact SHA256 does not match")
+                raise OSError("Prepared RAG artifact SHA256 does not match")
     if not missing:
         return prepared
     transfer = ModelTransfer(replace(prepared, artifacts=tuple(missing)), service=service)

@@ -4,7 +4,7 @@ import asyncio
 from collections import deque
 from dataclasses import dataclass, field
 import time
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import WebSocket
 
@@ -70,7 +70,7 @@ class WebSocketManager:
 
     def __init__(self):
         self._clients: list[_Client] = []
-        self._loop: Optional[asyncio.AbstractEventLoop] = None
+        self._loop: asyncio.AbstractEventLoop | None = None
 
     def bind_loop(self, loop: asyncio.AbstractEventLoop):
         self._loop = loop
@@ -126,7 +126,7 @@ class WebSocketManager:
         except Exception:
             pass
 
-    async def broadcast(self, event_type: str, payload: Any, *, owner: Optional[tuple] = None):
+    async def broadcast(self, event_type: str, payload: Any, *, owner: tuple | None = None):
         message = {
             "type": event_type,
             "timestamp": time.time(),
@@ -145,7 +145,7 @@ class WebSocketManager:
                     continue
             client.push(message)
 
-    def broadcast_sync(self, event_type: str, payload: Any, *, owner: Optional[tuple] = None):
+    def broadcast_sync(self, event_type: str, payload: Any, *, owner: tuple | None = None):
         loop = self._loop
         if loop is None or loop.is_closed():
             return

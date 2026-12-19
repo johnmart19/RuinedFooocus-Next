@@ -21,7 +21,6 @@ from ruinedfooocus.features.chat.image_tool_requests import (
 __all__ = [
     "IMAGE_TOOL",
     "IMAGE_TOOL_GUIDANCE",
-    "image_tool_guidance",
     "ChatPermissionSession",
     "ChatToolPermissions",
     "ImageToolCallBuffer",
@@ -33,9 +32,10 @@ __all__ = [
     "create_prompt_proposal",
     "dispatch_image_tool",
     "image_tool_error",
+    "image_tool_guidance",
     "image_tool_schemas",
-    "public_image_tool_result",
     "prompt_tool_result",
+    "public_image_tool_result",
     "validate_image_tool_call",
 ]
 

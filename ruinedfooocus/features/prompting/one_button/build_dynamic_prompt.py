@@ -6657,7 +6657,7 @@ def enhance_positive(positive_prompt="", amountofwords=3):
     newwordlist = [word for word in newwordlist if word not in allwords]
     newwordlist = list(set(newwordlist))  # make unique
 
-    for _i in range(0, amountofwords):
+    for _i in range(amountofwords):
         if len(newwordlist) > 0:
             addwords += ", " + newwordlist.pop(random.randrange(len(newwordlist)))
 
@@ -6808,7 +6808,7 @@ def artify_prompt(
     completeprompt += "art by "
     # Lets go effing artify this MF'er
 
-    for i in range(0, intamountofartists):
+    for i in range(intamountofartists):
         if intamountofartists > 1 and i == intamountofartists - 2:
             completeprompt += "-artist- and "
         else:
@@ -6821,20 +6821,20 @@ def artify_prompt(
     completeprompt += prompt
 
     if mode.lower() == "remix":
-        for _i in range(0, intamountofartists):
+        for _i in range(intamountofartists):
             completeprompt += ", " + artistsuffix.pop(
                 artistsuffix.index(random.choice(artistsuffix))
             )
 
     elif mode.lower() == "super remix turbo":
-        for _i in range(0, intamountofartists * 4):
+        for _i in range(intamountofartists * 4):
             completeprompt += ", " + allstylessuffixlist.pop(
                 allstylessuffixlist.index(random.choice(allstylessuffixlist))
             )
 
     else:
         # else just go standard
-        for _i in range(0, intamountofartists):
+        for _i in range(intamountofartists):
             completeprompt += ", -artistdescription-"
 
     while "-artist-" in completeprompt:
@@ -7097,7 +7097,7 @@ def split_prompt_to_words(text):
 
 
 def replace_user_wildcards(completeprompt):
-    for _i in range(0, 10):
+    for _i in range(10):
         user_wildcards_list = re.findall(r"-[\w_]*-", completeprompt)
         for user_wildcard in user_wildcards_list:
             user_wildcard_clean = user_wildcard.strip("-")
