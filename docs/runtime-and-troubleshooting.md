@@ -233,7 +233,9 @@ llama.cpp server. Auto tries cached compatible vendor GPU builds first, then Vul
 independently of the image runtime. Select explicit ROCm, CUDA, SYCL or CPU under
 **Settings → Hardware & Runtime** where supported. SYCL is offered, and tried by Auto,
 only on the Intel GPUs that XPU supports (Arc, Core Ultra); on older Iris Xe it crashes
-while listing devices. When no compatible GPU is available,
+while listing devices. If an older profile selects SYCL on Iris Xe, Chat stops
+before launching the managed runtime. Choose **Auto** or **Vulkan** in Hardware
+& Runtime. When no compatible GPU is available,
 Auto logs the reasons and uses CPU. If a runtime fails during execution, the error stays
 visible for diagnosis. The alternative XLlamacpp runtime is installed only when
 selected; choose its wheel (CPU, Vulkan, CUDA 12.8 / 13.2, or ROCm 7.2 on Linux/WSL)

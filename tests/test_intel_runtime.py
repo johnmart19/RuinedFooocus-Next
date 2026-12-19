@@ -43,6 +43,18 @@ class IntelRuntimeTests(unittest.TestCase):
         self.assertEqual(rows["SYCL"]["status"], "Not available")
         self.assertEqual(rows["SYCL"]["note"], support_matrix.XPU_DEVICE_NOTE)
 
+    @patch.dict(os.environ, LLAMA_SERVER="")
+    def test_saved_sycl_on_iris_stops_before_runtime_selection(self):
+        from ruinedfooocus.backends.llama import llama_server, llama_update
+
+        with (
+            patch("ruinedfooocus.packaging.hardware_inventory.detect_gpus", return_value=[IRIS]),
+            patch.object(llama_update, "automatic_update_enabled", return_value=False),
+            patch.object(llama_update, "selected_build", side_effect=AssertionError("selected")),
+            self.assertRaisesRegex(llama_server.RuntimeUnavailable, "SYCL.*Auto"),
+        ):
+            llama_server.resolve_runtime(True, "SYCL")
+
     def test_mixed_hardware_catalogue_keeps_cuda_and_rocm(self):
         adapters = [IRIS, {"vendor": "nvidia"}, {"vendor": "amd"}]
         self.assertEqual(

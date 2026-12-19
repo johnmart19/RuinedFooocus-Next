@@ -94,22 +94,28 @@ def resolve_runtime(gpu, backend, *, check_cancelled=None, progress_callback=Non
             check_cancelled()
         return executable, environment, use_gpu, label
 
-    if automatic and not os.environ.get("LLAMA_SERVER"):
+    managed = not os.environ.get("LLAMA_SERVER")
+    if managed and (automatic or preferred == "SYCL"):
         from ruinedfooocus.packaging.hardware_inventory import detect_gpus, llama_installed
-
         from ruinedfooocus.packaging.vendor_admission import xpu_device_family_supported
 
         gpus = detect_gpus()
+        intel = [item for item in gpus if item.get("vendor") == "intel"]
+        sycl = any(xpu_device_family_supported(item.get("name", "")) for item in intel)
+        # Profiles saved before the hardware filter can still explicitly select SYCL.
+        if preferred == "SYCL" and intel and not sycl:
+            raise RuntimeUnavailable(
+                "SYCL requires Intel Arc or Core Ultra. Choose Auto or Vulkan in Hardware & Runtime."
+            )
+
+    if automatic and managed:
         vendors = {item.get("vendor") for item in gpus}
         cached = set(llama_installed())
         alternatives = []
         if "nvidia" in vendors:
             alternatives += [CUDA_BACKEND, "CUDA 12.4" if system == "Windows" else "CUDA 12.8"]
         # SYCL only for Arc / Core Ultra: on an older Iris Xe it crashes listing devices.
-        if any(
-            item.get("vendor") == "intel" and xpu_device_family_supported(item.get("name", ""))
-            for item in gpus
-        ):
+        if sycl:
             alternatives += ["SYCL"]
         if "amd" in vendors:
             alternatives += ["ROCm"]
