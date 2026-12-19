@@ -433,6 +433,8 @@ class pipeline:
             # Played while it generates: through the model's streaming entry, each
             # chunk sent to the page as it comes; the full result is saved as usual.
             streaming = bool(gen_data.get("stream_audio")) and settings["streams"]
+            if streaming:
+                options.update(models.STREAM_OPTIONS.get(settings["family_id"], {}))
 
             def play(index, wav):
                 worker.add_result(

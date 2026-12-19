@@ -109,8 +109,20 @@ CREATE_TASKS = tuple(task for task, info in TASKS.items() if info["place"] == "c
 STREAM_TASKS = frozenset({"tts", "design", "clone"})
 
 
+# Families whose streaming mode gives no usable speech on audio.cpp v0.9.8-mr3
+# (VoxCPM 1: a word or two where offline speaks the whole text): offline only.
+NO_STREAMING = {"voxcpm1"}
+# Request options a family's streaming mode needs (VoxCPM2: "streaming generation
+# requires retry_badcase=false").
+STREAM_OPTIONS = {"voxcpm2": {"retry_badcase": False}}
+
+
 def streams(spec, task) -> bool:
-    return task in STREAM_TASKS and "streaming" in (spec.get("modes") or ())
+    return (
+        task in STREAM_TASKS
+        and "streaming" in (spec.get("modes") or ())
+        and spec.get("family") not in NO_STREAMING
+    )
 
 
 EDITOR_TASKS = tuple(task for task, info in TASKS.items() if info["place"] == "editor")
