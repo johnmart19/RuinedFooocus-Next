@@ -551,8 +551,54 @@ def install_update(backend, candidate, progress, *, progress_callback=None, chec
         )
         installer._check(check_cancelled)
         save_json(pointer, {"tag": candidate.tag, "sha256": candidate.sha256})
+    prune_unused_builds()
     progress(1, "Ready for the next Chat load")
     return candidate.tag
+
+
+def prune_unused_builds(root=None) -> list[str]:
+    """Remove numbered builds (``b13368``) no backend selects any more: neither the
+    tested pin nor a ``selected/*.json`` pointer names them, and no running process
+    uses them. Returns the removed tags."""
+    import json
+    import re
+    import shutil
+
+    root = Path(root) if root is not None else native_runtime_root("llama.cpp")
+    if not root.is_dir():
+        return []
+    keep = {installer.VERSION}
+    for pointer in (root / "selected").glob("*.json"):
+        try:
+            tag = json.loads(pointer.read_text(encoding="utf-8")).get("tag")
+        except (OSError, ValueError, AttributeError):
+            return []  # An unreadable pointer: keep everything.
+        if tag:
+            keep.add(str(tag))
+    in_use = set()
+    try:
+        import psutil
+
+        for process in psutil.process_iter(["exe"]):
+            exe = process.info.get("exe")
+            if exe:
+                in_use.add(Path(exe).resolve())
+    except Exception:  # Without a process list nothing is removed.
+        return []
+    removed = []
+    for directory in root.iterdir():
+        if not re.fullmatch(r"b\d+", directory.name) or directory.name in keep:
+            continue
+        if directory.is_symlink() or not directory.is_dir():
+            continue
+        if any(path.is_relative_to(directory.resolve()) for path in in_use):
+            continue
+        try:
+            shutil.rmtree(directory)
+            removed.append(directory.name)
+        except OSError:  # A file still open: tried again after the next update.
+            continue
+    return removed
 
 
 def update_channel():

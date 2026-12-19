@@ -233,7 +233,12 @@ wheel exists, and the ROCm 7.2 wheel crashes in the same process as ROCm 10 PyTo
 it is offered only without ROCm 10 PyTorch; with ROCm 10 use native llama.cpp, whose
 official ROCm 10.0 build runs on Windows, Linux and WSL. On WSL the Vulkan builds need
 Mesa's Dozen (`dzn`) Vulkan driver to see the GPU. Automatic prefers Vulkan on
-Windows/Linux independently of the installed PyTorch build. Offline xllamacpp loads
+Windows/Linux independently of the installed PyTorch build: on an RX 7900 XTX
+(b13368, Qwen3.5 9B Q4_K_M, flash attention) Vulkan generated 122.9 tokens/s and
+ROCm 120.6, ROCm read prompts 10 % faster (3329 against 3031 tokens/s), and the ROCm
+build is a 445 MB download that also needs the ROCm runtime libraries. After an
+update, builds no backend selects any more are removed
+(`llama_update.prune_unused_builds`). Offline xllamacpp loads
 require a matching version, backend source, interpreter identity and intact recorded
 payload. Explicit CPU may reuse a tracked GPU wheel with every applicable offload
 disabled. Native llama.cpp binaries and SDKs use a separate cache and do not replace
