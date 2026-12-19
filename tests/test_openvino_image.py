@@ -9,52 +9,93 @@ from ruinedfooocus.packaging.backend_preferences import openvino_selected, torch
 class OpenVINOImageTests(unittest.TestCase):
     def test_static_denoiser_reuses_shape_and_rejects_invalid_predictions(self):
         import torch
-        from ruinedfooocus.backends.comfy import openvino_anima
+        from ruinedfooocus.backends.comfy import openvino_static
 
         mm = SimpleNamespace(throw_exception_if_processing_interrupted=lambda: None)
         modules = {"comfy": SimpleNamespace(model_management=mm), "comfy.model_management": mm}
-        denoise = openvino_anima._Denoiser("a.safetensors")
+
+        def forward(x, timesteps, context, fps=None, transformer_options=None, **kwargs):
+            raise AssertionError("PyTorch must not run")
+
+        class Executor:
+            class_obj = SimpleNamespace(_forward=forward)
+
+            def __call__(self, *args, **kwargs):
+                return "pytorch"
+
+        executor = Executor()
+        denoise = openvino_static._Denoiser("a.safetensors", "Anima")
         x = torch.randn(2, 16, 1, 4, 4)
         t = torch.tensor([0.5])
         context = torch.randn(2, 5, 8)
-        with patch.dict("sys.modules", modules), patch.object(openvino_anima, "_compile") as build:
+        with patch.dict("sys.modules", modules), patch.object(openvino_static, "_compile") as build:
             gpu = build.return_value
             gpu.get_property.return_value = ["GPU.0"]
             gpu.side_effect = lambda inputs: [inputs[0] + inputs[1].item()]
-            self.assertTrue(torch.allclose(denoise(None, x, t, context), x + 0.5))
-            denoise(None, x[:1], t, context[:1])
-            build.assert_called_once_with("a.safetensors", (4, 4, 5, 8), ())
+            self.assertTrue(torch.allclose(denoise(executor, x, t, context), x + 0.5))
+            denoise(executor, x[:1], t, context[:1])
+            self.assertEqual(build.call_count, 1)
+            path, family, sample, scalars, loras = build.call_args.args
+            self.assertEqual((path, family, scalars, loras), ("a.safetensors", "Anima", {}, ()))
+            self.assertEqual(
+                [tuple(v.shape) for _, v in sample], [(1, 16, 1, 4, 4), (1,), (1, 5, 8)]
+            )
             self.assertEqual(gpu.call_count, 3)
-            denoise(None, x, t, context[:, :3])
+            denoise(executor, x, t, context[:, :3])
             self.assertEqual(build.call_count, 2)
             gpu.side_effect = lambda inputs: [inputs[0] * float("nan")]
             with self.assertRaisesRegex(RuntimeError, "non-finite"):
-                denoise(None, x, t, context)
+                denoise(executor, x, t, context)
             self.assertIsNone(denoise.compiled)
-            # With merged LoRAs RF's own copy is unpatched: a call the saved model
-            # cannot take fails, so the runner redoes the job on CPU.
-            merged = openvino_anima._Denoiser("a.safetensors", [("t.safetensors", 1.0)])
+            # A call the saved model cannot take (here a patched transformer) runs in
+            # PyTorch; with merged LoRAs RF's own copy is unpatched, so it fails and
+            # the runner redoes the job on CPU.
+            patched = {"transformer_options": {"patches": {"post_input": [print]}}}
+            self.assertEqual(denoise(executor, x, t, context, **patched), "pytorch")
+            merged = openvino_static._Denoiser("a.safetensors", "Anima", [("t.safetensors", 1.0)])
             with self.assertRaisesRegex(RuntimeError, "LoRAs"):
-                merged(None, x, t, context, fps=torch.tensor([24.0]))
+                merged(executor, x, t, context, **patched)
+
+    def test_call_spec_keeps_scalars_and_refuses_control(self):
+        import torch
+        from ruinedfooocus.backends.comfy.openvino_static import call_spec
+
+        def lumina(
+            x, timesteps, context, num_tokens, attention_mask=None, transformer_options=None
+        ):
+            pass
+
+        x, t, context = torch.zeros(1, 16, 8, 8), torch.zeros(1), torch.zeros(1, 7, 4)
+        tensors, scalars = call_spec(lumina, (x, t, context, 7), {"transformer_options": {}})
+        self.assertEqual([name for name, _ in tensors], ["x", "timesteps", "context"])
+        self.assertEqual(scalars, {"num_tokens": 7})
+
+        def sdxl(x, timesteps=None, context=None, y=None, control=None, transformer_options=None):
+            pass
+
+        self.assertIsNone(call_spec(sdxl, (x, t, context), {"control": {"output": [x]}}))
+        tensors, _ = call_spec(sdxl, (x, t, context), {"y": torch.zeros(1, 2816)})
+        self.assertEqual([name for name, _ in tensors], ["x", "timesteps", "context", "y"])
 
     def test_saved_denoisers_keep_the_most_recently_used(self):
         import os
         import tempfile
         from pathlib import Path
 
-        from ruinedfooocus.backends.comfy import openvino_anima
+        from ruinedfooocus.backends.comfy import openvino_static
 
         with tempfile.TemporaryDirectory() as root:
             names = ["old", "older", "recent", "tmp-export", "current"]
             for age, name in enumerate(reversed(names)):
                 (Path(root) / name).mkdir()
                 os.utime(Path(root) / name, (1000 - age, 1000 - age))
-            openvino_anima._prune(Path(root) / "older")
+            openvino_static._prune(Path(root) / "older")
             # The entry in use and one other survive; an export in progress is never touched.
             self.assertEqual(sorted(os.listdir(root)), ["current", "older", "tmp-export"])
 
     def test_static_anima_uses_only_direct_unmodified_weights(self):
-        from ruinedfooocus.backends.comfy.openvino_image import ANIMA_NODE
+        from ruinedfooocus.backends.comfy.openvino_image import CHECKPOINT_NODE
+        from ruinedfooocus.backends.comfy.openvino_image import STATIC_NODE as ANIMA_NODE
         from ruinedfooocus.features.generation import comfy_templates
 
         prompt = {
@@ -77,6 +118,9 @@ class OpenVINOImageTests(unittest.TestCase):
             )
             self.assertEqual(handled, {"2", "3"})
             self.assertEqual(prompt["2"]["inputs"]["model"], ["1", 0])
+            # The checkpoint's own denoiser is no longer used: it loads only CLIP and VAE.
+            self.assertEqual(graph["1"]["class_type"], CHECKPOINT_NODE)
+            self.assertEqual(prompt["1"]["class_type"], "CheckpointLoaderSimple")
             detect.return_value = "Flux"
             self.assertEqual(accelerated_prompt(prompt)[0]["3"]["class_type"], NODE)
             detect.return_value = "Anima"

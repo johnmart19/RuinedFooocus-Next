@@ -1,4 +1,6 @@
-"""Trace one static Anima denoiser in a separate process, isolated from RF's ComfyUI."""
+"""Trace one static denoiser or VAE decoder in a separate process, isolated from
+RF's ComfyUI: tracing needs several GB of RAM for a short time, and Windows gets
+all of it back when this process exits."""
 
 import os
 import sys
@@ -52,10 +54,7 @@ def _merge_loras(base, loras):
     return patcher
 
 
-def export(weights, xml, height, width, tokens, channels, loras="[]"):
-    import json
-
-    height, width, tokens, channels = map(int, (height, width, tokens, channels))
+def _comfy():
     from ruinedfooocus.core.paths import APP_ROOT
 
     sys.path.insert(0, os.path.join(str(APP_ROOT), "repositories", "ComfyUI"))
@@ -64,23 +63,15 @@ def export(weights, xml, height, width, tokens, channels, loras="[]"):
     comfy_args.cpu = True
     comfy_args.use_pytorch_cross_attention = True
     import comfy.quant_ops
-    import comfy.sd
-    import openvino
-    import torch
-    from torch.utils._python_dispatch import TorchDispatchMode
-    from ruinedfooocus.backends.comfy.openvino_anima import _mapped_model
 
+    # comfy_kitchen's fused kernel is opaque to OpenVINO: trace the same math.
     comfy.quant_ops.ck.rms_rope_split_half = traceable_rms_rope_split_half
-    started = time.time()
-    base = _mapped_model(weights, manual_cast=None)
-    loras = json.loads(loras)
-    # The patcher keeps the merged weights alive until the trace is saved.
-    patcher = _merge_loras(base, loras) if loras else None
-    inner = (patcher.model if patcher else base).diffusion_model.eval()
-    dtype = next(inner.parameters()).dtype
-    # Anima normally accumulates residuals in FP32. Keep the entire residual
-    # stream in FP16 range, including all three updates in each block.
-    # LayerNorm(s*x, eps*s**2) == LayerNorm(x, eps) for positive s.
+
+
+def _anima_fp16_range(inner):
+    """Anima normally accumulates residuals in FP32. Keep the entire residual stream
+    in FP16 range, including all three updates in each block:
+    LayerNorm(s*x, eps*s**2) == LayerNorm(x, eps) for positive s."""
     scale = 1.0 / 256
 
     def rescale(module, inputs, output):
@@ -94,22 +85,51 @@ def export(weights, xml, height, width, tokens, channels, loras="[]"):
             norm.eps *= scale**2
     inner.final_layer.layer_norm.eps *= scale**2
 
+
+def export(weights, xml, inputs, spec):
+    """Trace one denoiser with the exact first-call ``inputs`` RF recorded."""
+    import json
+
+    _comfy()
+    import openvino
+    import torch
+    from torch.utils._python_dispatch import TorchDispatchMode
+
+    from ruinedfooocus.backends.comfy.openvino_static import mapped_model
+
+    spec = json.loads(spec)
+    started = time.time()
+    # Anima's matmuls are skipped while tracing (TraceMatmuls below). The other
+    # families run their trace forward on the CPU, which has no fast FP16
+    # convolution: compute in FP32 there; the weights stay FP16/BF16 in the model.
+    anima = spec["family"] == "Anima"
+    base, family = mapped_model(weights, manual_cast=None if anima else torch.float32)
+    # The patcher keeps the merged weights alive until the trace is saved.
+    patcher = _merge_loras(base, spec["loras"]) if spec["loras"] else None
+    inner = (patcher.model if patcher else base).diffusion_model.eval()
+    dtype = next(inner.parameters()).dtype if family == "Anima" else torch.float32
+    if family == "Anima":
+        _anima_fp16_range(inner)
+    tensors = torch.load(inputs, weights_only=True)
+    order, scalars = spec["order"], spec["scalars"]
+    example = tuple(
+        tensors[name].float() if tensors[name].is_floating_point() else tensors[name]
+        for name in order
+    )
+
     class Denoiser(torch.nn.Module):
         def __init__(self, model):
             super().__init__()
             self.model = model
 
-        def forward(self, x, timesteps, context):
-            out = self.model._forward(
-                x.to(dtype), timesteps, context.to(dtype), transformer_options={}
-            )
-            return out.float()
-
-    example = (
-        torch.randn(1, 16, 1, height, width),
-        torch.tensor([0.5]),
-        torch.randn(1, tokens, channels),
-    )
+        def forward(self, *values):
+            named = {
+                name: value.to(dtype)
+                if value.is_floating_point() and name != "timesteps"
+                else value
+                for name, value in zip(order, values, strict=True)
+            }
+            return self.model._forward(**named, **scalars, transformer_options={}).float()
 
     class TraceMatmuls(TorchDispatchMode):
         """JIT records the real linear ops above dispatch. Skip their CPU kernels
@@ -122,39 +142,38 @@ def export(weights, xml, height, width, tokens, channels, loras="[]"):
             return func(*args, **(kwargs or {}))
 
     with torch.no_grad():
-        with TraceMatmuls():
+        if family == "Anima":
+            with TraceMatmuls():
+                traced = torch.jit.trace(Denoiser(inner).eval(), example, check_trace=False)
+        else:
             traced = torch.jit.trace(Denoiser(inner).eval(), example, check_trace=False)
-        model = openvino.convert_model(
-            traced,
-            input=[tuple(tensor.shape) for tensor in example],
-        )
-    # Kept as bf16, as Anima ships: no second fp16 copy in RAM while saving; the GPU
-    # plugin converts it to fp16 when it compiles the model.
+        model = openvino.convert_model(traced, input=[tuple(value.shape) for value in example])
+    # Kept in the weights' own BF16/FP16: no second copy in RAM while saving; the GPU
+    # plugin converts it to its inference precision when it compiles the model.
     openvino.save_model(model, xml, compress_to_fp16=False)
-    print(f"OpenVINO: model traced and saved in {time.time() - started:.0f}s.", flush=True)
+    print(f"OpenVINO: {family} traced and saved in {time.time() - started:.0f}s.", flush=True)
 
 
-def export_vae(weights, xml, height, width):
-    """Trace a Wan-family VAE decoder (Anima's Qwen image VAE) for one latent size."""
-    height, width = int(height), int(width)
-    from ruinedfooocus.core.paths import APP_ROOT
+def export_vae(folder, weights, xml, shape):
+    """Trace a VAE decoder (from a VAE file or a checkpoint) for one latent shape."""
+    import json
 
-    sys.path.insert(0, os.path.join(str(APP_ROOT), "repositories", "ComfyUI"))
-    from comfy.cli_args import args as comfy_args
-
-    comfy_args.cpu = True
+    _comfy()
     import comfy.sd
     import comfy.utils
     import openvino
     import torch
 
     started = time.time()
-    vae = comfy.sd.VAE(sd=comfy.utils.load_torch_file(weights, safe_load=True))
+    if folder == "checkpoints":
+        vae = comfy.sd.load_checkpoint_guess_config(
+            weights, output_vae=True, output_clip=False, output_model=False
+        )[2]
+    else:
+        vae = comfy.sd.VAE(sd=comfy.utils.load_torch_file(weights, safe_load=True))
     model = vae.first_stage_model.eval().float()
-    if type(model).__name__ != "WanVAE":
-        raise ValueError(f"Unsupported VAE for OpenVINO: {type(model).__name__}")
     for module in model.modules():
-        # OpenVINO has no nearest-exact; at Wan's integer 2x scale both pick the
+        # OpenVINO has no nearest-exact; at the VAEs' integer 2x scale both pick the
         # same source pixels.
         if isinstance(module, torch.nn.Upsample) and module.mode == "nearest-exact":
             module.mode = "nearest"
@@ -167,7 +186,7 @@ def export_vae(weights, xml, height, width):
         def forward(self, latent):
             return self.inner.decode(latent).float()
 
-    example = torch.zeros(1, 16, 1, height, width)
+    example = torch.zeros(1, *json.loads(shape))
     with torch.no_grad():
         traced = torch.jit.trace(Decoder(model), (example,), check_trace=False)
         converted = openvino.convert_model(traced, input=[tuple(example.shape)])
@@ -175,8 +194,22 @@ def export_vae(weights, xml, height, width):
     print(f"OpenVINO: VAE decoder traced and saved in {time.time() - started:.0f}s.", flush=True)
 
 
+def compile_kernels(xml, kernels, precision):
+    """Compile a saved model once so its GPU kernels land in the cache: the first
+    compile needs several GB more than loading from the cache does."""
+    import openvino
+
+    started = time.time()
+    core = openvino.Core()
+    core.set_property({"CACHE_DIR": kernels})
+    core.compile_model(xml, "GPU", {"INFERENCE_PRECISION_HINT": precision})
+    print(f"OpenVINO: GPU kernels compiled in {time.time() - started:.0f}s.", flush=True)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "vae":
         export_vae(*sys.argv[2:])
+    elif sys.argv[1] == "compile":
+        compile_kernels(*sys.argv[2:])
     else:
         export(*sys.argv[1:])

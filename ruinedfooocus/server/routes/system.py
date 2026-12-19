@@ -306,7 +306,7 @@ def _build_support_matrix(
         auto_runtime = "ComfyUI / OpenVINO + PyTorch CPU"
         auto_ready = bool(runtimes.get("openvino"))
         auto_detail = (
-            "Intel integrated GPU through OpenVINO for Anima, CPU for other models"
+            "Intel integrated GPU through OpenVINO for Anima and SDXL; CPU for other models"
             if auto_ready
             else "Intel integrated GPU: OpenVINO installs on the next online start"
         )

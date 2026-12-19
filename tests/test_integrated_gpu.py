@@ -168,32 +168,132 @@ class IntegratedGpuTests(unittest.TestCase):
             graph, handled = openvino_image.accelerated_prompt(prompt, general=False)
             self.assertEqual(handled, {"4", "7"})
             node = graph["7"]
-            self.assertEqual(node["class_type"], openvino_image.ANIMA_NODE)
+            self.assertEqual(node["class_type"], openvino_image.STATIC_NODE)
             # Loader-first order, as ComfyUI applies them.
             self.assertEqual(
                 json.loads(node["inputs"]["loras"]),
                 [["base.safetensors", 0.5], ["turbo.safetensors", 1.0]],
             )
+            # The merged LoRA nodes no longer feed anything and are dropped.
+            self.assertNotIn("2", graph)
+            self.assertNotIn("3", graph)
             self.assertEqual(graph["6"]["class_type"], openvino_image.VAE_NODE)
-            self.assertEqual(graph["6"]["inputs"]["vae_name"], "qwen_image_vae.safetensors")
+            self.assertEqual(
+                (graph["6"]["inputs"]["vae_folder"], graph["6"]["inputs"]["vae_name"]),
+                ("vae", "qwen_image_vae.safetensors"),
+            )
             self.assertEqual(prompt["6"]["class_type"], "VAEDecode")
             # A linked (not fixed) strength cannot be merged ahead of time.
             prompt["3"]["inputs"]["strength_model"] = ["8", 0]
             self.assertIsNone(openvino_image.accelerated_prompt(prompt, general=False))
 
-    def test_automatic_route_accelerates_only_direct_anima(self):
+    def test_automatic_route_accelerates_only_static_models(self):
         from ruinedfooocus.backends.comfy import openvino_image
 
         prompt = {
             "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "a.safetensors"}},
             "2": {"class_type": "KSampler", "inputs": {"model": ["1", 0]}},
         }
-        with patch.object(openvino_image, "_anima_source", return_value=None):
+        with patch.object(openvino_image, "static_source", return_value=None):
             self.assertIsNone(openvino_image.accelerated_prompt(prompt, general=False))
             general, _ = openvino_image.accelerated_prompt(prompt)
             self.assertEqual(general["3"]["class_type"], openvino_image.NODE)
-        direct = {"folder": "checkpoints", "name": "a.safetensors"}
-        with patch.object(openvino_image, "_anima_source", return_value=direct):
+            # The general path still needs the checkpoint's own denoiser.
+            self.assertEqual(general["1"]["class_type"], "CheckpointLoaderSimple")
+        direct = ("1", {"folder": "checkpoints", "name": "a.safetensors"}, [])
+        with patch.object(openvino_image, "static_source", return_value=direct):
             graph, handled = openvino_image.accelerated_prompt(prompt, general=False)
-            self.assertEqual(graph["3"]["class_type"], openvino_image.ANIMA_NODE)
+            self.assertEqual(graph["3"]["class_type"], openvino_image.STATIC_NODE)
             self.assertEqual(handled, {"2", "3"})
+
+    def test_preparing_refuses_when_free_ram_is_short(self):
+        from pathlib import Path
+
+        from ruinedfooocus.backends.comfy import openvino_static
+
+        gb = 1024**3
+        header = {
+            "__metadata__": {},
+            "model.diffusion_model.a": {"data_offsets": [0, 4 * gb]},
+            "conditioner.b": {"data_offsets": [4 * gb, 6 * gb]},
+        }
+        self.assertEqual(openvino_static.denoiser_bytes(header), 4 * gb)
+        with patch(
+            "ruinedfooocus.features.models.model_identity.cached_safetensors_header",
+            return_value=header,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "about 6.0 GB of free RAM"):
+                openvino_static._require_ram(Path("sdxl.safetensors"), available=5 * gb)
+            openvino_static._require_ram(Path("sdxl.safetensors"), available=7 * gb)
+
+    def test_cpu_retry_only_when_the_model_fits_in_ram_as_fp32(self):
+        from types import SimpleNamespace
+
+        from ruinedfooocus.backends.comfy import openvino_image
+
+        graph = {
+            "1": {
+                "class_type": openvino_image.STATIC_NODE,
+                "inputs": {"folder": "checkpoints", "name": "a"},
+            },
+            "2": {"class_type": "KSampler", "inputs": {}},
+        }
+        folders = SimpleNamespace(get_full_path=lambda folder, name: name)
+        gb = 1024**3
+        with (
+            patch.dict("sys.modules", folder_paths=folders),
+            patch("os.path.getsize", return_value=10 * gb),
+        ):
+            self.assertFalse(openvino_image.cpu_retry_fits(graph, available=12 * gb))
+            self.assertTrue(openvino_image.cpu_retry_fits(graph, available=21 * gb))
+            self.assertTrue(openvino_image.cpu_retry_fits({"2": graph["2"]}, available=0))
+
+    def test_sampling_shift_and_checkpoint_vae_follow_the_static_model(self):
+        """An SDXL v-prediction checkpoint: a sampling node between loader and sampler, and the
+        VAE from the same checkpoint."""
+        from types import SimpleNamespace
+
+        from ruinedfooocus.backends.comfy import openvino_image
+        from ruinedfooocus.features.generation import comfy_templates
+
+        prompt = {
+            "1": {
+                "class_type": "CheckpointLoaderSimple",
+                "inputs": {"ckpt_name": "noob-vpred.safetensors"},
+            },
+            "2": {
+                "class_type": "ModelSamplingDiscrete",
+                "inputs": {"model": ["1", 0], "sampling": "v_prediction", "zsnr": False},
+            },
+            "3": {"class_type": "KSampler", "inputs": {"model": ["2", 0], "positive": ["5", 0]}},
+            "4": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["1", 2]}},
+            "5": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["1", 1], "text": "fox"}},
+        }
+        header = {
+            "model.diffusion_model.w": {"dtype": "F16"},
+            "conditioner.embedders.w": {"dtype": "F32"},
+        }
+        with (
+            patch.dict("sys.modules", folder_paths=SimpleNamespace(get_full_path=lambda f, n: n)),
+            patch.object(comfy_templates, "native_class", return_value="SDXL"),
+            patch(
+                "ruinedfooocus.features.models.model_identity.cached_safetensors_header",
+                return_value=header,
+            ),
+        ):
+            graph, handled = openvino_image.accelerated_prompt(prompt, general=False)
+        self.assertEqual(graph["6"]["class_type"], openvino_image.STATIC_NODE)
+        self.assertEqual(
+            graph["7"],
+            {
+                "class_type": "ModelSamplingDiscrete",
+                "inputs": {"model": ["6", 0], "sampling": "v_prediction", "zsnr": False},
+            },
+        )
+        self.assertEqual(graph["3"]["inputs"]["model"], ["7", 0])
+        self.assertNotIn("2", graph)
+        self.assertEqual(graph["1"]["class_type"], openvino_image.CHECKPOINT_NODE)
+        self.assertEqual(graph["5"]["inputs"]["clip"], ["1", 1])
+        self.assertEqual(graph["4"]["class_type"], openvino_image.VAE_NODE)
+        self.assertEqual(graph["4"]["inputs"]["vae_folder"], "checkpoints")
+        self.assertEqual(handled, {"3", "6", "7"})

@@ -377,9 +377,16 @@ def run(
                 and openvino_image.retry_on_cpu(result, accelerated[1])
                 and not (check_cancelled and check_cancelled())
             ):
-                openvino_image.LOGGER.warning("OpenVINO image execution failed. Retrying on CPU.")
-                comfy.model_management.interrupt_current_processing(False)
-                result = executor.execute(prompt, str(uuid.uuid4()), extra, list(outputs))
+                if openvino_image.cpu_retry_fits(accelerated[0]):
+                    openvino_image.LOGGER.warning(
+                        "OpenVINO image execution failed. Retrying on CPU."
+                    )
+                    comfy.model_management.interrupt_current_processing(False)
+                    result = executor.execute(prompt, str(uuid.uuid4()), extra, list(outputs))
+                else:
+                    openvino_image.LOGGER.warning(
+                        "OpenVINO image execution failed; too little free RAM to redo it on CPU."
+                    )
         finally:
             _server.free_before = frozenset()
             _server.events = previous_events

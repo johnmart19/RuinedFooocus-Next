@@ -368,16 +368,16 @@ RF recognises integrated Intel and AMD graphics from the PCI device ID and name
 and marks them **Integrated, shared memory** under **Settings → Hardware &
 Runtime**. What **Automatic** does with them:
 
-| Integrated GPU                                                                | Image generation with Automatic                                                                                          |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Intel Arc graphics of Core Ultra (Meteor, Arrow, Lunar, Panther Lake)         | PyTorch XPU                                                                                                              |
-| Other Intel HD 500, UHD, Iris and Iris Xe graphics (Gen9 / Skylake and newer) | OpenVINO for direct BF16 Anima checkpoints (with model-only LoRAs) and their VAE decode, PyTorch CPU for everything else |
-| Intel graphics before Gen9                                                    | CPU (OpenVINO's GPU plugin does not support them)                                                                        |
-| AMD Radeon integrated graphics (680M, 780M, 880M, 8060S...)                   | ROCm where AMD supports the GFX target, otherwise CPU; OpenVINO's GPU plugin is Intel-only                               |
+| Integrated GPU                                                                | Image generation with Automatic                                                                                       |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Intel Arc graphics of Core Ultra (Meteor, Arrow, Lunar, Panther Lake)         | PyTorch XPU                                                                                                           |
+| Other Intel HD 500, UHD, Iris and Iris Xe graphics (Gen9 / Skylake and newer) | OpenVINO for Anima and SDXL checkpoints (with model-only LoRAs) and their VAE decode, PyTorch CPU for everything else |
+| Intel graphics before Gen9                                                    | CPU (OpenVINO's GPU plugin does not support them)                                                                     |
+| AMD Radeon integrated graphics (680M, 780M, 880M, 8060S...)                   | ROCm where AMD supports the GFX target, otherwise CPU; OpenVINO's GPU plugin is Intel-only                            |
 
 A discrete NVIDIA or AMD card keeps its own route. With Automatic on an Intel
 iGPU, the next online start installs the OpenVINO wheel and asks it for the GPU;
-the log then says _Automatic uses OpenVINO on … for Anima, CPU otherwise_, or why
+the log then says _Automatic uses OpenVINO on … for Anima and SDXL, CPU otherwise_, or why
 it stays on the CPU (no driver, offline without the wheel). Other models stay on
 PyTorch CPU because the general OpenVINO path is slower than the CPU on
 integrated graphics; choosing **OpenVINO (Intel)** explicitly applies it to
@@ -395,6 +395,22 @@ image (58 s of it preparing the GPU model once) and 99.7 s for the next, about
 7.3 s per step for both GPU predictions. With the turbo LoRA (8 steps, CFG 1,
 one 3.6 s GPU prediction per step) and the VAE decoder on the GPU, a 512×512
 image takes **34.7 s** once prepared; free RAM stayed above 3.5 GB.
+
+SDXL base 1.0 (FP16 checkpoint) on the same laptop with Automatic:
+
+| Size      | Steps, CFG | First image (with preparation) | Next images | Per GPU prediction | VAE decode |
+| --------- | ---------- | -----------------------------: | ----------: | -----------------: | ---------: |
+| 512×512   | 12, 7      |                        157.9 s |      37.7 s |             1.45 s |      4.1 s |
+| 1024×1024 | 20, 7      |                        504.3 s |     265.5 s |              6.2 s |     17.3 s |
+
+Free RAM fell to 1.1 GB while the 1024×1024 model was prepared and stayed above
+2.7 GB afterwards.
+
+SD 3.5 Medium and Lumina 2 (NetaYume) are not accelerated. ComfyUI's SD 3.5
+model has no hook for a replacement denoiser, and on CPU its T5-XXL text encoder
+alone takes about 14.5 GB of RAM. Lumina 2's Gemma text encoder stays in RAM at
+about 8 GB, its prompt length (and so the saved model) changes with every
+prompt, and preparing it next to that encoder ran a 20 GB laptop out of memory.
 
 Chat on the same laptop, Qwen3.5-4B Q4_K_M with RF's llama.cpp b13368 builds
 (`llama-bench`, tokens per second):
@@ -422,21 +438,32 @@ once on CPU. An explicit CPU launch or the profile's global CPU setting
 disables OpenVINO. It is offered only for Intel GPUs that OpenVINO's GPU plugin
 supports (Gen9 and newer).
 
-For **Anima** on a shared-memory Intel GPU, start with a direct BF16 safetensors
-checkpoint and one 512×512 image; turn on **Turbo** (the turbo LoRA, 8 steps,
-CFG 1) for the fastest result. RF maps the weights from disk and prepares a
-static OpenVINO denoiser for the latent and text embedding shapes, with any
-model-only LoRAs of fixed strength merged in. The Qwen image VAE decoder runs on
-the GPU as well, in FP32 (FP16 decodes it wrongly). The prompt encoder, text
-adapter and sampler remain on CPU. At CFG above 1, each step needs two GPU
-predictions. Look for the execution device and prediction times in the log. A
-CPU retry is logged separately; with merged LoRAs, a call the saved model cannot
-take redoes the job on CPU.
+For **Anima** and **SDXL** (including Illustrious, Pony and NoobAI checkpoints)
+on a shared-memory Intel GPU, use a BF16 or FP16 safetensors checkpoint or
+diffusion model loaded directly, one image at a time; for Anima turn on **Turbo**
+(the turbo LoRA, 8 steps, CFG 1) for the fastest result. RF maps the denoiser
+weights from disk and prepares a static OpenVINO denoiser for the exact input
+shapes of the first call, with any model-only LoRAs of fixed strength merged in.
+A sampling node between loader and sampler (`ModelSamplingDiscrete` for
+v-prediction models, for example) stays in place. For an all-in-one checkpoint,
+RF then loads only its text encoders and VAE, so the CPU never holds a second
+copy of the denoiser. The VAE decoder runs on the GPU as well, in FP32 (FP16
+decodes Anima's VAE wrongly and overflows SDXL's). The text encoders and the
+sampler remain on CPU. At CFG above 1, each step needs two GPU predictions.
+
+Preparing a model needs free RAM of about 1.5 times its denoiser's weights
+(about 7.7 GB for SDXL); with less, the job stops with that message instead of
+swapping. If a GPU run fails, it is repeated once on CPU only when twice the
+model file fits in free RAM, because CPU PyTorch holds the weights as FP32;
+with merged LoRAs, a call the saved model cannot take also redoes the job on CPU.
+Look for the execution device and prediction times in the log.
 
 The first run exports and compiles the model. Reuse the same size for later
 prompts. A different resolution, embedding shape or checkpoint needs a new
 cache entry, and so does each LoRA combination. A saved denoiser takes about
-7–11 GB of disk with its compiled GPU kernels; RF keeps the two most recently
+7–11 GB of disk with its compiled GPU kernels; preparing it runs in two helper
+processes (trace, then the first GPU compile), whose memory Windows gets back
+when they exit. RF keeps the two most recently
 used entries (and two VAE decoders) and deletes older ones. Clear them all with
 **Maintenance → GPU kernel caches** while idle. LoRAs with linked strengths,
 explicit weight conversions and other intermediate model nodes keep the general

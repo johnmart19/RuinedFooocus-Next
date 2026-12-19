@@ -597,7 +597,9 @@ if args.openvino_image == "auto":
         else (False, "OpenVINO is not installed (dependency installation is off)")
     )
     if available:
-        print(f"Image backend: Automatic uses OpenVINO on {detail} for Anima, CPU otherwise.")
+        print(
+            f"Image backend: Automatic uses OpenVINO on {detail} for Anima and SDXL, CPU otherwise."
+        )
     else:
         args.openvino_image = False
         print(f"Image backend: Automatic uses the CPU. {detail}.")

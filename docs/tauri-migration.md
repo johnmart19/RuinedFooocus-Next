@@ -527,14 +527,16 @@ Ordered by value. Each item names where to start.
    downloaded through RF, SYCL hidden, shared-memory meter, `build_desktop.bat`
    producing the MSI, setup.exe and portable zip. Integrated Intel and AMD GPUs
    are recognised; **Automatic** picks OpenVINO on an Intel iGPU without XPU and
-   runs a direct BF16 Anima checkpoint there as a saved static denoiser (see
+   runs Anima and SDXL checkpoints there as saved static denoisers (see
    [runtime](runtime-and-troubleshooting.md#integrated-gpus)), with model-only
-   LoRAs merged in and the VAE decoder on the GPU too: a turbo-LoRA 512×512
-   image takes 34.7 s once prepared (12 base steps: 99.7 s). The first
-   prediction matched PyTorch within 0.63 % relative error. Open: integrated-GPU
-   classification beyond the Iris Xe comes from PCI IDs and names, not from
-   running hardware (UHD, Iris Plus, AMD APUs untested); other models stay on CPU
-   under Automatic. Chat's Automatic uses the llama.cpp CPU build there (6.8
+   LoRAs merged in and the VAE decoder on the GPU too: a turbo-LoRA Anima
+   512×512 image takes 33.6 s once prepared, SDXL 512×512 (12 steps) 37.7 s and
+   1024×1024 (20 steps) 265.5 s. The first Anima prediction matched PyTorch
+   within 0.63 % relative error. Open: integrated-GPU classification beyond the
+   Iris Xe comes from PCI IDs and names, not from running hardware (UHD, Iris
+   Plus, AMD APUs untested); SD 3.5 (no ComfyUI wrapper hook, 14.5 GB T5 in RAM)
+   and Lumina 2 (8 GB text encoder, prompt-length-dependent export) stay on CPU;
+   other models stay on CPU under Automatic. Chat's Automatic uses the llama.cpp CPU build there (6.8
    against Vulkan's 3.8 tokens/s for Qwen3.5-4B), and Kokoro runs on audio.cpp
    Vulkan at twice real time.
 9. **Untested:** NVIDIA CUDA, Intel XPU (Arc, Core Ultra), runtime install actions
