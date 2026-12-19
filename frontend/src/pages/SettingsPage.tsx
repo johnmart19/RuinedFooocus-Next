@@ -304,15 +304,17 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
-  // Load once on mount. The loader reads current state, so call it through an
-  // Effect Event instead of making it a dependency.
+  // Load on mount, and again once signed in: a page opened behind the sign-in
+  // screen got nothing the first time. The loader reads current state, so call it
+  // through an Effect Event instead of making it a dependency.
+  const loginRequired = useAppStore((s) => s.loginRequired);
   const loadOnMount = useEffectEvent(() => {
     loadAll();
   });
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- false positive: loadAll only sets state after its await
-    loadOnMount();
-  }, []);
+    if (!loginRequired) loadOnMount();
+  }, [loginRequired]);
 
   const updateSettingValues = async (patch: Record<string, unknown>) => {
     try {
@@ -1603,7 +1605,10 @@ export const SettingsPage: React.FC = () => {
                                     );
                                   } else pushToast("success", `Cleared ${cat.label}`);
                                 } catch (err) {
-                                  pushToast("error", err instanceof Error ? err.message : t("Failed"));
+                                  pushToast(
+                                    "error",
+                                    err instanceof Error ? err.message : t("Failed"),
+                                  );
                                 }
                               }}
                               className="rf-btn-secondary px-2.5 py-1 text-[0.6875rem] cursor-pointer"
