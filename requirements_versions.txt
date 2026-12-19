@@ -151,8 +151,8 @@ pygit2==1.21.0; python_version >= "3.11" \
 setuptools==84.2.1 \
     --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
 
-torchruntime==2.29.0 \
-    --hash=sha256:9f6bdfeb29e85ca2a601ee84435aedd498cf128e62741a267d3cab08823c1165
+torchruntime==2.30.0 \
+    --hash=sha256:5521eb11bdf146584263140d652a0ed7ab2fe807b70ea75665acf38f28ecfcd9
 
 cffi==2.1.1 \
     --hash=sha256:046bfc24911b37851ee1b51aab8bffe713d89c68c6a057b09484ce9fd5f69b4e \

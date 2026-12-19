@@ -76,9 +76,11 @@ Dependabot stays valid; reformat in the same pull request when its output change
 
 [`tools/check_wheels.py`](../../tools/check_wheels.py) closes that gap for
 installability. For every pin and every supported Python its marker selects, it
-checks PyPI for a wheel that installs on Windows x64 and on manylinux x86_64; a
-range is checked at its newest allowed release. It also reports an exact pin of
-a yanked release, which pip still installs. The `Dependency wheels` workflow runs
+checks the release's `Requires-Python` and PyPI for a wheel that installs on Windows
+x64 and on manylinux x86_64; a range is checked at its newest release that Python
+accepts. An unmarked pin whose release requires a newer Python than 3.10 fails, so
+split it by marker (as `uvicorn` and `xmltodict` are). It also reports an exact pin
+of a yanked release, which pip still installs. The `Dependency wheels` workflow runs
 it on every pull request that changes a manifest and weekly. When a release drops
 a Python's wheels but keeps its `Requires-Python`, add an `ignore` rule for those
 versions to that track; onnxruntime above 1.23.2 is ignored on `python-3.10`.
@@ -88,3 +90,21 @@ versions to that track; onnxruntime above 1.23.2 is ignored on `python-3.10`.
 For runtime packages, install into a disposable copy of the venv with
 `venv/Scripts/python.exe -m pip install -r pip/modules.txt` and run the full CPU suite
 before merging.
+
+## Runtimes outside these manifests
+
+Native runtimes are pinned in code, not in a requirements file, and move only after
+a GPU validation run. Check the upstream release before raising a pin:
+
+| Runtime                    | Pin location                                                                            | Upstream release source                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| ComfyUI                    | `git_repos` in `ruinedfooocus/app/bootstrap.py` (commit)                                | newest `vX.Y.Z` tag of `Comfy-Org/ComfyUI`                                                     |
+| ComfyUI-GGUF (molbal fork) | `git_repos` in `ruinedfooocus/app/bootstrap.py` (commit)                                | `molbal/ComfyUI-GGUF` default branch                                                           |
+| ComfyUI packages           | `repositories/ComfyUI/requirements.txt` (frontend, templates, kitchen, aimdo)           | move with the ComfyUI revision; never pin them in `pip/modules.txt`                            |
+| llama.cpp native builds    | `VERSION` in `ruinedfooocus/backends/llama/llama_installer.py`                          | `ggml-org/llama.cpp` numbered `bNNNNN` builds; stable channel uses the latest `vX.Y.Z` release |
+| xllamacpp                  | `XLLAMACPP_VERSION`/`XLLAMACPP_LLAMA_TAG` in `ruinedfooocus/packaging/gpu_installer.py` | `xorbitsai/xllamacpp` releases (`vYYYY.MM.<llama build>`)                                      |
+| audio.cpp, Sculta          | not pinned: `RELEASE_API` follows the latest GitHub release                             | `0xShug0/audio.cpp`, `wrong-nebula/sculta`                                                     |
+| PyTorch ROCm/CUDA/XPU      | `ruinedfooocus/packaging/runtime_bundles.py`                                            | the vendor wheel index named in each bundle                                                    |
+
+The update channels in [native-updates.md](native-updates.md) can move ComfyUI,
+the GGUF nodes and llama.cpp past these pins for one install.

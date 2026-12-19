@@ -1,13 +1,16 @@
 """Check that every pinned release publishes a wheel each supported Python can install.
 
-Dependabot filters releases by Requires-Python only. A release can still drop the
-CPython wheels for an older Python (onnxruntime 1.24 kept ">=3.10" but stopped
-publishing cp310 wheels), so a proposal that passes Dependabot may not install.
+Dependabot filters releases by Requires-Python only, and only for its track's
+Python. A release can still drop the CPython wheels for an older Python
+(onnxruntime 1.24 kept ">=3.10" but stopped publishing cp310 wheels), and an
+unmarked pin moved on a newer track can require a newer Python than 3.10 (uvicorn
+0.55 requires ">=3.11"), so a proposal that passes Dependabot may not install.
 
 For every requirement line in the runtime manifests and every supported Python
-that its marker selects, this checks PyPI for a wheel compatible with Windows x64
-and with manylinux x86_64. A range is checked at its newest allowed release,
-which pip installs. Pure-Python packages without a wheel are listed in
+that its marker selects, this checks the release's Requires-Python and PyPI for
+a wheel compatible with Windows x64 and with manylinux x86_64. A range is checked
+at its newest allowed release whose Requires-Python accepts that Python, which pip
+installs. Pure-Python packages without a wheel are listed in
 SOURCE_ONLY; everything else must publish a wheel.
 
     venv/Scripts/python.exe tools/check_wheels.py [--json report.json]
@@ -24,6 +27,7 @@ import sys
 import urllib.request
 
 from packaging.requirements import Requirement
+from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.tags import compatible_tags, cpython_tags
 from packaging.utils import canonicalize_name, parse_wheel_filename
 from packaging.version import InvalidVersion, Version
@@ -70,8 +74,31 @@ def fetch_releases(name: str) -> dict:
         return json.load(response)["releases"]
 
 
-def chosen_release(requirement: Requirement, releases: dict) -> str | None:
-    """The newest non-yanked release the specifier allows, as pip would pick."""
+def requires_python(files: list[dict]) -> str | None:
+    """The release's Requires-Python as PyPI reports it on its files, if any."""
+    for item in files:
+        if not item.get("yanked") and item.get("requires_python"):
+            return item["requires_python"]
+    return None
+
+
+def python_allowed(files: list[dict], python: str) -> bool:
+    text = requires_python(files)
+    if not text:
+        return True
+    try:
+        return SpecifierSet(text).contains(f"{python}.0", prereleases=True)
+    except InvalidSpecifier:
+        return True  # pip ignores metadata it cannot parse
+
+
+def chosen_release(
+    requirement: Requirement, releases: dict, python: str | None = None
+) -> str | None:
+    """The newest non-yanked release the specifier allows, as pip would pick.
+
+    With ``python``, releases whose Requires-Python excludes it are skipped, as pip does.
+    """
     candidates = []
     for text, files in releases.items():
         try:
@@ -80,7 +107,8 @@ def chosen_release(requirement: Requirement, releases: dict) -> str | None:
             continue
         if files and not all(item.get("yanked") for item in files):
             if requirement.specifier.contains(version, prereleases=version.is_prerelease):
-                candidates.append(version)
+                if python is None or python_allowed(files, python):
+                    candidates.append(version)
     return str(max(candidates)) if candidates else None
 
 
@@ -120,12 +148,18 @@ def check(fetch=fetch_releases) -> list[dict]:
     for path, requirement, python in lines:
         name = canonicalize_name(requirement.name)
         found = {"file": path, "requirement": str(requirement), "python": python}
-        version = chosen_release(requirement, releases[name])
+        version = chosen_release(requirement, releases[name], python)
         if version is None:
-            pinned = yanked_pin(requirement, releases[name])
-            problems.append(
-                found | {"problem": f"{pinned} is yanked" if pinned else "no release matches"}
-            )
+            newest = chosen_release(requirement, releases[name])
+            pinned = None if newest else yanked_pin(requirement, releases[name])
+            if newest:
+                needs = requires_python(releases[name][newest])
+                problem = f"{newest} requires Python {needs}"
+            elif pinned:
+                problem = f"{pinned} is yanked"
+            else:
+                problem = "no release matches"
+            problems.append(found | {"problem": problem})
             continue
         missing = [] if name in SOURCE_ONLY else missing_wheels(releases[name][version], python)
         if missing:

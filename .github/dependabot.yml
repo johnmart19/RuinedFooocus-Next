@@ -14,8 +14,8 @@ version: 2
 #   python-3.11  only packages with a separate pin starting at 3.11
 #   python-3.12  only packages with a separate pin starting at 3.12
 #
-# tests/test_dependabot_config.py keeps the allow lists equal to the markers in
-# the manifests. See docs/integrations/dependency-updates.md.
+# Keep each allow list equal to the packages with a python_version marker for that
+# track in the manifests. See docs/integrations/dependency-updates.md.
 
 updates:
   - package-ecosystem: pip
@@ -26,9 +26,6 @@ updates:
     # Keep ranges' lower bounds; raise an upper bound or exact pin only when needed.
     versioning-strategy: increase-if-necessary
     ignore:
-      # Gradio's MCP extra caps Pydantic at 2.12.5. Revisit with each Gradio update.
-      - dependency-name: pydantic
-        versions: [">2.12.5"]
       # 1.24+ keeps Requires-Python >=3.10 but publishes no CPython 3.10 wheels.
       - dependency-name: onnxruntime
         versions: [">1.23.2"]
@@ -37,8 +34,8 @@ updates:
         # Hash-locked early bootstrap closure; versions and wheel hashes move together.
         patterns: [pip, wheel, setuptools, packaging, pygit2, cffi, pycparser, torchruntime]
       py310-interface:
-        # Gradio fixes the FastAPI, multipart, Pydantic and websockets it runs on.
-        patterns: [gradio, fastapi, python-multipart, pydantic, websockets]
+        # The web server stack moves together.
+        patterns: [fastapi, uvicorn, python-multipart, pydantic, websockets]
       py310-huggingface:
         patterns: [transformers, tokenizers, safetensors, accelerate, diffusers, timm]
       py310-http:
@@ -69,18 +66,16 @@ updates:
       - dependency-name: rembg
       - dependency-name: transformers
       - dependency-name: txtai
+      - dependency-name: uvicorn
       - dependency-name: websockets
-    ignore:
-      # Gradio's MCP extra caps Pydantic at 2.12.5. Revisit with each Gradio update.
-      - dependency-name: pydantic
-        versions: [">2.12.5"]
+      - dependency-name: xmltodict
     groups:
       py311-bootstrap:
         # Hash-locked early bootstrap closure; versions and wheel hashes move together.
         patterns: [pip, wheel, setuptools, packaging, pygit2, cffi, pycparser, torchruntime]
       py311-interface:
-        # Gradio fixes the FastAPI, multipart, Pydantic and websockets it runs on.
-        patterns: [gradio, fastapi, python-multipart, pydantic, websockets]
+        # The web server stack moves together.
+        patterns: [fastapi, uvicorn, python-multipart, pydantic, websockets]
       py311-huggingface:
         patterns: [transformers, tokenizers, safetensors, accelerate, diffusers, timm]
       py311-compatible:
