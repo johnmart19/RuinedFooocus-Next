@@ -11,6 +11,7 @@ workflows, with an optional local Chat. Every guide describes the current state 
 | Create, edit and save an assistant or choose its startup persona | [Chat assistants](chat-assistants.md)                          |
 | Save preferences, profiles and startup choices                   | [Settings](settings.md)                                        |
 | Connect agents and programs: API, MCP, Chat tools                | [API, MCP and Chat tools](api-and-mcp.md)                      |
+| Know where each kind of model comes from and keep RF's lists live | [Model sources](model-sources.md)                              |
 | Choose a built-in or cached custom theme                         | [Themes](themes.md)                                            |
 | Select host folders and manage ordered model roots               | [Folder selection](paths.md)                                   |
 | Place model weights and retain legacy folder aliases             | [Model folders](model-folders.md)                              |

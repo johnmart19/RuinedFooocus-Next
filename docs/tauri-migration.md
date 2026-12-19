@@ -462,12 +462,20 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
 
 Ordered by value. Each item names where to start.
 
-1. **Bundled data ComfyUI does not provide:** Chat models (`llm*.json`), RF's curated
-   upscaler list (`upscalers.json`; ComfyUI's templates use only RealESRGAN x4) and the
-   model registry in `resources/model_metadata`. Image-model classes, sizes, sampling,
-   tasks and files come from ComfyUI's templates. The index records a digest per
-   metadata shard: after editing a shard, update its digest (`tests/test_model_metadata.py`
-   checks them).
+1. **Bundled model lists ([model sources](model-sources.md)):** RF keeps lists only where
+   no updatable source exists. `tools/check_model_links.py` checks them; the page says
+   how to re-pin. Left to do:
+   - Read the template package instead of `native_core_*`, `native_modern_*`,
+     `native_extended_sd3` and `native_extended_sdxlrefiner`, then remove them. Two
+     users remain: downloading a model picked by catalogue name
+     (`features/generation/image_preparation.py`, around lines 176-215) and recognising
+     a dropped file by its hash (`features/models/model_inbox.py`, around line 241).
+   - Trim `clip.json` and `vae.json` to the files `RESOURCE_DEFAULTS` names, and retire
+     them with the `IMAGE_COMPONENTS` fallback once every family's workflow names its
+     own encoders.
+   - Chat: resolve the recommended models' current revision and SHA-256 from Hugging
+     Face when downloading, instead of pinning them, and match verified metadata by
+     repository and file. Nemotron 3.5 Bolt now also ships a vision projector.
 2. **Gated templates:** **Settings → Connections & Keys → Hugging Face token** saves
    a token in the profile's `secrets.json` (sent only to `huggingface.co`) and surfaces a
    direct prompt when a gated download returns 401/403; sibling templates with matching
