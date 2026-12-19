@@ -30,7 +30,11 @@ def _loopback(ip: Optional[str]) -> bool:
 
 
 class _Blocked:
-    """access.json's blocked addresses, re-read only when the file changes."""
+    """access.json's blocked addresses, re-read only when the file changes.
+
+    The stamp includes the store's save counter: a block and an unblock written
+    within one file-time tick would otherwise look unchanged.
+    """
 
     def __init__(self):
         self._stamp = None
@@ -38,9 +42,10 @@ class _Blocked:
 
     def get(self) -> frozenset:
         try:
-            stamp = os.stat(access_store._path()).st_mtime_ns
+            info = os.stat(access_store._path())
+            stamp = (access_store.generation, info.st_mtime_ns, info.st_size)
         except OSError:
-            stamp = None
+            stamp = (access_store.generation, None, None)
         if stamp != self._stamp:
             self._stamp = stamp
             self._ips = frozenset(access_store.read()["blocked_ips"])

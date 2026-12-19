@@ -155,6 +155,23 @@ class AccessSecurityTests(unittest.TestCase):
         self.owner.delete("/api/v1/access/blocked-ips/10.0.0.9")
         self.assertEqual(remote.get("/api/v1/health").status_code, 200)
 
+    def test_blocked_list_follows_saves_with_the_same_file_time(self):
+        import os
+
+        from ruinedfooocus.server.access import _Blocked
+
+        blocked = _Blocked()
+
+        def block(ip):
+            access_store.update(lambda data: data.__setitem__("blocked_ips", [ip]))
+
+        block("10.0.0.8")
+        self.assertEqual(blocked.get(), {"10.0.0.8"})
+        stat = os.stat(access_store._path())
+        block("10.0.0.9")  # Same size; give it the same time stamp too.
+        os.utime(access_store._path(), ns=(stat.st_atime_ns, stat.st_mtime_ns))
+        self.assertEqual(blocked.get(), {"10.0.0.9"})
+
     def test_desktop_unlock_checks_owner_password(self):
         self.owner.post("/api/v1/access/accounts", json={"username": "alice", "password": "pass12"})
         self.owner.put("/api/v1/access/options", json={"desktop_lock": True})

@@ -16,6 +16,8 @@ _LOCK = RLock()
 ITERATIONS = 240_000
 ROLES = ("owner", "guest")
 KEY_PREFIX = "rf-"
+# Bumped on every save from this process: two saves can share a file time stamp.
+generation = 0
 
 
 def _path() -> Path:
@@ -59,6 +61,8 @@ def _write(data: dict) -> None:
     tmp = path.with_name(".access.json.tmp")
     tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
     tmp.replace(path)
+    global generation
+    generation += 1
 
 
 def update(change) -> dict:
