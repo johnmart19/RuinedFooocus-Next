@@ -98,6 +98,11 @@ def _ensure_ws_listener():
                 )
             else:
                 files = [str(p) for p in (product or []) if p]
+                from ruinedfooocus.server.security_policy import grant, owner_key
+
+                # A guest sees (and may reuse) the results of its own jobs.
+                for path in files:
+                    grant(owner_key(owner), path)
                 images = [
                     {
                         "path": path,
@@ -1062,7 +1067,42 @@ def preview_generation_route(payload: GenerationJobRequest):
 
 @router.post("/jobs", dependencies=[Depends(require_auth)])
 def submit_generation_job(payload: GenerationJobRequest, request: Request):
+    _refuse_guest_job(payload)
     return submit_job(payload, current_request_owner(request))
+
+
+def _sees_all_jobs(owner) -> bool:
+    """The owner's local sessions see every job; a guest (also an anonymous one on a
+    --guest server, whose session looks local) only its own."""
+    from ruinedfooocus.server.security_policy import CURRENT_GUEST
+
+    return owner[:2] == ("ui", "local") and CURRENT_GUEST.get() is None
+
+
+def _refuse_guest_job(payload: GenerationJobRequest) -> None:
+    """Guests make images, as their page offers: no video, 3D or audio models, media
+    inputs or free-form settings, whatever a client sends."""
+    from ruinedfooocus.server.security_policy import CURRENT_GUEST
+
+    if CURRENT_GUEST.get() is None:
+        return
+    if payload.extra:
+        raise HTTPException(403, "Guests can't send extra settings.")
+    if any(
+        getattr(payload, field, None)
+        for field in ("media_video", "media_audio", "media_voice", "media_model")
+    ):
+        raise HTTPException(403, "Guests can make images only.")
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.generation import audiocpp_pipeline
+    from ruinedfooocus.features.models.model_media import file_media
+
+    name = payload.checkpoint or ""
+    if audiocpp_pipeline.model_id(name) is not None:
+        raise HTTPException(403, "Guests can make images only.")
+    path = shared.models.get_file("checkpoints", name) if name else None
+    if path is not None and file_media(path) != "images":
+        raise HTTPException(403, "Guests can make images only.")
 
 
 def submit_job(payload: GenerationJobRequest, owner) -> dict:
@@ -1165,7 +1205,7 @@ def list_generation_jobs(request: Request):
         items = [
             {k: v for k, v in rec.items() if k != "owner"}
             for rec in reversed(_JOBS.values())
-            if rec.get("owner") == owner or owner[:2] == ("ui", "local")
+            if rec.get("owner") == owner or _sees_all_jobs(owner)
         ]
     return {"jobs": items[:50]}
 
@@ -1175,7 +1215,7 @@ def get_generation_job(job_id: int, request: Request):
     owner = current_request_owner(request)
     with _JOBS_LOCK:
         rec = _JOBS.get(job_id)
-    if rec is None or not (rec.get("owner") == owner or owner[:2] == ("ui", "local")):
+    if rec is None or not (rec.get("owner") == owner or _sees_all_jobs(owner)):
         raise HTTPException(404, "Job not found.")
     return {k: v for k, v in rec.items() if k != "owner"}
 
@@ -1232,7 +1272,7 @@ def stop_active_generation(request: Request):
             jid
             for jid, rec in _JOBS.items()
             if rec["status"] in ("queued", "running", "paused")
-            and (rec.get("owner") == owner or owner[:2] == ("ui", "local"))
+            and (rec.get("owner") == owner or _sees_all_jobs(owner))
         ]
     for jid in active_ids:
         if worker.interrupt_processing(jid, owner=owner):

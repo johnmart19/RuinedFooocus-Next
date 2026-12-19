@@ -1,5 +1,6 @@
 """Settings -> API & Security: who may connect, accounts, API keys, live connections, MCP."""
 
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -126,6 +127,10 @@ class AccessGuard:
             return await JSONResponse({"detail": "This address is blocked."}, status_code=403)(
                 scope, receive, send
             )
+        from ruinedfooocus.server.security_policy import CURRENT_GUEST, guest_user
+
+        # Who is asking, for every file check this request makes (guests: own files).
+        CURRENT_GUEST.set(guest_user(Request(scope)) if scope["type"] == "http" else None)
         if scope["type"] == "http":
             request = Request(scope)
             who, kind = _who(request)
@@ -449,6 +454,10 @@ MCP_TOOLS = [
 ]
 
 
+# A picture sent to generate_media: at most 32 MB of base64 (about 24 MB of image).
+MCP_IMAGE_MAX_BASE64 = 32 * 1024 * 1024
+
+
 async def _generate_media(request: Request, args: dict) -> list[dict]:
     """One media job through Chat's media tools, waited for (up to an hour)."""
     import asyncio
@@ -464,13 +473,25 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
         return [{"type": "text", "text": "media must be video, 3d or audio."}]
     attached = []
     if args.get("image_base64"):
-        import ruinedfooocus.app.state as shared
+        import io
 
-        data = base64.b64decode(str(args["image_base64"]), validate=False)
-        folder = Path(shared.path_manager.model_paths["cache_path"]) / "uploads"
-        folder.mkdir(parents=True, exist_ok=True)
-        picture = folder / f"mcp-{uuid.uuid4().hex}.png"
-        picture.write_bytes(data)
+        import ruinedfooocus.app.state as shared
+        from PIL import Image
+
+        from ruinedfooocus.integrations.media_paths import upload_folder
+
+        text = str(args["image_base64"])
+        if len(text) > MCP_IMAGE_MAX_BASE64:
+            return [{"type": "text", "text": "image_base64 is larger than 32 MB."}]
+        try:
+            data = base64.b64decode(text.split(",", 1)[-1], validate=False)
+            # Only a real picture is kept, saved as PNG whatever was sent.
+            with Image.open(io.BytesIO(data)) as image:
+                image.load()
+                picture = Path(upload_folder(shared.path_manager)) / f"mcp-{uuid.uuid4().hex}.png"
+                image.save(picture, format="PNG")
+        except Exception:
+            return [{"type": "text", "text": "image_base64 is not a picture."}]
         attached.append(str(picture))
     owner = ("mcp", request.client.host if request.client else "local")
     try:
@@ -485,8 +506,11 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
             },
             attached=attached,
             owner=owner,
+            latest=False,
         )
     except media_tools.MediaToolError as error:
+        for path in attached:
+            Path(path).unlink(missing_ok=True)
         return [{"type": "text", "text": str(error)}]
     for _ in range(3600):
         with generation._JOBS_LOCK:
@@ -500,10 +524,14 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
         return [
             {"type": "text", "text": f"Job {job_id} {job.get('status')}: {job.get('error') or ''}"}
         ]
+    for path in attached:
+        # The job has read its picture.
+        Path(path).unlink(missing_ok=True)
     out = []
     for item in job.get("images") or []:
         path = Path(item.get("path") or "")
-        out.append({"type": "text", "text": f"Result: {path}"})
+        # Its name in RF's outputs, not a path on this computer.
+        out.append({"type": "text", "text": f"Result: {path.name} (saved in RuinedFooocus)"})
         if path.suffix.lower() in (".wav", ".mp3", ".flac") and path.is_file():
             mime = {".wav": "audio/wav", ".mp3": "audio/mpeg", ".flac": "audio/flac"}[
                 path.suffix.lower()
@@ -527,15 +555,22 @@ async def _call_api(request: Request, method: str, path: str, body=None):
         # Python 3.10 uses the original HTTPX client.
         import httpx
 
-    headers = {"x-rf-mcp-inner": "1"}
+    from ruinedfooocus.server.security_policy import MCP_INNER
+
+    headers = {}
     if request.headers.get("authorization"):
         headers["authorization"] = request.headers["authorization"]
     client_host = request.client.host if request.client else "127.0.0.1"
     transport = httpx.ASGITransport(app=request.app, client=(client_host, 0))
-    async with httpx.AsyncClient(
-        transport=transport, base_url="http://rf.internal", timeout=None
-    ) as client:
-        reply = await client.request(method, path, json=body, headers=headers)
+    # The API counts this key use once, as MCP's (a context variable, not a header).
+    marker = MCP_INNER.set(True)
+    try:
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://rf.internal", timeout=None
+        ) as client:
+            reply = await client.request(method, path, json=body, headers=headers)
+    finally:
+        MCP_INNER.reset(marker)
     if reply.status_code >= 400:
         try:
             detail = reply.json().get("detail") or reply.text
@@ -572,24 +607,30 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
         images = [d for d in data.get("data", []) if d.get("b64_json")]
         if not images:
             return [{"type": "text", "text": "The generation returned no image."}]
-        return [{"type": "image", "data": d["b64_json"], "mimeType": "image/png"} for d in images]
+        return [
+            {"type": "image", "data": d["b64_json"], "mimeType": _image_mime(d["b64_json"])}
+            for d in images
+        ]
     raise KeyError(name)
 
 
-def _api_key_ok(request: Request) -> bool:
-    """The same rule as the API: open until a key exists, then a key is required."""
-    import secrets
+def _image_mime(b64: str) -> str:
+    """The picture's real type from its first bytes (PNG, JPEG or WebP)."""
+    head = base64.b64decode(b64[:24] + "=" * (-len(b64[:24]) % 4), validate=False)
+    if head.startswith(b"\xff\xd8"):
+        return "image/jpeg"
+    if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
+        return "image/webp"
+    return "image/png"
 
-    given = request.headers.get("authorization", "")
-    given = given[7:].strip() if given.lower().startswith("bearer ") else ""
-    legacy = getattr(request.app.state, "rf_openai_api_key", None)
-    if legacy and given and secrets.compare_digest(given, legacy):
-        return True
-    key_id = access_store.match_api_key(given)
-    if key_id is not None:
-        access_store.record_key_use(key_id, request.client.host if request.client else None)
-        return True
-    return not legacy and not access_store.read()["api_keys"]
+
+def _api_key_ok(request: Request) -> bool:
+    """The API's rule (security_policy.api_key_ok)."""
+    from ruinedfooocus.server.security_policy import api_key_ok, bearer
+
+    return api_key_ok(
+        request, bearer(request), getattr(request.app.state, "rf_openai_api_key", None)
+    )
 
 
 def install_mcp(app) -> None:

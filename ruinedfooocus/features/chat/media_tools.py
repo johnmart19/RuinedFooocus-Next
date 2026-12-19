@@ -248,8 +248,10 @@ class MediaToolError(ValueError):
     """A media tool call that cannot start; the message is shown in the chat."""
 
 
-def start(name, arguments, *, attached=(), owner=None):
-    """Validate one media tool call and queue its job; returns the job id."""
+def start(name, arguments, *, attached=(), owner=None, latest=True):
+    """Validate one media tool call and queue its job; returns the job id. With
+    latest=False (MCP and other outside callers) a picture is only one they sent,
+    never the newest Chat or output image."""
     media = MEDIA_TOOLS.get(name)
     if media is None:
         raise MediaToolError(f"Unknown media tool: {name}")
@@ -264,7 +266,17 @@ def start(name, arguments, *, attached=(), owner=None):
     prompt = str(args.get("prompt") or "").strip()[:12000]
     picture = None
     if args.get("picture") in PICTURES or "image" in model["needs"]:
-        picture = latest_image(attached if args.get("picture") != "latest" else ())
+        if latest:
+            picture = latest_image(attached if args.get("picture") != "latest" else ())
+        else:
+            picture = next(
+                (
+                    str(p)
+                    for p in attached
+                    if Path(p).suffix.lower() in IMAGE_SUFFIXES and Path(p).is_file()
+                ),
+                None,
+            )
         if picture is None and "image" in model["needs"]:
             raise MediaToolError(
                 "This model needs a picture: attach one or generate an image first."

@@ -141,6 +141,8 @@ def verify(username: str, password: str):
         if secrets.compare_digest(actual, expected) and not account.get("blocked"):
             return name, account.get("role", "owner")
         return None
+    # An unknown name takes as long as a wrong password, so timing shows no names.
+    _hash_password(password or "", "00", ITERATIONS)
     return None
 
 

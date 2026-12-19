@@ -101,6 +101,10 @@ def _resolve_allowed_file(raw_path: str) -> Path:
     roots = _allowed_roots()
     if not any(candidate.is_relative_to(root) for root in roots):
         raise HTTPException(403, "Access to this path is outside allowed media roots.")
+    from ruinedfooocus.server.security_policy import guest_may_read
+
+    if not guest_may_read(candidate):
+        raise HTTPException(403, "Guests can open only the files they made or uploaded.")
     return candidate
 
 
@@ -285,6 +289,10 @@ async def upload_media_file(request: Request, file: UploadFile = File(...)):
         tmp.replace(target)
     finally:
         tmp.unlink(missing_ok=True)
+    from ruinedfooocus.server.security_policy import CURRENT_GUEST, grant
+
+    # A guest may use (and see) what it uploaded; nothing else in the upload folder.
+    grant(CURRENT_GUEST.get(), target)
 
     width = None
     height = None

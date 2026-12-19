@@ -1310,19 +1310,18 @@ def create_apps(backend, key=None):
         request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer)
     ):
         from ruinedfooocus.core import access_store
+        from ruinedfooocus.server.security_policy import api_key_ok
 
         given = credentials.credentials if credentials is not None else ""
-        if key and given and secrets.compare_digest(given, key):
+        if api_key_ok(request, given, key):
             return
-        key_id = access_store.match_api_key(given)
-        if key_id is not None:
-            # An MCP tool's call through the API was already counted as its MCP request.
-            if not request.headers.get("x-rf-mcp-inner"):
-                access_store.record_key_use(key_id, request.client.host if request.client else None)
-            return
-        # Keys made in Settings -> API & Security protect the API once any exists.
-        if key or access_store.read()["api_keys"]:
-            raise HTTPException(401, "Invalid API key.", headers={"WWW-Authenticate": "Bearer"})
+        if not given and not key and not access_store.read()["api_keys"]:
+            raise HTTPException(
+                401,
+                "Other computers need an API key: create one in Settings > API & Security.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        raise HTTPException(401, "Invalid API key.", headers={"WWW-Authenticate": "Bearer"})
 
     api = FastAPI(title="RuinedFooocus API", version="1", dependencies=[Depends(authorize)])
     tools = FastAPI(title="RuinedFooocus tools", version="1", dependencies=[Depends(authorize)])

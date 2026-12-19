@@ -114,8 +114,27 @@ def login_token(request):
         return header_token
     cookie_token = request.cookies.get("rf_session")
     if cookie_token and sessions and cookie_token in sessions:
+        info = getattr(app.state, "rf_session_info", {}).get(cookie_token)
+        if info and _session_expired(info):
+            # Signed out: unused for a week, or a month after signing in.
+            sessions.pop(cookie_token, None)
+            app.state.rf_session_info.pop(cookie_token, None)
+            return None
         return cookie_token
     return None
+
+
+SESSION_IDLE_SECONDS = 7 * 24 * 3600
+SESSION_MAX_SECONDS = 30 * 24 * 3600
+
+
+def _session_expired(info, now=None) -> bool:
+    import time
+
+    now = time.time() if now is None else now
+    created = info.get("created") or now
+    last_seen = info.get("last_seen") or created
+    return now - last_seen > SESSION_IDLE_SECONDS or now - created > SESSION_MAX_SECONDS
 
 
 def require_ui_login(request):

@@ -1008,8 +1008,14 @@ class pipeline:
         else:
             tools = None
             tool_prompt = ""
-        # Video, 3D and audio jobs: with image actions on Run, also with attachments.
-        if gen_data.get("media_tools") and self.image_tool_capability().get("available") is True:
+        # Video, 3D and audio jobs: with image actions on Run (not Preview), also with
+        # attachments; the same permissions as image tools.
+        if (
+            gen_data.get("media_tools")
+            and permissions is not None
+            and permissions.enable_image_generation
+            and self.image_tool_capability().get("available") is True
+        ):
             from ruinedfooocus.features.chat import media_tools
 
             chosen = gen_data["media_tools"]
@@ -1241,6 +1247,14 @@ class pipeline:
                     tool["function"]["name"] == media_call for tool in tools
                 ):
                     try:
+                        # A newer turn or a revoked permission stops it here.
+                        media_permissions = gen_data.get("_chat_tool_permissions")
+                        if (
+                            media_permissions is None
+                            or not media_permissions.enable_image_generation
+                        ):
+                            raise media_tools.MediaToolError("Media tools are off for this turn.")
+                        media_permissions.check()
                         job_id = media_tools.start(
                             media_call,
                             tool_calls.call["function"]["arguments"],

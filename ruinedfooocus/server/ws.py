@@ -24,6 +24,8 @@ def _progress_key(message):
 class _Client:
     websocket: WebSocket
     owner: tuple
+    # A guest sees only events about its own jobs, not the owner's downloads or models.
+    guest: bool = False
     pending: deque = field(default_factory=deque)
     ready: asyncio.Event = field(default_factory=asyncio.Event)
     connected_at: float = field(default_factory=time.time)
@@ -73,11 +75,11 @@ class WebSocketManager:
     def bind_loop(self, loop: asyncio.AbstractEventLoop):
         self._loop = loop
 
-    async def connect(self, websocket: WebSocket, owner: tuple) -> _Client:
+    async def connect(self, websocket: WebSocket, owner: tuple, *, guest: bool = False) -> _Client:
         await websocket.accept()
         if self._loop is None:
             self._loop = asyncio.get_running_loop()
-        client = _Client(websocket=websocket, owner=owner)
+        client = _Client(websocket=websocket, owner=owner, guest=guest)
         self._clients.append(client)
         return client
 
@@ -131,8 +133,14 @@ class WebSocketManager:
             "payload": payload,
         }
         for client in list(self._clients):
-            if owner is not None and client.owner != owner and client.owner[:2] != ("ui", "local"):
-                # Allow local single-user sessions or exact owner matches.
+            if owner is None and client.guest:
+                continue
+            if (
+                owner is not None
+                and client.owner != owner
+                and (client.guest or client.owner[:2] != ("ui", "local"))
+            ):
+                # The owner's local sessions see every job; a guest only its own.
                 if owner[:2] != ("internal", "startup"):
                     continue
             client.push(message)

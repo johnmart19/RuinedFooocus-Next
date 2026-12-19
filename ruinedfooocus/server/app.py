@@ -133,7 +133,10 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
         if owner is None:
             await websocket.close(code=4401)
             return
-        client = await ws_manager.connect(websocket, owner)
+        from ruinedfooocus.server.auth import session_role
+
+        guest = bool(getattr(app.state, "guest", False)) or session_role(websocket) == "guest"
+        client = await ws_manager.connect(websocket, owner, guest=guest)
         sender = asyncio.create_task(ws_manager.send_loop(client))
         try:
             client.push(

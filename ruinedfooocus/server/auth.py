@@ -137,8 +137,10 @@ def create_auth_router() -> APIRouter:
                 "guest": bool(getattr(request.app.state, "guest", False)),
             }
         from ruinedfooocus.core import access_store
+        from ruinedfooocus.server.security_policy import sign_in_failed, sign_in_succeeded
 
         ip = request.client.host if request.client else None
+        _check_throttle(ip, payload.username)
         legacy = getattr(request.app.state, "legacy_auth", None)
         if (
             legacy is not None
@@ -149,9 +151,11 @@ def create_auth_router() -> APIRouter:
         else:
             found = access_store.verify(payload.username, payload.password)
             if found is None:
+                sign_in_failed(ip, payload.username)
                 raise HTTPException(status_code=401, detail="Invalid username or password.")
             expected_user, role = found
             access_store.record_login(expected_user, ip)
+        sign_in_succeeded(ip, payload.username)
         token = secrets.token_urlsafe(32)
         request.app.state.rf_sessions[token] = expected_user
         now = time.time()
@@ -177,13 +181,18 @@ def create_auth_router() -> APIRouter:
         }
 
     @router.post("/unlock")
-    def auth_unlock(payload: LoginRequest):
+    def auth_unlock(payload: LoginRequest, request: Request):
         """Check an owner account's password to unlock the desktop window."""
         from ruinedfooocus.core import access_store
+        from ruinedfooocus.server.security_policy import sign_in_failed, sign_in_succeeded
 
+        ip = request.client.host if request.client else None
+        _check_throttle(ip, payload.username)
         found = access_store.verify(payload.username, payload.password)
         if found is None or found[1] != "owner":
+            sign_in_failed(ip, payload.username)
             raise HTTPException(status_code=401, detail="Invalid username or password.")
+        sign_in_succeeded(ip, payload.username)
         return {"unlocked": True}
 
     @router.post("/logout")
@@ -197,6 +206,20 @@ def create_auth_router() -> APIRouter:
         return {"authenticated": False}
 
     return router
+
+
+def _check_throttle(ip, username) -> None:
+    """Refuse a sign-in while this name at this address (or the address) has too many
+    recent failures."""
+    from ruinedfooocus.server.security_policy import sign_in_wait
+
+    wait = sign_in_wait(ip, username)
+    if wait:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Too many failed sign-ins. Try again in {wait} s.",
+            headers={"Retry-After": str(wait)},
+        )
 
 
 def _desktop_lock() -> bool:
