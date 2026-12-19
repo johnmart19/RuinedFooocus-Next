@@ -189,7 +189,11 @@ class AccessSecurityTests(unittest.TestCase):
         }
         reply = client.post("/mcp", json=call, headers=auth).json()["result"]
         self.assertFalse(reply["isError"], reply["content"])
-        self.assertEqual(json.loads(reply["content"][0]["text"]), api_models.json())
+        # The same models, as compact ids grouped by type.
+        grouped = {}
+        for model in api_models.json()["data"]:
+            grouped.setdefault(model.get("type") or "other", []).append(model["id"])
+        self.assertEqual(json.loads(reply["content"][0]["text"]), grouped)
         listed = owner.get("/api/v1/access").json()["api_keys"][0]
         # initialize, tools/list, /v1/models, tools/call: the tool's inner API call isn't counted.
         self.assertEqual(listed["uses"], 4)

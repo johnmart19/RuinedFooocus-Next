@@ -411,6 +411,21 @@ def sign_out_session(session_id: str, request: Request):
 # the OpenAI-compatible API, so it needs the API on and uses the same keys.
 
 MCP_PROTOCOL = "2025-06-18"
+# What an MCP client is told when it connects (the "instructions" of initialize).
+MCP_INSTRUCTIONS = (
+    "RuinedFooocus makes images, videos, 3D models, music and speech on this "
+    "computer's GPU with installed local models. Call list_models (images, chat, "
+    "upscalers, vision) or list_media_models (video, 3D, audio) first and use their "
+    "exact model ids. generate_image, edit_image and upscale_image return images; "
+    "generate_video, generate_3d and generate_audio wait for the job (up to an hour) "
+    "and return the result's file name, and audio as data. Pictures are sent as "
+    "image_base64 (PNG or JPEG, at most 32 MB); nothing is read from your files. A "
+    "model that needs a picture refuses a call without one. Jobs run one at a time, "
+    "so call tools one after another, not in parallel. Write prompts as a short "
+    "visual description; keep counts, colors and quoted text literal."
+)
+
+
 # The tools every MCP client sees; video, 3D and audio are added per installed medium
 # by mcp_tools(), from the same definitions Chat's model uses.
 MCP_TOOLS = [
@@ -642,12 +657,28 @@ async def _call_api(request: Request, method: str, path: str, body=None):
 
 
 async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
+    # Compact replies: an agent pays for every token it reads. /v1/models and
+    # /v1/capabilities keep the full detail for clients that need it.
     if name == "list_models":
         data = await _call_api(request, "GET", "/v1/models")
-        return [{"type": "text", "text": json.dumps(data, indent=1)}]
+        grouped = {}
+        for model in data.get("data", []):
+            grouped.setdefault(model.get("type") or "other", []).append(model["id"])
+        return [{"type": "text", "text": json.dumps(grouped, separators=(",", ":"))}]
     if name == "generation_settings":
         data = await _call_api(request, "GET", "/v1/capabilities")
-        return [{"type": "text", "text": json.dumps(data, indent=1)}]
+        sizes = {
+            model_id: [
+                size.split(" ", 1)[0] for size in info.get("resolutions", []) if size[:1].isdigit()
+            ]
+            for model_id, info in (data.get("models") or {}).items()
+            if info.get("type") == "image"
+        }
+        summary = {
+            "generate_image": "prompt (required), model (an image id), size (WIDTHxHEIGHT), negative_prompt",
+            "sizes": sizes,
+        }
+        return [{"type": "text", "text": json.dumps(summary, separators=(",", ":"))}]
     if name == "list_media_models":
         import asyncio
 
@@ -767,6 +798,7 @@ def install_mcp(app) -> None:
                     "protocolVersion": params.get("protocolVersion") or MCP_PROTOCOL,
                     "capabilities": {"tools": {"listChanged": False}},
                     "serverInfo": {"name": "RuinedFooocus", "version": str(version.version)},
+                    "instructions": MCP_INSTRUCTIONS,
                 },
             )
         if method == "ping":

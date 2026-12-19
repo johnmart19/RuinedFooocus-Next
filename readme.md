@@ -207,7 +207,8 @@ model uses. Without a key only this computer can use them; create an API key the
 each program on another computer. The same page opens RF to your network,
 adds owner and guest accounts, and shows who is connected, with buttons to sign
 them out or block their address. `--api`, `--mcp` and `--api-key` still work
-for a single run.
+for a single run. [API, MCP and Chat tools](docs/api-and-mcp.md) is the reference
+for agents and programs: every tool, its inputs, limits and token cost.
 
 ## Your data
 

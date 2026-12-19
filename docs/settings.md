@@ -269,7 +269,8 @@ requests stay pending when installation is disabled.
 - **Tools:** one table of every action RF offers and where: Chat's model, MCP
   clients and the API, by the name each uses (for example Chat's `inspect_image`
   is MCP's `review_image` and `POST /v1/images/review`). Video, 3D and audio tools
-  appear once a model for them is installed.
+  appear once a model for them is installed. [API, MCP and Chat tools](api-and-mcp.md)
+  describes each for agents and programs.
 - **Sign-in:** **Ask for sign-in in the browser** makes every browser sign in with
   an account. After five wrong passwords for one name from one address (twenty
   for any names), that address waits five minutes. Browser sign-ins end after a

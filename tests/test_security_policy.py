@@ -134,3 +134,15 @@ class ToolCatalogTests(unittest.TestCase):
         chat = {r["chat"] for r in rows if r["chat"]}
         self.assertTrue(set(media_tools.MEDIA_TOOLS) <= chat)
         self.assertFalse(any(r["needs_model"] for r in rows))
+
+
+class AgentReferenceTests(unittest.TestCase):
+    def test_the_agent_reference_names_every_mcp_tool(self):
+        from ruinedfooocus.features.chat import media_tools
+        from ruinedfooocus.server.access import MCP_TOOLS
+
+        text = (Path(__file__).resolve().parents[1] / "docs" / "api-and-mcp.md").read_text(
+            encoding="utf-8"
+        )
+        for name in [t["name"] for t in MCP_TOOLS] + list(media_tools.MEDIA_TOOLS):
+            self.assertIn(f"`{name}`", text, name)

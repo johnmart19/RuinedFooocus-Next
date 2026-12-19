@@ -1,0 +1,166 @@
+# API, MCP and Chat tools: reference for agents
+
+RuinedFooocus (RF) offers the same actions to three kinds of callers:
+
+- **Outside agents and programs over MCP** (Claude Desktop, Claude Code, other MCP
+  clients) at `/mcp`.
+- **Programs over HTTP**: the OpenAI-compatible API at `/v1` and an OpenAPI tool
+  server at `/tools` (Open WebUI and similar).
+- **The local Chat model** inside RF, which calls tools itself.
+
+**Settings → API & Security → Tools** shows every action and its name in each of
+them. This page describes how to call them correctly.
+
+## Turning it on and connecting
+
+1. **Settings → API & Security → Server & network:** turn on the
+   OpenAI-compatible API, and MCP if wanted. Both apply after a restart, which
+   the page offers. For a single run, use `--api --mcp`.
+2. **Who may call:**
+   - With no API key, only this computer may call `/v1`, `/tools` and `/mcp`.
+   - Once any key exists, every caller must send `Authorization: Bearer <key>`,
+     and deleting the last key closes them to other computers again at once.
+   - Create one key per program under **API keys**. Each is shown once and stored
+     only as a hash.
+3. **Addresses:** the page lists them, for example `http://127.0.0.1:7860`. Other
+   computers also need **Allow other devices on your network**, which requires
+   sign-in with an owner account and an API key.
+
+MCP clients, for example in a project's `.mcp.json` (Claude Code and others):
+
+```json
+{ "mcpServers": { "ruinedfooocus": {
+    "type": "http", "url": "http://127.0.0.1:7860/mcp",
+    "headers": { "Authorization": "Bearer <key>" } } } }
+```
+
+```powershell
+claude mcp add --transport http ruinedfooocus http://127.0.0.1:7860/mcp --header "Authorization: Bearer <key>"
+```
+
+The header can be left out on this computer while no key exists.
+
+## MCP
+
+- **Protocol:** JSON-RPC 2.0 over Streamable HTTP, `POST /mcp` only.
+- **Methods:** `initialize`, `ping`, `tools/list` and `tools/call`.
+- **On connect:** `initialize` returns `instructions`, a short guide to using
+  these tools.
+- **Errors:** a failed call returns `isError: true` with the reason as text.
+- **Jobs:** RF runs one job at a time, so call tools one after another.
+
+| Tool | Inputs | Returns |
+|---|---|---|
+| `list_models` | none | Installed model ids grouped by type (`image`, `chat`, `vision`, `upscaler`), compact JSON. Ids that are not installed yet download on first use when RF is online. |
+| `generation_settings` | none | What `generate_image` accepts, and each image model's sizes (`WIDTHxHEIGHT`). |
+| `generate_image` | `prompt` (required), `model` (an `image/` id), `size` (`WIDTHxHEIGHT`), `negative_prompt` | The image (PNG, JPEG or WebP data). |
+| `edit_image` | `prompt` and `image_base64` (required), `model` | The edited image. |
+| `upscale_image` | `model` (an `upscaler/` id) and `image_base64` (required) | The upscaled image. |
+| `review_image` | `model` (a `vision/` id) and `image_base64` (required), `prompt` (what to look for) | Text describing the picture or its issues. |
+| `list_media_models` | none | Installed video, 3D and audio models, with what each needs (a prompt, a picture, or both), languages, and the dialogue format and voices of speech models. |
+| `generate_video` | `model` (required), `prompt`, `image_base64` | Waits for the job (up to an hour). Returns the result's file name; the file is saved in RF's outputs. |
+| `generate_3d` | `model` (required), `prompt`, `image_base64` | Same as `generate_video`: the result's file name after the job. |
+| `generate_audio` | `model` (required), `prompt` (for speech: the exact words), `speakers` (one preset voice per speaker, for dialogue models) | The result's file name, and the audio as data. |
+
+`generate_video`, `generate_3d` and `generate_audio` appear only when a model for
+that medium is installed. Their `model` input lists the installed models with
+their needs.
+
+**Pictures** are sent as `image_base64`: PNG or JPEG, at most 32 MB. RF never
+reads files from the caller's disk, and never substitutes another image: a model
+that needs a picture refuses a call without one. A picture sent to a video, 3D or
+audio tool is deleted after the job.
+
+**Token budget:** `list_models` returns about 900 tokens and
+`generation_settings` about 450 (both grow with the installed models). The full
+detail (samplers, styles, LoRAs, guidance fields) is at `GET /v1/capabilities`.
+
+## OpenAI-compatible API (`/v1`)
+
+Interactive documentation is at `/v1/docs`, and the schema at `/v1/openapi.json`.
+
+| Route | What it does |
+|---|---|
+| `GET /v1/models`, `GET /v1/models/{id}` | Models by id and type, OpenAI-style. |
+| `GET /v1/capabilities` | Full generation settings: samplers, schedulers, styles, LoRAs, each model's sizes and options. |
+| `POST /v1/chat/completions` | Chat with an installed chat model. Streaming is supported. Your `tools` are passed to the model, and `tool_calls` come back for you to run. |
+| `POST /v1/images/generations` | Make images (`prompt`, `model`, `size`, `n`, `response_format` `url` or `b64_json`). |
+| `POST /v1/images/edits` | Edit with JSON `images: [{image_url}]` (a data URL or an earlier result URL) and `prompt`, or as a multipart upload. |
+| `POST /v1/images/upscale` | Upscale `input_image` with an upscaler `model`. |
+| `POST /v1/images/review` | A vision model looks at `input_image`. |
+| `POST /v1/images/histogram` | A histogram of `input_image`. |
+| `POST /v1/rf/image-tools` | RF's image tools (background removal, face restoration, and others). |
+| `GET /v1/rf/workflows`, `/v1/rf/editor/sessions...` | RF's Editor sessions, for multi-step editing. |
+
+**Result URLs:** `response_format: "url"` returns `/v1/images/<token>` addresses.
+These work without a key and expire after 24 hours.
+
+**Video, 3D and audio** are not in `/v1`; use MCP.
+
+## Tool server (`/tools`)
+
+An OpenAPI tool server for clients that load tools from a schema:
+`/tools/openapi.json`, with documentation at `/tools/docs`. It offers
+`available_models`, `generation_settings`, `image_generation`, `image_upscale`
+and `image_review`, with the same rules and keys as `/v1`.
+
+## The local Chat model's tools
+
+Inside RF, the Chat model itself calls tools.
+
+**When it has them:**
+- Its own chat template must take tools and write tool calls: Qwen 3, 3.5 and
+  3-VL, Gemma 4, Ministral 3, GPT-OSS, Llama 3.1, Granite, InternVL, MiniCPM-V,
+  Ling and others. Not Gemma 3, Mistral Small 3.1 or phi-4, whose templates take
+  no tools.
+- A custom `--chat-template` turns them off.
+- On each turn the backend console says whether image tools are on and, if not,
+  why (`[Chat] Image tools: ...`).
+
+**Which tools:**
+- `generate_image` (with the Create page's current model and settings);
+- `edit_image` and `process_image` when an image is selected;
+- `inspect_image` with a vision reviewer;
+- `propose_create_prompt` when prompt updates are allowed;
+- `generate_video`, `generate_3d` and `generate_audio` for the media switched on
+  in Chat.
+
+**Permissions:**
+- Image actions **Text only** offers no image tools.
+- **Preview** drafts only.
+- **Run** executes them.
+- Video, 3D and audio tools follow the same switch.
+
+**One tool per turn.** After an image, the model reviews it when **Review** is on:
+- A model with a vision projector sees the image.
+- A text-only model gets the Vision fallback model's description.
+
+It says in a sentence or two whether the image matches, with thinking off and at
+most 400 tokens.
+
+**Token cost per turn** (measured with Qwen3.5-9B):
+- The rules for the offered tools are about 360 tokens. Edit, inspect and prompt
+  rules are added only when those tools are offered.
+- The video, 3D and audio tools are roughly 300 tokens of rules plus about 100
+  per installed model.
+- A first turn with all tools was about 2,100 prompt tokens.
+- The review was about 1,700 prompt tokens with the image, and about 20 generated.
+
+**Message format across model families:**
+- RF replays an earlier image action as an assistant tool call (empty content,
+  not null) followed by a `tool` result. Tool-capable templates accept this.
+- The review uses plain user and assistant turns, which every family's template
+  takes, including Gemma 3, Mistral Small and phi-4, which refuse a `tool` role.
+
+## Who may do what
+
+| | Owner (this computer, or signed in) | Guest account | API / MCP key |
+|---|---|---|---|
+| Images | yes | yes, in the browser | yes |
+| Video, 3D, audio | yes | no | MCP |
+| Gallery, Models, Chat, Settings | yes | no | no |
+| Files | all of RF's media | only its own uploads and results | only what it sends |
+
+- **Sign-in attempts:** after five wrong passwords for one name from one address
+  (twenty for any names), that address waits five minutes.
+- **Browser sign-ins** end after a week unused, or after a month.
