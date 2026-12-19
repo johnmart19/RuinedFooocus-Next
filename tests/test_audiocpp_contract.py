@@ -285,6 +285,27 @@ class AudioCppContractTests(unittest.TestCase):
         }
         self.assertIsNotNone(models._option(kept))
 
+    def test_support_tabs_follow_the_limits_and_the_verification_record(self):
+        spec = {"family": "fam"}
+        packages = [{"component": False, "vram_bytes": 8 * 1024**3}]
+        record = {"experimental": {"fam_x": "Works in part."}, "notes": {"fam": "A note."}}
+        with (
+            patch.object(models, "_verification", return_value=record),
+            patch.object(models, "_gpu_total", return_value=24 * 1024**3),
+        ):
+            self.assertEqual(
+                models.support(spec, packages, "Needs CUDA."), ("unsupported", "Needs CUDA.")
+            )
+            self.assertEqual(models.support(spec, packages, None), ("supported", "A note."))
+            self.assertEqual(
+                models.support({"family": "fam_x"}, packages, None),
+                ("experimental", "Works in part."),
+            )
+            big = [{"component": False, "vram_bytes": 39 * 1024**3}]
+            status, why = models.support(spec, big, None)
+            self.assertEqual(status, "unsupported")
+            self.assertIn("39 GB", why)
+
     def test_a_model_brings_the_other_models_it_loads(self):
         codec = {"family": "miocodec", "packages": [{"id": "miocodec_q8_0"}]}
         vad = {"family": "firered_vad", "packages": [{"id": "firered_vad_f32"}]}

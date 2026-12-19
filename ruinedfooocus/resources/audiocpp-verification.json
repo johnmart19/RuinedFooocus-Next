@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "verified_on": "audio.cpp v0.9.8-mr3, Vulkan, AMD Radeon RX 7900 XTX (24 GB), 2026-12-20",
+  "method": "The smallest package of every family ran each task RF offers it; speech was checked with Whisper transcripts, plus streaming, dialogue, a non-English language and a non-default preset voice.",
+  "experimental": {
+    "soulx_singer": "Singing needs aligned score files (reference and target metadata JSON) that audio.cpp does not make; voice conversion works.",
+    "latentsync": "Runs one frame at a time on Vulkan: about 5.5 minutes for 5 s of video; lip movement is subtle.",
+    "moss_ttsd": "Dialogue came back only in part in testing.",
+    "fish_drama3": "Drama 3 speaks and clones; the small model's dialogue came back only in part.",
+    "sheetsage2": "Runs on the CPU on Vulkan (its encoder needs one buffer larger than Vulkan allows): about 2.5 minutes per clip.",
+    "vibeasr": "Runs on the CPU only (its BitNet operations exist only there); converted once after download.",
+    "vevo2": "Voice and singing conversion run; its speech needs a voice clip and was not verified beyond that.",
+    "ming3_tts": "Speech, cloning, design, streaming and other languages work; its built-in voices were not re-verified after the template fix.",
+    "kugelaudio": "Speech works; voice cloning needs the Q8_0 or BF16 package (Q4_K omits the reference encoder) and was not verified."
+  },
+  "notes": {
+    "kokoro_tts": "The Q8_0 package bundles English voices only.",
+    "kitten_tts": "Mini 0.8 speaks English only, with its eight built-in voices.",
+    "omnivoice": "Voice design takes words from a fixed list (gender, age, pitch, accent, whisper).",
+    "talkinghead": "Needs a photo of a real face.",
+    "mms_forced_aligner": "Give the transcript's language as an ISO 639-3 code (eng).",
+    "lfm_d1_omni": "Ask yes/no questions, one a line, or give its questions JSON."
+  }
+}

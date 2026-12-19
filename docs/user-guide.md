@@ -302,6 +302,23 @@ be cancelled, and keeps going if you leave the page; **Retry** restarts a failed
 or cancelled one. A package whose file Hugging Face does not have says "Not on
 Hugging Face".
 
+The models are in three tabs:
+
+- **Supported:** verified on this kind of GPU; every function the app offers
+  works. A note says how to use one where it has a set form (a language code, a
+  word list for voice design).
+- **Experimental:** runs, with its limit stated on the card (for example a model
+  that runs on the CPU, or one that needs score files audio.cpp does not make).
+- **Not supported:** cannot run on this computer, each with the reason: an
+  operation audio.cpp's backend lacks, a model larger than the GPU's memory, or a
+  bug in audio.cpp's build for this system. These offer no download.
+
+Within each tab, models are grouped by what they run on here, fastest first:
+**GPU (CUDA / ROCm)**, then **GPU (Vulkan)**, then **CPU**. The badge
+"audio.cpp: Experimental" is audio.cpp's own rating of the model; the tab is
+RF's verification. The record behind the tabs is
+`ruinedfooocus/resources/audiocpp-verification.json`.
+
 While online, starting an audio.cpp job downloads any missing files from its
 selected package or selected dependency before generation. It reuses files
 already installed. In Offline mode, install those files before running the job.

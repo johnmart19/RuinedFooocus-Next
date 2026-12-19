@@ -1381,6 +1381,56 @@ def _estimated_vram_bytes(spec, package, spec_packages, sizes_by_id):
     return weight_bytes + companion + overhead
 
 
+def _verification() -> dict:
+    """RF's record of which families it verified and how (resources)."""
+    try:
+        from ruinedfooocus.core.paths import resource_path
+
+        return json.loads(Path(resource_path("audiocpp-verification.json")).read_text("utf-8"))
+    except (OSError, ValueError, ImportError):
+        return {}
+
+
+def _gpu_total() -> int | None:
+    try:
+        import comfy.model_management as mm
+
+        device = mm.get_torch_device()
+        if getattr(device, "type", str(device)) == "cpu":
+            return None
+        return int(mm.get_total_memory(device))
+    except Exception:
+        return None
+
+
+def support(spec, packages, reason) -> tuple[str, str]:
+    """(status, why) for the page's tabs: "supported" (verified, all its functions),
+    "experimental" (works in part) or "unsupported" (cannot run here)."""
+    if reason:
+        return "unsupported", reason
+    gpu = _gpu_total()
+    sizes = [p["vram_bytes"] for p in packages if not p["component"] and p.get("vram_bytes")]
+    if gpu and sizes and min(sizes) > gpu:
+        return "unsupported", (
+            f"Its smallest version needs about {min(sizes) / 1024**3:.0f} GB of VRAM; "
+            f"this GPU has {gpu / 1024**3:.0f} GB."
+        )
+    record = _verification()
+    family = spec["family"]
+    if family in (record.get("experimental") or {}):
+        return "experimental", record["experimental"][family]
+    return "supported", (record.get("notes") or {}).get(family, "")
+
+
+def runs_on(spec) -> str:
+    """The backend the family runs on here: the installed build's, or the CPU."""
+    chosen = (runtime.installed() or {}).get("backend") or "cpu"
+    family = spec.get("family")
+    if (family, chosen) in CPU_ON_BACKEND or (family, "*") in CPU_ON_BACKEND:
+        return "cpu"
+    return chosen
+
+
 def catalogue(category: str | None = None) -> list[dict]:
     """Every audio.cpp model family and its downloadable packages, with what each
     package does in RF (or why it does nothing yet) before it is downloaded."""
@@ -1449,6 +1499,9 @@ def catalogue(category: str | None = None) -> list[dict]:
                 adapters=bool(adapter_slots(spec)),
                 limitation=reason or _note(spec),
                 recommended=suggested if suggested in ids else None,
+                support=support(spec, packages, reason)[0],
+                support_note=support(spec, packages, reason)[1],
+                runs_on=runs_on(spec),
                 packages=packages,
             )
         )

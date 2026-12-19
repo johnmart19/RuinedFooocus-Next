@@ -94,6 +94,24 @@ function qualityNote(precision: string): string | null {
   return null;
 }
 
+type SupportTab = "supported" | "experimental" | "unsupported";
+const SUPPORT_TABS: [SupportTab, string][] = [
+  ["supported", "Supported"],
+  ["experimental", "Experimental"],
+  ["unsupported", "Not supported"],
+];
+const TAB_HINTS: Record<SupportTab, string> = {
+  supported: "Verified on this kind of GPU: every function the app offers works.",
+  experimental: "Runs, with limits noted on each model.",
+  unsupported: "Cannot run on this computer; each model says why.",
+};
+// Where a family runs here, fastest first: a native GPU build, then Vulkan, then CPU.
+const BACKEND_GROUPS: [string, string[]][] = [
+  ["GPU (CUDA / ROCm)", ["cuda", "rocm", "hip", "metal"]],
+  ["GPU (Vulkan)", ["vulkan"]],
+  ["CPU", ["cpu"]],
+];
+
 // Models a family shows before "Show more"; installed and downloading ones always show.
 const FIRST_MODELS = 3;
 
@@ -132,6 +150,12 @@ interface AudioCppFamily {
   limitation: string | null;
   /** The package audio.cpp suggests for the family, or null. */
   recommended: string | null;
+  /** RF's verification: all functions work, some do, or it cannot run here. */
+  support: SupportTab;
+  /** Why (unsupported), what is limited (experimental), or a usage note. */
+  support_note: string;
+  /** The backend it runs on here: the installed build's, or cpu. */
+  runs_on: string;
   packages: AudioCppPackage[];
 }
 
@@ -181,6 +205,7 @@ export function AudioCppBrowser({
   const [picked, setPicked] = useState<Record<string, string>>({});
   // Families showing all their models.
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [tab, setTab] = useState<SupportTab>("supported");
 
   const refresh = async () => {
     try {
@@ -435,7 +460,12 @@ export function AudioCppBrowser({
   // One model: its name and download controls on one line; a menu of its
   // quantizations only when it has several (each with its size); then the chosen
   // one's VRAM and size, and its notes.
-  const variantGroup = (group: AudioCppPackage[], familyUses: string, suggested: boolean) => {
+  const variantGroup = (
+    group: AudioCppPackage[],
+    familyUses: string,
+    suggested: boolean,
+    blocked = false,
+  ) => {
     const key = group[0].id;
     const gpu = state?.gpu_vram_bytes ?? null;
     const fitting = gpu
@@ -510,7 +540,10 @@ export function AudioCppBrowser({
               {details.join(" · ")}
             </span>
           </span>
-          <span className="shrink-0">{packageControls(chosen)}</span>
+          {/* A model that cannot run here offers no download; one installed can be removed. */}
+          <span className="shrink-0">
+            {blocked && !chosen.installed ? null : packageControls(chosen)}
+          </span>
         </div>
         {group.length > 1 && (
           <RfSelect
@@ -533,6 +566,119 @@ export function AudioCppBrowser({
       </div>
     );
   };
+
+  const familyCard = (family: AudioCppFamily) => (
+    <div key={family.family} className="rf-panel rounded-xl p-3 space-y-2 text-xs">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-semibold">{family.name}</span>
+        <span className="flex gap-1 shrink-0 text-[0.625rem]">
+          {family.adapters && (
+            <span className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)]">
+              {t("Adapters")}
+            </span>
+          )}
+          {family.status && family.status !== "supported" && family.support !== "unsupported" && (
+            <span
+              className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)]"
+              title={t("How audio.cpp itself rates this model")}
+            >
+              {t("audio.cpp: {status}", {
+                status: t(STATUS_LABELS[family.status] || family.status),
+              })}
+            </span>
+          )}
+        </span>
+      </div>
+      <div className="text-[var(--rf-text-muted)] line-clamp-3">{family.description}</div>
+      {family.support_note && (
+        <div
+          className={`text-[0.6875rem] ${
+            family.support === "unsupported"
+              ? "text-[var(--rf-danger)]"
+              : family.support === "experimental"
+                ? "text-[var(--rf-warning,#f59e0b)]"
+                : "text-[var(--rf-text-dim)]"
+          }`}
+        >
+          {t(family.support_note)}
+        </div>
+      )}
+      {family.limitation && family.limitation !== family.support_note && (
+        <div className="text-[0.6875rem] text-[var(--rf-danger)]">{t(family.limitation)}</div>
+      )}
+      {family.backends.length > 0 && state.runtime && !family.backends.includes(family.runs_on) && (
+        <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+          {t(
+            "audio.cpp builds this model for {backends} only. Your audio.cpp uses {backend}, so it may fail to load.",
+            {
+              backends: family.backends.join(", ").toUpperCase(),
+              backend: family.runs_on.toUpperCase(),
+            },
+          )}
+        </div>
+      )}
+      {(() => {
+        // audio.cpp's suggested model first, so the first choice is the usual one.
+        const isSuggested = (group: AudioCppPackage[]) =>
+          group.some((pkg) => pkg.id === family.recommended);
+        const groups = groupPackages(family.packages.filter((pkg) => !pkg.component)).sort(
+          (a, b) => Number(isSuggested(b)) - Number(isSuggested(a)),
+        );
+        // The family's uses once; a model repeats them only where they differ.
+        const familyUses = usesText(
+          groups
+            .flat()
+            .flatMap((pkg) => pkg.uses)
+            .filter(
+              (use, index, all) =>
+                all.findIndex((other) => other.label === use.label && other.place === use.place) ===
+                index,
+            ),
+        );
+        const common = groups.every((group) =>
+          group.every((pkg) => usesText(pkg.uses) === familyUses),
+        );
+        const busyGroup = (group: AudioCppPackage[]) =>
+          group.some(
+            (pkg) =>
+              pkg.installed ||
+              pkg.download?.phase === "downloading" ||
+              pkg.parts.some((part) => part.downloading),
+          );
+        const open = expanded[family.family] || groups.length <= FIRST_MODELS + 1;
+        const shown = open
+          ? groups
+          : groups.filter((group, index) => index < FIRST_MODELS || busyGroup(group));
+        const hidden = groups.length - shown.length;
+        return (
+          <>
+            {common && familyUses && (
+              <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">{familyUses}</div>
+            )}
+            <div className="space-y-1.5">
+              {shown.map((group) =>
+                variantGroup(
+                  group,
+                  common ? familyUses : "",
+                  groups.length > 1 && isSuggested(group),
+                  family.support === "unsupported",
+                ),
+              )}
+            </div>
+            {(hidden > 0 || (open && groups.length > FIRST_MODELS + 1)) && (
+              <button
+                type="button"
+                className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                onClick={() => setExpanded((prev) => ({ ...prev, [family.family]: !open }))}
+              >
+                {hidden > 0 ? t("Show {count} more", { count: hidden }) : t("Show fewer")}
+              </button>
+            )}
+          </>
+        );
+      })()}
+    </div>
+  );
 
   return (
     <div className="space-y-4">
@@ -624,122 +770,47 @@ export function AudioCppBrowser({
         )}
       </section>
 
-      {CATEGORIES.map((category) => {
-        const rows = families.filter((family) => family.category === category);
-        if (rows.length === 0) return null;
+      <div role="tablist" aria-label={t("audio.cpp support")} className="flex flex-wrap gap-1.5">
+        {SUPPORT_TABS.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={`px-3 py-1.5 rounded-lg text-xs cursor-pointer ${
+              tab === key
+                ? "bg-[var(--rf-accent)] text-white"
+                : "bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
+            }`}
+          >
+            {t(label)} ({families.filter((family) => family.support === key).length})
+          </button>
+        ))}
+      </div>
+      <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t(TAB_HINTS[tab])}</p>
+      {BACKEND_GROUPS.map(([label, backends]) => {
+        const inGroup = families.filter(
+          (family) => family.support === tab && backends.includes(family.runs_on),
+        );
+        if (inGroup.length === 0) return null;
         return (
-          <section key={category} className="space-y-2">
-            <h3 className="text-xs font-semibold text-[var(--rf-text-muted)]">
-              {categoryLabel(category)}
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
-              {rows.map((family) => (
-                <div key={family.family} className="rf-panel rounded-xl p-3 space-y-2 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold">{family.name}</span>
-                    <span className="flex gap-1 shrink-0 text-[0.625rem]">
-                      {family.adapters && (
-                        <span className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)]">
-                          {t("Adapters")}
-                        </span>
-                      )}
-                      {family.status && family.status !== "supported" && (
-                        <span className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)]">
-                          {t(STATUS_LABELS[family.status] || family.status)}
-                        </span>
-                      )}
-                    </span>
+          <section key={label} className="space-y-3">
+            <h2 className="text-sm font-semibold">{t(label)}</h2>
+            {CATEGORIES.map((category) => {
+              const rows = inGroup.filter((family) => family.category === category);
+              if (rows.length === 0) return null;
+              return (
+                <section key={category} className="space-y-2">
+                  <h3 className="text-xs font-semibold text-[var(--rf-text-muted)]">
+                    {categoryLabel(category)}
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                    {rows.map((family) => familyCard(family))}
                   </div>
-                  <div className="text-[var(--rf-text-muted)] line-clamp-3">
-                    {family.description}
-                  </div>
-                  {family.limitation && (
-                    <div className="text-[0.6875rem] text-[var(--rf-danger)]">
-                      {t(family.limitation)}
-                    </div>
-                  )}
-                  {family.backends.length > 0 &&
-                    state.runtime &&
-                    !family.backends.includes(state.runtime.backend) && (
-                      <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                        {t(
-                          "audio.cpp builds this model for {backends} only. Your audio.cpp uses {backend}, so it may fail to load.",
-                          {
-                            backends: family.backends.join(", ").toUpperCase(),
-                            backend: state.runtime.backend.toUpperCase(),
-                          },
-                        )}
-                      </div>
-                    )}
-                  {(() => {
-                    // audio.cpp's suggested model first, so the first choice is the usual one.
-                    const isSuggested = (group: AudioCppPackage[]) =>
-                      group.some((pkg) => pkg.id === family.recommended);
-                    const groups = groupPackages(
-                      family.packages.filter((pkg) => !pkg.component),
-                    ).sort((a, b) => Number(isSuggested(b)) - Number(isSuggested(a)));
-                    // The family's uses once; a model repeats them only where they differ.
-                    const familyUses = usesText(
-                      groups
-                        .flat()
-                        .flatMap((pkg) => pkg.uses)
-                        .filter(
-                          (use, index, all) =>
-                            all.findIndex(
-                              (other) => other.label === use.label && other.place === use.place,
-                            ) === index,
-                        ),
-                    );
-                    const common = groups.every((group) =>
-                      group.every((pkg) => usesText(pkg.uses) === familyUses),
-                    );
-                    const busyGroup = (group: AudioCppPackage[]) =>
-                      group.some(
-                        (pkg) =>
-                          pkg.installed ||
-                          pkg.download?.phase === "downloading" ||
-                          pkg.parts.some((part) => part.downloading),
-                      );
-                    const open = expanded[family.family] || groups.length <= FIRST_MODELS + 1;
-                    const shown = open
-                      ? groups
-                      : groups.filter((group, index) => index < FIRST_MODELS || busyGroup(group));
-                    const hidden = groups.length - shown.length;
-                    return (
-                      <>
-                        {common && familyUses && (
-                          <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                            {familyUses}
-                          </div>
-                        )}
-                        <div className="space-y-1.5">
-                          {shown.map((group) =>
-                            variantGroup(
-                              group,
-                              common ? familyUses : "",
-                              groups.length > 1 && isSuggested(group),
-                            ),
-                          )}
-                        </div>
-                        {(hidden > 0 || (open && groups.length > FIRST_MODELS + 1)) && (
-                          <button
-                            type="button"
-                            className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
-                            onClick={() =>
-                              setExpanded((prev) => ({ ...prev, [family.family]: !open }))
-                            }
-                          >
-                            {hidden > 0
-                              ? t("Show {count} more", { count: hidden })
-                              : t("Show fewer")}
-                          </button>
-                        )}
-                      </>
-                    );
-                  })()}
-                </div>
-              ))}
-            </div>
+                </section>
+              );
+            })}
           </section>
         );
       })}
