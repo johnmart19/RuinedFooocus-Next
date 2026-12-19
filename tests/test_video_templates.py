@@ -114,6 +114,31 @@ class OutputKindTests(unittest.TestCase):
 
 
 class BindingTests(unittest.TestCase):
+    def test_void_only_wraps_conditioning_and_reuses_native_tiled_encode(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        from ruinedfooocus.backends.comfy.rf_nodes import RFVOIDTiledVAE, bound_video_vae
+
+        prompt = {
+            "c": {"class_type": "VOIDInpaintConditioning", "inputs": {"vae": ["v", 0]}},
+            "d": {"class_type": "VAEDecodeTiled", "inputs": {"vae": ["v", 0]}},
+        }
+        bound_video_vae(prompt)
+        bound_video_vae(prompt)
+        self.assertEqual(len(prompt), 3)
+        wrapper = prompt[prompt["c"]["inputs"]["vae"][0]]
+        self.assertEqual(wrapper["class_type"], "RFVOIDTiledVAE")
+        self.assertEqual(wrapper["inputs"]["vae"], ["v", 0])
+        self.assertEqual(prompt["d"]["inputs"]["vae"], ["v", 0])
+        tiled = Mock()
+        tiled.return_value.encode.return_value = ({"samples": "latent"},)
+        with patch.dict("sys.modules", nodes=SimpleNamespace(VAEEncodeTiled=tiled)):
+            view = RFVOIDTiledVAE().wrap("original")[0]
+            for pixels in ("mask", "video"):
+                self.assertEqual(view.encode(pixels), "latent")
+                tiled.return_value.encode.assert_called_with("original", pixels, 320, 64, 16, 4)
+
     def test_length_and_frame_rate_are_roles(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "video.json"

@@ -434,36 +434,46 @@ class MissingFileTests(unittest.TestCase):
 
 
 class RunnerTests(unittest.TestCase):
-    def test_retired_node_ids_are_replaced_before_validation(self):
+    def validated_prompt(self, platform, amd):
         from ruinedfooocus.backends.comfy import workflow_runner as runner
 
         seen = []
 
         class Manager:
             def apply_replacements(self, prompt):
-                prompt["1"]["class_type"] = "NewNode"
+                prompt["1"]["class_type"] = "VOIDInpaintConditioning"
 
         def validation(prompt, outputs):
-            seen.append(prompt["1"]["class_type"])
+            seen.append(prompt["1"])
             return ["stop here"]
 
         server = runner._Server()
         server._node_replace_manager = Manager()
+        management = SimpleNamespace(is_amd=lambda: amd)
         with (
+            patch.object(runner.sys, "platform", platform),
             patch.object(runner, "_server", server),
             patch.object(runner, "ensure_builtin_nodes"),
             patch.object(runner, "validation_errors", side_effect=validation),
             stand_in_module(
                 "comfy",
-                SimpleNamespace(model_management=SimpleNamespace(), utils=SimpleNamespace()),
+                SimpleNamespace(model_management=management, utils=SimpleNamespace()),
             ),
-            stand_in_module("comfy.model_management", SimpleNamespace()),
+            stand_in_module("comfy.model_management", management),
             stand_in_module("comfy.utils", SimpleNamespace()),
             stand_in_module("folder_paths", SimpleNamespace()),
             self.assertRaisesRegex(runner.WorkflowError, "stop here"),
         ):
-            runner.run({"1": {"class_type": "OldNode", "inputs": {}}}, ["1"])
-        self.assertEqual(seen, ["NewNode"])
+            runner.run({"1": {"class_type": "OldNode", "inputs": {"vae": ["v", 0]}}}, ["1"])
+        return seen[0]
+
+    def test_retired_node_ids_are_replaced_before_validation(self):
+        for platform, amd in (("win32", False), ("linux", True), ("win32", True)):
+            with self.subTest(platform=platform, amd=amd):
+                node = self.validated_prompt(platform, amd)
+                self.assertEqual(node["class_type"], "VOIDInpaintConditioning")
+                expected = "1:void_vae" if platform == "win32" and amd else "v"
+                self.assertEqual(node["inputs"]["vae"], [expected, 0])
 
 
 class WorkflowChoiceTests(unittest.TestCase):

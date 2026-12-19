@@ -267,3 +267,16 @@ not initialize Tensile host"); the next half-precision batched matmul then ends 
 unchanged. `torch.backends.cuda.preferred_blas_library` is ignored on Windows, so the
 environment variable is the only control. After a ROCm upgrade, rerun that SeedVR2 case
 before removing the setting.
+
+## Video VAE workspaces
+
+On native Windows ROCm, `workflow_runner.run` applies `rf_nodes.bound_video_vae`
+before validation. VOID uses a separate VAE input for
+conditioning so both the mask and the masked video go through `VAEEncodeTiled`
+(320 pixels, 64 overlap, 16 frames, 4 overlap). Other consumers keep the original
+VAE. No allocator cap or ComfyUI checkout change is needed.
+
+Checked on RX 7900 XTX, Torch 2.15.0+rocm10.2.0, ComfyUI a75193d3fb72, with
+the template's original codec and synthetic inputs. VOID BF16 conditioned 45 frames at 672×384 in 12.8 s with 7,749 MiB peak Torch
+allocation. The encoder returned finite tensors of the expected shape. These checks
+exclude diffusion, final video export and visual quality.

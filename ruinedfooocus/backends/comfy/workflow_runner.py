@@ -7,6 +7,7 @@ image outputs are adapted to RF's callers; ComfyUI itself is not modified.
 
 import asyncio
 from pathlib import Path
+import sys
 import threading
 from types import SimpleNamespace
 import uuid
@@ -287,6 +288,10 @@ def run(
     ensure_builtin_nodes()
     # As ComfyUI's server does: retired node ids become their replacements first.
     _server.node_replace_manager.apply_replacements(prompt)
+    if sys.platform == "win32" and comfy.model_management.is_amd():
+        from ruinedfooocus.backends.comfy.rf_nodes import bound_video_vae
+
+        bound_video_vae(prompt)
     # RF removes the files it reads. A unique prefix makes the save nodes run again
     # when everything else comes from ComfyUI's cache (the same request twice).
     run_id = uuid.uuid4().hex[:12]

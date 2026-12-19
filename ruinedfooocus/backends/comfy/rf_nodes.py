@@ -39,8 +39,52 @@ class RFAMDFSRUpscale:
         return (torch.cat(frames, dim=0),)
 
 
-NODE_CLASS_MAPPINGS = {"RFAMDFSRUpscale": RFAMDFSRUpscale}
-NODE_DISPLAY_NAME_MAPPINGS = {"RFAMDFSRUpscale": "AMD FSR upscale (RuinedFooocus)"}
+class RFVOIDTiledVAE:
+    """Give only VOID's two internal encode calls a tiled view of the shared VAE."""
+
+    CATEGORY = "RuinedFooocus/video"
+    RETURN_TYPES = ("VAE",)
+    FUNCTION = "wrap"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"vae": ("VAE",)}}
+
+    def wrap(self, vae):
+        from types import SimpleNamespace
+
+        from nodes import VAEEncodeTiled
+
+        def encode(pixels):
+            latent = VAEEncodeTiled().encode(vae, pixels, 320, 64, 16, 4)[0]
+            return latent["samples"]
+
+        return (SimpleNamespace(encode=encode),)
+
+
+def bound_video_vae(prompt):
+    """Windows ROCm can page into shared RAM before ComfyUI sees an OOM."""
+    for key, node in list(prompt.items()):
+        inputs = node["inputs"]
+        if node["class_type"] != "VOIDInpaintConditioning":
+            continue
+        link = inputs.get("vae")
+        if not isinstance(link, list) or len(link) != 2:
+            continue
+        if prompt.get(link[0], {}).get("class_type") == "RFVOIDTiledVAE":
+            continue
+        wrapper = f"{key}:void_vae"
+        while wrapper in prompt:
+            wrapper += "_"
+        prompt[wrapper] = {"class_type": "RFVOIDTiledVAE", "inputs": {"vae": link}}
+        inputs["vae"] = [wrapper, 0]
+
+
+NODE_CLASS_MAPPINGS = {"RFAMDFSRUpscale": RFAMDFSRUpscale, "RFVOIDTiledVAE": RFVOIDTiledVAE}
+NODE_DISPLAY_NAME_MAPPINGS = {
+    "RFAMDFSRUpscale": "AMD FSR upscale (RuinedFooocus)",
+    "RFVOIDTiledVAE": "Tiled VOID encoder (RuinedFooocus)",
+}
 
 
 def register(nodes_module):
