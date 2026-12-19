@@ -129,6 +129,33 @@ Dependabot proposes Python and formatter updates per supported Python version.
 See [dependency updates](integrations/dependency-updates.md) for the tracks, groups
 and how to validate a proposal.
 
+The `Audit` GitHub workflow checks the pinned dependencies for known
+vulnerabilities, weekly and whenever a pin or lock file changes: `pip-audit` on
+`requirements_versions.txt` and `requirements_api_versions.txt`, and `npm audit` on
+the frontend and `tools/format` lock files. Locally, `pip-audit --path
+venv/Lib/site-packages` audits the installed environment instead. Torch and ROCm
+wheels come from vendor indexes it cannot look up, and `pip/modules.txt` holds
+version ranges, so neither is audited.
+
+## Deeper checks
+
+These are not part of CI, because their findings need reading: most are not bugs.
+Run them after a large change or while cleaning up.
+
+- **Pyright** (`node tools/format/node_modules/pyright/index.js`, configured in
+  `pyproject.toml`). In basic mode it reports about 1200 errors, nearly all from
+  untyped dicts and optional values. Read the rare kinds: `reportCallIssue` with
+  "Argument missing" or "Expected N positional arguments", `reportUnboundVariable`,
+  `reportRedeclaration` and attribute errors on RF's own classes.
+- **Vulture** (`pip install vulture`, then `vulture ruinedfooocus tools --exclude
+"ruinedfooocus/backends/vendor,*/one_button/*,*/.venv/*" --min-confidence 60`) for
+  unused code. FastAPI routes, Pydantic validators, ComfyUI node overrides and
+  callback parameters are used indirectly and show up as false positives.
+- **Knip** (`npx knip` in `frontend/`) for unused frontend files, exports and
+  dependencies.
+- **oxlint's wider categories** (`npx oxlint src -D correctness -D suspicious -D
+perf` in `frontend/`). `react-in-jsx-scope` does not apply to React 19's JSX.
+
 ## Formatting and browser checks
 
 Formatting tools are isolated in `tools/format`; do not reinstall the application
@@ -161,6 +188,7 @@ The desktop frontend lives in `frontend/` (React 19, TypeScript, Vite, Tailwind 
 ```powershell
 cd frontend
 npm.cmd run lint
+npm.cmd test
 npm.cmd run typecheck
 npm.cmd run build
 cd src-tauri

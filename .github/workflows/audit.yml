@@ -1,0 +1,62 @@
+name: Audit
+
+# Known vulnerabilities in pinned dependencies: pip-audit (from the pin in
+# tools/format/requirements.txt) on the hash-locked Python requirements, and
+# npm audit on the frontend and formatter lock files. Weekly, and whenever one
+# of those files changes. pip/modules.txt holds ranges, not pins, so it is not
+# audited here; the GPU wheels (torch, ROCm) come from vendor indexes that
+# pip-audit cannot look up.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  push:
+    branches: [main, tauri]
+    paths:
+      - requirements_versions.txt
+      - requirements_api_versions.txt
+      - frontend/package-lock.json
+      - tools/format/package-lock.json
+      - tools/format/requirements.txt
+      - .github/workflows/audit.yml
+  pull_request:
+    paths:
+      - requirements_versions.txt
+      - requirements_api_versions.txt
+      - frontend/package-lock.json
+      - tools/format/package-lock.json
+      - tools/format/requirements.txt
+      - .github/workflows/audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - run: python -m pip install "$(grep -E '^pip-audit==' tools/format/requirements.txt)"
+      - name: pip-audit
+        run: |
+          for file in requirements_versions.txt requirements_api_versions.txt; do
+            pip-audit -r "$file" --no-deps --disable-pip --progress-spinner off
+          done
+      - name: npm audit
+        run: |
+          npm audit --prefix frontend --audit-level=moderate
+          npm audit --prefix tools/format --audit-level=moderate
