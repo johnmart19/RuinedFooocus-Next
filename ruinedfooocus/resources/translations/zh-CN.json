@@ -3395,6 +3395,7 @@
   "settings.unload_idle_minutes": "空闲模型释放时间（分钟，0 = 从不）",
   "settings.unload_idle_minutes_hint": "RF 空闲时，如果游戏等其他程序需要 GPU 或内存，也会立即释放其模型。",
   "shell.gpu_memory": "GPU 内存",
+  "shell.shared_gpu_memory": "共享 GPU 内存",
   "shell.other_programs": "其他程序",
   "shell.ram": "内存",
   "shell.free_lower": "可用",

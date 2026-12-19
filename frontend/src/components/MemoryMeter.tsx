@@ -9,6 +9,8 @@ interface Usage {
   others?: number | null;
   free?: number | null;
   available?: number;
+  /** An integrated GPU: the total is the system memory Windows shares with it. */
+  shared?: boolean;
 }
 
 interface Resources {
@@ -57,8 +59,9 @@ export function MemoryMeter() {
   const others = vram.others ?? 0;
   const rfShare = Math.min(100, (rf / vram.total) * 100);
   const otherShare = Math.min(100 - rfShare, (others / vram.total) * 100);
+  const label = vram.shared ? t("Shared GPU memory") : t("GPU memory");
   const lines = [
-    `${t("GPU memory")}: ${gb(rf + others)} / ${gb(vram.total)} GB`,
+    `${label}: ${gb(rf + others)} / ${gb(vram.total)} GB`,
     ...Object.entries(vram.rf_by_role ?? {})
       .filter(([, bytes]) => bytes > 64 * 1024 ** 2)
       .map(([role, bytes]) => `  ${t(ROLES[role] ?? role)}: ${gb(bytes)} GB`),
@@ -81,7 +84,7 @@ export function MemoryMeter() {
       data-section="memory-meter"
     >
       <div className="hidden nav-wide:flex justify-between text-[0.625rem] text-[var(--rf-text-dim)] mb-0.5">
-        <span>{t("GPU memory")}</span>
+        <span>{label}</span>
         <span className="font-mono">
           {gb(rf + others)}/{gb(vram.total)} GB
         </span>

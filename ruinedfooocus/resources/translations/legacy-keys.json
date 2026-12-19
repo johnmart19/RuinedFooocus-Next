@@ -3389,6 +3389,7 @@
   "Free idle models after (minutes, 0 = never)": "settings.unload_idle_minutes",
   "RF also frees its models at once when it is idle and other programs, such as a game, need the GPU or RAM.": "settings.unload_idle_minutes_hint",
   "GPU memory": "shell.gpu_memory",
+  "Shared GPU memory": "shell.shared_gpu_memory",
   "Other programs": "shell.other_programs",
   "RAM": "shell.ram",
   "free": "shell.free_lower",

@@ -3395,6 +3395,7 @@
   "settings.unload_idle_minutes": "Liberar modelos ociosos após (minutos, 0 = nunca)",
   "settings.unload_idle_minutes_hint": "O RF também libera seus modelos na hora quando está ocioso e outros programas, como um jogo, precisam da GPU ou da RAM.",
   "shell.gpu_memory": "Memória da GPU",
+  "shell.shared_gpu_memory": "Memória compartilhada da GPU",
   "shell.other_programs": "Outros programas",
   "shell.ram": "RAM",
   "shell.free_lower": "livre",

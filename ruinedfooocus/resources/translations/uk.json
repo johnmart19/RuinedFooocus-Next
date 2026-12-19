@@ -3395,6 +3395,7 @@
   "settings.unload_idle_minutes": "Звільняти неактивні моделі через (хвилини, 0 = ніколи)",
   "settings.unload_idle_minutes_hint": "RF також одразу звільняє моделі, коли простоює, а іншим програмам (наприклад, грі) потрібні GPU або RAM.",
   "shell.gpu_memory": "Пам'ять GPU",
+  "shell.shared_gpu_memory": "Спільна пам'ять GPU",
   "shell.other_programs": "Інші програми",
   "shell.ram": "ОЗП",
   "shell.free_lower": "вільно",

@@ -3395,6 +3395,7 @@
   "settings.unload_idle_minutes": "Frigör inaktiva modeller efter (minuter, 0 = aldrig)",
   "settings.unload_idle_minutes_hint": "RF frigör också sina modeller direkt när det är inaktivt och andra program, till exempel ett spel, behöver GPU:n eller RAM.",
   "shell.gpu_memory": "GPU-minne",
+  "shell.shared_gpu_memory": "Delat GPU-minne",
   "shell.other_programs": "Andra program",
   "shell.ram": "RAM",
   "shell.free_lower": "ledigt",

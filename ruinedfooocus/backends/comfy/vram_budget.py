@@ -22,6 +22,11 @@ import re
 
 MARGIN = 512 * 1024 * 1024
 COUNTER = "\\GPU Process Memory(*)\\Dedicated Usage"
+# Integrated GPUs keep almost everything in shared system memory.
+SHARED_COUNTER = "\\GPU Process Memory(*)\\Shared Usage"
+# Below this much dedicated memory an adapter is treated as integrated (Intel Iris Xe
+# reports 128 MB): its working memory is the shared budget Windows gives it.
+INTEGRATED_DEDICATED_LIMIT = 1024**3
 _INSTANCE = re.compile(r"pid_(\d+)_luid_(0x[0-9a-fA-F]+_0x[0-9a-fA-F]+)_phys_(\d+)")
 _default = {}
 
@@ -34,8 +39,99 @@ class _Item(ctypes.Structure):
     _fields_ = [("name", ctypes.c_wchar_p), ("value", _Value)]
 
 
-def _counter_items():
-    """[(instance name, bytes)] for COUNTER, or None where PDH is unavailable."""
+class _Luid(ctypes.Structure):
+    _fields_ = [("low", ctypes.c_ulong), ("high", ctypes.c_long)]
+
+
+class _AdapterDesc1(ctypes.Structure):
+    _fields_ = [
+        ("description", ctypes.c_wchar * 128),
+        ("vendor_id", ctypes.c_uint),
+        ("device_id", ctypes.c_uint),
+        ("subsys_id", ctypes.c_uint),
+        ("revision", ctypes.c_uint),
+        ("dedicated_video", ctypes.c_size_t),
+        ("dedicated_system", ctypes.c_size_t),
+        ("shared_system", ctypes.c_size_t),
+        ("luid", _Luid),
+        ("flags", ctypes.c_uint),
+    ]
+
+
+class _Guid(ctypes.Structure):
+    _fields_ = [
+        ("data1", ctypes.c_ulong),
+        ("data2", ctypes.c_ushort),
+        ("data3", ctypes.c_ushort),
+        ("data4", ctypes.c_ubyte * 8),
+    ]
+
+
+# IID_IDXGIFactory1 {770aae78-f26f-4dba-a829-253c83d1b387}
+_IID_FACTORY1 = _Guid(
+    0x770AAE78, 0xF26F, 0x4DBA, (ctypes.c_ubyte * 8)(0xA8, 0x29, 0x25, 0x3C, 0x83, 0xD1, 0xB3, 0x87)
+)
+_DXGI_SOFTWARE = 2
+
+
+def _com_call(pointer, index, restype, *argtypes):
+    """Method ``index`` of the COM object at ``pointer`` (vtable order)."""
+    vtable = ctypes.cast(pointer, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+    prototype = ctypes.WINFUNCTYPE(restype, ctypes.c_void_p, *argtypes)
+    return lambda *args: prototype(vtable[index])(pointer, *args)
+
+
+def adapter_memory():
+    """{counter LUID: memory facts} for each hardware adapter, from DXGI; {} elsewhere.
+
+    ``total`` is what the GPU can use: dedicated VRAM, or for an integrated GPU the
+    shared system memory Windows lets it address. The key matches the
+    ``luid_0x..._0x...`` part of the GPU performance-counter instance names.
+    """
+    if platform.system() != "Windows":
+        return {}
+    factory = ctypes.c_void_p()
+    dxgi = ctypes.WinDLL("dxgi.dll")
+    if dxgi.CreateDXGIFactory1(ctypes.byref(_IID_FACTORY1), ctypes.byref(factory)) or not factory:
+        return {}
+    adapters = {}
+    try:
+        for index in range(16):
+            adapter = ctypes.c_void_p()
+            # IDXGIFactory1::EnumAdapters1 is vtable slot 12; DXGI_ERROR_NOT_FOUND ends.
+            if _com_call(factory, 12, ctypes.c_long, ctypes.c_uint, ctypes.c_void_p)(
+                index, ctypes.byref(adapter)
+            ):
+                break
+            try:
+                desc = _AdapterDesc1()
+                # IDXGIAdapter1::GetDesc1 is vtable slot 10.
+                if _com_call(adapter, 10, ctypes.c_long, ctypes.c_void_p)(ctypes.byref(desc)):
+                    continue
+                if desc.flags & _DXGI_SOFTWARE:
+                    continue
+                integrated = desc.dedicated_video < INTEGRATED_DEDICATED_LIMIT
+                luid = f"0x{desc.luid.high & 0xFFFFFFFF:08x}_0x{desc.luid.low:08x}"
+                adapters[luid] = {
+                    "name": desc.description,
+                    "integrated": integrated,
+                    "dedicated": int(desc.dedicated_video),
+                    "shared": int(desc.shared_system),
+                    "total": int(
+                        desc.dedicated_video + desc.shared_system
+                        if integrated
+                        else desc.dedicated_video
+                    ),
+                }
+            finally:
+                _com_call(adapter, 2, ctypes.c_ulong)()  # IUnknown::Release
+    finally:
+        _com_call(factory, 2, ctypes.c_ulong)()
+    return adapters
+
+
+def _counter_items(counter_path=COUNTER):
+    """[(instance name, bytes)] for a GPU memory counter, or None where PDH is unavailable."""
     if platform.system() != "Windows":
         return None
     pdh = ctypes.WinDLL("pdh.dll")
@@ -43,7 +139,7 @@ def _counter_items():
     if pdh.PdhOpenQueryW(None, None, ctypes.byref(query)):
         return None
     try:
-        if pdh.PdhAddEnglishCounterW(query, COUNTER, None, ctypes.byref(counter)):
+        if pdh.PdhAddEnglishCounterW(query, counter_path, None, ctypes.byref(counter)):
             return None
         if pdh.PdhCollectQueryData(query):
             return None

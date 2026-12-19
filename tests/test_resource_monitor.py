@@ -49,5 +49,51 @@ class ReleaseReasonTests(unittest.TestCase):
         self.assertIsNone(release_reason(unknown, 10, 15))
 
 
+class IntegratedGpuTests(unittest.TestCase):
+    """An Iris Xe keeps its work in shared memory: dedicated counters read ~0."""
+
+    LUID = "0x00000000_0x0000ca68"
+
+    def _vram(self, adapters):
+        from unittest.mock import patch
+
+        from ruinedfooocus.app import resource_monitor
+        from ruinedfooocus.backends.comfy import vram_budget
+
+        dedicated = [
+            ("pid_10_luid_0x00000000_0x0000CA68_phys_0", 1 * 1024**2),
+            ("pid_20_luid_0x00000000_0x0000CA68_phys_0", 2 * 1024**2),
+        ]
+        shared = [
+            ("pid_10_luid_0x00000000_0x0000CA68_phys_0", 3 * GIB),
+            ("pid_20_luid_0x00000000_0x0000CA68_phys_0", 1 * GIB),
+        ]
+
+        def counter(path=vram_budget.COUNTER):
+            return shared if path == vram_budget.SHARED_COUNTER else dedicated
+
+        with (
+            patch.object(vram_budget, "_counter_items", side_effect=counter),
+            patch.object(vram_budget, "adapter_memory", return_value=adapters),
+            patch.dict("sys.modules", {"torch": None}),
+        ):
+            return resource_monitor._vram({10: "app"})
+
+    def test_shared_memory_counts_against_the_shared_budget(self):
+        total = 10 * GIB
+        vram = self._vram({self.LUID: {"integrated": True, "total": total}})
+        self.assertTrue(vram["shared"])
+        self.assertEqual(vram["total"], total)
+        self.assertEqual(vram["rf"], 3 * GIB + 1024**2)
+        self.assertEqual(vram["others"], 1 * GIB + 2 * 1024**2)
+        self.assertEqual(vram["free"], total - vram["rf"] - vram["others"])
+
+    def test_without_adapter_facts_shared_usage_is_not_guessed(self):
+        vram = self._vram({})
+        self.assertFalse(vram["shared"])
+        self.assertIsNone(vram["total"])
+        self.assertEqual(vram["rf"], 1024**2)
+
+
 if __name__ == "__main__":
     unittest.main()

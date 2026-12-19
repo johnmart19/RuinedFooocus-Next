@@ -3395,6 +3395,7 @@
   "settings.unload_idle_minutes": "Leerlaufende Modelle freigeben nach (Minuten, 0 = nie)",
   "settings.unload_idle_minutes_hint": "RF gibt seine Modelle auch sofort frei, wenn es untätig ist und andere Programme wie ein Spiel die GPU oder den RAM brauchen.",
   "shell.gpu_memory": "GPU-Speicher",
+  "shell.shared_gpu_memory": "Gemeinsamer GPU-Speicher",
   "shell.other_programs": "Andere Programme",
   "shell.ram": "RAM",
   "shell.free_lower": "frei",

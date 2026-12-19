@@ -3395,6 +3395,7 @@
   "settings.unload_idle_minutes": "Inactieve modellen vrijgeven na (minuten, 0 = nooit)",
   "settings.unload_idle_minutes_hint": "RF geeft zijn modellen ook meteen vrij wanneer het inactief is en andere programma's, zoals een game, de GPU of RAM nodig hebben.",
   "shell.gpu_memory": "GPU-geheugen",
+  "shell.shared_gpu_memory": "Gedeeld GPU-geheugen",
   "shell.other_programs": "Andere programma's",
   "shell.ram": "RAM",
   "shell.free_lower": "vrij",

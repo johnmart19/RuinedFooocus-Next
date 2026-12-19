@@ -3395,6 +3395,7 @@
   "settings.unload_idle_minutes": "アイドル状態のモデルを解放するまで（分、0 = しない）",
   "settings.unload_idle_minutes_hint": "RF はアイドル中にゲームなど他のプログラムが GPU や RAM を必要とすると、すぐにモデルを解放します。",
   "shell.gpu_memory": "GPU メモリ",
+  "shell.shared_gpu_memory": "共有 GPU メモリ",
   "shell.other_programs": "他のプログラム",
   "shell.ram": "RAM",
   "shell.free_lower": "空き",

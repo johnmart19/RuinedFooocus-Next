@@ -89,6 +89,10 @@ def _vram(roles):
         items = vram_budget._counter_items()
     except Exception:
         items = None
+    try:
+        adapters = vram_budget.adapter_memory()
+    except Exception:
+        adapters = {}
     total = None
     torch = sys.modules.get("torch")
     try:
@@ -96,20 +100,37 @@ def _vram(roles):
             total = int(torch.cuda.mem_get_info()[1])
     except Exception:
         total = None
+    empty = {"total": total, "rf": None, "rf_by_role": {}, "others": None, "free": None}
     if not items:
-        return {"total": total, "rf": None, "rf_by_role": {}, "others": None, "free": None}
+        return empty
+    # An integrated GPU (Intel Iris Xe and similar) works in shared system memory,
+    # where its dedicated counters stay near zero: count its shared usage too.
+    integrated = {luid for luid, facts in adapters.items() if facts.get("integrated")}
+    if integrated:
+        try:
+            items = list(items) + [
+                (name, value)
+                for name, value in vram_budget._counter_items(vram_budget.SHARED_COUNTER) or ()
+                if (match := vram_budget._INSTANCE.search(name or ""))
+                and match.group(2).lower() in integrated
+            ]
+        except Exception:
+            pass
     by_adapter: dict[str, int] = {}
     per_pid: dict[tuple[str, int], int] = {}
     for name, value in items:
         match = vram_budget._INSTANCE.search(name or "")
         if not match:
             continue
-        pid, adapter = int(match.group(1)), match.group(2)
+        pid, adapter = int(match.group(1)), match.group(2).lower()
         by_adapter[adapter] = by_adapter.get(adapter, 0) + value
         per_pid[(adapter, pid)] = per_pid.get((adapter, pid), 0) + value
     if not by_adapter:
-        return {"total": total, "rf": None, "rf_by_role": {}, "others": None, "free": None}
+        return empty
     busiest = max(by_adapter, key=by_adapter.get)
+    facts = adapters.get(busiest) or {}
+    if total is None or facts.get("integrated"):
+        total = facts.get("total") or total
     by_role: dict[str, int] = {}
     others = 0
     for (adapter, pid), value in per_pid.items():
@@ -122,7 +143,14 @@ def _vram(roles):
             by_role[role] = by_role.get(role, 0) + value
     rf = sum(by_role.values())
     free = None if total is None else max(0, total - rf - others)
-    return {"total": total, "rf": rf, "rf_by_role": by_role, "others": others, "free": free}
+    return {
+        "total": total,
+        "rf": rf,
+        "rf_by_role": by_role,
+        "others": others,
+        "free": free,
+        "shared": bool(facts.get("integrated")),
+    }
 
 
 def _busy() -> bool:

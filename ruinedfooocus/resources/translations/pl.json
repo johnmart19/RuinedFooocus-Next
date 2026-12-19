@@ -3395,6 +3395,7 @@
   "settings.unload_idle_minutes": "Zwalniaj bezczynne modele po (minuty, 0 = nigdy)",
   "settings.unload_idle_minutes_hint": "RF zwalnia też od razu swoje modele, gdy jest bezczynny, a inne programy, np. gra, potrzebują GPU lub RAM.",
   "shell.gpu_memory": "Pamięć GPU",
+  "shell.shared_gpu_memory": "Współdzielona pamięć GPU",
   "shell.other_programs": "Inne programy",
   "shell.ram": "RAM",
   "shell.free_lower": "wolne",

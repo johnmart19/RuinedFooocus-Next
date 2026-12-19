@@ -3395,6 +3395,7 @@
   "settings.unload_idle_minutes": "유휴 모델 해제 시간(분, 0 = 안 함)",
   "settings.unload_idle_minutes_hint": "RF는 유휴 상태에서 게임 같은 다른 프로그램이 GPU나 RAM을 필요로 하면 즉시 모델을 해제합니다.",
   "shell.gpu_memory": "GPU 메모리",
+  "shell.shared_gpu_memory": "공유 GPU 메모리",
   "shell.other_programs": "다른 프로그램",
   "shell.ram": "RAM",
   "shell.free_lower": "여유",
