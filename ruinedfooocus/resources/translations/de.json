@@ -3440,5 +3440,6 @@
   "settings.vram_headroom_label": "VRAM-Reserve beim Laden (GB, Auto)",
   "chat.reply_token_limit": "Die Antwort hat ihr Token-Limit erreicht. Erhöhen Sie „Max tokens“ unter Sampling für eine längere Antwort.",
   "desktop.chat.copy_code": "Code kopieren",
-  "desktop.chat.thinking": "Denkt nach..."
+  "desktop.chat.thinking": "Denkt nach...",
+  "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Sage wird beim Neustart installiert, wenn die Installation von Abhängigkeiten aktiviert ist. Flash erfordert ein vorinstalliertes Paket."
 }

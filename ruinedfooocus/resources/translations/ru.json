@@ -3440,5 +3440,6 @@
   "settings.vram_headroom_label": "Запас VRAM при загрузке (ГБ, авто)",
   "chat.reply_token_limit": "Ответ достиг лимита токенов. Увеличьте Max tokens в Sampling для более длинного ответа.",
   "desktop.chat.copy_code": "Копировать код",
-  "desktop.chat.thinking": "Думает..."
+  "desktop.chat.thinking": "Думает...",
+  "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Sage устанавливается при перезапуске, если включена установка зависимостей. Для Flash нужен заранее установленный пакет."
 }

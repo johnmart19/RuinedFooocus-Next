@@ -3440,5 +3440,6 @@
   "settings.vram_headroom_label": "VRAM headroom while loading (GB, Auto)",
   "chat.reply_token_limit": "The reply reached its token limit. Raise Max tokens in Sampling for a longer answer.",
   "desktop.chat.copy_code": "Copy code",
-  "desktop.chat.thinking": "Thinking..."
+  "desktop.chat.thinking": "Thinking...",
+  "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Sage installs on restart with dependency installation enabled. Flash requires a preinstalled package."
 }
