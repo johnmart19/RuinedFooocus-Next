@@ -3444,5 +3444,14 @@
   "settings.integrated_shared_memory": "Geïntegreerd, gedeeld geheugen",
   "desktop.access_mcp_turns_on_the_api_too": "Laat AI-assistenten zoals Claude Desktop RuinedFooocus als hulpmiddel gebruiken op /mcp. Zet ook de API aan en gebruikt de sleutels daarvan.",
   "models.audiocpp_show_count_more": "Nog {count} tonen",
-  "models.audiocpp_show_fewer": "Minder tonen"
+  "models.audiocpp_show_fewer": "Minder tonen",
+  "models.audiocpp_suggested": "Aanbevolen",
+  "models.audiocpp_suggested_hint": "Het model dat audio.cpp voor deze familie aanbeveelt",
+  "models.audiocpp_best_for_gpu": "Beste voor je GPU",
+  "models.audiocpp_quality_full": "Volledige kwaliteit, grootste bestanden",
+  "models.audiocpp_quality_q8": "Bijna volledige kwaliteit op ongeveer de helft van de grootte",
+  "models.audiocpp_quality_good": "Goede kwaliteit, kleiner",
+  "models.audiocpp_quality_q4": "Kleiner; enig kwaliteitsverlies",
+  "models.audiocpp_quality_low": "Kleinst; merkbaar kwaliteitsverlies",
+  "editor.audiocpp_firered_edit_hint": "Hoe het moet klinken (fluisteren, langzamer, vrolijker), of met Sjabloon semantic_edit: Replace 'oude woorden' with 'nieuwe woorden'."
 }

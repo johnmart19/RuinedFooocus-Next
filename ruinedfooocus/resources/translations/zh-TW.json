@@ -3444,5 +3444,14 @@
   "settings.integrated_shared_memory": "內建顯示晶片，共用記憶體",
   "desktop.access_mcp_turns_on_the_api_too": "讓 Claude Desktop 等 AI 助理在 /mcp 將 RuinedFooocus 當作工具使用。同時會開啟 API 並使用其金鑰。",
   "models.audiocpp_show_count_more": "再顯示 {count} 個",
-  "models.audiocpp_show_fewer": "收合"
+  "models.audiocpp_show_fewer": "收合",
+  "models.audiocpp_suggested": "建議",
+  "models.audiocpp_suggested_hint": "audio.cpp 為此系列建議的模型",
+  "models.audiocpp_best_for_gpu": "最適合你的 GPU",
+  "models.audiocpp_quality_full": "完整品質，檔案最大",
+  "models.audiocpp_quality_q8": "接近完整品質，大小約一半",
+  "models.audiocpp_quality_good": "品質良好，更小",
+  "models.audiocpp_quality_q4": "更小；有一些品質損失",
+  "models.audiocpp_quality_low": "最小；品質損失明顯",
+  "editor.audiocpp_firered_edit_hint": "應有的聲音（耳語、更慢、更歡快），或將範本設為 semantic_edit：Replace '原詞' with '新詞'."
 }

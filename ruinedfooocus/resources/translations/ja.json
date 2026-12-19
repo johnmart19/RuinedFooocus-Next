@@ -3444,5 +3444,14 @@
   "settings.integrated_shared_memory": "内蔵、共有メモリ",
   "desktop.access_mcp_turns_on_the_api_too": "Claude Desktop などの AI アシスタントが /mcp で RuinedFooocus をツールとして使えます。API もオンになり、その鍵を使います。",
   "models.audiocpp_show_count_more": "さらに {count} 件を表示",
-  "models.audiocpp_show_fewer": "表示を減らす"
+  "models.audiocpp_show_fewer": "表示を減らす",
+  "models.audiocpp_suggested": "おすすめ",
+  "models.audiocpp_suggested_hint": "audio.cpp がこのファミリーで推奨するモデル",
+  "models.audiocpp_best_for_gpu": "お使いの GPU に最適",
+  "models.audiocpp_quality_full": "最高品質、ファイルは最大",
+  "models.audiocpp_quality_q8": "ほぼ最高品質で約半分のサイズ",
+  "models.audiocpp_quality_good": "良好な品質、小さめ",
+  "models.audiocpp_quality_q4": "小さい；多少の品質低下",
+  "models.audiocpp_quality_low": "最小；目立つ品質低下",
+  "editor.audiocpp_firered_edit_hint": "どのように聞こえるべきか（ささやき、ゆっくり、明るく）。テンプレートを semantic_edit にした場合: Replace '古い語' with '新しい語'."
 }

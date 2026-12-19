@@ -33,6 +33,8 @@ export interface MediaWorkflowSummary {
   streams?: boolean;
   /** audio.cpp: what the prompt box is for ("prompt" or "transcript"). */
   prompt_role?: string | null;
+  /** What the prompt box takes for this model and task, where it has a set form. */
+  prompt_hint?: string | null;
   /** audio.cpp: options the model needs before it can run. */
   required?: string[];
   installed: boolean;

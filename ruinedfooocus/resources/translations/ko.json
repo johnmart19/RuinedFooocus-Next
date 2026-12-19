@@ -3444,5 +3444,14 @@
   "settings.integrated_shared_memory": "내장, 공유 메모리",
   "desktop.access_mcp_turns_on_the_api_too": "Claude Desktop 같은 AI 어시스턴트가 /mcp에서 RuinedFooocus를 도구로 사용할 수 있습니다. API도 켜지며 API 키를 사용합니다.",
   "models.audiocpp_show_count_more": "{count}개 더 보기",
-  "models.audiocpp_show_fewer": "간단히 보기"
+  "models.audiocpp_show_fewer": "간단히 보기",
+  "models.audiocpp_suggested": "추천",
+  "models.audiocpp_suggested_hint": "audio.cpp가 이 제품군에 추천하는 모델",
+  "models.audiocpp_best_for_gpu": "내 GPU에 가장 적합",
+  "models.audiocpp_quality_full": "최고 품질, 가장 큰 파일",
+  "models.audiocpp_quality_q8": "절반 정도 크기로 거의 최고 품질",
+  "models.audiocpp_quality_good": "좋은 품질, 더 작음",
+  "models.audiocpp_quality_q4": "더 작음; 약간의 품질 손실",
+  "models.audiocpp_quality_low": "가장 작음; 눈에 띄는 품질 손실",
+  "editor.audiocpp_firered_edit_hint": "어떻게 들려야 하는지(속삭임, 더 느리게, 더 밝게). 템플릿을 semantic_edit로 하면: Replace '이전 단어' with '새 단어'."
 }

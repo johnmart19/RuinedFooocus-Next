@@ -3444,5 +3444,14 @@
   "settings.integrated_shared_memory": "Integrada, memória compartilhada",
   "desktop.access_mcp_turns_on_the_api_too": "Permite que assistentes de IA como o Claude Desktop usem o RuinedFooocus como ferramenta em /mcp. Também liga a API e usa as chaves dela.",
   "models.audiocpp_show_count_more": "Mostrar mais {count}",
-  "models.audiocpp_show_fewer": "Mostrar menos"
+  "models.audiocpp_show_fewer": "Mostrar menos",
+  "models.audiocpp_suggested": "Sugerido",
+  "models.audiocpp_suggested_hint": "O modelo que o audio.cpp sugere para esta família",
+  "models.audiocpp_best_for_gpu": "Melhor para sua GPU",
+  "models.audiocpp_quality_full": "Qualidade total, arquivos maiores",
+  "models.audiocpp_quality_q8": "Qualidade quase total com cerca de metade do tamanho",
+  "models.audiocpp_quality_good": "Boa qualidade, menor",
+  "models.audiocpp_quality_q4": "Menor; alguma perda de qualidade",
+  "models.audiocpp_quality_low": "O menor; perda de qualidade perceptível",
+  "editor.audiocpp_firered_edit_hint": "Como deve soar (sussurro, mais lento, mais alegre), ou com Modelo semantic_edit: Replace 'palavras antigas' with 'palavras novas'."
 }

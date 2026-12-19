@@ -3444,5 +3444,14 @@
   "settings.integrated_shared_memory": "Integriert, gemeinsamer Speicher",
   "desktop.access_mcp_turns_on_the_api_too": "KI-Assistenten wie Claude Desktop können RuinedFooocus unter /mcp als Werkzeug nutzen. Schaltet auch die API ein und nutzt ihre Schlüssel.",
   "models.audiocpp_show_count_more": "{count} weitere anzeigen",
-  "models.audiocpp_show_fewer": "Weniger anzeigen"
+  "models.audiocpp_show_fewer": "Weniger anzeigen",
+  "models.audiocpp_suggested": "Empfohlen",
+  "models.audiocpp_suggested_hint": "Das Modell, das audio.cpp für diese Familie empfiehlt",
+  "models.audiocpp_best_for_gpu": "Am besten für Ihre GPU",
+  "models.audiocpp_quality_full": "Volle Qualität, größte Dateien",
+  "models.audiocpp_quality_q8": "Nahezu volle Qualität bei etwa halber Größe",
+  "models.audiocpp_quality_good": "Gute Qualität, kleiner",
+  "models.audiocpp_quality_q4": "Kleiner; etwas Qualitätsverlust",
+  "models.audiocpp_quality_low": "Am kleinsten; spürbarer Qualitätsverlust",
+  "editor.audiocpp_firered_edit_hint": "Wie es klingen soll (flüsternd, langsamer, fröhlicher), oder mit Vorlage semantic_edit: Replace 'alte Wörter' with 'neue Wörter'."
 }

@@ -715,11 +715,13 @@ export function MediaEditor({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder={
-                row.prompt_role === "transcript"
-                  ? t("Transcript to align with the audio")
-                  : row.template.endsWith("@clone")
-                    ? t("Text to speak in this voice")
-                    : t("Describe the change")
+                row.prompt_hint
+                  ? t(row.prompt_hint)
+                  : row.prompt_role === "transcript"
+                    ? t("Transcript to align with the audio")
+                    : row.template.endsWith("@clone")
+                      ? t("Text to speak in this voice")
+                      : t("Describe the change")
               }
               className="rf-input w-full px-2.5 py-1.5 text-xs resize-y"
             />

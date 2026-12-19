@@ -285,6 +285,19 @@ class AudioCppContractTests(unittest.TestCase):
         }
         self.assertIsNotNone(models._option(kept))
 
+    def test_fireredtts3_instruct_edits_through_its_tts_route(self):
+        spec = {
+            "family": "fireredtts3",
+            "tasks": ["tts", "clone", "design"],
+            "packages": [{"id": "fireredtts3_instruct_q8_0"}, {"id": "fireredtts3_base_q8_0"}],
+        }
+        instruct, base = (models.package_tasks(spec, p) for p in spec["packages"])
+        self.assertEqual(instruct, ["tts", "clone", "design", "edit"])
+        self.assertEqual(base, ["clone"])
+        self.assertEqual(models.task_route("fireredtts3", "edit"), "tts")
+        self.assertEqual(models.task_route("fireredtts3", "tts"), "tts")
+        self.assertEqual(models.task_route("stable_audio", "edit"), "gen")
+
     def test_package_variants_run_only_their_own_tasks(self):
         spec = QWEN3_TTS
         tasks = {p["id"]: models.package_tasks(spec, p) for p in spec["packages"]}

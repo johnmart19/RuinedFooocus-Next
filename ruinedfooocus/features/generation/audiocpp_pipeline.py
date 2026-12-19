@@ -452,7 +452,11 @@ class pipeline:
                 raise ValueError(f"{settings['task_label']} needs an audio or video source.")
             request: dict = {} if seed is None else {"seed": seed}
             request.update(fields)
-            if prompt_text:
+            if prompt_text and settings.get("prompt_option"):
+                # The family reads this task's prompt from a request option
+                # (FireRedTTS3's edit instruction).
+                options[settings["prompt_option"]] = prompt_text
+            elif prompt_text:
                 request["text"] = prompt_text
             elif settings["text"] == "transcript":
                 raise ValueError("Transcript alignment needs the transcript in the prompt box.")

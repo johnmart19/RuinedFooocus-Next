@@ -130,13 +130,38 @@ VARIANT_TASKS = {
     "qwen3_tts": (("customvoice", ("tts",)), ("voicedesign", ("design",)), ("base", ("clone",))),
     # VoiceClone requires reference audio; CustomVoice a preset speaker.
     "m5_tts": (("customvoice", ("tts",)), ("voiceclone", ("clone",))),
-    # Base only clones; Instruct runs tts, clone and voice design.
-    "fireredtts3": (("instruct", ("tts", "clone", "design")), ("base", ("clone",))),
+    # Base only clones; Instruct runs tts, clone, voice design and edits.
+    "fireredtts3": (("instruct", ("tts", "clone", "design", "edit")), ("base", ("clone",))),
     # Separate upstream checkpoints: SVS sings from a score (task gen), SVC converts vocals.
     "soulx_singer": (("_svs_", ("music",)), ("_svc_", ("svc",))),
     # 500M v3 has no caption weights: speech and cloning only (v4 and VoiceDesign design).
     "irodori_tts": (("_500m_", ("tts", "clone")),),
 }
+# Tasks a family runs that its spec does not list as tasks, through another server
+# route, with the prompt sent as a request option. FireRedTTS3 Instruct edits an
+# input clip through its tts route with an edit template (template_name: acoustic_edit
+# by default with input audio, or semantic_edit) and the instruction as "instruct".
+EXTRA_TASKS = {
+    "fireredtts3": {
+        "edit": dict(
+            route="tts",
+            prompt_option="instruct",
+            # The forms the official examples use (audio.cpp's CLI path cases).
+            prompt_hint=(
+                "How it should sound (whisper, slower, happier), or with Template set to "
+                "semantic_edit: Replace 'old words' with 'new words'."
+            ),
+        )
+    }
+}
+
+
+def task_route(family: str, task: str) -> str:
+    """The audio.cpp server route a family runs a task on."""
+    extra = EXTRA_TASKS.get(family, {}).get(task)
+    return extra["route"] if extra else TASKS[task]["route"]
+
+
 # Packages that are parts other packages of the family load (a VAE, a text model,
 # a vocoder), not models of their own: marker in the package id, by family.
 COMPONENTS = {"auk": ("_vae_", "_qwen_"), "f5_tts": ("vocos",), "yue2": ("_vae_",)}
@@ -436,6 +461,7 @@ def package_tasks(spec, package) -> list[str]:
     if is_component(spec, package):
         return []
     tasks = [rf_task(spec, task) for task in spec.get("tasks") or []]
+    tasks += [task for task in EXTRA_TASKS.get(spec.get("family"), {}) if task not in tasks]
     tasks = [task for task in tasks if task in TASKS]
     package_id = str(package.get("id") or "").lower()
     for marker, allowed in VARIANT_TASKS.get(spec.get("family"), ()):
@@ -994,6 +1020,11 @@ def catalogue(category: str | None = None) -> list[dict]:
             )
         if not packages:
             continue
+        # The package audio.cpp suggests for the family, else its default.
+        ids = {package["id"] for package in packages}
+        suggested = ((spec.get("ui") or {}).get("recommended_package")) or next(
+            (package["id"] for package in packages if package["default"]), None
+        )
         rows.append(
             dict(
                 family=spec["family"],
@@ -1010,6 +1041,7 @@ def catalogue(category: str | None = None) -> list[dict]:
                 ],
                 adapters=bool(adapter_slots(spec)),
                 limitation=reason or _note(spec),
+                recommended=suggested if suggested in ids else None,
                 packages=packages,
             )
         )
@@ -1083,7 +1115,7 @@ def installed_models(tasks=CREATE_TASKS, *, include_partial=False) -> list[dict]
                         languages=list(spec.get("languages") or []),
                         task=task,
                         task_label=TASK_LABELS[task],
-                        route=TASKS[task]["route"],
+                        route=task_route(spec["family"], task),
                         path=str(model_path(package, spec)),
                         session=model_file_option(spec, package),
                         streams=streams(spec, task),
@@ -1158,10 +1190,14 @@ def model_settings(package_id: str) -> dict | None:
     if task is None:
         task = default_task(spec, package)
     info = TASKS.get(task) or TASKS["tts"]
+    extra = EXTRA_TASKS.get(spec["family"], {}).get(task) or {}
+    prompt_option = extra.get("prompt_option")
     options = [
         option
         for entry in (spec.get("options") or {}).get("request") or []
         if (option := _option(entry)) is not None
+        # The prompt box fills this option: no second field for it.
+        and option["name"] != prompt_option
     ]
     # A family that lists its languages but declares no language option takes the
     # language as the request's own field (TaskRequest/SpeechRequest.language);
@@ -1296,7 +1332,9 @@ def model_settings(package_id: str) -> dict | None:
         description=spec.get("description") or "",
         task=task,
         task_label=info["label"],
-        route=info["route"],
+        route=task_route(spec["family"], task),
+        prompt_option=prompt_option,
+        prompt_hint=extra.get("prompt_hint"),
         source=info.get("source"),
         text=info.get("text"),
         output=info["output"],

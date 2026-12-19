@@ -3444,5 +3444,14 @@
   "settings.integrated_shared_memory": "Integrerad, delat minne",
   "desktop.access_mcp_turns_on_the_api_too": "Låter AI-assistenter som Claude Desktop använda RuinedFooocus som verktyg på /mcp. Slår även på API:t och använder dess nycklar.",
   "models.audiocpp_show_count_more": "Visa {count} till",
-  "models.audiocpp_show_fewer": "Visa färre"
+  "models.audiocpp_show_fewer": "Visa färre",
+  "models.audiocpp_suggested": "Föreslagen",
+  "models.audiocpp_suggested_hint": "Modellen som audio.cpp föreslår för den här familjen",
+  "models.audiocpp_best_for_gpu": "Bäst för ditt grafikkort",
+  "models.audiocpp_quality_full": "Full kvalitet, största filerna",
+  "models.audiocpp_quality_q8": "Nästan full kvalitet i ungefär halva storleken",
+  "models.audiocpp_quality_good": "Bra kvalitet, mindre",
+  "models.audiocpp_quality_q4": "Mindre; viss kvalitetsförlust",
+  "models.audiocpp_quality_low": "Minst; märkbar kvalitetsförlust",
+  "editor.audiocpp_firered_edit_hint": "Hur det ska låta (viskande, långsammare, gladare), eller med mall semantic_edit: Replace 'gamla ord' with 'nya ord'."
 }

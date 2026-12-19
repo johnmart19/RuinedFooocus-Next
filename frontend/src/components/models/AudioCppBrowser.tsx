@@ -80,6 +80,18 @@ function variantName(pkg: AudioCppPackage, group: AudioCppPackage[] = []) {
   return PRECISION_LABELS[precision] || precision || extra || pkg.name;
 }
 
+/** What a quantization trades, in plain words; null when unknown. */
+function qualityNote(precision: string): string | null {
+  const value = precision.toLowerCase();
+  if (/^(f32|fp32|float32|f16|fp16|float16|bf16|bfloat16|orig|native)/.test(value))
+    return "Full quality, largest files";
+  if (/^q8/.test(value)) return "Near full quality at about half the size";
+  if (/^q[56]/.test(value)) return "Good quality, smaller";
+  if (/^i?q4/.test(value)) return "Smaller; some quality loss";
+  if (/^i?q[123]/.test(value)) return "Smallest; noticeable quality loss";
+  return null;
+}
+
 // Models a family shows before "Show more"; installed and downloading ones always show.
 const FIRST_MODELS = 3;
 
@@ -116,6 +128,8 @@ interface AudioCppFamily {
   adapters: boolean;
   /** Why RF does not run the family yet, or null. */
   limitation: string | null;
+  /** The package audio.cpp suggests for the family, or null. */
+  recommended: string | null;
   packages: AudioCppPackage[];
 }
 
@@ -419,7 +433,7 @@ export function AudioCppBrowser({
   // One model: its name and download controls on one line; a menu of its
   // quantizations only when it has several (each with its size); then the chosen
   // one's VRAM and size, and its notes.
-  const variantGroup = (group: AudioCppPackage[], familyUses: string) => {
+  const variantGroup = (group: AudioCppPackage[], familyUses: string, suggested: boolean) => {
     const key = group[0].id;
     const gpu = state?.gpu_vram_bytes ?? null;
     const fitting = gpu
@@ -459,15 +473,25 @@ export function AudioCppBrowser({
       group.length === 1 ? variantName(chosen, group) : null,
       chosen.vram_bytes != null ? `~${formatSize(chosen.vram_bytes)} VRAM` : null,
       sizeOf(chosen),
-      group.length > 1 && chosen.id === recommended.id ? t("Recommended") : null,
+      group.length > 1 && chosen.id === recommended.id ? t("Best for your GPU") : null,
     ].filter(Boolean);
     const name = packageBase(group[0].name) || group[0].name;
     return (
       <div key={key} className="rounded-lg border border-[var(--rf-border)] p-2 space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="min-w-0">
-            <span className="block font-medium truncate" title={name}>
-              {name}
+            <span className="flex items-center gap-1.5 min-w-0">
+              <span className="font-medium truncate" title={name}>
+                {name}
+              </span>
+              {suggested && (
+                <span
+                  className="shrink-0 rounded px-1.5 py-0.5 text-[0.625rem] bg-[var(--rf-accent-soft,rgba(234,88,12,0.15))] text-[var(--rf-accent)]"
+                  title={t("The model audio.cpp suggests for this family")}
+                >
+                  {t("Suggested")}
+                </span>
+              )}
             </span>
             <span className="block text-[0.6875rem] text-[var(--rf-text-muted)] tabular-nums">
               {details.join(" · ")}
@@ -484,6 +508,11 @@ export function AudioCppBrowser({
             className="w-full"
             ariaLabel={t("Quantization")}
           />
+        )}
+        {group.length > 1 && qualityNote(chosen.precision) && (
+          <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+            {t(qualityNote(chosen.precision) ?? "")}
+          </div>
         )}
         <div className="space-y-0.5" title={chosen.id}>
           {packageNotes(chosen, familyUses)}
@@ -630,7 +659,12 @@ export function AudioCppBrowser({
                       </div>
                     )}
                   {(() => {
-                    const groups = groupPackages(family.packages.filter((pkg) => !pkg.component));
+                    // audio.cpp's suggested model first, so the first choice is the usual one.
+                    const isSuggested = (group: AudioCppPackage[]) =>
+                      group.some((pkg) => pkg.id === family.recommended);
+                    const groups = groupPackages(
+                      family.packages.filter((pkg) => !pkg.component),
+                    ).sort((a, b) => Number(isSuggested(b)) - Number(isSuggested(a)));
                     // The family's uses once; a model repeats them only where they differ.
                     const familyUses = usesText(
                       groups
@@ -666,7 +700,13 @@ export function AudioCppBrowser({
                           </div>
                         )}
                         <div className="space-y-1.5">
-                          {shown.map((group) => variantGroup(group, common ? familyUses : ""))}
+                          {shown.map((group) =>
+                            variantGroup(
+                              group,
+                              common ? familyUses : "",
+                              groups.length > 1 && isSuggested(group),
+                            ),
+                          )}
                         </div>
                         {(hidden > 0 || (open && groups.length > FIRST_MODELS + 1)) && (
                           <button

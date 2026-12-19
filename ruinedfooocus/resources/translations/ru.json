@@ -3444,5 +3444,14 @@
   "settings.integrated_shared_memory": "Встроенная, общая память",
   "desktop.access_mcp_turns_on_the_api_too": "Позволяет ИИ-ассистентам, например Claude Desktop, использовать RuinedFooocus как инструмент по адресу /mcp. Также включает API и использует его ключи.",
   "models.audiocpp_show_count_more": "Показать ещё {count}",
-  "models.audiocpp_show_fewer": "Показать меньше"
+  "models.audiocpp_show_fewer": "Показать меньше",
+  "models.audiocpp_suggested": "Предлагается",
+  "models.audiocpp_suggested_hint": "Модель, которую audio.cpp предлагает для этого семейства",
+  "models.audiocpp_best_for_gpu": "Лучше всего для вашей видеокарты",
+  "models.audiocpp_quality_full": "Полное качество, самые большие файлы",
+  "models.audiocpp_quality_q8": "Почти полное качество примерно при половине размера",
+  "models.audiocpp_quality_good": "Хорошее качество, меньше размер",
+  "models.audiocpp_quality_q4": "Меньше; небольшая потеря качества",
+  "models.audiocpp_quality_low": "Самый маленький; заметная потеря качества",
+  "editor.audiocpp_firered_edit_hint": "Как должно звучать (шёпотом, медленнее, веселее), или с шаблоном semantic_edit: Replace 'старые слова' with 'новые слова'."
 }
