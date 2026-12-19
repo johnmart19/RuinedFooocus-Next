@@ -3381,5 +3381,15 @@
   "editor.animate_title": "Salvar a edição na Galeria e criar um vídeo que começa com ela",
   "maintenance.unloaded_names": "Descarregado: {names}",
   "maintenance.nothing_loaded": "Nenhum modelo estava carregado.",
-  "desktop.signed_in_sign_out": "Conectado como {name}. Sair"
+  "desktop.signed_in_sign_out": "Conectado como {name}. Sair",
+  "settings.cache_catalogue_lists": "Listas do catálogo de modelos",
+  "settings.cache_catalogue_lists_reason": "Listas obtidas do Civitai e do Hugging Face; obtidas novamente quando você navega pelo catálogo online.",
+  "settings.cache_temporary_files": "Arquivos temporários",
+  "settings.cache_temporary_files_reason": "Mídia convertida, saída de trabalho do ComfyUI, imagens de capa 3D e arquivos temporários. Seus resultados em outputs são mantidos. Não durante um trabalho.",
+  "settings.cache_gpu_kernels": "Caches de kernels da GPU",
+  "settings.cache_gpu_kernels_reason": "Kernels de GPU compilados (MIOpen, Triton, CUDA). Recriados nas próximas gerações, que ficam mais lentas uma vez. Não durante um trabalho.",
+  "settings.cache_download_chunks": "Cache de blocos de download",
+  "settings.cache_download_chunks_reason": "Partes de downloads concluídos do Hugging Face. Os modelos instalados são mantidos.",
+  "settings.cache_caption_models": "Modelos de legenda (cache do Hugging Face)",
+  "settings.cache_caption_models_reason": "Florence-2, BLIP, o etiquetador de anime e outros modelos auxiliares obtidos pelo Hugging Face; baixados novamente no próximo uso. Não durante um trabalho."
 }

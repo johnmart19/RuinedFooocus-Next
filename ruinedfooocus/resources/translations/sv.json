@@ -3381,5 +3381,15 @@
   "editor.animate_title": "Spara redigeringen i Galleriet och skapa en video som börjar med den",
   "maintenance.unloaded_names": "Urladdat: {names}",
   "maintenance.nothing_loaded": "Inga modeller var laddade.",
-  "desktop.signed_in_sign_out": "Inloggad som {name}. Logga ut"
+  "desktop.signed_in_sign_out": "Inloggad som {name}. Logga ut",
+  "settings.cache_catalogue_lists": "Modellkatalogslistor",
+  "settings.cache_catalogue_lists_reason": "Listor hämtade från Civitai och Hugging Face; hämtas igen när du bläddrar i katalogen online.",
+  "settings.cache_temporary_files": "Tillfälliga filer",
+  "settings.cache_temporary_files_reason": "Konverterade medier, ComfyUI:s arbetsutdata, 3D-förhandsbilder och tillfälliga filer. Dina resultat i outputs behålls. Inte medan ett jobb körs.",
+  "settings.cache_gpu_kernels": "GPU-kärncacher",
+  "settings.cache_gpu_kernels_reason": "Kompilerade GPU-kärnor (MIOpen, Triton, CUDA). Byggs om vid nästa genereringar, som blir långsammare en gång. Inte medan ett jobb körs.",
+  "settings.cache_download_chunks": "Cache för nedladdningsblock",
+  "settings.cache_download_chunks_reason": "Delar av avslutade Hugging Face-nedladdningar. Installerade modeller behålls.",
+  "settings.cache_caption_models": "Bildtextmodeller (Hugging Face-cache)",
+  "settings.cache_caption_models_reason": "Florence-2, BLIP, anime-taggaren och andra hjälpmodeller hämtade via Hugging Face; laddas ned igen vid nästa användning. Inte medan ett jobb körs."
 }

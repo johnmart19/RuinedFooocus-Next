@@ -32,6 +32,13 @@ for stream in (sys.stdout, sys.stderr):
     if hasattr(stream, "reconfigure"):
         stream.reconfigure(errors="backslashreplace")
 
+from ruinedfooocus.core.paths import prune_temp, redirect_tool_caches  # noqa: E402
+
+# Before torch, Hugging Face or MIOpen load: their caches and temp files go under
+# RF's cache folder.
+_SYSTEM_TEMP = os.environ.get("TEMP") or os.environ.get("TMP")
+redirect_tool_caches()
+prune_temp(system_temp=_SYSTEM_TEMP)
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
 os.environ["DO_NOT_TRACK"] = "1"
 os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"

@@ -1572,7 +1572,7 @@ export const SettingsPage: React.FC = () => {
                         <div className="min-w-0 flex-1">
                           <div className="font-medium">{t(cat.label)}</div>
                           <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
-                            {cat.reason}
+                            {t(cat.reason)}
                           </div>
                         </div>
                         <div className="flex items-center gap-3 shrink-0">

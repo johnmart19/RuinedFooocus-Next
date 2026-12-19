@@ -3375,5 +3375,15 @@
   "Save the edit to the Gallery and make a video that starts from it": "editor.animate_title",
   "Unloaded: {names}": "maintenance.unloaded_names",
   "No models were loaded.": "maintenance.nothing_loaded",
-  "Signed in as {name}. Sign out": "desktop.signed_in_sign_out"
+  "Signed in as {name}. Sign out": "desktop.signed_in_sign_out",
+  "Model catalogue lists": "settings.cache_catalogue_lists",
+  "Lists fetched from Civitai and Hugging Face; fetched again when you browse the catalogue online.": "settings.cache_catalogue_lists_reason",
+  "Temporary files": "settings.cache_temporary_files",
+  "Converted media, ComfyUI's working output, 3D poster images and temporary files. Your results in outputs are kept. Not while a job runs.": "settings.cache_temporary_files_reason",
+  "GPU kernel caches": "settings.cache_gpu_kernels",
+  "Compiled GPU kernels (MIOpen, Triton, CUDA). Built again on the next generations, which are slower once. Not while a job runs.": "settings.cache_gpu_kernels_reason",
+  "Download chunk cache": "settings.cache_download_chunks",
+  "Pieces of finished Hugging Face downloads. Installed models are kept.": "settings.cache_download_chunks_reason",
+  "Caption models (Hugging Face cache)": "settings.cache_caption_models",
+  "Florence-2, BLIP, the anime tagger and other helper models fetched through Hugging Face; downloaded again when next used. Not while a job runs.": "settings.cache_caption_models_reason"
 }

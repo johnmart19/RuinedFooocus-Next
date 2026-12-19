@@ -3381,5 +3381,15 @@
   "editor.animate_title": "Зберегти правку в Галерею та зробити відео, що починається з неї",
   "maintenance.unloaded_names": "Вивантажено: {names}",
   "maintenance.nothing_loaded": "Завантажених моделей не було.",
-  "desktop.signed_in_sign_out": "Ви увійшли як {name}. Вийти"
+  "desktop.signed_in_sign_out": "Ви увійшли як {name}. Вийти",
+  "settings.cache_catalogue_lists": "Списки каталогу моделей",
+  "settings.cache_catalogue_lists_reason": "Списки з Civitai та Hugging Face; завантажуються знову під час перегляду каталогу онлайн.",
+  "settings.cache_temporary_files": "Тимчасові файли",
+  "settings.cache_temporary_files_reason": "Перетворені медіафайли, робочий вивід ComfyUI, прев'ю 3D і тимчасові файли. Результати в outputs зберігаються. Не під час завдання.",
+  "settings.cache_gpu_kernels": "Кеші ядер GPU",
+  "settings.cache_gpu_kernels_reason": "Скомпільовані ядра GPU (MIOpen, Triton, CUDA). Створюються знову під час наступних генерацій, які один раз будуть повільнішими. Не під час завдання.",
+  "settings.cache_download_chunks": "Кеш фрагментів завантажень",
+  "settings.cache_download_chunks_reason": "Фрагменти завершених завантажень Hugging Face. Встановлені моделі зберігаються.",
+  "settings.cache_caption_models": "Моделі підписів (кеш Hugging Face)",
+  "settings.cache_caption_models_reason": "Florence-2, BLIP, теґер аніме та інші допоміжні моделі з Hugging Face; завантажуються знову під час наступного використання. Не під час завдання."
 }

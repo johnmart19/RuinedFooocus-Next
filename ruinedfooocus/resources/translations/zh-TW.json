@@ -3381,5 +3381,15 @@
   "editor.animate_title": "將編輯結果儲存到圖庫並製作以其開頭的影片",
   "maintenance.unloaded_names": "已卸載：{names}",
   "maintenance.nothing_loaded": "沒有已載入的模型。",
-  "desktop.signed_in_sign_out": "已以 {name} 身分登入。登出"
+  "desktop.signed_in_sign_out": "已以 {name} 身分登入。登出",
+  "settings.cache_catalogue_lists": "模型目錄清單",
+  "settings.cache_catalogue_lists_reason": "從 Civitai 和 Hugging Face 取得的清單；線上瀏覽目錄時會重新取得。",
+  "settings.cache_temporary_files": "暫存檔案",
+  "settings.cache_temporary_files_reason": "轉換後的媒體、ComfyUI 工作輸出、3D 預覽圖和暫存檔案。outputs 中的結果會保留。工作執行時無法清除。",
+  "settings.cache_gpu_kernels": "GPU 核心快取",
+  "settings.cache_gpu_kernels_reason": "已編譯的 GPU 核心（MIOpen、Triton、CUDA）。下次生成時會重新建置，只有那一次較慢。工作執行時無法清除。",
+  "settings.cache_download_chunks": "下載區塊快取",
+  "settings.cache_download_chunks_reason": "已完成的 Hugging Face 下載片段。已安裝的模型會保留。",
+  "settings.cache_caption_models": "描述模型（Hugging Face 快取）",
+  "settings.cache_caption_models_reason": "透過 Hugging Face 取得的 Florence-2、BLIP、動漫標籤器等輔助模型；下次使用時會重新下載。工作執行時無法清除。"
 }

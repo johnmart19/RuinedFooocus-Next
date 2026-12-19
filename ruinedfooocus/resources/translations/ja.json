@@ -3381,5 +3381,15 @@
   "editor.animate_title": "編集をギャラリーに保存し、そこから始まる動画を作成",
   "maintenance.unloaded_names": "解放しました: {names}",
   "maintenance.nothing_loaded": "読み込まれているモデルはありませんでした。",
-  "desktop.signed_in_sign_out": "{name} としてサインイン中。サインアウト"
+  "desktop.signed_in_sign_out": "{name} としてサインイン中。サインアウト",
+  "settings.cache_catalogue_lists": "モデルカタログの一覧",
+  "settings.cache_catalogue_lists_reason": "Civitai と Hugging Face から取得した一覧。オンラインでカタログを見ると再取得されます。",
+  "settings.cache_temporary_files": "一時ファイル",
+  "settings.cache_temporary_files_reason": "変換済みメディア、ComfyUI の作業出力、3D ポスター画像、一時ファイル。outputs の結果は残ります。ジョブ実行中は不可。",
+  "settings.cache_gpu_kernels": "GPU カーネルキャッシュ",
+  "settings.cache_gpu_kernels_reason": "コンパイル済み GPU カーネル（MIOpen、Triton、CUDA）。次の生成で再構築され、一度だけ遅くなります。ジョブ実行中は不可。",
+  "settings.cache_download_chunks": "ダウンロードチャンクキャッシュ",
+  "settings.cache_download_chunks_reason": "完了した Hugging Face ダウンロードの断片。インストール済みモデルは残ります。",
+  "settings.cache_caption_models": "キャプションモデル（Hugging Face キャッシュ）",
+  "settings.cache_caption_models_reason": "Florence-2、BLIP、アニメタガーなど Hugging Face 経由で取得した補助モデル。次回使用時に再ダウンロードされます。ジョブ実行中は不可。"
 }

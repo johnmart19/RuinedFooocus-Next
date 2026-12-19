@@ -98,9 +98,53 @@ def _categories(manager):
         Category(
             "catalogue-previews",
             "Publisher model artwork",
-            tuple(root / "catalogue-previews" / "popular" for root in roots),
+            # Written by popular_models.preview_path under the catalogue cache.
+            tuple(root / "popular" / "catalogue-previews" / "popular" for root in roots),
             False,
             "Downloaded artwork is refreshed when you browse the catalogue online.",
+        ),
+        Category(
+            "catalogue-lists",
+            "Model catalogue lists",
+            tuple(root / "popular" / "popular-models" for root in roots),
+            False,
+            "Lists fetched from Civitai and Hugging Face; fetched again when you browse "
+            "the catalogue online.",
+        ),
+        Category(
+            "temporary-files",
+            "Temporary files",
+            tuple(
+                root / name
+                for root in roots
+                for name in ("tmp", "conversions", "comfy-output", "3d-posters")
+            ),
+            False,
+            "Converted media, ComfyUI's working output, 3D poster images and temporary "
+            "files. Your results in outputs are kept. Not while a job runs.",
+        ),
+        Category(
+            "gpu-kernel-caches",
+            "GPU kernel caches",
+            (data / "gpu-kernels",),
+            False,
+            "Compiled GPU kernels (MIOpen, Triton, CUDA). Built again on the next "
+            "generations, which are slower once. Not while a job runs.",
+        ),
+        Category(
+            "download-chunks",
+            "Download chunk cache",
+            (data / "downloads",),
+            False,
+            "Pieces of finished Hugging Face downloads. Installed models are kept.",
+        ),
+        Category(
+            "caption-models",
+            "Caption models (Hugging Face cache)",
+            (data / "huggingface-hub", data / "torch-hub"),
+            False,
+            "Florence-2, BLIP, the anime tagger and other helper models fetched through "
+            "Hugging Face; downloaded again when next used. Not while a job runs.",
         ),
         Category(
             "native-image-previews",
@@ -351,6 +395,71 @@ def _owned_json(path, category):
         return False
 
 
+# Categories cleared as whole folders: everything in them is RF's own working data.
+_TREE_CATEGORIES = frozenset(
+    {"catalogue-lists", "temporary-files", "gpu-kernel-caches", "download-chunks", "caption-models"}
+)
+# Folders whose files a running or queued job may still read or hold open.
+_NEEDS_IDLE = frozenset({"temporary-files", "gpu-kernel-caches", "caption-models"})
+
+
+def _jobs_active() -> bool:
+    import sys
+
+    lifecycle = sys.modules.get("ruinedfooocus.app.resource_lifecycle")
+    registry = getattr(lifecycle, "registry", None)
+    if registry is None:
+        return False
+    with registry.condition:
+        return any(not item.finished for item in registry.jobs.values())
+
+
+def _clear_tree(category, roots, protected, cancelled=None):
+    """Delete the files under each folder of ``category`` (never through a link or
+    into a protected store); folders that empty out go too."""
+    result = {"removed": 0, "bytes": 0, "skipped": 0, "errors": []}
+    if category.id in _NEEDS_IDLE and _jobs_active():
+        result["skipped"] += 1
+        result["errors"].append("A job is running or queued; clear these when it finishes.")
+        return result
+    for folder in category.paths:
+        if cancelled is not None and cancelled.is_set():
+            result["cancelled"] = True
+            return result
+        if not folder.is_dir():
+            continue
+        root = next(
+            (r for r in roots if resolved_path(folder).is_relative_to(resolved_path(r))), None
+        )
+        if root is None or not _safe_path(folder, root, protected):
+            result["skipped"] += 1
+            continue
+        for path in list(_files((folder,))):
+            if not _safe_path(path, root, protected):
+                result["skipped"] += 1
+                continue
+            try:
+                size = path.stat().st_size
+                path.unlink()
+                result["removed"] += 1
+                result["bytes"] += size
+            except OSError as error:  # Open in another program, or in use.
+                result["skipped"] += 1
+                if len(result["errors"]) < 5:
+                    result["errors"].append(f"{path.name}: {error.strerror or error}")
+        for directory in sorted(
+            (p for p in folder.rglob("*") if p.is_dir() and not _linked(p)),
+            key=lambda p: len(p.parts),
+            reverse=True,
+        ):
+            try:
+                directory.rmdir()
+            except OSError:
+                pass
+        folder.mkdir(parents=True, exist_ok=True)
+    return result
+
+
 def clear_category(
     category_id, manager=None, *, service=preparation_service, selected_paths=None, cancelled=None
 ):
@@ -363,6 +472,8 @@ def clear_category(
     root = data_path("cache") if category_id == "startup-checks" else configured_cache_root(manager)
     if category_id == "retained-download-parts":
         return _clear_retained_parts(category.paths[0], root, protected, service, cancelled)
+    if category_id in _TREE_CATEGORIES:
+        return _clear_tree(category, cache_roots(manager), protected, cancelled)
     selected = (
         None if selected_paths is None else {canonical_path_key(path) for path in selected_paths}
     )

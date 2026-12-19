@@ -3381,5 +3381,15 @@
   "editor.animate_title": "Enregistrer la retouche dans la Galerie et créer une vidéo qui commence par elle",
   "maintenance.unloaded_names": "Déchargé : {names}",
   "maintenance.nothing_loaded": "Aucun modèle n'était chargé.",
-  "desktop.signed_in_sign_out": "Connecté en tant que {name}. Se déconnecter"
+  "desktop.signed_in_sign_out": "Connecté en tant que {name}. Se déconnecter",
+  "settings.cache_catalogue_lists": "Listes du catalogue de modèles",
+  "settings.cache_catalogue_lists_reason": "Listes récupérées depuis Civitai et Hugging Face ; récupérées à nouveau lorsque vous parcourez le catalogue en ligne.",
+  "settings.cache_temporary_files": "Fichiers temporaires",
+  "settings.cache_temporary_files_reason": "Médias convertis, sortie de travail de ComfyUI, images d'aperçu 3D et fichiers temporaires. Vos résultats dans outputs sont conservés. Pas pendant l'exécution d'une tâche.",
+  "settings.cache_gpu_kernels": "Caches de noyaux GPU",
+  "settings.cache_gpu_kernels_reason": "Noyaux GPU compilés (MIOpen, Triton, CUDA). Reconstruits lors des prochaines générations, plus lentes une fois. Pas pendant l'exécution d'une tâche.",
+  "settings.cache_download_chunks": "Cache des fragments de téléchargement",
+  "settings.cache_download_chunks_reason": "Fragments de téléchargements Hugging Face terminés. Les modèles installés sont conservés.",
+  "settings.cache_caption_models": "Modèles de légende (cache Hugging Face)",
+  "settings.cache_caption_models_reason": "Florence-2, BLIP, l'étiqueteur anime et d'autres modèles auxiliaires obtenus via Hugging Face ; téléchargés à nouveau à la prochaine utilisation. Pas pendant l'exécution d'une tâche."
 }

@@ -28,6 +28,77 @@ def data_path(*parts):
     return base.joinpath(*parts).resolve()
 
 
+# Caches libraries would otherwise keep in the user's home folder or the system temp
+# folder, kept under RF's cache instead (Settings -> Maintenance clears them). A
+# variable the user set stays as it is; the Hugging Face login (HF_HOME) is not moved.
+TOOL_CACHES = {
+    "HF_XET_CACHE": ("downloads", "hf-xet"),
+    "HF_HUB_CACHE": ("huggingface-hub",),
+    "TORCH_HOME": ("torch-hub",),
+    "MIOPEN_USER_DB_PATH": ("gpu-kernels", "miopen"),
+    "MIOPEN_CUSTOM_CACHE_DIR": ("gpu-kernels", "miopen-cache"),
+    "TRITON_CACHE_DIR": ("gpu-kernels", "triton"),
+    "TORCHINDUCTOR_CACHE_DIR": ("gpu-kernels", "inductor"),
+    "CUDA_CACHE_PATH": ("gpu-kernels", "cuda"),
+}
+TEMP_FOLDER = ("tmp",)
+
+
+def redirect_tool_caches(environ=None) -> dict:
+    """Point the libraries' caches and the temp folder into ``data_path("cache")``
+    (child processes inherit it). Returns what was set."""
+    import tempfile
+
+    environ = os.environ if environ is None else environ
+    root = data_path("cache")
+    changed = {}
+    for name, parts in TOOL_CACHES.items():
+        if not environ.get(name):
+            environ[name] = str(root.joinpath(*parts))
+            changed[name] = environ[name]
+    temp = root.joinpath(*TEMP_FOLDER)
+    try:
+        temp.mkdir(parents=True, exist_ok=True)
+    except OSError:  # Read-only data folder: keep the system temp folder.
+        return changed
+    for name in ("TMP", "TEMP", "TMPDIR"):
+        environ[name] = str(temp)
+        changed[name] = str(temp)
+    if environ is os.environ:
+        tempfile.tempdir = str(temp)
+    return changed
+
+
+def prune_temp(max_age=86400, *, system_temp=None) -> int:
+    """Delete day-old entries of RF's temp folder, and RF's own leftover folders
+    (``ruinedfooocus-*``) in the system temp folder from earlier versions."""
+    import shutil
+    import time
+
+    now = time.time()
+    removed = 0
+    places = [(data_path("cache", *TEMP_FOLDER), "*")]
+    if system_temp:
+        places.append((Path(system_temp), "ruinedfooocus-bootstrap-*"))
+    for folder, pattern in places:
+        try:
+            entries = list(folder.glob(pattern))
+        except OSError:
+            continue
+        for entry in entries:
+            try:
+                if now - entry.lstat().st_mtime < max_age or entry.is_symlink():
+                    continue
+                if entry.is_dir():
+                    shutil.rmtree(entry)
+                else:
+                    entry.unlink()
+                removed += 1
+            except OSError:  # In use by another process.
+                continue
+    return removed
+
+
 def ensure_app_directory(*parts, existing_links=False):
     """Recreate only owned data leaves, without following links or missing mounts.
 

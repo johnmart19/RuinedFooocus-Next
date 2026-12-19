@@ -7,12 +7,93 @@ from unittest.mock import patch
 from ruinedfooocus.core import cache_maintenance, preparation
 
 
+class CacheFolderTests(unittest.TestCase):
+    def test_library_caches_and_temp_go_under_rf_cache(self):
+        from ruinedfooocus.core import paths
+
+        with tempfile.TemporaryDirectory() as temp, patch.dict("os.environ", {"RF_DATA_DIR": temp}):
+            environ = {"TORCH_HOME": "D:/mine"}
+            changed = paths.redirect_tool_caches(environ)
+            cache = Path(temp).resolve() / "cache"
+            self.assertEqual(environ["TORCH_HOME"], "D:/mine")  # the user's own choice stays
+            self.assertNotIn("TORCH_HOME", changed)
+            self.assertEqual(Path(environ["HF_XET_CACHE"]), cache / "downloads" / "hf-xet")
+            self.assertEqual(Path(environ["MIOPEN_USER_DB_PATH"]), cache / "gpu-kernels" / "miopen")
+            self.assertEqual(Path(environ["TEMP"]), cache / "tmp")
+            self.assertNotIn("HF_HOME", environ)  # the Hugging Face login stays put
+
+    def test_old_temp_entries_are_pruned_new_ones_kept(self):
+        import os
+        import time
+
+        from ruinedfooocus.core import paths
+
+        with tempfile.TemporaryDirectory() as temp, patch.dict("os.environ", {"RF_DATA_DIR": temp}):
+            tmp = Path(temp) / "cache" / "tmp"
+            system = Path(temp) / "system"
+            tmp.mkdir(parents=True)
+            system.mkdir()
+            old, new = tmp / "old.bin", tmp / "new.bin"
+            leftover, foreign = system / "ruinedfooocus-bootstrap-x", system / "other-app"
+            for path in (old, new):
+                path.write_bytes(b"x")
+            for path in (leftover, foreign):
+                path.mkdir()
+            day_ago = time.time() - 2 * 86400
+            for path in (old, leftover, foreign):
+                os.utime(path, (day_ago, day_ago))
+            self.assertEqual(paths.prune_temp(system_temp=system), 2)
+            self.assertFalse(old.exists())
+            self.assertTrue(new.exists())
+            self.assertFalse(leftover.exists())
+            self.assertTrue(foreign.exists())  # never another program's folder
+
+    def run_tree(self, category, folders, *, active=False):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cache = root / "cache"
+            files = []
+            for folder in folders:
+                target = cache / folder / "deep" / "file.bin"
+                target.parent.mkdir(parents=True)
+                target.write_bytes(b"12345")
+                files.append(target)
+            manager = SimpleNamespace(model_paths={"cache_path": str(cache)})
+            with (
+                patch.object(cache_maintenance, "data_path", side_effect=lambda name: root / name),
+                patch.object(cache_maintenance, "_jobs_active", return_value=active),
+            ):
+                listed = {
+                    row["id"]: row for row in cache_maintenance.maintenance_categories(manager)
+                }
+                result = cache_maintenance.clear_category(category, manager)
+            return listed[category], result, [path.exists() for path in files], cache
+
+    def test_temporary_files_are_listed_and_cleared(self):
+        row, result, left, _cache = self.run_tree(
+            "temporary-files", ["tmp", "conversions", "comfy-output"]
+        )
+        self.assertEqual((row["files"], row["protected"]), (3, False))
+        self.assertEqual((result["removed"], result["bytes"]), (3, 15))
+        self.assertEqual(left, [False, False, False])
+
+    def test_working_files_wait_while_a_job_runs(self):
+        _row, result, left, _cache = self.run_tree(
+            "gpu-kernel-caches", ["gpu-kernels"], active=True
+        )
+        self.assertEqual(result["removed"], 0)
+        self.assertEqual(left, [True])
+        _row, result, left, _cache = self.run_tree("download-chunks", ["downloads"], active=True)
+        self.assertEqual(left, [False])  # finished-download chunks are never in use
+
+
 class RetainedDownloadTests(unittest.TestCase):
     def test_clear_publisher_artwork_only_removes_generated_cache_names(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             cache = root / "cache"
-            artwork = cache / "catalogue-previews" / "popular"
+            # Where popular_models.preview_path writes it.
+            artwork = cache / "popular" / "catalogue-previews" / "popular"
             artwork.mkdir(parents=True)
             generated = artwork / f"{'a' * 24}.jpeg"
             generated.write_bytes(b"cached")

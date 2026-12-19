@@ -3381,5 +3381,15 @@
   "editor.animate_title": "Düzenlemeyi Galeriye kaydet ve onunla başlayan bir video oluştur",
   "maintenance.unloaded_names": "Bellekten kaldırıldı: {names}",
   "maintenance.nothing_loaded": "Yüklü model yoktu.",
-  "desktop.signed_in_sign_out": "{name} olarak oturum açıldı. Oturumu kapat"
+  "desktop.signed_in_sign_out": "{name} olarak oturum açıldı. Oturumu kapat",
+  "settings.cache_catalogue_lists": "Model kataloğu listeleri",
+  "settings.cache_catalogue_lists_reason": "Civitai ve Hugging Face'ten alınan listeler; kataloğa çevrimiçi göz attığınızda yeniden alınır.",
+  "settings.cache_temporary_files": "Geçici dosyalar",
+  "settings.cache_temporary_files_reason": "Dönüştürülmüş medya, ComfyUI çalışma çıktısı, 3D önizleme görselleri ve geçici dosyalar. outputs içindeki sonuçlarınız korunur. Bir iş çalışırken değil.",
+  "settings.cache_gpu_kernels": "GPU çekirdek önbellekleri",
+  "settings.cache_gpu_kernels_reason": "Derlenmiş GPU çekirdekleri (MIOpen, Triton, CUDA). Sonraki üretimlerde yeniden oluşturulur; bunlar bir kez daha yavaş olur. Bir iş çalışırken değil.",
+  "settings.cache_download_chunks": "İndirme parçası önbelleği",
+  "settings.cache_download_chunks_reason": "Tamamlanmış Hugging Face indirmelerinin parçaları. Yüklü modeller korunur.",
+  "settings.cache_caption_models": "Açıklama modelleri (Hugging Face önbelleği)",
+  "settings.cache_caption_models_reason": "Florence-2, BLIP, anime etiketleyici ve Hugging Face üzerinden alınan diğer yardımcı modeller; bir sonraki kullanımda yeniden indirilir. Bir iş çalışırken değil."
 }

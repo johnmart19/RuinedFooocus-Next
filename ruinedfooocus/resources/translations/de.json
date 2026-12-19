@@ -3381,5 +3381,15 @@
   "editor.animate_title": "Die Bearbeitung in der Galerie speichern und ein Video erstellen, das damit beginnt",
   "maintenance.unloaded_names": "Entladen: {names}",
   "maintenance.nothing_loaded": "Es waren keine Modelle geladen.",
-  "desktop.signed_in_sign_out": "Angemeldet als {name}. Abmelden"
+  "desktop.signed_in_sign_out": "Angemeldet als {name}. Abmelden",
+  "settings.cache_catalogue_lists": "Modellkataloglisten",
+  "settings.cache_catalogue_lists_reason": "Von Civitai und Hugging Face geladene Listen; sie werden beim Online-Durchsuchen des Katalogs erneut geladen.",
+  "settings.cache_temporary_files": "Temporäre Dateien",
+  "settings.cache_temporary_files_reason": "Konvertierte Medien, Arbeitsausgaben von ComfyUI, 3D-Vorschaubilder und temporäre Dateien. Ihre Ergebnisse in outputs bleiben erhalten. Nicht während ein Auftrag läuft.",
+  "settings.cache_gpu_kernels": "GPU-Kernel-Caches",
+  "settings.cache_gpu_kernels_reason": "Kompilierte GPU-Kernel (MIOpen, Triton, CUDA). Werden bei den nächsten Generierungen neu erstellt, die einmalig langsamer sind. Nicht während ein Auftrag läuft.",
+  "settings.cache_download_chunks": "Download-Blockcache",
+  "settings.cache_download_chunks_reason": "Teile abgeschlossener Hugging-Face-Downloads. Installierte Modelle bleiben erhalten.",
+  "settings.cache_caption_models": "Beschriftungsmodelle (Hugging-Face-Cache)",
+  "settings.cache_caption_models_reason": "Florence-2, BLIP, der Anime-Tagger und andere über Hugging Face geladene Hilfsmodelle; werden bei der nächsten Verwendung erneut heruntergeladen. Nicht während ein Auftrag läuft."
 }

@@ -3381,5 +3381,15 @@
   "editor.animate_title": "Zapisz edycję w Galerii i utwórz wideo zaczynające się od niej",
   "maintenance.unloaded_names": "Zwolniono: {names}",
   "maintenance.nothing_loaded": "Żaden model nie był załadowany.",
-  "desktop.signed_in_sign_out": "Zalogowano jako {name}. Wyloguj"
+  "desktop.signed_in_sign_out": "Zalogowano jako {name}. Wyloguj",
+  "settings.cache_catalogue_lists": "Listy katalogu modeli",
+  "settings.cache_catalogue_lists_reason": "Listy pobrane z Civitai i Hugging Face; pobierane ponownie przy przeglądaniu katalogu online.",
+  "settings.cache_temporary_files": "Pliki tymczasowe",
+  "settings.cache_temporary_files_reason": "Przekonwertowane multimedia, robocze wyniki ComfyUI, obrazy podglądu 3D i pliki tymczasowe. Wyniki w outputs zostają. Nie podczas zadania.",
+  "settings.cache_gpu_kernels": "Pamięć podręczna kerneli GPU",
+  "settings.cache_gpu_kernels_reason": "Skompilowane kernele GPU (MIOpen, Triton, CUDA). Zostaną zbudowane ponownie przy kolejnych generowaniach, które raz będą wolniejsze. Nie podczas zadania.",
+  "settings.cache_download_chunks": "Pamięć podręczna fragmentów pobierania",
+  "settings.cache_download_chunks_reason": "Fragmenty zakończonych pobrań z Hugging Face. Zainstalowane modele zostają.",
+  "settings.cache_caption_models": "Modele opisów (pamięć Hugging Face)",
+  "settings.cache_caption_models_reason": "Florence-2, BLIP, tagger anime i inne modele pomocnicze z Hugging Face; pobierane ponownie przy następnym użyciu. Nie podczas zadania."
 }

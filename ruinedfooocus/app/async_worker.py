@@ -526,16 +526,16 @@ def _preview_path(gen_data):
     paths = gen_data.get("_image_capture_paths") or shared.path_manager
     base = Path(paths.model_paths["temp_preview_path"]).resolve()
     outputs = Path(paths.model_paths["temp_outputs_path"]).resolve()
-    if not base.is_relative_to(outputs):
-        # A separate output directory does not make the old preview path servable.
-        from ruinedfooocus.core.cache_contract import configured_cache_root
+    # Step previews and a batch's preview grid are working files: they live in the
+    # cache (served like other cache previews), never among the results in outputs.
+    from ruinedfooocus.core.cache_contract import configured_cache_root
 
-        cache = configured_cache_root(paths)
-        previews = (cache / "native-image-previews").resolve()
-        if previews.is_relative_to(cache):
-            base = previews / base.name
-        else:
-            base = outputs / base.name
+    cache = configured_cache_root(paths)
+    previews = (cache / "native-image-previews").resolve()
+    if previews.is_relative_to(cache):
+        base = previews / base.name
+    elif not base.is_relative_to(outputs):
+        base = outputs / base.name
     item = gen_data.get("_job") or current_job()
     token = item.identity.token if item is not None else str(gen_data.get("task_id", "inline"))
     return str(base.with_name(f"{base.stem}-{token}{base.suffix}"))

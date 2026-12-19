@@ -3381,5 +3381,15 @@
   "editor.animate_title": "De bewerking in de Galerij opslaan en een video maken die ermee begint",
   "maintenance.unloaded_names": "Ontladen: {names}",
   "maintenance.nothing_loaded": "Er waren geen modellen geladen.",
-  "desktop.signed_in_sign_out": "Aangemeld als {name}. Afmelden"
+  "desktop.signed_in_sign_out": "Aangemeld als {name}. Afmelden",
+  "settings.cache_catalogue_lists": "Modelcataloguslijsten",
+  "settings.cache_catalogue_lists_reason": "Lijsten van Civitai en Hugging Face; opnieuw opgehaald wanneer u de catalogus online bekijkt.",
+  "settings.cache_temporary_files": "Tijdelijke bestanden",
+  "settings.cache_temporary_files_reason": "Geconverteerde media, werkuitvoer van ComfyUI, 3D-voorbeeldafbeeldingen en tijdelijke bestanden. Uw resultaten in outputs blijven behouden. Niet terwijl een taak loopt.",
+  "settings.cache_gpu_kernels": "GPU-kernelcaches",
+  "settings.cache_gpu_kernels_reason": "Gecompileerde GPU-kernels (MIOpen, Triton, CUDA). Worden bij de volgende generaties opnieuw gebouwd, die één keer trager zijn. Niet terwijl een taak loopt.",
+  "settings.cache_download_chunks": "Downloadblokcache",
+  "settings.cache_download_chunks_reason": "Delen van voltooide Hugging Face-downloads. Geïnstalleerde modellen blijven behouden.",
+  "settings.cache_caption_models": "Bijschriftmodellen (Hugging Face-cache)",
+  "settings.cache_caption_models_reason": "Florence-2, BLIP, de anime-tagger en andere hulpmodellen via Hugging Face; opnieuw gedownload bij het volgende gebruik. Niet terwijl een taak loopt."
 }
