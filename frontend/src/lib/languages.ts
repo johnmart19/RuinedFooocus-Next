@@ -23,7 +23,7 @@ const ANY_LANGUAGE = new Set(["auto", "multilingual"]);
 const LANGUAGE_CODE = /^[a-z]{2,3}(-[a-z0-9]{2,4})?$/i;
 
 /** A language's name alone ("Japanese"), in the UI language. */
-export function languageName(code: string, locale: string): string {
+function languageName(code: string, locale: string): string {
   try {
     return new Intl.DisplayNames([locale, "en"], { type: "language" }).of(code) || code;
   } catch {

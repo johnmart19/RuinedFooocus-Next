@@ -1,7 +1,7 @@
 /** A small Standard MIDI File reader (formats 0 and 1): notes with times in
  * seconds, following tempo changes. Enough to play a generated piece. */
 
-export interface MidiNote {
+interface MidiNote {
   time: number;
   duration: number;
   pitch: number;
@@ -188,7 +188,7 @@ export async function renderWav(song: MidiSong, sampleRate = 44100): Promise<Uin
   return encodeWav(buffer);
 }
 
-export function encodeWav(buffer: AudioBuffer): Uint8Array {
+function encodeWav(buffer: AudioBuffer): Uint8Array {
   const channels = buffer.numberOfChannels;
   const frames = buffer.length;
   const bytes = new Uint8Array(44 + frames * channels * 2);

@@ -14,7 +14,7 @@ import {
 
 export type DraftBucket = "images" | "video" | "3d" | "audioComfy" | "audioCpp";
 
-export interface PendingMediaSource {
+interface PendingMediaSource {
   kind: "video" | "audio" | "3d";
   path: string;
   url: string;

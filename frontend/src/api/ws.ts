@@ -1,6 +1,6 @@
 import { getApiBaseUrl, getSessionToken } from "./client";
 
-export type WsEventHandler = (event: {
+type WsEventHandler = (event: {
   type: string;
   timestamp: number;
   payload: Record<string, unknown>;
@@ -37,12 +37,17 @@ class BackendWebSocket {
 
   private openSocket() {
     if (this.stopped) return;
-    if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+    if (
+      this.ws &&
+      (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)
+    ) {
       return;
     }
     const base = getApiBaseUrl().replace(/^http/, "ws");
     const token = getSessionToken();
-    const url = token ? `${base}/api/v1/ws?token=${encodeURIComponent(token)}` : `${base}/api/v1/ws`;
+    const url = token
+      ? `${base}/api/v1/ws?token=${encodeURIComponent(token)}`
+      : `${base}/api/v1/ws`;
     const socket = new WebSocket(url);
     this.ws = socket;
 

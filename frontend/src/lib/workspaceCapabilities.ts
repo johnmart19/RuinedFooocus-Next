@@ -26,17 +26,13 @@ export type WorkspaceId = "images" | "video" | "3d" | "audio";
 export type AudioEngine = "comfyui" | "audiocpp";
 export type WorkspaceTask = "generate" | "process";
 
-export interface NamedMediaRef extends MediaRef {
-  name?: string;
-}
-
-export interface PresetSelection {
+interface PresetSelection {
   path: string;
   name: string;
   url: string;
 }
 
-export interface GligenBox {
+interface GligenBox {
   text: string;
   x: number;
   y: number;
@@ -340,7 +336,7 @@ export function isOptionActive(
 }
 
 /** Reads a draft's value for a target. */
-export const draftReader =
+const draftReader =
   (templateValues: Record<string, Record<string, unknown>>) => (template: string, key: string) =>
     templateValues[template]?.[key];
 
@@ -593,7 +589,7 @@ type MediaEntry = { needs?: string[]; accepts?: string[]; ways?: string[][] } | 
  * Inputs one of which a model needs when no workflow runs from a prompt and none
  * is shared by all of them (an image-to-video and a video-to-video workflow).
  */
-export function oneOfKinds(entry: MediaEntry): string[] {
+function oneOfKinds(entry: MediaEntry): string[] {
   const ways = entry?.ways ?? [];
   if (!ways.length || ways.some((way) => way.length === 0) || (entry?.needs ?? []).length)
     return [];
@@ -913,7 +909,7 @@ export function routeDecision(
 }
 
 /** The issue a route decision raises against Generate, if any. */
-export const REFERENCES_NEED_SOURCE =
+const REFERENCES_NEED_SOURCE =
   "Reference images go with an input image: add one under Image to image, or remove them.";
 
 export function routeIssue(decision: {

@@ -2,8 +2,8 @@ import React, { useMemo, useRef, useState } from "react";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 
-export type CurveChannelKey = "curve_master" | "curve_red" | "curve_green" | "curve_blue";
-export type CurvePoint = [number, number];
+type CurveChannelKey = "curve_master" | "curve_red" | "curve_green" | "curve_blue";
+type CurvePoint = [number, number];
 export type CurvesState = Record<CurveChannelKey, CurvePoint[]>;
 export type CurveInterpolation = "monotone_cubic" | "linear";
 

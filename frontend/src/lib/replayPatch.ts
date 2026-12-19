@@ -6,7 +6,7 @@ import {
 } from "./workspaceCapabilities.ts";
 
 /** Draft fields a reuse keeps: how the user likes to work, not what one job used. */
-export const KEPT_ON_REUSE = [
+const KEPT_ON_REUSE = [
   "performancePreset",
   "imageNumber",
   "autoNegative",

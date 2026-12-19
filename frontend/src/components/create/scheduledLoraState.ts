@@ -4,7 +4,7 @@ export type ScheduledLoraMode = "off" | "keyframes" | "interpolated" | "floats";
 export type ScheduledLoraSourceType = "lora" | "checkpoint";
 export type ScheduledLoraInterpolation = "linear" | "ease_in" | "ease_out" | "ease_in_out";
 
-export interface ScheduledLoraKeyframe {
+interface ScheduledLoraKeyframe {
   start: number;
   strength: number;
 }
@@ -60,7 +60,7 @@ const clamp = (value: number, low: number, high: number): number => {
   return Math.min(high, Math.max(low, value));
 };
 
-export function normalizeKeyframes(keyframes: ScheduledLoraKeyframe[]): ScheduledLoraKeyframe[] {
+function normalizeKeyframes(keyframes: ScheduledLoraKeyframe[]): ScheduledLoraKeyframe[] {
   const cleaned = keyframes
     .filter((row) => row && Number.isFinite(row.start) && Number.isFinite(row.strength))
     .slice(0, 100)
@@ -86,7 +86,7 @@ export function normalizeKeyframes(keyframes: ScheduledLoraKeyframe[]): Schedule
   return result;
 }
 
-export function parseStrengthsList(text: string): number[] {
+function parseStrengthsList(text: string): number[] {
   const trimmed = text.trim();
   if (!trimmed) return [1, 0];
   if (trimmed.startsWith("[")) {

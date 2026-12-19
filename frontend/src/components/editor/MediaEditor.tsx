@@ -115,7 +115,7 @@ function SeekableVideo({ url, seekChannel }: { url: string; seekChannel?: string
 }
 
 /** Shows a video, audio clip or 3D model. */
-export function MediaView({
+function MediaView({
   item,
   seekChannel,
   fill = false,

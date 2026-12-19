@@ -89,7 +89,7 @@ const TITLES: Record<StructuredGroup["kind"], string> = {
  * or everything to the workflow's own values. Focus returns to the button that
  * opened it.
  */
-export function VisualEditorDialog({
+function VisualEditorDialog({
   group,
   values,
   source,

@@ -4,7 +4,7 @@ import type { GalleryItem } from "@/api/types";
 
 /** Where the Gallery was left: kept while the window is open, so leaving for
  * another page and coming back shows the same search, page, scroll and selection. */
-export interface GalleryView {
+interface GalleryView {
   query: string;
   folder: string;
   kind: string;

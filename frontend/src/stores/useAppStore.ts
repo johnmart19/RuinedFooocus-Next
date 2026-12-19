@@ -25,7 +25,7 @@ import type {
 } from "@/api/types";
 import { addJob, applyJobEvent, headlineJob, isActive, refreshJob, type JobMap } from "@/lib/jobs";
 
-export interface ToastItem {
+interface ToastItem {
   id: string;
   kind: "info" | "success" | "warning" | "error";
   message: string;

@@ -62,7 +62,7 @@ const FRAME_BREAK_RE = /\x1b\[[0-9;?]*[ABEFGHJKf]|\r/g;
 const CONTROL_CHAR_RE = /[\x00-\x08\x0b-\x1f\x7f]/g;
 
 /** Removes ANSI escapes and stray control chars (preserving spaces and tabs). */
-export function stripAnsiAndControl(raw: string): string {
+function stripAnsiAndControl(raw: string): string {
   return raw.replace(ANSI_SEQUENCE_RE, "").replace(CONTROL_CHAR_RE, "");
 }
 

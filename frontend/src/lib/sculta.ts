@@ -3,7 +3,7 @@ import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { apiFetch } from "@/api/client";
 
 /** Editor rows that run Sculta's mesh tools ("sculta:decimate", ...). */
-export const SCULTA_PREFIX = "sculta:";
+const SCULTA_PREFIX = "sculta:";
 
 export const isScultaTemplate = (template: string) => template.startsWith(SCULTA_PREFIX);
 
@@ -19,7 +19,7 @@ export interface ScultaState {
 
 const BUSY = new Set(["checking", "downloading", "unpacking"]);
 
-export const scultaInstalling = (state: ScultaState | null) =>
+const scultaInstalling = (state: ScultaState | null) =>
   Boolean(state && BUSY.has(state.install.phase));
 
 /** Sculta's runtime and install progress; polls while an install runs. */

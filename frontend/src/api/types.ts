@@ -11,7 +11,7 @@ export interface BackendInfo {
   logs: string[];
 }
 
-export interface HealthInfo {
+interface HealthInfo {
   status: string;
   version: string;
   comfy_revision: string;
@@ -24,7 +24,7 @@ export interface HealthInfo {
   api_enabled: boolean;
 }
 
-export interface LocaleCatalogue {
+interface LocaleCatalogue {
   locale: string;
   locales: Record<string, { name: string; review: string }>;
   messages: Record<string, string>;
@@ -321,7 +321,7 @@ export interface GenerationJob {
   finished_at: number | null;
 }
 
-export interface EditorStep {
+interface EditorStep {
   artifact_id?: string;
   result_id?: string;
   operation_id?: string;
@@ -333,7 +333,7 @@ export interface EditorStep {
   frame?: { width: number; height: number };
 }
 
-export interface GuidedWorkflowState {
+interface GuidedWorkflowState {
   workflow: string;
   active: boolean;
   completed: boolean;

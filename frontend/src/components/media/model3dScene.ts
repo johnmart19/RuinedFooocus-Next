@@ -35,7 +35,6 @@ import { ThreeMFLoader } from "three/addons/loaders/3MFLoader.js";
 const SPLAT_FORMATS = new Set(["spz", "splat", "ksplat", "sog"]);
 
 export type MeshFormat = "glb" | "obj" | "stl" | "ply";
-export const MESH_FORMATS: MeshFormat[] = ["glb", "obj", "stl", "ply"];
 
 /** A loaded mesh written as another format with three.js's exporters. */
 async function exportMesh(root: Object3D, format: MeshFormat): Promise<Uint8Array> {

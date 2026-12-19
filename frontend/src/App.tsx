@@ -36,7 +36,7 @@ function renderPage(page: string) {
   return null;
 }
 
-export const App: React.FC = () => {
+const App: React.FC = () => {
   const activeTab = useAppStore((s) => s.activeTab);
   const initApp = useAppStore((s) => s.initApp);
 
