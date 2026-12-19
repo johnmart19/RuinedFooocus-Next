@@ -3437,5 +3437,7 @@
   "progress.removing_the_background": "正在移除背景",
   "settings.reserved_vram_label": "为其他程序保留的显存（GB，自动）",
   "settings.vram_headroom_label": "加载时的显存余量（GB，自动）",
-  "chat.reply_token_limit": "回复已达到令牌上限。如需更长的回答，请在 Sampling 中提高 Max tokens。"
+  "chat.reply_token_limit": "回复已达到令牌上限。如需更长的回答，请在 Sampling 中提高 Max tokens。",
+  "desktop.chat.copy_code": "复制代码",
+  "desktop.chat.thinking": "思考中..."
 }

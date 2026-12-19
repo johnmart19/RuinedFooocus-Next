@@ -205,7 +205,9 @@ def _forget_old_conversions(folder: Path, age_seconds: int = 24 * 3600):
     import shutil
     import time
 
-    if not folder.is_dir():
+    from ruinedfooocus.core.cache_maintenance import _jobs_active
+
+    if not folder.is_dir() or _jobs_active():  # A queued job may use a converted copy.
         return
     cutoff = time.time() - age_seconds
     for entry in folder.iterdir():

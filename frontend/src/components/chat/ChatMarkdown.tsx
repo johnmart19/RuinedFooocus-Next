@@ -7,12 +7,14 @@ import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import { mediaUrl } from "@/api/client";
 import { HandoffActions } from "@/components/media/HandoffActions";
+import { useI18n } from "@/i18n/useI18n";
 import { pathFromMediaUrl } from "@/lib/handoff";
 
 const IMAGE = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
 
 /** A fenced code block: its language and a Copy button above the highlighted code. */
 function CodeBlock({ children }: { children?: ReactNode }) {
+  const { t } = useI18n();
   const ref = useRef<HTMLPreElement>(null);
   const [copied, setCopied] = useState(false);
   const code = Array.isArray(children) ? children[0] : children;
@@ -29,9 +31,9 @@ function CodeBlock({ children }: { children?: ReactNode }) {
     <div className="rf-code-block">
       <div className="rf-code-head">
         <span>{language || "text"}</span>
-        <button type="button" onClick={copy} aria-label="Copy code" title="Copy code">
+        <button type="button" onClick={copy} aria-label={t("Copy code")} title={t("Copy code")}>
           {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-          <span>{copied ? "Copied" : "Copy"}</span>
+          <span>{copied ? t("Copied") : t("Copy")}</span>
         </button>
       </div>
       <pre ref={ref}>{children}</pre>
@@ -51,6 +53,7 @@ export function ChatMarkdown({
   text: string;
   onOpenEditor: (pathOrUrl: string) => void;
 }) {
+  const { t } = useI18n();
   // Local paths are not URLs the sanitiser allows; map them to RF's media route first.
   const originals = new Map<string, string>();
   const source = text.replace(IMAGE, (_, alt: string, src: string) => {
@@ -83,7 +86,7 @@ export function ChatMarkdown({
               className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
             >
               <ExternalLink className="w-3 h-3" />
-              <span>Open in Editor</span>
+              <span>{t("Open in Editor")}</span>
             </button>
             {path && (
               <HandoffActions

@@ -3437,5 +3437,7 @@
   "progress.removing_the_background": "Suppression de l'arrière-plan",
   "settings.reserved_vram_label": "VRAM réservée aux autres programmes (Go, Auto)",
   "settings.vram_headroom_label": "Marge de VRAM au chargement (Go, Auto)",
-  "chat.reply_token_limit": "La réponse a atteint sa limite de jetons. Augmentez Max tokens dans Sampling pour une réponse plus longue."
+  "chat.reply_token_limit": "La réponse a atteint sa limite de jetons. Augmentez Max tokens dans Sampling pour une réponse plus longue.",
+  "desktop.chat.copy_code": "Copier le code",
+  "desktop.chat.thinking": "Réflexion..."
 }

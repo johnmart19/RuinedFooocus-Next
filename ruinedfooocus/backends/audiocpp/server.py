@@ -34,20 +34,51 @@ _SERVER = {"process": None, "port": None, "signature": None, "log": None, "job":
 # Session (and load) options per registered model id; a change reloads that model.
 _SESSIONS: dict[str, dict] = {}
 # Jobs using the server right now; updating the runtime or removing a model waits.
-_ACTIVE = {"count": 0}
-_ACTIVE_LOCK = threading.Lock()
+_ACTIVE = {"count": 0, "maintenance": 0}
+_ACTIVE_LOCK = threading.Condition(threading.Lock())
 
 
 @contextlib.contextmanager
 def in_use():
-    """Mark the server busy while a job prepares and runs a request."""
+    """Mark the server busy while a job prepares and runs a request; a job that
+    starts while the runtime is updated or a model removed waits for that."""
     with _ACTIVE_LOCK:
+        while _ACTIVE["maintenance"]:
+            _ACTIVE_LOCK.wait(0.5)
         _ACTIVE["count"] += 1
     try:
         yield
     finally:
         with _ACTIVE_LOCK:
             _ACTIVE["count"] -= 1
+            _ACTIVE_LOCK.notify_all()
+
+
+@contextlib.contextmanager
+def exclusive(*, wait: bool = False, cancelled=lambda: False):
+    """Hold off audio.cpp jobs while the runtime or a model is replaced.
+
+    Without ``wait`` a running job raises RuntimeError at once; with it this waits
+    for running jobs to finish (new ones wait behind it)."""
+    with _ACTIVE_LOCK:
+        _ACTIVE["maintenance"] += 1
+        try:
+            while _ACTIVE["count"]:
+                if not wait:
+                    raise RuntimeError("An audio.cpp job is running; try when it finishes.")
+                if cancelled():
+                    raise RuntimeError("Cancelled while waiting for an audio.cpp job.")
+                _ACTIVE_LOCK.wait(0.5)
+        except BaseException:
+            _ACTIVE["maintenance"] -= 1
+            _ACTIVE_LOCK.notify_all()
+            raise
+    try:
+        yield
+    finally:
+        with _ACTIVE_LOCK:
+            _ACTIVE["maintenance"] -= 1
+            _ACTIVE_LOCK.notify_all()
 
 
 def busy() -> bool:

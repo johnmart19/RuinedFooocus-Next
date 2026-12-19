@@ -3437,5 +3437,7 @@
   "progress.removing_the_background": "Arka plan kaldırılıyor",
   "settings.reserved_vram_label": "Diğer programlar için ayrılan VRAM (GB, Otomatik)",
   "settings.vram_headroom_label": "Yükleme sırasında VRAM payı (GB, Otomatik)",
-  "chat.reply_token_limit": "Yanıt token sınırına ulaştı. Daha uzun bir yanıt için Sampling'de Max tokens değerini artırın."
+  "chat.reply_token_limit": "Yanıt token sınırına ulaştı. Daha uzun bir yanıt için Sampling'de Max tokens değerini artırın.",
+  "desktop.chat.copy_code": "Kodu kopyala",
+  "desktop.chat.thinking": "Düşünüyor..."
 }

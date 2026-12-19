@@ -45,8 +45,9 @@ def install_runtime():
         raise HTTPException(409, "audio.cpp is already being installed.")
 
     def work(cancelled):
-        server.stop()
-        runtime.install(cancelled)
+        with server.exclusive(wait=True, cancelled=cancelled):
+            server.stop()
+            runtime.install(cancelled)
 
     dl_id = start_tracked_installer("audio.cpp runtime", work, runtime.status)
     return {**runtime.status(), "download_id": dl_id}
@@ -141,8 +142,9 @@ def remove_package(package_id: str):
     if server.busy():
         raise HTTPException(409, "An audio.cpp job is running; remove the model when it finishes.")
     try:
-        server.stop()
-        models.remove(package_id)
+        with server.exclusive():
+            server.stop()
+            models.remove(package_id)
     except ValueError as error:
         raise HTTPException(404, str(error)) from error
     except RuntimeError as error:

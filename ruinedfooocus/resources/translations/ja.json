@@ -3437,5 +3437,7 @@
   "progress.removing_the_background": "背景を削除中",
   "settings.reserved_vram_label": "他のプログラム用に確保する VRAM（GB、自動）",
   "settings.vram_headroom_label": "読み込み時の VRAM 余裕（GB、自動）",
-  "chat.reply_token_limit": "返信がトークン上限に達しました。より長い回答には Sampling の Max tokens を増やしてください。"
+  "chat.reply_token_limit": "返信がトークン上限に達しました。より長い回答には Sampling の Max tokens を増やしてください。",
+  "desktop.chat.copy_code": "コードをコピー",
+  "desktop.chat.thinking": "考え中..."
 }

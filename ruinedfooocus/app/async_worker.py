@@ -504,9 +504,9 @@ def image_handoff(gen_data, chat, original_model, original_vision):
             raise
         finally:
             shared.state["pipeline"] = chat
-            if item.cancelled.is_set() or isinstance(error, RuntimeError):
-                gen_data["_chat_restoration_pending"] = str(original_model)
-            else:
+            # After a stop or a runtime failure the chat model stays unloaded; the
+            # next chat turn loads it again.
+            if not (item.cancelled.is_set() or isinstance(error, RuntimeError)):
                 # A Chat review of the image needs the model's projector: load it now
                 # instead of twice (without it here, then with it for the review).
                 vision = original_vision or bool(gen_data.get("_review_vision"))
@@ -2333,19 +2333,18 @@ def add_task(gen_data):
             ) as track:
 
                 def report_image_download(received, total, speed):
-                    from ruinedfooocus.features.generation.comfy_templates import (
-                        CURRENT_DOWNLOAD,
-                    )
-
                     image_progress(received, total, speed)
                     track(
                         {
                             "done": received,
                             "total": total,
                             "speed": speed,
-                            "name": CURRENT_DOWNLOAD["name"],
+                            "name": report_image_download.current_file["name"],
                         }
                     )
+
+                # Per job: two preparation workers each name their own file.
+                report_image_download.current_file = {"name": None}
 
                 return prepare_image_data(
                     gen_data,

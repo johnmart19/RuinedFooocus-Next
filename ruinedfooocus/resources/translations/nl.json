@@ -3437,5 +3437,7 @@
   "progress.removing_the_background": "Achtergrond verwijderen",
   "settings.reserved_vram_label": "Gereserveerd VRAM voor andere programma's (GB, Auto)",
   "settings.vram_headroom_label": "VRAM-marge tijdens laden (GB, Auto)",
-  "chat.reply_token_limit": "Het antwoord heeft de tokenlimiet bereikt. Verhoog Max tokens in Sampling voor een langer antwoord."
+  "chat.reply_token_limit": "Het antwoord heeft de tokenlimiet bereikt. Verhoog Max tokens in Sampling voor een langer antwoord.",
+  "desktop.chat.copy_code": "Code kopiëren",
+  "desktop.chat.thinking": "Denkt na..."
 }

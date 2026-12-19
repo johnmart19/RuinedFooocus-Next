@@ -412,16 +412,25 @@ class MissingFileTests(unittest.TestCase):
             done.set_result(None)
             return Path(item["name"]), done
 
+        def progress(received, total, speed):
+            pass
+
+        progress.current_file = {"name": None}  # The job's own Downloads-list name.
         a, b, c, d = self.patched(set())
         with a, b, c, d, patch.object(catalogue, "start_download", side_effect=start):
             data = {"x": 1}
             self.assertIs(
                 ct.download_missing(
-                    data, check_cancelled=lambda: None, manager=object(), values={}
+                    data,
+                    check_cancelled=lambda: None,
+                    progress=progress,
+                    manager=object(),
+                    values={},
                 ),
                 data,
             )
         self.assertEqual(started, ["model.safetensors", "encoder.safetensors"])
+        self.assertEqual(progress.current_file["name"], "encoder.safetensors")
 
 
 class RunnerTests(unittest.TestCase):

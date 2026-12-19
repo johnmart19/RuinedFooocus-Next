@@ -904,8 +904,7 @@ class pipeline:
             cancelled = item is not None and item.cancelled.is_set()
             # The reviewer is a temporary helper, never the conversation owner.
             if cancelled or runtime_failed:
-                self.unload()
-                gen_data["_chat_restoration_pending"] = True
+                self.unload()  # The next chat turn loads the model again.
             elif (
                 reviewer != original
                 or self.llm is None

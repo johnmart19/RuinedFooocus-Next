@@ -3437,5 +3437,7 @@
   "progress.removing_the_background": "Tar bort bakgrunden",
   "settings.reserved_vram_label": "VRAM reserverat för andra program (GB, Auto)",
   "settings.vram_headroom_label": "VRAM-marginal vid inläsning (GB, Auto)",
-  "chat.reply_token_limit": "Svaret nådde sin tokengräns. Höj Max tokens under Sampling för ett längre svar."
+  "chat.reply_token_limit": "Svaret nådde sin tokengräns. Höj Max tokens under Sampling för ett längre svar.",
+  "desktop.chat.copy_code": "Kopiera kod",
+  "desktop.chat.thinking": "Tänker..."
 }

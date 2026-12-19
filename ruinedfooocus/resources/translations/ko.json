@@ -3437,5 +3437,7 @@
   "progress.removing_the_background": "배경 제거 중",
   "settings.reserved_vram_label": "다른 프로그램용 예약 VRAM(GB, 자동)",
   "settings.vram_headroom_label": "로드 중 VRAM 여유(GB, 자동)",
-  "chat.reply_token_limit": "답변이 토큰 한도에 도달했습니다. 더 긴 답변을 원하면 Sampling에서 Max tokens를 늘리세요."
+  "chat.reply_token_limit": "답변이 토큰 한도에 도달했습니다. 더 긴 답변을 원하면 Sampling에서 Max tokens를 늘리세요.",
+  "desktop.chat.copy_code": "코드 복사",
+  "desktop.chat.thinking": "생각 중..."
 }

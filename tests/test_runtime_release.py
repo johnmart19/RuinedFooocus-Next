@@ -84,6 +84,24 @@ class RuntimeReleaseTests(unittest.TestCase):
                 lifecycle.release_all()
         self.assertEqual((self.chat.unloads, self.audio.stopped), (0, 0))
 
+    def test_free_gpu_memory_never_waits_behind_a_job_that_just_started(self):
+        # A job takes the domain between release_all's check and its lease.
+        class LateHeld(dict):
+            first = True
+
+            def get(self, key, default=None):
+                if self.first:
+                    self.first = False
+                    return None
+                return super().get(key, default)
+
+        with lifecycle.admission.lease(_item()):
+            held = LateHeld(lifecycle.admission.held)
+            with patch.object(lifecycle.admission, "held", held):
+                with self.assertRaises(lifecycle.ComputeBusy):
+                    lifecycle.release_all()
+        self.assertEqual((self.chat.unloads, self.audio.stopped), (0, 0))
+
     def test_endpoint_reports_and_refuses_while_busy(self):
         from fastapi import HTTPException
 

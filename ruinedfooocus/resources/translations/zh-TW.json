@@ -3437,5 +3437,7 @@
   "progress.removing_the_background": "正在移除背景",
   "settings.reserved_vram_label": "為其他程式保留的顯示記憶體（GB，自動）",
   "settings.vram_headroom_label": "載入時的顯示記憶體餘裕（GB，自動）",
-  "chat.reply_token_limit": "回覆已達到權杖上限。如需更長的回答，請在 Sampling 中提高 Max tokens。"
+  "chat.reply_token_limit": "回覆已達到權杖上限。如需更長的回答，請在 Sampling 中提高 Max tokens。",
+  "desktop.chat.copy_code": "複製程式碼",
+  "desktop.chat.thinking": "思考中..."
 }

@@ -3437,5 +3437,7 @@
   "progress.removing_the_background": "Rimozione dello sfondo",
   "settings.reserved_vram_label": "VRAM riservata ad altri programmi (GB, Auto)",
   "settings.vram_headroom_label": "Margine di VRAM durante il caricamento (GB, Auto)",
-  "chat.reply_token_limit": "La risposta ha raggiunto il limite di token. Aumenta Max tokens in Sampling per una risposta più lunga."
+  "chat.reply_token_limit": "La risposta ha raggiunto il limite di token. Aumenta Max tokens in Sampling per una risposta più lunga.",
+  "desktop.chat.copy_code": "Copia codice",
+  "desktop.chat.thinking": "Sto pensando..."
 }

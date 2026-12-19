@@ -3437,5 +3437,7 @@
   "progress.removing_the_background": "Удаление фона",
   "settings.reserved_vram_label": "VRAM, оставляемая другим программам (ГБ, авто)",
   "settings.vram_headroom_label": "Запас VRAM при загрузке (ГБ, авто)",
-  "chat.reply_token_limit": "Ответ достиг лимита токенов. Увеличьте Max tokens в Sampling для более длинного ответа."
+  "chat.reply_token_limit": "Ответ достиг лимита токенов. Увеличьте Max tokens в Sampling для более длинного ответа.",
+  "desktop.chat.copy_code": "Копировать код",
+  "desktop.chat.thinking": "Думает..."
 }
