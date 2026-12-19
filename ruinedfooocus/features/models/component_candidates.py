@@ -11,7 +11,6 @@ from ruinedfooocus.features.models.model_identity import cached_safetensors_head
 TEXT_TYPES = {
     "clip_bernini_umt5": {"T5_XXL"},
     "clip_l": {"CLIP_L"},
-    "clip_sd4x_h": {"CLIP_H"},
     "clip_g": {"CLIP_G"},
     "clip_t5": {"T5_XXL"},
     "clip_oldt5": {"T5_XXL_OLD"},
@@ -45,7 +44,6 @@ TEXT_TYPES = {
 VAE_CHANNELS = {
     "vae_bernini": 16,
     "vae_sd": 4,
-    "vae_sd4x": 4,
     "vae_sdxl": 4,
     "vae_pixart": 4,
     "vae_auraflow": 4,
@@ -66,7 +64,6 @@ VAE_CHANNELS = {
 VAE_LAYOUTS = {key: "planar" for key in VAE_CHANNELS}
 VAE_LAYOUTS.update(vae_qwen_image="wan21", vae_wan="wan21")
 VAE_LAYOUTS["vae_bernini"] = "wan21"
-VAE_LAYOUTS["vae_sd4x"] = "planar4x"
 VAE_LAYOUTS.update(vae_flux2="planar_bn_packed", vae_mage_flow="mage")
 VAE_LAYOUTS["vae_ming_image"] = "wan21_rgba"
 VAE_LAYOUTS["vae_qwen_image_layered"] = "wan21_rgba"

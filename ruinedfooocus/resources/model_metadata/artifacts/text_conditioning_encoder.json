@@ -91,51 +91,6 @@
         "standalone_vram_status": "profile_or_workflow_dependent"
       }
     },
-    "existing:clip/sd4x_clip_h.safetensors": {
-      "id": "existing:clip/sd4x_clip_h.safetensors",
-      "catalogue_key": "clip/sd4x_clip_h.safetensors",
-      "state": "existing",
-      "profile_id": "generation:sd4x_clip",
-      "label": "SD4x CLIP-H text encoder",
-      "role": "text_conditioning_encoder",
-      "chat_weight": false,
-      "uses_chat_runtime": false,
-      "architecture": "CLIP-H1024 SD2 text",
-      "format": "safetensors",
-      "quantization": {
-        "label": "FP32",
-        "training": "unspecified_original",
-        "source": "publisher_config_not_local_tensor_audit",
-        "aggressive_low_bit": false
-      },
-      "download_identity": "df644b93c87973ef4131212b94db45cc47c8d61dbb408918e3bf894aaf81d3c7",
-      "artifact": {
-        "bytes": 1361597018,
-        "sha256": "cce6febb0b6d876ee5eb24af35e27e764eb4f9b1d0b7c026c8c3333d4cfc916c",
-        "hash_evidence": "publisher_hf_lfs",
-        "full_file_hash_recomputed": false,
-        "pinned_url": "https://huggingface.co/stabilityai/stable-diffusion-x4-upscaler/resolve/572c99286543a273bfd17fac263db5a77be12c4c/text_encoder/model.safetensors",
-        "availability": "publisher_metadata_only",
-        "checked_date_utc": "2026-11-09",
-        "evidence_scope": "Official JSON configs and repository LFS metadata only; no payload or real-model execution."
-      },
-      "runtime": {
-        "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
-        "loader_profile_id": "generation:sd4x_clip"
-      },
-      "companions": {
-        "text": [],
-        "image": []
-      },
-      "hardware": {
-        "standalone_vram_status": "profile_or_workflow_dependent"
-      }
-    },
     "existing:clip/clip_g.safetensors": {
       "id": "existing:clip/clip_g.safetensors",
       "catalogue_key": "clip/clip_g.safetensors",

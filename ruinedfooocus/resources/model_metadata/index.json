@@ -161,42 +161,6 @@
         "standalone_vram_status"
       ]
     },
-    "generation:sd4x_checkpoint": {
-      "path": "families/generation_sd4x_checkpoint.json",
-      "keys": [
-        "title",
-        "provenance",
-        "consumers",
-        "dependencies",
-        "settings",
-        "sources",
-        "standalone_vram_status"
-      ]
-    },
-    "generation:sd4x_clip": {
-      "path": "families/generation_sd4x_clip.json",
-      "keys": [
-        "title",
-        "provenance",
-        "consumers",
-        "dependencies",
-        "settings",
-        "sources",
-        "standalone_vram_status"
-      ]
-    },
-    "generation:sd4x_vae": {
-      "path": "families/generation_sd4x_vae.json",
-      "keys": [
-        "title",
-        "provenance",
-        "consumers",
-        "dependencies",
-        "settings",
-        "sources",
-        "standalone_vram_status"
-      ]
-    },
     "generation:clip_g": {
       "path": "families/generation_clip_g.json",
       "keys": [
@@ -2526,27 +2490,6 @@
       "role": "text_conditioning_encoder",
       "profile_id": "generation:joyimage_encoder"
     },
-    "existing:checkpoints/x4-upscaler-ema.ckpt": {
-      "path": "artifacts/image_diffusion_checkpoint.json",
-      "catalogue_key": "checkpoints/x4-upscaler-ema.ckpt",
-      "state": "existing",
-      "role": "image_diffusion_checkpoint",
-      "profile_id": "generation:sd4x_checkpoint"
-    },
-    "existing:clip/sd4x_clip_h.safetensors": {
-      "path": "artifacts/text_conditioning_encoder.json",
-      "catalogue_key": "clip/sd4x_clip_h.safetensors",
-      "state": "existing",
-      "role": "text_conditioning_encoder",
-      "profile_id": "generation:sd4x_clip"
-    },
-    "existing:vae/sd4x_vae.safetensors": {
-      "path": "artifacts/image_codec.json",
-      "catalogue_key": "vae/sd4x_vae.safetensors",
-      "state": "existing",
-      "role": "image_codec",
-      "profile_id": "generation:sd4x_vae"
-    },
     "existing:clip/clip_g.safetensors": {
       "path": "artifacts/text_conditioning_encoder.json",
       "catalogue_key": "clip/clip_g.safetensors",
@@ -4422,6 +4365,13 @@
       "state": "existing",
       "role": "language_model",
       "profile_id": "curated:joycaption_beta_one"
+    },
+    "existing:vision/mmproj-Nemotron-3.5-Bolt-E4B-BF16.gguf": {
+      "path": "artifacts/vision_projector.json",
+      "catalogue_key": "vision/mmproj-Nemotron-3.5-Bolt-E4B-BF16.gguf",
+      "state": "existing",
+      "role": "vision_projector",
+      "profile_id": "proposed:bolt"
     }
   },
   "qualification": {
@@ -4477,15 +4427,6 @@
     },
     "families/generation_joyimage_encoder.json": {
       "sha256": "c140330c77fad258ecc6e8919e6bbfe38664058092dbb8c2d70240654f612623"
-    },
-    "families/generation_sd4x_checkpoint.json": {
-      "sha256": "2e99bd7123f60c15a1b2cd2bebc2877b2a6d63ea7a6a9a0dcf01ac7af8af2c30"
-    },
-    "families/generation_sd4x_clip.json": {
-      "sha256": "f32939d6da1d081111a6b9656ede57cf543abe8721515f24c7815ae9980ee45b"
-    },
-    "families/generation_sd4x_vae.json": {
-      "sha256": "b88f9a8bd9d99d6d03c807a7a905223f276b42913c5b88d58157a566f6d62bba"
     },
     "families/generation_clip_g.json": {
       "sha256": "1ecddaac7b48a7f9945cea19115834774b8f23ee2a886dbbb218a83fae387403"
@@ -4614,7 +4555,7 @@
       "sha256": "1146d0c19991155b6ef2cd2201174681b0cc7ff8dedc633b8d38132ffc01f699"
     },
     "families/proposed_bolt.json": {
-      "sha256": "6c051b4fe07224f55fec90bae1a257964ec32f23ad1b0773f8488eb015c4dc63"
+      "sha256": "89f3274e5765e074ab8aedaf71c4230b4e1ed2d6b5cce17897a786f9a53f8497"
     },
     "families/proposed_qwen35_4b.json": {
       "sha256": "de28e2387e10df4ef8a1bbc800c3db816e7ce5c06bdabb6a519b1a23cfbc390a"
@@ -4914,7 +4855,7 @@
       "sha256": "179c5c023b9d0c79d71d22ad499516b380606bc60837bd4d0371ce04fd7ac59a"
     },
     "artifacts/image_diffusion_checkpoint.json": {
-      "sha256": "c0c80ff1d0932069258688f1fa36186d94744bef252cd5c1f8001888baa309fa"
+      "sha256": "2ff39ac7c1dac5cfcc23ff4904eb4be803e99553e301a7e9d4908521807e2229"
     },
     "artifacts/acceleration_lora.json": {
       "sha256": "a101d7eaeb3487c982b21b17db2ce5457d84bfe90cc2b252f28fb3d76a06bd67"
@@ -4929,13 +4870,13 @@
       "sha256": "69ef11fc758ca7f1b6ce0d371a9ae5eb499d1d6e5a30fe19fc9f2cb08408e200"
     },
     "artifacts/language_model.json": {
-      "sha256": "6160f0a2f41e59f70d65effc38b23f128cc62bdb5b7da45b43cb216768b2fc8b"
+      "sha256": "cf4356f84e6bfb006a96d7d3b28308c942869be5e6826a603cdd91f573f68493"
     },
     "artifacts/text_conditioning_encoder.json": {
-      "sha256": "b708ac69c5e2603d8713c3bb2ed2d4511e66204972f9859aac43f540ed9c57d7"
+      "sha256": "e6b4b0aed6b42bdb009deae5d3675899800c8d1b0fde1fa7b287f0057483015f"
     },
     "artifacts/image_codec.json": {
-      "sha256": "4164ca05a49829690134b8895ac3789f671a29ccd822b84d8bc5f5477ad31848"
+      "sha256": "776251f22887911f7e072600bb6b72b9a3a48fd125305ca161c45af519fbbec0"
     },
     "artifacts/text_and_image_conditioning_encoder.json": {
       "sha256": "eed72fba5432c84c1714dd1ab94c1f40080b3d1dae81039d2fe75525da761a8a"
@@ -4953,7 +4894,7 @@
       "sha256": "ed363c409d3ffd29a623c8ecb49b10d58fd99a1d13e3c84568ddbe5f0c647f29"
     },
     "artifacts/vision_projector.json": {
-      "sha256": "f0cc66eaa7d7060ada1b386cf1f5a379a94381c9cd2dc4b37051f02aa6eed7e0"
+      "sha256": "3e1f8fe7e918cc250be29ee8418b84daf9065d8be5d087066bd871609e98896e"
     },
     "artifacts/latent_autoencoder.json": {
       "sha256": "3fc09f539c561fa754b5f069b6a729068bd22a9c3bff6965c65181705a7831a8"

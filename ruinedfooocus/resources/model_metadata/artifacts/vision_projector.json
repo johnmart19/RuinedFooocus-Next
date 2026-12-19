@@ -171,15 +171,15 @@
         "source": "filename_label_not_tensor_audit",
         "aggressive_low_bit": false
       },
-      "download_identity": "ea357e326009058956a9d76a876884cc445fab9aac5dd86c97ecf49eeadf760d",
+      "download_identity": "c82a548328e8992a8cc6ab5244e4eb65a4a08e0460e638875814f65cba9b13f2",
       "artifact": {
         "bytes": 921704896,
         "sha256": "d89c4bc142d02ed64aeed5c0a358bdead9109f21f4ada03a6b2df17a1aa94d9e",
         "hash_evidence": "publisher_hf_lfs",
         "full_file_hash_recomputed": false,
-        "pinned_url": "https://huggingface.co/llmfan46/Qwen3.5-9B-Ultra-Uncensored-Heretic-GGUF/resolve/56152d16c9f4656a71e42cf3ad8af9273b9238bb/Qwen3.5-9B-mmproj-BF16.gguf",
+        "pinned_url": "https://huggingface.co/llmfan46/Qwen3.5-9B-Ultra-Uncensored-Heretic-GGUF/resolve/521498ff5b8f128617a32ba0fe7e40f4cda9fc97/Qwen3.5-9B-mmproj-BF16.gguf",
         "availability": "payload_reachable_bounded",
-        "checked_utc": "2026-11-07T23:55:46.647834+00:00",
+        "checked_utc": "2026-12-19T00:00:00+00:00",
         "evidence_scope": "Remote metadata and bounded prefix; not local file integrity or inference.",
         "source_repair": {
           "previous_url": "https://huggingface.co/llmfan46/Qwen3.5-9B-ultra-uncensored-heretic-GGUF/resolve/main/Qwen3.5-9B-mmproj-BF16.gguf",
@@ -1239,6 +1239,59 @@
       },
       "repository_license_declaration": {
         "license": "apache-2.0"
+      }
+    },
+    "existing:vision/mmproj-Nemotron-3.5-Bolt-E4B-BF16.gguf": {
+      "id": "existing:vision/mmproj-Nemotron-3.5-Bolt-E4B-BF16.gguf",
+      "catalogue_key": "vision/mmproj-Nemotron-3.5-Bolt-E4B-BF16.gguf",
+      "state": "existing",
+      "profile_id": "proposed:bolt",
+      "label": "NVIDIA Nemotron 3.5 Bolt E4B 4GB",
+      "role": "vision_projector",
+      "chat_weight": false,
+      "uses_chat_runtime": true,
+      "architecture": "gemma4",
+      "format": "gguf",
+      "quantization": {
+        "label": "BF16",
+        "training": "unspecified_or_post_training",
+        "source": "filename_label_not_tensor_audit",
+        "aggressive_low_bit": false
+      },
+      "download_identity": "b4bfe23fa33bc018cb7dfc49cd7e501491bd811e877e910c08d7ed8bb68be0d4",
+      "artifact": {
+        "bytes": 991551840,
+        "sha256": "c63a6789192d19d8880b0a63c2d56cbda10a3e8f647ed3fd25deceb0bd00244b",
+        "hash_evidence": "publisher_hf_lfs",
+        "full_file_hash_recomputed": false,
+        "pinned_url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB/resolve/f42033d1f1cbbb6c01610ee05d33644e7a611f49/Nemotron-3.5-Bolt-E4B-mmproj-BF16.gguf",
+        "availability": "payload_reachable_bounded",
+        "checked_utc": "2026-12-19T00:00:00+00:00",
+        "evidence_scope": "Remote HF API blob metadata; not local file integrity or inference."
+      },
+      "runtime": {
+        "native_llama_cpp": {
+          "status": "companion_only"
+        },
+        "xllamacpp": {
+          "status": "companion_only"
+        }
+      },
+      "companions": {
+        "text": [],
+        "image": []
+      },
+      "hardware": {
+        "standalone_vram_status": "profile_or_workflow_dependent"
+      },
+      "artifact_publication": {
+        "date": null,
+        "status": "not_established"
+      },
+      "repository_license_declaration": {
+        "license": "other",
+        "license_name": "openmdw-1.1",
+        "license_link": "https://openmdw.ai/license/1-1/"
       }
     }
   }

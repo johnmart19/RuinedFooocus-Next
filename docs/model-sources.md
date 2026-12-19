@@ -11,7 +11,7 @@ own bundled list only where no such source exists.
 | Chat models beyond the recommended ones | Hugging Face, live (Models → Download → Chat → Hugging Face) | Every visit |
 | Recommended chat models, their vision projectors, the default chat model, the RAG embedding model | RF's catalogue (`resources/model_catalogue/llm.json`, `llm_vision.json`, `manifests/`) with verified metadata (`resources/model_metadata/`); the download itself follows the publisher's current file on Hugging Face (below) | RF releases for the list; the Hugging Face repository for the file |
 | Utility tools: upscalers, background removal, depth, detection and segmentation, face restoration and landmarks, ControlNet models for SDXL | RF's catalogue (`upscalers.json`, `background_removal.json`, `geometry_estimation.json`, `faceswap.json`, `native_mediapipe_face.json`, `native_extended_*.json`, `controlnet.json`) | RF releases |
-| Default text encoders and VAEs of RF's component slots (`image_components.IMAGE_COMPONENTS`), and SD 4x | RF's catalogue (`clip.json`, `vae.json`, `native_image_components.json`): only the files `resource_defaults.RESOURCE_DEFAULTS` names (and the SD 15 VAE Lotus depth uses) | RF releases |
+| Default text encoders and VAEs of RF's component slots (`image_components.IMAGE_COMPONENTS`) | RF's catalogue (`clip.json`, `vae.json`, `native_image_components.json`): only the files `resource_defaults.RESOURCE_DEFAULTS` names (and the SD 15 VAE Lotus depth uses) | RF releases |
 | Image models RF still verifies itself: Qwen Image 2.1 turbo and GGUF, Ideogram 4.6, MiniMax H3, Bernini | RF's catalogue (`qwen_image21.json`, `gated_ideogram46.json`, `native_minimax_image.json`, `bernini_image.json`) | RF releases |
 
 No updatable source lists the files of RF's own tools, so RF keeps those lists.
@@ -56,6 +56,11 @@ A chat file (`path_llm`, `path_vision`) about to be downloaded is resolved live 
   `identity_evidence: same_repository_filename_updated`, and Chat's source evidence
   reads "reviewed_update". Exact-bytes tweaks (Qwen3 1.7B, LFM2.5 candidates) do
   not apply to updated bytes.
+
+A chat model that reads images pairs with its projector through the `mmproj` field
+of its `llm.json` row, which names a `vision/...` row in `llm_vision.json`; its
+verified record lists the projector's record under `companions.image`, and the
+projector record sits in `artifacts/vision_projector.json`.
 
 ## Keeping RF's lists alive
 

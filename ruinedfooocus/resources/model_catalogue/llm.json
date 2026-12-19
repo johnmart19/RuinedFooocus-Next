@@ -25,7 +25,7 @@
     "sha256": "b22df65673b54ed326f18f74826d76f3b65dadc237ffd6306cd52be04544827d"
   },
   "llm/Qwen3.5-9B-ultra-uncensored-heretic-v2-Q4_K_M.gguf": {
-    "url": "https://huggingface.co/llmfan46/Qwen3.5-9B-Ultra-Uncensored-Heretic-GGUF/resolve/56152d16c9f4656a71e42cf3ad8af9273b9238bb/Qwen3.5-9B-ultra-uncensored-heretic-v2-Q4_K_M.gguf",
+    "url": "https://huggingface.co/llmfan46/Qwen3.5-9B-Ultra-Uncensored-Heretic-GGUF/resolve/521498ff5b8f128617a32ba0fe7e40f4cda9fc97/Qwen3.5-9B-Ultra-Uncensored-Heretic-Q4_K_M.gguf",
     "path": "path_llm",
     "filename": "Qwen3.5-9B-ultra-uncensored-heretic-v2-Q4_K_M.gguf",
     "mmproj": "mmproj-Qwen3.5-9B-BF16.gguf"
@@ -36,11 +36,11 @@
     "filename": "gpt-oss-20b-MXFP4.gguf"
   },
   "llm/Inkling-2-Mini-UD-Q3_K_XL.gguf": {
-    "url": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/45fd08764f2b0bf16b03a5483a80e5c7aaec8772/Inkling-2-Mini-UD-Q3_K_XL.gguf",
+    "url": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/8078d149286eec7193795413b9e0643da6d11fa1/Inkling-2-Mini-UD-Q3_K_XL.gguf",
     "path": "path_llm",
     "filename": "Inkling-2-Mini-UD-Q3_K_XL.gguf",
-    "size": 13631778016,
-    "sha256": "f72f396d1b479b14d76346df80baa449c8b1f399653bff38fa4764b359a40048",
+    "size": 13631779296,
+    "sha256": "e2d03e8c92ac21cff0e3309b95f40dfd27d1825184f0d2bc09db249797273639",
     "mmproj": "mmproj-Inkling-2-Mini-BF16.gguf"
   },
   "llm/Inkling-2-Mini-Q4_K_M.gguf": {
@@ -605,7 +605,8 @@
   "llm/Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf": {
     "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB/resolve/f42033d1f1cbbb6c01610ee05d33644e7a611f49/Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf",
     "path": "path_llm",
-    "filename": "Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf"
+    "filename": "Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf",
+    "mmproj": "mmproj-Nemotron-3.5-Bolt-E4B-BF16.gguf"
   },
   "llm/Qwen3.5-4B-Q4_K_M.gguf": {
     "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf",

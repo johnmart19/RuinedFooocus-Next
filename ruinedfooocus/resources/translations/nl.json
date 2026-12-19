@@ -1358,7 +1358,6 @@
   "chat.assistant_image_optional": "Assistentafbeelding (optioneel)",
   "image_editing.add_a_source_image_to_see_its_four_times_output_size": "Voeg een bronafbeelding toe om de viervoudige uitvoergrootte te zien.",
   "image_editing.this_diffusion_upscaler_requires_a_source_image_and_diffusion_4_upscale_the_native_output_is_four_times_the_source_width_and_height_optional_upscaling_applies_afterward": "Deze diffusie-upscaler vereist een bronafbeelding en Diffusie 4× opschalen. Native uitvoer is vier keer de bronbreedte en -hoogte; optioneel opschalen wordt daarna toegepast.",
-  "image_editing.sd4x_native_size_width_height_before_optional_post_upscaling": "Native SD4x-grootte: {width} × {height}, vóór optioneel achteraf opschalen.",
   "image_editing.refresh_local_control_models": "Lokale besturingsmodellen vernieuwen",
   "image_editing.automatic_uses_this_sdxl_preset_s_published_control_model": "Automatisch gebruikt het gepubliceerde besturingsmodel van deze SDXL-voorinstelling.",
   "image_editing.choose_a_local_control_model_before_generating": "Kies een lokaal besturingsmodel voordat u genereert.",

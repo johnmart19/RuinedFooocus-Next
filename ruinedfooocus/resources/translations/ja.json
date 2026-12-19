@@ -1358,7 +1358,6 @@
   "chat.assistant_image_optional": "アシスタント画像（任意）",
   "image_editing.add_a_source_image_to_see_its_four_times_output_size": "元画像を追加すると4倍の出力サイズを表示します。",
   "image_editing.this_diffusion_upscaler_requires_a_source_image_and_diffusion_4_upscale_the_native_output_is_four_times_the_source_width_and_height_optional_upscaling_applies_afterward": "この拡散アップスケーラーには元画像と「拡散4倍拡大」が必要です。ネイティブ出力は元画像の幅・高さの4倍で、任意の追加拡大はその後に適用します。",
-  "image_editing.sd4x_native_size_width_height_before_optional_post_upscaling": "SD4xネイティブサイズ：{width} × {height}（任意の後処理拡大前）。",
   "image_editing.refresh_local_control_models": "ローカル制御モデルを更新",
   "image_editing.automatic_uses_this_sdxl_preset_s_published_control_model": "自動はこのSDXLプリセットの公開済み制御モデルを使用します。",
   "image_editing.choose_a_local_control_model_before_generating": "生成前にローカル制御モデルを選択してください。",

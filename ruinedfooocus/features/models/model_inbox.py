@@ -78,7 +78,7 @@ def _image_category(header, gguf_arch=None):
         architecture = image["architecture"]
         family = ALIASES.get(architecture, architecture)
         if known_architecture(family):
-            if family in {"SD_X4Upscaler", "HunyuanImage21Refiner"}:
+            if family in {"HunyuanImage21Refiner"}:
                 return "checkpoints"
             embedded = (*image["vae_prefixes"], *image["text_encoder_prefixes"])
             if any(prefix and name.startswith(prefix) for prefix in embedded for name in header):

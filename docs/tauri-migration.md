@@ -467,16 +467,13 @@ Ordered by value. Each item names where to start.
    how to re-pin. Left to do:
    - Retire the legacy `IMAGE_COMPONENTS` slot table and `clip.json`, `vae.json`,
      `native_image_components.json` with it. Templates name their own encoders, but the
-     table still drives component overrides and checks
-     (`backends/comfy/component_selection.py`, `features/models/component_profiles.py`,
-     `acquisition.py`, `popular_models.py`, `features/image_editing/image_guidance.py`,
-     `lora_hooks.py`, `features/prompting/token_variation.py`),
-     and SD 4x (`SD_X4Upscaler`) and Bernini have no ComfyUI template. SD 4x cannot run
-     through a template at all; remove it with its API branches
-     (`app/api_runtime.py`) and its three catalogue rows.
-   - Chat: resolve the recommended models' current revision and SHA-256 from Hugging
-     Face when downloading, instead of pinning them, and match verified metadata by
-     repository and file. Nemotron 3.5 Bolt now also ships a vision projector.
+     table still drives component overrides (`features/models/component_profiles.py`),
+     component planning (`features/generation/image_preparation.py`,
+     `features/models/image_components.py`), Civitai family matching
+     (`popular_models.py`), guidance and LoRA-hook availability
+     (`features/image_editing/image_guidance.py`, `lora_hooks.py`). Bernini
+     (`BerniniImage`, `bernini_image.json`) is not a ComfyUI model class and has no
+     template; check whether anything still runs it, then remove it like SD 4x.
 2. **Gated templates:** **Settings → Connections & Keys → Hugging Face token** saves
    a token in the profile's `secrets.json` (sent only to `huggingface.co`) and surfaces a
    direct prompt when a gated download returns 401/403; sibling templates with matching

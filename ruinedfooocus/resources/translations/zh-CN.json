@@ -1358,7 +1358,6 @@
   "chat.assistant_image_optional": "助手图像（可选）",
   "image_editing.add_a_source_image_to_see_its_four_times_output_size": "添加源图像以查看其四倍输出尺寸。",
   "image_editing.this_diffusion_upscaler_requires_a_source_image_and_diffusion_4_upscale_the_native_output_is_four_times_the_source_width_and_height_optional_upscaling_applies_afterward": "此扩散放大器需要源图像和“扩散 4× 放大”。原生输出的宽度和高度均为源图的四倍；之后可应用可选放大。",
-  "image_editing.sd4x_native_size_width_height_before_optional_post_upscaling": "SD4x 原生尺寸：{width} × {height}，尚未应用可选的后续放大。",
   "image_editing.refresh_local_control_models": "刷新本地控制模型",
   "image_editing.automatic_uses_this_sdxl_preset_s_published_control_model": "自动模式使用此 SDXL 预设发布的控制模型。",
   "image_editing.choose_a_local_control_model_before_generating": "生成前请选择本地控制模型。",

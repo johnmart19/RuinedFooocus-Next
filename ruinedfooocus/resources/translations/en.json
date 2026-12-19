@@ -1358,7 +1358,6 @@
   "chat.assistant_image_optional": "Assistant image (optional)",
   "image_editing.add_a_source_image_to_see_its_four_times_output_size": "Add a source image to see its four-times output size.",
   "image_editing.this_diffusion_upscaler_requires_a_source_image_and_diffusion_4_upscale_the_native_output_is_four_times_the_source_width_and_height_optional_upscaling_applies_afterward": "This diffusion upscaler requires a source image and Diffusion 4× upscale. The native output is four times the source width and height; optional upscaling applies afterward.",
-  "image_editing.sd4x_native_size_width_height_before_optional_post_upscaling": "SD4x native size: {width} × {height}, before optional post-upscaling.",
   "image_editing.refresh_local_control_models": "Refresh local control models",
   "image_editing.automatic_uses_this_sdxl_preset_s_published_control_model": "Automatic uses this SDXL preset's published control model.",
   "image_editing.choose_a_local_control_model_before_generating": "Choose a local control model before generating.",

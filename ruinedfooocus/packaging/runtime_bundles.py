@@ -15,9 +15,7 @@ class RuntimeBundle:
     vision: str
     index: str
     python_min: tuple = (3, 10)
-    platforms: tuple = ("Windows", "Linux")
     architecture: str = "Wheel tags and selected device determine eligibility"
-    qualification: str = "Publisher package compatibility; device acceptance required"
     python_max: tuple = (3, 14)
 
 

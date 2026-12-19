@@ -1,51 +1,6 @@
 {
   "schema_version": 1,
   "artifacts": {
-    "existing:vae/sd4x_vae.safetensors": {
-      "id": "existing:vae/sd4x_vae.safetensors",
-      "catalogue_key": "vae/sd4x_vae.safetensors",
-      "state": "existing",
-      "profile_id": "generation:sd4x_vae",
-      "label": "SD4x four-times VAE codec",
-      "role": "image_codec",
-      "chat_weight": false,
-      "uses_chat_runtime": false,
-      "architecture": "AutoencoderKL4channel4xcodec",
-      "format": "safetensors",
-      "quantization": {
-        "label": "Publisher dtype unspecified",
-        "training": "unspecified_original",
-        "source": "publisher_config_not_local_tensor_audit",
-        "aggressive_low_bit": false
-      },
-      "download_identity": "99667d0e0e69948edc2344de6d39ccec49cb4e3b2d952688ce402fd1e13c069b",
-      "artifact": {
-        "bytes": 221326504,
-        "sha256": "33478c297ec29218100f8ee86007b3ab4c2701896d5ca5c9e3a84fc29f678183",
-        "hash_evidence": "publisher_hf_lfs",
-        "full_file_hash_recomputed": false,
-        "pinned_url": "https://huggingface.co/stabilityai/stable-diffusion-x4-upscaler/resolve/572c99286543a273bfd17fac263db5a77be12c4c/vae/diffusion_pytorch_model.safetensors",
-        "availability": "publisher_metadata_only",
-        "checked_date_utc": "2026-11-09",
-        "evidence_scope": "Official JSON configs and repository LFS metadata only; no payload or real-model execution."
-      },
-      "runtime": {
-        "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
-        "loader_profile_id": "generation:sd4x_vae"
-      },
-      "companions": {
-        "text": [],
-        "image": []
-      },
-      "hardware": {
-        "standalone_vram_status": "profile_or_workflow_dependent"
-      }
-    },
     "existing:vae/seedvr2_ema_vae_fp16.safetensors": {
       "id": "existing:vae/seedvr2_ema_vae_fp16.safetensors",
       "catalogue_key": "vae/seedvr2_ema_vae_fp16.safetensors",

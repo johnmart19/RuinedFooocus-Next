@@ -2,8 +2,10 @@
 
 ``update_sources`` runs before package installation: it fetches, chooses each
 target with ``native_channels`` and checks it out. ``verify_sources`` runs after
-packages match the new requirements: it imports ComfyUI on the CPU. A failure restores the last
-working revisions and records the rejected ones, so they are not tried again.
+packages match the new requirements: it imports ComfyUI on the CPU and checks that every
+built-in node RF's graphs insert (``backends/comfy/required_nodes.py``) is still there. A
+failure restores the last working revisions and records the rejected ones, so they are not
+tried again.
 """
 
 import hashlib
@@ -148,8 +150,19 @@ def _comfy_root(repos):
     return _repo_dir(next(repo for repo in repos if repo["name"] == "ComfyUI"))
 
 
+def required_builtin_nodes():
+    """ComfyUI's own nodes RF's graphs use. ComfyUI-GGUF's loaders are custom nodes,
+    which the CPU import check does not load."""
+    from ruinedfooocus.backends.comfy.required_nodes import GRAPH_EDIT_NODES
+
+    return sorted(
+        {"KSampler", *GRAPH_EDIT_NODES} - {"UnetLoaderGGUF", "CLIPLoaderGGUF", "VAELoaderGGUF"}
+    )
+
+
 def import_check(repos):
-    """Import ComfyUI and its built-in nodes on the CPU; returns (ok, reason)."""
+    """Import ComfyUI and its built-in nodes on the CPU and check the nodes RF's
+    graphs use; returns (ok, reason)."""
     code = (
         "import sys, asyncio, inspect\n"
         f"sys.path.insert(0, {str(_comfy_root(repos))!r})\n"
@@ -158,7 +171,7 @@ def import_check(repos):
         "import comfy.cli_args, comfy.sd, comfy.samplers, nodes\n"
         "result = nodes.init_extra_nodes(init_custom_nodes=False)\n"
         "if inspect.isawaitable(result): asyncio.run(result)\n"
-        "missing = [n for n in ('KSampler', 'CheckpointLoaderSimple', 'VAEDecode') if n not in nodes.NODE_CLASS_MAPPINGS]\n"
+        f"missing = [n for n in {required_builtin_nodes()!r} if n not in nodes.NODE_CLASS_MAPPINGS]\n"
         "sys.exit('missing nodes: ' + ', '.join(missing) if missing else 0)\n"
     )
     environment = dict(os.environ, CUDA_VISIBLE_DEVICES="-1", HIP_VISIBLE_DEVICES="-1")

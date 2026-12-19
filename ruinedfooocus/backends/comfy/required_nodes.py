@@ -1,9 +1,9 @@
 """ComfyUI nodes RF's template graph edits insert (comfy_templates) and the graphs RF
 builds itself (the mesh tools).
 
-The native snapshot lists them as required schemas, so a ComfyUI update that
-removes one or changes its inputs is rejected and rolled back before RF uses it
-(``packaging.native_sources``). ``tests/test_required_nodes.py`` keeps this list
+A ComfyUI update that removes one of ComfyUI's own nodes listed here fails the
+import check and is rolled back before RF uses it
+(``packaging.native_sources.import_check``; ComfyUI-GGUF's loaders are not checked). ``tests/test_required_nodes.py`` keeps this list
 in step with the node names comfy_templates writes.
 """
 

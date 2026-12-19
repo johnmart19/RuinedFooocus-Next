@@ -304,7 +304,7 @@ class _GenerationRequest(BaseModel):
     size: str | None = Field(
         default=None,
         pattern=r"^(auto|[0-9]+x[0-9]+)$",
-        description="Output WIDTHxHEIGHT; omit to inherit Main's size. Images pad the native processing canvas separately, preserving exact target pixels. With automatic_upscale, size is the final target and native sampling uses target/factor. Native model and application pixel limits apply to the working canvas. Source-preserving edits and SD4x retain their own geometry.",
+        description="Output WIDTHxHEIGHT; omit to inherit Main's size. Images pad the native processing canvas separately, preserving exact target pixels. With automatic_upscale, size is the final target and native sampling uses target/factor. Native model and application pixel limits apply to the working canvas. Source-preserving edits retain their own geometry.",
     )
     response_format: Literal["url", "b64_json"] = "url"
     negative_prompt: str | None = Field(default=None, max_length=MAX_IMAGE_PROMPT_CHARS)

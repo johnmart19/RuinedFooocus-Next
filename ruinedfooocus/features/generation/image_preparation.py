@@ -1100,15 +1100,6 @@ def capture_image_assets(
         )
 
         require_image_family(family)
-        if family == "SD_X4Upscaler":
-            # Reject a missing SD4x source before any checkpoint or component lookup.
-            from ruinedfooocus.features.image_editing.sd4x_conditioning import (
-                require_sd4x_input,
-            )
-
-            require_sd4x_input(
-                kind, result.get("input_image"), inpainting=result.get("inpaint_toggle", False)
-            )
 
         getter = getattr(models, "get_file", None)
         checkpoint = getter("checkpoints", result["base_model_name"]) if callable(getter) else None
@@ -1301,14 +1292,6 @@ def capture_image_assets(
                     "This installed model is an image utility. Choose its matching Image tool."
                 )
             family = models.get_model_base(metadata)
-            if family == "SD_X4Upscaler":
-                from ruinedfooocus.features.image_editing.sd4x_conditioning import (
-                    require_sd4x_input,
-                )
-
-                require_sd4x_input(
-                    kind, result.get("input_image"), inpainting=result.get("inpaint_toggle", False)
-                )
             checkpoint = models.get_file("checkpoints", name)
             if (
                 checkpoint

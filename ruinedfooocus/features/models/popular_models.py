@@ -121,7 +121,7 @@ def supported_family(base):
 
     if not isinstance(base, str) or not base.strip():
         return None
-    known = (set(IMAGE_COMPONENTS) | set(template_classes.known_classes())) - set()
+    known = set(IMAGE_COMPONENTS) | set(template_classes.known_classes())
     table = {_normal(name): name for name in known}
     table.update({_normal(alias): family for alias, family in ALIASES.items()})
     table.update(_EXTRA_FAMILIES)

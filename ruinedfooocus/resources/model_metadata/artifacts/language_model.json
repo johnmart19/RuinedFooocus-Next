@@ -230,15 +230,15 @@
         "source": "filename_label_not_tensor_audit",
         "aggressive_low_bit": false
       },
-      "download_identity": "c4653183da4a1382d3b102e1b2df1d4e659bf7a2c4e952f3e7da05db8262b300",
+      "download_identity": "aa9f909553242f7c493980a8682e589ff6aa84f8ef8a4323c592df16e1d0a8b5",
       "artifact": {
         "bytes": 5527953952,
         "sha256": "8d463c63e2c8759ad263cba59f1fa7a0be9a7cacb59b0fd0a787b7daa31597ad",
         "hash_evidence": "publisher_hf_lfs",
         "full_file_hash_recomputed": false,
-        "pinned_url": "https://huggingface.co/llmfan46/Qwen3.5-9B-Ultra-Uncensored-Heretic-GGUF/resolve/56152d16c9f4656a71e42cf3ad8af9273b9238bb/Qwen3.5-9B-ultra-uncensored-heretic-v2-Q4_K_M.gguf",
+        "pinned_url": "https://huggingface.co/llmfan46/Qwen3.5-9B-Ultra-Uncensored-Heretic-GGUF/resolve/521498ff5b8f128617a32ba0fe7e40f4cda9fc97/Qwen3.5-9B-Ultra-Uncensored-Heretic-Q4_K_M.gguf",
         "availability": "payload_reachable_bounded",
-        "checked_utc": "2026-11-07T23:55:46.647834+00:00",
+        "checked_utc": "2026-12-19T00:00:00+00:00",
         "evidence_scope": "Remote metadata and bounded prefix; not local file integrity or inference.",
         "source_repair": {
           "previous_url": "https://huggingface.co/llmfan46/Qwen3.5-9B-ultra-uncensored-heretic-GGUF/resolve/main/Qwen3.5-9B-ultra-uncensored-heretic-v2-Q4_K_M.gguf",
@@ -10090,7 +10090,7 @@
         "source": "filename_label_not_tensor_audit",
         "aggressive_low_bit": false
       },
-      "download_identity": "3a3e803b1d133678aebfc0998eef82ac71fe7b14b542e3234e9335c634d7158e",
+      "download_identity": "ca4ef0304d01145fdef479754693b194cf96d66ef9ef859333300a64ef43a8a6",
       "artifact": {
         "bytes": 6180446624,
         "sha256": "813360d24b7a366bd376f6ad479d4064d33c00568a9ca69eee514832f31f6514",
@@ -10106,7 +10106,7 @@
           "status": "source_supported_not_device_benchmarked",
           "tested_source_build": "b12977",
           "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
+          "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
         },
         "xllamacpp": {
@@ -10114,13 +10114,15 @@
           "package": "2026.12.13007",
           "bundled_build": "b13007",
           "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
+          "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
         }
       },
       "companions": {
         "text": [],
-        "image": []
+        "image": [
+          "existing:vision/mmproj-Nemotron-3.5-Bolt-E4B-BF16.gguf"
+        ]
       },
       "hardware": {
         "standalone_vram_status": "not_measured",
@@ -10181,6 +10183,66 @@
             "estimated_full_offload_vram_range_gib": [
               12.01,
               12.58
+            ],
+            "recommended_gpu_tier_gib": 16,
+            "recommended_system_ram_gib": 24
+          },
+          {
+            "status": "unmeasured_conservative_planning_estimate",
+            "mode": "one_image",
+            "context_tokens": 4096,
+            "parallel_sequences": 1,
+            "kv_dtype": "FP16",
+            "offload": "conservative_entire_file_storage_envelope_not_actual_PLE_device_placement",
+            "PLE_host_embedding_placement": {
+              "applicable": true,
+              "note": "The llama.cpp PLE path can keep per-layer embeddings in host memory. This envelope overcounts GPU weight residency; lower-VRAM configurations may work with additional host RAM. Do not hide them using this estimate.",
+              "host_gpu_split_bytes": null,
+              "optimized_profile_peak_vram_gib": null,
+              "extra_host_ram_gib": null
+            },
+            "other_models_reserved_vram_gib": 0,
+            "images_per_request": 1,
+            "weight_storage_proxy_gib": 5.756,
+            "projector_storage_proxy_gib": 0.923,
+            "cache_or_recurrent_reserve_gib": 2.5,
+            "cache_estimation_method": "coarse_cache_and_recurrent_planning_reserve",
+            "recurrent_state_reserve_included_gib": 0.0,
+            "analytical_cache_ref": null,
+            "compute_reserve_gib": 2.25,
+            "estimated_full_offload_vram_range_gib": [
+              11.43,
+              12.0
+            ],
+            "recommended_gpu_tier_gib": 16,
+            "recommended_system_ram_gib": 16
+          },
+          {
+            "status": "unmeasured_conservative_planning_estimate",
+            "mode": "one_image",
+            "context_tokens": 8192,
+            "parallel_sequences": 1,
+            "kv_dtype": "FP16",
+            "offload": "conservative_entire_file_storage_envelope_not_actual_PLE_device_placement",
+            "PLE_host_embedding_placement": {
+              "applicable": true,
+              "note": "The llama.cpp PLE path can keep per-layer embeddings in host memory. This envelope overcounts GPU weight residency; lower-VRAM configurations may work with additional host RAM. Do not hide them using this estimate.",
+              "host_gpu_split_bytes": null,
+              "optimized_profile_peak_vram_gib": null,
+              "extra_host_ram_gib": null
+            },
+            "other_models_reserved_vram_gib": 0,
+            "images_per_request": 1,
+            "weight_storage_proxy_gib": 5.756,
+            "projector_storage_proxy_gib": 0.923,
+            "cache_or_recurrent_reserve_gib": 5.0,
+            "cache_estimation_method": "coarse_cache_and_recurrent_planning_reserve",
+            "recurrent_state_reserve_included_gib": 0.0,
+            "analytical_cache_ref": null,
+            "compute_reserve_gib": 2.25,
+            "estimated_full_offload_vram_range_gib": [
+              13.93,
+              14.5
             ],
             "recommended_gpu_tier_gib": 16,
             "recommended_system_ram_gib": 24
@@ -13942,15 +14004,15 @@
         "source": "filename_label_not_tensor_audit",
         "aggressive_low_bit": true
       },
-      "download_identity": "ad212949d4997f4c06ca528f297e933a3f143590066b517a4788d9e7b445da2f",
+      "download_identity": "b411e65dfbcaec607a47e7de1ad1ec2765ed8fa7bd10dfd75da49f2519fef3c4",
       "artifact": {
-        "bytes": 13631778016,
-        "sha256": "f72f396d1b479b14d76346df80baa449c8b1f399653bff38fa4764b359a40048",
+        "bytes": 13631779296,
+        "sha256": "e2d03e8c92ac21cff0e3309b95f40dfd27d1825184f0d2bc09db249797273639",
         "hash_evidence": "publisher_hf_lfs",
         "full_file_hash_recomputed": false,
-        "pinned_url": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/45fd08764f2b0bf16b03a5483a80e5c7aaec8772/Inkling-2-Mini-UD-Q3_K_XL.gguf",
+        "pinned_url": "https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/resolve/8078d149286eec7193795413b9e0643da6d11fa1/Inkling-2-Mini-UD-Q3_K_XL.gguf",
         "availability": "payload_reachable_bounded",
-        "checked_utc": "2026-11-22T06:33:00+00:00",
+        "checked_utc": "2026-12-19T00:00:00+00:00",
         "evidence_scope": "Remote HF API blob metadata; not local file integrity or inference."
       },
       "runtime": {

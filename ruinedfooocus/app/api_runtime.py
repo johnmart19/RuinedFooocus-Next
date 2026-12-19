@@ -1177,10 +1177,6 @@ def _image_size_request(
     if not painting and (
         min(plan.content) < 64 or max(width, height) > max_side or width * height > max_pixels
     ):
-        if family == "SD_X4Upscaler":
-            raise ValueError(
-                "SD4x output dimensions must be between 64 and 2048, within 4 megapixels."
-            )
         raise ValueError(
             f"Image working canvas must be between 64 and {max_side} pixels per side, within {max_pixels:,} pixels. Reduce the target or choose a compatible upscale factor."
         )
@@ -1218,10 +1214,6 @@ def _preflight_pending_worker_image(data, pending, resolutions):
         raise ValueError(
             "The selected inpaint checkpoint requires its source and mask or canvas borders."
         )
-    if pending.native_family == "SD_X4Upscaler":
-        from ruinedfooocus.features.image_editing.sd4x_conditioning import require_sd4x_input
-
-        require_sd4x_input(controls.get("type"), source, inpainting=painting)
     result = capture_size_plan(result, resolutions, family=pending.native_family, controls=controls)
     if not painting and not (
         source is not None and result.get("image_resize_mode", "preserve") == "preserve"
@@ -1747,10 +1739,6 @@ def _image_operation(
             )
         ):
             input_image = decode_image(payload["input_image"], preserve_alpha=True)
-        elif selected.get("family") == "SD_X4Upscaler":
-            input_image = decode_image(
-                payload["input_image"], preserve_alpha=True, max_pixels=67108864
-            )
         else:
             input_image = decode_image(payload["input_image"], max_pixels=67108864)
     references = payload.get("reference_images") or []
@@ -1948,27 +1936,10 @@ def _image_operation(
         raise ValueError(
             "Ordered references for this checkpoint require the native image edit operation."
         )
-    sd4x_requested_size = None
     if alimama_outpaint:
         width, height = native_inputs["width"], native_inputs["height"]
     elif painting:
         width, height = paint_size
-    elif family == "SD_X4Upscaler":
-        from ruinedfooocus.features.image_editing.sd4x_conditioning import (
-            require_sd4x_input,
-            sd4x_size,
-        )
-
-        require_sd4x_input((control or {}).get("type"), input_image)
-        if payload.get("image_resize_mode") not in (None, "preserve"):
-            raise ValueError(
-                "SD4x preserves source dimensions; padding or cropping is not available."
-            )
-        width, height = sd4x_size(input_image)
-        if payload.get("size") not in (None, "auto"):
-            sd4x_requested_size = tuple(map(int, payload["size"].split("x")))
-            if sd4x_requested_size != (width, height):
-                raise ValueError(f"SD4x output must be {width}×{height} for this source.")
     elif payload.get("size") not in (None, "auto"):
         width, height = map(int, payload["size"].split("x"))
     else:
@@ -1986,7 +1957,7 @@ def _image_operation(
         raise ValueError(
             "Selected upscaler's native factor does not match automatic_upscale_factor."
         )
-    if native_scale > 1 and (painting or family == "SD_X4Upscaler"):
+    if native_scale > 1 and painting:
         raise ValueError(
             "Use this operation's native size controls before adding a pixel-upscale stage."
         )
@@ -2001,7 +1972,6 @@ def _image_operation(
     )
     if (
         not painting
-        and family != "SD_X4Upscaler"
         and payload.get("size") not in (None, "auto")
         and "image_resize_mode" not in payload
     ):
@@ -2077,8 +2047,6 @@ def _image_operation(
         from ruinedfooocus.features.generation.image_preparation import omit_generation_conditioning
 
         data = omit_generation_conditioning(data)
-    if sd4x_requested_size is not None:
-        data["_sd4x_requested_size"] = sd4x_requested_size
     from ruinedfooocus.features.models.component_profiles import snapshot_request
 
     if "image_component_overrides" in payload:

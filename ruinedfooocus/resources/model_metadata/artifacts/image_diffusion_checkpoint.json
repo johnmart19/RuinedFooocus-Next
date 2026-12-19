@@ -113,54 +113,6 @@
       "native_family": "QwenImage21",
       "behavioral_variant": "base"
     },
-    "existing:checkpoints/x4-upscaler-ema.ckpt": {
-      "id": "existing:checkpoints/x4-upscaler-ema.ckpt",
-      "catalogue_key": "checkpoints/x4-upscaler-ema.ckpt",
-      "state": "existing",
-      "profile_id": "generation:sd4x_checkpoint",
-      "label": "Stable Diffusion x4 Upscaler",
-      "role": "image_diffusion_checkpoint",
-      "native_family": "SD_X4Upscaler",
-      "bundled_components": [
-        "clip",
-        "vae"
-      ],
-      "chat_weight": false,
-      "uses_chat_runtime": false,
-      "architecture": "SD_X4Upscaler with bundled CLIP-H and dedicated VAE",
-      "format": "native_torch_state_dict",
-      "quantization": {
-        "label": "Publisher full checkpoint",
-        "source": "publisher_metadata_not_local_tensor_audit",
-        "aggressive_low_bit": false
-      },
-      "download_identity": "861a7338bafd73ff0e87f6747454b50f5a42356ae95c4d36b1cffb98ec4d0d56",
-      "artifact": {
-        "bytes": 3531514018,
-        "sha256": "57c63b7ed94406ba07e93f38e82622ff61952bb3fc0dec684a4058fa880cddd0",
-        "hash_evidence": "publisher_hf_lfs",
-        "full_file_hash_recomputed": false,
-        "pinned_url": "https://huggingface.co/stabilityai/stable-diffusion-x4-upscaler/resolve/572c99286543a273bfd17fac263db5a77be12c4c/x4-upscaler-ema.ckpt",
-        "availability": "publisher_metadata_only",
-        "checked_date_utc": "2026-11-09",
-        "evidence_scope": "Official source identity only; explicit local Inspect verifies SHA and size. No tensor integrity or model execution implied."
-      },
-      "runtime": {
-        "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
-          "status": "not_applicable"
-        }
-      },
-      "companions": {
-        "text": [],
-        "image": []
-      },
-      "hardware": {
-        "standalone_vram_status": "workload_dependent"
-      }
-    },
     "existing:diffusion_models/ideogram_4.6_int8_convrot.safetensors": {
       "id": "existing:diffusion_models/ideogram_4.6_int8_convrot.safetensors",
       "catalogue_key": "diffusion_models/ideogram_4.6_int8_convrot.safetensors",

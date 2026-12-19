@@ -54,7 +54,6 @@ _COMPONENT_KEYS = {
     "SD3": (("clip_l", "clip_g", "clip_t5"), "vae_sd3"),
     "SDXL": (("clip_l", "clip_g"), "vae_sdxl"),
     "SDXLRefiner": (("clip_g",), "vae_sdxl"),
-    "SD_X4Upscaler": (("clip_sd4x_h",), "vae_sd4x"),
     "BerniniImage": (("clip_bernini_umt5",), "vae_bernini"),
     "ZImage": (("clip_qwen3_4b",), "vae_lumina2"),
 }

@@ -1358,7 +1358,6 @@
   "chat.assistant_image_optional": "Изображение ассистента (необязательно)",
   "image_editing.add_a_source_image_to_see_its_four_times_output_size": "Добавьте исходное изображение, чтобы увидеть размер результата с увеличением в четыре раза.",
   "image_editing.this_diffusion_upscaler_requires_a_source_image_and_diffusion_4_upscale_the_native_output_is_four_times_the_source_width_and_height_optional_upscaling_applies_afterward": "Этому диффузионному апскейлеру нужны исходное изображение и увеличение «Диффузия 4×». Нативная ширина и высота результата в четыре раза больше исходных; необязательное увеличение применяется после этого.",
-  "image_editing.sd4x_native_size_width_height_before_optional_post_upscaling": "Нативный размер SD4x: {width} × {height}, до необязательного последующего увеличения.",
   "image_editing.refresh_local_control_models": "Обновить локальные управляющие модели",
   "image_editing.automatic_uses_this_sdxl_preset_s_published_control_model": "Автоматический режим использует опубликованную управляющую модель этого пресета SDXL.",
   "image_editing.choose_a_local_control_model_before_generating": "Перед генерацией выберите локальную управляющую модель.",

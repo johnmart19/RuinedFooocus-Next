@@ -1358,7 +1358,6 @@
   "chat.assistant_image_optional": "Imagen del asistente (opcional)",
   "image_editing.add_a_source_image_to_see_its_four_times_output_size": "Añade una imagen de origen para ver su tamaño de salida cuádruple.",
   "image_editing.this_diffusion_upscaler_requires_a_source_image_and_diffusion_4_upscale_the_native_output_is_four_times_the_source_width_and_height_optional_upscaling_applies_afterward": "Este ampliador por difusión requiere una imagen de origen y Aumento por difusión 4×. La salida nativa tiene cuatro veces el ancho y el alto del origen; el aumento opcional se aplica después.",
-  "image_editing.sd4x_native_size_width_height_before_optional_post_upscaling": "Tamaño nativo SD4x: {width} × {height}, antes del aumento posterior opcional.",
   "image_editing.refresh_local_control_models": "Actualizar modelos de control locales",
   "image_editing.automatic_uses_this_sdxl_preset_s_published_control_model": "Automático usa el modelo de control publicado de este preajuste SDXL.",
   "image_editing.choose_a_local_control_model_before_generating": "Elige un modelo de control local antes de generar.",

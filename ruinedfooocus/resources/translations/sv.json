@@ -1358,7 +1358,6 @@
   "chat.assistant_image_optional": "Assistentbild (valfritt)",
   "image_editing.add_a_source_image_to_see_its_four_times_output_size": "Lägg till en källbild för att se dess fyrdubbla utdatastorlek.",
   "image_editing.this_diffusion_upscaler_requires_a_source_image_and_diffusion_4_upscale_the_native_output_is_four_times_the_source_width_and_height_optional_upscaling_applies_afterward": "Denna diffusionsuppskalare kräver en källbild och Diffusion 4×-uppskalning. Inbyggda utdata är fyra gånger källans bredd och höjd; valfri uppskalning tillämpas efteråt.",
-  "image_editing.sd4x_native_size_width_height_before_optional_post_upscaling": "SD4x inbyggd storlek: {width} × {height}, före valfri efteruppskalning.",
   "image_editing.refresh_local_control_models": "Uppdatera lokala kontrollmodeller",
   "image_editing.automatic_uses_this_sdxl_preset_s_published_control_model": "Automatiskt använder denna SDXL-förinställnings publicerade kontrollmodell.",
   "image_editing.choose_a_local_control_model_before_generating": "Välj en lokal kontrollmodell före generering.",

@@ -197,8 +197,6 @@ def capture_size_plan(data, resolutions, *, family=None, controls=None):
         return result
     if result.get("size_mode") != "target":
         return result
-    if family == "SD_X4Upscaler":
-        return result
     kind = str((controls or {}).get("type", "")).lower()
     input_only = result.get("automatic_upscale_target") == "Input image only"
     if input_only and result.get("resolution_auto") is True:

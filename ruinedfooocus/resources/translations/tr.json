@@ -1358,7 +1358,6 @@
   "chat.assistant_image_optional": "Asistan görüntüsü (isteğe bağlı)",
   "image_editing.add_a_source_image_to_see_its_four_times_output_size": "Dört kat çıktı boyutunu görmek için kaynak görüntü ekleyin.",
   "image_editing.this_diffusion_upscaler_requires_a_source_image_and_diffusion_4_upscale_the_native_output_is_four_times_the_source_width_and_height_optional_upscaling_applies_afterward": "Bu difüzyon büyütücü, kaynak görüntü ve Difüzyon 4× büyütme gerektirir. Yerel çıktı, kaynak genişliği ve yüksekliğinin dört katıdır; isteğe bağlı büyütme sonradan uygulanır.",
-  "image_editing.sd4x_native_size_width_height_before_optional_post_upscaling": "SD4x yerel boyutu: {width} × {height}, isteğe bağlı son büyütmeden önce.",
   "image_editing.refresh_local_control_models": "Yerel kontrol modellerini yenile",
   "image_editing.automatic_uses_this_sdxl_preset_s_published_control_model": "Otomatik, bu SDXL ön ayarının yayımlanmış kontrol modelini kullanır.",
   "image_editing.choose_a_local_control_model_before_generating": "Üretmeden önce yerel bir kontrol modeli seçin.",

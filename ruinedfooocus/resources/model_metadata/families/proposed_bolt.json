@@ -64,7 +64,7 @@
         },
         "publisher_evidence": "Card recommends T1/P.95 in both modes; publisher generation_config and selected Q4_K_M GGUF prefix metadata additionally specify top_k64.",
         "reasoning_note": "Card describes default thinking on, but the pinned BF16 Jinja defaults enable_thinking=false. Serving engines may inject their own default; set the intended behavior explicitly. conversational_mode defaults false and appends a brevity/spoken-response instruction when true, so leave false for general roleplay.",
-        "required_files_note": "Selected NVIDIA 4GB GGUF is text-only. No projector or drafter is required."
+        "required_files_note": "Image input needs the repository's BF16 projector (Nemotron-3.5-Bolt-E4B-mmproj-BF16.gguf, gemma4 projector); text needs no projector or drafter."
       },
       "vision_profile": {},
       "license": {

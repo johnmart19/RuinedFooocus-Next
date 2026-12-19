@@ -59,6 +59,15 @@ class RequiredNodeTests(unittest.TestCase):
         missing = inserted_nodes() - GRAPH_EDIT_NODES - RF_NODES
         self.assertFalse(missing, f"add to required_nodes.GRAPH_EDIT_NODES: {sorted(missing)}")
 
+    def test_update_import_check_covers_builtin_nodes(self):
+        from ruinedfooocus.packaging.native_sources import required_builtin_nodes
+
+        checked = set(required_builtin_nodes())
+        self.assertEqual(
+            GRAPH_EDIT_NODES - checked, {"UnetLoaderGGUF", "CLIPLoaderGGUF", "VAELoaderGGUF"}
+        )
+        self.assertIn("KSampler", checked)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -659,13 +659,6 @@ JSON example, configured folders, compatibility checks and exact replay.
   of each kind. These tools use the selected local utility model, independently
   of the generation model, prompt and sampler. They do not download weights.
   **Refresh All Files** keeps the selected utility and its contextual controls.
-- A recognized native SD4x diffusion checkpoint exposes **Image tools → Diffusion 4× upscale**.
-  Add its source there; the output-size note shows four times the source dimensions. Resolution and framing
-  controls stay read-only for this operation. Transparent sources keep their alpha, resized uniformly over
-  generated RGB. This specialized model workflow is separate from the ordinary pixel upscaler.
-  For its official full `.ckpt`, first use **Models → Installed → Model → Checkpoint tools → Inspect**; its workflow controls refresh automatically.
-  Inspect verifies the published source checksum; it does not scan tensor integrity. Its encoder and VAE
-  appear as built in, so separate component downloads are unnecessary.
 - In **Images**, drop an image on the main image with an empty prompt to reuse its saved prompt text.
   **Editor** uploads keep the edit instruction untouched. Uploading never starts image description. **Prompt tools → Describe image**
   explicitly describes the current image using the engine selected in Settings; **Undo description**

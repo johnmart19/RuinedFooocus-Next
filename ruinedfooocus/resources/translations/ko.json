@@ -1358,7 +1358,6 @@
   "chat.assistant_image_optional": "어시스턴트 이미지(선택)",
   "image_editing.add_a_source_image_to_see_its_four_times_output_size": "원본 이미지를 추가하면 4배 출력 크기를 표시합니다.",
   "image_editing.this_diffusion_upscaler_requires_a_source_image_and_diffusion_4_upscale_the_native_output_is_four_times_the_source_width_and_height_optional_upscaling_applies_afterward": "이 확산 업스케일러에는 원본 이미지와 확산 4× 업스케일이 필요합니다. 네이티브 출력은 원본 너비와 높이의 4배이며 선택적 업스케일은 이후에 적용됩니다.",
-  "image_editing.sd4x_native_size_width_height_before_optional_post_upscaling": "SD4x 네이티브 크기: {width} × {height}, 선택적 후처리 업스케일 전.",
   "image_editing.refresh_local_control_models": "로컬 제어 모델 새로고침",
   "image_editing.automatic_uses_this_sdxl_preset_s_published_control_model": "자동은 이 SDXL 프리셋의 공개된 제어 모델을 사용합니다.",
   "image_editing.choose_a_local_control_model_before_generating": "생성하기 전에 로컬 제어 모델을 선택하세요.",

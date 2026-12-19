@@ -33,7 +33,7 @@
     "filename": "mmproj-gemma-3-4b-it-f16.gguf"
   },
   "vision/mmproj-Qwen3.5-9B-BF16.gguf": {
-    "url": "https://huggingface.co/llmfan46/Qwen3.5-9B-Ultra-Uncensored-Heretic-GGUF/resolve/56152d16c9f4656a71e42cf3ad8af9273b9238bb/Qwen3.5-9B-mmproj-BF16.gguf",
+    "url": "https://huggingface.co/llmfan46/Qwen3.5-9B-Ultra-Uncensored-Heretic-GGUF/resolve/521498ff5b8f128617a32ba0fe7e40f4cda9fc97/Qwen3.5-9B-mmproj-BF16.gguf",
     "path": "path_vision",
     "filename": "mmproj-Qwen3.5-9B-BF16.gguf"
   },
@@ -58,5 +58,12 @@
     "filename": "llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
     "size": 877771808,
     "sha256": "94002cb5c354c7c9e538e64f37d593db9eceeca2e94573bae6cd3b2bd8bb1952"
+  },
+  "vision/mmproj-Nemotron-3.5-Bolt-E4B-BF16.gguf": {
+    "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB/resolve/f42033d1f1cbbb6c01610ee05d33644e7a611f49/Nemotron-3.5-Bolt-E4B-mmproj-BF16.gguf",
+    "path": "path_vision",
+    "filename": "mmproj-Nemotron-3.5-Bolt-E4B-BF16.gguf",
+    "size": 991551840,
+    "sha256": "c63a6789192d19d8880b0a63c2d56cbda10a3e8f647ed3fd25deceb0bd00244b"
   }
 }
