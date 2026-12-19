@@ -225,6 +225,66 @@ prints (`Create engine: no ComfyUI workflow (...)`): an image tool other than Ed
 Img2Img, Canny, Sketch, Recolour, Control or Depth, inpainting for a model without an
 inpaint template, a model without a template, or a template that rejects the request.
 
+## RF's own templates
+
+Some model classes the pinned ComfyUI runs have no official template. For the ones
+worth running, RF ships its own graphs in ComfyUI's saved-workflow format, with an
+`index.json` in the official index format, in `ruinedfooocus/resources/comfy_templates/`.
+They are ComfyUI's documented example graphs (ComfyUI_examples, and official templates
+ComfyUI has since removed or archived), with each loader's `models` list (Hugging Face
+URL and folder) added so the files download like any template's. Nothing else about
+them is special: the converter, roles, options, downloads, the Models page catalogue
+and Create treat them like official templates.
+
+| Template id                      | ComfyUI class       | Source graph                                            | Default files                                                            |
+| -------------------------------- | ------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `rf_image_stable_cascade_t2i`    | `Stable_Cascade_C`  | ComfyUI_examples `stable_cascade` text to image         | Stage C and Stage B checkpoints (Stage A VAE inside B)                   |
+| `rf_image_auraflow_t2i`          | `AuraFlow`          | ComfyUI_examples `aura_flow`                            | `aura_flow_0.3` checkpoint                                               |
+| `rf_image_hunyuan_dit_t2i`       | `HunyuanDiT`        | ComfyUI_examples `hunyuan_dit` (1.2)                    | `hunyuan_dit_1.2` checkpoint                                             |
+| `rf_image_hunyuan_image_2_1_t2i` | `HunyuanImage21`    | ComfyUI_examples `hunyuan_image` (base pass)            | fp8 model, Qwen 2.5 VL 7B fp8, ByT5 glyph encoder, VAE                   |
+| `rf_image_pixart_sigma_t2i`      | `PixArtSigma`       | AuraFlow example layout with ComfyUI's PixArt loaders   | PixArt-Σ 1024 transformer, T5-XXL (`CLIPLoader` type `pixart`), SDXL VAE |
+| `rf_image_pixart_alpha_t2i`      | `PixArtAlpha`       | as Sigma, with `CLIPTextEncodePixArtAlpha` size inputs  | PixArt-α 1024 transformer, T5-XXL, SD 1.5 VAE                            |
+| `rf_image_cosmos_predict2_t2i`   | `CosmosT2IPredict2` | removed official `image_cosmos_predict2_2B_t2i`         | Cosmos Predict2 2B, old T5-XXL fp8, Wan 2.1 VAE                          |
+| `rf_video_cosmos_predict2_i2v`   | `CosmosI2VPredict2` | removed official `video_cosmos_predict2_2B_video2world` | Video2World 2B 480p 16 fps (start image only)                            |
+| `rf_video_mochi_t2v`             | `GenmoMochi`        | archived official `mochi_text_to_video_example`         | Mochi preview fp8, T5-XXL, Mochi VAE                                     |
+| `rf_video_svd_i2v`               | `SVD_img2vid`       | archived official `image_to_video`                      | SVD img2vid-XT (25 frames)                                               |
+| `rf_3d_hunyuan3d_v2_mini`        | `Hunyuan3Dv2mini`   | official `3d_hunyuan3d_image_to_model`                  | Hunyuan3D 2 mini all-in-one checkpoint                                   |
+
+Graphs with two samplers or size inputs on several nodes (Stable Cascade, PixArt α)
+wrap them in one subgraph whose promoted inputs (prompt, negative prompt, seed, width,
+height, ...) fan out to every node that takes them, as official templates do; the
+others are flat graphs whose roles sit on single nodes.
+
+**Rules.**
+
+- Ids start with `rf_` (`workflow_templates.RF_PREFIX`); `template_file` looks in the
+  official folder first and takes only `rf_` ids from RF's folder, so an RF graph never
+  shadows an official one.
+- `template_classes.templates_for` returns RF templates for a class only while no
+  official template has that class; the catalogue hides them the same way. When
+  ComfyUI ships a template for one of these classes, it replaces RF's at once.
+- The class map (`resources/comfy_template_classes.json`) holds RF templates' rows
+  too: `regenerate` classifies both folders (`generate_all`).
+
+**Left out.** Direct3D-V3 (an official refine template exists upstream but not yet in
+the pinned template data, and each of its three stages loads its own model, which
+does not fit one selected model; it arrives with the next template update);
+CogVideoX (no ComfyUI-format single-file weights are published, only diffusers
+shards); Cosmos 1.0 T2V/I2V (superseded by Predict2); HunyuanVideo I2V and SkyReels
+I2V (superseded by HunyuanVideo 1.5, which has templates); Stable Zero123, SV3D
+(superseded by Hunyuan3D, Trellis 2 and TripoSplat templates); Z-Image pixel space
+(no released weights); Wan 2.2 Animate and SCAIL (replaced by the Wan Animate 2 and
+SCAIL 2 templates); FlowRVS (video segmentation without ComfyUI nodes); the Hunyuan
+Image 2.1 refiner (a second pass, not a model on its own); and DepthAnything 3, SAM 3
+and RT-DETR v4, which are tools that official utility templates and RF's image tools
+load with their own nodes.
+
+**Adding one.** Save the graph from ComfyUI (or edit the JSON), add `properties.models`
+to each loader with a `https://huggingface.co/<repo>/resolve/main/<path>` URL, add an
+entry to `index.json` (tags such as `Text to Image` or `Image to Video` decide the
+modes), run `python tools/update_template_classes.py`, then `tools/comfy_coverage.py
+--only <id>` and `python tools/check_cpu.py test_rf_templates.py`.
+
 ## Coverage
 
 With template data `0.1.157`, 96 of the 104 converted image templates validate except
@@ -260,6 +320,8 @@ A new ComfyUI or template release needs no change when the test above still pass
 When the installed template data has a different version than the class map, the app
 rebuilds the map once in the background on the first lookup (online; it is written to
 `cache/native-snapshots/`), and templates are used from then on. To refresh the
-bundled copy for a new pin, run `python tools/update_template_classes.py`.
+bundled copy for a new pin, run `python tools/update_template_classes.py` (it maps RF's
+own templates too). After an update, check whether ComfyUI now ships a template for a
+class RF covers: the official one takes over, and RF's graph can be removed.
 If its share of valid templates drops, the failing template names are listed: extend
 the converter for the new construct rather than adding per-template code.

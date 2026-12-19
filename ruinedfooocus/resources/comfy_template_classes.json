@@ -3,7 +3,7 @@
   "versions": {
     "templates": "0.1.165",
     "comfy": "3345662d7ab15b79fad722a618152b8d3d4dc7a7",
-    "rules": 5
+    "rules": 6
   },
   "templates": {
     "3d_hunyuan3d-v2.1": {
@@ -621,6 +621,50 @@
     "ltxv_text_to_video": {
       "class": "LTXV",
       "file": "ltx-video-2b-v0.9.safetensors"
+    },
+    "rf_3d_hunyuan3d_v2_mini": {
+      "class": "Hunyuan3Dv2mini",
+      "file": "hunyuan3d-dit-v2-mini_fp16.safetensors"
+    },
+    "rf_image_auraflow_t2i": {
+      "class": "AuraFlow",
+      "file": "aura_flow_0.3.safetensors"
+    },
+    "rf_image_cosmos_predict2_t2i": {
+      "class": "CosmosT2IPredict2",
+      "file": "cosmos_predict2_2B_t2i.safetensors"
+    },
+    "rf_image_hunyuan_dit_t2i": {
+      "class": "HunyuanDiT",
+      "file": "hunyuan_dit_1.2.safetensors"
+    },
+    "rf_image_hunyuan_image_2_1_t2i": {
+      "class": "HunyuanImage21",
+      "file": "hunyuanimage2.1_fp8_e4m3fn.safetensors"
+    },
+    "rf_image_pixart_alpha_t2i": {
+      "class": "PixArtAlpha",
+      "file": "PixArt-XL-2-1024-MS.safetensors"
+    },
+    "rf_image_pixart_sigma_t2i": {
+      "class": "PixArtSigma",
+      "file": "PixArt-Sigma-XL-2-1024-MS.safetensors"
+    },
+    "rf_image_stable_cascade_t2i": {
+      "class": "Stable_Cascade_C",
+      "file": "stable_cascade_stage_c.safetensors"
+    },
+    "rf_video_cosmos_predict2_i2v": {
+      "class": "CosmosI2VPredict2",
+      "file": "cosmos_predict2_2B_video2world_480p_16fps.safetensors"
+    },
+    "rf_video_mochi_t2v": {
+      "class": "GenmoMochi",
+      "file": "mochi_preview_fp8_scaled.safetensors"
+    },
+    "rf_video_svd_i2v": {
+      "class": "SVD_img2vid",
+      "file": "svd_xt.safetensors"
     },
     "sd3.5_large_blur": {
       "class": "SD3",

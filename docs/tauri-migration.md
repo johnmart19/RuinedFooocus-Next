@@ -36,7 +36,10 @@ Gradio-based app and is not developed here.
 - **Backend:** FastAPI + WebSocket (`ruinedfooocus/server/`), REST under `/api/v1/*`,
   live job and download events on `/api/v1/ws`, OpenAI-compatible `/v1/*` with `--api`.
 - **Image generation:** ComfyUI only, through ComfyUI's official workflow templates
-  (255 templates mapped in `resources/comfy_template_classes.json`).
+  (262 templates mapped in `resources/comfy_template_classes.json`), plus 11 RF-owned
+  graphs for classes ComfyUI ships no template for (Stable Cascade, AuraFlow, PixArt,
+  Hunyuan DiT and Image 2.1, Cosmos Predict2, Mochi, SVD, Hunyuan3D 2 mini; see
+  [ComfyUI templates](integrations/comfy-templates.md#rfs-own-templates)).
   Families, sizes, sampling, tasks, model files and options all come from ComfyUI and
   update with it. See [ComfyUI-native design](comfyui-native-design.md).
 - **Chat:** llama.cpp (or xllamacpp) with GGUF models; replies render as Markdown.

@@ -98,6 +98,23 @@ def templates_root() -> Path | None:
     return root if (root / "index.json").is_file() else None
 
 
+def own_root(name: str = "") -> Path | None:
+    """RF's own template folder, for an `rf_` template id (or any when no name)."""
+    from ruinedfooocus.backends.comfy.workflow_templates import RF_PREFIX, rf_templates_root
+
+    if name and not name.startswith(RF_PREFIX):
+        return None
+    return rf_templates_root()
+
+
+def root_of(name: str) -> Path | None:
+    """The folder holding one template: the official one, else RF's own."""
+    from ruinedfooocus.backends.comfy.workflow_templates import template_file
+
+    path = template_file(name)
+    return path.parent if path is not None else None
+
+
 # ComfyUI's template groups -> RF's media folders.
 GROUP_MEDIA = {
     "Image": "images",
@@ -129,7 +146,7 @@ def _media_map(root: str, stamp: float) -> dict:
 
 def template_media(name: str) -> str:
     """images, video, audio or 3d: the media folder a template's files go to."""
-    root = templates_root()
+    root = root_of(name) or templates_root()
     if root is None:
         return "images"
     try:
@@ -186,7 +203,7 @@ def _model_files(document) -> list[dict]:
 
 def required_files(name: str, root: Path | None = None) -> list[dict] | None:
     """The files a template loads, or None when one cannot be downloaded here."""
-    root = root or templates_root()
+    root = root or root_of(name)
     if root is None:
         return None
     try:
@@ -280,14 +297,23 @@ def _entries(root: str, stamp: float) -> tuple:
 
 def entries(category: str = "Image templates", sort: str = "Most used") -> list[dict]:
     """The downloadable templates of one category, read from the installed index."""
-    root = templates_root()
-    if root is None or category not in CATEGORIES:
+    if category not in CATEGORIES:
         return []
-    rows = [
-        dict(entry)
-        for entry in _entries(str(root), (root / "index.json").stat().st_mtime)
-        if entry["category"] == category
-    ]
+    rows = []
+    root = templates_root()
+    if root is not None:
+        rows += [
+            dict(entry)
+            for entry in _entries(str(root), (root / "index.json").stat().st_mtime)
+            if entry["category"] == category
+        ]
+    own = own_root()
+    if own is not None:
+        rows += [
+            dict(entry)
+            for entry in _entries(str(own), (own / "index.json").stat().st_mtime)
+            if entry["category"] == category and _own_template_used(entry["template"])
+        ]
     if sort == "Newest":
         rows.sort(key=lambda entry: entry["published"], reverse=True)
     elif sort == "Name":
@@ -295,6 +321,17 @@ def entries(category: str = "Image templates", sort: str = "Most used") -> list[
     else:
         rows.sort(key=lambda entry: entry["downloads"], reverse=True)
     return rows
+
+
+def _own_template_used(name: str) -> bool:
+    """An RF template is listed while ComfyUI ships no template for its model class."""
+    from ruinedfooocus.backends.comfy import template_classes
+    from ruinedfooocus.backends.comfy.workflow_templates import RF_PREFIX
+
+    if not name.startswith(RF_PREFIX):
+        return False
+    row = template_classes.load().get(name) or {}
+    return not row.get("class") or name in template_classes.templates_for(row["class"])
 
 
 def installed_file(item: dict, manager) -> Path | None:

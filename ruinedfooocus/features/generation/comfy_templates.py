@@ -39,20 +39,32 @@ BASIC_GRAPH_CLASS = "SDXL"
 
 @lru_cache(maxsize=1)
 def template_index():
-    """{template id: index entry} for open-source image templates ComfyUI ships."""
-    root = wt.templates_root()
-    if root is None or not (root / "index.json").is_file():
-        return {}
+    """{template id: index entry} for open-source image templates ComfyUI ships, then
+    RF's own templates (`wt.rf_templates_root`) for classes without an official one."""
     entries = {}
-    for category in json.loads((root / "index.json").read_text(encoding="utf-8")):
-        for entry in category.get("templates", []):
-            if (
-                entry.get("mediaType") in ("image", "audio")
-                and "API" not in (entry.get("tags") or [])
-                and entry.get("openSource") is not False
-            ):
-                entries[entry["name"]] = dict(entry, category=category.get("title"))
+    for root, owned in wt.template_roots():
+        if not (root / "index.json").is_file():
+            continue
+        for category in json.loads((root / "index.json").read_text(encoding="utf-8")):
+            for entry in category.get("templates", []):
+                name = entry.get("name")
+                if owned and (not str(name).startswith(wt.RF_PREFIX) or name in entries):
+                    continue
+                if (
+                    entry.get("mediaType") in ("image", "audio")
+                    and "API" not in (entry.get("tags") or [])
+                    and entry.get("openSource") is not False
+                ):
+                    entries[name] = dict(entry, category=category.get("title"), rf=owned)
     return entries
+
+
+def template_document(template_id) -> dict:
+    """A template's saved workflow (official or RF's own); OSError when there is none."""
+    path = wt.template_file(template_id)
+    if path is None:
+        raise FileNotFoundError(f"no template {template_id}")
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 @lru_cache(maxsize=None)
@@ -61,9 +73,7 @@ def text_to_image(template_id):
     if "Text to Image" not in (template_index().get(template_id, {}).get("tags") or []):
         return False
     try:
-        document = json.loads(
-            (wt.templates_root() / f"{template_id}.json").read_text(encoding="utf-8")
-        )
+        document = template_document(template_id)
     except (OSError, ValueError):
         return False
     nodes = list(document.get("nodes", []))
@@ -158,9 +168,7 @@ def media_loader_specs(template_id):
             return None
         optional = False
         if not images:
-            document = json.loads(
-                (wt.templates_root() / f"{template_id}.json").read_text(encoding="utf-8")
-            )
+            document = template_document(template_id)
             optional = (
                 bool(wt.bypassed(document, "LoadImage"))
                 and _input_loaders(template_id, True).count("LoadImage") == 1
@@ -234,14 +242,13 @@ def _loaded_files(template_id):
 
 
 def _rank_template_models(include):
-    root = wt.templates_root()
     index = template_index()
     ranked = {}
     for template_id in index:
         if not include(template_id):
             continue
         try:
-            document = json.loads((root / f"{template_id}.json").read_text(encoding="utf-8"))
+            document = template_document(template_id)
         except (OSError, ValueError):
             continue
         nodes = list(document.get("nodes", []))
@@ -405,7 +412,7 @@ def _loader(template_id):
     from ruinedfooocus.backends.comfy.template_classes import model_file
 
     try:
-        document = json.loads((wt.templates_root() / f"{template_id}.json").read_text("utf-8"))
+        document = template_document(template_id)
     except (OSError, ValueError):
         return None
     return (model_file(document) or {}).get("loader")
@@ -1546,13 +1553,10 @@ def _class_template_docs(model_class) -> tuple[tuple[str, dict], ...]:
 
     if not model_class:
         return ()
-    root = wt.templates_root()
-    if root is None:
-        return ()
     docs = []
     for template_id in template_classes.templates_for(str(model_class)):
         try:
-            document = json.loads((root / f"{template_id}.json").read_text(encoding="utf-8"))
+            document = template_document(template_id)
         except (OSError, ValueError):
             continue
         docs.append((template_id, document))
@@ -1663,14 +1667,11 @@ def class_template_components(model_class, template_id=None) -> dict | None:
         return None
     t2i = [tid for tid in tids if text_to_image(tid)]
     chosen = template_id if template_id in tids else (_by_usage(t2i) if t2i else _by_usage(tids))
-    root = wt.templates_root()
-    if root is None:
-        return None
     try:
-        document = json.loads((root / f"{chosen}.json").read_text(encoding="utf-8"))
+        document = template_document(chosen)
     except (OSError, ValueError):
         return None
-    req_files = comfy_template_catalogue.required_files(chosen, root) or ()
+    req_files = comfy_template_catalogue.required_files(chosen) or ()
     req_by_name = {item["name"]: dict(item) for item in req_files if item.get("name")}
     loaded = _loaded_files(chosen)
     nodes = _doc_nodes(document)
@@ -2265,8 +2266,11 @@ def workflow(template_id, with_image=False):
     """The template converted for ComfyUI's executor. ``with_image`` runs its optional
     input image, which the template ships bypassed."""
     workflow_runner.ensure_builtin_nodes()
+    path = wt.template_file(template_id)
+    if path is None:
+        raise FileNotFoundError(f"no template {template_id}")
     return wt.load(
-        wt.templates_root() / f"{template_id}.json",
+        path,
         enable=("LoadImage",) if with_image else (),
     )
 

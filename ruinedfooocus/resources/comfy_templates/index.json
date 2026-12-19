@@ -1,0 +1,296 @@
+[
+  {
+    "moduleName": "default",
+    "title": "Image",
+    "type": "image",
+    "category": "Foundation",
+    "templates": [
+      {
+        "name": "rf_image_stable_cascade_t2i",
+        "title": "Stable Cascade: Text to Image",
+        "description": "Stable Cascade's three stages: Stage C makes a small latent from the prompt, Stage B enlarges it and Stage A (in the Stage B checkpoint) decodes it. ComfyUI's documented example graph.",
+        "mediaType": "image",
+        "mediaSubtype": "webp",
+        "tags": [
+          "Text to Image",
+          "Image"
+        ],
+        "models": [
+          "Stable Cascade",
+          "Stability"
+        ],
+        "date": "2024-02-16",
+        "openSource": true,
+        "usage": 0,
+        "searchRank": 0,
+        "username": "RuinedFooocus",
+        "tutorialUrl": "https://comfyanonymous.github.io/ComfyUI_examples/stable_cascade/",
+        "size": 13776906831
+      },
+      {
+        "name": "rf_image_auraflow_t2i",
+        "title": "AuraFlow: Text to Image",
+        "description": "fal's open AuraFlow flow model from one checkpoint (model, Pile T5 encoder and VAE). ComfyUI's documented example graph, with AuraFlow 0.3.",
+        "mediaType": "image",
+        "mediaSubtype": "webp",
+        "tags": [
+          "Text to Image",
+          "Image"
+        ],
+        "models": [
+          "AuraFlow",
+          "fal"
+        ],
+        "date": "2024-09-04",
+        "openSource": true,
+        "usage": 0,
+        "searchRank": 0,
+        "username": "RuinedFooocus",
+        "tutorialUrl": "https://comfyanonymous.github.io/ComfyUI_examples/aura_flow/",
+        "size": 16463323066
+      },
+      {
+        "name": "rf_image_hunyuan_dit_t2i",
+        "title": "Hunyuan DiT 1.2: Text to Image",
+        "description": "Tencent's bilingual (English and Chinese) diffusion transformer from one checkpoint. ComfyUI's documented example graph.",
+        "mediaType": "image",
+        "mediaSubtype": "webp",
+        "tags": [
+          "Text to Image",
+          "Image"
+        ],
+        "models": [
+          "Hunyuan DiT",
+          "Tencent"
+        ],
+        "date": "2024-07-30",
+        "openSource": true,
+        "usage": 0,
+        "searchRank": 0,
+        "username": "RuinedFooocus",
+        "tutorialUrl": "https://comfyanonymous.github.io/ComfyUI_examples/hunyuan_dit/",
+        "size": 8240228270
+      },
+      {
+        "name": "rf_image_hunyuan_image_2_1_t2i",
+        "title": "Hunyuan Image 2.1: Text to Image",
+        "description": "Tencent's Hunyuan Image 2.1 at 2K, with Qwen 2.5 VL and the ByT5 glyph encoder for text in images. ComfyUI's documented example graph (base pass).",
+        "mediaType": "image",
+        "mediaSubtype": "webp",
+        "tags": [
+          "Text to Image",
+          "Image"
+        ],
+        "models": [
+          "Hunyuan Image 2.1",
+          "Tencent"
+        ],
+        "date": "2025-09-09",
+        "openSource": true,
+        "usage": 0,
+        "searchRank": 0,
+        "username": "RuinedFooocus",
+        "tutorialUrl": "https://comfyanonymous.github.io/ComfyUI_examples/hunyuan_image/",
+        "size": 28060419342
+      },
+      {
+        "name": "rf_image_pixart_sigma_t2i",
+        "title": "PixArt Sigma: Text to Image",
+        "description": "PixArt-Σ 1024px with the T5-XXL encoder and the SDXL VAE. Built from ComfyUI's PixArt loaders (CLIPLoader type pixart).",
+        "mediaType": "image",
+        "mediaSubtype": "webp",
+        "tags": [
+          "Text to Image",
+          "Image"
+        ],
+        "models": [
+          "PixArt"
+        ],
+        "date": "2024-04-12",
+        "openSource": true,
+        "usage": 0,
+        "searchRank": 0,
+        "username": "RuinedFooocus",
+        "tutorialUrl": "https://github.com/PixArt-alpha/PixArt-sigma",
+        "size": 12565974676
+      },
+      {
+        "name": "rf_image_pixart_alpha_t2i",
+        "title": "PixArt Alpha: Text to Image",
+        "description": "PixArt-α 1024px with the T5-XXL encoder and the SD 1.5 VAE; the image size is passed as conditioning. Built from ComfyUI's PixArt loaders (CLIPLoader type pixart).",
+        "mediaType": "image",
+        "mediaSubtype": "webp",
+        "tags": [
+          "Text to Image",
+          "Image"
+        ],
+        "models": [
+          "PixArt"
+        ],
+        "date": "2023-11-01",
+        "openSource": true,
+        "usage": 0,
+        "searchRank": 0,
+        "username": "RuinedFooocus",
+        "tutorialUrl": "https://github.com/PixArt-alpha/PixArt-sigma",
+        "size": 12569914070
+      },
+      {
+        "name": "rf_image_cosmos_predict2_t2i",
+        "title": "Cosmos Predict2: Text to Image",
+        "description": "NVIDIA Cosmos Predict2 text to image (2B; the 14B model uses the same graph). ComfyUI's official template, since removed from its template list.",
+        "mediaType": "image",
+        "mediaSubtype": "webp",
+        "tags": [
+          "Text to Image",
+          "Image"
+        ],
+        "models": [
+          "Cosmos",
+          "NVIDIA"
+        ],
+        "date": "2025-06-16",
+        "openSource": true,
+        "usage": 0,
+        "searchRank": 0,
+        "username": "RuinedFooocus",
+        "tutorialUrl": "https://docs.comfy.org/tutorials/image/cosmos/cosmos-predict2-t2i",
+        "size": 9064494667
+      }
+    ]
+  },
+  {
+    "moduleName": "default",
+    "title": "Video",
+    "type": "video",
+    "category": "Foundation",
+    "templates": [
+      {
+        "name": "rf_video_cosmos_predict2_i2v",
+        "title": "Cosmos Predict2: Image to Video",
+        "description": "NVIDIA Cosmos Predict2 Video2World: a 480p, 16 fps clip continuing a start image (2B). ComfyUI's official template, since removed from its template list.",
+        "mediaType": "image",
+        "mediaSubtype": "webp",
+        "tags": [
+          "Image to Video",
+          "Video"
+        ],
+        "models": [
+          "Cosmos",
+          "NVIDIA"
+        ],
+        "date": "2025-06-16",
+        "openSource": true,
+        "usage": 0,
+        "searchRank": 0,
+        "username": "RuinedFooocus",
+        "tutorialUrl": "https://docs.comfy.org/tutorials/video/cosmos/cosmos-predict2-video2world",
+        "io": {
+          "inputs": [
+            {
+              "nodeId": 35,
+              "nodeType": "LoadImage",
+              "file": "input.png",
+              "mediaType": "image"
+            }
+          ]
+        },
+        "size": 9064511051
+      },
+      {
+        "name": "rf_video_mochi_t2v",
+        "title": "Mochi Preview: Text to Video",
+        "description": "Genmo's Mochi 1 preview, 848×480 at 24 fps, with the T5-XXL encoder. ComfyUI's archived official template.",
+        "mediaType": "image",
+        "mediaSubtype": "webp",
+        "tags": [
+          "Text to Video",
+          "Video"
+        ],
+        "models": [
+          "Mochi",
+          "Genmo"
+        ],
+        "date": "2024-10-22",
+        "openSource": true,
+        "usage": 0,
+        "searchRank": 0,
+        "username": "RuinedFooocus",
+        "tutorialUrl": "https://comfyanonymous.github.io/ComfyUI_examples/mochi/",
+        "size": 20735469886
+      },
+      {
+        "name": "rf_video_svd_i2v",
+        "title": "Stable Video Diffusion: Image to Video",
+        "description": "Stability AI's SVD img2vid-XT: 25 frames at 1024×576 from one image. ComfyUI's archived official template.",
+        "mediaType": "image",
+        "mediaSubtype": "webp",
+        "tags": [
+          "Image to Video",
+          "Video"
+        ],
+        "models": [
+          "Stable Video Diffusion",
+          "Stability"
+        ],
+        "date": "2023-11-21",
+        "openSource": true,
+        "usage": 0,
+        "searchRank": 0,
+        "username": "RuinedFooocus",
+        "tutorialUrl": "https://comfyanonymous.github.io/ComfyUI_examples/video/",
+        "io": {
+          "inputs": [
+            {
+              "nodeId": 23,
+              "nodeType": "LoadImage",
+              "file": "image_to_video_input_image.png",
+              "mediaType": "image"
+            }
+          ]
+        },
+        "size": 9559625980
+      }
+    ]
+  },
+  {
+    "moduleName": "default",
+    "title": "3D & Textures",
+    "type": "3d",
+    "category": "Foundation",
+    "templates": [
+      {
+        "name": "rf_3d_hunyuan3d_v2_mini",
+        "title": "Hunyuan3D 2 mini: Image to Model",
+        "description": "Tencent's 0.6B Hunyuan3D 2 mini shape model: a mesh from one image. ComfyUI's official Hunyuan3D 2.0 template with the mini checkpoint.",
+        "mediaType": "image",
+        "mediaSubtype": "webp",
+        "tags": [
+          "Image to 3D",
+          "3D"
+        ],
+        "models": [
+          "Hunyuan3D",
+          "Tencent"
+        ],
+        "date": "2025-03-18",
+        "openSource": true,
+        "usage": 0,
+        "searchRank": 0,
+        "username": "RuinedFooocus",
+        "tutorialUrl": "https://huggingface.co/tencent/Hunyuan3D-2mini",
+        "io": {
+          "inputs": [
+            {
+              "nodeId": 56,
+              "nodeType": "LoadImage",
+              "file": "3d_hunyuan3d_image_to_model_input_image.png",
+              "mediaType": "image"
+            }
+          ]
+        },
+        "size": 3819958234
+      }
+    ]
+  }
+]

@@ -770,3 +770,37 @@ def templates_root():
         return None
     root = Path(package.__file__).resolve().parent / "templates"
     return root if root.is_dir() else None
+
+
+# RF's own templates (ComfyUI workflow JSON with an official-format index.json) for
+# model classes ComfyUI supports but ships no template for. Their ids start with this
+# prefix, so they never shadow an official template.
+RF_PREFIX = "rf_"
+
+
+def rf_templates_root():
+    """RF's own template folder (`resources/comfy_templates`), or ``None``."""
+    from ruinedfooocus.core.paths import resource_path
+
+    root = Path(resource_path("comfy_templates"))
+    return root if (root / "index.json").is_file() else None
+
+
+def template_roots():
+    """The template folders, official first: [(root, rf_owned)]."""
+    return [
+        (root, owned)
+        for root, owned in ((templates_root(), False), (rf_templates_root(), True))
+        if root is not None
+    ]
+
+
+def template_file(template_id):
+    """The JSON file of a template id: official, else RF's own; ``None`` if neither."""
+    for root, owned in template_roots():
+        if owned and not str(template_id).startswith(RF_PREFIX):
+            continue
+        path = root / f"{template_id}.json"
+        if path.is_file():
+            return path
+    return None

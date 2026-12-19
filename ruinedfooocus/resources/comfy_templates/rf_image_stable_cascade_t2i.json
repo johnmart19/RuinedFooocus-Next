@@ -1,0 +1,1017 @@
+{
+  "last_node_id": 43,
+  "last_link_id": 128,
+  "nodes": [
+    {
+      "id": 9,
+      "type": "SaveImage",
+      "pos": [
+        1864,
+        269
+      ],
+      "size": {
+        "0": 971.827392578125,
+        "1": 1000.2752075195312
+      },
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 118
+        }
+      ],
+      "properties": {},
+      "widgets_values": [
+        "ComfyUI"
+      ]
+    },
+    {
+      "id": 43,
+      "type": "26cc5012-71e6-5da0-b0e8-079f3aa23edc",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        400,
+        400
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "prompt",
+          "localized_name": "text",
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        },
+        {
+          "label": "negative_prompt",
+          "localized_name": "negative_prompt",
+          "name": "negative_prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "negative_prompt"
+          },
+          "link": null
+        },
+        {
+          "label": "seed",
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "label": "width",
+          "localized_name": "width",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "label": "height",
+          "localized_name": "height",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "label": "stage_c_steps",
+          "localized_name": "steps",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "label": "stage_c_cfg",
+          "localized_name": "cfg",
+          "name": "cfg",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg"
+          },
+          "link": null
+        },
+        {
+          "label": "stage_c_model",
+          "localized_name": "ckpt_name",
+          "name": "ckpt_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "ckpt_name"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            118
+          ]
+        }
+      ],
+      "title": "Text to Image (Stable Cascade)",
+      "properties": {},
+      "widgets_values": [
+        "evening sunset scenery blue sky nature, glass bottle with a fizzy ice cold freezing rainbow liquid in it",
+        "text, watermark",
+        314307448448003,
+        1024,
+        1024,
+        20,
+        4,
+        "stable_cascade_stage_c.safetensors"
+      ]
+    }
+  ],
+  "links": [
+    [
+      118,
+      43,
+      0,
+      9,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "version": 0.4,
+  "extra": {},
+  "definitions": {
+    "subgraphs": [
+      {
+        "id": "26cc5012-71e6-5da0-b0e8-079f3aa23edc",
+        "version": 1,
+        "state": {
+          "lastGroupId": 0,
+          "lastNodeId": 42,
+          "lastLinkId": 128,
+          "lastRerouteId": 0
+        },
+        "revision": 0,
+        "config": {},
+        "name": "Text to Image (Stable Cascade)",
+        "inputNode": {
+          "id": -10,
+          "bounding": [
+            -600,
+            0,
+            160,
+            200
+          ]
+        },
+        "outputNode": {
+          "id": -20,
+          "bounding": [
+            1800,
+            0,
+            160,
+            80
+          ]
+        },
+        "inputs": [
+          {
+            "id": "e655f271-a822-52c7-9712-f63d13c50e45",
+            "name": "text",
+            "type": "STRING",
+            "linkIds": [
+              119
+            ],
+            "localized_name": "text",
+            "label": "prompt"
+          },
+          {
+            "id": "623ea6ae-6ad8-5a85-a6dc-0a964c098be1",
+            "name": "negative_prompt",
+            "type": "STRING",
+            "linkIds": [
+              120
+            ],
+            "localized_name": "negative_prompt",
+            "label": "negative_prompt"
+          },
+          {
+            "id": "0b4ac999-546c-57f2-a590-db7089c7c3be",
+            "name": "seed",
+            "type": "INT",
+            "linkIds": [
+              121,
+              122
+            ],
+            "localized_name": "seed",
+            "label": "seed"
+          },
+          {
+            "id": "feb8ad57-bc11-59e8-b26b-3d5f2dc0205d",
+            "name": "width",
+            "type": "INT",
+            "linkIds": [
+              123
+            ],
+            "localized_name": "width",
+            "label": "width"
+          },
+          {
+            "id": "f0ba80ab-75d0-5208-a4cf-836b84fd148f",
+            "name": "height",
+            "type": "INT",
+            "linkIds": [
+              124
+            ],
+            "localized_name": "height",
+            "label": "height"
+          },
+          {
+            "id": "2d3f6878-32e7-5426-be84-ed18200d60d3",
+            "name": "steps",
+            "type": "INT",
+            "linkIds": [
+              125
+            ],
+            "localized_name": "steps",
+            "label": "stage_c_steps"
+          },
+          {
+            "id": "795cbc9a-3f0f-5906-aec9-c0a92f80805c",
+            "name": "cfg",
+            "type": "FLOAT",
+            "linkIds": [
+              126
+            ],
+            "localized_name": "cfg",
+            "label": "stage_c_cfg"
+          },
+          {
+            "id": "528d2aaa-6963-5b38-b05d-97cb8ccbbfb9",
+            "name": "ckpt_name",
+            "type": "COMBO",
+            "linkIds": [
+              127
+            ],
+            "localized_name": "ckpt_name",
+            "label": "stage_c_model"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "69b48b26-10b9-52f2-9d96-fccfb49f583d",
+            "name": "IMAGE",
+            "type": "IMAGE",
+            "linkIds": [
+              9
+            ],
+            "localized_name": "IMAGE"
+          }
+        ],
+        "widgets": [],
+        "nodes": [
+          {
+            "id": 41,
+            "type": "CheckpointLoaderSimple",
+            "pos": [
+              -261,
+              356
+            ],
+            "size": {
+              "0": 336,
+              "1": 98
+            },
+            "flags": {},
+            "order": 1,
+            "mode": 0,
+            "outputs": [
+              {
+                "name": "MODEL",
+                "type": "MODEL",
+                "links": [
+                  110
+                ],
+                "shape": 3,
+                "slot_index": 0
+              },
+              {
+                "name": "CLIP",
+                "type": "CLIP",
+                "links": [
+                  111,
+                  112
+                ],
+                "shape": 3,
+                "slot_index": 1
+              },
+              {
+                "name": "VAE",
+                "type": "VAE",
+                "links": null,
+                "shape": 3
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "CheckpointLoaderSimple",
+              "models": [
+                {
+                  "name": "stable_cascade_stage_c.safetensors",
+                  "url": "https://huggingface.co/stabilityai/stable-cascade/resolve/main/comfyui_checkpoints/stable_cascade_stage_c.safetensors",
+                  "directory": "checkpoints"
+                }
+              ]
+            },
+            "widgets_values": [
+              "stable_cascade_stage_c.safetensors"
+            ],
+            "inputs": [
+              {
+                "localized_name": "ckpt_name",
+                "name": "ckpt_name",
+                "type": "COMBO",
+                "widget": {
+                  "name": "ckpt_name"
+                },
+                "link": 127
+              }
+            ]
+          },
+          {
+            "id": 8,
+            "type": "VAEDecode",
+            "pos": [
+              1621,
+              267
+            ],
+            "size": {
+              "0": 210,
+              "1": 46
+            },
+            "flags": {},
+            "order": 11,
+            "mode": 0,
+            "inputs": [
+              {
+                "name": "samples",
+                "type": "LATENT",
+                "link": 98
+              },
+              {
+                "name": "vae",
+                "type": "VAE",
+                "link": 114,
+                "slot_index": 1
+              }
+            ],
+            "outputs": [
+              {
+                "name": "IMAGE",
+                "type": "IMAGE",
+                "links": [
+                  9
+                ],
+                "slot_index": 0
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "VAEDecode"
+            }
+          },
+          {
+            "id": 42,
+            "type": "CheckpointLoaderSimple",
+            "pos": [
+              960,
+              96
+            ],
+            "size": {
+              "0": 349.90911865234375,
+              "1": 98
+            },
+            "flags": {},
+            "order": 0,
+            "mode": 0,
+            "outputs": [
+              {
+                "name": "MODEL",
+                "type": "MODEL",
+                "links": [
+                  113
+                ],
+                "shape": 3,
+                "slot_index": 0
+              },
+              {
+                "name": "CLIP",
+                "type": "CLIP",
+                "links": null,
+                "shape": 3
+              },
+              {
+                "name": "VAE",
+                "type": "VAE",
+                "links": [
+                  114
+                ],
+                "shape": 3,
+                "slot_index": 2
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "CheckpointLoaderSimple",
+              "models": [
+                {
+                  "name": "stable_cascade_stage_b.safetensors",
+                  "url": "https://huggingface.co/stabilityai/stable-cascade/resolve/main/comfyui_checkpoints/stable_cascade_stage_b.safetensors",
+                  "directory": "checkpoints"
+                }
+              ]
+            },
+            "widgets_values": [
+              "stable_cascade_stage_b.safetensors"
+            ]
+          },
+          {
+            "id": 3,
+            "type": "KSampler",
+            "pos": [
+              552,
+              293
+            ],
+            "size": {
+              "0": 315,
+              "1": 262
+            },
+            "flags": {},
+            "order": 8,
+            "mode": 0,
+            "inputs": [
+              {
+                "name": "model",
+                "type": "MODEL",
+                "link": 110,
+                "slot_index": 0
+              },
+              {
+                "name": "positive",
+                "type": "CONDITIONING",
+                "link": 107
+              },
+              {
+                "name": "negative",
+                "type": "CONDITIONING",
+                "link": 108
+              },
+              {
+                "name": "latent_image",
+                "type": "LATENT",
+                "link": 82
+              },
+              {
+                "localized_name": "seed",
+                "name": "seed",
+                "type": "INT",
+                "widget": {
+                  "name": "seed"
+                },
+                "link": 121
+              },
+              {
+                "localized_name": "steps",
+                "name": "steps",
+                "type": "INT",
+                "widget": {
+                  "name": "steps"
+                },
+                "link": 125
+              },
+              {
+                "localized_name": "cfg",
+                "name": "cfg",
+                "type": "FLOAT",
+                "widget": {
+                  "name": "cfg"
+                },
+                "link": 126
+              }
+            ],
+            "outputs": [
+              {
+                "name": "LATENT",
+                "type": "LATENT",
+                "links": [
+                  88
+                ],
+                "slot_index": 0
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "KSampler"
+            },
+            "widgets_values": [
+              314307448448003,
+              "randomize",
+              20,
+              4,
+              "euler_ancestral",
+              "simple",
+              1
+            ]
+          },
+          {
+            "id": 33,
+            "type": "KSampler",
+            "pos": [
+              1278,
+              265
+            ],
+            "size": {
+              "0": 315,
+              "1": 262
+            },
+            "flags": {},
+            "order": 10,
+            "mode": 0,
+            "inputs": [
+              {
+                "name": "model",
+                "type": "MODEL",
+                "link": 113,
+                "slot_index": 0
+              },
+              {
+                "name": "positive",
+                "type": "CONDITIONING",
+                "link": 86
+              },
+              {
+                "name": "negative",
+                "type": "CONDITIONING",
+                "link": 117
+              },
+              {
+                "name": "latent_image",
+                "type": "LATENT",
+                "link": 83
+              },
+              {
+                "localized_name": "seed",
+                "name": "seed",
+                "type": "INT",
+                "widget": {
+                  "name": "seed"
+                },
+                "link": 122
+              }
+            ],
+            "outputs": [
+              {
+                "name": "LATENT",
+                "type": "LATENT",
+                "links": [
+                  98
+                ],
+                "slot_index": 0
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "KSampler"
+            },
+            "widgets_values": [
+              183495397600639,
+              "randomize",
+              10,
+              1.1,
+              "euler_ancestral",
+              "simple",
+              1
+            ]
+          },
+          {
+            "id": 34,
+            "type": "StableCascade_EmptyLatentImage",
+            "pos": [
+              210,
+              725
+            ],
+            "size": {
+              "0": 315,
+              "1": 150
+            },
+            "flags": {},
+            "order": 5,
+            "mode": 0,
+            "outputs": [
+              {
+                "name": "stage_c",
+                "type": "LATENT",
+                "links": [
+                  82
+                ],
+                "shape": 3,
+                "slot_index": 0
+              },
+              {
+                "name": "stage_b",
+                "type": "LATENT",
+                "links": [
+                  83
+                ],
+                "shape": 3,
+                "slot_index": 1
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "StableCascade_EmptyLatentImage"
+            },
+            "widgets_values": [
+              1024,
+              1024,
+              42,
+              1
+            ],
+            "inputs": [
+              {
+                "localized_name": "width",
+                "name": "width",
+                "type": "INT",
+                "widget": {
+                  "name": "width"
+                },
+                "link": 123
+              },
+              {
+                "localized_name": "height",
+                "name": "height",
+                "type": "INT",
+                "widget": {
+                  "name": "height"
+                },
+                "link": 124
+              }
+            ]
+          },
+          {
+            "id": 6,
+            "type": "CLIPTextEncode",
+            "pos": [
+              96,
+              287
+            ],
+            "size": {
+              "0": 432,
+              "1": 192
+            },
+            "flags": {},
+            "order": 6,
+            "mode": 0,
+            "inputs": [
+              {
+                "name": "clip",
+                "type": "CLIP",
+                "link": 111
+              },
+              {
+                "localized_name": "text",
+                "name": "text",
+                "type": "STRING",
+                "widget": {
+                  "name": "text"
+                },
+                "link": 119
+              }
+            ],
+            "outputs": [
+              {
+                "name": "CONDITIONING",
+                "type": "CONDITIONING",
+                "links": [
+                  107,
+                  116
+                ],
+                "slot_index": 0
+              }
+            ],
+            "title": "CLIP Text Encode (Positive Prompt)",
+            "properties": {
+              "Node name for S&R": "CLIPTextEncode"
+            },
+            "widgets_values": [
+              "evening sunset scenery blue sky nature, glass bottle with a fizzy ice cold freezing rainbow liquid in it"
+            ],
+            "color": "#232",
+            "bgcolor": "#353"
+          },
+          {
+            "id": 36,
+            "type": "StableCascade_StageB_Conditioning",
+            "pos": [
+              960,
+              240
+            ],
+            "size": {
+              "0": 277.20001220703125,
+              "1": 46
+            },
+            "flags": {},
+            "order": 9,
+            "mode": 0,
+            "inputs": [
+              {
+                "name": "conditioning",
+                "type": "CONDITIONING",
+                "link": 116,
+                "slot_index": 0
+              },
+              {
+                "name": "stage_c",
+                "type": "LATENT",
+                "link": 88
+              }
+            ],
+            "outputs": [
+              {
+                "name": "CONDITIONING",
+                "type": "CONDITIONING",
+                "links": [
+                  86
+                ],
+                "shape": 3,
+                "slot_index": 0
+              }
+            ],
+            "properties": {
+              "Node name for S&R": "StableCascade_StageB_Conditioning"
+            }
+          },
+          {
+            "id": 7,
+            "type": "CLIPTextEncode",
+            "pos": [
+              96,
+              528
+            ],
+            "size": {
+              "0": 432,
+              "1": 96
+            },
+            "flags": {},
+            "order": 7,
+            "mode": 0,
+            "inputs": [
+              {
+                "name": "clip",
+                "type": "CLIP",
+                "link": 112
+              },
+              {
+                "localized_name": "text",
+                "name": "text",
+                "type": "STRING",
+                "widget": {
+                  "name": "text"
+                },
+                "link": 120
+              }
+            ],
+            "outputs": [
+              {
+                "name": "CONDITIONING",
+                "type": "CONDITIONING",
+                "links": [
+                  108,
+                  117
+                ],
+                "slot_index": 0
+              }
+            ],
+            "title": "CLIP Text Encode (Negative Prompt)",
+            "properties": {
+              "Node name for S&R": "CLIPTextEncode"
+            },
+            "widgets_values": [
+              "text, watermark"
+            ],
+            "color": "#322",
+            "bgcolor": "#533"
+          }
+        ],
+        "groups": [],
+        "links": [
+          {
+            "id": 9,
+            "origin_id": 8,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 0,
+            "type": "IMAGE"
+          },
+          {
+            "id": 82,
+            "origin_id": 34,
+            "origin_slot": 0,
+            "target_id": 3,
+            "target_slot": 3,
+            "type": "LATENT"
+          },
+          {
+            "id": 83,
+            "origin_id": 34,
+            "origin_slot": 1,
+            "target_id": 33,
+            "target_slot": 3,
+            "type": "LATENT"
+          },
+          {
+            "id": 86,
+            "origin_id": 36,
+            "origin_slot": 0,
+            "target_id": 33,
+            "target_slot": 1,
+            "type": "CONDITIONING"
+          },
+          {
+            "id": 88,
+            "origin_id": 3,
+            "origin_slot": 0,
+            "target_id": 36,
+            "target_slot": 1,
+            "type": "LATENT"
+          },
+          {
+            "id": 98,
+            "origin_id": 33,
+            "origin_slot": 0,
+            "target_id": 8,
+            "target_slot": 0,
+            "type": "LATENT"
+          },
+          {
+            "id": 107,
+            "origin_id": 6,
+            "origin_slot": 0,
+            "target_id": 3,
+            "target_slot": 1,
+            "type": "CONDITIONING"
+          },
+          {
+            "id": 108,
+            "origin_id": 7,
+            "origin_slot": 0,
+            "target_id": 3,
+            "target_slot": 2,
+            "type": "CONDITIONING"
+          },
+          {
+            "id": 110,
+            "origin_id": 41,
+            "origin_slot": 0,
+            "target_id": 3,
+            "target_slot": 0,
+            "type": "MODEL"
+          },
+          {
+            "id": 111,
+            "origin_id": 41,
+            "origin_slot": 1,
+            "target_id": 6,
+            "target_slot": 0,
+            "type": "CLIP"
+          },
+          {
+            "id": 112,
+            "origin_id": 41,
+            "origin_slot": 1,
+            "target_id": 7,
+            "target_slot": 0,
+            "type": "CLIP"
+          },
+          {
+            "id": 113,
+            "origin_id": 42,
+            "origin_slot": 0,
+            "target_id": 33,
+            "target_slot": 0,
+            "type": "MODEL"
+          },
+          {
+            "id": 114,
+            "origin_id": 42,
+            "origin_slot": 2,
+            "target_id": 8,
+            "target_slot": 1,
+            "type": "VAE"
+          },
+          {
+            "id": 116,
+            "origin_id": 6,
+            "origin_slot": 0,
+            "target_id": 36,
+            "target_slot": 0,
+            "type": "CONDITIONING"
+          },
+          {
+            "id": 117,
+            "origin_id": 7,
+            "origin_slot": 0,
+            "target_id": 33,
+            "target_slot": 2,
+            "type": "CONDITIONING"
+          },
+          {
+            "id": 119,
+            "origin_id": -10,
+            "origin_slot": 0,
+            "target_id": 6,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 120,
+            "origin_id": -10,
+            "origin_slot": 1,
+            "target_id": 7,
+            "target_slot": 1,
+            "type": "STRING"
+          },
+          {
+            "id": 121,
+            "origin_id": -10,
+            "origin_slot": 2,
+            "target_id": 3,
+            "target_slot": 4,
+            "type": "INT"
+          },
+          {
+            "id": 122,
+            "origin_id": -10,
+            "origin_slot": 2,
+            "target_id": 33,
+            "target_slot": 4,
+            "type": "INT"
+          },
+          {
+            "id": 123,
+            "origin_id": -10,
+            "origin_slot": 3,
+            "target_id": 34,
+            "target_slot": 0,
+            "type": "INT"
+          },
+          {
+            "id": 124,
+            "origin_id": -10,
+            "origin_slot": 4,
+            "target_id": 34,
+            "target_slot": 1,
+            "type": "INT"
+          },
+          {
+            "id": 125,
+            "origin_id": -10,
+            "origin_slot": 5,
+            "target_id": 3,
+            "target_slot": 5,
+            "type": "INT"
+          },
+          {
+            "id": 126,
+            "origin_id": -10,
+            "origin_slot": 6,
+            "target_id": 3,
+            "target_slot": 6,
+            "type": "FLOAT"
+          },
+          {
+            "id": 127,
+            "origin_id": -10,
+            "origin_slot": 7,
+            "target_id": 41,
+            "target_slot": 0,
+            "type": "COMBO"
+          }
+        ],
+        "extra": {}
+      }
+    ]
+  }
+}

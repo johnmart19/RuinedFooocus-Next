@@ -143,12 +143,15 @@ def _template_file_media(root_text: str, _stamp: float) -> dict:
 
     from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
 
-    root = Path(root_text)
     counts: dict[str, dict[str, int]] = {}
-    for path in root.glob("*.json"):
+    roots = [Path(root_text)]
+    own = catalogue.own_root()
+    if own is not None:
+        roots.append(own)
+    for path in (path for root in roots for path in root.glob("*.json")):
         if path.name == "index.json":
             continue
-        files = catalogue.required_files(path.stem, root) or []
+        files = catalogue.required_files(path.stem, path.parent) or []
         for item in files:
             per = counts.setdefault(item["name"], {})
             per[item["media"]] = per.get(item["media"], 0) + 1

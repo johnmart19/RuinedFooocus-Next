@@ -23,7 +23,8 @@ import threading
 # ImageOnlyCheckpointLoader: Hunyuan3D 2.1 and Stable Video Diffusion load through it.
 MODEL_LOADERS = ("UNETLoader", "CheckpointLoaderSimple", "ImageOnlyCheckpointLoader")
 # Raised when RF changes which templates it maps, so the map is rebuilt.
-RULES = 5
+# 6: RF's own templates (resources/comfy_templates) are mapped too.
+RULES = 6
 MAX_HEADER = 64 * 1024 * 1024
 
 
@@ -229,10 +230,23 @@ def freshness() -> str:
 load.cache_clear = _loaded.cache_clear
 
 
+def generate_all(templates_root: Path | None, **options) -> dict:
+    """The official templates' rows, then RF's own templates' (`rf_` ids) rows."""
+    from ruinedfooocus.backends.comfy.workflow_templates import RF_PREFIX, rf_templates_root
+
+    rows = generate(templates_root, **options) if templates_root is not None else {}
+    own = rf_templates_root()
+    if own is not None:
+        for name, row in generate(own, **options).items():
+            if name.startswith(RF_PREFIX) and name not in rows:
+                rows[name] = row
+    return rows
+
+
 def regenerate(templates_root: Path, destination: Path | None = None, **options) -> Path:
     """Write the map for the installed versions (after a ComfyUI or template update)."""
     current = versions()
-    rows = generate(templates_root, **options)
+    rows = generate_all(templates_root, **options)
     destination = destination or cache_path(current)
     destination.parent.mkdir(parents=True, exist_ok=True)
     payload = {"schema_version": 1, "versions": current, "templates": dict(sorted(rows.items()))}
@@ -279,10 +293,16 @@ def ensure_current(*, offline=None, start=threading.Thread):
 
 
 def templates_for(native_class: str) -> list[str]:
+    """The class's templates. RF's own templates count only while ComfyUI ships no
+    template for the class: an official template always replaces them."""
+    from ruinedfooocus.backends.comfy.workflow_templates import RF_PREFIX
+
     ensure_current()
-    return sorted(name for name, row in load().items() if row.get("class") == native_class)
+    found = sorted(name for name, row in load().items() if row.get("class") == native_class)
+    official = [name for name in found if not name.startswith(RF_PREFIX)]
+    return official or found
 
 
 def known_classes() -> frozenset[str]:
-    """Every ComfyUI model class mapped to at least one official template."""
+    """Every ComfyUI model class mapped to at least one template (official or RF's own)."""
     return frozenset(row["class"] for row in load().values() if row.get("class"))
