@@ -532,9 +532,15 @@ Ordered by value. Each item names where to start.
    LoRAs merged in and the VAE decoder on the GPU too: a turbo-LoRA Anima
    512×512 image takes 33.6 s once prepared, SDXL 512×512 (12 steps) 37.7 s and
    1024×1024 (20 steps) 265.5 s. The first Anima prediction matched PyTorch
-   within 0.63 % relative error. Open: integrated-GPU classification beyond the
-   Iris Xe comes from PCI IDs and names, not from running hardware (UHD, Iris
-   Plus, AMD APUs untested); SD 3.5 (no ComfyUI wrapper hook, 14.5 GB T5 in RAM)
+   within 0.63 % relative error. GPU detection keeps adapters missing from
+   torchruntime's PCI database (33 current Intel IDs in 2.30.0: Meteor, Arrow,
+   Lunar and Panther Lake, newer Alder/Raptor Lake, Battlemage) through
+   `hardware_inventory.scan_gpus`, named from Windows or `lspci`, for the
+   installer's PyTorch choice and the runtime backends; covered by unit tests
+   only. Changing image size or model frees the previous iGPU model first.
+   Open: integrated-GPU classification beyond the Iris Xe comes from PCI IDs
+   and names, not from running hardware (UHD, Iris Plus, Core Ultra, Arc, AMD
+   APUs untested); SD 3.5 (no ComfyUI wrapper hook, 14.5 GB T5 in RAM)
    and Lumina 2 (8 GB text encoder, prompt-length-dependent export) stay on CPU;
    other models stay on CPU under Automatic. Chat's Automatic uses the llama.cpp CPU build there (6.8
    against Vulkan's 3.8 tokens/s for Qwen3.5-4B), and Kokoro runs on audio.cpp
