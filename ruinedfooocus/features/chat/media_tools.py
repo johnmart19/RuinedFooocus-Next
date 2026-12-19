@@ -80,6 +80,11 @@ def installed(media):
                 speakers = _speakers(entry["id"])
                 found.append(
                     {
+                        # A model with a language option speaks the language it is
+                        # told (FireRedTTS3 defaults to Chinese): its listed choices.
+                        "language": _language(entry),
+                        # Voice design reads the voice description from an option.
+                        "voice_option": _voice_option(entry),
                         "value": PREFIX
                         + (entry["package_id"] if entry["task"] == "tts" else entry["id"]),
                         "label": f"{entry['name']} ({entry.get('task_label') or entry['task']}, audio.cpp)",
@@ -108,6 +113,37 @@ def installed(media):
         except Exception:  # audio.cpp is optional.
             pass
     return found
+
+
+def _language(entry):
+    """{default, choices} for an audio.cpp model that takes a language, else None."""
+    try:
+        from ruinedfooocus.backends.audiocpp import models as audiocpp_models
+
+        settings = audiocpp_models.model_settings(entry["id"]) or {}
+    except Exception:
+        return None
+    option = next((o for o in settings.get("options") or [] if o["name"] == "language"), None)
+    if option is None:
+        return None
+    choices = [
+        str(c.get("value") if isinstance(c, dict) else c) for c in option.get("choices") or []
+    ] or [str(code) for code in entry.get("languages") or []]
+    return {"default": option.get("default"), "choices": choices}
+
+
+def _voice_option(entry):
+    """The option a voice-design model reads the voice description from, or None."""
+    if entry.get("task") != "design":
+        return None
+    try:
+        from ruinedfooocus.backends.audiocpp import models as audiocpp_models
+
+        settings = audiocpp_models.model_settings(entry["id"]) or {}
+    except Exception:
+        return None
+    names = {o["name"] for o in settings.get("options") or []}
+    return audiocpp_models.DESIGN_OPTION if audiocpp_models.DESIGN_OPTION in names else None
 
 
 def _speakers(model_id):
@@ -198,6 +234,18 @@ def schemas(media_allowed=None):
                 "maxItems": max(m["speakers"]["max"] for m in models if m.get("speakers")),
                 "description": "Dialogue models only: one preset voice per speaker, in the "
                 "order the text tags them; null for one speaker. " + VOICE_CODE,
+            }
+        if any(m.get("voice_option") for m in models):
+            properties["voice"] = {
+                "type": ["string", "null"],
+                "description": "Voice design models only: describe the voice to make "
+                "(gender, age, tone, pace); null for other models.",
+            }
+        if any(m.get("language") for m in models):
+            properties["language"] = {
+                "type": ["string", "null"],
+                "description": "Speech models that list Languages: the language of the text, "
+                "spelled as listed (English, Japanese...); null for the model's default.",
             }
         if pictures:
             properties["picture"] = {
@@ -316,6 +364,24 @@ def start(name, arguments, *, attached=(), owner=None, latest=True):
             else json.dumps([{"audio": v, "text": ""} for v in voices])
         )
         options = {REQUEST_GROUP: {speakers["option"]: value}}
+    voice = str(args.get("voice") or "").strip()
+    if model.get("voice_option"):
+        if not voice:
+            raise MediaToolError(f"{model['label']} makes a new voice: describe it in voice.")
+        from ruinedfooocus.features.generation.audiocpp_pipeline import REQUEST_GROUP
+
+        options.setdefault(REQUEST_GROUP, {})[model["voice_option"]] = voice[:2000]
+    language = str(args.get("language") or "").strip()
+    if language and model.get("language"):
+        choices = model["language"]["choices"]
+        match = next((c for c in choices if c.lower() == language.lower()), None)
+        if choices and match is None:
+            raise MediaToolError(
+                f"{model['label']} does not list {language!r}; it takes: " + ", ".join(choices[:24])
+            )
+        from ruinedfooocus.features.generation.audiocpp_pipeline import REQUEST_GROUP
+
+        options.setdefault(REQUEST_GROUP, {})["language"] = match or language
     request = GenerationJobRequest(
         checkpoint=model["value"],
         prompt=prompt,

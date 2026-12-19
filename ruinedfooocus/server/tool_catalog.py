@@ -33,8 +33,8 @@ _ROWS = [
         "process_image",
         "Image tools: upscale, remove background, restore faces...",
         "process_image",
-        None,
-        "POST /v1/rf/image-tools",
+        "process_image",
+        "POST /v1/rf/tools/process_image",
     ),
     ("upscale_image", "Upscale a picture", None, "upscale_image", "POST /v1/images/upscale"),
     (
@@ -51,10 +51,34 @@ _ROWS = [
         None,
         None,
     ),
-    ("list_media_models", "List video, 3D and audio models", None, "list_media_models", None),
-    ("generate_video", "Make a video", "generate_video", "generate_video", None),
-    ("generate_3d", "Make a 3D model", "generate_3d", "generate_3d", None),
-    ("generate_audio", "Make music, sound or speech", "generate_audio", "generate_audio", None),
+    (
+        "list_media_models",
+        "List video, 3D and audio models",
+        None,
+        "list_media_models",
+        "POST /v1/rf/tools/list_media_models",
+    ),
+    (
+        "generate_video",
+        "Make a video",
+        "generate_video",
+        "generate_video",
+        "POST /v1/rf/tools/generate_video",
+    ),
+    (
+        "generate_3d",
+        "Make a 3D model",
+        "generate_3d",
+        "generate_3d",
+        "POST /v1/rf/tools/generate_3d",
+    ),
+    (
+        "generate_audio",
+        "Make music, sound or speech",
+        "generate_audio",
+        "generate_audio",
+        "POST /v1/rf/tools/generate_audio",
+    ),
 ]
 
 

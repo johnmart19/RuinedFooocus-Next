@@ -500,6 +500,29 @@ MCP_TOOLS = [
             "required": ["model", "image_base64"],
         },
     },
+    {
+        "name": "process_image",
+        "description": (
+            "Apply one image utility without diffusion: upscale (the first upscaler, "
+            "or the one named in model), remove_background, or restore (SeedVR2)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "operation": {
+                    "type": "string",
+                    "enum": ["upscale", "remove_background", "restore"],
+                },
+                "image_base64": {"type": "string", "description": "The picture, base64."},
+                "model": {
+                    "type": "string",
+                    "description": "Optional: the upscaler, background model or SeedVR2 "
+                    "model to use; the first installed one otherwise.",
+                },
+            },
+            "required": ["operation", "image_base64"],
+        },
+    },
 ]
 
 
@@ -583,6 +606,8 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
                 "prompt": args.get("prompt") or "",
                 "picture": "attached" if attached else None,
                 "speakers": args.get("speakers") or None,
+                "voice": args.get("voice") or None,
+                "language": args.get("language") or None,
             },
             attached=attached,
             owner=owner,
@@ -635,13 +660,17 @@ async def _call_api(request: Request, method: str, path: str, body=None):
         # Python 3.10 uses the original HTTPX client.
         import httpx
 
+    import ruinedfooocus.app.state as shared
     from ruinedfooocus.server.security_policy import MCP_INNER
 
+    # The whole app: a tool called through the /v1 API runs in its mounted sub-app,
+    # where /v1/... and /tools/... paths do not resolve.
+    root = getattr(shared, "server_app", None) or request.app
     headers = {}
     if request.headers.get("authorization"):
         headers["authorization"] = request.headers["authorization"]
     client_host = request.client.host if request.client else "127.0.0.1"
-    transport = httpx.ASGITransport(app=request.app, client=(client_host, 0))
+    transport = httpx.ASGITransport(app=root, client=(client_host, 0))
     # The API counts this key use once, as MCP's (a context variable, not a header).
     marker = MCP_INNER.set(True)
     try:
@@ -696,12 +725,16 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
 
     if name in media_tools.MEDIA_TOOLS:
         return await _generate_media(request, {**args, "tool": name})
-    if name in ("upscale_image", "review_image", "edit_image"):
+    if name in ("upscale_image", "review_image", "edit_image", "process_image"):
         image = str(args.get("image_base64") or "")
         if len(image) > MCP_IMAGE_MAX_BASE64:
             return [{"type": "text", "text": "image_base64 is larger than 32 MB."}]
         if not image.startswith("data:"):
             image = f"data:{_image_mime(image)};base64,{image}"
+        if name == "process_image":
+            return await _process_image(
+                request, image, str(args.get("operation") or ""), str(args.get("model") or "")
+            )
         if name == "edit_image":
             body = {
                 "prompt": str(args.get("prompt") or ""),
@@ -751,6 +784,74 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
             for d in images
         ]
     raise KeyError(name)
+
+
+# MCP process_image operations, as the Editor's actions.
+_PROCESS_ACTIONS = {
+    "upscale": "upscale",
+    "remove_background": "rembg",
+    "restore": "restore-seedvr2",
+}
+
+
+async def _process_image(request: Request, image: str, operation: str, model: str) -> list[dict]:
+    """An image utility as the Editor runs it (no Chat model involved): the picture
+    opens an Editor session and the action runs on it with the chosen or first model."""
+    import asyncio
+    import io
+    import uuid
+
+    action = _PROCESS_ACTIONS.get(operation)
+    if action is None:
+        return [{"type": "text", "text": "operation: upscale, remove_background or restore."}]
+
+    def run():
+        from PIL import Image
+
+        from ruinedfooocus.core.cache_contract import configured_cache_root
+        from ruinedfooocus.server.routes import editor
+        from ruinedfooocus.server.schemas import EditorRunRequest, EditorSessionCreateRequest
+
+        raw = base64.b64decode(image.split(",", 1)[1] if image.startswith("data:") else image)
+        root = configured_cache_root() / "editor-inputs"
+        root.mkdir(parents=True, exist_ok=True)
+        path = root / (uuid.uuid4().hex + ".png")
+        with Image.open(io.BytesIO(raw)) as picture:
+            picture.save(path)
+        resource = model or None
+        if resource is None:
+            caps = editor.get_editor_capabilities()
+            choices = {
+                "upscale": caps.get("upscalers") or [],
+                "rembg": caps.get("rembg_models") or [],
+                "restore-seedvr2": [c["value"] for c in caps.get("seedvr2_models") or []],
+            }[action]
+            resource = choices[0] if choices else None
+        if action == "upscale" and not resource:
+            raise RuntimeError("No upscaler is installed: add one in Models.")
+        snapshot = editor.create_editor_session(
+            EditorSessionCreateRequest(source="upload", path=str(path)), request
+        )
+        result = editor.editor_run_action(
+            snapshot["session_id"], EditorRunRequest(action=action, tool_resource=resource), request
+        )
+        return [Path(item["path"]) for item in result.get("images") or []]
+
+    try:
+        paths = await asyncio.to_thread(run)
+    except HTTPException as error:
+        return [{"type": "text", "text": str(error.detail)}]
+    out = []
+    for path in paths:
+        if path.is_file():
+            data = base64.b64encode(path.read_bytes()).decode("ascii")
+            out.append({"type": "image", "data": data, "mimeType": _image_mime(data)})
+    return out or [{"type": "text", "text": "The tool returned no image."}]
+
+
+async def run_tool(request: Request, name: str, args: dict) -> list[dict]:
+    """One tool, as MCP runs it: for the API's /v1/rf/tools/{name}."""
+    return await _run_tool(request, name, args)
 
 
 def _image_mime(b64: str) -> str:

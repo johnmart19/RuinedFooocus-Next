@@ -301,6 +301,8 @@ class pipeline:
         }
         session, load = session_scopes(gen_data, settings)
         options.update(adapter_request(gen_data, settings))
+        # Options RF sets for this task (FireRedTTS3's voice_design template).
+        options.update(settings.get("fixed_options") or {})
 
         def progress(label):
             worker.add_result(gen_data["task_id"], "preview", (-1, label, None))

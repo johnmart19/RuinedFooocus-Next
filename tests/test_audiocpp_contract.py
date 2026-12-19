@@ -292,7 +292,7 @@ class AudioCppContractTests(unittest.TestCase):
             "packages": [{"id": "fireredtts3_instruct_q8_0"}, {"id": "fireredtts3_base_q8_0"}],
         }
         instruct, base = (models.package_tasks(spec, p) for p in spec["packages"])
-        self.assertEqual(instruct, ["tts", "clone", "design", "edit"])
+        self.assertEqual(instruct, ["clone", "design", "edit"])
         self.assertEqual(base, ["clone"])
         self.assertEqual(models.task_route("fireredtts3", "edit"), "tts")
         self.assertEqual(models.task_route("fireredtts3", "tts"), "tts")

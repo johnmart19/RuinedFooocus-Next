@@ -130,8 +130,9 @@ VARIANT_TASKS = {
     "qwen3_tts": (("customvoice", ("tts",)), ("voicedesign", ("design",)), ("base", ("clone",))),
     # VoiceClone requires reference audio; CustomVoice a preset speaker.
     "m5_tts": (("customvoice", ("tts",)), ("voiceclone", ("clone",))),
-    # Base only clones; Instruct runs tts, clone, voice design and edits.
-    "fireredtts3": (("instruct", ("tts", "clone", "design", "edit")), ("base", ("clone",))),
+    # Base only clones. Instruct clones, designs voices and edits; its speech always
+    # needs a reference ("Instruct clone requires reference audio"), so no plain tts.
+    "fireredtts3": (("instruct", ("clone", "design", "edit")), ("base", ("clone",))),
     # Separate upstream checkpoints: SVS sings from a score (task gen), SVC converts vocals.
     "soulx_singer": (("_svs_", ("music",)), ("_svc_", ("svc",))),
     # 500M v3 has no caption weights: speech and cloning only (v4 and VoiceDesign design).
@@ -154,6 +155,14 @@ EXTRA_TASKS = {
         )
     }
 }
+
+
+# Request options a family needs for a task, which RF sets itself: FireRedTTS3 picks
+# its job from template_name, not from the route, and without one runs instruct_tts
+# (a clone), also for voice design.
+TASK_OPTIONS = {"fireredtts3": {"design": {"template_name": "voice_design"}}}
+# The request option voice design reads the voice description from (most families).
+DESIGN_OPTION = "instruct"
 
 
 def task_route(family: str, task: str) -> str:
@@ -1192,13 +1201,23 @@ def model_settings(package_id: str) -> dict | None:
     info = TASKS.get(task) or TASKS["tts"]
     extra = EXTRA_TASKS.get(spec["family"], {}).get(task) or {}
     prompt_option = extra.get("prompt_option")
+    fixed = TASK_OPTIONS.get(spec["family"], {}).get(task) or {}
     options = [
         option
         for entry in (spec.get("options") or {}).get("request") or []
         if (option := _option(entry)) is not None
-        # The prompt box fills this option: no second field for it.
+        # The prompt box fills this option, or RF sets it: no field for it.
         and option["name"] != prompt_option
+        and option["name"] not in fixed
     ]
+    if task == "design":
+        for option in options:
+            # Voice design reads the voice described here: a main field. FireRedTTS3
+            # fails without it (its voice_design template needs the instruction).
+            if option["name"] == DESIGN_OPTION:
+                option.update(label="Voice description", advanced=False)
+                if fixed:
+                    option["required"] = True
     # A family that lists its languages but declares no language option takes the
     # language as the request's own field (TaskRequest/SpeechRequest.language);
     # alignment needs it (Qwen3 forced aligner).
@@ -1335,6 +1354,7 @@ def model_settings(package_id: str) -> dict | None:
         route=task_route(spec["family"], task),
         prompt_option=prompt_option,
         prompt_hint=extra.get("prompt_hint"),
+        fixed_options=dict(fixed),
         source=info.get("source"),
         text=info.get("text"),
         output=info["output"],

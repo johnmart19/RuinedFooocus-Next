@@ -221,6 +221,27 @@ class AccessSecurityTests(unittest.TestCase):
         self.assertEqual(listed["uses"], 4)
         self.assertNotIn("hash", listed)
 
+    def test_the_api_runs_every_mcp_tool_with_the_same_keys(self):
+        app = create_server_app(_args(api=True, mcp=True), install_legacy_routes=True)
+        owner = TestClient(app, headers={"X-RF-Token": TOKEN})
+        client = TestClient(app)
+        listed = client.get("/v1/rf/tools")
+        self.assertEqual(listed.status_code, 200)
+        names = [tool["name"] for tool in listed.json()["tools"]]
+        self.assertIn("process_image", names)
+        self.assertIn("list_media_models", names)
+        reply = client.post("/v1/rf/tools/list_models", json={})
+        self.assertEqual(reply.status_code, 200)
+        self.assertEqual(reply.json()["content"][0]["type"], "text")
+        self.assertEqual(client.post("/v1/rf/tools/nope", json={}).status_code, 404)
+        self.assertEqual(client.post("/v1/rf/tools/list_models", json=[1]).status_code, 400)
+        key = owner.post("/api/v1/access/api-keys", json={"name": "Agent"}).json()["key"]
+        self.assertEqual(client.get("/v1/rf/tools").status_code, 401)
+        auth = {"Authorization": f"Bearer {key}"}
+        self.assertEqual(
+            client.post("/v1/rf/tools/list_models", json={}, headers=auth).status_code, 200
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

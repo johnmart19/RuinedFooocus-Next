@@ -1632,6 +1632,32 @@ def create_apps(backend, key=None):
                 )
         raise HTTPException(499, "Client disconnected.")
 
+    @api.get("/rf/tools")
+    async def rf_tool_list():
+        """Every tool MCP offers, with its input schema; run one with POST /v1/rf/tools/{name}."""
+        from ruinedfooocus.server import access
+
+        return {"tools": await asyncio.to_thread(access.mcp_tools)}
+
+    @api.post("/rf/tools/{name}")
+    async def rf_tool(name: str, request: Request):
+        """Run one tool as MCP does (same names and inputs); media jobs wait for the result."""
+        from ruinedfooocus.server import access
+
+        try:
+            args = await request.json() if await request.body() else {}
+        except ValueError:
+            raise HTTPException(400, "The body must be a JSON object.") from None
+        if not isinstance(args, dict):
+            raise HTTPException(400, "The body must be a JSON object.")
+        try:
+            content = await access.run_tool(request, name, args)
+        except KeyError:
+            raise HTTPException(404, f"Unknown tool {name}.") from None
+        except (ValueError, RuntimeError) as error:
+            raise HTTPException(400, str(error)) from None
+        return {"content": content}
+
     @api.post("/chat/completions")
     async def chat_completions(body: ChatRequest, request: Request):
         model, selected = await asyncio.to_thread(select, body.model, "chat")
