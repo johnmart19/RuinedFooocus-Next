@@ -23,7 +23,7 @@ class OpenVINOImageTests(unittest.TestCase):
             gpu.side_effect = lambda inputs: [inputs[0] + inputs[1].item()]
             self.assertTrue(torch.allclose(denoise(None, x, t, context), x + 0.5))
             denoise(None, x[:1], t, context[:1])
-            build.assert_called_once_with("a.safetensors", (4, 4, 5, 8))
+            build.assert_called_once_with("a.safetensors", (4, 4, 5, 8), ())
             self.assertEqual(gpu.call_count, 3)
             denoise(None, x, t, context[:, :3])
             self.assertEqual(build.call_count, 2)
@@ -31,6 +31,11 @@ class OpenVINOImageTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "non-finite"):
                 denoise(None, x, t, context)
             self.assertIsNone(denoise.compiled)
+            # With merged LoRAs RF's own copy is unpatched: a call the saved model
+            # cannot take fails, so the runner redoes the job on CPU.
+            merged = openvino_anima._Denoiser("a.safetensors", [("t.safetensors", 1.0)])
+            with self.assertRaisesRegex(RuntimeError, "LoRAs"):
+                merged(None, x, t, context, fps=torch.tensor([24.0]))
 
     def test_saved_denoisers_keep_the_most_recently_used(self):
         import os

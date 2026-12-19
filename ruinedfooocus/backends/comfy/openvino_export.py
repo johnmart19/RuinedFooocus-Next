@@ -38,7 +38,23 @@ def traceable_rms_rope_split_half(q, k, freqs, q_scale, k_scale=None, epsilon=1e
     return one(q, q_scale), one(k, k_scale)
 
 
-def export(weights, xml, height, width, tokens, channels):
+def _merge_loras(base, loras):
+    """Apply model-only LoRAs to ``base`` exactly as ComfyUI's LoraLoaderModelOnly does."""
+    import torch
+    from comfy import model_patcher, sd, utils
+
+    cpu = torch.device("cpu")
+    patcher = model_patcher.ModelPatcher(base, load_device=cpu, offload_device=cpu)
+    for path, strength in loras:
+        lora = utils.load_torch_file(path, safe_load=True)
+        patcher, _ = sd.load_lora_for_models(patcher, None, lora, strength, 0)
+    patcher.patch_model(device_to=cpu, force_patch_weights=True)
+    return patcher
+
+
+def export(weights, xml, height, width, tokens, channels, loras="[]"):
+    import json
+
     height, width, tokens, channels = map(int, (height, width, tokens, channels))
     from ruinedfooocus.core.paths import APP_ROOT
 
@@ -56,7 +72,11 @@ def export(weights, xml, height, width, tokens, channels):
 
     comfy.quant_ops.ck.rms_rope_split_half = traceable_rms_rope_split_half
     started = time.time()
-    inner = _mapped_model(weights, manual_cast=None).diffusion_model.eval()
+    base = _mapped_model(weights, manual_cast=None)
+    loras = json.loads(loras)
+    # The patcher keeps the merged weights alive until the trace is saved.
+    patcher = _merge_loras(base, loras) if loras else None
+    inner = (patcher.model if patcher else base).diffusion_model.eval()
     dtype = next(inner.parameters()).dtype
     # Anima normally accumulates residuals in FP32. Keep the entire residual
     # stream in FP16 range, including all three updates in each block.
@@ -114,5 +134,49 @@ def export(weights, xml, height, width, tokens, channels):
     print(f"OpenVINO: model traced and saved in {time.time() - started:.0f}s.", flush=True)
 
 
+def export_vae(weights, xml, height, width):
+    """Trace a Wan-family VAE decoder (Anima's Qwen image VAE) for one latent size."""
+    height, width = int(height), int(width)
+    from ruinedfooocus.core.paths import APP_ROOT
+
+    sys.path.insert(0, os.path.join(str(APP_ROOT), "repositories", "ComfyUI"))
+    from comfy.cli_args import args as comfy_args
+
+    comfy_args.cpu = True
+    import comfy.sd
+    import comfy.utils
+    import openvino
+    import torch
+
+    started = time.time()
+    vae = comfy.sd.VAE(sd=comfy.utils.load_torch_file(weights, safe_load=True))
+    model = vae.first_stage_model.eval().float()
+    if type(model).__name__ != "WanVAE":
+        raise ValueError(f"Unsupported VAE for OpenVINO: {type(model).__name__}")
+    for module in model.modules():
+        # OpenVINO has no nearest-exact; at Wan's integer 2x scale both pick the
+        # same source pixels.
+        if isinstance(module, torch.nn.Upsample) and module.mode == "nearest-exact":
+            module.mode = "nearest"
+
+    class Decoder(torch.nn.Module):
+        def __init__(self, inner):
+            super().__init__()
+            self.inner = inner
+
+        def forward(self, latent):
+            return self.inner.decode(latent).float()
+
+    example = torch.zeros(1, 16, 1, height, width)
+    with torch.no_grad():
+        traced = torch.jit.trace(Decoder(model), (example,), check_trace=False)
+        converted = openvino.convert_model(traced, input=[tuple(example.shape)])
+    openvino.save_model(converted, xml, compress_to_fp16=False)
+    print(f"OpenVINO: VAE decoder traced and saved in {time.time() - started:.0f}s.", flush=True)
+
+
 if __name__ == "__main__":
-    export(*sys.argv[1:])
+    if sys.argv[1] == "vae":
+        export_vae(*sys.argv[2:])
+    else:
+        export(*sys.argv[1:])

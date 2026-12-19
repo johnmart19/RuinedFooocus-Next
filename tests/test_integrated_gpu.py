@@ -91,6 +91,66 @@ class IntegratedGpuTests(unittest.TestCase):
             support_matrix.OPENVINO_LEGACY_NOTE,
         )
 
+    def test_turbo_lora_chain_is_merged_and_vae_decode_moves_to_the_gpu(self):
+        import json
+        from types import SimpleNamespace
+
+        from ruinedfooocus.backends.comfy import openvino_image
+        from ruinedfooocus.features.generation import comfy_templates
+
+        prompt = {
+            "1": {
+                "class_type": "UNETLoader",
+                "inputs": {"unet_name": "anima.safetensors", "weight_dtype": "default"},
+            },
+            "2": {
+                "class_type": "LoraLoaderModelOnly",
+                "inputs": {
+                    "model": ["1", 0],
+                    "lora_name": "base.safetensors",
+                    "strength_model": 0.5,
+                },
+            },
+            "3": {
+                "class_type": "LoraLoaderModelOnly",
+                "inputs": {
+                    "model": ["2", 0],
+                    "lora_name": "turbo.safetensors",
+                    "strength_model": 1,
+                },
+            },
+            "4": {
+                "class_type": "KSampler",
+                "inputs": {"model": ["3", 0], "latent_image": ["9", 0]},
+            },
+            "5": {"class_type": "VAELoader", "inputs": {"vae_name": "qwen_image_vae.safetensors"}},
+            "6": {"class_type": "VAEDecode", "inputs": {"samples": ["4", 0], "vae": ["5", 0]}},
+        }
+        folders = SimpleNamespace(get_full_path=lambda folder, name: f"{folder}/{name}")
+        with (
+            patch.dict("sys.modules", folder_paths=folders),
+            patch.object(comfy_templates, "native_class", return_value="Anima"),
+            patch(
+                "ruinedfooocus.features.models.model_identity.cached_safetensors_header",
+                return_value={"w": {"dtype": "BF16"}},
+            ),
+        ):
+            graph, handled = openvino_image.accelerated_prompt(prompt, general=False)
+            self.assertEqual(handled, {"4", "7"})
+            node = graph["7"]
+            self.assertEqual(node["class_type"], openvino_image.ANIMA_NODE)
+            # Loader-first order, as ComfyUI applies them.
+            self.assertEqual(
+                json.loads(node["inputs"]["loras"]),
+                [["base.safetensors", 0.5], ["turbo.safetensors", 1.0]],
+            )
+            self.assertEqual(graph["6"]["class_type"], openvino_image.VAE_NODE)
+            self.assertEqual(graph["6"]["inputs"]["vae_name"], "qwen_image_vae.safetensors")
+            self.assertEqual(prompt["6"]["class_type"], "VAEDecode")
+            # A linked (not fixed) strength cannot be merged ahead of time.
+            prompt["3"]["inputs"]["strength_model"] = ["8", 0]
+            self.assertIsNone(openvino_image.accelerated_prompt(prompt, general=False))
+
     def test_automatic_route_accelerates_only_direct_anima(self):
         from ruinedfooocus.backends.comfy import openvino_image
 
