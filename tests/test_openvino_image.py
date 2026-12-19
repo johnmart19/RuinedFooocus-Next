@@ -101,6 +101,33 @@ class OpenVINOImageTests(unittest.TestCase):
             (broken / "model.bin").write_bytes(b"")
             self.assertTrue(openvino_static.ready(broken))
 
+    def test_compiler_log_moves_from_the_app_folder_into_the_saved_model(self):
+        import os
+        import tempfile
+        import time
+        from pathlib import Path
+
+        from ruinedfooocus.backends.comfy import openvino_static
+
+        with tempfile.TemporaryDirectory() as root:
+            app, saved = Path(root) / "app", Path(root) / "saved"
+            app.mkdir()
+            saved.mkdir()
+            previous = os.getcwd()
+            os.chdir(app)
+            try:
+                old = app / openvino_static.COMPILER_LOG
+                old.write_text("from an earlier run")
+                os.utime(old, (1000, 1000))
+                openvino_static._keep_compiler_log(saved, since=time.time())
+                self.assertTrue(old.exists())  # not this compile's: left alone
+                old.write_text("this compile")
+                openvino_static._keep_compiler_log(saved, since=time.time() - 60)
+                self.assertFalse(old.exists())
+                self.assertEqual((saved / openvino_static.COMPILER_LOG).read_text(), "this compile")
+            finally:
+                os.chdir(previous)
+
     def test_static_anima_uses_only_direct_unmodified_weights(self):
         from ruinedfooocus.backends.comfy.openvino_image import CHECKPOINT_NODE
         from ruinedfooocus.backends.comfy.openvino_image import STATIC_NODE as ANIMA_NODE

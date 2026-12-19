@@ -38,6 +38,8 @@ PREPARE_RAM_FACTOR = 1.5
 # Each saved denoiser with its compiled kernels takes several GB of disk; keep the
 # most recently used ones (one per checkpoint, LoRAs and size) and delete older ones.
 KEEP_SAVED = 2
+# Written by Intel's GPU compiler (IGC) into the working directory during a compile.
+COMPILER_LOG = "kernel.errors.txt"
 
 
 def _prepare(folder, arguments, precision):
@@ -52,19 +54,38 @@ def _prepare(folder, arguments, precision):
         _helper([xml if argument == "{xml}" else str(argument) for argument in arguments])
         # Publish both files together only after a successful trace.
         Path(tmp).rename(folder)
-    # Compiled at its final path, which the kernel cache entries refer to.
-    _helper(["compile", str(folder / "model.xml"), str(folder / "kernels"), precision])
+    # Compiled at its final path, which the kernel cache entries refer to. It runs in
+    # the model's folder: Intel's GPU compiler writes kernel.errors.txt to the working
+    # directory, which belongs with the saved model, not in the app folder.
+    _helper(["compile", str(folder / "model.xml"), str(folder / "kernels"), precision], cwd=folder)
 
 
-def _helper(arguments):
+def _keep_compiler_log(folder, since):
+    """Move a kernel.errors.txt that a compile in RF itself just wrote into the
+    app folder (its working directory) into the saved model's folder."""
+    log = Path.cwd() / COMPILER_LOG
+    try:
+        if log.stat().st_mtime >= since:
+            shutil.move(log, folder / COMPILER_LOG)
+    except OSError:
+        pass
+
+
+def _helper(arguments, cwd=APP_ROOT):
     import comfy.model_management as mm
 
     command = [sys.executable, "-m", "ruinedfooocus.backends.comfy.openvino_export", *arguments]
+    # The module is found through PYTHONPATH when the helper runs outside the app folder.
+    environment = dict(os.environ)
+    environment["PYTHONPATH"] = os.pathsep.join(
+        filter(None, [str(APP_ROOT), environment.get("PYTHONPATH")])
+    )
     with (
         tempfile.TemporaryFile() as log,
         subprocess.Popen(
             command,
-            cwd=APP_ROOT,
+            cwd=cwd,
+            env=environment,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             stdout=log,
             stderr=subprocess.STDOUT,
@@ -207,9 +228,11 @@ def _compile(path, family, sample, scalars, loras=()):
             _prepare(folder, [path, "{xml}", inputs, json.dumps(spec)], FAMILIES[family])
     _prune(folder)
     core.set_property({"CACHE_DIR": str(folder / "kernels")})
+    compile_started = time.time()
     compiled = core.compile_model(
         str(folder / "model.xml"), "GPU", {"INFERENCE_PRECISION_HINT": FAMILIES[family]}
     )
+    _keep_compiler_log(folder, compile_started)
     print(
         f"OpenVINO: {path.name} ready on {device} "
         f"{compiled.get_property('EXECUTION_DEVICES')} in {time.monotonic() - started:.1f}s",
@@ -391,9 +414,11 @@ def _compile_vae(folder_name, path, shape):
     core.set_property({"CACHE_DIR": str(folder / "kernels")})
     # FP16 decodes these VAEs wrongly (Anima's Qwen image VAE: 72 % error on Iris
     # Xe; SDXL's VAE overflows); FP32 matches PyTorch and is still far faster.
+    compile_started = time.time()
     compiled = core.compile_model(
         str(folder / "model.xml"), "GPU", {"INFERENCE_PRECISION_HINT": "f32"}
     )
+    _keep_compiler_log(folder, compile_started)
     print(f"OpenVINO: VAE decoder ready in {time.monotonic() - started:.1f}s", flush=True)
     return compiled
 
