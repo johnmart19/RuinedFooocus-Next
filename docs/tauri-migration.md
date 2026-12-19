@@ -504,15 +504,13 @@ Ordered by value. Each item names where to start.
    (fixtures); the installed release declares no adapter slot for Drama 3, so the
    app shows none.
 
-5. **Whole-clip / large-workspace VAE passes on Windows ROCm** page into system
-   RAM because the AMD Windows driver pages over-commits instead of raising an
-   out-of-memory error for ComfyUI's tiling fallback (affecting whole-clip SeedVR2
-   video decode and VOID's conditioning encode). Using
+5. **Windows ROCm video workflows:** repeat complete SeedVR2 and VOID jobs with
+   the [bounded VAE passes](integrations/amd-runtime.md#video-vae-workspaces)
+   and inspect seams and temporal continuity. Both codecs passed separately
+   on the RX 7900 XTX. Using
    `set_per_process_memory_fraction` inside `vram_budget.py` is incompatible with
    SeedVR2 (`F.conv3d` in `comfy/ldm/seedvr/vae.py` fails with a 28.69 GiB MIOpen
-   allocation request inside `VAEEncodeTiled`); any future prevention needs a
-   per-pass or MIOpen-safe tiling trigger in ComfyUI rather than a hard process
-   fraction cap.
+   allocation request inside `VAEEncodeTiled`).
 6. **Media workflows not yet run here:** Wan VACE (shipped templates wire the
    32.29 GB `wan2.1_vace_14B_fp16` + 10.59 GB `umt5_xxl_fp16` weights as active,
    exceeding 24 GB VRAM without 1.3B template switching). Avoid Pixal3D's voxel
@@ -544,8 +542,7 @@ Ordered by value. Each item names where to start.
     inpainting and InfiniteTalk take the Editor's mask. Crop regions are drawn on
     the area a template's crops span, since the real source size is known only when
     it runs.
-11. **Live checks still open:** the full `tools/comfy_coverage.py` report on the
-    current code; a layout and palette edit (Ming) and crops on a real Pixal3D
+11. **Live checks still open:** a layout and palette edit (Ming) and crops on a real Pixal3D
     source (neither model is installed on the test PC); SenseNova U1.6 with the GPU
     free (it ran with 15 GB of VRAM held by another program, so it spilled into
     system RAM). Native Windows DPI, file drops, dialogs and window behaviour stay

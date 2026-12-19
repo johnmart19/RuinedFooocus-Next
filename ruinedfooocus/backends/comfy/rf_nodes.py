@@ -64,8 +64,21 @@ class RFVOIDTiledVAE:
 
 def bound_video_vae(prompt):
     """Windows ROCm can page into shared RAM before ComfyUI sees an OOM."""
+    from ruinedfooocus.backends.comfy.workflow_templates import reachable_nodes
+
+    kinds = {n["class_type"] for n in prompt.values()}
+    seed_video = {"SeedVR2Conditioning", "LoadVideo"} <= kinds
+    if not seed_video and "VOIDInpaintConditioning" not in kinds:
+        return
     for key, node in list(prompt.items()):
         inputs = node["inputs"]
+        if seed_video and node["class_type"] == "VAEDecodeTiled":
+            # SeedVR2 keeps its own temporal cache. Bound the spatial workspace.
+            size = inputs.get("tile_size")
+            if isinstance(size, int) and size > 192:
+                branch = {prompt[k]["class_type"] for k in reachable_nodes(prompt, [key])}
+                if {"SeedVR2Conditioning", "LoadVideo"} <= branch:
+                    inputs["tile_size"] = 192
         if node["class_type"] != "VOIDInpaintConditioning":
             continue
         link = inputs.get("vae")

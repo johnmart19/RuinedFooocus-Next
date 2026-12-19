@@ -575,11 +575,10 @@ for such a node's per-frame features, and SDPose's 16 frames at 768×1024 spille
 
 Video workflows run as shipped (the Editor's) get the same treatment as Create's
 video templates: their `VAEDecode`/`VAEEncode` run tiled and the diffusion model
-is freed before each decode. SeedVR2's video VAE tiles itself and sizes its decode
-from ComfyUI's own working-memory estimate; on an RX 7900 XTX that estimate is too
-low, and decoding a 25-frame 1280×704 result maps ~100 GB of system RAM through the
-driver (the run completes in 209 s). This is in ComfyUI's SeedVR2 VAE; SeedVR2
-image upscaling is not affected.
+is freed before each decode. On Windows ROCm, the runner also caps SeedVR2 video
+decode tiles at 192 pixels and routes VOID's two internal conditioning encodes
+through ComfyUI's tiled encoder. SeedVR2 still manages its own temporal cache.
+See [AMD codec tests](integrations/amd-runtime.md#video-vae-workspaces).
 
 ### Audio and 3D outputs
 

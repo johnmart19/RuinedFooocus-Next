@@ -271,12 +271,17 @@ before removing the setting.
 ## Video VAE workspaces
 
 On native Windows ROCm, `workflow_runner.run` applies `rf_nodes.bound_video_vae`
-before validation. VOID uses a separate VAE input for
+before validation. SeedVR2 video keeps the codec's causal slicing and uses at
+most 192 pixels per spatial decode tile. The cap applies only to decoders fed by
+both SeedVR2 conditioning and a video input. VOID uses a separate VAE input for
 conditioning so both the mask and the masked video go through `VAEEncodeTiled`
 (320 pixels, 64 overlap, 16 frames, 4 overlap). Other consumers keep the original
 VAE. No allocator cap or ComfyUI checkout change is needed.
 
 Checked on RX 7900 XTX, Torch 2.15.0+rocm10.2.0, ComfyUI a75193d3fb72, with
-the template's original codec and synthetic inputs. VOID BF16 conditioned 45 frames at 672×384 in 12.8 s with 7,749 MiB peak Torch
-allocation. The encoder returned finite tensors of the expected shape. These checks
+the templates' original codecs and synthetic inputs. SeedVR2 FP16 decoded
+25 frames at 1280×704 in 34.5 s with 10,226 MiB peak Torch allocation.
+Windows adapter shared usage stayed below 675 MiB during 25 one-second samples.
+VOID BF16 conditioned 45 frames at 672×384 in 12.8 s with 7,749 MiB peak Torch
+allocation. Both returned finite tensors of the expected shape. These checks
 exclude diffusion, final video export and visual quality.

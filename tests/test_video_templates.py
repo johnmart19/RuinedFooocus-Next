@@ -114,6 +114,28 @@ class OutputKindTests(unittest.TestCase):
 
 
 class BindingTests(unittest.TestCase):
+    def test_seed_video_bounds_spatial_tiles_without_changing_stills(self):
+        from ruinedfooocus.backends.comfy.rf_nodes import bound_video_vae
+
+        prompt = {
+            "s": {"class_type": "SeedVR2Conditioning", "inputs": {"vae_conditioning": ["i", 0]}},
+            "i": {"class_type": "LoadImage", "inputs": {}},
+            "d": {"class_type": "VAEDecode", "inputs": {"samples": ["s", 0]}},
+            "other": {"class_type": "VAEDecode", "inputs": {"samples": ["i", 0]}},
+        }
+        ct._use_video_decode(prompt)
+        bound_video_vae(prompt)
+        self.assertEqual(prompt["d"]["inputs"]["tile_size"], 512)
+        prompt["v"] = {"class_type": "LoadVideo", "inputs": {}}
+        bound_video_vae(prompt)
+        self.assertEqual(prompt["d"]["inputs"]["tile_size"], 512)
+        prompt["s"]["inputs"]["vae_conditioning"] = ["v", 0]
+        bound_video_vae(prompt)
+        self.assertEqual(prompt["other"]["inputs"]["tile_size"], 512)
+        self.assertEqual(
+            prompt["d"]["inputs"], dict(ct.VIDEO_DECODE_TILES, tile_size=192, samples=["s", 0])
+        )
+
     def test_void_only_wraps_conditioning_and_reuses_native_tiled_encode(self):
         from types import SimpleNamespace
         from unittest.mock import Mock

@@ -750,6 +750,12 @@ def prune(prompt, outputs):
         for name, value in list(node["inputs"].items()):
             if isinstance(value, list) and len(value) == 2:
                 node["inputs"][name] = chosen(value)
+    keep = reachable_nodes(prompt, outputs)
+    return {key: value for key, value in prompt.items() if key in keep}
+
+
+def reachable_nodes(prompt, outputs):
+    """Output nodes and all dependencies in the current graph."""
     keep, stack = set(), [str(output) for output in outputs]
     while stack:
         key = stack.pop()
@@ -759,7 +765,7 @@ def prune(prompt, outputs):
         for value in prompt[key]["inputs"].values():
             if isinstance(value, list) and len(value) == 2:
                 stack.append(str(value[0]))
-    return {key: value for key, value in prompt.items() if key in keep}
+    return keep
 
 
 def templates_root():
