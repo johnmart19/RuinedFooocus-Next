@@ -317,8 +317,9 @@ class pipeline:
         server.use_session(server_id, session, load, run_mode(gen_data, settings))
 
         def infer(run, *args, **kwargs):
+            # Loading and running follow from audio.cpp's own progress lines.
             stage(
-                f"Running {settings['task_label']} with audio.cpp..."
+                f"Starting {settings['task_label']} with audio.cpp..."
                 if server.running()
                 else "Starting audio.cpp..."
             )
@@ -357,7 +358,7 @@ class pipeline:
             wav, created = server.to_wav(
                 Path(source),
                 cache,
-                rate=models.ANALYSIS_RATE if analysis else None,
+                rate=models.ANALYSIS_RATE if analysis else settings.get("input_rate"),
                 mono=analysis,
             )
             if created:

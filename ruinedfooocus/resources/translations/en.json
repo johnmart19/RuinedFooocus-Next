@@ -3456,5 +3456,7 @@
   "models.audiocpp_q_2bit": "2-bit or less: large quality loss",
   "models.audiocpp_installed_lower": "installed",
   "models.audiocpp_best_fit": "best fit for your GPU",
-  "models.audiocpp_vram_of_total": "~{vram} VRAM of {total}"
+  "models.audiocpp_vram_of_total": "~{vram} VRAM of {total}",
+  "progress.saving_the_result": "Saving the result...",
+  "workspace.audiocpp_heartmula_tags_hint": "Music tags, comma-separated: piano, calm, ambient, female vocals."
 }

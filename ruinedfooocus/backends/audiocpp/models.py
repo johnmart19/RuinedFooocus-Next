@@ -135,6 +135,13 @@ VARIANT_TASKS = {
     "fireredtts3": (("instruct", ("clone", "design", "edit")), ("base", ("clone",))),
     # Separate upstream checkpoints: SVS sings from a score (task gen), SVC converts vocals.
     "soulx_singer": (("_svs_", ("music",)), ("_svc_", ("svc",))),
+    # MossFormer2: the _ss_ checkpoints only separate sources ("supports offline
+    # source separation"); _se_ and _sr_ enhance or upsample.
+    "mossformer2": (("_ss_", ("sep",)), ("_se_", ("s2s",)), ("_sr_", ("s2s",))),
+    # Vevo2 "supports tts, vc, s2s, and svc tasks"; its s2s needs a target text.
+    "vevo2": (("vevo2", ("tts", "vc", "svc")),),
+    # The Q4_K KugelAudio package "omits the reference encoder": no cloning.
+    "kugelaudio": (("_q4_k", ("tts",)),),
     # 500M v3 has no caption weights: speech and cloning only (v4 and VoiceDesign design).
     "irodori_tts": (("_500m_", ("tts", "clone")),),
 }
@@ -143,6 +150,15 @@ VARIANT_TASKS = {
 # input clip through its tts route with an edit template (template_name: acoustic_edit
 # by default with input audio, or semantic_edit) and the instruction as "instruct".
 EXTRA_TASKS = {
+    # HeartMuLa "requires non-empty tags": the prompt box gives them (lyrics stay an
+    # option).
+    "heartmula": {
+        "music": dict(
+            route="gen",
+            prompt_option="tags",
+            prompt_hint="Music tags, comma-separated: piano, calm, ambient, female vocals.",
+        )
+    },
     "fireredtts3": {
         "edit": dict(
             route="tts",
@@ -157,6 +173,47 @@ EXTRA_TASKS = {
 }
 
 
+# Speech that needs a voice: audio.cpp refuses these models' text to speech without a
+# reference clip ("requires reference voice audio"), found by running each one. They
+# are offered as Voice Cloning (the Editor, with a voice clip) instead; the markers
+# narrow it to the packages without built-in voices (PocketTTS's English has them).
+TTS_NEEDS_VOICE = {
+    "zipvoice": (),
+    "sopro_tts": (),
+    "f5_tts": (),
+    "chatterbox": (),
+    "xtts_v2": (),
+    "vieneu_v3_turbo": (),
+    "pocket_tts": ("_french_", "_german_", "_italian_", "_portuguese_", "_spanish_"),
+    "echo_tts": (),
+    "index_tts2": (),
+    "glm_tts": (),
+    "vevo2": (),
+}
+# Families (or packages, by marker) with no clone route of their own: Voice Cloning
+# runs on their tts route with the clip as voice_ref (XTTS v2; VieNeu's base model
+# "only supports the Tts task").
+CLONE_VIA_TTS = {"xtts_v2": (), "vieneu_v3_turbo": ("vietneu_tts",), "vevo2": ()}
+# Tasks that need inputs Create cannot give: a voice clip (and for YingMusic a melody
+# clip), so they run in the Editor.
+TASK_INPUTS = {
+    ("soulx_singer", "music"): dict(voice_ref=True),
+    ("yingmusic_singer_plus", "music"): dict(voice_ref=True, source="audio"),
+    ("miocodec", "s2s"): dict(voice_ref=True),
+    # SAM Audio separates the source a text describes ("requires audio and a text
+    # description"): the prompt box takes it.
+    ("sam_audio", "s2s"): dict(text="prompt"),
+}
+# Input sample rates a family accepts, where audio.cpp refuses others (UniverSR
+# upsamples from 8, 12, 16 or 24 kHz).
+INPUT_RATES = {"universr": 16000}
+
+
+def _marked(table, spec, package_id) -> bool:
+    markers = table.get((spec or {}).get("family"))
+    return markers is not None and (not markers or any(m in package_id for m in markers))
+
+
 # Request options a family needs for a task, which RF sets itself: FireRedTTS3 picks
 # its job from template_name, not from the route, and without one runs instruct_tts
 # (a clone), also for voice design.
@@ -165,10 +222,14 @@ TASK_OPTIONS = {"fireredtts3": {"design": {"template_name": "voice_design"}}}
 DESIGN_OPTION = "instruct"
 
 
-def task_route(family: str, task: str) -> str:
+def task_route(family: str, task: str, package_id: str = "") -> str:
     """The audio.cpp server route a family runs a task on."""
     extra = EXTRA_TASKS.get(family, {}).get(task)
-    return extra["route"] if extra else TASKS[task]["route"]
+    if extra:
+        return extra["route"]
+    if task == "clone" and _marked(CLONE_VIA_TTS, {"family": family}, package_id.lower()):
+        return "tts"
+    return TASKS[task]["route"]
 
 
 # Packages that are parts other packages of the family load (a VAE, a text model,
@@ -385,6 +446,47 @@ def model_path(package, spec=None) -> Path:
 _GGUF_PRECISION = re.compile(r"_(?:bf16|f16|f32|q[2-8]_[a-z0-9_]+)$", re.IGNORECASE)
 
 
+def espeak_session(spec) -> dict:
+    """eSpeak-ng's library and data for a family that phonemizes with it (Piper,
+    SanoTTS, Kitten, ZipVoice...): their sessions take the paths as options, which
+    RF fills from espeakng-loader. Kokoro reads the server's environment instead."""
+    names = {
+        entry.get("name") for entry in ((spec or {}).get("options") or {}).get("session") or []
+    }
+    if "espeak_library_path" not in names:
+        return {}
+    try:
+        import espeakng_loader
+    except ImportError:  # Those models then report that eSpeak-ng is missing.
+        return {}
+    bindings = {"espeak_library_path": str(espeakng_loader.get_library_path())}
+    if "espeak_data_path" in names:
+        bindings["espeak_data_path"] = str(espeakng_loader.get_data_path())
+    return bindings
+
+
+# VAD families audio.cpp's built-in VAD loader takes for vad_model_path.
+_VAD_FAMILIES = ("silero_vad", "firered_vad", "pulsevad", "marblenet_vad", "earshot_vad")
+
+
+def vad_session(spec) -> dict:
+    """An installed VAD model for families whose automatic chunking loads one
+    (vad_model_path): audio.cpp's default points at a Silero file its releases do
+    not ship, so SenseVoice and others failed without it."""
+    names = {
+        entry.get("name") for entry in ((spec or {}).get("options") or {}).get("session") or []
+    }
+    if "vad_model_path" not in names:
+        return {}
+    for vad_spec in runtime.specs():
+        if vad_spec.get("family") not in _VAD_FAMILIES:
+            continue
+        for package in vad_spec.get("packages", []):
+            if is_installed(package):
+                return {"vad_model_path": str(model_path(package, vad_spec))}
+    return {}
+
+
 def model_file_option(spec, package) -> dict:
     """Bind filenames to the selected package, including split GGUF components."""
     root = package_directory(package)
@@ -475,7 +577,18 @@ def package_tasks(spec, package) -> list[str]:
     package_id = str(package.get("id") or "").lower()
     for marker, allowed in VARIANT_TASKS.get(spec.get("family"), ()):
         if marker in package_id:
-            return [task for task in tasks if task in allowed]
+            tasks = [task for task in tasks if task in allowed]
+            break
+    if "tts" in tasks and _marked(TTS_NEEDS_VOICE, spec, package_id):
+        tasks = [task for task in tasks if task != "tts"]
+        if "clone" not in tasks:
+            tasks.append("clone")
+    if (
+        "clone" in tasks
+        and _marked(CLONE_VIA_TTS, spec, package_id)
+        and not _marked(TTS_NEEDS_VOICE, spec, package_id)
+    ):
+        tasks = [task for task in tasks if task != "tts"]
     return tasks
 
 
@@ -1111,7 +1224,11 @@ def installed_models(tasks=CREATE_TASKS, *, include_partial=False) -> list[dict]
                     continue
             name = package.get("display_name") or spec.get("display_name") or spec["family"]
             for task in package_tasks(spec, package):
-                if task not in allowed:
+                if (spec["family"], task) in TASK_INPUTS:
+                    # Needs a clip Create cannot give: listed with the Editor's tasks.
+                    if not any(TASKS[t]["place"] == "editor" for t in allowed if t in TASKS):
+                        continue
+                elif task not in allowed:
                     continue
                 result.append(
                     dict(
@@ -1124,9 +1241,13 @@ def installed_models(tasks=CREATE_TASKS, *, include_partial=False) -> list[dict]
                         languages=list(spec.get("languages") or []),
                         task=task,
                         task_label=TASK_LABELS[task],
-                        route=task_route(spec["family"], task),
+                        route=task_route(spec["family"], task, package["id"]),
                         path=str(model_path(package, spec)),
-                        session=model_file_option(spec, package),
+                        session={
+                            **model_file_option(spec, package),
+                            **espeak_session(spec),
+                            **vad_session(spec),
+                        },
                         streams=streams(spec, task),
                     )
                 )
@@ -1199,6 +1320,8 @@ def model_settings(package_id: str) -> dict | None:
     if task is None:
         task = default_task(spec, package)
     info = TASKS.get(task) or TASKS["tts"]
+    if (spec["family"], task) in TASK_INPUTS:
+        info = {**info, "place": "editor", **TASK_INPUTS[(spec["family"], task)]}
     extra = EXTRA_TASKS.get(spec["family"], {}).get(task) or {}
     prompt_option = extra.get("prompt_option")
     fixed = TASK_OPTIONS.get(spec["family"], {}).get(task) or {}
@@ -1210,6 +1333,16 @@ def model_settings(package_id: str) -> dict | None:
         and option["name"] != prompt_option
         and option["name"] not in fixed
     ]
+    for option in options:
+        # A preset speaker list without a default (Qwen3 CustomVoice's voice_id):
+        # its speech "requires speaker", so the first voice is chosen.
+        if (
+            option["name"] in ("voice_id", "speaker", "speaker_id")
+            and option.get("choices")
+            and option.get("default") in (None, "")
+        ):
+            first = option["choices"][0]
+            option["default"] = first.get("value") if isinstance(first, dict) else first
     if task == "design":
         for option in options:
             # Voice design reads the voice described here: a main field. FireRedTTS3
@@ -1351,7 +1484,7 @@ def model_settings(package_id: str) -> dict | None:
         description=spec.get("description") or "",
         task=task,
         task_label=info["label"],
-        route=task_route(spec["family"], task),
+        route=task_route(spec["family"], task, clean_id),
         prompt_option=prompt_option,
         prompt_hint=extra.get("prompt_hint"),
         fixed_options=dict(fixed),
@@ -1362,10 +1495,14 @@ def model_settings(package_id: str) -> dict | None:
         needs_voice_ref=bool(info.get("voice_ref")),
         streams=streams(spec, task),
         # Some servers refuse a seed the spec does not declare (FireRed VAD).
-        takes_seed=any(
+        # Analysis tasks take none, even where the family's spec lists one for its
+        # generation (LFM2-Audio ASR "does not take request option seed").
+        takes_seed=task not in ANALYSIS_TASKS
+        and any(
             entry.get("name") == "seed"
             for entry in (spec.get("options") or {}).get("request") or []
         ),
+        input_rate=INPUT_RATES.get(spec["family"]),
         returns_text=info["output"] == "text",
         # Multi-speaker families read speaker-tagged text: the prompt box shows how.
         dialogue_example=dialogue_example(spec) if info.get("text") else None,

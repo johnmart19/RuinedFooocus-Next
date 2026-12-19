@@ -3456,5 +3456,7 @@
   "models.audiocpp_q_2bit": "2 bitar eller mindre: stor kvalitetsförlust",
   "models.audiocpp_installed_lower": "installerad",
   "models.audiocpp_best_fit": "passar ditt grafikkort bäst",
-  "models.audiocpp_vram_of_total": "~{vram} VRAM av {total}"
+  "models.audiocpp_vram_of_total": "~{vram} VRAM av {total}",
+  "progress.saving_the_result": "Sparar resultatet...",
+  "workspace.audiocpp_heartmula_tags_hint": "Musiktaggar, kommaseparerade: piano, calm, ambient, female vocals."
 }

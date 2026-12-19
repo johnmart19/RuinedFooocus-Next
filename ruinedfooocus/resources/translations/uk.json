@@ -3456,5 +3456,7 @@
   "models.audiocpp_q_2bit": "2 біти й менше: велика втрата якості",
   "models.audiocpp_installed_lower": "встановлено",
   "models.audiocpp_best_fit": "найкраще пасує вашій відеокарті",
-  "models.audiocpp_vram_of_total": "~{vram} відеопам'яті з {total}"
+  "models.audiocpp_vram_of_total": "~{vram} відеопам'яті з {total}",
+  "progress.saving_the_result": "Збереження результату...",
+  "workspace.audiocpp_heartmula_tags_hint": "Музичні теги через кому: piano, calm, ambient, female vocals."
 }

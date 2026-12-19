@@ -716,7 +716,12 @@ def _process(gen_data):
             loras.append({"name": l, "weight": float(w), "hash": hash})
 
     if sampling:
-        if "silent" not in gen_data:
+        # audio.cpp and the mesh tools load no image model: no such message for them.
+        if (
+            "silent" not in gen_data
+            and not gen_data.get("audiocpp_model")
+            and not gen_data.get("mesh_tool")
+        ):
             _publish_output(
                 [
                     gen_data["task_id"],
@@ -808,7 +813,11 @@ def _process(gen_data):
     def output_kind():
         """What this job makes, for the progress text."""
         if gen_data.get("audiocpp_model"):
-            return "audio"
+            from ruinedfooocus.backends.audiocpp import models as audiocpp_models
+
+            task = str(gen_data["audiocpp_model"]).rsplit("@", 1)[-1]
+            # Speech recognition, VAD and other analysis tasks return text.
+            return (audiocpp_models.TASKS.get(task) or {}).get("output", "audio")
         if gen_data.get("mesh_tool"):
             return "3d"
         return gen_data.get("comfy_media") or "image"
@@ -971,6 +980,8 @@ def _process(gen_data):
                                     "video": "Decoding and saving the video...",
                                     "audio": "Decoding and saving the audio...",
                                     "3d": "Building and saving the 3D model...",
+                                    "text": "Saving the result...",
+                                    "midi": "Saving the result...",
                                 }.get(output_kind(), "Decoding and saving the image..."),
                                 None,
                             )

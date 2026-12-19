@@ -150,6 +150,9 @@ def _ensure_ws_listener():
                 seed = _first_seed(files)
                 if job_rec is not None:
                     job_rec["status"] = "completed"
+                    # The bar stops short while results save; a finished job is full.
+                    job_rec["progress"] = 1.0
+                    job_rec["status_text"] = "Done"
                     job_rec["images"] = images
                     job_rec["seed"] = seed
                     job_rec["finished_at"] = time.time()
@@ -502,6 +505,7 @@ def _audiocpp_model_config(checkpoint):
             "required": settings["required"],
             "output": settings["output"],
             "dialogue_example": settings.get("dialogue_example"),
+            "prompt_hint": settings.get("prompt_hint"),
         },
     }
 
@@ -807,6 +811,20 @@ def _check_audiocpp_job(model_ref, gen_data):
         else:
             chosen[option["name"]] = resolve(option, value)
     if chosen:
+        gen_data[comfy_templates.OPTIONS_KEY] = {
+            **groups,
+            audiocpp_pipeline.REQUEST_GROUP: chosen,
+        }
+
+    # A picture sent with the job (Chat, MCP, the API, Reuse) is a talking video's
+    # portrait when the model takes one and none was picked.
+    names = {option["name"] for option in settings["options"]}
+    if (
+        gen_data.get("media_image_path")
+        and "reference_image_file" in names
+        and not (chosen.get("reference_image_file") or chosen.get("reference_video_file"))
+    ):
+        chosen["reference_image_file"] = str(gen_data["media_image_path"])
         gen_data[comfy_templates.OPTIONS_KEY] = {
             **groups,
             audiocpp_pipeline.REQUEST_GROUP: chosen,

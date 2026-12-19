@@ -3456,5 +3456,7 @@
   "models.audiocpp_q_2bit": "2 位及以下：较大质量损失",
   "models.audiocpp_installed_lower": "已安装",
   "models.audiocpp_best_fit": "最适合你的 GPU",
-  "models.audiocpp_vram_of_total": "约 {vram} 显存 / 共 {total}"
+  "models.audiocpp_vram_of_total": "约 {vram} 显存 / 共 {total}",
+  "progress.saving_the_result": "正在保存结果...",
+  "workspace.audiocpp_heartmula_tags_hint": "音乐标签，用逗号分隔：piano, calm, ambient, female vocals."
 }

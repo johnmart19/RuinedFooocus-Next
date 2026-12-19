@@ -3456,5 +3456,7 @@
   "models.audiocpp_q_2bit": "2ビット以下：大きな品質低下",
   "models.audiocpp_installed_lower": "インストール済み",
   "models.audiocpp_best_fit": "お使いの GPU に最適",
-  "models.audiocpp_vram_of_total": "VRAM 約 {vram}／{total}"
+  "models.audiocpp_vram_of_total": "VRAM 約 {vram}／{total}",
+  "progress.saving_the_result": "結果を保存しています...",
+  "workspace.audiocpp_heartmula_tags_hint": "音楽タグ（カンマ区切り）: piano, calm, ambient, female vocals."
 }

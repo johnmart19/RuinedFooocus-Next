@@ -3456,5 +3456,7 @@
   "models.audiocpp_q_2bit": "2비트 이하: 큰 품질 손실",
   "models.audiocpp_installed_lower": "설치됨",
   "models.audiocpp_best_fit": "내 GPU에 가장 잘 맞음",
-  "models.audiocpp_vram_of_total": "VRAM 약 {vram} / {total}"
+  "models.audiocpp_vram_of_total": "VRAM 약 {vram} / {total}",
+  "progress.saving_the_result": "결과를 저장하는 중...",
+  "workspace.audiocpp_heartmula_tags_hint": "쉼표로 구분한 음악 태그: piano, calm, ambient, female vocals."
 }

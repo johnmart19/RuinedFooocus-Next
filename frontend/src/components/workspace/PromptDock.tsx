@@ -38,6 +38,7 @@ export const PromptDock: React.FC<{
   audioTask?: string;
   /** Multi-speaker models: how to write the dialogue ([S1] ..., Speaker 1: ...). */
   dialogueExample?: string | null;
+  promptHint?: string | null;
   prompt: string;
   negativePrompt: string;
   onPromptChange: (value: string) => void;
@@ -58,6 +59,7 @@ export const PromptDock: React.FC<{
   caps,
   audioTask,
   dialogueExample,
+  promptHint,
   prompt,
   negativePrompt,
   onPromptChange,
@@ -120,9 +122,11 @@ export const PromptDock: React.FC<{
             value={prompt}
             onChange={(e) => onPromptChange(e.target.value)}
             placeholder={
-              dialogueExample
-                ? `${t("Write the dialogue with speaker tags, e.g.")} ${dialogueExample}`
-                : t(placeholderFor(caps, audioTask))
+              promptHint
+                ? t(promptHint)
+                : dialogueExample
+                  ? `${t("Write the dialogue with speaker tags, e.g.")} ${dialogueExample}`
+                  : t(placeholderFor(caps, audioTask))
             }
             aria-label={t("Prompt")}
             rows={3}

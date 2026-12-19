@@ -3456,5 +3456,7 @@
   "models.audiocpp_q_2bit": "2 бита и меньше: сильная потеря качества",
   "models.audiocpp_installed_lower": "установлено",
   "models.audiocpp_best_fit": "лучше всего подходит вашей видеокарте",
-  "models.audiocpp_vram_of_total": "~{vram} видеопамяти из {total}"
+  "models.audiocpp_vram_of_total": "~{vram} видеопамяти из {total}",
+  "progress.saving_the_result": "Сохранение результата...",
+  "workspace.audiocpp_heartmula_tags_hint": "Музыкальные теги через запятую: piano, calm, ambient, female vocals."
 }

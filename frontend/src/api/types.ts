@@ -241,6 +241,8 @@ export interface ModelConfigPayload {
     task_label: string;
     /** Multi-speaker models: speaker-tagged text the prompt box shows as its hint. */
     dialogue_example?: string | null;
+    /** What the prompt box takes where the model reads it in a set form (HeartMuLa's tags). */
+    prompt_hint?: string | null;
     required: string[];
     output: string;
     /** The model can play while it generates (a streaming mode). */

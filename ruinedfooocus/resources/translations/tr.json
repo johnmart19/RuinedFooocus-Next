@@ -3456,5 +3456,7 @@
   "models.audiocpp_q_2bit": "2 bit veya daha az: büyük kalite kaybı",
   "models.audiocpp_installed_lower": "yüklü",
   "models.audiocpp_best_fit": "GPU'nuza en uygun",
-  "models.audiocpp_vram_of_total": "{total} içinden ~{vram} VRAM"
+  "models.audiocpp_vram_of_total": "{total} içinden ~{vram} VRAM",
+  "progress.saving_the_result": "Sonuç kaydediliyor...",
+  "workspace.audiocpp_heartmula_tags_hint": "Virgülle ayrılmış müzik etiketleri: piano, calm, ambient, female vocals."
 }

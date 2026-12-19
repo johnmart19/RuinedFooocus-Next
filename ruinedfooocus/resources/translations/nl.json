@@ -3456,5 +3456,7 @@
   "models.audiocpp_q_2bit": "2-bit of minder: groot kwaliteitsverlies",
   "models.audiocpp_installed_lower": "geïnstalleerd",
   "models.audiocpp_best_fit": "past het best bij je GPU",
-  "models.audiocpp_vram_of_total": "~{vram} VRAM van {total}"
+  "models.audiocpp_vram_of_total": "~{vram} VRAM van {total}",
+  "progress.saving_the_result": "Resultaat opslaan...",
+  "workspace.audiocpp_heartmula_tags_hint": "Muziektags, gescheiden door komma's: piano, calm, ambient, female vocals."
 }
