@@ -322,6 +322,7 @@ class EditorSessionStore:
         self.max_steps, self.max_sessions = max_steps, max_sessions
         self.max_artifacts = max_steps * 4 + 8
         self.ttl_seconds, self.clock = ttl_seconds, clock
+        self._last_save_ns = 0
 
     def _path(self, session_id):
         if not isinstance(session_id, str) or _SESSION_ID.fullmatch(session_id) is None:
@@ -364,6 +365,8 @@ class EditorSessionStore:
             yield value
 
     def _save(self, value):
+        self._last_save_ns = max(time.time_ns(), self._last_save_ns + 1)
+        value["saved_at_ns"] = self._last_save_ns
         _json(value, limit=MAX_MANIFEST_BYTES)
         save_json(self._path(value["session_id"]), value)
 
@@ -469,11 +472,14 @@ class EditorSessionStore:
                 path for path in self.root.glob("*.json") if _SESSION_ID.fullmatch(path.stem)
             ]
             # Only owned private manifests expire. Source/output files are never removed.
+            saved = {}
             for path in manifests:
                 try:
                     with path.open("rb") as stream:
                         raw = stream.read(MAX_MANIFEST_BYTES + 1)
                     previous = json.loads(raw) if len(raw) <= MAX_MANIFEST_BYTES else {}
+                    if isinstance(previous, dict) and type(previous.get("saved_at_ns")) is int:
+                        saved[path] = previous["saved_at_ns"]
                     expired = (
                         previous.get("schema_version") == SCHEMA_VERSION
                         and previous.get("expires_at", 0) <= self.clock()
@@ -484,7 +490,8 @@ class EditorSessionStore:
                     path.unlink(missing_ok=True)
             # At the limit, the least recently used histories make room for the new one.
             live = sorted(
-                (path for path in manifests if path.exists()), key=lambda item: item.stat().st_mtime
+                (path for path in manifests if path.exists()),
+                key=lambda item: saved[item] if item in saved else item.stat().st_mtime_ns,
             )
             for path in live[: max(0, len(live) - self.max_sessions + 1)]:
                 path.unlink(missing_ok=True)

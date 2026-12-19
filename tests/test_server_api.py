@@ -940,6 +940,11 @@ class EditorHistoryTests(unittest.TestCase):
             store = EditorSessionStore(Path(tmp) / "sessions", max_sessions=2)
             first = store.start(image, owner=("test",))
             store.start(image, owner=("test",))
+            # Windows can give consecutive manifests the same modification time.
+            import os
+
+            for manifest in store.root.glob("*.json"):
+                os.utime(manifest, (100, 100))
             third = store.start(image, owner=("test",))
             names = {path.stem for path in (Path(tmp) / "sessions").glob("*.json")}
             self.assertEqual(len(names), 2)
