@@ -1592,6 +1592,9 @@ def model_settings(package_id: str) -> dict | None:
         for option in options:
             if option["name"] == "voice_id" and voices:
                 option.update(choices=list(voices), default="Leo")
+            if option["name"] == "language":
+                # "Mini 0.8 remains English only."
+                option.update(kind="COMBO", choices=["en-us"], default="en-us", suggestions=[])
     codes = [str(item) for item in spec.get("languages") or [] if _LANGUAGE_CODE.match(str(item))]
     for option in options:
         if option["name"] == "voice_id" and voices and not option["choices"]:

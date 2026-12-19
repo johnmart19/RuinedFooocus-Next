@@ -450,6 +450,38 @@ class pipeline:
                     return True
                 return False
 
+            # Fitted to what the family reads, on both the speech and task paths.
+            name = settings.get("duration_option")
+            if name and prompt_text and options.get(name) in (None, ""):
+                # About 14 characters a second of ordinary speech, never under 2 s.
+                options[name] = round(max(2.0, len(prompt_text) / 14), 1)
+            prefix = models.SPEAKER_LINES.get(settings["family_id"])
+            if prefix and prompt_text and not re.search(r"^\s*Speaker \d+\s*:", prompt_text, re.M):
+                prompt_text = prefix + prompt_text
+            if (
+                settings["family_id"] == "lfm_d1_omni"
+                and prompt_text
+                and not options.get("questions")
+            ):
+                # Each line of the prompt is a yes/no question (type "noul").
+                questions = [line.strip() for line in prompt_text.splitlines() if line.strip()]
+                options["questions"] = json.dumps(
+                    {
+                        f"q{index + 1}": {"type": "noul", "instructions": q}
+                        for index, q in enumerate(questions)
+                    }
+                )
+                prompt_text = ""
+            if (
+                settings["family_id"] == "ming3_tts"
+                and options.get("voice_id")
+                and not options.get("template_name")
+            ):
+                # Ming's built-in voices belong to its ip template; any other template
+                # refuses them ("does not accept structured controls").
+                options["template_name"] = "ip"
+            if settings["family_id"] == "kokoro_tts":
+                _kokoro_voice(options, settings, fields)
             if task == "tts" and not streaming:
                 try:
                     wav = infer(
@@ -487,29 +519,6 @@ class pipeline:
                 raise ValueError(f"{settings['task_label']} needs an audio or video source.")
             request: dict = {} if seed is None else {"seed": seed}
             request.update(fields)
-            name = settings.get("duration_option")
-            if name and prompt_text and options.get(name) in (None, ""):
-                # About 14 characters a second of ordinary speech, never under 2 s.
-                options[name] = round(max(2.0, len(prompt_text) / 14), 1)
-            prefix = models.SPEAKER_LINES.get(settings["family_id"])
-            if prefix and prompt_text and not re.search(r"^\s*Speaker \d+\s*:", prompt_text, re.M):
-                prompt_text = prefix + prompt_text
-            if (
-                settings["family_id"] == "lfm_d1_omni"
-                and prompt_text
-                and not options.get("questions")
-            ):
-                # Each line of the prompt is a yes/no question (type "noul").
-                questions = [line.strip() for line in prompt_text.splitlines() if line.strip()]
-                options["questions"] = json.dumps(
-                    {
-                        f"q{index + 1}": {"type": "noul", "instructions": q}
-                        for index, q in enumerate(questions)
-                    }
-                )
-                prompt_text = ""
-            if settings["family_id"] == "kokoro_tts":
-                _kokoro_voice(options, settings, fields)
             if prompt_text and settings.get("prompt_option"):
                 # The family reads this task's prompt from a request option
                 # (FireRedTTS3's edit instruction).
