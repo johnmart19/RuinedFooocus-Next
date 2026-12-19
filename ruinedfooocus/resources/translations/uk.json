@@ -3340,5 +3340,12 @@
   "console.errors": "Помилки",
   "console.errors_warnings": "Помилки та попередження",
   "console.everything": "Усе",
-  "console.no_match": "Немає рядків для вибраних джерел і рівня."
+  "console.no_match": "Немає рядків для вибраних джерел і рівня.",
+  "console.filters_hint": "Виберіть, що показує консоль",
+  "console.filters": "Фільтри",
+  "console.sources": "Джерела",
+  "console.smaller_text": "Менший текст",
+  "console.larger_text": "Більший текст",
+  "console.dock": "Закріпити під сторінкою",
+  "console.detach": "Відкріпити в плаваюче вікно"
 }

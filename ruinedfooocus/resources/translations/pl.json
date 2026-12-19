@@ -3340,5 +3340,12 @@
   "console.errors": "Błędy",
   "console.errors_warnings": "Błędy i ostrzeżenia",
   "console.everything": "Wszystko",
-  "console.no_match": "Żaden wiersz nie pasuje do wybranych źródeł i poziomu."
+  "console.no_match": "Żaden wiersz nie pasuje do wybranych źródeł i poziomu.",
+  "console.filters_hint": "Wybierz, co pokazuje konsola",
+  "console.filters": "Filtry",
+  "console.sources": "Źródła",
+  "console.smaller_text": "Mniejszy tekst",
+  "console.larger_text": "Większy tekst",
+  "console.dock": "Zadokuj pod stroną",
+  "console.detach": "Odłącz jako pływające okno"
 }

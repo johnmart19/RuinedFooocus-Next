@@ -3340,5 +3340,12 @@
   "console.errors": "Hatalar",
   "console.errors_warnings": "Hatalar ve uyarılar",
   "console.everything": "Her şey",
-  "console.no_match": "Seçilen kaynaklar ve düzeyle eşleşen satır yok."
+  "console.no_match": "Seçilen kaynaklar ve düzeyle eşleşen satır yok.",
+  "console.filters_hint": "Konsolun ne göstereceğini seçin",
+  "console.filters": "Filtreler",
+  "console.sources": "Kaynaklar",
+  "console.smaller_text": "Daha küçük metin",
+  "console.larger_text": "Daha büyük metin",
+  "console.dock": "Sayfanın altına yerleştir",
+  "console.detach": "Yüzen pencere olarak ayır"
 }

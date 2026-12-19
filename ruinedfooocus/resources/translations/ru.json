@@ -3340,5 +3340,12 @@
   "console.errors": "Ошибки",
   "console.errors_warnings": "Ошибки и предупреждения",
   "console.everything": "Всё",
-  "console.no_match": "Нет строк для выбранных источников и уровня."
+  "console.no_match": "Нет строк для выбранных источников и уровня.",
+  "console.filters_hint": "Выберите, что показывает консоль",
+  "console.filters": "Фильтры",
+  "console.sources": "Источники",
+  "console.smaller_text": "Текст меньше",
+  "console.larger_text": "Текст больше",
+  "console.dock": "Закрепить под страницей",
+  "console.detach": "Открепить в плавающее окно"
 }

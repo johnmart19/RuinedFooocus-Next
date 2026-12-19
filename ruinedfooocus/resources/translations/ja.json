@@ -3340,5 +3340,12 @@
   "console.errors": "エラー",
   "console.errors_warnings": "エラーと警告",
   "console.everything": "すべて",
-  "console.no_match": "選んだソースとレベルに一致する行はありません。"
+  "console.no_match": "選んだソースとレベルに一致する行はありません。",
+  "console.filters_hint": "コンソールに表示する内容を選択",
+  "console.filters": "フィルター",
+  "console.sources": "ソース",
+  "console.smaller_text": "文字を小さく",
+  "console.larger_text": "文字を大きく",
+  "console.dock": "ページの下にドッキング",
+  "console.detach": "フローティングウィンドウとして切り離す"
 }

@@ -3340,5 +3340,12 @@
   "console.errors": "Fel",
   "console.errors_warnings": "Fel och varningar",
   "console.everything": "Allt",
-  "console.no_match": "Inga rader matchar valda källor och nivå."
+  "console.no_match": "Inga rader matchar valda källor och nivå.",
+  "console.filters_hint": "Välj vad konsolen visar",
+  "console.filters": "Filter",
+  "console.sources": "Källor",
+  "console.smaller_text": "Mindre text",
+  "console.larger_text": "Större text",
+  "console.dock": "Docka under sidan",
+  "console.detach": "Lossa som flytande fönster"
 }

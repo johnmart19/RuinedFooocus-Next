@@ -3340,5 +3340,12 @@
   "console.errors": "Fehler",
   "console.errors_warnings": "Fehler und Warnungen",
   "console.everything": "Alles",
-  "console.no_match": "Keine Zeilen passen zu den gewählten Quellen und der Stufe."
+  "console.no_match": "Keine Zeilen passen zu den gewählten Quellen und der Stufe.",
+  "console.filters_hint": "Wählen, was die Konsole zeigt",
+  "console.filters": "Filter",
+  "console.sources": "Quellen",
+  "console.smaller_text": "Kleinerer Text",
+  "console.larger_text": "Größerer Text",
+  "console.dock": "Unter der Seite andocken",
+  "console.detach": "Als schwebendes Fenster lösen"
 }

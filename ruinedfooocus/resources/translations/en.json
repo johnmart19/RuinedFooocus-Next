@@ -3340,5 +3340,12 @@
   "console.errors": "Errors",
   "console.errors_warnings": "Errors and warnings",
   "console.everything": "Everything",
-  "console.no_match": "No lines match the chosen sources and level."
+  "console.no_match": "No lines match the chosen sources and level.",
+  "console.filters_hint": "Choose what the console shows",
+  "console.filters": "Filters",
+  "console.sources": "Sources",
+  "console.smaller_text": "Smaller text",
+  "console.larger_text": "Larger text",
+  "console.dock": "Dock below the page",
+  "console.detach": "Detach as a floating window"
 }

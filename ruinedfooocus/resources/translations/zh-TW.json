@@ -3340,5 +3340,12 @@
   "console.errors": "錯誤",
   "console.errors_warnings": "錯誤與警告",
   "console.everything": "全部",
-  "console.no_match": "沒有符合所選來源和等級的行。"
+  "console.no_match": "沒有符合所選來源和等級的行。",
+  "console.filters_hint": "選擇主控台顯示的內容",
+  "console.filters": "篩選",
+  "console.sources": "來源",
+  "console.smaller_text": "縮小文字",
+  "console.larger_text": "放大文字",
+  "console.dock": "停駐到頁面下方",
+  "console.detach": "分離為浮動視窗"
 }

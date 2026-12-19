@@ -3340,5 +3340,12 @@
   "console.errors": "错误",
   "console.errors_warnings": "错误和警告",
   "console.everything": "全部",
-  "console.no_match": "没有符合所选来源和级别的行。"
+  "console.no_match": "没有符合所选来源和级别的行。",
+  "console.filters_hint": "选择控制台显示的内容",
+  "console.filters": "筛选",
+  "console.sources": "来源",
+  "console.smaller_text": "缩小文字",
+  "console.larger_text": "放大文字",
+  "console.dock": "停靠到页面下方",
+  "console.detach": "分离为浮动窗口"
 }

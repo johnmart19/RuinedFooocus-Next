@@ -3340,5 +3340,12 @@
   "console.errors": "Errori",
   "console.errors_warnings": "Errori e avvisi",
   "console.everything": "Tutto",
-  "console.no_match": "Nessuna riga corrisponde alle fonti e al livello scelti."
+  "console.no_match": "Nessuna riga corrisponde alle fonti e al livello scelti.",
+  "console.filters_hint": "Scegli cosa mostra la console",
+  "console.filters": "Filtri",
+  "console.sources": "Fonti",
+  "console.smaller_text": "Testo più piccolo",
+  "console.larger_text": "Testo più grande",
+  "console.dock": "Aggancia sotto la pagina",
+  "console.detach": "Stacca come finestra mobile"
 }

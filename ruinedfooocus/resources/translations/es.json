@@ -3340,5 +3340,12 @@
   "console.errors": "Errores",
   "console.errors_warnings": "Errores y advertencias",
   "console.everything": "Todo",
-  "console.no_match": "Ninguna línea coincide con las fuentes y el nivel elegidos."
+  "console.no_match": "Ninguna línea coincide con las fuentes y el nivel elegidos.",
+  "console.filters_hint": "Elige qué muestra la consola",
+  "console.filters": "Filtros",
+  "console.sources": "Fuentes",
+  "console.smaller_text": "Texto más pequeño",
+  "console.larger_text": "Texto más grande",
+  "console.dock": "Acoplar bajo la página",
+  "console.detach": "Separar como ventana flotante"
 }

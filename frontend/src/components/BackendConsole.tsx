@@ -3,6 +3,9 @@ import {
   ArrowDown,
   Check,
   Copy,
+  Filter,
+  PanelBottom,
+  PictureInPicture2,
   Maximize2,
   Minimize2,
   RefreshCw,
@@ -20,7 +23,6 @@ import {
   type ConsoleLevel,
   type ConsoleSource,
 } from "@/lib/consoleLogs";
-import { RfSelect } from "@/components/RfSelect";
 import { useAppStore } from "@/stores/useAppStore";
 
 const LEVEL_ROW_CLASS: Record<ConsoleLevel, string> = {
@@ -59,6 +61,7 @@ function savedSources(): Set<ConsoleSource> {
   return new Set(CONSOLE_SOURCES);
 }
 
+const FONT_SIZES = [10, 11, 12, 13, 14, 16, 18];
 const MIN_HEIGHT = 120;
 // The console never takes more than this share of the window.
 const MAX_SHARE = 0.8;
@@ -113,6 +116,95 @@ export const BackendConsole: React.FC<{
   const [showLevel, setShowLevel] = useState<ShowLevel>(
     () => (localStorage.getItem("rf.console.level") as ShowLevel | null) || "all",
   );
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const close = (event: PointerEvent) => {
+      if (!filtersRef.current?.contains(event.target as Node)) setFiltersOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [filtersOpen]);
+  const setAllSources = (on: boolean) => {
+    const next = new Set<ConsoleSource>(on ? CONSOLE_SOURCES : []);
+    setSources(next);
+    localStorage.setItem("rf.console.sources", JSON.stringify([...next]));
+  };
+  const chooseLevel = (value: ShowLevel) => {
+    setShowLevel(value);
+    localStorage.setItem("rf.console.level", value);
+  };
+
+  // Text size of the log lines, remembered.
+  const [fontSize, setFontSize] = useState(() => {
+    const saved = Number(localStorage.getItem("rf.console.fontSize"));
+    return FONT_SIZES.includes(saved) ? saved : 12;
+  });
+  const stepFont = (step: number) => {
+    const index = Math.min(FONT_SIZES.length - 1, Math.max(0, FONT_SIZES.indexOf(fontSize) + step));
+    setFontSize(FONT_SIZES[index]);
+    localStorage.setItem("rf.console.fontSize", String(FONT_SIZES[index]));
+  };
+
+  // Docked below the page, or a floating window over the app that is moved by its
+  // title bar and resized from its corner; both remembered.
+  const [floating, setFloating] = useState(
+    () => localStorage.getItem("rf.console.floating") === "1",
+  );
+  const [box, setBox] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("rf.console.box") || "null");
+      if (saved && [saved.x, saved.y, saved.w, saved.h].every(Number.isFinite)) return saved;
+    } catch {
+      // A damaged setting uses the default place.
+    }
+    return {
+      x: Math.max(16, window.innerWidth - 640),
+      y: Math.max(16, window.innerHeight - 440),
+      w: 600,
+      h: 400,
+    };
+  });
+  const setMode = (next: boolean) => {
+    setFloating(next);
+    localStorage.setItem("rf.console.floating", next ? "1" : "0");
+  };
+  // Keeps the window reachable after the app window shrinks.
+  const placed = {
+    w: Math.min(box.w, window.innerWidth - 16),
+    h: Math.min(box.h, window.innerHeight - 16),
+    x: Math.min(Math.max(0, box.x), Math.max(0, window.innerWidth - 120)),
+    y: Math.min(Math.max(0, box.y), Math.max(0, window.innerHeight - 48)),
+  };
+  const dragWindow = (event: React.PointerEvent<HTMLElement>, mode: "move" | "resize") => {
+    if (!floating) return;
+    if (mode === "move" && (event.target as HTMLElement).closest("button, input, label")) return;
+    event.preventDefault();
+    const start = { x: event.clientX, y: event.clientY, box: placed };
+    let latest = placed;
+    const move = (moveEvent: PointerEvent) => {
+      const dx = moveEvent.clientX - start.x;
+      const dy = moveEvent.clientY - start.y;
+      latest =
+        mode === "move"
+          ? { ...start.box, x: start.box.x + dx, y: start.box.y + dy }
+          : {
+              ...start.box,
+              w: Math.max(320, start.box.w + dx),
+              h: Math.max(MIN_HEIGHT + 60, start.box.h + dy),
+            };
+      setBox(latest);
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+      localStorage.setItem("rf.console.box", JSON.stringify(latest));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+  };
+
   const toggleSource = (source: ConsoleSource) => {
     const next = new Set(sources);
     if (next.has(source)) next.delete(source);
@@ -170,17 +262,32 @@ export const BackendConsole: React.FC<{
   return (
     <section
       aria-label={t("Backend Console")}
-      style={{ height: expanded ? `${MAX_SHARE * 100}vh` : height }}
-      className="relative shrink-0 rf-elevated border-t border-[var(--rf-border-strong)] flex flex-col"
+      style={
+        floating
+          ? { left: placed.x, top: placed.y, width: placed.w, height: placed.h }
+          : { height: expanded ? `${MAX_SHARE * 100}vh` : height }
+      }
+      className={
+        floating
+          ? "fixed z-50 rf-elevated rounded-xl border border-[var(--rf-border-strong)] shadow-2xl flex flex-col overflow-hidden"
+          : "relative shrink-0 rf-elevated border-t border-[var(--rf-border-strong)] flex flex-col"
+      }
     >
+      {!floating && (
+        <div
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label={t("Resize the console")}
+          onPointerDown={startResize}
+          className="absolute -top-1 left-0 right-0 h-2 cursor-row-resize z-10 hover:bg-[var(--rf-accent)]/40"
+        />
+      )}
       <div
-        role="separator"
-        aria-orientation="horizontal"
-        aria-label={t("Resize the console")}
-        onPointerDown={startResize}
-        className="absolute -top-1 left-0 right-0 h-2 cursor-row-resize z-10 hover:bg-[var(--rf-accent)]/40"
-      />
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-[var(--rf-border)] shrink-0">
+        onPointerDown={(event) => dragWindow(event, "move")}
+        className={`flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-[var(--rf-border)] shrink-0 ${
+          floating ? "cursor-move select-none" : ""
+        }`}
+      >
         <div className="flex items-center gap-2 text-xs font-semibold min-w-0">
           <Terminal className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" />
           <span>{t("Backend Console")}</span>
@@ -189,7 +296,123 @@ export const BackendConsole: React.FC<{
             {entries.length}
           </span>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div ref={filtersRef} className="relative">
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((open) => !open)}
+              title={t("Choose what the console shows")}
+              className={`px-2 py-1 rounded text-[0.6875rem] flex items-center gap-1 border cursor-pointer ${
+                sources.size < CONSOLE_SOURCES.length || showLevel !== "all"
+                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                  : "rf-btn-secondary"
+              }`}
+            >
+              <Filter className="w-3 h-3" />
+              <span>{t("Filters")}</span>
+            </button>
+            {filtersOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full mt-1 z-50 w-64 rf-elevated rounded-lg border border-[var(--rf-border-strong)] shadow-2xl p-2 text-xs space-y-2"
+              >
+                <div>
+                  <div className="flex items-center justify-between px-1 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+                    <span>{t("Sources")}</span>
+                    <span className="flex gap-2 normal-case tracking-normal font-normal">
+                      <button
+                        type="button"
+                        onClick={() => setAllSources(true)}
+                        className="hover:text-[var(--rf-accent)] cursor-pointer"
+                      >
+                        {t("All")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAllSources(false)}
+                        className="hover:text-[var(--rf-accent)] cursor-pointer"
+                      >
+                        {t("None")}
+                      </button>
+                    </span>
+                  </div>
+                  {CONSOLE_SOURCES.map((source) => (
+                    <label
+                      key={source}
+                      role="menuitemcheckbox"
+                      aria-checked={sources.has(source)}
+                      className="flex items-center gap-2 px-1 py-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={sources.has(source)}
+                        onChange={() => toggleSource(source)}
+                      />
+                      <span className="flex-1">{t(SOURCE_LABELS[source])}</span>
+                      <span className="tabular-nums text-[var(--rf-text-dim)]">
+                        {counts[source]}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <div className="border-t border-[var(--rf-border)] pt-2">
+                  <div className="px-1 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+                    {t("Show")}
+                  </div>
+                  {(
+                    [
+                      ["off", "Nothing"],
+                      ["error", "Errors"],
+                      ["warn", "Errors and warnings"],
+                      ["all", "Everything"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <label
+                      key={value}
+                      role="menuitemradio"
+                      aria-checked={showLevel === value}
+                      className="flex items-center gap-2 px-1 py-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+                    >
+                      <input
+                        type="radio"
+                        name="rf-console-level"
+                        checked={showLevel === value}
+                        onChange={() => chooseLevel(value)}
+                      />
+                      <span>{t(label)}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="flex items-center rounded border border-[var(--rf-border)] overflow-hidden">
+            <button
+              type="button"
+              onClick={() => stepFont(-1)}
+              disabled={fontSize === FONT_SIZES[0]}
+              title={t("Smaller text")}
+              aria-label={t("Smaller text")}
+              className="px-1.5 py-0.5 text-[0.625rem] hover:bg-[var(--rf-bg-hover)] cursor-pointer disabled:opacity-40"
+            >
+              A−
+            </button>
+            <span className="px-1 text-[0.625rem] tabular-nums text-[var(--rf-text-dim)]">
+              {fontSize}
+            </span>
+            <button
+              type="button"
+              onClick={() => stepFont(1)}
+              disabled={fontSize === FONT_SIZES[FONT_SIZES.length - 1]}
+              title={t("Larger text")}
+              aria-label={t("Larger text")}
+              className="px-1.5 py-0.5 text-xs hover:bg-[var(--rf-bg-hover)] cursor-pointer disabled:opacity-40"
+            >
+              A+
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => setWrap((v) => !v)}
@@ -226,6 +449,20 @@ export const BackendConsole: React.FC<{
           </button>
           <button
             type="button"
+            onClick={() => setMode(!floating)}
+            title={floating ? t("Dock below the page") : t("Detach as a floating window")}
+            aria-label={floating ? t("Dock below the page") : t("Detach as a floating window")}
+            className="p-1.5 rounded rf-btn-secondary cursor-pointer"
+          >
+            {floating ? (
+              <PanelBottom className="w-3.5 h-3.5" />
+            ) : (
+              <PictureInPicture2 className="w-3.5 h-3.5" />
+            )}
+          </button>
+          <button
+            type="button"
+            hidden={floating}
             onClick={() => setExpanded((v) => !v)}
             title={expanded ? t("Restore height") : t("Expand height")}
             aria-label={expanded ? t("Restore height") : t("Expand height")}
@@ -259,50 +496,14 @@ export const BackendConsole: React.FC<{
         </div>
       </div>
 
-      {/* What to follow: sources, then how much. */}
-      <div className="flex flex-wrap items-center gap-1.5 px-4 py-1.5 border-b border-[var(--rf-border)] text-[0.6875rem] shrink-0">
-        {CONSOLE_SOURCES.map((source) => (
-          <button
-            key={source}
-            type="button"
-            aria-pressed={sources.has(source)}
-            onClick={() => toggleSource(source)}
-            className={`px-2 py-0.5 rounded-full border cursor-pointer ${
-              sources.has(source)
-                ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] border-[var(--rf-accent)]/40"
-                : "border-[var(--rf-border)] text-[var(--rf-text-dim)]"
-            }`}
-          >
-            {t(SOURCE_LABELS[source])}{" "}
-            <span className="tabular-nums opacity-70">{counts[source]}</span>
-          </button>
-        ))}
-        <span className="flex-1" />
-        <span className="text-[var(--rf-text-dim)]">{t("Show")}</span>
-        <RfSelect
-          size="sm"
-          value={showLevel}
-          onChange={(value) => {
-            setShowLevel(value as ShowLevel);
-            localStorage.setItem("rf.console.level", value);
-          }}
-          options={[
-            { value: "off", label: t("Nothing") },
-            { value: "error", label: t("Errors") },
-            { value: "warn", label: t("Errors and warnings") },
-            { value: "all", label: t("Everything") },
-          ]}
-          className="min-w-[9rem]"
-        />
-      </div>
-
       <div className="relative flex-1 min-h-0 bg-[var(--rf-bg-input)]">
         <div
           ref={scrollRef}
           onScroll={handleScroll}
           className={`h-full overflow-y-auto ${
             wrap ? "overflow-x-hidden" : "overflow-x-auto"
-          } px-3 py-2.5 font-mono text-xs leading-5 space-y-0.5 select-text`}
+          } px-3 py-2.5 font-mono space-y-0.5 select-text`}
+          style={{ fontSize, lineHeight: 1.6 }}
         >
           {entries.length === 0 && allEntries.length > 0 ? (
             <div className="text-[var(--rf-text-dim)] px-1 py-2">
@@ -355,6 +556,14 @@ export const BackendConsole: React.FC<{
           </button>
         )}
       </div>
+      {floating && (
+        <div
+          role="separator"
+          aria-label={t("Resize the console")}
+          onPointerDown={(event) => dragWindow(event, "resize")}
+          className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize z-10 bg-[linear-gradient(135deg,transparent_50%,var(--rf-border-strong)_50%)]"
+        />
+      )}
     </section>
   );
 };

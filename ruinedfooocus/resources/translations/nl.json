@@ -3340,5 +3340,12 @@
   "console.errors": "Fouten",
   "console.errors_warnings": "Fouten en waarschuwingen",
   "console.everything": "Alles",
-  "console.no_match": "Geen regels passen bij de gekozen bronnen en het niveau."
+  "console.no_match": "Geen regels passen bij de gekozen bronnen en het niveau.",
+  "console.filters_hint": "Kies wat de console toont",
+  "console.filters": "Filters",
+  "console.sources": "Bronnen",
+  "console.smaller_text": "Kleinere tekst",
+  "console.larger_text": "Grotere tekst",
+  "console.dock": "Onder de pagina vastzetten",
+  "console.detach": "Losmaken als zwevend venster"
 }

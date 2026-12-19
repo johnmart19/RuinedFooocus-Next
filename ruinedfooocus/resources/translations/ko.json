@@ -3340,5 +3340,12 @@
   "console.errors": "오류",
   "console.errors_warnings": "오류 및 경고",
   "console.everything": "전체",
-  "console.no_match": "선택한 소스와 수준에 맞는 줄이 없습니다."
+  "console.no_match": "선택한 소스와 수준에 맞는 줄이 없습니다.",
+  "console.filters_hint": "콘솔에 표시할 내용 선택",
+  "console.filters": "필터",
+  "console.sources": "소스",
+  "console.smaller_text": "글자 작게",
+  "console.larger_text": "글자 크게",
+  "console.dock": "페이지 아래에 고정",
+  "console.detach": "떠 있는 창으로 분리"
 }
