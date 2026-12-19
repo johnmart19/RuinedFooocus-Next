@@ -3458,5 +3458,6 @@
   "models.audiocpp_best_fit": "лучше всего подходит вашей видеокарте",
   "models.audiocpp_vram_of_total": "~{vram} видеопамяти из {total}",
   "progress.saving_the_result": "Сохранение результата...",
-  "workspace.audiocpp_heartmula_tags_hint": "Музыкальные теги через запятую: piano, calm, ambient, female vocals."
+  "workspace.audiocpp_heartmula_tags_hint": "Музыкальные теги через запятую: piano, calm, ambient, female vocals.",
+  "models.audiocpp_f5_windows": "Сборка audio.cpp для Windows пока не может запускать F5-TTS: шаг графа на CPU не находится, когда CPU-бэкенд — отдельная DLL."
 }

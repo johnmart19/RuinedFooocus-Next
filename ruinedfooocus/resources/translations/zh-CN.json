@@ -3458,5 +3458,6 @@
   "models.audiocpp_best_fit": "最适合你的 GPU",
   "models.audiocpp_vram_of_total": "约 {vram} 显存 / 共 {total}",
   "progress.saving_the_result": "正在保存结果...",
-  "workspace.audiocpp_heartmula_tags_hint": "音乐标签，用逗号分隔：piano, calm, ambient, female vocals."
+  "workspace.audiocpp_heartmula_tags_hint": "音乐标签，用逗号分隔：piano, calm, ambient, female vocals.",
+  "models.audiocpp_f5_windows": "audio.cpp 的 Windows 版本暂时无法运行 F5-TTS：当 CPU 后端是单独的 DLL 时，找不到其 CPU 图计算步骤。"
 }

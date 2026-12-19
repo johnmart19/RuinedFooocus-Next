@@ -189,6 +189,7 @@ TTS_NEEDS_VOICE = {
     "index_tts2": (),
     "glm_tts": (),
     "vevo2": (),
+    "cosyvoice3": (),
 }
 # Families (or packages, by marker) with no clone route of their own: Voice Cloning
 # runs on their tts route with the clip as voice_ref (XTTS v2; VieNeu's base model
@@ -197,13 +198,23 @@ CLONE_VIA_TTS = {"xtts_v2": (), "vieneu_v3_turbo": ("vietneu_tts",), "vevo2": ()
 # Tasks that need inputs Create cannot give: a voice clip (and for YingMusic a melody
 # clip), so they run in the Editor.
 TASK_INPUTS = {
-    ("soulx_singer", "music"): dict(voice_ref=True),
+    # SoulX-Singer's singing reads aligned phoneme/note scores that audio.cpp does
+    # not make ("Required for SVS"): both files are asked for.
+    ("soulx_singer", "music"): dict(
+        voice_ref=True, required=("reference_metadata_file", "target_metadata_file")
+    ),
     ("yingmusic_singer_plus", "music"): dict(voice_ref=True, source="audio"),
     ("miocodec", "s2s"): dict(voice_ref=True),
     # SAM Audio separates the source a text describes ("requires audio and a text
     # description"): the prompt box takes it.
     ("sam_audio", "s2s"): dict(text="prompt"),
+    # Qwen-Audio-Jev answers a question about the clip ("requires text_input or a
+    # question option"): the prompt box asks it.
+    ("qwen_audio_jev", "classify"): dict(text="prompt"),
 }
+# Session options naming a model of another family, filled from the installed one
+# (MioTTS speaks through MioCodec: "model path does not exist" without it).
+SESSION_MODELS = {"codec_model_path": ("miocodec",)}
 # Input sample rates a family accepts, where audio.cpp refuses others (UniverSR
 # upsamples from 8, 12, 16 or 24 kHz).
 INPUT_RATES = {"universr": 16000}
@@ -436,6 +447,8 @@ def model_path(package, spec=None) -> Path:
         "minimax_h3": ("dit.gguf", "dit_int8.gguf"),
         "zonos2": ("zonos2-",),
         "zonos3": ("backbone-ptq.gguf",),
+        # VibeVoice-ASR BitNet ships its language model and VAE encoder side by side.
+        "vibeasr": ("vibeasr-lm-",),
     }.get((spec or {}).get("family"), ())
     backbones = [path for path in ggufs if path.name.startswith(prefixes)]
     if len(backbones) == 1:
@@ -467,6 +480,25 @@ def espeak_session(spec) -> dict:
 
 # VAD families audio.cpp's built-in VAD loader takes for vad_model_path.
 _VAD_FAMILIES = ("silero_vad", "firered_vad", "pulsevad", "marblenet_vad", "earshot_vad")
+
+
+def companion_session(spec) -> dict:
+    """Paths of installed companion models a family's session names (SESSION_MODELS)."""
+    names = {
+        entry.get("name") for entry in ((spec or {}).get("options") or {}).get("session") or []
+    }
+    found = {}
+    for name, families in SESSION_MODELS.items():
+        if name not in names:
+            continue
+        for other in runtime.specs():
+            if other.get("family") not in families:
+                continue
+            package = next((p for p in other.get("packages", []) if is_installed(p)), None)
+            if package is not None:
+                found[name] = str(model_path(package, other))
+                break
+    return found
 
 
 def vad_session(spec) -> dict:
@@ -599,9 +631,21 @@ def rf_task(spec, task: str) -> str:
     return task
 
 
+# Families audio.cpp's own builds cannot run on a platform, with the reason shown.
+# F5-TTS calls ggml_graph_compute_with_ctx, which its loader finds only in static
+# builds and on Linux; the Windows release loads the CPU backend as a DLL, so every
+# F5 job fails with "CPU backend not loaded" (audio.cpp v0.9.8-mr3).
+PLATFORM_LIMITS = {
+    ("f5_tts", "Windows"): "audio.cpp's Windows build cannot run F5-TTS yet: its CPU "
+    "graph step is not found when the CPU backend is a separate DLL.",
+}
+
+
 def unrouted(spec) -> str | None:
-    """Why RF does not run the family's tasks, or None (every family runs now)."""
-    return None
+    """Why RF does not run the family's tasks on this computer, or None."""
+    import platform
+
+    return PLATFORM_LIMITS.get(((spec or {}).get("family"), platform.system()))
 
 
 # Limits the specs state only in prose ("Must be finite and positive."). A rule that
@@ -1247,6 +1291,7 @@ def installed_models(tasks=CREATE_TASKS, *, include_partial=False) -> list[dict]
                             **model_file_option(spec, package),
                             **espeak_session(spec),
                             **vad_session(spec),
+                            **companion_session(spec),
                         },
                         streams=streams(spec, task),
                     )
@@ -1322,6 +1367,7 @@ def model_settings(package_id: str) -> dict | None:
     info = TASKS.get(task) or TASKS["tts"]
     if (spec["family"], task) in TASK_INPUTS:
         info = {**info, "place": "editor", **TASK_INPUTS[(spec["family"], task)]}
+    needed = set(info.get("required") or ())
     extra = EXTRA_TASKS.get(spec["family"], {}).get(task) or {}
     prompt_option = extra.get("prompt_option")
     fixed = TASK_OPTIONS.get(spec["family"], {}).get(task) or {}
@@ -1334,6 +1380,8 @@ def model_settings(package_id: str) -> dict | None:
         and option["name"] not in fixed
     ]
     for option in options:
+        if option["name"] in needed:
+            option.update(required=True, advanced=False)
         # A preset speaker list without a default (Qwen3 CustomVoice's voice_id):
         # its speech "requires speaker", so the first voice is chosen.
         if (
@@ -1343,6 +1391,8 @@ def model_settings(package_id: str) -> dict | None:
         ):
             first = option["choices"][0]
             option["default"] = first.get("value") if isinstance(first, dict) else first
+            # Sent even when nobody changes it: audio.cpp has no default of its own.
+            option["send_default"] = True
     if task == "design":
         for option in options:
             # Voice design reads the voice described here: a main field. FireRedTTS3
@@ -1747,7 +1797,9 @@ def validate(
         if _FFMPEG.search(option.get("info") or "")
         and (option["required"] or request_options.get(option["name"]))
     ]
-    if needs_ffmpeg and shutil.which("ffmpeg") is None:
+    from ruinedfooocus.backends.audiocpp.server import ffmpeg_dir
+
+    if needs_ffmpeg and ffmpeg_dir() is None:
         problems.append(
             f"'{needs_ffmpeg[0]}' needs FFmpeg on PATH, which audio.cpp uses to read the "
             "video; install FFmpeg and restart RF."

@@ -43,7 +43,8 @@
     "websockets",
     "charset-normalizer",
     "urllib3",
-    "espeakng-loader"
+    "espeakng-loader",
+    "imageio-ffmpeg"
   ],
   "compatibility_constraints": {
     "legacy-core-api": "Torch below core API floor needs an independently qualified explicit exception",

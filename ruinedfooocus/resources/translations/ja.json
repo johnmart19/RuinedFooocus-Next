@@ -3458,5 +3458,6 @@
   "models.audiocpp_best_fit": "お使いの GPU に最適",
   "models.audiocpp_vram_of_total": "VRAM 約 {vram}／{total}",
   "progress.saving_the_result": "結果を保存しています...",
-  "workspace.audiocpp_heartmula_tags_hint": "音楽タグ（カンマ区切り）: piano, calm, ambient, female vocals."
+  "workspace.audiocpp_heartmula_tags_hint": "音楽タグ（カンマ区切り）: piano, calm, ambient, female vocals.",
+  "models.audiocpp_f5_windows": "audio.cpp の Windows ビルドはまだ F5-TTS を実行できません。CPU バックエンドが別の DLL のとき、CPU グラフ処理が見つかりません。"
 }

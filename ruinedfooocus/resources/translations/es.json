@@ -3458,5 +3458,6 @@
   "models.audiocpp_best_fit": "el que mejor encaja en tu GPU",
   "models.audiocpp_vram_of_total": "~{vram} de VRAM de {total}",
   "progress.saving_the_result": "Guardando el resultado...",
-  "workspace.audiocpp_heartmula_tags_hint": "Etiquetas musicales separadas por comas: piano, calm, ambient, female vocals."
+  "workspace.audiocpp_heartmula_tags_hint": "Etiquetas musicales separadas por comas: piano, calm, ambient, female vocals.",
+  "models.audiocpp_f5_windows": "La versión de audio.cpp para Windows aún no puede ejecutar F5-TTS: no encuentra su paso de grafo en CPU cuando el backend de CPU es una DLL aparte."
 }

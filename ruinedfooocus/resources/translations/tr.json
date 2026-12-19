@@ -3458,5 +3458,6 @@
   "models.audiocpp_best_fit": "GPU'nuza en uygun",
   "models.audiocpp_vram_of_total": "{total} içinden ~{vram} VRAM",
   "progress.saving_the_result": "Sonuç kaydediliyor...",
-  "workspace.audiocpp_heartmula_tags_hint": "Virgülle ayrılmış müzik etiketleri: piano, calm, ambient, female vocals."
+  "workspace.audiocpp_heartmula_tags_hint": "Virgülle ayrılmış müzik etiketleri: piano, calm, ambient, female vocals.",
+  "models.audiocpp_f5_windows": "audio.cpp'nin Windows sürümü henüz F5-TTS çalıştıramıyor: CPU arka ucu ayrı bir DLL olduğunda CPU grafik adımı bulunamıyor."
 }

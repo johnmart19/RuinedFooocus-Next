@@ -3458,5 +3458,6 @@
   "models.audiocpp_best_fit": "najlepiej pasuje do Twojego GPU",
   "models.audiocpp_vram_of_total": "~{vram} VRAM z {total}",
   "progress.saving_the_result": "Zapisywanie wyniku...",
-  "workspace.audiocpp_heartmula_tags_hint": "Tagi muzyczne oddzielone przecinkami: piano, calm, ambient, female vocals."
+  "workspace.audiocpp_heartmula_tags_hint": "Tagi muzyczne oddzielone przecinkami: piano, calm, ambient, female vocals.",
+  "models.audiocpp_f5_windows": "Wersja audio.cpp dla Windows nie uruchomi jeszcze F5-TTS: nie znajduje kroku grafu CPU, gdy backend CPU jest osobną biblioteką DLL."
 }

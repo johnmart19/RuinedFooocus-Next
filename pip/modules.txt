@@ -66,3 +66,5 @@ filelock==4.1.0; python_version < "3.11"
 filelock==4.7.0; python_version >= "3.11"
 # eSpeak-ng library and data for audio.cpp's phonemizing TTS models (Kokoro...).
 espeakng-loader==0.2.4
+# An ffmpeg command for audio.cpp's video-reading models (LatentSync, LiveAvatar).
+imageio-ffmpeg==0.8.2

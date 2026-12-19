@@ -3458,5 +3458,6 @@
   "models.audiocpp_best_fit": "passt am besten zu Ihrer GPU",
   "models.audiocpp_vram_of_total": "~{vram} VRAM von {total}",
   "progress.saving_the_result": "Ergebnis wird gespeichert...",
-  "workspace.audiocpp_heartmula_tags_hint": "Musik-Tags, durch Kommas getrennt: piano, calm, ambient, female vocals."
+  "workspace.audiocpp_heartmula_tags_hint": "Musik-Tags, durch Kommas getrennt: piano, calm, ambient, female vocals.",
+  "models.audiocpp_f5_windows": "Der Windows-Build von audio.cpp kann F5-TTS noch nicht ausführen: Sein CPU-Graphschritt wird nicht gefunden, wenn das CPU-Backend eine separate DLL ist."
 }

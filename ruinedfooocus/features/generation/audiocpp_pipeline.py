@@ -78,6 +78,11 @@ def request_options(gen_data, settings) -> dict:
     model's own options are kept; anything else was rejected before queuing."""
     known = {option["name"]: option for option in settings["options"]}
     options = {k: v for k, v in _group(gen_data, REQUEST_GROUP).items() if k in known}
+    # Defaults RF chose where audio.cpp has none (a preset speaker) go with every
+    # request, also from Chat, MCP and the API, which send no option form.
+    for option in settings["options"]:
+        if option.get("send_default") and options.get(option["name"]) in (None, ""):
+            options[option["name"]] = option["default"]
     # An export switch becomes the path the model writes to (outputs/<date>/...).
     for name, value in list(options.items()):
         option = known[name]

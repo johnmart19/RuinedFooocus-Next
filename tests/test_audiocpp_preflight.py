@@ -586,11 +586,14 @@ class AudioCppPreflightTests(unittest.TestCase):
     def test_latentsync_says_when_ffmpeg_is_missing(self):
         self.install("LatentSync/latentsync.gguf")
         chosen = {"reference_video_file": "face.mp4"}
-        with patch("shutil.which", return_value=None):
+        from ruinedfooocus.backends.audiocpp import server
+
+        # Neither a system ffmpeg nor imageio-ffmpeg's binary.
+        with patch.object(server, "ffmpeg_dir", return_value=None):
             self.assertIn(
                 "needs FFmpeg on PATH", models.validate("latentsync_q8_0@talking", chosen)[0]
             )
-        with patch("shutil.which", return_value="C:/ffmpeg/ffmpeg.exe"):
+        with patch.object(server, "ffmpeg_dir", return_value="C:/ffmpeg"):
             self.assertEqual(models.validate("latentsync_q8_0@talking", chosen), [])
 
     # --- installs and running jobs -----------------------------------------

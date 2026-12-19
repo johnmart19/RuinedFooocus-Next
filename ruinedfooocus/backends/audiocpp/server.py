@@ -199,6 +199,34 @@ def _stop_leftover():
     marker.unlink(missing_ok=True)
 
 
+def ffmpeg_dir() -> str | None:
+    """A folder with an ``ffmpeg`` command, for audio.cpp models that read video by
+    running it: the system one, else imageio-ffmpeg's binary under that name in
+    RF's cache. None when neither exists."""
+    import shutil
+
+    found = shutil.which("ffmpeg")
+    if found:
+        return str(Path(found).parent)
+    try:
+        import imageio_ffmpeg
+
+        source = Path(imageio_ffmpeg.get_ffmpeg_exe())
+    except Exception:  # Not installed, or no binary for this platform.
+        return None
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+
+    folder = configured_cache_root() / "bin"
+    target = folder / ("ffmpeg.exe" if source.suffix.lower() == ".exe" else "ffmpeg")
+    try:
+        if not target.is_file() or target.stat().st_size != source.stat().st_size:
+            folder.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target)
+    except OSError:
+        return None
+    return str(folder)
+
+
 def _environment():
     """The server's environment: eSpeak-ng's library and data (espeakng-loader) for
     the TTS models that phonemize with it, unless the user set their own."""
@@ -212,6 +240,9 @@ def _environment():
         env.setdefault("AUDIOCPP_ESPEAK_DATA", str(espeakng_loader.get_data_path()))
     except ImportError:  # Models that need eSpeak-ng then say so.
         pass
+    folder = ffmpeg_dir()
+    if folder and folder not in env.get("PATH", ""):
+        env["PATH"] = folder + os.pathsep + env.get("PATH", "")
     return env
 
 
