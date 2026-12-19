@@ -218,6 +218,54 @@ TASK_INPUTS = {
     # chord_file"): the source clip, with the style in the prompt.
     ("mulacover", "music"): dict(source="audio"),
 }
+# Families whose preset speaker list has no default but whose speech needs one.
+SPEAKER_DEFAULT = {"qwen3_tts"}
+# Kokoro's voices name their language by their first letter (af_heart: American
+# English); a request in another language needs a voice of that language.
+KOKORO_LANG_LETTERS = {
+    "en": "a",
+    "en-us": "a",
+    "en-gb": "b",
+    "ja": "j",
+    "zh": "z",
+    "es": "e",
+    "fr": "f",
+    "hi": "h",
+    "it": "i",
+    "pt": "p",
+    "pt-br": "p",
+}
+# Families whose text must tag each line with its speaker ("Speaker 1: ..."):
+# plain text gets the first speaker (VibeVoice: "prompt has no valid Speaker N:
+# lines").
+SPEAKER_LINES = {"vibevoice": "Speaker 1: "}
+# OmniVoice (VoiceTut) designs a voice only from these words, comma separated
+# (audio.cpp's prompt_builder vocabulary); other phrases are refused.
+OMNIVOICE_DESIGN_WORDS = (
+    "male",
+    "female",
+    "child",
+    "teenager",
+    "young adult",
+    "middle-aged",
+    "elderly",
+    "very low pitch",
+    "low pitch",
+    "moderate pitch",
+    "high pitch",
+    "very high pitch",
+    "whisper",
+    "american accent",
+    "british accent",
+    "australian accent",
+    "chinese accent",
+    "canadian accent",
+    "indian accent",
+    "korean accent",
+    "portuguese accent",
+    "russian accent",
+    "japanese accent",
+)
 # Request options a task cannot run without though the spec marks them optional.
 TASK_REQUIRED = {("heartmula", "music"): ("lyrics",)}
 # A length audio.cpp needs that RF estimates from the text when none is given
@@ -1466,10 +1514,12 @@ def model_settings(package_id: str) -> dict | None:
     for option in options:
         if option["name"] in needed:
             option.update(required=True, advanced=False)
-        # A preset speaker list without a default (Qwen3 CustomVoice's voice_id):
-        # its speech "requires speaker", so the first voice is chosen.
+        # A preset speaker list without a default where the speech "requires
+        # speaker" (Qwen3 CustomVoice): the first voice is chosen. Elsewhere such a
+        # list is optional (Ming's voice_id belongs to its ip template only).
         if (
-            option["name"] in ("voice_id", "speaker", "speaker_id")
+            spec["family"] in SPEAKER_DEFAULT
+            and option["name"] in ("voice_id", "speaker", "speaker_id")
             and option.get("choices")
             and option.get("default") in (None, "")
         ):
@@ -1483,6 +1533,8 @@ def model_settings(package_id: str) -> dict | None:
             # fails without it (its voice_design template needs the instruction).
             if option["name"] == DESIGN_OPTION:
                 option.update(label="Voice description", advanced=False)
+                if spec["family"] == "omnivoice":
+                    option["info"] = "Comma-separated, from: " + ", ".join(OMNIVOICE_DESIGN_WORDS)
                 if fixed:
                     option["required"] = True
     # A family that lists its languages but declares no language option takes the

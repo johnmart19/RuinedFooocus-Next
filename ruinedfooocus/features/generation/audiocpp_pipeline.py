@@ -5,6 +5,7 @@ activity, classification, wake words, turns and MIDI)."""
 
 import base64
 import json
+import re
 import time
 import uuid
 from pathlib import Path
@@ -169,6 +170,28 @@ def session_scopes(gen_data, settings) -> tuple[dict, dict]:
         if rank is not None:
             target[slot["max_rank"]] = rank
     return session, load
+
+
+def _kokoro_voice(options, settings, fields):
+    """A Kokoro voice of the request's language when none was picked for it: the
+    default af_heart is American English ("voice/language mismatch")."""
+    from ruinedfooocus.backends.audiocpp import models
+
+    language = str(options.get("language") or fields.get("language") or "").lower()
+    letter = models.KOKORO_LANG_LETTERS.get(language)
+    voice_option = next(
+        (o for o in settings["options"] if o["name"] in ("voice", "voice_id")), None
+    )
+    if not letter or voice_option is None:
+        return
+    chosen = options.get(voice_option["name"]) or voice_option.get("default") or ""
+    if str(chosen)[:1] == letter:
+        return
+    for choice in voice_option.get("choices") or []:
+        value = choice.get("value") if isinstance(choice, dict) else choice
+        if str(value)[:1] == letter:
+            options[voice_option["name"]] = value
+            return
 
 
 def run_mode(gen_data, settings) -> str:
@@ -466,6 +489,11 @@ class pipeline:
             if name and prompt_text and options.get(name) in (None, ""):
                 # About 14 characters a second of ordinary speech, never under 2 s.
                 options[name] = round(max(2.0, len(prompt_text) / 14), 1)
+            prefix = models.SPEAKER_LINES.get(settings["family_id"])
+            if prefix and prompt_text and not re.search(r"^\s*Speaker \d+\s*:", prompt_text, re.M):
+                prompt_text = prefix + prompt_text
+            if settings["family_id"] == "kokoro_tts":
+                _kokoro_voice(options, settings, fields)
             if prompt_text and settings.get("prompt_option"):
                 # The family reads this task's prompt from a request option
                 # (FireRedTTS3's edit instruction).
@@ -474,7 +502,9 @@ class pipeline:
                 request["text"] = prompt_text
             elif settings["text"] == "transcript":
                 raise ValueError("Transcript alignment needs the transcript in the prompt box.")
-            if wav_source is not None:
+            if wav_source is not None and not (speaker_voices and settings["source"] == "voice"):
+                # A list of speaker voices is the voice to clone: audio.cpp refuses
+                # voice_ref beside it (MOSS-TTSD).
                 key = "voice_ref" if settings["source"] == "voice" else "audio"
                 request[key] = str(wav_source.resolve())
             voice_media = settings["needs_voice_ref"] and gen_data.get("media_voice_path")

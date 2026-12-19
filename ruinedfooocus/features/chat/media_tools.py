@@ -85,6 +85,10 @@ def installed(media):
                         "language": _language(entry),
                         # Voice design reads the voice description from an option.
                         "voice_option": _voice_option(entry),
+                        # OmniVoice takes only its own words for a voice.
+                        "voice_words": audiocpp_models.OMNIVOICE_DESIGN_WORDS
+                        if entry["family"] == "omnivoice"
+                        else None,
                         "value": PREFIX
                         + (entry["package_id"] if entry["task"] == "tts" else entry["id"]),
                         "label": f"{entry['name']} ({entry.get('task_label') or entry['task']}, audio.cpp)",
@@ -368,6 +372,17 @@ def start(name, arguments, *, attached=(), owner=None, latest=True):
     if model.get("voice_option"):
         if not voice:
             raise MediaToolError(f"{model['label']} makes a new voice: describe it in voice.")
+        words = model.get("voice_words")
+        if words:
+            lowered = voice.lower()
+            kept = [word for word in words if word in lowered]
+            # "female" also contains "male": keep the longer word only.
+            kept = [w for w in kept if not any(w != o and w in o for o in kept)]
+            if not kept:
+                raise MediaToolError(
+                    f"{model['label']} describes a voice with these words only: " + ", ".join(words)
+                )
+            voice = ", ".join(kept)
         from ruinedfooocus.features.generation.audiocpp_pipeline import REQUEST_GROUP
 
         options.setdefault(REQUEST_GROUP, {})[model["voice_option"]] = voice[:2000]
