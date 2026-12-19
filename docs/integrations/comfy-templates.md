@@ -33,7 +33,16 @@ workflow template.
    by the same detector.
 2. RF fills the template's controls: positive and negative prompt (found by tracing
    which input each encoder feeds), seed, size, steps, CFG, sampler, scheduler and the
-   model file. The selected file replaces the template's model only when that model is
+   model file. Prompt weights `(text:1.5)` stay for encoders that parse them (CLIP,
+   T5, Anima, Wan, LTX); for encoders that read them as text (Qwen-Image, Z-Image,
+   Krea 2, Flux 2 and 3, Ideogram, MiniMax, Hunyuan Video 1.5, Kandinsky 5 ...) the
+   weights and `\(` escapes are removed and plain parentheses stay
+   (`backends/comfy/text_weights.py`, `[Prompt]` console line). ComfyUI is asked,
+   not a list: the class's tokenizer is built and "a (cat:1.5)" compared with
+   "a cat" (extra tokens in any encoder stream mean literal); a tokenizer that
+   needs the model's own files is read from source instead (only
+   `sd1_clip.SDTokenizer` parses weights, `disable_weights=True` turns that off).
+   The selected file replaces the template's model only when that model is
    the class's base (what its text-to-image templates load); a template built on a
    dedicated variant (an edit or fill model) keeps it (`own_model`). The template keeps
    its own text encoder and VAE when installed; a chosen or built-in component replaces

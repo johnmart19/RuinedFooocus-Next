@@ -257,6 +257,15 @@ def process_prompt(style, prompt, negative, gen_data=None):
         nonlocal enhanced
         if enhanced:
             return text
+        if not model_type:
+            # A style's enhancement writes in the format the model reads (tags for
+            # SDXL and Anima, a sentence for Flux, Qwen, Krea ...).
+            from ruinedfooocus.features.prompting.one_button.prompt_formats import (
+                AUTO,
+                format_for,
+            )
+
+            model_type = format_for(AUTO, gen_data.get("base_model_name"))
         from ruinedfooocus.features.prompting.prompt_enhancement import enhance_prompt
 
         def check_cancelled():

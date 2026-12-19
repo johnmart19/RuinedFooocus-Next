@@ -3477,12 +3477,13 @@ def compose(template_id, model_path, data, loras=(), components=None):
             raise ValueError(f"the model is not in ComfyUI's {folder} or checkpoints folder")
     values = {model.name: name} if name is not None else {}
     edit_images = data.get(EDIT_KEY)
-    from ruinedfooocus.backends.comfy import template_classes
-    from ruinedfooocus.features.prompting.prompt_weights import LITERAL_TEXT_CLASSES, strip_weights
+    from ruinedfooocus.backends.comfy import template_classes, text_weights
+    from ruinedfooocus.features.prompting.prompt_weights import strip_weights
 
-    literal_text = (template_classes.load().get(template_id) or {}).get(
-        "class"
-    ) in LITERAL_TEXT_CLASSES
+    # An encoder that reads "(text:1.5)" as literal characters (Qwen-Image, Z-Image,
+    # Krea 2, Flux 2/3, Ideogram, ...) gets the words without the weight syntax.
+    native_class = (template_classes.load().get(template_id) or {}).get("class")
+    literal_text = text_weights.honours_weights(native_class) is False
     for role, key in (
         ("positive", "positive_prompt"),
         ("negative", "negative_prompt"),
@@ -3512,7 +3513,13 @@ def compose(template_id, model_path, data, loras=(), components=None):
         ):
             continue
         if role in ("positive", "negative") and literal_text:
-            value = strip_weights(value)
+            stripped = strip_weights(value)
+            if stripped != value:
+                print(
+                    f"[Prompt] {native_class} reads (text:1.5) as plain text; "
+                    f"sending the {role} prompt without weights."
+                )
+            value = stripped
         if role == "seed":
             # RF's -1 (and any negative seed) means random; ComfyUI seeds are 0..2**64-1.
             try:

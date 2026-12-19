@@ -22,8 +22,8 @@ PROMPT_ADDITION_FORMAT = {
 def image_prompt_instruction(model_type, preset_focus=""):
     format_hint = (
         "Use concise comma-separated visual tags."
-        # One Button tag formats (SDXL, anime) get tags; natural-language models get prose.
-        if model_type in ("Anime Model", "SDXL", "SD1.5")
+        # Tag formats (SDXL, anime, Anima) get tags; natural-language models get prose.
+        if model_type in ("Anime Model", "SDXL", "SD1.5", "Anima")
         else "Use one short sentence."
     )
     instruction = (

@@ -3,10 +3,9 @@
 from pathlib import Path
 import re
 
-# ComfyUI classes whose text encoder reads "(open hand:1.5)" and "\\(" as literal
-# characters (Ideogram 4.6's Qwen3-VL chat template). Plain parentheses stay,
-# since these models render requested text literally.
-LITERAL_TEXT_CLASSES = frozenset({"Ideogram46"})
+# Which encoders read weights is ComfyUI's answer (backends/comfy/text_weights.py).
+# For the others, plain parentheses stay: those models render requested text literally.
+
 # LoRAs a template loads for its own feature (Ideogram 4.6's magic prompt patches
 # only its text encoder); activated as an ordinary LoRA one would also patch the
 # image model, so they are not offered or requestable by name.

@@ -65,9 +65,12 @@ def resolve(value, family=None):
 
 
 def checkpoint_family(checkpoint):
-    """Civitai base model, or the architecture detected from the file when unknown."""
+    """Civitai base model, or the architecture detected from the file when unknown,
+    else ComfyUI's class of the file (models outside the checkpoints folder:
+    Anima, Krea 2, Qwen-Image, Flux 2 ...)."""
     if not checkpoint:
         return None
+    family = None
     try:
         import ruinedfooocus.app.state as shared
 
@@ -76,9 +79,17 @@ def checkpoint_family(checkpoint):
         )
         path = shared.models.get_file("checkpoints", checkpoint)
         detected = shared.models.detect_checkpoint_base(path) if path is not None else None
-        return detected or family
+        family = detected or family
     except Exception:
-        return None
+        family = None
+    if family and str(family).lower() != "unknown":
+        return family
+    try:
+        from ruinedfooocus.features.generation.comfy_templates import native_class
+
+        return native_class(checkpoint) or family
+    except Exception:
+        return family
 
 
 def format_for(value, checkpoint=None):

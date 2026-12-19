@@ -446,6 +446,30 @@ class EditTemplateTests(unittest.TestCase):
             self.assertEqual(ct.edit_template_for("m", 2), "two")
             self.assertEqual(ct.edit_template_for("m", 0), None)
 
+    def test_weights_are_removed_only_for_encoders_that_read_them_as_text(self):
+        from ruinedfooocus.backends.comfy import template_classes, text_weights
+
+        data = dict(positive_prompt="a (red cat:1.5), \\(sign\\)", negative_prompt="(blur:1.2)")
+        for reads, positive, negative in (
+            (True, "a (red cat:1.5), \\(sign\\)", "(blur:1.2)"),
+            (False, "a red cat, (sign)", "blur"),
+        ):
+            with (
+                self.subTest(reads=reads),
+                patch.object(
+                    ct,
+                    "workflow",
+                    return_value=Workflow(dict(UnpromotedRoleTests.PLAIN), [], ["3"]),
+                ),
+                patch.object(ct, "_relative", return_value="m.safetensors"),
+                patch.object(ct.wt, "prune", side_effect=lambda graph, outputs: graph),
+                patch.object(template_classes, "load", return_value={"t": {"class": "X"}}),
+                patch.object(text_weights, "honours_weights", return_value=reads),
+            ):
+                bound, _ = ct.compose("t", "m.safetensors", dict(data))
+            self.assertEqual(bound["6"]["inputs"]["text"], positive)
+            self.assertEqual(bound["7"]["inputs"]["text"], negative)
+
     def test_edits_bind_staged_images_in_order_and_keep_the_source_size(self):
         from PIL import Image
 
