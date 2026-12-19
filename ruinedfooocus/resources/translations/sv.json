@@ -3442,5 +3442,7 @@
   "desktop.chat.thinking": "Tänker...",
   "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Sage installeras vid omstart om installation av beroenden är påslagen. Flash kräver ett förinstallerat paket.",
   "settings.integrated_shared_memory": "Integrerad, delat minne",
-  "desktop.access_mcp_turns_on_the_api_too": "Låter AI-assistenter som Claude Desktop använda RuinedFooocus som verktyg på /mcp. Slår även på API:t och använder dess nycklar."
+  "desktop.access_mcp_turns_on_the_api_too": "Låter AI-assistenter som Claude Desktop använda RuinedFooocus som verktyg på /mcp. Slår även på API:t och använder dess nycklar.",
+  "models.audiocpp_show_count_more": "Visa {count} till",
+  "models.audiocpp_show_fewer": "Visa färre"
 }

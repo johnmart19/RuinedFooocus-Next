@@ -3442,5 +3442,7 @@
   "desktop.chat.thinking": "Pensando...",
   "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "O Sage é instalado ao reiniciar se a instalação de dependências estiver ativada. O Flash requer um pacote já instalado.",
   "settings.integrated_shared_memory": "Integrada, memória compartilhada",
-  "desktop.access_mcp_turns_on_the_api_too": "Permite que assistentes de IA como o Claude Desktop usem o RuinedFooocus como ferramenta em /mcp. Também liga a API e usa as chaves dela."
+  "desktop.access_mcp_turns_on_the_api_too": "Permite que assistentes de IA como o Claude Desktop usem o RuinedFooocus como ferramenta em /mcp. Também liga a API e usa as chaves dela.",
+  "models.audiocpp_show_count_more": "Mostrar mais {count}",
+  "models.audiocpp_show_fewer": "Mostrar menos"
 }

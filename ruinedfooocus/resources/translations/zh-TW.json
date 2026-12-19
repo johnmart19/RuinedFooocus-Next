@@ -3442,5 +3442,7 @@
   "desktop.chat.thinking": "思考中...",
   "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "啟用相依套件安裝時，Sage 會在重新啟動時安裝。Flash 需要預先安裝的套件。",
   "settings.integrated_shared_memory": "內建顯示晶片，共用記憶體",
-  "desktop.access_mcp_turns_on_the_api_too": "讓 Claude Desktop 等 AI 助理在 /mcp 將 RuinedFooocus 當作工具使用。同時會開啟 API 並使用其金鑰。"
+  "desktop.access_mcp_turns_on_the_api_too": "讓 Claude Desktop 等 AI 助理在 /mcp 將 RuinedFooocus 當作工具使用。同時會開啟 API 並使用其金鑰。",
+  "models.audiocpp_show_count_more": "再顯示 {count} 個",
+  "models.audiocpp_show_fewer": "收合"
 }

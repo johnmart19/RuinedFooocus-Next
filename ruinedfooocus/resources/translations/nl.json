@@ -3442,5 +3442,7 @@
   "desktop.chat.thinking": "Denkt na...",
   "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Sage wordt bij een herstart geïnstalleerd als het installeren van afhankelijkheden aanstaat. Flash vereist een vooraf geïnstalleerd pakket.",
   "settings.integrated_shared_memory": "Geïntegreerd, gedeeld geheugen",
-  "desktop.access_mcp_turns_on_the_api_too": "Laat AI-assistenten zoals Claude Desktop RuinedFooocus als hulpmiddel gebruiken op /mcp. Zet ook de API aan en gebruikt de sleutels daarvan."
+  "desktop.access_mcp_turns_on_the_api_too": "Laat AI-assistenten zoals Claude Desktop RuinedFooocus als hulpmiddel gebruiken op /mcp. Zet ook de API aan en gebruikt de sleutels daarvan.",
+  "models.audiocpp_show_count_more": "Nog {count} tonen",
+  "models.audiocpp_show_fewer": "Minder tonen"
 }

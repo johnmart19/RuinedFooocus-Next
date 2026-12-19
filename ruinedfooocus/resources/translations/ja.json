@@ -3442,5 +3442,7 @@
   "desktop.chat.thinking": "考え中...",
   "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "依存関係のインストールが有効な場合、Sage は再起動時にインストールされます。Flash には事前にインストールされたパッケージが必要です。",
   "settings.integrated_shared_memory": "内蔵、共有メモリ",
-  "desktop.access_mcp_turns_on_the_api_too": "Claude Desktop などの AI アシスタントが /mcp で RuinedFooocus をツールとして使えます。API もオンになり、その鍵を使います。"
+  "desktop.access_mcp_turns_on_the_api_too": "Claude Desktop などの AI アシスタントが /mcp で RuinedFooocus をツールとして使えます。API もオンになり、その鍵を使います。",
+  "models.audiocpp_show_count_more": "さらに {count} 件を表示",
+  "models.audiocpp_show_fewer": "表示を減らす"
 }

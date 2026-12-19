@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Check, Cpu, Download, HardDrive, Loader2, RefreshCw, Trash2, X } from "lucide-react";
+import { Check, Download, Loader2, RefreshCw, Trash2, X } from "lucide-react";
 
 import { apiFetch } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
@@ -48,7 +48,7 @@ const formatBytes = formatSize;
 
 // Quantization and file-format words: what differs between variants of one model.
 const QUANT_WORDS =
-  /\b(?:GGUF|HF|Safetensors|Native|Original|Experts|I?Q\d+(?:_[A-Z0-9]+)*|F16|F32|FP16|FP8|BF16|bfloat16|float16|float32)\b/gi;
+  /\b(?:GGUF|HF|Safetensors|Native|Orig(?:inal)?(?:-Dtype)?|Experts|Backbone|I?Q\d+(?:_[A-Z0-9]+)*|F16|F32|FP16|FP8|BF16|bfloat16|float16|float32)\b/gi;
 
 /** A package's model name without its quantization: "Cohere Transcribe GGUF Q8_0" -> "Cohere Transcribe". */
 function packageBase(name: string) {
@@ -57,16 +57,31 @@ function packageBase(name: string) {
       /Q\d|mmproj|experimental|F16|BF16/i.test(inner) ? "" : whole,
     )
     .replace(QUANT_WORDS, "")
+    .replace(/\(\s*\)/g, "")
+    .replace(/\s*\/\s*(?=\/|$)/g, "")
     .replace(/\s{2,}/g, " ")
+    .replace(/[\s/·,-]+$/, "")
     .trim();
 }
 
-/** The quantization a variant is: its precision, or what its name adds to the model name. */
-function variantName(pkg: AudioCppPackage) {
+const PRECISION_LABELS: Record<string, string> = { ORIG: "Original", NATIVE: "Original" };
+
+/** The quantization a variant is: its precision, or what its name adds to the model
+ *  name when another variant of the model shares that precision. */
+function variantName(pkg: AudioCppPackage, group: AudioCppPackage[] = []) {
   const precision = (pkg.precision || "").toUpperCase();
-  if (precision && !["NATIVE", "ORIG"].includes(precision)) return precision;
-  return pkg.name.replace(packageBase(pkg.name), "").trim() || precision || pkg.name;
+  const shared = group.filter((other) => (other.precision || "").toUpperCase() === precision);
+  const extra = pkg.name
+    .replace(packageBase(pkg.name), "")
+    .replace(/\b(?:GGUF|HF|Safetensors)\b/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  if (shared.length > 1 && extra) return extra;
+  return PRECISION_LABELS[precision] || precision || extra || pkg.name;
 }
+
+// Models a family shows before "Show more"; installed and downloading ones always show.
+const FIRST_MODELS = 3;
 
 /** The models (and parts) of a family, each with its quantizations together. */
 function groupPackages(packages: AudioCppPackage[]) {
@@ -76,15 +91,6 @@ function groupPackages(packages: AudioCppPackage[]) {
     groups.set(key, [...(groups.get(key) || []), pkg]);
   }
   return [...groups.values()];
-}
-
-/** "1.2–4.8 GB", or one size when all are equal; "" when none is known. */
-function span(values: Array<number | null | undefined>) {
-  const known = values.filter((value): value is number => value != null && value > 0);
-  if (!known.length) return "";
-  const low = Math.min(...known);
-  const high = Math.max(...known);
-  return low === high ? formatSize(low) : `${formatSize(low)}–${formatSize(high)}`;
 }
 
 /** "file 2/3 · 1.2 GB of 3.4 GB" for a running download. */
@@ -157,6 +163,8 @@ export function AudioCppBrowser({
   const [busy, setBusy] = useState<Record<string, boolean>>({});
   // The quantization chosen in each model's menu, by its first package id.
   const [picked, setPicked] = useState<Record<string, string>>({});
+  // Families showing all their models.
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const refresh = async () => {
     try {
@@ -303,121 +311,115 @@ export function AudioCppBrowser({
       speech_analysis: t("Speech analysis"),
     })[category] || category;
 
-  // One row per package: name, size, VRAM, uses, and its download controls.
-  const packageRow = (pkg: AudioCppPackage) => {
-    // Ready only with its parts; a part still downloading counts as its download.
-    const partsMissing = pkg.parts.filter((part) => !part.installed);
-    const ready = pkg.installed && partsMissing.length === 0;
-    const partsDownloading = pkg.parts.some((part) => part.downloading);
+  const usesText = (uses: AudioCppPackage["uses"]) =>
+    uses
+      .map((use) => `${t(use.label)} (${use.place === "create" ? t("Create") : t("Editor")})`)
+      .join(" · ");
+
+  // What a package needs besides itself, and its warnings; its uses only where they
+  // differ from the family's.
+  const packageNotes = (pkg: AudioCppPackage, familyUses: string) => {
     const gpuBytes = state?.gpu_vram_bytes ?? null;
     const fitsVram =
       gpuBytes !== null && pkg.vram_bytes != null ? pkg.vram_bytes <= gpuBytes * 0.95 : null;
+    const uses = usesText(pkg.uses);
     return (
-      <div key={pkg.id} className="flex items-center justify-between gap-2">
-        <span className="min-w-0 space-y-0.5" title={pkg.id}>
-          {pkg.uses.length > 0 &&
-            (() => {
-              const uses = pkg.uses
-                .map(
-                  (use) =>
-                    `${t(use.label)} (${use.place === "create" ? t("Create") : t("Editor")})`,
-                )
-                .join(" · ");
-              // Narrow windows cut the line; the full list is in the tooltip.
-              return (
-                <span
-                  className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]"
-                  title={uses}
-                >
-                  {uses}
-                </span>
-              );
-            })()}
-          {pkg.parts.length > 0 && (
-            <span className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]">
-              {t("Includes: {parts}", { parts: pkg.parts.map((part) => part.name).join(", ") })}
-            </span>
-          )}
-          {pkg.gated && (
-            <span className="block text-[0.625rem] text-[var(--rf-text-dim)]">
-              {t("needs a Hugging Face token")}
-            </span>
-          )}
-          {fitsVram === false && (
-            <span className="block text-[0.625rem] text-[var(--rf-warning,#f59e0b)]">
-              {t("Uses system RAM, slower")}
-            </span>
-          )}
-        </span>
-        {ready ? (
-          <span className="flex items-center gap-1.5 shrink-0">
-            <Check className="w-3.5 h-3.5 text-[var(--rf-success,#4ade80)]" />
-            <button
-              onClick={() => void removePackage(pkg.id)}
-              title={t("Remove")}
-              className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          </span>
-        ) : pkg.download?.phase === "downloading" || partsDownloading ? (
-          <span className="flex items-center gap-1.5 shrink-0">
-            <span className="flex items-center gap-1 text-[0.625rem] text-[var(--rf-text-muted)] tabular-nums">
-              <Loader2 className="w-3 h-3 animate-spin" />
-              {(pkg.download && downloadText(pkg.download)) || t("Downloading...")}
-            </span>
-            <button
-              onClick={() => void cancelPackage(pkg.id)}
-              title={t("Cancel download")}
-              aria-label={t("Cancel download")}
-              className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </span>
-        ) : pkg.available === false ? (
-          <span className="flex items-center gap-1.5 shrink-0">
-            <span
-              className="text-[0.625rem] text-[var(--rf-text-dim)]"
-              title={pkg.download?.error || undefined}
-            >
-              {t("Not on Hugging Face")}
-            </span>
-            <button
-              type="button"
-              className="rf-btn-secondary px-1.5 py-0.5 disabled:opacity-50"
-              onClick={() => void checkAvailability(pkg.id)}
-              disabled={busy[pkg.id]}
-            >
-              {t("Refresh")}
-            </button>
-          </span>
-        ) : (
-          <button
-            disabled={busy[pkg.id]}
-            onClick={() => void installPackage(pkg.id)}
-            title={pkg.download?.phase === "failed" ? pkg.download.error : undefined}
-            className="rf-btn-secondary px-2 py-0.5 flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-50"
-          >
-            {busy[pkg.id] ? (
-              <Loader2 className="w-3 h-3 animate-spin" />
-            ) : (
-              <Download className="w-3 h-3" />
-            )}
-            {pkg.download?.phase === "failed" || pkg.download?.phase === "cancelled"
-              ? t("Retry")
-              : pkg.installed
-                ? t("Download parts")
-                : t("Download")}
-          </button>
+      <>
+        {uses && uses !== familyUses && (
+          <span className="block text-[0.625rem] text-[var(--rf-text-dim)]">{uses}</span>
         )}
-      </div>
+        {pkg.parts.length > 0 && (
+          <span className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]">
+            {t("Includes: {parts}", { parts: pkg.parts.map((part) => part.name).join(", ") })}
+          </span>
+        )}
+        {pkg.gated && (
+          <span className="block text-[0.625rem] text-[var(--rf-text-dim)]">
+            {t("needs a Hugging Face token")}
+          </span>
+        )}
+        {fitsVram === false && (
+          <span className="block text-[0.625rem] text-[var(--rf-warning,#f59e0b)]">
+            {t("Uses system RAM, slower")}
+          </span>
+        )}
+      </>
     );
   };
 
-  // A model with several quantizations: its VRAM and size ranges, a menu of the
-  // quantizations (each with its own size and VRAM), and the chosen one's controls.
-  const variantGroup = (group: AudioCppPackage[]) => {
+  // A package's download controls: Download, progress and Cancel, or installed and Remove.
+  const packageControls = (pkg: AudioCppPackage) => {
+    // Ready only with its parts; a part still downloading counts as its download.
+    const ready = pkg.installed && pkg.parts.every((part) => part.installed);
+    const partsDownloading = pkg.parts.some((part) => part.downloading);
+    return ready ? (
+      <span className="flex items-center gap-1.5 shrink-0">
+        <Check className="w-3.5 h-3.5 text-[var(--rf-success,#4ade80)]" />
+        <button
+          onClick={() => void removePackage(pkg.id)}
+          title={t("Remove")}
+          className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      </span>
+    ) : pkg.download?.phase === "downloading" || partsDownloading ? (
+      <span className="flex items-center gap-1.5 shrink-0">
+        <span className="flex items-center gap-1 text-[0.625rem] text-[var(--rf-text-muted)] tabular-nums">
+          <Loader2 className="w-3 h-3 animate-spin" />
+          {(pkg.download && downloadText(pkg.download)) || t("Downloading...")}
+        </span>
+        <button
+          onClick={() => void cancelPackage(pkg.id)}
+          title={t("Cancel download")}
+          aria-label={t("Cancel download")}
+          className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </span>
+    ) : pkg.available === false ? (
+      <span className="flex items-center gap-1.5 shrink-0">
+        <span
+          className="text-[0.625rem] text-[var(--rf-text-dim)]"
+          title={pkg.download?.error || undefined}
+        >
+          {t("Not on Hugging Face")}
+        </span>
+        <button
+          type="button"
+          className="rf-btn-secondary px-1.5 py-0.5 disabled:opacity-50"
+          onClick={() => void checkAvailability(pkg.id)}
+          disabled={busy[pkg.id]}
+        >
+          {t("Refresh")}
+        </button>
+      </span>
+    ) : (
+      <button
+        disabled={busy[pkg.id]}
+        onClick={() => void installPackage(pkg.id)}
+        title={pkg.download?.phase === "failed" ? pkg.download.error : undefined}
+        className="rf-btn-secondary px-2 py-0.5 flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-50"
+      >
+        {busy[pkg.id] ? (
+          <Loader2 className="w-3 h-3 animate-spin" />
+        ) : (
+          <Download className="w-3 h-3" />
+        )}
+        {pkg.download?.phase === "failed" || pkg.download?.phase === "cancelled"
+          ? t("Retry")
+          : pkg.installed
+            ? t("Download parts")
+            : t("Download")}
+      </button>
+    );
+  };
+
+  // One model: its name and download controls on one line; a menu of its
+  // quantizations only when it has several (each with its size); then the chosen
+  // one's VRAM and size, and its notes.
+  const variantGroup = (group: AudioCppPackage[], familyUses: string) => {
     const key = group[0].id;
     const gpu = state?.gpu_vram_bytes ?? null;
     const fitting = gpu
@@ -445,43 +447,47 @@ export function AudioCppBrowser({
         pkg.parts.reduce((sum, part) => sum + (part.installed ? 0 : (part.missing_bytes ?? 0)), 0)
       );
     };
+    const sizeOf = (pkg: AudioCppPackage) => {
+      const bytes = size(pkg);
+      return bytes != null ? formatSize(bytes) : null;
+    };
     const label = (pkg: AudioCppPackage) =>
-      [
-        variantName(pkg),
-        size(pkg) != null ? formatSize(size(pkg)) : null,
-        pkg.vram_bytes != null ? `~${formatSize(pkg.vram_bytes)} VRAM` : null,
-        pkg.installed ? `✓ ${t("Installed")}` : null,
-        pkg.id === recommended.id ? t("Recommended") : null,
-      ]
+      [variantName(pkg, group), sizeOf(pkg), pkg.installed ? "✓" : null]
         .filter(Boolean)
         .join(" · ");
+    const details = [
+      group.length === 1 ? variantName(chosen, group) : null,
+      chosen.vram_bytes != null ? `~${formatSize(chosen.vram_bytes)} VRAM` : null,
+      sizeOf(chosen),
+      group.length > 1 && chosen.id === recommended.id ? t("Recommended") : null,
+    ].filter(Boolean);
+    const name = packageBase(group[0].name) || group[0].name;
     return (
       <div key={key} className="rounded-lg border border-[var(--rf-border)] p-2 space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-          <span className="font-medium truncate">{packageBase(group[0].name)}</span>
-          <span className="flex items-center gap-2 text-[0.6875rem] text-[var(--rf-text-muted)]">
-            {span(group.map((pkg) => pkg.vram_bytes)) && (
-              <span className="inline-flex items-center gap-1" title={t("Estimated VRAM")}>
-                <Cpu className="w-3 h-3 shrink-0" />
-                {span(group.map((pkg) => pkg.vram_bytes))}
-              </span>
-            )}
-            {span(group.map(size)) && (
-              <span className="inline-flex items-center gap-1">
-                <HardDrive className="w-3 h-3 shrink-0" />
-                {span(group.map(size))}
-              </span>
-            )}
+        <div className="flex items-center justify-between gap-2">
+          <span className="min-w-0">
+            <span className="block font-medium truncate" title={name}>
+              {name}
+            </span>
+            <span className="block text-[0.6875rem] text-[var(--rf-text-muted)] tabular-nums">
+              {details.join(" · ")}
+            </span>
           </span>
+          <span className="shrink-0">{packageControls(chosen)}</span>
         </div>
-        <RfSelect
-          size="sm"
-          value={chosen.id}
-          onChange={(id) => setPicked((prev) => ({ ...prev, [key]: id }))}
-          options={group.map((pkg) => ({ value: pkg.id, label: label(pkg) }))}
-          className="w-full"
-        />
-        {packageRow(chosen)}
+        {group.length > 1 && (
+          <RfSelect
+            size="sm"
+            value={chosen.id}
+            onChange={(id) => setPicked((prev) => ({ ...prev, [key]: id }))}
+            options={group.map((pkg) => ({ value: pkg.id, label: label(pkg) }))}
+            className="w-full"
+            ariaLabel={t("Quantization")}
+          />
+        )}
+        <div className="space-y-0.5" title={chosen.id}>
+          {packageNotes(chosen, familyUses)}
+        </div>
       </div>
     );
   };
@@ -623,11 +629,61 @@ export function AudioCppBrowser({
                         )}
                       </div>
                     )}
-                  <div className="space-y-1.5">
-                    {groupPackages(family.packages.filter((pkg) => !pkg.component)).map((group) =>
-                      variantGroup(group),
-                    )}
-                  </div>
+                  {(() => {
+                    const groups = groupPackages(family.packages.filter((pkg) => !pkg.component));
+                    // The family's uses once; a model repeats them only where they differ.
+                    const familyUses = usesText(
+                      groups
+                        .flat()
+                        .flatMap((pkg) => pkg.uses)
+                        .filter(
+                          (use, index, all) =>
+                            all.findIndex(
+                              (other) => other.label === use.label && other.place === use.place,
+                            ) === index,
+                        ),
+                    );
+                    const common = groups.every((group) =>
+                      group.every((pkg) => usesText(pkg.uses) === familyUses),
+                    );
+                    const busyGroup = (group: AudioCppPackage[]) =>
+                      group.some(
+                        (pkg) =>
+                          pkg.installed ||
+                          pkg.download?.phase === "downloading" ||
+                          pkg.parts.some((part) => part.downloading),
+                      );
+                    const open = expanded[family.family] || groups.length <= FIRST_MODELS + 1;
+                    const shown = open
+                      ? groups
+                      : groups.filter((group, index) => index < FIRST_MODELS || busyGroup(group));
+                    const hidden = groups.length - shown.length;
+                    return (
+                      <>
+                        {common && familyUses && (
+                          <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                            {familyUses}
+                          </div>
+                        )}
+                        <div className="space-y-1.5">
+                          {shown.map((group) => variantGroup(group, common ? familyUses : ""))}
+                        </div>
+                        {(hidden > 0 || (open && groups.length > FIRST_MODELS + 1)) && (
+                          <button
+                            type="button"
+                            className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                            onClick={() =>
+                              setExpanded((prev) => ({ ...prev, [family.family]: !open }))
+                            }
+                          >
+                            {hidden > 0
+                              ? t("Show {count} more", { count: hidden })
+                              : t("Show fewer")}
+                          </button>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
               ))}
             </div>

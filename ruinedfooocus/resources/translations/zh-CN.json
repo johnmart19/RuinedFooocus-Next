@@ -3442,5 +3442,7 @@
   "desktop.chat.thinking": "思考中...",
   "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "启用依赖项安装时，Sage 会在重启时安装。Flash 需要预先安装的软件包。",
   "settings.integrated_shared_memory": "集成显卡，共享内存",
-  "desktop.access_mcp_turns_on_the_api_too": "让 Claude Desktop 等 AI 助手在 /mcp 把 RuinedFooocus 当作工具使用。同时会开启 API 并使用其密钥。"
+  "desktop.access_mcp_turns_on_the_api_too": "让 Claude Desktop 等 AI 助手在 /mcp 把 RuinedFooocus 当作工具使用。同时会开启 API 并使用其密钥。",
+  "models.audiocpp_show_count_more": "再显示 {count} 个",
+  "models.audiocpp_show_fewer": "收起"
 }

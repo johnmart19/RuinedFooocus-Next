@@ -3442,5 +3442,7 @@
   "desktop.chat.thinking": "Думає...",
   "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Sage встановлюється під час перезапуску, якщо ввімкнено встановлення залежностей. Для Flash потрібен заздалегідь установлений пакет.",
   "settings.integrated_shared_memory": "Вбудована, спільна пам'ять",
-  "desktop.access_mcp_turns_on_the_api_too": "Дає ШІ-асистентам, як-от Claude Desktop, використовувати RuinedFooocus як інструмент за адресою /mcp. Також вмикає API й використовує його ключі."
+  "desktop.access_mcp_turns_on_the_api_too": "Дає ШІ-асистентам, як-от Claude Desktop, використовувати RuinedFooocus як інструмент за адресою /mcp. Також вмикає API й використовує його ключі.",
+  "models.audiocpp_show_count_more": "Показати ще {count}",
+  "models.audiocpp_show_fewer": "Показати менше"
 }

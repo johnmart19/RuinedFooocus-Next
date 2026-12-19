@@ -3442,5 +3442,7 @@
   "desktop.chat.thinking": "Düşünüyor...",
   "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "Bağımlılık kurulumu açıksa Sage yeniden başlatmada kurulur. Flash önceden kurulmuş bir paket gerektirir.",
   "settings.integrated_shared_memory": "Tümleşik, paylaşılan bellek",
-  "desktop.access_mcp_turns_on_the_api_too": "Claude Desktop gibi yapay zekâ asistanlarının RuinedFooocus'u /mcp üzerinden araç olarak kullanmasını sağlar. API'yi de açar ve onun anahtarlarını kullanır."
+  "desktop.access_mcp_turns_on_the_api_too": "Claude Desktop gibi yapay zekâ asistanlarının RuinedFooocus'u /mcp üzerinden araç olarak kullanmasını sağlar. API'yi de açar ve onun anahtarlarını kullanır.",
+  "models.audiocpp_show_count_more": "{count} tane daha göster",
+  "models.audiocpp_show_fewer": "Daha az göster"
 }

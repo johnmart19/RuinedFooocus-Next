@@ -3437,5 +3437,7 @@
   "Thinking...": "desktop.chat.thinking",
   "Sage installs on restart with dependency installation enabled. Flash requires a preinstalled package.": "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package",
   "Integrated, shared memory": "settings.integrated_shared_memory",
-  "Lets AI assistants such as Claude Desktop use RuinedFooocus as a tool at /mcp. Turns on the API too and uses its keys.": "desktop.access_mcp_turns_on_the_api_too"
+  "Lets AI assistants such as Claude Desktop use RuinedFooocus as a tool at /mcp. Turns on the API too and uses its keys.": "desktop.access_mcp_turns_on_the_api_too",
+  "Show {count} more": "models.audiocpp_show_count_more",
+  "Show fewer": "models.audiocpp_show_fewer"
 }

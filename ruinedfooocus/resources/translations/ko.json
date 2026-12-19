@@ -3442,5 +3442,7 @@
   "desktop.chat.thinking": "생각 중...",
   "settings.sage_installs_on_restart_with_dependency_installation_enabled_flash_requires_a_preinstalled_package": "종속성 설치가 켜져 있으면 Sage는 다시 시작할 때 설치됩니다. Flash는 미리 설치된 패키지가 필요합니다.",
   "settings.integrated_shared_memory": "내장, 공유 메모리",
-  "desktop.access_mcp_turns_on_the_api_too": "Claude Desktop 같은 AI 어시스턴트가 /mcp에서 RuinedFooocus를 도구로 사용할 수 있습니다. API도 켜지며 API 키를 사용합니다."
+  "desktop.access_mcp_turns_on_the_api_too": "Claude Desktop 같은 AI 어시스턴트가 /mcp에서 RuinedFooocus를 도구로 사용할 수 있습니다. API도 켜지며 API 키를 사용합니다.",
+  "models.audiocpp_show_count_more": "{count}개 더 보기",
+  "models.audiocpp_show_fewer": "간단히 보기"
 }
