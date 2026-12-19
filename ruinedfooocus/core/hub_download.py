@@ -108,13 +108,14 @@ def _transfer_hub_file(url, staging, progress, cancelled, *, expected_size=None,
             and not constants.HF_HUB_OFFLINE
             and not isinstance(try_to_load_from_cache(repository, filename, revision=revision), str)
         ):
-            from ruinedfooocus.core.preparation import retry_transient
+            from ruinedfooocus.core.preparation import _partial_size, retry_transient
 
             downloaded = retry_transient(
                 lambda: _download_verified_http(
                     url, revision, expected_size, sha256, staging, progress, cancelled
                 ),
                 cancelled,
+                received=lambda: _partial_size(staging / "hub-http.part"),
             )
             if downloaded is not None:
                 if verify_sha256 is not None:
@@ -454,4 +455,5 @@ def _stream_verified_response(response, part, offset, size, progress, cancelled)
                 progress(received, size, (received - offset) / (now - started))
                 last_update = now
     if received != size:
-        raise OSError("Incomplete Hub response; retry to resume")
+        # The connection closed early: a network fault, resumed from these bytes.
+        raise ConnectionError("Incomplete Hub response; retry to resume")

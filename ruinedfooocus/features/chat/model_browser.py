@@ -15,5 +15,9 @@ def catalogue_local_file(value, downloads, roots):
             root = Path(folder).resolve()
             target = (root / entry.get("filename", "")).resolve()
             if target.is_relative_to(root) and target.is_file():
-                return target
+                # A split GGUF counts only with every part beside it.
+                from ruinedfooocus.features.chat import gguf_split
+
+                if not gguf_split.missing_parts(target):
+                    return target
     return None

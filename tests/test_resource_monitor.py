@@ -24,6 +24,14 @@ class ReleaseReasonTests(unittest.TestCase):
         self.assertIn("GPU", release_reason(snap(others=15.5 * GIB), 10, 15))
         self.assertIsNone(release_reason(snap(others=8 * GIB), 10, 15))
 
+    def test_a_model_that_fills_the_gpu_itself_stays_loaded(self):
+        # llama.cpp fit a 21.7 GiB model leaving ~1 GiB free; others never grew.
+        full = snap(rf=22 * GIB, others=1.2 * GIB)
+        self.assertIsNone(release_reason(full, 10, 15, others_floor=1.2 * GIB))
+        # A game then starts and takes more: now RF makes room.
+        game = snap(rf=22 * GIB, others=2.4 * GIB)
+        self.assertIn("GPU", release_reason(game, 10, 15, others_floor=1.2 * GIB))
+
     def test_nothing_to_free_when_rf_holds_little(self):
         self.assertIsNone(release_reason(snap(rf=0.5 * GIB, others=23 * GIB), 10, 15))
 

@@ -547,7 +547,7 @@ def _parse_content_range(header_value, offset):
 
 # A dropped connection, a TLS record error or a stalled read retries this many times
 # in all, resuming from the bytes already on disk.
-TRANSIENT_ATTEMPTS = 4
+TRANSIENT_ATTEMPTS = 6  # In a row without new bytes; waits 2, 4, 8, 16, 32 s.
 
 
 def transient_network_error(error) -> bool:
@@ -571,36 +571,63 @@ def transient_network_error(error) -> bool:
             return True
     except ImportError:
         pass
-    try:
-        import httpx
-
-        if isinstance(error, httpx.TransportError):
+    # huggingface_hub's client is httpx2; plain httpx where a package still uses it.
+    for name in ("httpx2", "httpx"):
+        try:
+            module = __import__(name)
+        except ImportError:
+            continue
+        if isinstance(error, module.TransportError):
             return True
-    except ImportError:
-        pass
     return False
 
 
-def retry_transient(attempt_once, cancelled, *, attempts=TRANSIENT_ATTEMPTS, sleep=time.sleep):
+def retry_transient(
+    attempt_once, cancelled, *, attempts=TRANSIENT_ATTEMPTS, sleep=time.sleep, received=None
+):
     """Run ``attempt_once()``; after a transient network error wait 2, 4, 8 s and
-    run it again (each attempt resumes from its partial file)."""
-    for attempt in range(attempts):
+    run it again (each attempt resumes from its partial file).
+
+    ``received()`` gives the bytes on disk so far: an attempt that added bytes
+    resets the count, so a long download on a link that drops now and then keeps
+    going, and only failures without progress use up the attempts."""
+    failures = 0
+    before = received() if received else 0
+    while True:
         try:
             return attempt_once()
         except Exception as error:
-            if attempt == attempts - 1 or not transient_network_error(error):
+            if not transient_network_error(error):
                 raise
+            now = received() if received else 0
+            failures = 1 if now > before else failures + 1
+            before = now
+            if failures >= attempts:
+                raise
+            print(
+                f"Download interrupted ({type(error).__name__}: {error}); "
+                f"resuming in {2**failures} s ({now} bytes kept)",
+                flush=True,
+            )
             _check_cancelled(cancelled)
-            sleep(2 ** (attempt + 1))
+            sleep(2**failures)
             _check_cancelled(cancelled)
-    raise RuntimeError("unreachable")
+
+
+def _partial_size(path) -> int:
+    try:
+        return Path(path).stat().st_size
+    except OSError:
+        return 0
 
 
 def transfer_file(request, staging, progress, cancelled):
     """Transport contract: return a complete staged file, never write the final path.
     Transient network errors retry from the bytes already received."""
     return retry_transient(
-        lambda: _transfer_file_once(request, staging, progress, cancelled), cancelled
+        lambda: _transfer_file_once(request, staging, progress, cancelled),
+        cancelled,
+        received=lambda: _partial_size(staging / "artifact.part"),
     )
 
 

@@ -487,6 +487,13 @@ class PathManager:
 
         if not file_path.exists():
             self.download_file(file_key, progress=progress, destination=file_path)
+        # A split GGUF's other parts belong in the same folder.
+        for part_key in file_info.get("parts") or ():
+            part = self.DOWNLOADABLE_FILES.get(part_key)
+            if part is not None and not (file_path.parent / part["filename"]).exists():
+                self.download_file(
+                    part_key, progress=progress, destination=file_path.parent / part["filename"]
+                )
 
         return file_path
 

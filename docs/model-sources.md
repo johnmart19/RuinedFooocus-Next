@@ -32,6 +32,15 @@ A file dropped into the Model Inbox is sorted by its header first; a file the he
 does not place goes to the folder its template keeps it in
 (`model_inbox._template_category`).
 
+## Dropped connections resume
+
+A download that loses its connection (a TLS record error, a timeout, a stream
+that ends early) resumes from the bytes it has (`preparation.retry_transient`).
+Each attempt that adds bytes starts the count again; six failures in a row
+without new bytes end it, after waits of 2, 4, 8, 16 and 32 s. Each retry is
+logged with its cause. Hugging Face downloads go through `huggingface_hub`'s
+`httpx2` client, whose transport errors count as network faults.
+
 ## Chat downloads follow the publisher
 
 A chat file (`path_llm`, `path_vision`) about to be downloaded is resolved live by
@@ -61,6 +70,14 @@ A chat model that reads images pairs with its projector through the `mmproj` fie
 of its `llm.json` row, which names a `vision/...` row in `llm_vision.json`; its
 verified record lists the projector's record under `companions.image`, and the
 projector record sits in `artifacts/vision_projector.json`.
+
+A model the publisher splits into parts (`name-00001-of-00002.gguf`) has one row
+per part. The first part's row lists the others in `parts` and carries `mmproj`.
+RF lists the model once, by its first part, with the size of all parts. A download
+from the Models page, or loading it in Chat, fetches every missing part into the
+first part's folder, where llama.cpp looks for them. It counts as installed only
+when every part is there (`features/chat/gguf_split.py`). Qwen4-35B-A3B is such a
+model: its second part (11.5 GB, the same in every quant) holds the n-gram table.
 
 ## Keeping RF's lists alive
 

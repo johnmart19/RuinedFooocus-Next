@@ -748,6 +748,7 @@ def get_model_catalogue(
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.cache_contract import configured_cache_root
     from ruinedfooocus.core.model_catalogue import load_catalogue
+    from ruinedfooocus.features.chat import gguf_split
     from ruinedfooocus.features.chat.llama_models import local_models as local_chat_models
     from ruinedfooocus.features.models.catalogue_previews import template_preview
     from ruinedfooocus.integrations.media_paths import media_file_url
@@ -778,6 +779,8 @@ def get_model_catalogue(
         if category != "all" and cat != category:
             continue
         filename = info.get("filename", key)
+        if gguf_split.is_later_part(filename):
+            continue  # Listed, sized and downloaded with its first part.
         if query and query not in key.casefold() and query not in filename.casefold():
             continue
         if not _catalogue_entry_runnable(key, info):
@@ -797,7 +800,11 @@ def get_model_catalogue(
             except Exception:
                 preview = None
         # "Qwen3-1.7B-Q8_0.gguf" -> name "Qwen3-1.7B", quantization "Q8_0".
-        stem = Path(filename).stem
+        split = gguf_split.part(filename)
+        stem = split[0] if split else Path(filename).stem
+        sizes = [info.get("size")] + [
+            (entries.get(p) or {}).get("size") for p in info.get("parts") or ()
+        ]
         quant = re.search(r"(?i)[-_.](?:UD-)?((?:I?Q\d[\w]*|F16|F32|BF16|MXFP4))$", stem)
         items.append(
             {
@@ -808,7 +815,9 @@ def get_model_catalogue(
                 "filename": filename,
                 "path_key": path_key,
                 "url": info.get("url"),
-                "size_bytes": info.get("size"),
+                "size_bytes": (
+                    sum(sizes) if all(isinstance(size, int) for size in sizes) else None
+                ),
                 "sha256": info.get("sha256"),
                 "source": provenance.get(key),
                 "installed": installed,
@@ -1416,6 +1425,7 @@ def start_download(payload: DownloadStartRequest):
     expected_size = None
     sha256 = payload.sha256
     media = payload.media
+    part_keys = ()
 
     if payload.key:
         entries, _ = load_catalogue()
@@ -1427,6 +1437,7 @@ def start_download(payload: DownloadStartRequest):
         filename = entry["filename"]
         expected_size = entry.get("size")
         sha256 = entry.get("sha256")
+        part_keys = entry.get("parts") or ()
     elif url:
         from ruinedfooocus.features.models import popular_models
         from ruinedfooocus.features.models.model_media import family_media_or_none
@@ -1484,6 +1495,19 @@ def start_download(payload: DownloadStartRequest):
             expected_size=expected_size,
             sha256=sha256,
         )
+        # A split GGUF's other parts go to the same folder (llama.cpp needs them there).
+        for part_key in part_keys:
+            part = entries.get(part_key)
+            if part is None:
+                raise ValueError(f"Catalogue part '{part_key}' not found.")
+            if not (dest.parent / part["filename"]).is_file():
+                _enqueue_download(
+                    url=part["url"],
+                    destination=dest.parent / part["filename"],
+                    filename=part["filename"],
+                    expected_size=part.get("size"),
+                    sha256=part.get("sha256"),
+                )
     except Exception as error:
         raise HTTPException(400, str(error)) from error
     with _DOWNLOADS_LOCK:

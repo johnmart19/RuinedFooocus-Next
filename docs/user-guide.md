@@ -459,6 +459,17 @@ memory and retry** in the 3D viewer) unloads the Chat model, stops audio.cpp and
 frees ComfyUI's and helper models. While a job runs, is paused or waits, it is
 refused (the job keeps its models); try again when the job ends.
 
+RF also frees its models on its own, never during a job (`app/resource_monitor.py`,
+the memory meter in the sidebar shows what it holds):
+
+- **Another program needs the GPU** (a game, for example): free GPU memory is
+  low *and* other programs' use has grown by 1 GiB or more since RF loaded its
+  models. A large model that fills the GPU by itself stays loaded: llama.cpp fits
+  it to leave about 1-2 GiB free.
+- **The system is low on RAM** while RF keeps models in system memory.
+- **Idle** for the minutes set in Settings (`unload_idle_minutes`, 15 by default;
+  0 turns this off).
+
 - **MIDI** results play in the window with a simple built-in synth, and **Save as WAV**
   renders them to audio. The MIDI file keeps every instrument for a music app.
 

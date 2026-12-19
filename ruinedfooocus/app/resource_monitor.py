@@ -30,7 +30,8 @@ import time
 GIB = 1024**3
 INTERVAL = 5.0
 DEFAULT_IDLE_MINUTES = 15
-_state = {"last": None, "idle_since": None, "released": None, "thread": None}
+# others_floor: the least VRAM other programs used while RF held its models.
+_state = {"last": None, "idle_since": None, "released": None, "thread": None, "others_floor": None}
 _lock = threading.Lock()
 
 
@@ -148,14 +149,22 @@ def idle_minutes_setting() -> float:
         return float(DEFAULT_IDLE_MINUTES)
 
 
-def release_reason(snapshot: dict, idle_seconds: float, idle_minutes: float) -> str | None:
-    """Why RF should free its models now, or None. Pure, for tests."""
+def release_reason(
+    snapshot: dict, idle_seconds: float, idle_minutes: float, others_floor: int | None = None
+) -> str | None:
+    """Why RF should free its models now, or None. Pure, for tests.
+
+    Low free VRAM alone is no reason: llama.cpp fits a large model to leave about
+    1-2 GiB free. Other programs must also have grown by a GiB or more since RF
+    loaded its models (``others_floor``, the least they used meanwhile)."""
     if snapshot.get("busy"):
         return None
     vram, ram = snapshot.get("vram") or {}, snapshot.get("ram") or {}
     rf_vram = vram.get("rf") or 0
     total, free = vram.get("total"), vram.get("free")
-    if total and free is not None and rf_vram > GIB and free < max(GIB, total * 0.06):
+    others = vram.get("others") or 0
+    grew = others_floor is None or others - others_floor >= GIB
+    if total and free is not None and rf_vram > GIB and free < max(GIB, total * 0.06) and grew:
         return "Other programs need GPU memory"
     if ram and ram.get("available", GIB * 64) < 1.5 * GIB and (ram.get("rf") or 0) > 2 * GIB:
         return "The system is low on RAM"
@@ -203,11 +212,21 @@ def _loop(stop: threading.Event) -> None:
                     _state["idle_since"] = now
                 idle_seconds = now - (_state["idle_since"] or now)
                 _state["last"] = snapshot
-            reason = release_reason(snapshot, idle_seconds, idle_minutes_setting())
+                vram = snapshot.get("vram") or {}
+                if (vram.get("rf") or 0) > GIB and vram.get("others") is not None:
+                    floor = _state["others_floor"]
+                    _state["others_floor"] = (
+                        vram["others"] if floor is None else min(floor, vram["others"])
+                    )
+                else:
+                    _state["others_floor"] = None  # RF holds nothing: start afresh.
+                others_floor = _state["others_floor"]
+            reason = release_reason(snapshot, idle_seconds, idle_minutes_setting(), others_floor)
             if reason:
                 _release(reason, snapshot)
                 with _lock:
                     _state["idle_since"] = time.time()
+                    _state["others_floor"] = None
         except Exception as error:  # The monitor never takes the app down.
             logging.debug("[Memory] sample failed: %s", error)
 

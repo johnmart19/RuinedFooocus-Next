@@ -167,6 +167,17 @@ def capture_model(model, values, manager, *, vision=False, local=None):
 
     weight = artifact(model, "llm")
     artifacts = [weight]
+    # A split GGUF: its other parts next to the first, where llama.cpp looks.
+    info = manager.DOWNLOADABLE_FILES.get(f"llm/{weight.destination.name}") or {}
+    for part_key in info.get("parts") or ():
+        if part_key in manager.DOWNLOADABLE_FILES:
+            artifacts.append(
+                manager.preparation_request(
+                    part_key,
+                    destination=weight.destination.parent
+                    / manager.DOWNLOADABLE_FILES[part_key]["filename"],
+                )
+            )
     projector = None
     if vision:
         from ruinedfooocus.features.chat.llama_vision import projector_setting, vision_entry

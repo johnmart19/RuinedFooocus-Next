@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import threading
 from ruinedfooocus.app.state import path_manager, settings
+from ruinedfooocus.features.chat import gguf_split
 from ruinedfooocus.features.chat.gguf_metadata import is_projector
 
 DEFAULT_MODEL = "LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf"
@@ -27,7 +28,7 @@ def local_models():
     hidden = set(settings.default_settings.get("llama_hidden_models", []))
     for root in roots:
         for path in sorted(root.rglob("*.gguf")):
-            if path.is_file() and not is_projector(path):
+            if path.is_file() and not is_projector(path) and _whole_model(path):
                 filename = str(path.resolve())
                 if filename not in hidden:
                     files.setdefault(filename, path.name)
@@ -39,7 +40,12 @@ def local_models():
         root = path_manager.get_abspath(folder)
         for path in sorted(root.rglob("*.gguf")):
             filename = str(path.resolve())
-            if path.is_file() and filename not in hidden and not is_projector(path):
+            if (
+                path.is_file()
+                and filename not in hidden
+                and not is_projector(path)
+                and _whole_model(path)
+            ):
                 files.setdefault(filename, path.name)
     configured = settings.default_settings.get("llama_localfile")
     if configured:
@@ -60,6 +66,23 @@ def local_models():
         name if counts[name.casefold()] == 1 else filename: filename
         for filename, name in files.items()
     }
+
+
+def _whole_model(path):
+    """A model file llama.cpp can load: not a later split part, and every part there."""
+    return not gguf_split.is_later_part(path) and not gguf_split.missing_parts(path)
+
+
+def catalogue_bytes(key):
+    """A catalogue model's download size with all its split parts, else None."""
+    entry = path_manager.DOWNLOADABLE_FILES.get(key) or {}
+    sizes = [entry.get("size")] + [
+        (path_manager.DOWNLOADABLE_FILES.get(part) or {}).get("size")
+        for part in entry.get("parts") or ()
+    ]
+    if not all(isinstance(size, int) and size > 0 for size in sizes):
+        return None
+    return sum(sizes)
 
 
 def _vram_hint(name, value, installed, registry=None):
@@ -99,12 +122,17 @@ def _vram_hint(name, value, installed, registry=None):
             return f"~{est:g} GiB VRAM"
     if installed:
         try:
-            size = Path(value).stat().st_size
+            folder = Path(value).parent
+            size = sum((folder / part).stat().st_size for part in gguf_split.part_names(value))
             if size > 1024**2:
                 est = max(0.5, round((size / (1024**3)) * 1.2 + 0.5, 1))
                 return f"~{est:g} GiB VRAM"
         except OSError:
             pass
+    size = catalogue_bytes(f"llm/{Path(name).name}")
+    if size:
+        est = max(0.5, round((size / (1024**3)) * 1.2 + 0.5, 1))
+        return f"~{est:g} GiB VRAM"
     return ""
 
 
@@ -143,7 +171,7 @@ def model_catalogue(source=None):
         Path(item).name for item in settings.default_settings.get("llama_hidden_models", [])
     }
     for name, value, installed in records:
-        if Path(name).name.lower().startswith("mmproj"):
+        if Path(name).name.lower().startswith("mmproj") or gguf_split.is_later_part(name):
             continue
         if name in hidden_names and not installed:
             continue
@@ -151,9 +179,10 @@ def model_catalogue(source=None):
             continue
         if source == "Downloadable" and installed:
             continue
+        split = gguf_split.part(name)
         match = re.fullmatch(
             r"(.+?)[.-]((?:(?:UD-)?I?Q\d|MXFP\d|BF16|F16|F32)[A-Za-z0-9_]*)",
-            Path(name).stem,
+            split[0] if split else Path(name).stem,
             flags=re.IGNORECASE,
         )
         model, quant = match.groups() if match else (Path(name).stem, "Original")
