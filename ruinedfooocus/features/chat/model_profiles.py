@@ -406,15 +406,11 @@ def initialized_image_tools(
         "behavior_qualified": False,
         "reason": "Load a source-compatible model with its tool template first.",
     }
-    if (
-        not initialized
-        or artifact is None
-        or not artifact.get("artifact", {}).get("sha256")
-        or not resources
-        or not isinstance(template, str)
-        or not template
-    ):
+    if not initialized or not resources or not isinstance(template, str) or not template:
         return result
+    if artifact is None or not artifact.get("artifact", {}).get("sha256"):
+        # A model RF has no profile for: its own chat template decides.
+        return _template_image_tools(result, values, template, resources, vision)
     result["template_sha256"] = hashlib.sha256(template.encode("utf-8")).hexdigest()
     if values.get("llm_runtime", "llama.cpp") == "llama.cpp":
         flags = {
@@ -432,13 +428,16 @@ def initialized_image_tools(
     from jinja2 import TemplateError
 
     runtime = initialized_runtime or configured_runtime(values.get("llm_runtime", "llama.cpp"))
-    if task_eligibility(artifact, runtime).status != "source_supported":
+    # Only a build known not to run this model blocks its tools: an unaudited (newer)
+    # llama.cpp build still applies the model's template, which decides below. An
+    # exact audited build used to be required, so every update took tools away.
+    if task_eligibility(artifact, runtime).status == "unsupported":
         return {
             **result,
-            "reason": "Tool transport is not established for this initialized runtime build.",
+            "reason": "This runtime build does not run this model.",
         }
-    if not profile_for(artifact).get("capabilities", {}).get("tools"):
-        return {**result, "reason": "This exact model has no established tool-template contract."}
+    if profile_for(artifact).get("capabilities", {}).get("tools") is False:
+        return {**result, "reason": "This model's profile says it does not call tools."}
     try:
         variables = _template_variables(template)
     except TemplateError:
@@ -472,6 +471,42 @@ def _embedded_reasoning_template(path, signature):
     field = GGUFReader(path).get_field("tokenizer.chat_template")
     template = field.contents() if field else ""
     return template if isinstance(template, str) and len(template) <= 1024 * 1024 else ""
+
+
+def _template_image_tools(result, values, template, resources, vision):
+    """Tools for any loaded model whose own chat template takes tools and writes tool
+    calls (Qwen, Gemma, Mistral, GPT-OSS and others), bound to the exact files and
+    template loaded; a custom --chat-template keeps them off, as for known models."""
+    from jinja2 import TemplateError
+
+    result = dict(result, template_sha256=hashlib.sha256(template.encode("utf-8")).hexdigest())
+    if values.get("llm_runtime", "llama.cpp") == "llama.cpp":
+        flags = {
+            token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))
+        }
+        if any(flag.startswith("--chat-template") or flag == "--no-jinja" for flag in flags):
+            return {
+                **result,
+                "reason": "The explicit native template controls this load; image tools are not bound to it.",
+            }
+    try:
+        variables = _template_variables(template)
+    except TemplateError:
+        return {**result, "reason": "The model's chat template could not be inspected."}
+    if "tools" not in variables or "tool_calls" not in template:
+        return {**result, "reason": "This model's chat template does not take tool calls."}
+    identity = {
+        "files": resources,
+        "template": result["template_sha256"],
+        "vision": bool(vision),
+    }
+    return {
+        **result,
+        "available": True,
+        "binding": hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest(),
+        "vision": bool(vision),
+        "reason": "Read from the model's own chat template.",
+    }
 
 
 def embedded_reasoning_template(path):
