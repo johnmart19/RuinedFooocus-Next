@@ -33,16 +33,16 @@ computed on the CPU. Initialized full-GPU placement marks the preference dormant
 
 ## Runtime support and migration
 
-The managed b12977 source contains `--moe-cache-cpu-share`. Source support is not
-binary or hardware qualification. RF verifies the exact b12977 Windows Vulkan
-launcher and parser DLL against the publisher archive before exposing the setting;
+The managed b13368 (v1.2.0) source contains `--moe-cache-cpu-share`. Source support is not
+binary or hardware qualification. RF verifies the exact b13368 Windows Vulkan and ROCm
+launchers and parser DLL (both archives ship the same two files) against the publisher archive before exposing the setting;
 passive inspection found both option literals in that DLL.
 The native server checks its actual executable for both parser-option and
 environment-option literals, with a file-signature cache and a bounded passive
 read. No help/version subprocess, device discovery or model load is used for
 this capability check. Missing or unestablished parser support stays inactive;
-the [official b12977 Windows Vulkan archive](https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-win-vulkan-x64.zip) uses a small launcher and places the
-parser in `llama-common.dll`. This exact archive has a separate passive fallback:
+the official b13368 Windows [Vulkan](https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-win-vulkan-x64.zip) and [ROCm](https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-win-rocm-10.0-x64.zip) archives use a small launcher and places the
+parser in `llama-common.dll`. These exact archives have a separate passive fallback:
 the same-directory `rf-runtime.json` must match its registered publisher archive
 identity and the exact registered launcher/DLL SHA-256 values, and both actual
 files must match. Only those two binaries are inspected. An arbitrary neighboring
@@ -88,7 +88,7 @@ Chat reload applies the preference. An unsupported preference remains editable a
 
 Official upstream source:
 
-- [b12977 parser](https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/common/arg.cpp)
+- [b13368 parser](https://github.com/ggml-org/llama.cpp/blob/7b923e60af99239b876f33c192b736623ab573cf/common/arg.cpp)
   contains the CPU-share option.
 - [Option implementation e95426f1](https://github.com/ggml-org/llama.cpp/commit/e95426f16982054c379ca7bdc8186996dd22f0fe)
   introduced the numeric parser option.

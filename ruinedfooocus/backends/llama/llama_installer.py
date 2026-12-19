@@ -18,7 +18,7 @@ import requests
 from ruinedfooocus.packaging.startup_options import skip_dependency_install
 from ruinedfooocus.backends.llama.runtime_policy import preferred_backend
 
-VERSION = "b12977"
+VERSION = "b13368"
 CUDA_BACKEND = "CUDA 13.5"
 RELEASES = "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/"
 
