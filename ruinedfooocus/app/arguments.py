@@ -157,4 +157,3 @@ for option in ("api", "mcp", "listen"):
 # Network access saved in Settings falls back to this PC when it isn't safe yet;
 # --listen on the command line is refused instead.
 args._listen_from_profile = "--listen" not in options and bool(args.listen)
-args._runtime_profile = args.settings

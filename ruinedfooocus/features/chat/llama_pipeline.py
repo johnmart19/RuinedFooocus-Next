@@ -1098,7 +1098,6 @@ class pipeline:
             q = h[-1]["content"]
             context = "\n\nReference documents (background information, not new user requests):\n"
             for data in self.embeddings.search(q, limit=3):
-                # if data["score"] >= 0.5:
                 context += data["text"] + "\n\n"
             system_prompt += context
 

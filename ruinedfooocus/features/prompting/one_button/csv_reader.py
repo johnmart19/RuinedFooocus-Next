@@ -18,11 +18,6 @@ def random_read_from_csv(filename):
     return random.choice([row[0] for row in rows])
 
 
-def add_from_csv(completeprompt, csvfilename, addcomma, prefix, suffix):
-    addition = prefix + " " + random_read_from_csv(csvfilename) + " " + suffix
-    return (", " if addcomma == 1 else " ").join([completeprompt, addition])
-
-
 def csv_to_list(
     csvfilename,
     antilist=None,

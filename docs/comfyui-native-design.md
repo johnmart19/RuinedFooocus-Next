@@ -596,7 +596,7 @@ image upscaling is not affected.
   (`audio`) input are selected automatically when Create attaches an image, video, or
   audio file (`media_loader_specs`, `media_template_for`, `from_image`, `from_video`,
   `from_audio`), covering video-to-video, lip sync, frame interpolation, and music editing.
-- `media_needs` lists the input media every runnable template of a model loads
+- `media_settings` lists the input media every runnable template of a model loads
   (`needs`) and all it can take (`accepts`). Bootstrap and the model config carry both:
   the workspace marks those inputs Required or optional, the model list names what a
   model needs, and a workspace with no chosen model opens on one that works from a

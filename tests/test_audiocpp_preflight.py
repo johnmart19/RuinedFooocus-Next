@@ -632,7 +632,7 @@ class AudioCppPreflightTests(unittest.TestCase):
                 raise RuntimeError("network")
             models._DOWNLOADS[package_id] = {"phase": "done"}
 
-        for fail, expected in ((False, ["kokoro_82m_q8_0", "part_a"]), (True, ["kokoro_82m_q8_0"])):
+        for fail, expected in ((False, ["kokoro_82m_q8_0", "part_a"]), (True, ["kokoro_82m_q8_0"])):  # noqa: B007 (read by install)
             installed.clear()
             with (
                 patch.object(models, "required_parts", return_value=[{"id": "part_a"}]),

@@ -116,7 +116,6 @@ def streams(spec, task) -> bool:
 EDITOR_TASKS = tuple(task for task, info in TASKS.items() if info["place"] == "editor")
 ALL_TASKS = tuple(TASKS)
 TASK_LABELS = {task: info["label"] for task, info in TASKS.items()}
-TEXT_OUTPUT_TASKS = frozenset(task for task, info in TASKS.items() if info["output"] == "text")
 # Speech analysis tasks read 16 kHz mono (as do the VAD models they chunk with).
 ANALYSIS_RATE = 16000
 ANALYSIS_TASKS = frozenset({"asr", "align", "diar", "vad", "classify", "wake_word", "turn"})
@@ -141,7 +140,6 @@ VARIANT_TASKS = {
 # Packages that are parts other packages of the family load (a VAE, a text model,
 # a vocoder), not models of their own: marker in the package id, by family.
 COMPONENTS = {"auk": ("_vae_", "_qwen_"), "f5_tts": ("vocos",), "yue2": ("_vae_",)}
-COMPONENT_NOTE = "A part this family's models load; download it together with a model."
 # Families whose "sfx" task animates a portrait from speech and returns raw RGB
 # frames (with size and frame rate) that RF encodes into an MP4 with the audio.
 VIDEO_OUTPUT_FAMILIES = frozenset(

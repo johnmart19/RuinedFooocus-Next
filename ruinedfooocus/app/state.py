@@ -9,8 +9,6 @@ import time
 import os
 
 server_app = None
-local_url = "http://127.0.0.1:7860/"
-share_url = "http://127.0.0.1:7860/"
 
 translation_manager = TranslationManager()
 translation_manager.set_language(args.language)

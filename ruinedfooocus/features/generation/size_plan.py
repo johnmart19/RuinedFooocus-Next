@@ -123,11 +123,6 @@ class SizePlan:
     def metadata(self):
         return asdict(self)
 
-    def aligned(self, alignment, *, minimum=1, maximum=None):
-        return self.create(
-            self.target, self.scale, alignment=alignment, minimum=minimum, maximum=maximum
-        )
-
     def finish(self, pixels):
         """Divisible targets are pixel-exact; odd targets fit uniformly and pad."""
         expected = self.content_height * self.scale, self.content_width * self.scale

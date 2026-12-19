@@ -1,7 +1,6 @@
 from ruinedfooocus.core.paths import data_path, resource_path
 import json
 from pathlib import Path
-from threading import RLock
 
 
 class ResolutionSettings:
@@ -11,7 +10,6 @@ class ResolutionSettings:
 
     def __init__(self):
         self.profile = None
-        self._custom_lock = RLock()
         self.load_resolutions()
 
     def _custom_file(self):
@@ -54,7 +52,6 @@ class ResolutionSettings:
         if self.RESOLUTIONS_FILE.is_file():
             with self.RESOLUTIONS_FILE.open() as f:
                 data = json.load(f)
-        self._saved_resolutions = dict(data)
         # Ignore obsolete recipes while preserving the original saved entries.
         self._obsolete_resolutions = {
             key: value

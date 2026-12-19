@@ -390,13 +390,6 @@ def merged(groups):
     return [(option, targets, modes) for option, targets, modes, _ in entries]
 
 
-def _store_all(current, targets, new):
-    current = dict(current or {})
-    for template, key in targets:
-        current[template] = {**(current.get(template) or {}), key: new}
-    return current
-
-
 def build_model_template_payload(name, picked="", locale="en"):
     """Structured template-options payload for API and frontend clients."""
     modes = model_modes(name)

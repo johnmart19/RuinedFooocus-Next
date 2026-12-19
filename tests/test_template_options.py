@@ -128,11 +128,6 @@ class TemplateOptionTests(unittest.TestCase):
         ):
             self.assertEqual(ct.modes("m"), ["Text to Image", "Image Edit"])
 
-    def test_choices_are_kept_and_applied_per_template(self):
-        self.assertEqual(
-            ui._store_all({"t": {"a": 1}}, [("e", "b")], 2), {"t": {"a": 1}, "e": {"b": 2}}
-        )
-
     def test_an_option_shared_by_modes_is_one_control(self):
         magic = dict(name="magic", label="Magic prompt", kind="BOOLEAN", default=True)
         entries = ui.merged(
@@ -388,18 +383,6 @@ class UnpromotedRoleTests(unittest.TestCase):
         with patch.object(ct, "workflow", return_value=flow):
             labels = [option["label"] for option in ct.options("t")]
         self.assertEqual(labels, ["Turbo mode?", "Steps (Turbo mode on)", "Steps (Turbo mode off)"])
-
-    def test_media_needs_are_what_every_runnable_template_loads(self):
-        # Fun Control style: runs from a control video, with or without a start image.
-        runnable = {(False, True, False), (True, True, False)}
-
-        def media_template_for(model, image, with_video=False, with_audio=False):
-            return "t" if (image, with_video, with_audio) in runnable else None
-
-        with patch.object(ct, "media_template_for", side_effect=media_template_for):
-            self.assertEqual(ct.media_needs("m"), (["video"], ["image", "video"]))
-        with patch.object(ct, "media_template_for", return_value=None):
-            self.assertEqual(ct.media_needs("m"), ([], []))
 
     def test_template_roles_list_what_the_template_takes(self):
         with (

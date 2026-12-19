@@ -1799,8 +1799,6 @@ def build_dynamic_prompt(
             insanitylevel = random.randint(1, 10)  # 10 = add everything, 1 is add almost nothing
         insanitylevel3 = int((insanitylevel / 3) + 1.20)
 
-        # print("Setting insanity level to " + str(insanitylevel))
-
         # main chooser: 0 object, 1 animal, 2 humanoid, 3 landscape, 4 event/concept
         # mainchooserlist = ["object","animal","humanoid", "landscape", "concept"]
 
@@ -2294,7 +2292,6 @@ def build_dynamic_prompt(
                     if isweighted == 1:
                         completeprompt += " ("
 
-                    # completeprompt = add_from_csv(completeprompt, "artists", 0, "art by ","")
                     if step == minstep:
                         # sometimes do this
                         if (
@@ -3671,7 +3668,6 @@ def build_dynamic_prompt(
                     if isweighted == 1:
                         completeprompt += " ("
 
-                    # completeprompt = add_from_csv(completeprompt, "artists", 0, "art by ","")
                     if step == minstep:
                         # sometimes do this
                         if (
@@ -3727,7 +3723,6 @@ def build_dynamic_prompt(
                 and uncommon_dist(max(8 - insanitylevel, 3))
             ):
                 for _i in range(random.randint(1, 3)):
-                    # print("adding artist stuff")
                     completeprompt += ", -artistdescription-"
                     descriptivemode = True
                 completeprompt += ", "
@@ -3741,7 +3736,6 @@ def build_dynamic_prompt(
                 and legendary_dist(10 - insanitylevel)
             ):
                 for _i in range(random.randint(1, max(7, insanitylevel + 2))):
-                    # print("adding random crap")
                     completeprompt += ", -allstylessuffix-"
                     descriptivemode = True
                 completeprompt += ", "
@@ -4189,7 +4183,6 @@ def build_dynamic_prompt(
                     if isweighted == 1:
                         completeprompt += " ("
 
-                    # completeprompt = add_from_csv(completeprompt, "artists", 0, "art by ","")
                     if step == minstep:
                         # sometimes do this
                         if (
@@ -4466,8 +4459,6 @@ def build_dynamic_prompt(
 
         # Convert the list back to a string
         completeprompt = "".join(completeprompt_list)
-
-    #    print(completeprompt)
 
     # lol, this needs a rewrite :D
     while (
@@ -6670,7 +6661,6 @@ def enhance_positive(positive_prompt="", amountofwords=3):
     for _i in range(0, amountofwords):
         if len(newwordlist) > 0:
             addwords += ", " + newwordlist.pop(random.randrange(len(newwordlist)))
-            # print(addwords)
 
     return addwords
 
@@ -6872,7 +6862,6 @@ def cleanup(completeprompt, advancedprompting, insanitylevel=5):
     # allLoRA = re.findall(r"<[^>]+>", completeprompt)
 
     # Remove the extracted matches from completeprompt
-    # completeprompt = re.sub(r"<[^>]+>", "", completeprompt)
 
     # if we are not using advanced prompting, remove any hybrid stuff:
     if advancedprompting == False:
@@ -6898,8 +6887,6 @@ def cleanup(completeprompt, advancedprompting, insanitylevel=5):
     completeprompt = re.sub(r"\[,", "[", completeprompt)
     completeprompt = re.sub(r" \]", "]", completeprompt)
     completeprompt = re.sub(r" \|", "|", completeprompt)
-    # completeprompt = re.sub(' \"', '\"', completeprompt)
-    # completeprompt = re.sub('\" ', '\"', completeprompt)
     completeprompt = re.sub(r"\( ", "(", completeprompt)
     completeprompt = re.sub(r" \(", "(", completeprompt)
     completeprompt = re.sub(r"\) ", ")", completeprompt)
@@ -7040,7 +7027,6 @@ def custom_or(values, insanitylevel=5):
 
 
 def parse_custom_functions(completeprompt, insanitylevel=5):
-    # print(completeprompt)
 
     # Regular expression pattern to match 'or()' function calls and their arguments
     ORpattern = r"OR\((.*?)\)"
@@ -7069,8 +7055,6 @@ def parse_custom_functions(completeprompt, insanitylevel=5):
         # Evaluate the 'or()' function and append the result to the results list
 
         # For debugging, enable these lines
-        # print(completeprompt)
-        # print(arguments)
         or_replacement = custom_or(arguments, insanitylevel)
         completematch = "OR(" + match + ")"
         completeprompt = completeprompt.replace(completematch, or_replacement)

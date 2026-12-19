@@ -431,8 +431,6 @@ class EditorRowTests(unittest.TestCase):
         names = {option["name"]: option for option in export["options"]}
         self.assertEqual(names["format"]["choices"], list(runner.EXPORT_FORMATS))
         self.assertEqual(names["format"]["targets"], [{"template": "mesh_tools", "key": "format"}])
-        self.assertEqual(mesh_tools.sculta_action("sculta:inspect"), "inspect")
-        self.assertIsNone(mesh_tools.sculta_action("mesh:decimate"))
 
     def test_without_a_sculta_build_only_the_gpu_tools_remain(self):
         with patch.object(runtime, "asset_name", return_value=None):

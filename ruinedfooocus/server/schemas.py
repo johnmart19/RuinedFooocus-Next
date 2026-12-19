@@ -314,7 +314,6 @@ class SettingsUpdateRequest(BaseModel):
 class ProfileActionRequest(BaseModel):
     action: str  # switch | create | delete
     name: str
-    copy_from: Optional[str] = None
 
 
 class PathsUpdateRequest(BaseModel):

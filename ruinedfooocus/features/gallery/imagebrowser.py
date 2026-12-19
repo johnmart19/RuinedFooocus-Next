@@ -285,7 +285,6 @@ class ImageBrowser:
                 )
             if result is None:
                 return None
-            self.last_scan = result
 
             # Markdown status: resolve "..\" segments and keep Windows backslashes literal.
             folders = ", ".join(f"`{folder.resolve()}`" for folder in scan_folders.values())

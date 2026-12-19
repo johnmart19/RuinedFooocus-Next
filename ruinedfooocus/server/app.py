@@ -217,8 +217,6 @@ def run_server(args=None):
     port = int(cfg.port or 7860)
     display_host = "127.0.0.1" if host in ("0.0.0.0", "::") else host
     local_url = f"http://{display_host}:{port}/"
-    shared.local_url = local_url
-    shared.share_url = local_url
 
     worker.start_worker()
     generation._ensure_ws_listener()

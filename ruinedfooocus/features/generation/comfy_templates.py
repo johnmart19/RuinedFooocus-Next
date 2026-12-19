@@ -455,13 +455,6 @@ def media_ways(model) -> list[list[str]]:
     return ways
 
 
-def media_needs(model):
-    """(needs, accepts): the input media every runnable template of the model loads,
-    and those at least one of them loads. A model with no runnable template returns
-    ([], [])."""
-    return _requirements(media_ways(model))
-
-
 def _requirements(combinations):
     ways = [set(way) for way in combinations]
     if not ways:

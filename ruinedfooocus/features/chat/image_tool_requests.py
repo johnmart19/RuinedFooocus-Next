@@ -239,10 +239,6 @@ class ImageToolRequest:
     def revision(self):
         return self.context.revision
 
-    @property
-    def mutates(self):
-        return self.name not in ("inspect_image", "propose_create_prompt")
-
 
 @dataclass(frozen=True)
 class ImageToolContinuation:

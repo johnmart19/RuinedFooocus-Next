@@ -19,8 +19,6 @@ import json
 from pathlib import Path
 
 IMAGE_OUTPUTS = frozenset({"SaveImage", "PreviewImage", "SaveImageAdvanced"})
-# What a result is: image, video, audio or 3d (see ``output_kind``).
-MEDIA_KINDS = ("image", "video", "audio", "3d")
 # Output nodes RF runs as a plain SaveImage: RF writes its own files and metadata.
 PLAIN_SAVE = frozenset({"SaveImageAdvanced"})
 CUSTOM_COMBOS = frozenset({"CustomCombo"})
@@ -223,18 +221,6 @@ def dynamic_choices(node_class, widget):
             kind, options = _spec(value)
             return list(options.get("options") or []) if kind == DYNAMIC_COMBO else []
     return []
-
-
-def dynamic_inputs(node_class, widget, key):
-    """Every "<widget>.<input>" name dynamic choice ``key`` brings, with or without
-    a default (a linked input has none)."""
-    return {
-        f"{widget}.{sub}"
-        for choice in dynamic_choices(node_class, widget)
-        if choice_key(choice.get("key")) == str(key)
-        for group in ("required", "optional")
-        for sub in ((choice.get("inputs") or {}).get(group) or {})
-    }
 
 
 def dynamic_tree(node_class, widget, inputs):

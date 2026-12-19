@@ -2132,5 +2132,4 @@ def install(app, key=None):
     api, tools = create_apps(api_runtime, key)
     app.mount("/v1", api)
     app.mount("/tools", tools)
-    app.state.rf_openai_api_requires_key = bool(key)
     app.state.rf_openai_api_key = key or None

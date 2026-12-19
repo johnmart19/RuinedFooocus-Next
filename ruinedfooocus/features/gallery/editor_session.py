@@ -510,15 +510,6 @@ class EditorSessionStore:
         with self._edit(session_id, owner) as value:
             return self._snapshot(value)
 
-    def reopen(self, session_id, *, owner=None):
-        """Reopen the same private manifest; pending work never resumes after restart."""
-        with self._edit(session_id, owner) as value:
-            result = self._snapshot(value)
-            if value["pending"] is not None:
-                value["pending"] = None
-                self._save(value)
-            return result
-
     def artifact(self, session_id, artifact_id, *, revision=None, owner=None):
         with self._edit(session_id, owner) as value:
             if revision is not None:

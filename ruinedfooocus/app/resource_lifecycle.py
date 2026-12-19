@@ -92,13 +92,6 @@ class LatestUIRequests:
                 request.started = True
             return request
 
-    def peek(self, owner, channel):
-        with self._lock:
-            request = self._requests.get((owner, channel))
-            if request is None or not self.current(request):
-                raise CancelledError("The UI selection changed")
-            return request
-
     def attach(self, request, future):
         """Return a superseded waiting preparation's bounded slot promptly."""
         with self._lock:

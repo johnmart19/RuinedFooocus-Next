@@ -14,7 +14,6 @@ class PerformanceSettings:
     PERFORMANCE_FILE = data_path("settings", "performance.json")
     CUSTOM_PERFORMANCE = "Own settings"
     MODEL_PERFORMANCE = MODEL_DEFAULT_SELECTIONS[0]
-    LEGACY_MODEL_PERFORMANCE = MODEL_DEFAULT_SELECTIONS[1]
 
     RETIRED_PRESETS = {
         "Speed",

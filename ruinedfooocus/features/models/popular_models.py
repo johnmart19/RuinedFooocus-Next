@@ -608,35 +608,6 @@ def _fresh(saved, now):
     return age is not None and 0 <= age < MAX_AGE_SECONDS
 
 
-def peek(
-    source,
-    category,
-    sort,
-    period="This month",
-    *,
-    cache_dir,
-    include_mature=False,
-    now=None,
-    base=None,
-):
-    """The saved list for one selection without any request, or None.
-
-    `stale` says it is older than `MAX_AGE_SECONDS` and due for a refresh.
-    """
-    _check_selection(source, category, sort, period)
-    if source == "ComfyUI":
-        return _templates(category, sort)
-    saved = _saved(_cache_file(cache_dir, source, category, sort, period, include_mature, base))
-    if saved is None:
-        return None
-    return dict(
-        entries=saved["entries"],
-        fetched=saved.get("fetched"),
-        stale=not _fresh(saved, time.time() if now is None else now),
-        error="",
-    )
-
-
 def load(
     source,
     category,

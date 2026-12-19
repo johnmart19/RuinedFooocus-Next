@@ -2110,7 +2110,6 @@ def prepare_image_data(data, *, check_cancelled, progress=None):
     return data
 
 
-# Use this to add a task, then use task_result() to get data from the pipeline
 def add_task(gen_data):
     gen_data = dict(gen_data)
     if gen_data.get("task_type") == "process":
@@ -2355,14 +2354,6 @@ def add_result(task_id, flag, product):
             publish_editor_result(item)
         registry.publish(task_id, flag, product)
     _notify_listeners(task_id, flag, product, owner)
-
-
-# Use the task_id from add_task() to wait for data
-def task_result(task_id):
-    while True:
-        result = registry.result(task_id)
-        if result is not None:
-            return result
 
 
 worker_thread = None

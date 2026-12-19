@@ -118,17 +118,3 @@ class SettingsManager:
                 on_publish()
             if self._on_change:
                 self._on_change()
-
-
-def prospective_profile(current, current_paths, values, path_keys):
-    """Route only explicit form metadata and known path fields; retain ui_* prefs."""
-    prospective, paths = copy.deepcopy(current), copy.deepcopy(current_paths)
-    for key, value in values.items():
-        if key == "ui_settings_name":
-            continue
-        target = paths if key in path_keys else prospective
-        if value is None:
-            target.pop(key, None)
-        else:
-            target[key] = copy.deepcopy(value)
-    return prospective, paths

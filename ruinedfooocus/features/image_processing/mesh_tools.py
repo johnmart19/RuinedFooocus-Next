@@ -13,11 +13,6 @@ SCULTA_PREFIX = "sculta:"
 GROUP = "mesh_tools"
 
 
-def sculta_action(template) -> str | None:
-    template = str(template or "")
-    return template.removeprefix(SCULTA_PREFIX) if template.startswith(SCULTA_PREFIX) else None
-
-
 def _option(name, label, kind, default, info, **extra):
     return dict(
         name=name,

@@ -27,8 +27,8 @@ REWRITE_REASONING = ("Low", "Medium", "High")
 
 def validate_settings(values):
     values = dict(values)
-    # Number components submit None when cleared. Keep that removal sentinel
-    # for prospective_profile, but do not pass it through integer validation.
+    # Number components submit None (Auto) when cleared. Keep that sentinel,
+    # but do not pass it through integer validation.
     # Raw persisted/startup values still use validate_known's existing contract.
     automatic_chat = {
         key: values.pop(key)
@@ -37,7 +37,6 @@ def validate_settings(values):
     }
     if values.get("llm_rewrite_reasoning_mode") == "":
         # The empty UI choice preserves the pre-existing model-specific policy.
-        # prospective_profile removes this optional key rather than writing Auto.
         values["llm_rewrite_reasoning_mode"] = None
     result = validate_known(values)
     result.update(automatic_chat)

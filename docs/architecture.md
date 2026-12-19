@@ -278,10 +278,10 @@ an absolute canonical destination and immutable transfer identity. Equal request
 for that destination share one job, including catalog aliases; an incompatible
 request raises `PreparationConflict`. Capacity raises `PreparationBusy` rather
 than growing an unbounded queue. `submit(request, progress)` returns a subscriber
-with `request`, `result(timeout)`, `done()` and `cancel()`. `PathManager.prepare_file`
-captures the catalog/root and returns that handle; `preparation_request` exposes
-the snapshot for callers composing preparation requests. `download_file` and
-`download_hub_file` block until preparation finishes for compatibility.
+with `request`, `result(timeout)`, `done()` and `cancel()`.
+`PathManager.preparation_request` captures the catalog/root as a request for
+callers composing preparation; `download_file` and `download_hub_file` submit it
+and block until preparation finishes.
 
 Progress callbacks receive `(received_bytes, total_bytes, bytes_per_second)` on
 the I/O worker in a separate context captured from each subscriber at submission,
