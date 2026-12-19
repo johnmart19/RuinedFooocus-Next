@@ -410,6 +410,17 @@ def prepare_environment(skip_install=False):
             enabled=not args.cpu and torch_platform.startswith(("rocm", "cu", "xpu"))
         )
 
+    if not (
+        getattr(args, "backend_only", False)
+        or getattr(args, "frontend_dist", None)
+        or os.environ.get("RF_FRONTEND_DIST")
+    ):
+        from ruinedfooocus.core.paths import APP_ROOT
+        from ruinedfooocus.packaging.frontend_build import ensure_frontend
+
+        # A clone or source ZIP has no built UI; the desktop app carries its own.
+        ensure_frontend(APP_ROOT / "frontend", offline=skip_install)
+
     if args.api:
         print("Check API dependencies")
         api_requirements = "requirements_api_versions.txt"
