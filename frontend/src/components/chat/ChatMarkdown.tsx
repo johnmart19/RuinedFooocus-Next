@@ -8,13 +8,16 @@ import remarkGfm from "remark-gfm";
 import { mediaUrl } from "@/api/client";
 import { HandoffActions } from "@/components/media/HandoffActions";
 import { useI18n } from "@/i18n/useI18n";
+import { writeClipboard } from "@/lib/clipboard";
 import { pathFromMediaUrl } from "@/lib/handoff";
+import { useAppStore } from "@/stores/useAppStore";
 
 const IMAGE = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
 
 /** A fenced code block: its language and a Copy button above the highlighted code. */
 function CodeBlock({ children }: { children?: ReactNode }) {
   const { t } = useI18n();
+  const pushToast = useAppStore((s) => s.pushToast);
   const ref = useRef<HTMLPreElement>(null);
   const [copied, setCopied] = useState(false);
   const code = Array.isArray(children) ? children[0] : children;
@@ -22,10 +25,13 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   const language = /language-([\w+#.-]+)/.exec(className || "")?.[1];
   const copy = () => {
     const text = ref.current?.innerText ?? "";
-    void navigator.clipboard?.writeText(text).then(() => {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    });
+    writeClipboard(text).then(
+      () => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1500);
+      },
+      () => pushToast("error", t("Could not copy to the clipboard.")),
+    );
   };
   return (
     <div className="rf-code-block">

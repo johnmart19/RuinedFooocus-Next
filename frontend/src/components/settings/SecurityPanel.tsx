@@ -16,6 +16,7 @@ import { apiFetch, invokeTauri, isTauri } from "@/api/client";
 import type { BackendInfo } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
+import { writeClipboard } from "@/lib/clipboard";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface Account {
@@ -182,8 +183,12 @@ export function SecurityPanel(props: {
   };
 
   const copy = async (text: string) => {
-    await navigator.clipboard.writeText(text);
-    pushToast("success", t("Copied"));
+    try {
+      await writeClipboard(text);
+      pushToast("success", t("Copied"));
+    } catch {
+      pushToast("error", t("Could not copy to the clipboard."));
+    }
   };
 
   const vals = props.values;

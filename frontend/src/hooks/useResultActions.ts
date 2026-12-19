@@ -11,6 +11,7 @@ import {
   type ActionBridge,
   type ResultFile,
 } from "@/lib/resultActions";
+import { writeClipboard } from "@/lib/clipboard";
 import { useAppStore } from "@/stores/useAppStore";
 
 /** The app's result actions, with their messages: a success message only after
@@ -43,7 +44,7 @@ export function useResultActions() {
         link.click();
         link.remove();
       },
-      writeClipboard: (text) => navigator.clipboard.writeText(text),
+      writeClipboard,
     }),
     [remoteBackend],
   );

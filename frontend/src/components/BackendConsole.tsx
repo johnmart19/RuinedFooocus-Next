@@ -23,6 +23,7 @@ import {
   type ConsoleLevel,
   type ConsoleSource,
 } from "@/lib/consoleLogs";
+import { writeClipboard } from "@/lib/clipboard";
 import { useAppStore } from "@/stores/useAppStore";
 
 const LEVEL_ROW_CLASS: Record<ConsoleLevel, string> = {
@@ -294,7 +295,7 @@ export const BackendConsole: React.FC<{
     const text = entries.map((e) => e.text).join("\n");
     if (!text) return;
     try {
-      await navigator.clipboard.writeText(text);
+      await writeClipboard(text);
       setCopied(true);
       pushToast("success", t("Copied console output."));
       window.setTimeout(() => setCopied(false), 1500);
