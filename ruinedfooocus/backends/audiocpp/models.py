@@ -229,6 +229,12 @@ TASK_INPUTS = {
     # MuLaCover covers a song ("requires reference audio or melody_file and
     # chord_file"): the source clip, with the style in the prompt.
     ("mulacover", "music"): dict(source="audio"),
+    # LFM D1 answers questions about a clip: the prompt gives yes/no questions, one a
+    # line (its questions JSON stays for choice, score and number questions).
+    ("lfm_d1_omni", "classify"): dict(
+        text="prompt",
+        prompt_hint="One yes/no question about the clip per line, e.g. Does someone speak?",
+    ),
 }
 # Families whose preset speaker list has no default but whose speech needs one.
 SPEAKER_DEFAULT = {"qwen3_tts"}
@@ -1526,6 +1532,9 @@ def model_settings(package_id: str) -> dict | None:
     for option in options:
         if option["name"] in needed:
             option.update(required=True, advanced=False)
+        if spec["family"] == "lfm_d1_omni" and option["name"] == "questions":
+            # The prompt's yes/no questions stand in for it.
+            option.update(required=False, advanced=True)
         # A preset speaker list without a default where the speech "requires
         # speaker" (Qwen3 CustomVoice): the first voice is chosen. Elsewhere such a
         # list is optional (Ming's voice_id belongs to its ip template only).
@@ -1577,6 +1586,12 @@ def model_settings(package_id: str) -> dict | None:
             ),
         )
     voices = (spec.get("ui") or {}).get("builtin_voices") or []
+    if spec["family"] == "kitten_tts" and "mini_0_8" in clean_id:
+        # The spec's voice list spans every Kitten package; Mini 0.8 has only its
+        # built-in voices ("unknown Kitten voice id" for the others).
+        for option in options:
+            if option["name"] == "voice_id" and voices:
+                option.update(choices=list(voices), default="Leo")
     codes = [str(item) for item in spec.get("languages") or [] if _LANGUAGE_CODE.match(str(item))]
     for option in options:
         if option["name"] == "voice_id" and voices and not option["choices"]:
@@ -1684,7 +1699,7 @@ def model_settings(package_id: str) -> dict | None:
         task_label=info["label"],
         route=task_route(spec["family"], task, clean_id),
         prompt_option=prompt_option,
-        prompt_hint=extra.get("prompt_hint"),
+        prompt_hint=extra.get("prompt_hint") or info.get("prompt_hint"),
         fixed_options=dict(fixed),
         duration_option=DURATION_FROM_TEXT.get((spec["family"], task)),
         source=info.get("source"),

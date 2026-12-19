@@ -3460,5 +3460,6 @@
   "progress.saving_the_result": "Zapisywanie wyniku...",
   "workspace.audiocpp_heartmula_tags_hint": "Tagi muzyczne oddzielone przecinkami: piano, calm, ambient, female vocals.",
   "models.audiocpp_f5_windows": "Wersja audio.cpp dla Windows nie uruchomi jeszcze F5-TTS: nie znajduje kroku grafu CPU, gdy backend CPU jest osobną biblioteką DLL.",
-  "models.audiocpp_flashhead_vulkan": "Backendowi Vulkan w audio.cpp brakuje operacji potrzebnej dekoderowi wideo tego modelu (IM2COL_3D); działa z wersją CUDA audio.cpp."
+  "models.audiocpp_flashhead_vulkan": "Backendowi Vulkan w audio.cpp brakuje operacji potrzebnej dekoderowi wideo tego modelu (IM2COL_3D); działa z wersją CUDA audio.cpp.",
+  "editor.audiocpp_d1_questions_hint": "Jedno pytanie tak/nie o klip w wierszu, np. Czy ktoś mówi?"
 }

@@ -3460,5 +3460,6 @@
   "progress.saving_the_result": "Enregistrement du résultat...",
   "workspace.audiocpp_heartmula_tags_hint": "Tags musicaux séparés par des virgules : piano, calm, ambient, female vocals.",
   "models.audiocpp_f5_windows": "La version Windows d'audio.cpp ne peut pas encore exécuter F5-TTS : son étape de graphe CPU est introuvable lorsque le backend CPU est une DLL séparée.",
-  "models.audiocpp_flashhead_vulkan": "Il manque au backend Vulkan d'audio.cpp une opération dont le décodeur vidéo de ce modèle a besoin (IM2COL_3D) ; il fonctionne avec la version CUDA d'audio.cpp."
+  "models.audiocpp_flashhead_vulkan": "Il manque au backend Vulkan d'audio.cpp une opération dont le décodeur vidéo de ce modèle a besoin (IM2COL_3D) ; il fonctionne avec la version CUDA d'audio.cpp.",
+  "editor.audiocpp_d1_questions_hint": "Une question oui/non sur l'extrait par ligne, p. ex. Quelqu'un parle-t-il ?"
 }

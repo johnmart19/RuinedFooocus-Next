@@ -494,6 +494,20 @@ class pipeline:
             prefix = models.SPEAKER_LINES.get(settings["family_id"])
             if prefix and prompt_text and not re.search(r"^\s*Speaker \d+\s*:", prompt_text, re.M):
                 prompt_text = prefix + prompt_text
+            if (
+                settings["family_id"] == "lfm_d1_omni"
+                and prompt_text
+                and not options.get("questions")
+            ):
+                # Each line of the prompt is a yes/no question (type "noul").
+                questions = [line.strip() for line in prompt_text.splitlines() if line.strip()]
+                options["questions"] = json.dumps(
+                    {
+                        f"q{index + 1}": {"type": "noul", "instructions": q}
+                        for index, q in enumerate(questions)
+                    }
+                )
+                prompt_text = ""
             if settings["family_id"] == "kokoro_tts":
                 _kokoro_voice(options, settings, fields)
             if prompt_text and settings.get("prompt_option"):

@@ -3460,5 +3460,6 @@
   "progress.saving_the_result": "Resultaat opslaan...",
   "workspace.audiocpp_heartmula_tags_hint": "Muziektags, gescheiden door komma's: piano, calm, ambient, female vocals.",
   "models.audiocpp_f5_windows": "De Windows-build van audio.cpp kan F5-TTS nog niet draaien: de CPU-grafiekstap wordt niet gevonden als de CPU-backend een aparte DLL is.",
-  "models.audiocpp_flashhead_vulkan": "De Vulkan-backend van audio.cpp mist een bewerking die de videodecoder van dit model nodig heeft (IM2COL_3D); het draait met de CUDA-build van audio.cpp."
+  "models.audiocpp_flashhead_vulkan": "De Vulkan-backend van audio.cpp mist een bewerking die de videodecoder van dit model nodig heeft (IM2COL_3D); het draait met de CUDA-build van audio.cpp.",
+  "editor.audiocpp_d1_questions_hint": "Eén ja/nee-vraag over de clip per regel, bijv. Spreekt er iemand?"
 }

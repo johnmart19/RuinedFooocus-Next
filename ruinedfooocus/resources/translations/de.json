@@ -3460,5 +3460,6 @@
   "progress.saving_the_result": "Ergebnis wird gespeichert...",
   "workspace.audiocpp_heartmula_tags_hint": "Musik-Tags, durch Kommas getrennt: piano, calm, ambient, female vocals.",
   "models.audiocpp_f5_windows": "Der Windows-Build von audio.cpp kann F5-TTS noch nicht ausführen: Sein CPU-Graphschritt wird nicht gefunden, wenn das CPU-Backend eine separate DLL ist.",
-  "models.audiocpp_flashhead_vulkan": "Dem Vulkan-Backend von audio.cpp fehlt eine Operation, die der Video-Decoder dieses Modells braucht (IM2COL_3D); es läuft mit dem CUDA-Build von audio.cpp."
+  "models.audiocpp_flashhead_vulkan": "Dem Vulkan-Backend von audio.cpp fehlt eine Operation, die der Video-Decoder dieses Modells braucht (IM2COL_3D); es läuft mit dem CUDA-Build von audio.cpp.",
+  "editor.audiocpp_d1_questions_hint": "Eine Ja/Nein-Frage zum Clip pro Zeile, z. B. Spricht jemand?"
 }
