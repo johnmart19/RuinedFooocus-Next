@@ -231,7 +231,9 @@ choose the image, Chat (`llama.cpp`) and background-removal backends in **Settin
 Hardware & backends** (see [Settings](settings.md)). Chat models run on the native
 llama.cpp server. Auto tries cached compatible vendor GPU builds first, then Vulkan
 independently of the image runtime. Select explicit ROCm, CUDA, SYCL or CPU under
-**Settings → Hardware & Runtime** where supported. When no compatible GPU is available,
+**Settings → Hardware & Runtime** where supported. SYCL is offered, and tried by Auto,
+only on the Intel GPUs that XPU supports (Arc, Core Ultra); on older Iris Xe it crashes
+while listing devices. When no compatible GPU is available,
 Auto logs the reasons and uses CPU. If a runtime fails during execution, the error stays
 visible for diagnosis. The alternative XLlamacpp runtime is installed only when
 selected; choose its wheel (CPU, Vulkan, CUDA 12.8 / 13.2, or ROCm 7.2 on Linux/WSL)
@@ -357,6 +359,15 @@ device families. Older Iris Xe integrated graphics, such as Tiger Lake
 (`8086:9a49`), use CPU for ComfyUI when no other compatible GPU is present.
 Chat can independently use a compatible Vulkan device.
 
+Verified on an i5-1135G7 (Iris Xe `8086:9a49`, Lenovo OEM driver 31.0.101.5522,
+20 GB RAM, Windows 11): PyTorch XPU 2.15 and the llama.cpp SYCL build both stop with
+an access violation while listing devices, so RF keeps both off there. Intel's
+newest driver for 11th–14th gen (32.0.101.7095) is still below XPU's minimum
+32.0.101.9033. A fresh `RuinedFooocus.bat` install picks CPU PyTorch and builds
+the interface; Anima at 768×768 takes about 140 s per sampling step on the CPU.
+The sidebar memory meter shows an integrated GPU's dedicated plus shared memory,
+labelled **Shared GPU memory**.
+
 On Windows or Linux x64 with an Intel GPU, **Hardware & Runtime → OpenVINO
 (Intel)** adds an optional OpenVINO wheel on the next online restart. ComfyUI
 runs on PyTorch CPU, and every ComfyUI workflow (images, video, 3D, Editor
@@ -365,6 +376,11 @@ GPU; operations OpenVINO cannot run stay in PyTorch. The first generation of a
 model takes longer while it compiles. If a compiled run fails, it is repeated
 once on CPU. An explicit CPU launch or the profile's global CPU setting
 disables OpenVINO. It is offered only where an Intel GPU is found.
+On the Iris Xe laptop above this route is not usable yet: Anima at 512×512 with
+4 steps took 16 minutes, slower than CPU. ComfyUI's CPU-mode sub-quadratic
+attention and its changing cond/uncond batch size make OpenVINO recompile, and
+the fp32 weights plus OpenVINO's GPU copy exceed 20 GB of RAM, so Windows swaps.
+Choose CPU on such machines.
 
 Native Linux metadata uses physical KFD/DRM PCI identities, the released
 distro/kernel rows and loaded-versus-installed module source identity. AMD's

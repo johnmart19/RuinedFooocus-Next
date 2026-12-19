@@ -524,23 +524,33 @@ Ordered by value. Each item names where to start.
    folder in Explorer, window restore and second-launch focus, notifications,
    and the real Windows DPI scaling. These are covered by Rust unit tests, a
    mocked bridge in the frontend tests and browser checks of the same pages.
-8. **Untested:** NVIDIA CUDA, Intel XPU, runtime install actions
+8. **Intel iGPU (Iris Xe, Tiger Lake):** verified on an i5-1135G7: fresh install via
+   `RuinedFooocus.bat` (CPU PyTorch, interface built by the launcher), models
+   downloaded through RF, SYCL hidden, shared-memory meter, `build_desktop.bat`
+   producing the MSI, setup.exe and portable zip. Open: the OpenVINO image route
+   is slower than CPU there (see
+   [runtime](runtime-and-troubleshooting.md)). A rework that exports Anima once
+   to a saved static-shape OpenVINO model reached 3.3 s per 512×512 step in a
+   standalone test, but is not in the app yet: preparing it in RF still needs
+   more RAM than 20 GB allows. Chat build timings and Kokoro on Vulkan are not
+   measured yet.
+9. **Untested:** NVIDIA CUDA, Intel XPU (Arc, Core Ultra), runtime install actions
    (`/api/v1/hardware/install`), FLUX.2 Klein 9B (requires a user Hugging Face token
    saved under **Settings → Connections & Keys → Hugging Face token** with licence
    accepted).
-9. **Structured values without an editor:** none that change the result. A
-   canvas's last upstream value, a camera preview's view and a 3D viewport are
-   editor state (`comfy_templates.INTERNAL_WIDGETS`); the painter masks in Anima
-   inpainting and InfiniteTalk take the Editor's mask. Crop regions are drawn on
-   the area a template's crops span, since the real source size is known only when
-   it runs.
-10. **Live checks still open:** the full `tools/comfy_coverage.py` report on the
+10. **Structured values without an editor:** none that change the result. A
+    canvas's last upstream value, a camera preview's view and a 3D viewport are
+    editor state (`comfy_templates.INTERNAL_WIDGETS`); the painter masks in Anima
+    inpainting and InfiniteTalk take the Editor's mask. Crop regions are drawn on
+    the area a template's crops span, since the real source size is known only when
+    it runs.
+11. **Live checks still open:** the full `tools/comfy_coverage.py` report on the
     current code; a layout and palette edit (Ming) and crops on a real Pixal3D
     source (neither model is installed on the test PC); SenseNova U1.6 with the GPU
     free (it ran with 15 GB of VRAM held by another program, so it spilled into
     system RAM). Native Windows DPI, file drops, dialogs and window behaviour stay
     on a separate checklist.
-11. **Branches decided by non-literal logic** (a math expression or text match picks
+12. **Branches decided by non-literal logic** (a math expression or text match picks
     the branch) cannot be gated from the graph, so their settings always show.
 
 ## Rules for working here
