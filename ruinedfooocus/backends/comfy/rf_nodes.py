@@ -105,9 +105,11 @@ def register(nodes_module):
     for name, node in NODE_CLASS_MAPPINGS.items():
         nodes_module.NODE_CLASS_MAPPINGS.setdefault(name, node)
         nodes_module.NODE_DISPLAY_NAME_MAPPINGS.setdefault(name, NODE_DISPLAY_NAME_MAPPINGS[name])
-    from ruinedfooocus.backends.comfy.openvino_image import NODE, RFOpenVINOImageModel
+    from ruinedfooocus.backends.comfy.openvino_anima import RFOpenVINOAnima
+    from ruinedfooocus.backends.comfy.openvino_image import ANIMA_NODE, NODE, RFOpenVINOImageModel
 
     nodes_module.NODE_CLASS_MAPPINGS.setdefault(NODE, RFOpenVINOImageModel)
+    nodes_module.NODE_CLASS_MAPPINGS.setdefault(ANIMA_NODE, RFOpenVINOAnima)
 
 
 def register_gguf(nodes_module):

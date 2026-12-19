@@ -525,13 +525,14 @@ Ordered by value. Each item names where to start.
 8. **Intel iGPU (Iris Xe, Tiger Lake):** verified on an i5-1135G7: fresh install via
    `RuinedFooocus.bat` (CPU PyTorch, interface built by the launcher), models
    downloaded through RF, SYCL hidden, shared-memory meter, `build_desktop.bat`
-   producing the MSI, setup.exe and portable zip. Open: the OpenVINO image route
-   is slower than CPU there (see
-   [runtime](runtime-and-troubleshooting.md)). A rework that exports Anima once
-   to a saved static-shape OpenVINO model reached 3.3 s per 512×512 step in a
-   standalone test, but is not in the app yet: preparing it in RF still needs
-   more RAM than 20 GB allows. Chat build timings and Kokoro on Vulkan are not
-   measured yet.
+   producing the MSI, setup.exe and portable zip. With OpenVINO selected, a direct
+   BF16 Anima checkpoint runs on the iGPU as a saved static denoiser (see
+   [runtime](runtime-and-troubleshooting.md)): NovaAnime 512×512, 12 steps took
+   4 min 44 s including 88 s of preparation, and 1 min 48 s (12.5 s per step) on
+   the next seed; the saved model reloads in 6.4 s. The first prediction matched
+   PyTorch within 0.63 % relative error. Open: Anima with LoRAs and other models
+   still use the general OpenVINO path, which is slower than CPU there; Chat build
+   timings and Kokoro on Vulkan are not measured yet.
 9. **Untested:** NVIDIA CUDA, Intel XPU (Arc, Core Ultra), runtime install actions
    (`/api/v1/hardware/install`), FLUX.2 Klein 9B (requires a user Hugging Face token
    saved under **Settings → Connections & Keys → Hugging Face token** with licence

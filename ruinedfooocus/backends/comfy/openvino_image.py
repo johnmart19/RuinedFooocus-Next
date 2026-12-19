@@ -1,14 +1,15 @@
 """Run the denoisers of ComfyUI graphs on an Intel GPU through OpenVINO.
 
-Every model that feeds a sampler or a guider (images, video, 3D) is wrapped in one
-node that compiles it with torch.compile's OpenVINO backend; operations OpenVINO
-cannot run stay in PyTorch. If the compiled run fails, the runner repeats it on CPU.
+Direct Anima loaders use a saved static denoiser. Other sampler and guider inputs
+use torch.compile's OpenVINO backend with PyTorch for unsupported operations.
+The runner retries failed OpenVINO jobs once on CPU.
 """
 
 from copy import deepcopy
 import logging
 
 NODE = "RFOpenVINOImageModel"
+ANIMA_NODE = "RFOpenVINOAnima"
 LOGGER = logging.getLogger(__name__)
 
 
@@ -16,6 +17,29 @@ def _samples(class_type):
     return class_type in ("KSampler", "KSamplerAdvanced", "SamplerCustom") or class_type.endswith(
         "Guider"
     )
+
+
+def _anima_source(node):
+    """Only direct, unpatched file loaders can reuse an on-disk denoiser."""
+    inputs = node.get("inputs", {})
+    if node.get("class_type") == "CheckpointLoaderSimple":
+        folder, name = "checkpoints", inputs.get("ckpt_name")
+    elif node.get("class_type") == "UNETLoader" and inputs.get("weight_dtype") == "default":
+        folder, name = "diffusion_models", inputs.get("unet_name")
+    else:
+        return None
+    if not isinstance(name, str) or not name.lower().endswith(".safetensors"):
+        return None
+    import folder_paths
+    from ruinedfooocus.features.generation.comfy_templates import native_class
+    from ruinedfooocus.features.models.model_identity import cached_safetensors_header
+
+    path = folder_paths.get_full_path(folder, name)
+    if path and native_class(path) == "Anima":
+        header = cached_safetensors_header(path)
+        if all(v.get("dtype") == "BF16" for k, v in header.items() if k != "__metadata__"):
+            return {"folder": folder, "name": name}
+    return None
 
 
 def accelerated_prompt(prompt):
@@ -33,7 +57,11 @@ def accelerated_prompt(prompt):
     for (source, output), users in sources.items():
         wrapper_id = str(next_id)
         next_id += 1
-        graph[wrapper_id] = {"class_type": NODE, "inputs": {"model": [source, output]}}
+        direct = _anima_source(prompt.get(source, {})) if output == 0 else None
+        if direct:
+            graph[wrapper_id] = {"class_type": ANIMA_NODE, "inputs": direct}
+        else:
+            graph[wrapper_id] = {"class_type": NODE, "inputs": {"model": [source, output]}}
         for user in users:
             graph[user]["inputs"]["model"] = [wrapper_id, 0]
         handled.update({wrapper_id, *users})

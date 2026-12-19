@@ -378,11 +378,21 @@ GPU; operations OpenVINO cannot run stay in PyTorch. The first generation of a
 model takes longer while it compiles. If a compiled run fails, it is repeated
 once on CPU. An explicit CPU launch or the profile's global CPU setting
 disables OpenVINO. It is offered only where an Intel GPU is found.
-On the Iris Xe laptop above this route is not usable yet: Anima at 512×512 with
-4 steps took 16 minutes, slower than CPU. ComfyUI's CPU-mode sub-quadratic
-attention and its changing cond/uncond batch size make OpenVINO recompile, and
-the fp32 weights plus OpenVINO's GPU copy exceed 20 GB of RAM, so Windows swaps.
-Choose CPU on such machines.
+
+For **Anima** on a shared-memory Intel GPU, start with a direct BF16 safetensors
+checkpoint, one 512×512 image, and no LoRA. RF maps the weights from disk and
+prepares a static OpenVINO denoiser for the latent and text embedding shapes.
+The prompt encoder, text adapter, sampler and VAE remain on CPU. At CFG above
+1, each step normally needs two GPU predictions. Look for the execution device
+and prediction times in the log. A CPU retry is logged separately.
+
+The first run exports and compiles the model. Reuse the same size for later
+prompts. A different resolution, embedding shape or checkpoint needs a new
+cache entry. NovaAnime uses about 11.2 GB of disk per shape including compiled
+GPU kernels; RF keeps the two most recently used entries and deletes older ones.
+Clear them all with **Maintenance → GPU kernel caches** while idle. LoRAs, explicit weight conversions and other intermediate model nodes
+keep the general OpenVINO path. That path was slow on Iris Xe (16 minutes
+for four 512×512 Anima steps) and may exceed available RAM.
 
 Native Linux metadata uses physical KFD/DRM PCI identities, the released
 distro/kernel rows and loaded-versus-installed module source identity. AMD's
