@@ -3364,5 +3364,21 @@
   "tools.3d": "3B model oluşturma",
   "tools.audio": "Müzik, ses veya konuşma oluşturma",
   "chat.review": "İncele",
-  "chat.review_hint": "Bir görsel oluşturduktan sonra model ona bakar (kendi görme yeteneği veya görme modeli) ve uyup uymadığını söyler"
+  "chat.review_hint": "Bir görsel oluşturduktan sonra model ona bakar (kendi görme yeteneği veya görme modeli) ve uyup uymadığını söyler",
+  "handoff.make_3d_title": "Bu resimden 3B model oluştur (3D → Oluştur)",
+  "handoff.make_3d": "3B yap",
+  "handoff.animate_title": "Bu resimle başlayan bir video oluştur (Video → Oluştur)",
+  "handoff.animate": "Canlandır",
+  "handoff.texture_title": "Bu 3B modele doku boya (3D → İşle)",
+  "handoff.extract_soundtrack_failed": "Ses parçası çıkarılamadı: {reason}",
+  "handoff.extract_soundtrack_title": "Bu videonun ses parçasını çıkar ve Ses → İşle'de aç",
+  "handoff.audio_process": "Ses → İşle",
+  "model3d.export_failed": "{format} olarak dışa aktarılamadı: {reason}",
+  "model3d.export_for_apps": "Blender, Unity ve diğer 3B uygulamalar için",
+  "media_drop.latest_image_title": "Galerideki en yeni resmi kullan",
+  "media_drop.latest_file_title": "Galerideki en yeni uygun dosyayı kullan",
+  "editor.make_3d_title": "Düzenlemeyi Galeriye kaydet ve ondan 3B model oluştur",
+  "editor.animate_title": "Düzenlemeyi Galeriye kaydet ve onunla başlayan bir video oluştur",
+  "maintenance.unloaded_names": "Bellekten kaldırıldı: {names}",
+  "maintenance.nothing_loaded": "Yüklü model yoktu."
 }

@@ -19,6 +19,8 @@ interface PendingMediaSource {
   path: string;
   url: string;
   filename: string;
+  /** What a handoff opened it for: "texture" selects a texturing workflow. */
+  intent?: "texture";
 }
 
 export function bucketForWorkspace(workspace: WorkspaceId, audioEngine: AudioEngine): DraftBucket {

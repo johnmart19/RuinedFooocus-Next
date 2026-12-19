@@ -3364,5 +3364,21 @@
   "tools.3d": "Ein 3D-Modell erstellen",
   "tools.audio": "Musik, Klang oder Sprache erstellen",
   "chat.review": "Prüfen",
-  "chat.review_hint": "Nach dem Erstellen eines Bildes sieht das Modell es sich an (eigene Bilderkennung oder das Vision-Modell) und sagt, ob es passt"
+  "chat.review_hint": "Nach dem Erstellen eines Bildes sieht das Modell es sich an (eigene Bilderkennung oder das Vision-Modell) und sagt, ob es passt",
+  "handoff.make_3d_title": "Aus diesem Bild ein 3D-Modell erstellen (3D → Generieren)",
+  "handoff.make_3d": "3D erstellen",
+  "handoff.animate_title": "Ein Video erstellen, das mit diesem Bild beginnt (Video → Generieren)",
+  "handoff.animate": "Animieren",
+  "handoff.texture_title": "Texturen auf dieses 3D-Modell malen (3D → Bearbeiten)",
+  "handoff.extract_soundtrack_failed": "Die Tonspur konnte nicht extrahiert werden: {reason}",
+  "handoff.extract_soundtrack_title": "Die Tonspur dieses Videos extrahieren und in Audio → Bearbeiten öffnen",
+  "handoff.audio_process": "Audio → Bearbeiten",
+  "model3d.export_failed": "Export als {format} nicht möglich: {reason}",
+  "model3d.export_for_apps": "Für Blender, Unity und andere 3D-Programme",
+  "media_drop.latest_image_title": "Das neueste Bild aus der Galerie verwenden",
+  "media_drop.latest_file_title": "Die neueste passende Datei aus der Galerie verwenden",
+  "editor.make_3d_title": "Die Bearbeitung in der Galerie speichern und daraus ein 3D-Modell erstellen",
+  "editor.animate_title": "Die Bearbeitung in der Galerie speichern und ein Video erstellen, das damit beginnt",
+  "maintenance.unloaded_names": "Entladen: {names}",
+  "maintenance.nothing_loaded": "Es waren keine Modelle geladen."
 }

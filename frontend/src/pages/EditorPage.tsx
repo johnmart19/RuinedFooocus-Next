@@ -17,6 +17,7 @@ import {
   Plus,
   Music,
   Box,
+  Film,
 } from "lucide-react";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import { MediaEditor, type MediaKind, type MediaSource } from "@/components/editor/MediaEditor";
@@ -32,6 +33,7 @@ import { useI18n } from "@/i18n/useI18n";
 import { filterCheckpointsForWorkspace } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { editOutcome } from "@/lib/editOutcome";
+import { sendImageTo, useHandoffTargets } from "@/lib/handoff";
 import { WorkflowPanel, type WorkflowChoice } from "@/components/editor/WorkflowPanel";
 import {
   CurvesEditor,
@@ -134,6 +136,7 @@ export const EditorPage: React.FC = () => {
   const pendingEditorPath = useAppStore((s) => s.pendingEditorPath);
   const clearPendingEditorPath = useAppStore((s) => s.clearPendingEditorPath);
   const replayInCreate = useAppStore((s) => s.replayInCreate);
+  const handoffTargets = useHandoffTargets();
 
   const [capabilities, setCapabilities] = useState<EditorCapabilities | null>(null);
   // A video, audio clip or 3D model open in the media editor (null: the image editor).
@@ -707,16 +710,25 @@ export const EditorPage: React.FC = () => {
   };
 
   const handleSaveToGallery = async () => {
-    if (!snapshot || busy) return;
+    if (!snapshot || busy) return null;
     try {
       const saved = await apiFetch<{ path: string; filename: string; url: string }>(
         `/api/v1/editor/sessions/${snapshot.session_id}/save-to-gallery`,
         { method: "POST" },
       );
       pushToast("success", `${t("Saved to Gallery")}: ${saved.filename}`);
+      return saved;
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Save to Gallery failed.");
+      return null;
     }
+  };
+
+  // Make 3D / Animate take the edited picture: it is saved to the Gallery first,
+  // so the 3D or video run reads a lasting file, not the session's working copy.
+  const handleSendEditTo = async (workspace: "3d" | "video") => {
+    const saved = await handleSaveToGallery();
+    if (saved) sendImageTo(workspace, saved);
   };
 
   const handleSendToCreate = () => {
@@ -948,7 +960,7 @@ export const EditorPage: React.FC = () => {
             </button>
             <button
               disabled={!snapshot || busy}
-              onClick={handleSaveToGallery}
+              onClick={() => void handleSaveToGallery()}
               className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" />
@@ -962,6 +974,28 @@ export const EditorPage: React.FC = () => {
               <Send className="w-3.5 h-3.5" />
               <span>{t("Send to Generate")}</span>
             </button>
+            {handoffTargets.make3d && (
+              <button
+                disabled={!snapshot || busy}
+                onClick={() => void handleSendEditTo("3d")}
+                title={t("Save the edit to the Gallery and make a 3D model from it")}
+                className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
+              >
+                <Box className="w-3.5 h-3.5" />
+                <span>{t("Make 3D")}</span>
+              </button>
+            )}
+            {handoffTargets.animate && (
+              <button
+                disabled={!snapshot || busy}
+                onClick={() => void handleSendEditTo("video")}
+                title={t("Save the edit to the Gallery and make a video that starts from it")}
+                className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
+              >
+                <Film className="w-3.5 h-3.5" />
+                <span>{t("Animate")}</span>
+              </button>
+            )}
             {snapshot && (
               <a
                 href={mediaUrl(snapshot.current_url)}

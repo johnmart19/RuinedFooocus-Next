@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { useFileDrop } from "@/hooks/useFileDrop";
-import { Box, FolderOpen, ImagePlus, Music, Upload, Video, X } from "lucide-react";
+import { Box, FolderOpen, ImagePlus, Music, Sparkles, Upload, Video, X } from "lucide-react";
 import { mediaUrl, uploadMedia } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
+import { GalleryPickerDialog } from "@/components/ui/GalleryPicker";
+import { latestGalleryItem } from "@/lib/handoff";
 
 export interface DropMediaValue {
   path: string;
@@ -19,6 +21,8 @@ export const MediaDropZone: React.FC<{
   required?: boolean;
   onChange: (value: DropMediaValue | null) => void;
   onChooseFromGallery?: () => void;
+  /** Offer "Latest" (the newest Gallery file of this kind) and a Gallery picker. */
+  pickFromGallery?: boolean;
   /** The draft field it fills (for "go to the missing input"). */
   field?: string;
   /** A line under the label: whether it is optional, or used only with another input. */
@@ -31,12 +35,23 @@ export const MediaDropZone: React.FC<{
   required = false,
   onChange,
   onChooseFromGallery,
+  pickFromGallery = false,
   field,
   hint,
 }) => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const [uploading, setUploading] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const fromGallery = (item: { path: string; image_url: string; filename: string }) =>
+    onChange({ path: item.path, url: item.image_url || item.path, filename: item.filename });
+  const pickLatest = async () => {
+    const item = await latestGalleryItem(kind);
+    if (item) fromGallery(item);
+    else pushToast("info", t("No matching files found in Gallery."));
+  };
+  const chooseFromGallery =
+    onChooseFromGallery ?? (pickFromGallery ? () => setPickerOpen(true) : undefined);
 
   const handleFile = async (file: File | undefined) => {
     if (!file) return;
@@ -93,10 +108,25 @@ export const MediaDropZone: React.FC<{
           )}
         </span>
         <div className="flex items-center gap-1.5">
-          {onChooseFromGallery && (
+          {pickFromGallery && (
             <button
               type="button"
-              onClick={onChooseFromGallery}
+              onClick={() => void pickLatest()}
+              title={
+                kind === "image"
+                  ? t("Use the newest picture in the Gallery")
+                  : t("Use the newest matching file in the Gallery")
+              }
+              className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+            >
+              <Sparkles className="w-3 h-3" />
+              {t("Latest")}
+            </button>
+          )}
+          {chooseFromGallery && (
+            <button
+              type="button"
+              onClick={chooseFromGallery}
               className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <FolderOpen className="w-3 h-3" />
@@ -184,6 +214,16 @@ export const MediaDropZone: React.FC<{
             }}
           />
         </label>
+      )}
+      {pickerOpen && (
+        <GalleryPickerDialog
+          kind={kind}
+          onClose={() => setPickerOpen(false)}
+          onPick={(item) => {
+            fromGallery(item);
+            setPickerOpen(false);
+          }}
+        />
       )}
     </div>
   );

@@ -3364,5 +3364,21 @@
   "tools.3d": "Creare un modello 3D",
   "tools.audio": "Creare musica, suoni o voce",
   "chat.review": "Verifica",
-  "chat.review_hint": "Dopo aver creato un'immagine, il modello la guarda (con la propria visione o il modello di visione) e dice se corrisponde"
+  "chat.review_hint": "Dopo aver creato un'immagine, il modello la guarda (con la propria visione o il modello di visione) e dice se corrisponde",
+  "handoff.make_3d_title": "Crea un modello 3D da questa immagine (3D → Genera)",
+  "handoff.make_3d": "Crea 3D",
+  "handoff.animate_title": "Crea un video che parte da questa immagine (Video → Genera)",
+  "handoff.animate": "Anima",
+  "handoff.texture_title": "Dipingi le texture su questo modello 3D (3D → Elabora)",
+  "handoff.extract_soundtrack_failed": "Impossibile estrarre la traccia audio: {reason}",
+  "handoff.extract_soundtrack_title": "Estrai la traccia audio di questo video e aprila in Audio → Elabora",
+  "handoff.audio_process": "Audio → Elabora",
+  "model3d.export_failed": "Impossibile esportare come {format}: {reason}",
+  "model3d.export_for_apps": "Per Blender, Unity e altre app 3D",
+  "media_drop.latest_image_title": "Usa l'immagine più recente della Galleria",
+  "media_drop.latest_file_title": "Usa il file corrispondente più recente della Galleria",
+  "editor.make_3d_title": "Salva la modifica nella Galleria e crea un modello 3D",
+  "editor.animate_title": "Salva la modifica nella Galleria e crea un video che parte da essa",
+  "maintenance.unloaded_names": "Scaricato: {names}",
+  "maintenance.nothing_loaded": "Nessun modello era caricato."
 }

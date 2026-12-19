@@ -4,6 +4,8 @@ import { Box, Download, Paintbrush, RotateCcw, Sun } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
+import { pathFromMediaUrl } from "@/lib/handoff";
+import { useAppStore } from "@/stores/useAppStore";
 import type { MeshFormat, Shading, Viewer } from "./model3dScene";
 
 const SHADING_KEY = "rf.model3d.shading";
@@ -19,6 +21,16 @@ const savedShading = (): Shading => {
 const EXPORT_FORMATS: MeshFormat[] = ["glb", "obj", "stl", "ply"];
 
 type Count = Viewer["count"];
+
+/** A format the backend exports a GLB/glTF to, textures and materials kept. */
+interface ServerExport {
+  format: string;
+  label: string;
+  extension: string;
+  textures: boolean;
+  /** Programs the format opens in (Blender, Unity, Godot...). */
+  apps: string[];
+}
 
 // Meshes (three.js loaders) and Gaussian splats (Spark); model3dScene.ts loads only
 // when one is shown.
@@ -38,11 +50,14 @@ const VIEWABLE = new Set([
 /** Orbitable three.js preview of a 3D result; other formats get a download card. */
 export function Model3DPreview({
   url,
+  path,
   filename,
   className = "",
   fill = false,
 }: {
   url: string;
+  /** The file on disk, for the backend's exports (read from the URL when left out). */
+  path?: string;
   filename?: string;
   className?: string;
   /** Fill the parent's height (the Gallery's large viewer) instead of a fixed 22rem. */
@@ -50,7 +65,41 @@ export function Model3DPreview({
 }) {
   const { t } = useI18n();
   const actions = useResultActions();
+  const pushToast = useAppStore((s) => s.pushToast);
   const [exporting, setExporting] = useState(false);
+  const filePath = path || pathFromMediaUrl(url);
+  // The backend's exports (with textures, for Blender, Unity...); the viewer's own
+  // exports cover the rest.
+  const [serverExports, setServerExports] = useState<{
+    path: string;
+    list: ServerExport[];
+  } | null>(null);
+  useEffect(() => {
+    if (!filePath) return;
+    let alive = true;
+    apiFetch<{ formats: ServerExport[] }>(
+      `/api/v1/media/mesh-export-formats?path=${encodeURIComponent(filePath)}`,
+    )
+      .then((res) => alive && setServerExports({ path: filePath, list: res.formats || [] }))
+      .catch(() => alive && setServerExports({ path: filePath, list: [] }));
+    return () => {
+      alive = false;
+    };
+  }, [filePath]);
+  const serverList = serverExports?.path === filePath ? serverExports.list : [];
+  const exportOnServer = async (format: string) => {
+    const out = await apiFetch<{
+      path: string;
+      url: string;
+      filename: string;
+      warnings?: string[];
+    }>("/api/v1/media/mesh-export", {
+      method: "POST",
+      body: JSON.stringify({ path: filePath, format }),
+    });
+    for (const warning of out.warnings || []) pushToast("warning", warning);
+    await actions.save(out);
+  };
   const resolved = mediaUrl(url);
   const ext = ((filename || url).toLowerCase().split("?")[0].split(".").pop() || "").trim();
   const viewable = VIEWABLE.has(ext);
@@ -208,33 +257,63 @@ export function Model3DPreview({
             : filename || t("3D model")}
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
-          {current?.count && current.count.unit !== "splats" && (
+          {(serverList.length > 0 || (current?.count && current.count.unit !== "splats")) && (
             <select
               value=""
               disabled={exporting}
               aria-label={t("Export as another format")}
               title={t("Export as another format")}
               onChange={async (e) => {
-                const format = e.target.value as MeshFormat;
-                const viewer = viewerRef.current;
-                if (!format || !viewer?.exportAs) return;
+                const [where, format] = e.target.value.split(":");
+                if (!format) return;
                 setExporting(true);
                 try {
-                  const bytes = await viewer.exportAs(format);
+                  if (where === "server") {
+                    await exportOnServer(format);
+                    return;
+                  }
+                  const viewer = viewerRef.current;
+                  if (!viewer?.exportAs) return;
+                  const bytes = await viewer.exportAs(format as MeshFormat);
                   const base = (filename || "model").replace(/\.[^.]+$/, "");
                   await actions.saveBytes(bytes, `${base}.${format}`);
+                } catch (err) {
+                  pushToast(
+                    "error",
+                    t("Could not export as {format}: {reason}", {
+                      format: format.toUpperCase(),
+                      reason: err instanceof Error ? err.message : String(err),
+                    }),
+                  );
                 } finally {
                   setExporting(false);
                 }
               }}
-              className="rf-input h-6 px-1 text-[0.6875rem] cursor-pointer"
+              className="rf-input h-6 px-1 text-[0.6875rem] cursor-pointer max-w-[14rem]"
             >
               <option value="">{exporting ? t("Exporting...") : t("Export as...")}</option>
-              {EXPORT_FORMATS.filter((format) => format !== ext).map((format) => (
-                <option key={format} value={format}>
-                  {format.toUpperCase()}
-                </option>
-              ))}
+              {serverList.length > 0 && (
+                <optgroup label={t("For Blender, Unity and other 3D apps")}>
+                  {serverList.map((item) => (
+                    <option
+                      key={item.format}
+                      value={`server:${item.format}`}
+                      title={item.apps.join(", ")}
+                    >
+                      {`${item.label} · ${item.apps.slice(0, 3).join(", ")}`}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {current?.count &&
+                current.count.unit !== "splats" &&
+                EXPORT_FORMATS.filter(
+                  (format) => format !== ext && !serverList.some((item) => item.format === format),
+                ).map((format) => (
+                  <option key={format} value={`client:${format}`}>
+                    {format.toUpperCase()}
+                  </option>
+                ))}
             </select>
           )}
           {current?.count?.unit === "triangles" && (

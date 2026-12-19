@@ -3364,5 +3364,21 @@
   "tools.3d": "Make a 3D model",
   "tools.audio": "Make music, sound or speech",
   "chat.review": "Review",
-  "chat.review_hint": "After making an image, the model looks at it (its own vision or the Vision model) and says whether it matches"
+  "chat.review_hint": "After making an image, the model looks at it (its own vision or the Vision model) and says whether it matches",
+  "handoff.make_3d_title": "Make a 3D model from this picture (3D → Generate)",
+  "handoff.make_3d": "Make 3D",
+  "handoff.animate_title": "Make a video that starts from this picture (Video → Generate)",
+  "handoff.animate": "Animate",
+  "handoff.texture_title": "Paint textures on this 3D model (3D → Process)",
+  "handoff.extract_soundtrack_failed": "Could not extract the soundtrack: {reason}",
+  "handoff.extract_soundtrack_title": "Extract this video's soundtrack and open it in Audio → Process",
+  "handoff.audio_process": "Audio → Process",
+  "model3d.export_failed": "Could not export as {format}: {reason}",
+  "model3d.export_for_apps": "For Blender, Unity and other 3D apps",
+  "media_drop.latest_image_title": "Use the newest picture in the Gallery",
+  "media_drop.latest_file_title": "Use the newest matching file in the Gallery",
+  "editor.make_3d_title": "Save the edit to the Gallery and make a 3D model from it",
+  "editor.animate_title": "Save the edit to the Gallery and make a video that starts from it",
+  "maintenance.unloaded_names": "Unloaded: {names}",
+  "maintenance.nothing_loaded": "No models were loaded."
 }

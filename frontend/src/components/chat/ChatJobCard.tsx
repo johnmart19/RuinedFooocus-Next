@@ -3,6 +3,7 @@ import { ExternalLink, Loader2 } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import type { GenerationJob } from "@/api/types";
 import { AudioPreview } from "@/components/media/AudioPreview";
+import { HandoffActions } from "@/components/media/HandoffActions";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { useI18n } from "@/i18n/useI18n";
 
@@ -85,7 +86,12 @@ export function ChatJobCard({
         return (
           <div key={item.path} className="space-y-1.5">
             {MODEL.test(name) ? (
-              <Model3DPreview url={url} filename={item.filename} className="h-72" />
+              <Model3DPreview
+                path={item.path}
+                url={url}
+                filename={item.filename}
+                className="h-72"
+              />
             ) : AUDIO.test(name) ? (
               <AudioPreview url={url} filename={item.filename} />
             ) : VIDEO.test(name) && !/\.gif$/i.test(name) ? (
@@ -97,14 +103,21 @@ export function ChatJobCard({
                 className="max-h-72 rounded-lg border border-[var(--rf-border)] object-contain"
               />
             )}
-            <button
-              type="button"
-              onClick={() => onOpenEditor(item.path)}
-              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
-            >
-              <ExternalLink className="w-3 h-3" />
-              <span>{t("Open in Editor")}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onOpenEditor(item.path)}
+                className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+              >
+                <ExternalLink className="w-3 h-3" />
+                <span>{t("Open in Editor")}</span>
+              </button>
+              <HandoffActions
+                file={{ path: item.path, url, filename: item.filename }}
+                buttonClassName="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                iconClassName="w-3 h-3"
+              />
+            </div>
           </div>
         );
       })}

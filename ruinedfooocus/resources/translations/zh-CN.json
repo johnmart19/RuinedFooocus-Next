@@ -3364,5 +3364,21 @@
   "tools.3d": "生成 3D 模型",
   "tools.audio": "生成音乐、音效或语音",
   "chat.review": "检查",
-  "chat.review_hint": "生成图像后，模型会查看它（用自身视觉或视觉模型）并说明是否符合要求"
+  "chat.review_hint": "生成图像后，模型会查看它（用自身视觉或视觉模型）并说明是否符合要求",
+  "handoff.make_3d_title": "用这张图片生成 3D 模型（3D → 生成）",
+  "handoff.make_3d": "生成 3D",
+  "handoff.animate_title": "制作以这张图片开头的视频（视频 → 生成）",
+  "handoff.animate": "动画化",
+  "handoff.texture_title": "为这个 3D 模型绘制纹理（3D → 处理）",
+  "handoff.extract_soundtrack_failed": "无法提取音轨：{reason}",
+  "handoff.extract_soundtrack_title": "提取此视频的音轨并在 音频 → 处理 中打开",
+  "handoff.audio_process": "音频 → 处理",
+  "model3d.export_failed": "无法导出为 {format}：{reason}",
+  "model3d.export_for_apps": "用于 Blender、Unity 等 3D 应用",
+  "media_drop.latest_image_title": "使用图库中最新的图片",
+  "media_drop.latest_file_title": "使用图库中最新的匹配文件",
+  "editor.make_3d_title": "将编辑结果保存到图库并生成 3D 模型",
+  "editor.animate_title": "将编辑结果保存到图库并制作以其开头的视频",
+  "maintenance.unloaded_names": "已卸载：{names}",
+  "maintenance.nothing_loaded": "没有已加载的模型。"
 }

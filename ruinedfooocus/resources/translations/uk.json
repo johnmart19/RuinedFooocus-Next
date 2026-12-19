@@ -3364,5 +3364,21 @@
   "tools.3d": "Створити 3D-модель",
   "tools.audio": "Створити музику, звук чи мовлення",
   "chat.review": "Перевірка",
-  "chat.review_hint": "Після створення зображення модель дивиться на нього (своїм зором або моделлю зору) і каже, чи воно відповідає"
+  "chat.review_hint": "Після створення зображення модель дивиться на нього (своїм зором або моделлю зору) і каже, чи воно відповідає",
+  "handoff.make_3d_title": "Створити 3D-модель з цього зображення (3D → Генерація)",
+  "handoff.make_3d": "Зробити 3D",
+  "handoff.animate_title": "Створити відео, що починається з цього зображення (Відео → Генерація)",
+  "handoff.animate": "Анімувати",
+  "handoff.texture_title": "Нанести текстури на цю 3D-модель (3D → Обробка)",
+  "handoff.extract_soundtrack_failed": "Не вдалося витягти звукову доріжку: {reason}",
+  "handoff.extract_soundtrack_title": "Витягти звукову доріжку цього відео й відкрити її в Аудіо → Обробка",
+  "handoff.audio_process": "Аудіо → Обробка",
+  "model3d.export_failed": "Не вдалося експортувати як {format}: {reason}",
+  "model3d.export_for_apps": "Для Blender, Unity та інших 3D-програм",
+  "media_drop.latest_image_title": "Використати найновіше зображення з Галереї",
+  "media_drop.latest_file_title": "Використати найновіший відповідний файл з Галереї",
+  "editor.make_3d_title": "Зберегти правку в Галерею та зробити з неї 3D-модель",
+  "editor.animate_title": "Зберегти правку в Галерею та зробити відео, що починається з неї",
+  "maintenance.unloaded_names": "Вивантажено: {names}",
+  "maintenance.nothing_loaded": "Завантажених моделей не було."
 }

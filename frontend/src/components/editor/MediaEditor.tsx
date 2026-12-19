@@ -20,14 +20,16 @@ import {
 
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import { backendWs } from "@/api/ws";
-import type { GalleryItem } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { AudioPreview } from "@/components/media/AudioPreview";
+import { ConvertSave } from "@/components/media/ConvertSave";
+import { HandoffActions } from "@/components/media/HandoffActions";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { TemplateOptionField } from "@/components/templates/TemplateOptionField";
 import { OptionList } from "@/components/templates/OptionList";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
+import { GalleryPickerDialog } from "@/components/ui/GalleryPicker";
 import { JobProgressBar } from "@/components/ui/JobProgressBar";
 import { useI18n } from "@/i18n/useI18n";
 import {
@@ -44,6 +46,7 @@ import { useResultActions } from "@/hooks/useResultActions";
 import { ScultaRuntimePanel } from "@/components/settings/ScultaRuntimePanel";
 import { cancelSculta, isScultaTemplate, runSculta } from "@/lib/sculta";
 import { SEEK_MEDIA, seekFor, seekMedia } from "@/lib/seekMedia";
+import { latestGalleryItem, textureWorkflow } from "@/lib/handoff";
 
 /** The last workflow list per kind: shown at once when the Editor opens again,
  * then refreshed (what is installed may have changed). */
@@ -56,6 +59,8 @@ export interface MediaSource {
   url: string;
   filename: string;
   kind: MediaKind;
+  /** What a handoff opened it for: "texture" selects a texturing workflow. */
+  intent?: "texture";
 }
 
 interface JobResult {
@@ -120,7 +125,7 @@ function MediaView({
   seekChannel,
   fill = false,
 }: {
-  item: { url: string; filename: string; kind?: string };
+  item: { url: string; filename: string; kind?: string; path?: string };
   fill?: boolean;
   /** Let a transcript's timestamps move this player. */
   seekChannel?: string;
@@ -144,7 +149,7 @@ function MediaView({
   if (item.kind === "audio")
     return <AudioPreview url={item.url} filename={item.filename} seekChannel={seekChannel} />;
   if (item.kind === "3d")
-    return <Model3DPreview url={item.url} filename={item.filename} fill={fill} />;
+    return <Model3DPreview path={item.path} url={item.url} filename={item.filename} fill={fill} />;
   if (item.kind === "video") {
     return <SeekableVideo url={item.url} seekChannel={seekChannel} />;
   }
@@ -194,8 +199,6 @@ export function MediaEditor({
   const [streamAudio, setStreamAudio] = useState(true);
 
   const [galleryOpen, setGalleryOpen] = useState(false);
-  const [galleryLoading, setGalleryLoading] = useState(false);
-  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
 
   // Bumped to read the list again (after Sculta is installed).
   const [reloads, setReloads] = useState(0);
@@ -232,8 +235,11 @@ export function MediaEditor({
 
   const activeTemplate = useMemo(() => {
     if (!workflows || workflows.length === 0) return "";
-    return workflows.some((w) => w.template === template) ? template : workflows[0].template;
-  }, [workflows, template]);
+    if (workflows.some((w) => w.template === template)) return template;
+    // "Texture" on a mesh opens here with a texturing workflow, until another is picked.
+    const preferred = source?.intent === "texture" ? textureWorkflow(workflows) : undefined;
+    return (preferred ?? workflows[0]).template;
+  }, [workflows, template, source?.intent]);
 
   const running = job !== null && (job.status === "queued" || job.status === "running");
   const poll = useEffectEvent(async (id: string) => {
@@ -318,40 +324,20 @@ export function MediaEditor({
     });
 
   const openLatest = async () => {
-    try {
-      const res = await apiFetch<{ items: GalleryItem[] }>(
-        `/api/v1/gallery?page_size=1&kind=${effectiveKind}`,
-      );
-      const item = res.items?.[0];
-      if (!item) {
-        pushToast("info", t("No matching files found in Gallery."));
-        return;
-      }
-      onSource({
-        path: item.path,
-        url: item.image_url || item.path,
-        filename: item.filename,
-        kind: effectiveKind,
-      });
-    } catch {
+    const item = await latestGalleryItem(effectiveKind);
+    if (!item) {
       pushToast("info", t("No matching files found in Gallery."));
+      return;
     }
+    onSource({
+      path: item.path,
+      url: item.image_url || item.path,
+      filename: item.filename,
+      kind: effectiveKind,
+    });
   };
 
-  const openGallery = async () => {
-    setGalleryOpen(true);
-    setGalleryLoading(true);
-    try {
-      const res = await apiFetch<{ items: GalleryItem[] }>(
-        `/api/v1/gallery?page_size=48&kind=${effectiveKind}`,
-      );
-      setGalleryItems(res.items || []);
-    } catch {
-      setGalleryItems([]);
-    } finally {
-      setGalleryLoading(false);
-    }
-  };
+  const openGallery = () => setGalleryOpen(true);
 
   const validationError = validateMediaWorkflow(row, {
     sourceKind: effectiveKind,
@@ -475,7 +461,7 @@ export function MediaEditor({
             </button>
             <button
               type="button"
-              onClick={() => void openGallery()}
+              onClick={() => openGallery()}
               className="rf-btn-secondary px-2.5 py-1 flex items-center gap-1 cursor-pointer"
             >
               <FolderOpen className="w-3.5 h-3.5" />
@@ -532,7 +518,7 @@ export function MediaEditor({
                 label={t(sourceRole.label)}
                 accept={ACCEPT_BY_KIND[effectiveKind]}
                 value={null}
-                onChooseFromGallery={() => void openGallery()}
+                onChooseFromGallery={() => openGallery()}
                 onChange={(next) => {
                   if (!next) return;
                   onSource({
@@ -608,7 +594,7 @@ export function MediaEditor({
               <span className="font-semibold text-[var(--rf-text-muted)] truncate">
                 {t("Result")} · {item.filename}
               </span>
-              <div className="flex gap-1.5">
+              <div className="flex flex-wrap justify-end gap-1.5">
                 {(item.kind === "video" ||
                   item.kind === "audio" ||
                   // STEP is for CAD programs: no workflow opens it.
@@ -629,6 +615,12 @@ export function MediaEditor({
                     {t("Edit this result")}
                   </button>
                 )}
+                <HandoffActions
+                  file={item}
+                  kind={item.kind}
+                  buttonClassName="rf-btn-secondary px-2 py-1 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  iconClassName="w-3 h-3"
+                />
                 <a
                   href={mediaUrl(item.url)}
                   download={item.filename}
@@ -637,6 +629,9 @@ export function MediaEditor({
                   <Download className="w-3 h-3" />
                   {t("Download")}
                 </a>
+                {(item.kind === "video" || item.kind === "audio") && (
+                  <ConvertSave file={item} actions={actions} />
+                )}
               </div>
             </div>
             <MediaView item={item} />
@@ -745,6 +740,7 @@ export function MediaEditor({
             kind="audio"
             label={t("Reference voice")}
             accept="audio/*"
+            pickFromGallery
             required
             value={voiceRef}
             onChange={(next) =>
@@ -766,6 +762,7 @@ export function MediaEditor({
             kind="image"
             label={t("This workflow also takes an image")}
             accept="image/*"
+            pickFromGallery
             required
             value={extraImage}
             onChange={(next) => {
@@ -850,69 +847,19 @@ export function MediaEditor({
       </aside>
 
       {galleryOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
-          onClick={() => setGalleryOpen(false)}
-        >
-          <div
-            className="rf-elevated rounded-2xl max-w-3xl w-full max-h-[80vh] flex flex-col border border-[var(--rf-border)] overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-4 py-3 border-b border-[var(--rf-border)] flex items-center justify-between text-xs font-semibold">
-              <span>{t("Choose from Gallery")}</span>
-              <button
-                type="button"
-                onClick={() => setGalleryOpen(false)}
-                className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4 overflow-y-auto flex-1">
-              {galleryLoading ? (
-                <div className="py-12 flex justify-center text-[var(--rf-text-muted)]">
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                </div>
-              ) : galleryItems.length === 0 ? (
-                <div className="py-12 text-center text-xs text-[var(--rf-text-dim)]">
-                  {t("No matching files found in Gallery.")}
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-                  {galleryItems.map((item) => (
-                    <button
-                      key={item.path}
-                      type="button"
-                      onClick={() => {
-                        onSource({
-                          path: item.path,
-                          url: item.image_url || item.path,
-                          filename: item.filename,
-                          kind: effectiveKind,
-                        });
-                        setGalleryOpen(false);
-                      }}
-                      className="rf-panel rounded-lg p-2 text-left hover:border-[var(--rf-accent)] transition-colors space-y-1.5 cursor-pointer"
-                    >
-                      {item.thumbnail_url ? (
-                        <img
-                          src={mediaUrl(item.thumbnail_url)}
-                          alt={item.filename}
-                          className="w-full aspect-square object-cover rounded"
-                        />
-                      ) : (
-                        <div className="w-full aspect-square rounded bg-[var(--rf-bg-input)] flex items-center justify-center text-xs text-[var(--rf-text-dim)] uppercase">
-                          {effectiveKind}
-                        </div>
-                      )}
-                      <div className="text-[0.6875rem] truncate">{item.filename}</div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        <GalleryPickerDialog
+          kind={effectiveKind}
+          onClose={() => setGalleryOpen(false)}
+          onPick={(item) => {
+            onSource({
+              path: item.path,
+              url: item.image_url || item.path,
+              filename: item.filename,
+              kind: effectiveKind,
+            });
+            setGalleryOpen(false);
+          }}
+        />
       )}
     </div>
   );

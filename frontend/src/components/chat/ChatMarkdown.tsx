@@ -4,6 +4,8 @@ import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import { mediaUrl } from "@/api/client";
+import { HandoffActions } from "@/components/media/HandoffActions";
+import { pathFromMediaUrl } from "@/lib/handoff";
 
 const IMAGE = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
 
@@ -35,6 +37,7 @@ export function ChatMarkdown({
     ),
     img: ({ src, alt }) => {
       const url = typeof src === "string" ? src : "";
+      const path = pathFromMediaUrl(originals.get(url) || url);
       return (
         <span className="my-2 block space-y-1">
           <img
@@ -42,14 +45,24 @@ export function ChatMarkdown({
             alt={alt || "Image"}
             className="max-w-sm max-h-72 rounded-lg border border-[var(--rf-border)] object-contain"
           />
-          <button
-            type="button"
-            onClick={() => onOpenEditor(originals.get(url) || url)}
-            className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
-          >
-            <ExternalLink className="w-3 h-3" />
-            <span>Open in Editor</span>
-          </button>
+          <span className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onOpenEditor(originals.get(url) || url)}
+              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+            >
+              <ExternalLink className="w-3 h-3" />
+              <span>Open in Editor</span>
+            </button>
+            {path && (
+              <HandoffActions
+                file={{ path, url }}
+                kind="image"
+                buttonClassName="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+                iconClassName="w-3 h-3"
+              />
+            )}
+          </span>
         </span>
       );
     },

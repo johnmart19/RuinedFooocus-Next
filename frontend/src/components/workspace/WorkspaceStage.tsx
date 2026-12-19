@@ -17,6 +17,7 @@ import { mediaUrl } from "@/api/client";
 import type { GeneratedImageItem, GenerationJob } from "@/api/types";
 import { AudioPreview } from "@/components/media/AudioPreview";
 import { ConvertSave } from "@/components/media/ConvertSave";
+import { HandoffActions } from "@/components/media/HandoffActions";
 import { MidiPlayer } from "@/components/media/MidiPlayer";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { Lightbox } from "@/components/ui/Lightbox";
@@ -104,6 +105,7 @@ export const WorkspaceStage: React.FC<{
             label={t("Input image")}
             accept="image/*"
             field="startImage"
+            pickFromGallery
             required
             value={draft.startImage as DropMediaValue | null}
             onChange={(next) => onUpdateDraft({ startImage: next })}
@@ -124,6 +126,7 @@ export const WorkspaceStage: React.FC<{
             label={t("Input video")}
             accept="video/*"
             field="inputVideo"
+            pickFromGallery
             required
             value={draft.inputVideo as DropMediaValue | null}
             onChange={(next) => onUpdateDraft({ inputVideo: next })}
@@ -190,6 +193,7 @@ export const WorkspaceStage: React.FC<{
               label={t("Start image")}
               accept="image/*"
               field="startImage"
+              pickFromGallery
               required={caps.requiresMediaImage}
               value={draft.startImage as DropMediaValue | null}
               onChange={(next) => onUpdateDraft({ startImage: next })}
@@ -261,6 +265,7 @@ export const WorkspaceStage: React.FC<{
               <Model3DPreview
                 fill
                 key={activeItem.path}
+                path={activeItem.path}
                 url={activeItem.url || activeItem.path}
                 filename={activeItem.filename}
               />
@@ -473,6 +478,11 @@ function ResultBar({
           <PenTool className="w-3.5 h-3.5" />
           <span>{editLabel}</span>
         </button>
+        <HandoffActions
+          file={file}
+          kind={item.kind || "image"}
+          buttonClassName="rf-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 cursor-pointer mr-1 disabled:opacity-50"
+        />
         <button
           type="button"
           onClick={() => void actions.save(file)}

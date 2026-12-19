@@ -1,6 +1,7 @@
 import React, { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { MidiPlayer } from "@/components/media/MidiPlayer";
 import { ConvertSave } from "@/components/media/ConvertSave";
+import { HandoffActions } from "@/components/media/HandoffActions";
 import {
   Search,
   RefreshCw,
@@ -610,6 +611,7 @@ export const GalleryPage: React.FC = () => {
             ) : selected.kind === "3d" ? (
               <Model3DPreview
                 key={selected.path}
+                path={selected.path}
                 url={selected.image_url}
                 filename={selected.filename}
               />
@@ -641,6 +643,11 @@ export const GalleryPage: React.FC = () => {
                   <span>{t("Open in Editor")}</span>
                 </button>
               )}
+              <HandoffActions
+                file={{ path: selected.path, url: selected.image_url, filename: selected.filename }}
+                kind={selected.kind || "image"}
+                buttonClassName="rf-btn-secondary py-2 px-2.5 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              />
               <button
                 type="button"
                 onClick={() =>
@@ -826,6 +833,7 @@ export const GalleryPage: React.FC = () => {
             <div onClick={(e) => e.stopPropagation()} className="w-full max-w-2xl cursor-default">
               <Model3DPreview
                 key={items[slideshowIdx].path}
+                path={items[slideshowIdx].path}
                 url={items[slideshowIdx].image_url}
                 filename={items[slideshowIdx].filename}
               />
@@ -1031,7 +1039,13 @@ function GalleryStage({
           </div>
         ) : item.kind === "3d" ? (
           <div className="w-full h-full">
-            <Model3DPreview key={item.path} url={item.image_url} filename={item.filename} fill />
+            <Model3DPreview
+              key={item.path}
+              path={item.path}
+              url={item.image_url}
+              filename={item.filename}
+              fill
+            />
           </div>
         ) : (
           <img

@@ -1641,8 +1641,21 @@ export const SettingsPage: React.FC = () => {
                 </button>
                 <button
                   onClick={async () => {
-                    await apiFetch("/api/v1/maintenance/unload-models", { method: "POST" });
-                    pushToast("success", t("Unloaded active ComfyUI and Chat models from memory."));
+                    // Refused (409) while a job runs or waits: the reason is shown.
+                    try {
+                      const res = await apiFetch<{ unloaded: string[] }>(
+                        "/api/v1/maintenance/unload-models",
+                        { method: "POST" },
+                      );
+                      pushToast(
+                        "success",
+                        res.unloaded?.length
+                          ? t("Unloaded: {names}", { names: res.unloaded.join(", ") })
+                          : t("No models were loaded."),
+                      );
+                    } catch (err) {
+                      pushToast("error", err instanceof Error ? err.message : String(err));
+                    }
                   }}
                   className="rf-btn-secondary px-4 py-2 flex items-center gap-2 cursor-pointer"
                 >

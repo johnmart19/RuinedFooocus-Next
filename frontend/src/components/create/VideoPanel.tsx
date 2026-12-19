@@ -117,6 +117,7 @@ export function VideoPanel({
           label={media.kind === "3d" || requiresImage ? t("Input image") : t("Start image")}
           accept="image/*"
           field="startImage"
+          pickFromGallery
           hint={hintFor("image")}
           value={startImage}
           required={requiresImage}
@@ -130,6 +131,7 @@ export function VideoPanel({
           label={t("Input video")}
           accept="video/*"
           field="inputVideo"
+          pickFromGallery
           hint={hintFor("video")}
           value={inputVideo}
           required={requiresVideo}
@@ -143,6 +145,7 @@ export function VideoPanel({
           label={t("Input audio")}
           accept="audio/*"
           field="inputAudio"
+          pickFromGallery
           hint={hintFor("audio")}
           value={inputAudio}
           required={requiresAudio}

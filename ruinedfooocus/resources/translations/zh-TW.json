@@ -3364,5 +3364,21 @@
   "tools.3d": "產生 3D 模型",
   "tools.audio": "產生音樂、音效或語音",
   "chat.review": "檢查",
-  "chat.review_hint": "產生影像後，模型會查看它（用自身視覺或視覺模型）並說明是否符合要求"
+  "chat.review_hint": "產生影像後，模型會查看它（用自身視覺或視覺模型）並說明是否符合要求",
+  "handoff.make_3d_title": "用這張圖片生成 3D 模型（3D → 生成）",
+  "handoff.make_3d": "生成 3D",
+  "handoff.animate_title": "製作以這張圖片開頭的影片（影片 → 生成）",
+  "handoff.animate": "動畫化",
+  "handoff.texture_title": "為這個 3D 模型繪製材質（3D → 處理）",
+  "handoff.extract_soundtrack_failed": "無法擷取音軌：{reason}",
+  "handoff.extract_soundtrack_title": "擷取此影片的音軌並在 音訊 → 處理 中開啟",
+  "handoff.audio_process": "音訊 → 處理",
+  "model3d.export_failed": "無法匯出為 {format}：{reason}",
+  "model3d.export_for_apps": "用於 Blender、Unity 等 3D 應用程式",
+  "media_drop.latest_image_title": "使用圖庫中最新的圖片",
+  "media_drop.latest_file_title": "使用圖庫中最新的相符檔案",
+  "editor.make_3d_title": "將編輯結果儲存到圖庫並生成 3D 模型",
+  "editor.animate_title": "將編輯結果儲存到圖庫並製作以其開頭的影片",
+  "maintenance.unloaded_names": "已卸載：{names}",
+  "maintenance.nothing_loaded": "沒有已載入的模型。"
 }

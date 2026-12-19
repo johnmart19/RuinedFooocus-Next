@@ -1,0 +1,102 @@
+import { apiFetch } from "@/api/client";
+import type { GalleryItem } from "@/api/types";
+import { imageInputModels, type HandoffFile } from "@/lib/handoffRules";
+import type { WorkspaceDraft } from "@/lib/workspaceCapabilities";
+import { useAppStore } from "@/stores/useAppStore";
+import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
+
+/** Which handoffs can work now: a picture → 3D or Video needs an installed model
+ * that takes a picture. */
+export function useHandoffTargets() {
+  const bootstrap = useAppStore((s) => s.bootstrap);
+  return {
+    make3d: imageInputModels(bootstrap, "3d").length > 0,
+    animate: imageInputModels(bootstrap, "video").length > 0,
+  };
+}
+
+/** Open 3D or Video → Generate with this picture as the input (start) image. The
+ * workspace keeps its model when that model takes a picture; otherwise the first
+ * installed model that does is picked. */
+export function sendImageTo(workspace: "3d" | "video", image: HandoffFile) {
+  const app = useAppStore.getState();
+  const store = useWorkspaceStore.getState();
+  const models = imageInputModels(app.bootstrap, workspace);
+  const current = store.drafts[workspace].checkpoint;
+  const patch: Partial<WorkspaceDraft> = {
+    startImage: { path: image.path, url: image.url || image.path },
+  };
+  if (models.length && !models.some((m) => m.value === current)) {
+    Object.assign(patch, {
+      checkpoint: models[0].value,
+      selectedWorkflow: "",
+      templateValues: {},
+      inputVideo: null,
+      inputAudio: null,
+    } satisfies Partial<WorkspaceDraft>);
+  }
+  store.updateDraft(workspace, patch);
+  store.setWorkspaceTask(workspace, "generate");
+  app.setTab(workspace);
+}
+
+/** Open 3D → Process & Texture with this mesh, a texturing workflow selected. */
+export function textureMesh(mesh: HandoffFile) {
+  const store = useWorkspaceStore.getState();
+  store.setMediaSource("3d", {
+    kind: "3d",
+    path: mesh.path,
+    url: mesh.url || mesh.path,
+    filename: mesh.filename || mesh.path.split(/[\\/]/).pop() || mesh.path,
+    intent: "texture",
+  });
+  store.setWorkspaceTask("3d", "process");
+  useAppStore.getState().setTab("3d");
+}
+
+/** Whether a video has a soundtrack (it can be saved as an audio format). */
+export async function hasSoundtrack(path: string): Promise<boolean> {
+  try {
+    const res = await apiFetch<{ formats: string[] }>(
+      `/api/v1/media/convert-formats?path=${encodeURIComponent(path)}`,
+    );
+    return (res.formats || []).includes("wav");
+  } catch {
+    return false;
+  }
+}
+
+/** Extract a video's soundtrack (WAV, what Audio → Process reads without another
+ * decode) and open it in Audio → Process. */
+export async function soundtrackToAudio(video: HandoffFile) {
+  const out = await apiFetch<{ path: string; url: string; filename: string }>(
+    "/api/v1/media/extract-audio",
+    { method: "POST", body: JSON.stringify({ path: video.path, format: "wav" }) },
+  );
+  const store = useWorkspaceStore.getState();
+  store.setMediaSource("audio", { kind: "audio", ...out });
+  store.setWorkspaceTask("audio", "process");
+  useAppStore.getState().setTab("audio");
+}
+
+export type GalleryKind = "image" | "video" | "audio" | "3d";
+
+/** The newest Gallery file of a kind (an image, not a mesh, for a picture input). */
+export async function latestGalleryItem(kind: GalleryKind): Promise<GalleryItem | null> {
+  try {
+    const res = await apiFetch<{ items: GalleryItem[] }>(
+      `/api/v1/gallery?page_size=1&kind=${kind}`,
+    );
+    return res.items?.[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export {
+  handoffKind,
+  imageInputModels,
+  pathFromMediaUrl,
+  textureWorkflow,
+  type HandoffFile,
+} from "@/lib/handoffRules";

@@ -3364,5 +3364,21 @@
   "tools.3d": "Skapa en 3D-modell",
   "tools.audio": "Skapa musik, ljud eller tal",
   "chat.review": "Granska",
-  "chat.review_hint": "När en bild är skapad tittar modellen på den (egen syn eller synmodellen) och säger om den stämmer"
+  "chat.review_hint": "När en bild är skapad tittar modellen på den (egen syn eller synmodellen) och säger om den stämmer",
+  "handoff.make_3d_title": "Skapa en 3D-modell från den här bilden (3D → Generera)",
+  "handoff.make_3d": "Gör 3D",
+  "handoff.animate_title": "Skapa en video som börjar med den här bilden (Video → Generera)",
+  "handoff.animate": "Animera",
+  "handoff.texture_title": "Måla texturer på den här 3D-modellen (3D → Bearbeta)",
+  "handoff.extract_soundtrack_failed": "Kunde inte extrahera ljudspåret: {reason}",
+  "handoff.extract_soundtrack_title": "Extrahera videons ljudspår och öppna det i Ljud → Bearbeta",
+  "handoff.audio_process": "Ljud → Bearbeta",
+  "model3d.export_failed": "Kunde inte exportera som {format}: {reason}",
+  "model3d.export_for_apps": "För Blender, Unity och andra 3D-program",
+  "media_drop.latest_image_title": "Använd den senaste bilden i Galleriet",
+  "media_drop.latest_file_title": "Använd den senaste matchande filen i Galleriet",
+  "editor.make_3d_title": "Spara redigeringen i Galleriet och skapa en 3D-modell av den",
+  "editor.animate_title": "Spara redigeringen i Galleriet och skapa en video som börjar med den",
+  "maintenance.unloaded_names": "Urladdat: {names}",
+  "maintenance.nothing_loaded": "Inga modeller var laddade."
 }
