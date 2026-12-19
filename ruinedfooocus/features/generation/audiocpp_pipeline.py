@@ -482,6 +482,13 @@ class pipeline:
                 options["template_name"] = "ip"
             if settings["family_id"] == "kokoro_tts":
                 _kokoro_voice(options, settings, fields)
+            spec, _ = models.find_package(models.parse_model_id(server_id)[0])
+            if models.espeak_session(spec):
+                # Families that phonemize with eSpeak-ng take its language names.
+                for holder in (options, fields):
+                    code = str(holder.get("language") or "").lower()
+                    if code in models.ESPEAK_LANGUAGES:
+                        holder["language"] = models.ESPEAK_LANGUAGES[code]
             if task == "tts" and not streaming:
                 try:
                     wav = infer(
@@ -589,7 +596,9 @@ class pipeline:
                 # files) instead of MIDI: the notes become a MIDI file.
                 files = files or server.events_midi(result, cache, task)
                 if not files:
-                    raise RuntimeError("audio.cpp returned no MIDI for this clip.")
+                    raise RuntimeError(
+                        "No notes were found in this clip: it needs music with a melody."
+                    )
                 if callback is not None:
                     callback(1, 0, 0, 1, None)
                 return [

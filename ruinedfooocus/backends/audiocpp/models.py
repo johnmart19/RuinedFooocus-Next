@@ -111,7 +111,7 @@ STREAM_TASKS = frozenset({"tts", "design", "clone"})
 
 # Families whose streaming mode gives no usable speech on audio.cpp v0.9.8-mr3
 # (VoxCPM 1: a word or two where offline speaks the whole text): offline only.
-NO_STREAMING = {"voxcpm1"}
+NO_STREAMING = {"voxcpm1", "voxcpm2", "zonos3"}
 # Request options a family's streaming mode needs (VoxCPM2: "streaming generation
 # requires retry_badcase=false").
 STREAM_OPTIONS = {"voxcpm2": {"retry_badcase": False}}
@@ -162,6 +162,12 @@ VARIANT_TASKS = {
 # input clip through its tts route with an edit template (template_name: acoustic_edit
 # by default with input audio, or semantic_edit) and the instruction as "instruct".
 EXTRA_TASKS = {
+    # MiniMax-H3's speech runs as audio generation ("supports offline audio
+    # generation sessions").
+    "minimax_h3": {"tts": dict(route="gen")},
+    # FireRedAudio's edits read the instruction from "instruct" ("edit requires
+    # instruction"); the prompt box gives it.
+    "firered_audio": {"edit": dict(route="gen", prompt_option="instruct")},
     # HeartMuLa "requires non-empty tags": the prompt box gives them (lyrics stay an
     # option).
     "heartmula": {
@@ -231,6 +237,9 @@ TASK_INPUTS = {
     ("mulacover", "music"): dict(source="audio"),
     # LFM D1 answers questions about a clip: the prompt gives yes/no questions, one a
     # line (its questions JSON stays for choice, score and number questions).
+    # LiveAvatar animates from a prompt as well as the speech ("requires a
+    # non-empty prompt").
+    ("liveavatar", "talking"): dict(text="prompt"),
     ("lfm_d1_omni", "classify"): dict(
         text="prompt",
         prompt_hint="One yes/no question about the clip per line, e.g. Does someone speak?",
@@ -285,7 +294,23 @@ OMNIVOICE_DESIGN_WORDS = (
     "japanese accent",
 )
 # Request options a task cannot run without though the spec marks them optional.
-TASK_REQUIRED = {("heartmula", "music"): ("lyrics",)}
+TASK_REQUIRED = {
+    ("heartmula", "music"): ("lyrics",),
+    # FireRedAudio voice design "requires instruction".
+    ("firered_audio", "design"): ("instruct",),
+}
+# Languages a package speaks where its family lists more (package id prefixes):
+# VieNeu's base talker is Vietnamese only, SanoTTS voices speak their own language.
+PACKAGE_LANGUAGES = {
+    "vietneu_tts_v3_turbo": ("vi",),
+    "sanotts_heart": ("en",),
+    "sanotts_amy": ("en",),
+    "sanotts_hfc": ("en",),
+    "sanotts_kristin": ("en",),
+    "sanotts_vi": ("vi",),
+}
+# eSpeak-ng's names for language codes the specs use (ZipVoice: "no voice matching zh").
+ESPEAK_LANGUAGES = {"zh": "cmn", "zh-cn": "cmn"}
 # A length audio.cpp needs that RF estimates from the text when none is given
 # (AuK: "no-reference synthesis requires an explicit duration").
 DURATION_FROM_TEXT = {("auk", "tts"): "duration_sec"}
@@ -1618,6 +1643,11 @@ def model_settings(package_id: str) -> dict | None:
                 field="language",
             ),
         )
+    spoken = next((v for k, v in PACKAGE_LANGUAGES.items() if clean_id.startswith(k)), None)
+    if spoken:
+        for option in options:
+            if option["name"] == "language":
+                option.update(kind="COMBO", choices=list(spoken), default=spoken[0], suggestions=[])
     voices = (spec.get("ui") or {}).get("builtin_voices") or []
     if spec["family"] == "kitten_tts" and "mini_0_8" in clean_id:
         # The spec's voice list spans every Kitten package; Mini 0.8 has only its
