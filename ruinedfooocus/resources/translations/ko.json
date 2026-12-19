@@ -3447,11 +3447,14 @@
   "models.audiocpp_show_fewer": "간단히 보기",
   "models.audiocpp_suggested": "추천",
   "models.audiocpp_suggested_hint": "audio.cpp가 이 제품군에 추천하는 모델",
-  "models.audiocpp_best_for_gpu": "내 GPU에 가장 적합",
-  "models.audiocpp_quality_full": "최고 품질, 가장 큰 파일",
-  "models.audiocpp_quality_q8": "절반 정도 크기로 거의 최고 품질",
-  "models.audiocpp_quality_good": "좋은 품질, 더 작음",
-  "models.audiocpp_quality_q4": "더 작음; 약간의 품질 손실",
-  "models.audiocpp_quality_low": "가장 작음; 눈에 띄는 품질 손실",
-  "editor.audiocpp_firered_edit_hint": "어떻게 들려야 하는지(속삭임, 더 느리게, 더 밝게). 템플릿을 semantic_edit로 하면: Replace '이전 단어' with '새 단어'."
+  "editor.audiocpp_firered_edit_hint": "어떻게 들려야 하는지(속삭임, 더 느리게, 더 밝게). 템플릿을 semantic_edit로 하면: Replace '이전 단어' with '새 단어'.",
+  "models.audiocpp_q_full": "전체 정밀도: 기준 품질",
+  "models.audiocpp_q_8bit": "8비트: 전체 정밀도에 가까움",
+  "models.audiocpp_q_56bit": "5~6비트: 약간의 품질 손실",
+  "models.audiocpp_q_4bit": "4비트: 어느 정도의 품질 손실",
+  "models.audiocpp_q_3bit": "3비트: 뚜렷한 품질 손실",
+  "models.audiocpp_q_2bit": "2비트 이하: 큰 품질 손실",
+  "models.audiocpp_installed_lower": "설치됨",
+  "models.audiocpp_best_fit": "내 GPU에 가장 잘 맞음",
+  "models.audiocpp_vram_of_total": "VRAM 약 {vram} / {total}"
 }

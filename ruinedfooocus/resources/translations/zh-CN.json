@@ -3447,11 +3447,14 @@
   "models.audiocpp_show_fewer": "收起",
   "models.audiocpp_suggested": "建议",
   "models.audiocpp_suggested_hint": "audio.cpp 为此系列建议的模型",
-  "models.audiocpp_best_for_gpu": "最适合你的 GPU",
-  "models.audiocpp_quality_full": "完整质量，文件最大",
-  "models.audiocpp_quality_q8": "接近完整质量，体积约一半",
-  "models.audiocpp_quality_good": "质量良好，更小",
-  "models.audiocpp_quality_q4": "更小；有一定质量损失",
-  "models.audiocpp_quality_low": "最小；质量损失明显",
-  "editor.audiocpp_firered_edit_hint": "应有的声音（耳语、更慢、更欢快），或将模板设为 semantic_edit：Replace '原词' with '新词'."
+  "editor.audiocpp_firered_edit_hint": "应有的声音（耳语、更慢、更欢快），或将模板设为 semantic_edit：Replace '原词' with '新词'.",
+  "models.audiocpp_q_full": "全精度：参考质量",
+  "models.audiocpp_q_8bit": "8 位：接近全精度",
+  "models.audiocpp_q_56bit": "5 或 6 位：轻微质量损失",
+  "models.audiocpp_q_4bit": "4 位：有一定质量损失",
+  "models.audiocpp_q_3bit": "3 位：明显质量损失",
+  "models.audiocpp_q_2bit": "2 位及以下：较大质量损失",
+  "models.audiocpp_installed_lower": "已安装",
+  "models.audiocpp_best_fit": "最适合你的 GPU",
+  "models.audiocpp_vram_of_total": "约 {vram} 显存 / 共 {total}"
 }

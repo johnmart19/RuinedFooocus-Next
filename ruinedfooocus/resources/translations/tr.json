@@ -3447,11 +3447,14 @@
   "models.audiocpp_show_fewer": "Daha az göster",
   "models.audiocpp_suggested": "Önerilen",
   "models.audiocpp_suggested_hint": "audio.cpp'nin bu aile için önerdiği model",
-  "models.audiocpp_best_for_gpu": "GPU'nuz için en iyisi",
-  "models.audiocpp_quality_full": "Tam kalite, en büyük dosyalar",
-  "models.audiocpp_quality_q8": "Yaklaşık yarı boyutta neredeyse tam kalite",
-  "models.audiocpp_quality_good": "İyi kalite, daha küçük",
-  "models.audiocpp_quality_q4": "Daha küçük; biraz kalite kaybı",
-  "models.audiocpp_quality_low": "En küçük; belirgin kalite kaybı",
-  "editor.audiocpp_firered_edit_hint": "Nasıl duyulmalı (fısıltı, daha yavaş, daha neşeli) ya da Şablon semantic_edit iken: Replace 'eski sözcükler' with 'yeni sözcükler'."
+  "editor.audiocpp_firered_edit_hint": "Nasıl duyulmalı (fısıltı, daha yavaş, daha neşeli) ya da Şablon semantic_edit iken: Replace 'eski sözcükler' with 'yeni sözcükler'.",
+  "models.audiocpp_q_full": "Tam hassasiyet: referans kalite",
+  "models.audiocpp_q_8bit": "8 bit: tam hassasiyete yakın",
+  "models.audiocpp_q_56bit": "5 veya 6 bit: küçük kalite kaybı",
+  "models.audiocpp_q_4bit": "4 bit: bir miktar kalite kaybı",
+  "models.audiocpp_q_3bit": "3 bit: belirgin kalite kaybı",
+  "models.audiocpp_q_2bit": "2 bit veya daha az: büyük kalite kaybı",
+  "models.audiocpp_installed_lower": "yüklü",
+  "models.audiocpp_best_fit": "GPU'nuza en uygun",
+  "models.audiocpp_vram_of_total": "{total} içinden ~{vram} VRAM"
 }

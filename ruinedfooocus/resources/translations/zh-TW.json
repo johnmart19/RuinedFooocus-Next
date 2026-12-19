@@ -3447,11 +3447,14 @@
   "models.audiocpp_show_fewer": "收合",
   "models.audiocpp_suggested": "建議",
   "models.audiocpp_suggested_hint": "audio.cpp 為此系列建議的模型",
-  "models.audiocpp_best_for_gpu": "最適合你的 GPU",
-  "models.audiocpp_quality_full": "完整品質，檔案最大",
-  "models.audiocpp_quality_q8": "接近完整品質，大小約一半",
-  "models.audiocpp_quality_good": "品質良好，更小",
-  "models.audiocpp_quality_q4": "更小；有一些品質損失",
-  "models.audiocpp_quality_low": "最小；品質損失明顯",
-  "editor.audiocpp_firered_edit_hint": "應有的聲音（耳語、更慢、更歡快），或將範本設為 semantic_edit：Replace '原詞' with '新詞'."
+  "editor.audiocpp_firered_edit_hint": "應有的聲音（耳語、更慢、更歡快），或將範本設為 semantic_edit：Replace '原詞' with '新詞'.",
+  "models.audiocpp_q_full": "全精度：參考品質",
+  "models.audiocpp_q_8bit": "8 位元：接近全精度",
+  "models.audiocpp_q_56bit": "5 或 6 位元：輕微品質損失",
+  "models.audiocpp_q_4bit": "4 位元：有一些品質損失",
+  "models.audiocpp_q_3bit": "3 位元：明顯品質損失",
+  "models.audiocpp_q_2bit": "2 位元以下：較大品質損失",
+  "models.audiocpp_installed_lower": "已安裝",
+  "models.audiocpp_best_fit": "最適合你的 GPU",
+  "models.audiocpp_vram_of_total": "約 {vram} 顯示記憶體 / 共 {total}"
 }

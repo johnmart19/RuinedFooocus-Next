@@ -3447,11 +3447,14 @@
   "models.audiocpp_show_fewer": "Показати менше",
   "models.audiocpp_suggested": "Пропонується",
   "models.audiocpp_suggested_hint": "Модель, яку audio.cpp пропонує для цієї родини",
-  "models.audiocpp_best_for_gpu": "Найкраще для вашої відеокарти",
-  "models.audiocpp_quality_full": "Повна якість, найбільші файли",
-  "models.audiocpp_quality_q8": "Майже повна якість приблизно за половину розміру",
-  "models.audiocpp_quality_good": "Добра якість, менший розмір",
-  "models.audiocpp_quality_q4": "Менший; певна втрата якості",
-  "models.audiocpp_quality_low": "Найменший; помітна втрата якості",
-  "editor.audiocpp_firered_edit_hint": "Як має звучати (пошепки, повільніше, веселіше), або з шаблоном semantic_edit: Replace 'старі слова' with 'нові слова'."
+  "editor.audiocpp_firered_edit_hint": "Як має звучати (пошепки, повільніше, веселіше), або з шаблоном semantic_edit: Replace 'старі слова' with 'нові слова'.",
+  "models.audiocpp_q_full": "Повна точність: еталонна якість",
+  "models.audiocpp_q_8bit": "8 біт: близько до повної точності",
+  "models.audiocpp_q_56bit": "5–6 біт: невелика втрата якості",
+  "models.audiocpp_q_4bit": "4 біти: певна втрата якості",
+  "models.audiocpp_q_3bit": "3 біти: помітна втрата якості",
+  "models.audiocpp_q_2bit": "2 біти й менше: велика втрата якості",
+  "models.audiocpp_installed_lower": "встановлено",
+  "models.audiocpp_best_fit": "найкраще пасує вашій відеокарті",
+  "models.audiocpp_vram_of_total": "~{vram} відеопам'яті з {total}"
 }

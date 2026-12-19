@@ -3447,11 +3447,14 @@
   "models.audiocpp_show_fewer": "表示を減らす",
   "models.audiocpp_suggested": "おすすめ",
   "models.audiocpp_suggested_hint": "audio.cpp がこのファミリーで推奨するモデル",
-  "models.audiocpp_best_for_gpu": "お使いの GPU に最適",
-  "models.audiocpp_quality_full": "最高品質、ファイルは最大",
-  "models.audiocpp_quality_q8": "ほぼ最高品質で約半分のサイズ",
-  "models.audiocpp_quality_good": "良好な品質、小さめ",
-  "models.audiocpp_quality_q4": "小さい；多少の品質低下",
-  "models.audiocpp_quality_low": "最小；目立つ品質低下",
-  "editor.audiocpp_firered_edit_hint": "どのように聞こえるべきか（ささやき、ゆっくり、明るく）。テンプレートを semantic_edit にした場合: Replace '古い語' with '新しい語'."
+  "editor.audiocpp_firered_edit_hint": "どのように聞こえるべきか（ささやき、ゆっくり、明るく）。テンプレートを semantic_edit にした場合: Replace '古い語' with '新しい語'.",
+  "models.audiocpp_q_full": "フル精度：基準となる品質",
+  "models.audiocpp_q_8bit": "8ビット：フル精度に近い",
+  "models.audiocpp_q_56bit": "5〜6ビット：わずかな品質低下",
+  "models.audiocpp_q_4bit": "4ビット：多少の品質低下",
+  "models.audiocpp_q_3bit": "3ビット：はっきりした品質低下",
+  "models.audiocpp_q_2bit": "2ビット以下：大きな品質低下",
+  "models.audiocpp_installed_lower": "インストール済み",
+  "models.audiocpp_best_fit": "お使いの GPU に最適",
+  "models.audiocpp_vram_of_total": "VRAM 約 {vram}／{total}"
 }

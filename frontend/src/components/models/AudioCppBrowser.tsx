@@ -80,15 +80,17 @@ function variantName(pkg: AudioCppPackage, group: AudioCppPackage[] = []) {
   return PRECISION_LABELS[precision] || precision || extra || pkg.name;
 }
 
-/** What a quantization trades, in plain words; null when unknown. */
+/** What a version's weights are, in plain words; null when unknown. Describes the
+ *  version itself, not its place among the others (a Q3 is not always the smallest). */
 function qualityNote(precision: string): string | null {
   const value = precision.toLowerCase();
   if (/^(f32|fp32|float32|f16|fp16|float16|bf16|bfloat16|orig|native)/.test(value))
-    return "Full quality, largest files";
-  if (/^q8/.test(value)) return "Near full quality at about half the size";
-  if (/^q[56]/.test(value)) return "Good quality, smaller";
-  if (/^i?q4/.test(value)) return "Smaller; some quality loss";
-  if (/^i?q[123]/.test(value)) return "Smallest; noticeable quality loss";
+    return "Full precision: the reference quality";
+  if (/^q8/.test(value)) return "8-bit: close to full precision";
+  if (/^q[56]/.test(value)) return "5- or 6-bit: small quality loss";
+  if (/^i?q4/.test(value)) return "4-bit: some quality loss";
+  if (/^i?q3/.test(value)) return "3-bit: clear quality loss";
+  if (/^i?q[12]/.test(value)) return "2-bit or less: large quality loss";
   return null;
 }
 
@@ -466,14 +468,25 @@ export function AudioCppBrowser({
       return bytes != null ? formatSize(bytes) : null;
     };
     const label = (pkg: AudioCppPackage) =>
-      [variantName(pkg, group), sizeOf(pkg), pkg.installed ? "✓" : null]
+      [
+        variantName(pkg, group),
+        sizeOf(pkg),
+        pkg.installed ? t("installed") : null,
+        gpu !== null && pkg.id === recommended.id ? t("best fit for your GPU") : null,
+      ]
         .filter(Boolean)
         .join(" · ");
     const details = [
       group.length === 1 ? variantName(chosen, group) : null,
-      chosen.vram_bytes != null ? `~${formatSize(chosen.vram_bytes)} VRAM` : null,
+      chosen.vram_bytes == null
+        ? null
+        : gpu !== null
+          ? t("~{vram} VRAM of {total}", {
+              vram: formatSize(chosen.vram_bytes),
+              total: formatSize(gpu),
+            })
+          : `~${formatSize(chosen.vram_bytes)} VRAM`,
       sizeOf(chosen),
-      group.length > 1 && chosen.id === recommended.id ? t("Best for your GPU") : null,
     ].filter(Boolean);
     const name = packageBase(group[0].name) || group[0].name;
     return (
@@ -509,7 +522,7 @@ export function AudioCppBrowser({
             ariaLabel={t("Quantization")}
           />
         )}
-        {group.length > 1 && qualityNote(chosen.precision) && (
+        {qualityNote(chosen.precision) && (
           <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
             {t(qualityNote(chosen.precision) ?? "")}
           </div>

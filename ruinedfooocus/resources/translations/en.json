@@ -3447,11 +3447,14 @@
   "models.audiocpp_show_fewer": "Show fewer",
   "models.audiocpp_suggested": "Suggested",
   "models.audiocpp_suggested_hint": "The model audio.cpp suggests for this family",
-  "models.audiocpp_best_for_gpu": "Best for your GPU",
-  "models.audiocpp_quality_full": "Full quality, largest files",
-  "models.audiocpp_quality_q8": "Near full quality at about half the size",
-  "models.audiocpp_quality_good": "Good quality, smaller",
-  "models.audiocpp_quality_q4": "Smaller; some quality loss",
-  "models.audiocpp_quality_low": "Smallest; noticeable quality loss",
-  "editor.audiocpp_firered_edit_hint": "How it should sound (whisper, slower, happier), or with Template set to semantic_edit: Replace 'old words' with 'new words'."
+  "editor.audiocpp_firered_edit_hint": "How it should sound (whisper, slower, happier), or with Template set to semantic_edit: Replace 'old words' with 'new words'.",
+  "models.audiocpp_q_full": "Full precision: the reference quality",
+  "models.audiocpp_q_8bit": "8-bit: close to full precision",
+  "models.audiocpp_q_56bit": "5- or 6-bit: small quality loss",
+  "models.audiocpp_q_4bit": "4-bit: some quality loss",
+  "models.audiocpp_q_3bit": "3-bit: clear quality loss",
+  "models.audiocpp_q_2bit": "2-bit or less: large quality loss",
+  "models.audiocpp_installed_lower": "installed",
+  "models.audiocpp_best_fit": "best fit for your GPU",
+  "models.audiocpp_vram_of_total": "~{vram} VRAM of {total}"
 }
