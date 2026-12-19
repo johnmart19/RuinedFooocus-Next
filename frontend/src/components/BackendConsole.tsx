@@ -62,6 +62,24 @@ function savedSources(): Set<ConsoleSource> {
 }
 
 const FONT_SIZES = [10, 11, 12, 13, 14, 16, 18];
+// The floating window's smallest size.
+const FLOAT_MIN_W = 360;
+const FLOAT_MIN_H = 200;
+// Its resize handles: edges, then 16 px corners (the small rounding clips only
+// their outer tip).
+const RESIZE_HANDLES: Array<[string, string]> = [
+  ["n", "top-0 left-4 right-4 h-1.5 cursor-ns-resize"],
+  ["s", "bottom-0 left-4 right-4 h-1.5 cursor-ns-resize"],
+  ["w", "left-0 top-4 bottom-4 w-1.5 cursor-ew-resize"],
+  ["e", "right-0 top-4 bottom-4 w-1.5 cursor-ew-resize"],
+  ["nw", "top-0 left-0 w-4 h-4 cursor-nwse-resize"],
+  ["ne", "top-0 right-0 w-4 h-4 cursor-nesw-resize"],
+  ["sw", "bottom-0 left-0 w-4 h-4 cursor-nesw-resize"],
+  [
+    "se",
+    "bottom-0 right-0 w-4 h-4 cursor-nwse-resize bg-[linear-gradient(135deg,transparent_50%,var(--rf-border-strong)_50%)]",
+  ],
+];
 const MIN_HEIGHT = 120;
 // The console never takes more than this share of the window.
 const MAX_SHARE = 0.8;
@@ -170,30 +188,56 @@ export const BackendConsole: React.FC<{
     setFloating(next);
     localStorage.setItem("rf.console.floating", next ? "1" : "0");
   };
-  // Keeps the window reachable after the app window shrinks.
-  const placed = {
-    w: Math.min(box.w, window.innerWidth - 16),
-    h: Math.min(box.h, window.innerHeight - 16),
-    x: Math.min(Math.max(0, box.x), Math.max(0, window.innerWidth - 120)),
-    y: Math.min(Math.max(0, box.y), Math.max(0, window.innerHeight - 48)),
+  // Always fully inside the app window, also after the app window shrinks.
+  const [, setViewportTick] = useState(0);
+  useEffect(() => {
+    if (!floating) return;
+    const refit = () => setViewportTick((n) => n + 1);
+    window.addEventListener("resize", refit);
+    return () => window.removeEventListener("resize", refit);
+  }, [floating]);
+  const fit = (next: { x: number; y: number; w: number; h: number }) => {
+    const w = Math.min(Math.max(FLOAT_MIN_W, next.w), window.innerWidth);
+    const h = Math.min(Math.max(FLOAT_MIN_H, next.h), window.innerHeight);
+    return {
+      w,
+      h,
+      x: Math.min(Math.max(0, next.x), window.innerWidth - w),
+      y: Math.min(Math.max(0, next.y), window.innerHeight - h),
+    };
   };
-  const dragWindow = (event: React.PointerEvent<HTMLElement>, mode: "move" | "resize") => {
+  const placed = fit(box);
+  // "move" drags the title bar; an edge or corner ("n", "se"...) resizes from it.
+  const dragWindow = (event: React.PointerEvent<HTMLElement>, mode: string) => {
     if (!floating) return;
     if (mode === "move" && (event.target as HTMLElement).closest("button, input, label")) return;
     event.preventDefault();
+    event.stopPropagation();
     const start = { x: event.clientX, y: event.clientY, box: placed };
     let latest = placed;
     const move = (moveEvent: PointerEvent) => {
       const dx = moveEvent.clientX - start.x;
       const dy = moveEvent.clientY - start.y;
-      latest =
-        mode === "move"
-          ? { ...start.box, x: start.box.x + dx, y: start.box.y + dy }
-          : {
-              ...start.box,
-              w: Math.max(320, start.box.w + dx),
-              h: Math.max(MIN_HEIGHT + 60, start.box.h + dy),
-            };
+      const { x, y, w, h } = start.box;
+      let next = { x, y, w, h };
+      if (mode === "move") {
+        next = { x: x + dx, y: y + dy, w, h };
+      } else {
+        // Each edge keeps the opposite one still, down to the smallest size.
+        const right = x + w;
+        const bottom = y + h;
+        if (mode.includes("e")) next.w = Math.min(w + dx, window.innerWidth - x);
+        if (mode.includes("s")) next.h = Math.min(h + dy, window.innerHeight - y);
+        if (mode.includes("w")) {
+          next.x = Math.min(Math.max(0, x + dx), right - FLOAT_MIN_W);
+          next.w = right - next.x;
+        }
+        if (mode.includes("n")) {
+          next.y = Math.min(Math.max(0, y + dy), bottom - FLOAT_MIN_H);
+          next.h = bottom - next.y;
+        }
+      }
+      latest = fit(next);
       setBox(latest);
     };
     const stop = () => {
@@ -269,7 +313,7 @@ export const BackendConsole: React.FC<{
       }
       className={
         floating
-          ? "fixed z-50 rf-elevated rounded-xl border border-[var(--rf-border-strong)] shadow-2xl flex flex-col overflow-hidden"
+          ? "fixed z-50 rf-elevated rounded-md border border-[var(--rf-border-strong)] shadow-2xl flex flex-col overflow-hidden"
           : "relative shrink-0 rf-elevated border-t border-[var(--rf-border-strong)] flex flex-col"
       }
     >
@@ -556,14 +600,16 @@ export const BackendConsole: React.FC<{
           </button>
         )}
       </div>
-      {floating && (
-        <div
-          role="separator"
-          aria-label={t("Resize the console")}
-          onPointerDown={(event) => dragWindow(event, "resize")}
-          className="absolute right-0 bottom-0 w-4 h-4 cursor-nwse-resize z-10 bg-[linear-gradient(135deg,transparent_50%,var(--rf-border-strong)_50%)]"
-        />
-      )}
+      {floating &&
+        RESIZE_HANDLES.map(([edge, place]) => (
+          <div
+            key={edge}
+            role="separator"
+            aria-label={t("Resize the console")}
+            onPointerDown={(event) => dragWindow(event, edge)}
+            className={`absolute z-20 hover:bg-[var(--rf-accent)]/30 ${place}`}
+          />
+        ))}
     </section>
   );
 };
