@@ -468,7 +468,7 @@ export const ImageInspector: React.FC<{
                     className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Boxes className="w-3 h-3" />
-                    {t("Browse Models")}
+                    {t("Browse models")}
                   </button>
                 )}
               </div>
@@ -490,12 +490,11 @@ export const ImageInspector: React.FC<{
                 className="w-full"
               />
               {caps.supportsWorkflowTemplates && activeConfig && (
-                <div className="space-y-1">
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
+                <div className="space-y-2 pt-1">
+                  <label className="text-xs font-semibold text-[var(--rf-text-muted)] block">
                     {t("Workflow")}
                   </label>
                   <RfSelect
-                    size="sm"
                     value={draft.selectedWorkflow}
                     onChange={(val) => onUpdateDraft({ selectedWorkflow: val })}
                     options={activeConfig.templates.workflows.map((w) => ({
@@ -672,19 +671,24 @@ export const ImageInspector: React.FC<{
                   <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                     {t("Seed")}
                   </label>
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-stretch gap-1">
+                    {/* A random seed shows "Random", not a stale number that reads as
+                        the seed this run will use. */}
                     <input
                       type="number"
-                      value={draft.seed}
+                      aria-label={t("Seed")}
+                      value={draft.randomSeed ? "" : draft.seed}
+                      placeholder={draft.randomSeed ? t("Random") : undefined}
                       disabled={draft.randomSeed}
                       onChange={(e) => onUpdateDraft({ seed: Number(e.target.value) })}
-                      className="rf-input w-full px-2 py-1.5 text-xs disabled:opacity-50"
+                      className="rf-input w-full min-w-0 px-2.5 py-1.5 text-xs disabled:opacity-60"
                     />
                     <button
                       type="button"
+                      aria-pressed={draft.randomSeed}
                       onClick={() => onUpdateDraft({ randomSeed: !draft.randomSeed })}
                       title={t("Random seed")}
-                      className={`p-1.5 rounded border cursor-pointer ${
+                      className={`px-2 rounded border cursor-pointer shrink-0 ${
                         draft.randomSeed
                           ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
                           : "rf-btn-secondary"
@@ -697,7 +701,7 @@ export const ImageInspector: React.FC<{
                         type="button"
                         onClick={() => onUpdateDraft({ seed: lastSeed, randomSeed: false })}
                         title={t("Reuse last seed")}
-                        className="p-1.5 rounded border rf-btn-secondary cursor-pointer"
+                        className="px-2 rounded border rf-btn-secondary cursor-pointer shrink-0"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                       </button>

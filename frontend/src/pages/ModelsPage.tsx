@@ -720,7 +720,7 @@ export const ModelsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setUrlModalOpen(true)}
-              className="rf-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+              className="rf-btn-secondary min-h-8 px-2.5 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
             >
               <Link2 className="w-3.5 h-3.5" />
               <span>{t("Download from URL")}</span>
@@ -731,7 +731,7 @@ export const ModelsPage: React.FC = () => {
             data-downloads-trigger
             aria-expanded={downloadsOpen}
             onClick={() => openDownloads(!downloadsOpen)}
-            className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer"
+            className="rf-btn-secondary min-h-8 px-2.5 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
           >
             <Download className="size-3.5" />
             {t("Downloads")}
@@ -739,7 +739,7 @@ export const ModelsPage: React.FC = () => {
           </button>
           <button
             onClick={refreshCurrent}
-            className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+            className="rf-btn-secondary min-h-8 px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             <span>{t("Refresh")}</span>

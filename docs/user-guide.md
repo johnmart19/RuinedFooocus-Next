@@ -605,6 +605,7 @@ Chat's Vision fallback captioners (Florence-2, BrainBLIP, the PixAI tagger; CLIP
 Interrogator's size is approximate) and Settings → Chat's document-search encoder show
 the same download sizes. No SDXL GLIGEN or hypernetwork is published to download: put
 your own file in models/gligen or models/hypernetworks and it is listed.
+
 - **ControlNet by model family.** Create lists only installed ControlNets the selected model can
   use (read from each file's tensors; a file it cannot tell stays listed), and offers the
   catalogue's ControlNets for that family: SDXL control-LoRAs and union, Flux union (InstantX,

@@ -3698,5 +3698,6 @@
   "chat.installed_vision_models": "설치된 비전 모델",
   "chat.vision_model_catalogue": "비전 모델 카탈로그",
   "models.companion_parts_hint": "워크플로가 텍스트 인코더와 VAE도 불러옵니다. 파일에 포함되어 있지 않으면 함께 다운로드됩니다.",
-  "models.companion_parts": "최대 {size}의 추가 구성 요소"
+  "models.companion_parts": "최대 {size}의 추가 구성 요소",
+  "create.seed_random": "무작위"
 }

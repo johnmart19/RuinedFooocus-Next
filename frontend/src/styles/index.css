@@ -776,3 +776,27 @@ html[data-theme="light"] .rf-markdown .hljs-type {
   color: var(--rf-accent);
   text-decoration: underline;
 }
+
+/* Native disclosures look like the app's collapsible sections: a chevron that turns,
+   not the browser's own triangle. */
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::before {
+  content: "";
+  display: inline-block;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: 0 0.55rem 0.1rem 0.1rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+  vertical-align: middle;
+}
+details[open] > summary::before {
+  transform: rotate(45deg);
+}

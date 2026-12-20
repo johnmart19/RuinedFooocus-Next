@@ -3698,5 +3698,6 @@
   "chat.installed_vision_models": "インストール済みのビジョンモデル",
   "chat.vision_model_catalogue": "ビジョンモデルのカタログ",
   "models.companion_parts_hint": "このワークフローはテキストエンコーダーと VAE も読み込みます。ファイルに含まれていなければ一緒にダウンロードされます。",
-  "models.companion_parts": "最大 {size} の追加パーツ"
+  "models.companion_parts": "最大 {size} の追加パーツ",
+  "create.seed_random": "ランダム"
 }

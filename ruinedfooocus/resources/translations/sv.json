@@ -3698,5 +3698,6 @@
   "chat.installed_vision_models": "Installerade bildmodeller",
   "chat.vision_model_catalogue": "Katalog över bildmodeller",
   "models.companion_parts_hint": "Arbetsflödet läser även in en textkodare och en VAE; de laddas ner med den om inte filen innehåller dem.",
-  "models.companion_parts": "upp till {size} delar"
+  "models.companion_parts": "upp till {size} delar",
+  "create.seed_random": "Slumpmässig"
 }

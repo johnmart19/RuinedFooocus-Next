@@ -2666,9 +2666,77 @@ def options(template_id):
             )
         )
     result += _advanced_options(flow, mapped)
-    return _number_repeats(
-        _box_extent(_acronyms(_short_labels(_known_conditions(_gate(flow, result)))))
+    return _described(
+        _number_repeats(
+            _box_extent(_acronyms(_short_labels(_known_conditions(_gate(flow, result)))))
+        )
     )
+
+
+# What a template option does, for the many the template author gave no tooltip.
+# Keyed by the label without its node prefix ("Create Video: bit depth" -> "bit depth").
+OPTION_HELP = {
+    "turbo mode": "Uses the workflow's speed LoRA: a few steps instead of the usual ~30, much faster with a little less detail.",
+    "enable turbo mode": "Uses the workflow's speed LoRA: a few steps instead of the usual ~30, much faster with a little less detail.",
+    "prompt enhance": "Rewrites your prompt with the workflow's language model before it generates.",
+    "width": "Output width in pixels.",
+    "height": "Output height in pixels.",
+    "shift": "Moves sampling toward composition (higher) or fine detail (lower); the model's default suits most images.",
+    "bit depth": "Bits per colour channel in the saved video: 8 is standard, 10 keeps smoother gradients.",
+    "color space": "The colour space written into the video file.",
+    "scale method": "How the image is resized: lanczos is sharp, bilinear soft, nearest keeps hard pixels.",
+    "resize method": "How the input is fitted to the model's size.",
+    "upscale method": "How the image is resized: lanczos is sharp, bilinear soft, nearest keeps hard pixels.",
+    "control strength": "How strongly the control image steers the result; 0 turns it off.",
+    "strength": "How strongly this input steers the result; 0 turns it off.",
+    "start percent": "When the control starts during sampling: 0 is the first step.",
+    "end percent": "When the control stops during sampling: 1 is the last step.",
+    "image strength": "How much of the input image is kept: higher stays closer to it.",
+    "denoise": "How much is redrawn: 1 makes it new, lower keeps more of the input.",
+    "frame count": "How many frames the clip has.",
+    "length": "How many frames the clip has.",
+    "fps": "Frames per second of the clip.",
+    "frame rate": "Frames per second of the clip.",
+    "duration": "Length in seconds.",
+    "batch size": "How many are processed at once: faster, but uses more VRAM.",
+    "score threshold": "Minimum confidence (0 to 1) to keep a detection: higher keeps fewer, surer ones.",
+    "detect threshold": "Minimum confidence (0 to 1) to keep a detection: higher keeps fewer, surer ones.",
+    "threshold": "Values below this are dropped: higher keeps less.",
+    "mask expand": "Grows the mask by this many pixels so the edit blends into its surroundings.",
+    "layers": "How many layers the image is split into.",
+    "segment index": "Which detected segment to use; 0 is the first.",
+    "auto resize input": "Resizes the input to a size the model works with.",
+    "color correction method": "How the result's colours are matched to the source.",
+    "cache device": "Where intermediate results are kept: GPU is faster, CPU saves VRAM.",
+    "stick width": "Line thickness of the drawn pose skeleton.",
+    "face point size": "Size of the drawn face points.",
+    "draw body": "Draws the body keypoints on the pose image.",
+    "draw hands": "Draws the hand keypoints on the pose image.",
+    "draw face": "Draws the face keypoints on the pose image.",
+    "draw feet": "Draws the foot keypoints on the pose image.",
+    "draw head": "Draws the head keypoints on the pose image.",
+    "crop": "How the picture is cropped before the vision encoder reads it.",
+    "weight dtype": "Number precision the model loads in: lower uses less VRAM.",
+    "output normalization": "How the output values are scaled into an image.",
+    "sigmas": "The noise schedule the sampler follows.",
+    "cfg": "How closely the result follows the prompt: higher is stricter, too high looks harsh.",
+    "steps": "Sampling steps: more refine detail but take longer.",
+    "seed": "Repeats a result: the same seed and settings give the same output.",
+}
+
+
+def _described(result):
+    """Each option without its template's tooltip gets RF's description of it."""
+    for option in result:
+        if option.get("info"):
+            continue
+        label = str(option.get("label") or option.get("name") or "")
+        key = label.split(":")[-1].strip().lower()
+        key = re.sub(r"\s*\(.*\)$", "", key)  # "Steps (Turbo mode on)" -> "steps"
+        help_text = OPTION_HELP.get(key)
+        if help_text:
+            option["info"] = help_text
+    return result
 
 
 def _box_extent(result):

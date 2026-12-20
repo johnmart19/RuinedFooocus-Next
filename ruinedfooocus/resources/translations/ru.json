@@ -3698,5 +3698,6 @@
   "chat.installed_vision_models": "Установленные модели зрения",
   "chat.vision_model_catalogue": "Каталог моделей зрения",
   "models.companion_parts_hint": "Его процесс также загружает текстовый энкодер и VAE; они скачаются вместе с ним, если их нет в самом файле.",
-  "models.companion_parts": "до {size} дополнительных частей"
+  "models.companion_parts": "до {size} дополнительных частей",
+  "create.seed_random": "Случайный"
 }

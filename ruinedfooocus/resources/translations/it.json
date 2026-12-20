@@ -3698,5 +3698,6 @@
   "chat.installed_vision_models": "Modelli di visione installati",
   "chat.vision_model_catalogue": "Catalogo modelli di visione",
   "models.companion_parts_hint": "Il suo workflow carica anche un encoder di testo e un VAE; vengono scaricati con esso, a meno che il file non li contenga.",
-  "models.companion_parts": "fino a {size} di componenti"
+  "models.companion_parts": "fino a {size} di componenti",
+  "create.seed_random": "Casuale"
 }

@@ -409,7 +409,7 @@ export const GalleryPage: React.FC = () => {
           <button
             onClick={handleRefresh}
             disabled={loading}
-            className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+            className="rf-btn-secondary min-h-8 px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
             <span>{t("Refresh")}</span>
@@ -420,7 +420,7 @@ export const GalleryPage: React.FC = () => {
                 setSlideshowIdx(0);
                 setSlideshowOpen(true);
               }}
-              className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+              className="rf-btn-secondary min-h-8 px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
             >
               <Play className="w-3.5 h-3.5" />
               <span>{t("Slideshow")}</span>

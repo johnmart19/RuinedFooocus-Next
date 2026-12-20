@@ -3698,5 +3698,6 @@
   "chat.installed_vision_models": "Yüklü görüntü modelleri",
   "chat.vision_model_catalogue": "Görüntü modeli kataloğu",
   "models.companion_parts_hint": "İş akışı ayrıca bir metin kodlayıcı ve VAE yükler; dosya bunları içermiyorsa onunla birlikte iner.",
-  "models.companion_parts": "en fazla {size} ek parça"
+  "models.companion_parts": "en fazla {size} ek parça",
+  "create.seed_random": "Rastgele"
 }

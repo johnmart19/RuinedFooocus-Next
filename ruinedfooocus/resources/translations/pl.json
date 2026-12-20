@@ -3698,5 +3698,6 @@
   "chat.installed_vision_models": "Zainstalowane modele wizji",
   "chat.vision_model_catalogue": "Katalog modeli wizji",
   "models.companion_parts_hint": "Jego workflow wczytuje też koder tekstu i VAE; pobiorą się razem z nim, chyba że plik je zawiera.",
-  "models.companion_parts": "do {size} dodatkowych części"
+  "models.companion_parts": "do {size} dodatkowych części",
+  "create.seed_random": "Losowy"
 }

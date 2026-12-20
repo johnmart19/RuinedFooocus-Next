@@ -766,7 +766,7 @@ export const ChatPage: React.FC = () => {
           <button
             onClick={handleLoadModel}
             disabled={!selectedModel || modelBusy}
-            className="rf-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
+            className="rf-btn-secondary min-h-8 px-2.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
           >
             {modelBusy ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -788,7 +788,7 @@ export const ChatPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openAssistantModal("edit")}
-                className="rf-btn-secondary p-1.5 cursor-pointer"
+                className="rf-btn-secondary size-8 flex items-center justify-center cursor-pointer"
                 title={t("Edit assistant")}
               >
                 <Pencil className="w-3.5 h-3.5" />
@@ -797,7 +797,7 @@ export const ChatPage: React.FC = () => {
             <button
               type="button"
               onClick={() => openAssistantModal("create")}
-              className="rf-btn-secondary p-1.5 cursor-pointer"
+              className="rf-btn-secondary size-8 flex items-center justify-center cursor-pointer"
               title={t("Create new assistant")}
             >
               <Plus className="w-3.5 h-3.5" />

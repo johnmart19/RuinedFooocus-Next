@@ -3698,5 +3698,6 @@
   "chat.installed_vision_models": "Installierte Bildmodelle",
   "chat.vision_model_catalogue": "Katalog der Bildmodelle",
   "models.companion_parts_hint": "Sein Workflow lädt auch einen Textencoder und ein VAE; sie werden mit heruntergeladen, außer die Datei enthält sie.",
-  "models.companion_parts": "bis zu {size} an Zusatzteilen"
+  "models.companion_parts": "bis zu {size} an Zusatzteilen",
+  "create.seed_random": "Zufällig"
 }

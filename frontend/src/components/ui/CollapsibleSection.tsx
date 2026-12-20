@@ -88,7 +88,7 @@ export const CollapsibleSection: React.FC<{
         )}
       </div>
       {isOpen && (
-        <div className="px-3 pb-3 pt-1 border-t border-[var(--rf-border)]/60 space-y-2.5">
+        <div className="px-3 py-3 border-t border-[var(--rf-border)]/60 space-y-2.5">
           {children}
         </div>
       )}
