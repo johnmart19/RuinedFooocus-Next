@@ -68,7 +68,13 @@ flow so their links remain usable without covering another control.
   videos or animations gets a frame of one (Civitai renders it; a Hugging Face clip
   is decoded locally). Filter by category, workflow or quantization; select a card for its cached preview,
   source/license, companion status and resource information. Downloads have progress
-  and cancellation and do not activate a model. Use an installed checkpoint explicitly
+  and cancellation and do not activate a model.
+  A download brings what the model needs to run, each with its own line in
+  **Downloads**: a Recommended card fetches every file its ComfyUI workflow lists;
+  an image, video or audio model from Civitai, Hugging Face or a URL queues the parts
+  its workflow loads (text encoder, VAE...) as soon as the model file is in; a vision
+  chat model brings its projector; an audio.cpp model brings its parts. Parts already
+  installed are skipped, and a part already downloading is not fetched twice. Use an installed checkpoint explicitly
   in Images, or keep selecting local models there. **Browse model catalogue** in Images
   opens this same view. See [model folders and acquisition](model-folders.md).
 - A model is supported when ComfyUI recognises its file and ships an official image workflow

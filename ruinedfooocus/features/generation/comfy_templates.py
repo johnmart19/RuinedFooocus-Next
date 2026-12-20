@@ -4327,6 +4327,51 @@ def missing_downloads(data, values=None, manager=None):
         return []
 
 
+def companion_files(model, manager=None):
+    """Files a just-downloaded model's own workflow loads and that are not installed:
+    the text encoder, VAE and other parts of the template a Generate with it runs.
+    Queued with the model's download so it is ready to use; empty when the model needs
+    nothing else, has no template, or the graph cannot be built here."""
+    from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+    try:
+        path = _resolve(model)
+        template = template_for(path) if path is not None else None
+        if template is None:
+            return []
+        files = catalogue.required_files(template) or []
+        if not files:
+            return []
+        if manager is None:
+            import ruinedfooocus.app.state as shared
+
+            manager = shared.path_manager
+        try:
+            # The graph as a prompt-only run builds it, with this model in it.
+            prompt, _ = compose(template, path, {})
+            used = {
+                value
+                for node in prompt.values()
+                for value in node["inputs"].values()
+                if isinstance(value, str)
+            }
+        except Exception:
+            # Media templates need input files to compose: take the files the graph
+            # loads, without the template's own main model (this file replaces it).
+            from ruinedfooocus.backends.comfy import template_classes
+
+            used = set(_loaded_files(template) or (item["name"] for item in files))
+            used.discard(str(template_classes.load().get(template, {}).get("file") or ""))
+        used.discard(path.name)
+        return [
+            item
+            for item in files
+            if item["name"] in used and catalogue.installed_file(item, manager) is None
+        ]
+    except Exception:  # Never fail a finished download over its companions.
+        return []
+
+
 def download_missing(data, *, check_cancelled, progress=None, values=None, manager=None):
     """Fetch the template files ``data`` needs (preparation queue, before the GPU)."""
     from ruinedfooocus.features.models import comfy_template_catalogue as catalogue

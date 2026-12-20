@@ -333,9 +333,8 @@ def models():
         # Each catalogue entry names its own folder: most vision models are chat
         # models (path_llm) with a projector, a few live in path_vision.
         entry = vision_entry(shared.path_manager, name)
-        folders = shared.path_manager.model_paths.get(entry.get("path") or "path_vision") or []
-        if not isinstance(folders, (list, tuple)):
-            folders = [folders]
+        key = (entry.get("path") or "path_vision").removeprefix("path_")
+        folders = shared.path_manager.get_model_folders(key)
         return any((Path(folder) / name).is_file() for folder in folders)
 
     for name in vision_models(shared.path_manager):

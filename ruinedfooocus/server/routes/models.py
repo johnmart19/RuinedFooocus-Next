@@ -1000,6 +1000,25 @@ class TaskDownloadRequest(BaseModel):
     template: str
 
 
+@router.get("/companions", dependencies=[Depends(require_owner_mode)])
+def model_companions(checkpoint: str = Query(...)):
+    """The files an installed model's workflow still needs (they download with it)."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.generation.comfy_templates import companion_files
+
+    path = shared.models.get_file("checkpoints", checkpoint)
+    if path is None:
+        raise HTTPException(404, "Model not found.")
+    files = companion_files(path, shared.path_manager)
+    return {
+        "checkpoint": checkpoint,
+        "missing": [
+            {"name": item["name"], "folder": item.get("folder"), "bytes": item.get("bytes")}
+            for item in files
+        ],
+    }
+
+
 @router.post("/tasks/download", dependencies=[Depends(require_owner_mode)])
 def download_task_template(payload: TaskDownloadRequest):
     """Queue every missing file of one ComfyUI template (hash-checked, shared)."""
@@ -1362,8 +1381,36 @@ def _start_download_subscription(dl_id: str, spec: dict):
             "download.completed",
             {"id": dl_id, "filename": filename, "destination": str(destination)},
         )
+        _queue_companions(destination)
 
     threading.Thread(target=watch, name=f"rf-dl-{dl_id}", daemon=True).start()
+
+
+# Folders whose files are models a workflow runs (the rest are its parts).
+_MODEL_FOLDERS = frozenset({"checkpoints", "diffusion_models", "unet"})
+
+
+def _queue_companions(destination):
+    """Queue the parts a downloaded model's workflow loads (text encoder, VAE...), so
+    a model from Civitai, Hugging Face or a URL is ready to use when its download ends.
+    Template downloads list their parts already: queueing a part twice joins the
+    running download."""
+    import ruinedfooocus.app.state as shared
+
+    path = Path(destination)
+    if shared.models.offline or not _MODEL_FOLDERS.intersection(p.lower() for p in path.parts):
+        return []
+    from ruinedfooocus.features.generation.comfy_templates import companion_files
+
+    started = []
+    for item in companion_files(path, shared.path_manager):
+        try:
+            started.append(_queue_template_file(item, shared.path_manager))
+        except Exception:
+            _LOG.warning("Could not queue %s for %s", item.get("name"), path.name, exc_info=True)
+    if started:
+        _LOG.info("Queued %d file(s) the workflow of %s loads", len(started), path.name)
+    return started
 
 
 def _enqueue_download(
@@ -1455,6 +1502,7 @@ def start_download(payload: DownloadStartRequest):
     sha256 = payload.sha256
     media = payload.media
     part_keys = ()
+    projector = None
 
     if payload.key:
         entries, _ = load_catalogue()
@@ -1467,6 +1515,9 @@ def start_download(payload: DownloadStartRequest):
         expected_size = entry.get("size")
         sha256 = entry.get("sha256")
         part_keys = entry.get("parts") or ()
+        # A vision chat model sees pictures through its projector: it comes along.
+        if entry.get("mmproj") and ("vision/" + entry["mmproj"]) in entries:
+            projector = "vision/" + entry["mmproj"]
     elif url:
         from ruinedfooocus.features.models import popular_models
         from ruinedfooocus.features.models.model_media import family_media_or_none
@@ -1536,6 +1587,19 @@ def start_download(payload: DownloadStartRequest):
                     filename=part["filename"],
                     expected_size=part.get("size"),
                     sha256=part.get("sha256"),
+                )
+        if projector is not None:
+            name = entries[projector]["filename"]
+            folders = shared.path_manager.get_model_folders("vision")
+            if not any((Path(folder) / name).is_file() for folder in folders):
+                # Where and how RF fetches it on first use: pinned URL, size, checksum.
+                request = shared.path_manager.preparation_request(projector)
+                _enqueue_download(
+                    url=request.url,
+                    destination=request.destination,
+                    filename=name,
+                    expected_size=request.expected_size,
+                    sha256=request.sha256,
                 )
     except Exception as error:
         raise HTTPException(400, str(error)) from error

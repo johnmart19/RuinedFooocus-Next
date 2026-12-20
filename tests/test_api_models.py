@@ -32,7 +32,8 @@ class ApiModelListTests(unittest.TestCase):
                     },
                     "upscalers/x2.pth": {"filename": "x2.pth", "path": "path_upscalers"},
                 },
-                model_paths={"path_llm": [str(llm)], "path_vision": str(vision)},
+                # RF's own folder lookup, by the catalogue path without "path_".
+                get_model_folders=lambda name: {"llm": [llm], "vision": [vision]}.get(name, []),
                 upscaler_filenames=[],
             )
             models = SimpleNamespace(get_names=lambda kind: [])
