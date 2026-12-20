@@ -3492,5 +3492,9 @@
   "models.audiocpp_note_ming3_tts": "En inbyggd röst väljer Mings ip-mall; röstdesign tar i stället en beskrivning.",
   "models.audiocpp_note_auk": "Körs på AMD-GPU:er med audio.cpp:s ROCm-version; redigeringar tar engelska instruktioner med AuK:s formulering.",
   "models.audiocpp_note_latentsync": "Körs bildruta för bildruta på Vulkan: cirka 5,5 minuter för 5 s video.",
-  "models.audiocpp_note_vibeasr": "Körs bara på CPU:n (dess BitNet-operationer finns bara där); konverteras en gång efter nedladdning."
+  "models.audiocpp_note_vibeasr": "Körs bara på CPU:n (dess BitNet-operationer finns bara där); konverteras en gång efter nedladdning.",
+  "desktop.chat_no_model_loaded": "Ingen chattmodell är inläst",
+  "desktop.chat_media_needs_images": "Välj Automatiska bilder så att Chatt kan skapa video, 3D och ljud",
+  "desktop.chat_review_needs_auto": "Välj Automatiska bilder: Granskning kontrollerar bilderna som Chatt skapar",
+  "desktop.chat_vision_via_reviewer": "Bifogade bilder läses av visionsmodellen och skickas sedan till denna textmodell"
 }

@@ -3492,5 +3492,9 @@
   "models.audiocpp_note_ming3_tts": "내장 음성을 고르면 Ming의 ip 템플릿이 선택됩니다. 음성 디자인은 대신 설명을 씁니다.",
   "models.audiocpp_note_auk": "AMD GPU에서 audio.cpp의 ROCm 빌드로 실행됩니다. 편집은 AuK 문구의 영어 지시를 받습니다.",
   "models.audiocpp_note_latentsync": "Vulkan에서 한 프레임씩 처리합니다. 5초 영상에 약 5.5분.",
-  "models.audiocpp_note_vibeasr": "CPU에서만 실행됩니다(BitNet 연산이 CPU에만 있음). 다운로드 후 한 번 변환됩니다."
+  "models.audiocpp_note_vibeasr": "CPU에서만 실행됩니다(BitNet 연산이 CPU에만 있음). 다운로드 후 한 번 변환됩니다.",
+  "desktop.chat_no_model_loaded": "불러온 채팅 모델이 없습니다",
+  "desktop.chat_media_needs_images": "채팅이 동영상, 3D, 오디오를 만들게 하려면 자동 이미지를 고르세요",
+  "desktop.chat_review_needs_auto": "자동 이미지를 고르세요. 검토는 채팅이 만든 이미지를 확인합니다",
+  "desktop.chat_vision_via_reviewer": "첨부한 그림은 비전 모델이 읽은 뒤 이 텍스트 전용 모델에 전달합니다"
 }

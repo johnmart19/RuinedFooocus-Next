@@ -3492,5 +3492,9 @@
   "models.audiocpp_note_ming3_tts": "Yerleşik bir ses Ming'in ip şablonunu seçer; ses tasarımı bunun yerine bir açıklama alır.",
   "models.audiocpp_note_auk": "AMD GPU'larda audio.cpp'nin ROCm sürümüyle çalışır; düzenlemeler AuK'nin ifadesiyle İngilizce talimat alır.",
   "models.audiocpp_note_latentsync": "Vulkan'da kare kare çalışır: 5 sn video için yaklaşık 5,5 dakika.",
-  "models.audiocpp_note_vibeasr": "Yalnızca CPU'da çalışır (BitNet işlemleri yalnızca orada var); indirildikten sonra bir kez dönüştürülür."
+  "models.audiocpp_note_vibeasr": "Yalnızca CPU'da çalışır (BitNet işlemleri yalnızca orada var); indirildikten sonra bir kez dönüştürülür.",
+  "desktop.chat_no_model_loaded": "Yüklü sohbet modeli yok",
+  "desktop.chat_media_needs_images": "Sohbetin video, 3D ve ses oluşturması için Otomatik görseller'i seçin",
+  "desktop.chat_review_needs_auto": "Otomatik görseller'i seçin: İnceleme, sohbetin oluşturduğu görselleri denetler",
+  "desktop.chat_vision_via_reviewer": "Ekli görselleri görme modeli okur, ardından bu yalnızca metin modeline aktarır"
 }

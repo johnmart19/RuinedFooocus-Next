@@ -3492,5 +3492,9 @@
   "models.audiocpp_note_ming3_tts": "Eine eingebaute Stimme wählt Mings ip-Vorlage; das Stimmdesign nimmt stattdessen eine Beschreibung.",
   "models.audiocpp_note_auk": "Läuft auf AMD-GPUs mit dem ROCm-Build von audio.cpp; Bearbeitungen nehmen englische Anweisungen in AuKs Wortlaut.",
   "models.audiocpp_note_latentsync": "Läuft unter Vulkan Bild für Bild: etwa 5,5 Minuten für 5 s Video.",
-  "models.audiocpp_note_vibeasr": "Läuft nur auf der CPU (seine BitNet-Operationen gibt es nur dort); wird nach dem Download einmal umgewandelt."
+  "models.audiocpp_note_vibeasr": "Läuft nur auf der CPU (seine BitNet-Operationen gibt es nur dort); wird nach dem Download einmal umgewandelt.",
+  "desktop.chat_no_model_loaded": "Kein Chat-Modell geladen",
+  "desktop.chat_media_needs_images": "Wähle „Automatische Bilder“, damit Chat Videos, 3D und Audio erstellen kann",
+  "desktop.chat_review_needs_auto": "Wähle „Automatische Bilder“: Die Prüfung bewertet die Bilder, die Chat erstellt",
+  "desktop.chat_vision_via_reviewer": "Angehängte Bilder liest das Vision-Modell und gibt sie an dieses reine Textmodell weiter"
 }

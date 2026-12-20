@@ -468,4 +468,6 @@ export interface ChatModelItem {
   name: string;
   path: string;
   evidence: Array<[string, string]>;
+  /** Reads pictures itself (true), text-only (false), or a file RF does not know (null). */
+  vision?: boolean | null;
 }

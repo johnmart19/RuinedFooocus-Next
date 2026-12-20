@@ -3492,5 +3492,9 @@
   "models.audiocpp_note_ming3_tts": "Uma voz integrada escolhe o modelo ip do Ming; o design de voz usa uma descrição no lugar.",
   "models.audiocpp_note_auk": "Roda em GPUs AMD com a versão ROCm do audio.cpp; as edições usam instruções em inglês na redação do AuK.",
   "models.audiocpp_note_latentsync": "Roda quadro a quadro no Vulkan: cerca de 5,5 minutos para 5 s de vídeo.",
-  "models.audiocpp_note_vibeasr": "Roda só na CPU (suas operações BitNet só existem lá); convertido uma vez após o download."
+  "models.audiocpp_note_vibeasr": "Roda só na CPU (suas operações BitNet só existem lá); convertido uma vez após o download.",
+  "desktop.chat_no_model_loaded": "Nenhum modelo de chat está carregado",
+  "desktop.chat_media_needs_images": "Escolha Imagens automáticas para o Chat criar vídeo, 3D e áudio",
+  "desktop.chat_review_needs_auto": "Escolha Imagens automáticas: a Revisão verifica as imagens que o Chat cria",
+  "desktop.chat_vision_via_reviewer": "As imagens anexadas são lidas pelo modelo de visão e passadas a este modelo só de texto"
 }

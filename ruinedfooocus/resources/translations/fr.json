@@ -3492,5 +3492,9 @@
   "models.audiocpp_note_ming3_tts": "Une voix intégrée choisit le modèle ip de Ming ; la conception de voix prend plutôt une description.",
   "models.audiocpp_note_auk": "Fonctionne sur GPU AMD avec la version ROCm d'audio.cpp ; les modifications prennent des instructions en anglais dans la formulation d'AuK.",
   "models.audiocpp_note_latentsync": "Fonctionne image par image sous Vulkan : environ 5,5 minutes pour 5 s de vidéo.",
-  "models.audiocpp_note_vibeasr": "Fonctionne uniquement sur le CPU (ses opérations BitNet n'existent que là) ; converti une fois après le téléchargement."
+  "models.audiocpp_note_vibeasr": "Fonctionne uniquement sur le CPU (ses opérations BitNet n'existent que là) ; converti une fois après le téléchargement.",
+  "desktop.chat_no_model_loaded": "Aucun modèle de chat n'est chargé",
+  "desktop.chat_media_needs_images": "Choisissez Images auto pour que Chat puisse créer vidéo, 3D et audio",
+  "desktop.chat_review_needs_auto": "Choisissez Images auto : Vérifier contrôle les images que Chat crée",
+  "desktop.chat_vision_via_reviewer": "Les images jointes sont lues par le modèle de vision, puis transmises à ce modèle texte seul"
 }

@@ -57,6 +57,7 @@ interface CatalogueVariant {
   label: string;
   value: string;
   installed: boolean;
+  vision?: boolean | null;
 }
 
 interface CatalogueGroup {
@@ -329,6 +330,32 @@ export const ChatPage: React.FC = () => {
   }, [messages]);
 
   const currentAssistantObj = assistants.find((a) => a.identity === selectedAssistant);
+  // Whether the chosen model reads pictures itself: only then (or for a file RF does
+  // not know, when projectors exist) does picking a projector mean anything.
+  const selectedVision = (() => {
+    const local = models.find((m) => m.name === selectedModel || m.path === selectedModel);
+    if (local) return local.vision ?? null;
+    for (const group of catalogue) {
+      const variant = group.variants.find((v) => v.value === selectedModel);
+      if (variant) return variant.vision ?? null;
+    }
+    return null;
+  })();
+  const showProjector =
+    selectedVision === true || (selectedVision === null && projectors.length > 0);
+  // Video, 3D and audio jobs run only with Auto images (Preview drafts without
+  // running anything); Review looks at the images Chat made.
+  const mediaAllowed = imageToolMode === "run";
+  const reviewAllowed = imageToolMode === "run";
+  const toolButton = (on: boolean, allowed: boolean) =>
+    `px-2 py-1 rounded ${
+      !allowed
+        ? "text-[var(--rf-text-dim)] opacity-50 cursor-not-allowed"
+        : on
+          ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium cursor-pointer"
+          : "text-[var(--rf-text-muted)] line-through cursor-pointer"
+    }`;
+
   const selectedIsInstalled =
     models.some((m) => m.name === selectedModel || m.path === selectedModel) ||
     catalogue.some((g) => g.variants.some((v) => v.value === selectedModel && v.installed));
@@ -663,17 +690,19 @@ export const ChatPage: React.FC = () => {
             className="max-w-[14.375rem] min-w-[11.25rem]"
           />
 
-          <RfSelect
-            size="sm"
-            value={selectedProjector}
-            onChange={(val) => setSelectedProjector(val)}
-            options={[
-              { value: "Auto", label: t("Projector: Auto") },
-              { value: "None", label: t("No vision projector") },
-              ...projectors.map((p) => ({ value: p, label: p })),
-            ]}
-            className="max-w-[10rem] min-w-[8.125rem]"
-          />
+          {showProjector && (
+            <RfSelect
+              size="sm"
+              value={selectedProjector}
+              onChange={(val) => setSelectedProjector(val)}
+              options={[
+                { value: "Auto", label: t("Projector: Auto") },
+                { value: "None", label: t("No vision projector") },
+                ...projectors.map((p) => ({ value: p, label: p })),
+              ]}
+              className="max-w-[10rem] min-w-[8.125rem]"
+            />
+          )}
 
           <button
             onClick={handleLoadModel}
@@ -759,7 +788,11 @@ export const ChatPage: React.FC = () => {
             className="flex items-center gap-1 bg-[var(--rf-bg-input)] p-0.5 rounded-lg border border-[var(--rf-border)] text-xs"
             role="group"
             aria-label={t("Media Chat may make")}
-            title={t("Media Chat may make with installed models when you ask for them")}
+            title={
+              mediaAllowed
+                ? t("Media Chat may make with installed models when you ask for them")
+                : t("Choose Auto images to let Chat make video, 3D and audio")
+            }
           >
             {(
               [
@@ -771,13 +804,10 @@ export const ChatPage: React.FC = () => {
               <button
                 key={media}
                 type="button"
-                aria-pressed={mediaTools.includes(media)}
+                aria-pressed={mediaAllowed && mediaTools.includes(media)}
+                disabled={!mediaAllowed}
                 onClick={() => toggleMedia(media)}
-                className={`px-2 py-1 rounded cursor-pointer ${
-                  mediaTools.includes(media)
-                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
-                    : "text-[var(--rf-text-muted)] line-through"
-                }`}
+                className={toolButton(mediaTools.includes(media), mediaAllowed)}
               >
                 {label}
               </button>
@@ -786,27 +816,30 @@ export const ChatPage: React.FC = () => {
               type="button"
               aria-pressed={visionOn}
               onClick={toggleVision}
-              title={t("Let the chat model read attached pictures")}
-              className={`px-2 py-1 rounded cursor-pointer ${
-                visionOn
-                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
-                  : "text-[var(--rf-text-muted)] line-through"
-              }`}
+              title={
+                selectedVision === false
+                  ? t(
+                      "Attached pictures are read by the Vision model, then passed to this text-only model",
+                    )
+                  : t("Let the chat model read attached pictures")
+              }
+              className={toolButton(visionOn, true)}
             >
               {t("Vision")}
             </button>
             <button
               type="button"
-              aria-pressed={reviewOn}
+              aria-pressed={reviewAllowed && reviewOn}
+              disabled={!reviewAllowed}
               onClick={toggleReview}
-              title={t(
-                "After making an image, the model looks at it (its own vision or the Vision model) and says whether it matches",
-              )}
-              className={`px-2 py-1 rounded cursor-pointer ${
-                reviewOn
-                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
-                  : "text-[var(--rf-text-muted)] line-through"
-              }`}
+              title={
+                reviewAllowed
+                  ? t(
+                      "After making an image, the model looks at it (its own vision or the Vision model) and says whether it matches",
+                    )
+                  : t("Choose Auto images: Review checks the images Chat makes")
+              }
+              className={toolButton(reviewOn, reviewAllowed)}
             >
               {t("Review")}
             </button>
@@ -858,8 +891,9 @@ export const ChatPage: React.FC = () => {
           </button>
           <button
             onClick={handleUnloadModel}
-            disabled={modelBusy}
-            className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer"
+            disabled={modelBusy || !activeModel}
+            title={activeModel ? undefined : t("No chat model is loaded")}
+            className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Power className="w-3.5 h-3.5" />
             <span>{t("Unload")}</span>

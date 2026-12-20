@@ -3492,5 +3492,9 @@
   "models.audiocpp_note_ming3_tts": "內建聲音會選用 Ming 的 ip 範本；聲音設計則使用描述。",
   "models.audiocpp_note_auk": "在 AMD GPU 上以 audio.cpp 的 ROCm 版本執行；編輯使用 AuK 措辭的英文指令。",
   "models.audiocpp_note_latentsync": "在 Vulkan 上逐格執行：5 秒影片約需 5.5 分鐘。",
-  "models.audiocpp_note_vibeasr": "僅在 CPU 上執行（其 BitNet 運算只存在於 CPU）；下載後轉換一次。"
+  "models.audiocpp_note_vibeasr": "僅在 CPU 上執行（其 BitNet 運算只存在於 CPU）；下載後轉換一次。",
+  "desktop.chat_no_model_loaded": "未載入聊天模型",
+  "desktop.chat_media_needs_images": "選擇「自動影像」，聊天才能產生影片、3D 和音訊",
+  "desktop.chat_review_needs_auto": "選擇「自動影像」：審閱會檢查聊天產生的影像",
+  "desktop.chat_vision_via_reviewer": "附加的圖片由視覺模型讀取，再交給這個純文字模型"
 }

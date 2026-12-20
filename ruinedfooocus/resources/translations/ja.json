@@ -3492,5 +3492,9 @@
   "models.audiocpp_note_ming3_tts": "内蔵音声を選ぶと Ming の ip テンプレートになります。音声デザインは代わりに説明文を使います。",
   "models.audiocpp_note_auk": "AMD GPU では audio.cpp の ROCm ビルドで動作します。編集は AuK の言い回しの英語の指示で行います。",
   "models.audiocpp_note_latentsync": "Vulkan では 1 フレームずつ処理: 5 秒の動画に約 5.5 分。",
-  "models.audiocpp_note_vibeasr": "CPU でのみ動作（BitNet 演算は CPU にしかありません）。ダウンロード後に一度変換されます。"
+  "models.audiocpp_note_vibeasr": "CPU でのみ動作（BitNet 演算は CPU にしかありません）。ダウンロード後に一度変換されます。",
+  "desktop.chat_no_model_loaded": "チャットモデルが読み込まれていません",
+  "desktop.chat_media_needs_images": "チャットに動画・3D・音声を作らせるには「自動画像」を選んでください",
+  "desktop.chat_review_needs_auto": "「自動画像」を選んでください。レビューはチャットが作った画像を確認します",
+  "desktop.chat_vision_via_reviewer": "添付画像はビジョンモデルが読み取り、このテキスト専用モデルに渡します"
 }

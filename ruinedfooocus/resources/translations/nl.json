@@ -3492,5 +3492,9 @@
   "models.audiocpp_note_ming3_tts": "Een ingebouwde stem kiest Mings ip-sjabloon; stemontwerp gebruikt in plaats daarvan een beschrijving.",
   "models.audiocpp_note_auk": "Draait op AMD-GPU's met de ROCm-build van audio.cpp; bewerkingen nemen Engelse instructies in de bewoording van AuK.",
   "models.audiocpp_note_latentsync": "Draait op Vulkan frame voor frame: ongeveer 5,5 minuten voor 5 s video.",
-  "models.audiocpp_note_vibeasr": "Draait alleen op de CPU (de BitNet-bewerkingen bestaan alleen daar); wordt na de download één keer omgezet."
+  "models.audiocpp_note_vibeasr": "Draait alleen op de CPU (de BitNet-bewerkingen bestaan alleen daar); wordt na de download één keer omgezet.",
+  "desktop.chat_no_model_loaded": "Er is geen chatmodel geladen",
+  "desktop.chat_media_needs_images": "Kies Automatische afbeeldingen om Chat video, 3D en audio te laten maken",
+  "desktop.chat_review_needs_auto": "Kies Automatische afbeeldingen: Controle bekijkt de afbeeldingen die Chat maakt",
+  "desktop.chat_vision_via_reviewer": "Bijgevoegde afbeeldingen worden door het visiemodel gelezen en doorgegeven aan dit tekstmodel"
 }

@@ -112,6 +112,15 @@ def get_chat_models():
     # The projector files, not the chat models that use them (the menu saved a chat
     # model as the projector).
     projectors = list(vision_projectors(shared.path_manager))
+    from ruinedfooocus.features.chat import llama_vision
+
+    def reads_pictures(model) -> bool | None:
+        """True when the model reads pictures itself (its catalogue entry names a
+        projector), False when the catalogue knows it as text-only, None for a file
+        the catalogue does not know (the user may pair it with a projector)."""
+        entry = llama_vision.vision_entry(shared.path_manager, model)
+        return bool(entry.get("mmproj")) if entry else None
+
     items = []
     for name, path in models_map.items():
         p = Path(path)
@@ -120,6 +129,7 @@ def get_chat_models():
                 "name": name,
                 "path": str(p),
                 "evidence": source_evidence(p) if p.is_file() else [],
+                "vision": reads_pictures(p),
             }
         )
 
@@ -137,7 +147,14 @@ def get_chat_models():
                     )
                     or any(Path(lp).name == str(value) for lp in local_paths)
                 )
-                variants.append({"label": label, "value": value, "installed": is_inst})
+                variants.append(
+                    {
+                        "label": label,
+                        "value": value,
+                        "installed": is_inst,
+                        "vision": reads_pictures(value),
+                    }
+                )
             catalogue_groups.append(
                 {
                     "name": group_name,
@@ -172,7 +189,6 @@ def get_chat_models():
 
     selected_name = shared.settings.default_settings.get("llama_localfile", "")
     selected_path = models_map.get(selected_name) or selected_name
-    from ruinedfooocus.features.chat import llama_vision
 
     has_vision = bool(
         vision_projector or (selected_path and llama_vision.model_has_vision(selected_path))

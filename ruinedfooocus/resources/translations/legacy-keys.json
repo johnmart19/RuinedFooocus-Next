@@ -3486,5 +3486,9 @@
   "A built-in voice selects Ming's ip template; voice design takes a description instead.": "models.audiocpp_note_ming3_tts",
   "Runs on audio.cpp's ROCm build on AMD GPUs; edits take English instructions in AuK's wording.": "models.audiocpp_note_auk",
   "Runs one frame at a time on Vulkan: about 5.5 minutes for 5 s of video.": "models.audiocpp_note_latentsync",
-  "Runs on the CPU only (its BitNet operations exist only there); converted once after download.": "models.audiocpp_note_vibeasr"
+  "Runs on the CPU only (its BitNet operations exist only there); converted once after download.": "models.audiocpp_note_vibeasr",
+  "No chat model is loaded": "desktop.chat_no_model_loaded",
+  "Choose Auto images: Review checks the images Chat makes": "desktop.chat_review_needs_auto",
+  "Attached pictures are read by the Vision model, then passed to this text-only model": "desktop.chat_vision_via_reviewer",
+  "Choose Auto images to let Chat make video, 3D and audio": "desktop.chat_media_needs_images"
 }
