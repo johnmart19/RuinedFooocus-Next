@@ -351,22 +351,18 @@ export const SettingsPage: React.FC = () => {
   };
 
   const loadAll = async (includeUnavail = showUnavailable) => {
-    try {
-      const [s, p, h, c] = await Promise.all([
-        apiFetch<SettingsPayload>("/api/v1/settings"),
-        apiFetch<typeof pathsData>("/api/v1/settings/paths"),
-        apiFetch<NonNullable<typeof hardwareData>>(
-          `/api/v1/hardware?include_unavailable=${includeUnavail}`,
-        ),
-        apiFetch<ChatDiagnosticsPayload>("/api/v1/chat/models").catch(() => null),
-      ]);
-      setSettingsData(s);
-      setPathsData(p);
-      setHardwareData(h);
-      if (c) setChatDiag(c);
-    } catch (err) {
+    // Each part shows as soon as it arrives: the hardware probe takes seconds, and
+    // waiting for it left Theme and Language empty ("Select...") meanwhile.
+    const fail = (err: unknown) =>
       pushToast("error", err instanceof Error ? err.message : "Could not load settings.");
-    }
+    await Promise.all([
+      apiFetch<SettingsPayload>("/api/v1/settings").then(setSettingsData, fail),
+      apiFetch<typeof pathsData>("/api/v1/settings/paths").then(setPathsData, fail),
+      apiFetch<NonNullable<typeof hardwareData>>(
+        `/api/v1/hardware?include_unavailable=${includeUnavail}`,
+      ).then(setHardwareData, fail),
+      apiFetch<ChatDiagnosticsPayload>("/api/v1/chat/models").then(setChatDiag, () => {}),
+    ]);
   };
 
   // Load on mount, and again once signed in: a page opened behind the sign-in
