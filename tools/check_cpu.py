@@ -17,7 +17,8 @@ RUNNER = """import os, sys, unittest
 # Hide every GPU before torch loads; Windows drops variables set to ''.
 hidden = '-1' if os.name == 'nt' else ''
 os.environ.update(CUDA_VISIBLE_DEVICES=hidden, HIP_VISIBLE_DEVICES=hidden, ROCR_VISIBLE_DEVICES=hidden)
-sys.argv = [sys.argv[0], '--cpu']
+# --offline keeps background refreshes (template classes, catalogues) off the network.
+sys.argv = [sys.argv[0], '--cpu', '--offline']
 import torch
 
 def prohibit_gpu(*args, **kwargs):

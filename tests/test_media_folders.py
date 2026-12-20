@@ -202,6 +202,7 @@ class TemplateDownloadRouteTests(unittest.TestCase):
         entry = dict(template="3d_example", files=[item])
         queued = []
         with (
+            patch("ruinedfooocus.app.state.models.offline", False),
             patch.object(catalogue, "entries", return_value=[entry]),
             patch.object(catalogue, "missing_files", return_value=[item]),
             patch.object(

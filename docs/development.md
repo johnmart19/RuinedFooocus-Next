@@ -35,7 +35,9 @@ python tools/check_cpu.py test_<feature>.py # one file
 
 The runner shares the feature validator's GPU-initialization/probe guard, expands
 filenames before discovery to exclude video modules and gives each invocation
-private writable data with Hugging Face offline mode. It does not install
+private writable data with Hugging Face offline mode and RF's own `--offline` flag,
+so background refreshes stay off the network; a test that needs online behaviour
+patches `state.models.offline`. It does not install
 dependencies, start the app or run image generation. A test can still have its
 own side effects: inspect newly selected suites and mock external work. Broader
 CPU discovery is explicit (`"test_*.py"`), not the default after each edit.

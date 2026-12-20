@@ -284,6 +284,7 @@ class AudioCppPreflightTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(len(self.queued), 1)
 
+    @patch("ruinedfooocus.app.state.models.offline", False)
     def test_a_drama3_clone_needs_the_reference_transcript(self):
         self.install("Drama-3/drama3.gguf")
         reference = self.root / "uploads" / "reference.wav"
