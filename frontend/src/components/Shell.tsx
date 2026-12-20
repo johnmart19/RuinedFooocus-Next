@@ -415,9 +415,12 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   {liveDownloads.length === 1 ? liveDownloads[0].filename : t("Downloads")}
                 </span>
               </span>
-              <span className="absolute -right-1 -top-1 nav-wide:static min-w-4 px-1 rounded bg-[var(--rf-bg-elevated)] border border-[var(--rf-border)] text-[0.625rem] nav-wide:text-xs text-[var(--rf-accent)] font-semibold leading-4 text-center">
-                {activeDownloadCount > 0 ? activeDownloadCount : Object.keys(downloads).length}
-              </span>
+              {/* No badge while the panel is open on an empty list: "0" says nothing. */}
+              {(activeDownloadCount > 0 || Object.keys(downloads).length > 0) && (
+                <span className="absolute -right-1 -top-1 nav-wide:static min-w-4 px-1 rounded bg-[var(--rf-bg-elevated)] border border-[var(--rf-border)] text-[0.625rem] nav-wide:text-xs text-[var(--rf-accent)] font-semibold leading-4 text-center">
+                  {activeDownloadCount > 0 ? activeDownloadCount : Object.keys(downloads).length}
+                </span>
+              )}
             </button>
           )}
           <DownloadsPopover open={downloadsOpen} onClose={() => setDownloadsOpen(false)} />

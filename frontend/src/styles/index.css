@@ -102,6 +102,11 @@ html[data-theme="monochrome"] {
   box-sizing: border-box;
 }
 
+/* Sliders follow the theme's accent (a slider without the class was browser blue). */
+input[type="range"] {
+  accent-color: var(--rf-accent);
+}
+
 html {
   scrollbar-gutter: stable;
   /* Every rem-based size (text, spacing, panels) follows this: it grows with wide
