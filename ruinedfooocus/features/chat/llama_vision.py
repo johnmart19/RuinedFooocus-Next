@@ -277,13 +277,49 @@ def vision_entry(path_manager, model):
     ) or path_manager.DOWNLOADABLE_FILES.get("vision/" + name, {})
 
 
-def local_projector(path_manager, model_name):
-    """The installed projector whose name after "mmproj-" starts the model's
-    ("mmproj-Muse-Glimmer-1.5-30B-INT4" for "Muse-Glimmer-1.5-30B-INT4-Q4_K"): a
-    suggestion for a model dropped in by hand. Auto never takes it unverified;
-    choosing it under Projector makes the pair, which llama.cpp checks on load."""
+def _projector_core(stem):
+    """What a projector's name says about its model: "mmproj-Qwen4-35B-A3B-F16" ->
+    "qwen4-35b-a3b"; a generic "mmproj-F16" says nothing ("")."""
+    from ruinedfooocus.features.chat.draft_models import base_name
+
+    core = stem.casefold().removeprefix("mmproj").lstrip("-_.")
+    # A leading separator lets a name that is only a precision ("f16") drop whole.
+    return base_name("-" + core + ".gguf").lstrip("-_.").casefold() if core else ""
+
+
+def _gguf_names(path):
+    from ruinedfooocus.features.models.gguf_metadata import (
+        read_scalar_numbers,
+        read_scalar_strings,
+    )
+
+    try:
+        strings = read_scalar_strings(path, {"general.name", "general.architecture"})
+        architecture = strings.get("general.architecture", "")
+        numbers = read_scalar_numbers(
+            path, ["clip.vision.projection_dim", f"{architecture}.embedding_length"]
+        )
+    except (OSError, ValueError):
+        return "", None
+    width = numbers.get("clip.vision.projection_dim") or numbers.get(
+        f"{architecture}.embedding_length"
+    )
+    return strings.get("general.name", "").casefold(), width
+
+
+def local_projector(path_manager, model_name, model_path=None):
+    """The installed projector made for a model dropped in by hand: one whose name
+    after "mmproj-" starts the model's ("mmproj-Muse-Glimmer-1.5-30B-INT4" for
+    "Muse-Glimmer-1.5-30B-INT4-Q4_K"), or names the same model in another precision
+    ("mmproj-Qwen4-35B-A3B-F16" for "Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002"). A
+    generic "mmproj-F16.gguf" fits when its header names the model (general.name)
+    and its output width is the model's. A suggestion: Auto never takes it
+    unverified; choosing it under Projector makes the pair, which llama.cpp checks."""
+    from ruinedfooocus.features.chat.draft_models import base_name
+
     stem = Path(model_name).stem.casefold()
-    best = None
+    model_base = base_name(Path(model_name).name).casefold()
+    best, generic = None, []
     try:
         roots = path_manager.get_model_folders("vision")
     except Exception:
@@ -298,9 +334,44 @@ def local_projector(path_manager, model_name):
             if not lowered.startswith("mmproj"):
                 continue
             core = lowered.removeprefix("mmproj").lstrip("-_.")
-            if core and stem.startswith(core) and (best is None or len(core) > best[0]):
-                best = (len(core), path.name)
-    return best[1] if best else None
+            named = _projector_core(path.stem)
+            if not named:
+                generic.append(path)
+            elif core and (stem.startswith(core) or named == model_base):
+                if best is None or len(core) > best[0]:
+                    best = (len(core), path.name)
+    if best:
+        return best[1]
+    if model_path and generic:
+        name, width = _gguf_names(model_path)
+        for path in sorted(generic):
+            projector_name, projector_width = _gguf_names(path)
+            if name and projector_name == name and (not width or projector_width == width):
+                return path.name
+    return None
+
+
+def projector_import_name(path):
+    """A real name for a generic projector dropped into Autodetect ("mmproj-F16.gguf"
+    -> "mmproj-Qwen4-35B-A3B-F16.gguf"), from the model name in its header, so it
+    pairs with its model and the next generic one doesn't collide. None to keep."""
+    import re
+
+    path = Path(path)
+    if _projector_core(path.stem):
+        return None
+    from ruinedfooocus.features.models.gguf_metadata import read_scalar_strings
+
+    try:
+        name = read_scalar_strings(path, {"general.name"}).get("general.name", "")
+    except (OSError, ValueError):
+        return None
+    name = re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-.")
+    if not name:
+        return None
+    precision = path.stem.casefold().removeprefix("mmproj").lstrip("-_.")
+    suffix = path.stem[len(path.stem) - len(precision) :] if precision else ""
+    return f"mmproj-{name}{'-' + suffix if suffix else ''}{path.suffix}"
 
 
 def model_has_vision(model):

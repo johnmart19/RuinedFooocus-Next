@@ -158,7 +158,7 @@ def get_chat_models():
                 "vision": reads_pictures(p),
                 # For a model dropped in by hand: the installed projector named for it
                 # (picked under Projector), and the drafter that runs beside it.
-                "suggested_projector": llama_vision.local_projector(shared.path_manager, name),
+                "suggested_projector": llama_vision.local_projector(shared.path_manager, name, p),
                 "drafter": _drafter_name(p),
             }
         )

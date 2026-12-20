@@ -618,6 +618,12 @@ class InboxSorter:
                         relative = (
                             path.name if category in FLAT_CATEGORIES else path.relative_to(root)
                         )
+                        if category == "vision":
+                            from ruinedfooocus.features.chat.llama_vision import (
+                                projector_import_name,
+                            )
+
+                            relative = projector_import_name(path) or relative
                         target = target_root / relative
                         if not path_fits(target):
                             # Windows can't open it there (long paths off): a shorter

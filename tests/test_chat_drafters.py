@@ -134,6 +134,8 @@ def tiny_gguf(path, architecture, numbers):
     for key, value in numbers.items():
         if isinstance(value, list):
             writer.add_array(key, value)
+        elif isinstance(value, str):
+            writer.add_string(key, value)
         else:
             writer.add_uint32(key, value)
     writer.add_tensor("token_embd.weight", np.zeros((2, 2), dtype=np.float32))
@@ -184,6 +186,57 @@ class SpeculativeDecodingTests(unittest.TestCase):
         arguments = draft_models.drafter_arguments(model, gpu=True)
         self.assertEqual(arguments[arguments.index("--spec-draft-n-max") + 1], "7")
         self.assertEqual(draft_models.lookup_table_arguments(model), [])
+
+
+class GenericProjectorTests(unittest.TestCase):
+    def setUp(self):
+        self.models = Path(tempfile.mkdtemp())
+        self.vision = Path(tempfile.mkdtemp())
+        self.manager = SimpleNamespace(get_model_folders=lambda kind: [str(self.vision)])
+        self.model = tiny_gguf(
+            self.models / "Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf",
+            "qwen4exp",
+            {"general.name": "Qwen4-35B-A3B", "qwen4exp.embedding_length": 2048},
+        )
+
+    def projector(self, name, model_name="Qwen4-35B-A3B", width=2048):
+        return tiny_gguf(
+            self.vision / name,
+            "clip",
+            {"general.name": model_name, "clip.vision.projection_dim": width},
+        )
+
+    def test_a_generic_projector_gets_its_model_name_on_import(self):
+        from ruinedfooocus.features.chat.llama_vision import projector_import_name
+
+        path = self.projector("mmproj-F16.gguf")
+        self.assertEqual(projector_import_name(path), "mmproj-Qwen4-35B-A3B-F16.gguf")
+        named = self.projector("mmproj-Qwen4-35B-A3B-BF16.gguf")
+        self.assertIsNone(projector_import_name(named))
+
+    def test_a_projector_named_in_another_precision_pairs(self):
+        from ruinedfooocus.features.chat.llama_vision import local_projector
+
+        self.projector("mmproj-Qwen4-35B-A3B-F16.gguf")
+        self.assertEqual(
+            local_projector(self.manager, self.model.name), "mmproj-Qwen4-35B-A3B-F16.gguf"
+        )
+
+    def test_a_generic_projector_pairs_by_its_header(self):
+        from ruinedfooocus.features.chat.llama_vision import local_projector
+
+        self.projector("mmproj-BF16.gguf", model_name="Other-Model")
+        self.projector("mmproj-F16.gguf")
+        self.assertIsNone(local_projector(self.manager, self.model.name))
+        self.assertEqual(
+            local_projector(self.manager, self.model.name, self.model), "mmproj-F16.gguf"
+        )
+
+    def test_a_generic_projector_of_another_width_does_not_pair(self):
+        from ruinedfooocus.features.chat.llama_vision import local_projector
+
+        self.projector("mmproj-F16.gguf", width=4096)
+        self.assertIsNone(local_projector(self.manager, self.model.name, self.model))
 
 
 class ThinkingSwitchTests(unittest.TestCase):
