@@ -111,11 +111,18 @@ export const MediaInspector: React.FC<{
       <div className="space-y-1.5" data-rf-field="checkpoint config">
         <div className="flex items-center justify-between gap-2">
           <label className="text-xs font-semibold text-[var(--rf-text-muted)]">{modelLabel}</label>
-          {bootstrap && !caps.isAudioCpp && (
+          {bootstrap && (
             <button
               type="button"
-              onClick={() => openModels(caps.workspace)}
-              title={t("Every model ComfyUI offers for this, with its size, to download")}
+              // Audio.cpp models have their own list on the Models page.
+              onClick={() =>
+                openModels(caps.workspace, true, caps.isAudioCpp ? "AudioCpp" : undefined)
+              }
+              title={
+                caps.isAudioCpp
+                  ? t("Every Audio.cpp model, with its size and VRAM, to download")
+                  : t("Every model ComfyUI offers for this, with its size, to download")
+              }
               className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <Boxes className="w-3 h-3" />

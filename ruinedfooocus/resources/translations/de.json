@@ -3662,5 +3662,11 @@
   "editor.nothing_found": "Oberhalb des Schwellenwerts wurde nichts gefunden. Senke den Schwellenwert oder ändere die Klasse.",
   "editor.workflow_files_first_run": "Fehlende Dateien werden beim ersten Ausführen heruntergeladen; den Fortschritt siehst du unter Downloads.",
   "editor.cost_size_vram": "{size} herunterzuladen · ca. {vram} VRAM (geschätzt)",
-  "editor.cost_size": "{size} herunterzuladen"
+  "editor.cost_size": "{size} herunterzuladen",
+  "create.find_loras_civitai": "Passende LoRAs auf Civitai finden",
+  "create.download_missing_size": "Fehlende herunterladen ({size})",
+  "create.rewrite_needs_chat_model": "Dafür wird ein lokales Chat-Modell benötigt, und noch keines ist installiert.",
+  "workspace.audiocpp_browse_hint": "Alle Audio.cpp-Modelle mit Größe und VRAM zum Herunterladen",
+  "chat.media_no_model_short": "Dafür ist noch kein Modell installiert.",
+  "chat.media_no_model": "Chat darf {kind} erstellen, aber dafür ist noch kein Modell installiert."
 }

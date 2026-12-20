@@ -594,6 +594,11 @@ it (follow it under Downloads) and selects it when it is in place; upscalers dow
 they first run. ComfyUI workflows in the Editor and in Video, Audio and 3D **Process** show
 the same size and estimated VRAM for files they still need, which download on the first
 run. The VRAM figure is the weights plus working memory, an estimate.
+The same applies across the app: Create's depth model, Lotus, ControlNet (SDXL) and union
+choices, Krea 2's style LoRA, a model's missing components (Models → Components, with
+the total on **Download missing**), Create's upscalers, and Chat's catalogue models
+("Download (15.0 GB)" beside their VRAM). A page or Chat media switch with no model for
+it says so and links to the matching Models list; LoRA and embedding lists link to Civitai.
 
 **ComfyUI workflow** is the default Editor action and includes Depth Anything 3, Marigold V2,
 BiRefNet and Qwen/Krea edit workflows. **Remove background**, **Upscale selected image** and

@@ -31,6 +31,7 @@ import {
 } from "@/components/editor/EditorCanvas";
 import { RfSelect } from "@/components/RfSelect";
 import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
+import { downloadLabel } from "@/lib/toolDownloads";
 import { useI18n } from "@/i18n/useI18n";
 import { filterCheckpointsForWorkspace } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
@@ -1248,6 +1249,7 @@ export const EditorPage: React.FC = () => {
                 value={checkpoint}
                 onChange={(val) => setCheckpoint(val)}
                 searchable
+                placeholder={t("No image models installed")}
                 options={filterCheckpointsForWorkspace(
                   bootstrap?.checkpoints,
                   "images",
@@ -1258,6 +1260,17 @@ export const EditorPage: React.FC = () => {
                 }))}
                 className="w-full"
               />
+              {bootstrap &&
+                filterCheckpointsForWorkspace(bootstrap.checkpoints, "images", "comfyui").length ===
+                  0 && (
+                  <button
+                    type="button"
+                    onClick={() => useAppStore.getState().openModels("images")}
+                    className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                  >
+                    {t("Browse models")}
+                  </button>
+                )}
             </div>
             {action === "template" && (
               <WorkflowPanel
@@ -1281,7 +1294,16 @@ export const EditorPage: React.FC = () => {
                       "krea2_style_reference.safetensors",
                       ...(bootstrap?.loras || []).filter((l) => l.toLowerCase().includes("krea")),
                     ]),
-                  ]}
+                  ].map((name) => {
+                    // The registered adapter not on disk yet: its size (prepared on Run).
+                    const row = capabilities?.downloads?.["krea-style"]?.find(
+                      (r) => r.filename === name,
+                    );
+                    return {
+                      value: name,
+                      label: row ? downloadLabel({ ...row, label: name }, t) : name,
+                    };
+                  })}
                   className="w-full"
                 />
                 <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">

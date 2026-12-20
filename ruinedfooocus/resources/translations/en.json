@@ -3662,5 +3662,11 @@
   "editor.nothing_found": "Nothing was found above the threshold. Lower the threshold or change the class.",
   "editor.workflow_files_first_run": "Its missing files download when it first runs; follow them under Downloads.",
   "editor.cost_size_vram": "{size} to download · ~{vram} VRAM (estimated)",
-  "editor.cost_size": "{size} to download"
+  "editor.cost_size": "{size} to download",
+  "create.find_loras_civitai": "Find LoRAs for it on Civitai",
+  "create.download_missing_size": "Download missing ({size})",
+  "create.rewrite_needs_chat_model": "This needs a local chat model, and none is installed yet.",
+  "workspace.audiocpp_browse_hint": "Every Audio.cpp model, with its size and VRAM, to download",
+  "chat.media_no_model_short": "No model for this is installed yet.",
+  "chat.media_no_model": "Chat may make {kind}, but no model for it is installed yet."
 }

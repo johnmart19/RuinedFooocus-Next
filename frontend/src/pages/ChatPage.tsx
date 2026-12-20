@@ -28,6 +28,7 @@ import { ChatMarkdown } from "@/components/chat/ChatMarkdown";
 import { ChatJobCard } from "@/components/chat/ChatJobCard";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
+import { filterCheckpointsForWorkspace } from "@/lib/workspaceCapabilities";
 import { useResultActions } from "@/hooks/useResultActions";
 
 interface AttachmentSourceRef {
@@ -219,6 +220,16 @@ export const ChatPage: React.FC = () => {
       localStorage.setItem("rf.chat.makes", JSON.stringify(next));
       return next;
     });
+  // A media kind Chat may make but has no model for yet: say so, with the way to one.
+  const installedFor = (media: string) =>
+    media === "audio"
+      ? filterCheckpointsForWorkspace(bootstrap?.checkpoints, "audio", "comfyui").length +
+        filterCheckpointsForWorkspace(bootstrap?.checkpoints, "audio", "audiocpp").length
+      : filterCheckpointsForWorkspace(
+          bootstrap?.checkpoints,
+          media === "image" ? "images" : (media as "video" | "3d"),
+          "comfyui",
+        ).length;
   const toggleVision = () =>
     setVisionOn((current) => {
       localStorage.setItem("rf.chat.vision", current ? "off" : "on");
@@ -813,7 +824,11 @@ export const ChatPage: React.FC = () => {
                 key={media}
                 type="button"
                 aria-pressed={mediaTools.includes(media)}
-                title={hint}
+                title={
+                  bootstrap && installedFor(media) === 0
+                    ? `${hint}. ${t("No model for this is installed yet.")}`
+                    : hint
+                }
                 onClick={() => toggleMedia(media)}
                 className={toolButton(mediaTools.includes(media), true)}
               >
@@ -855,6 +870,33 @@ export const ChatPage: React.FC = () => {
           </div>
         </div>
 
+        {bootstrap &&
+          [...(imageOn ? ["image"] : []), ...mediaTools]
+            .filter((media) => installedFor(media) === 0)
+            .map((media) => (
+              <p key={media} className="text-[0.6875rem] text-[var(--rf-text-muted)] w-full">
+                {t("Chat may make {kind}, but no model for it is installed yet.", {
+                  kind: t(
+                    media === "image"
+                      ? "Image"
+                      : media === "3d"
+                        ? "3D"
+                        : media === "video"
+                          ? "Video"
+                          : "Audio",
+                  ),
+                })}{" "}
+                <button
+                  type="button"
+                  onClick={() =>
+                    useAppStore.getState().openModels(media === "image" ? "images" : media, true)
+                  }
+                  className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+                >
+                  {t("Browse models")}
+                </button>
+              </p>
+            ))}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span
             className={`px-2 py-1 rounded border text-[0.6875rem] max-w-[13.125rem] truncate ${

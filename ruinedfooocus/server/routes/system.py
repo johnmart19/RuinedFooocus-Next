@@ -263,8 +263,17 @@ def get_bootstrap(request: Request):
     except Exception:
         upscaler_downloads = {}
 
+    # Prompt rewrite and Chat need a local chat model: whether one is on disk.
+    try:
+        from ruinedfooocus.features.chat.llama_models import local_models
+
+        chat_models_installed = len(local_models())
+    except Exception:
+        chat_models_installed = None
+
     init_img = asset_path("init_image.png")
     return {
+        "chat_models_installed": chat_models_installed,
         "upscaler_downloads": upscaler_downloads,
         "health": health,
         "locale": catalogue().export_catalogue(locale),

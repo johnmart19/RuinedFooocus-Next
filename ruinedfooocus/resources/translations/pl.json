@@ -3662,5 +3662,11 @@
   "editor.nothing_found": "Nie znaleziono niczego powyżej progu. Obniż próg lub zmień klasę.",
   "editor.workflow_files_first_run": "Brakujące pliki pobiorą się przy pierwszym uruchomieniu; postęp znajdziesz w Pobranych.",
   "editor.cost_size_vram": "{size} do pobrania · ~{vram} VRAM (szacunkowo)",
-  "editor.cost_size": "{size} do pobrania"
+  "editor.cost_size": "{size} do pobrania",
+  "create.find_loras_civitai": "Znajdź do niego LoRA na Civitai",
+  "create.download_missing_size": "Pobierz brakujące ({size})",
+  "create.rewrite_needs_chat_model": "To wymaga lokalnego modelu czatu, a żaden nie jest jeszcze zainstalowany.",
+  "workspace.audiocpp_browse_hint": "Wszystkie modele Audio.cpp do pobrania, z rozmiarem i VRAM",
+  "chat.media_no_model_short": "Nie zainstalowano jeszcze modelu do tego.",
+  "chat.media_no_model": "Czat może tworzyć: {kind}, ale nie zainstalowano jeszcze modelu."
 }

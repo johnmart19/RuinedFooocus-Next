@@ -3662,5 +3662,11 @@
   "editor.nothing_found": "Eşiğin üzerinde bir şey bulunamadı. Eşiği düşürün veya sınıfı değiştirin.",
   "editor.workflow_files_first_run": "Eksik dosyaları ilk çalıştırmada iner; İndirmeler bölümünden takip edin.",
   "editor.cost_size_vram": "İndirilecek {size} · ~{vram} VRAM (tahmini)",
-  "editor.cost_size": "İndirilecek {size}"
+  "editor.cost_size": "İndirilecek {size}",
+  "create.find_loras_civitai": "Civitai'de buna uygun LoRA bul",
+  "create.download_missing_size": "Eksikleri indir ({size})",
+  "create.rewrite_needs_chat_model": "Bunun için yerel bir sohbet modeli gerekir ve henüz yüklü değil.",
+  "workspace.audiocpp_browse_hint": "Boyutu ve VRAM'i ile indirilebilecek tüm Audio.cpp modelleri",
+  "chat.media_no_model_short": "Bunun için henüz model yüklü değil.",
+  "chat.media_no_model": "Sohbet {kind} oluşturabilir, ancak bunun için henüz model yüklü değil."
 }

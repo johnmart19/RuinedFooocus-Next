@@ -3662,5 +3662,11 @@
   "editor.nothing_found": "未找到高于阈值的内容。请降低阈值或更换类别。",
   "editor.workflow_files_first_run": "缺少的文件会在首次运行时下载；可在“下载”中查看进度。",
   "editor.cost_size_vram": "需下载 {size} · 约 {vram} 显存（估计）",
-  "editor.cost_size": "需下载 {size}"
+  "editor.cost_size": "需下载 {size}",
+  "create.find_loras_civitai": "在 Civitai 上查找适用的 LoRA",
+  "create.download_missing_size": "下载缺少的文件（{size}）",
+  "create.rewrite_needs_chat_model": "这需要本地聊天模型，但尚未安装。",
+  "workspace.audiocpp_browse_hint": "所有可下载的 Audio.cpp 模型（含大小和显存）",
+  "chat.media_no_model_short": "尚未为此安装模型。",
+  "chat.media_no_model": "Chat 可以生成{kind}，但尚未安装相应模型。"
 }

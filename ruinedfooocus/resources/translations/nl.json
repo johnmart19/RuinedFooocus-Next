@@ -3662,5 +3662,11 @@
   "editor.nothing_found": "Er is niets boven de drempel gevonden. Verlaag de drempel of kies een andere klasse.",
   "editor.workflow_files_first_run": "Ontbrekende bestanden worden bij de eerste keer uitvoeren gedownload; volg ze onder Downloads.",
   "editor.cost_size_vram": "{size} te downloaden · ~{vram} VRAM (geschat)",
-  "editor.cost_size": "{size} te downloaden"
+  "editor.cost_size": "{size} te downloaden",
+  "create.find_loras_civitai": "Zoek LoRA's ervoor op Civitai",
+  "create.download_missing_size": "Ontbrekende downloaden ({size})",
+  "create.rewrite_needs_chat_model": "Hiervoor is een lokaal chatmodel nodig, en er is er nog geen geïnstalleerd.",
+  "workspace.audiocpp_browse_hint": "Alle Audio.cpp-modellen, met grootte en VRAM, om te downloaden",
+  "chat.media_no_model_short": "Hiervoor is nog geen model geïnstalleerd.",
+  "chat.media_no_model": "Chat mag {kind} maken, maar er is nog geen model voor geïnstalleerd."
 }

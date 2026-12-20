@@ -131,6 +131,7 @@ export const ImagePromptToolsPanel: React.FC<{
   config: ModelConfigPayload | null;
   onPrompt: (next: string | ((prev: string) => string)) => void;
 }> = ({ prompt, checkpoint, config, onPrompt }) => {
+  const chatModelsInstalled = useAppStore((s) => s.bootstrap?.chat_models_installed);
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
 
@@ -270,6 +271,18 @@ export const ImagePromptToolsPanel: React.FC<{
         <div className="font-semibold text-[var(--rf-text-muted)]">
           {t("Rewrite with chat model")}
         </div>
+        {chatModelsInstalled === 0 && (
+          <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+            {t("This needs a local chat model, and none is installed yet.")}{" "}
+            <button
+              type="button"
+              onClick={() => useAppStore.getState().openModels("chat", true)}
+              className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+            >
+              {t("Browse models")}
+            </button>
+          </p>
+        )}
         {rewritePresets.length > 0 && (
           <RfSelect
             size="sm"

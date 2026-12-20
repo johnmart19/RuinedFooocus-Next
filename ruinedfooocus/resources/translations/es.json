@@ -3662,5 +3662,11 @@
   "editor.nothing_found": "No se encontró nada por encima del umbral. Baja el umbral o cambia la clase.",
   "editor.workflow_files_first_run": "Sus archivos que faltan se descargan la primera vez que se ejecuta; síguelos en Descargas.",
   "editor.cost_size_vram": "{size} por descargar · ~{vram} de VRAM (estimado)",
-  "editor.cost_size": "{size} por descargar"
+  "editor.cost_size": "{size} por descargar",
+  "create.find_loras_civitai": "Buscar LoRAs para él en Civitai",
+  "create.download_missing_size": "Descargar lo que falta ({size})",
+  "create.rewrite_needs_chat_model": "Esto necesita un modelo de chat local y aún no hay ninguno instalado.",
+  "workspace.audiocpp_browse_hint": "Todos los modelos de Audio.cpp, con su tamaño y VRAM, para descargar",
+  "chat.media_no_model_short": "Aún no hay ningún modelo instalado para esto.",
+  "chat.media_no_model": "El chat puede crear {kind}, pero aún no hay ningún modelo instalado para ello."
 }

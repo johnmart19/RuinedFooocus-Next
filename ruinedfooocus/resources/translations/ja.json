@@ -3662,5 +3662,11 @@
   "editor.nothing_found": "しきい値を超えるものは見つかりませんでした。しきい値を下げるか、クラスを変更してください。",
   "editor.workflow_files_first_run": "足りないファイルは初回実行時にダウンロードされます。進行状況はダウンロードで確認できます。",
   "editor.cost_size_vram": "ダウンロード {size} · VRAM 約 {vram}（推定）",
-  "editor.cost_size": "ダウンロード {size}"
+  "editor.cost_size": "ダウンロード {size}",
+  "create.find_loras_civitai": "Civitai で対応する LoRA を探す",
+  "create.download_missing_size": "不足分をダウンロード ({size})",
+  "create.rewrite_needs_chat_model": "ローカルのチャットモデルが必要ですが、まだインストールされていません。",
+  "workspace.audiocpp_browse_hint": "ダウンロードできる Audio.cpp モデル一覧（サイズと VRAM 付き）",
+  "chat.media_no_model_short": "これに使うモデルはまだインストールされていません。",
+  "chat.media_no_model": "Chat は {kind} を作れますが、そのためのモデルがまだインストールされていません。"
 }

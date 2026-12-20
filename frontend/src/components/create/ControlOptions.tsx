@@ -4,6 +4,9 @@ import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import type { ModelConfigPayload } from "@/api/types";
 import type { ControlOptionsState, MediaRef } from "@/components/create/controlOptionsState";
 import { RfSelect } from "@/components/RfSelect";
+import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
+import { useToolDownloads } from "@/hooks/useToolDownloads";
+import { downloadLabel } from "@/lib/toolDownloads";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -97,6 +100,18 @@ export function ControlOptions({
     base: t("Depth Anything 3 base"),
     lotus: t("Lotus"),
   };
+  // A depth model not on disk yet shows what it takes: it downloads on first use.
+  const tools = useToolDownloads();
+  const depthLabel = (m: string) => {
+    const name = depthModelLabels[m] || m;
+    const row =
+      m === "lotus"
+        ? tools["lotus-depth"]?.[0]
+        : m === "small" || m === "base"
+          ? tools["depth-map"]?.find((r) => r.filename.includes(`_${m}.`))
+          : undefined;
+    return row ? downloadLabel({ ...row, label: name }, t) : name;
+  };
 
   return (
     <div className="space-y-2" data-control-options>
@@ -145,7 +160,7 @@ export function ControlOptions({
                   value={value.depth_model}
                   onChange={(v) => set("depth_model", v)}
                   options={(depth?.choices.depth_model || ["auto", "small", "base", "lotus"]).map(
-                    (m) => ({ value: m, label: depthModelLabels[m] || m }),
+                    (m) => ({ value: m, label: depthLabel(m) }),
                   )}
                   className="w-full"
                 />
@@ -168,15 +183,18 @@ export function ControlOptions({
             <>
               <div>
                 <label className={labelClass}>{t("Lotus depth model")}</label>
-                <RfSelect
-                  size="sm"
+                <ToolModelSelect
                   value={value.depth_lotus_model}
                   onChange={(v) => set("depth_lotus_model", v)}
-                  options={[
+                  installed={[
                     { value: "", label: t("Select...") },
                     ...(lotus?.lotus_models || []).map((m) => ({ value: m, label: m })),
                   ]}
-                  className="w-full"
+                  downloads={tools["lotus-depth"]}
+                  onDownloaded={(name) => {
+                    setLotus(null); // Read the list again: the new file is in it.
+                    set("depth_lotus_model", name);
+                  }}
                 />
               </div>
               <div>

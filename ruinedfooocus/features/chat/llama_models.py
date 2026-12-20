@@ -73,6 +73,13 @@ def _whole_model(path):
     return not gguf_split.is_later_part(path) and not gguf_split.missing_parts(path)
 
 
+def _format_size(size):
+    """Like the UI's formatSize: 3.9 GB, 424 MB."""
+    if size >= 1024**3:
+        return f"{size / 1024**3:.1f} GB"
+    return f"{max(1, round(size / 1024**2))} MB"
+
+
 def catalogue_bytes(key):
     """A catalogue model's download size with all its split parts, else None."""
     entry = path_manager.DOWNLOADABLE_FILES.get(key) or {}
@@ -167,6 +174,12 @@ def model_catalogue(source=None):
         if catalogue_local_file(name, path_manager.DOWNLOADABLE_FILES, roots) is None
     ]
     catalogue = {}
+    # Sizes the catalogue does not state, looked up once in the background (cached).
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.features.image_processing import tool_downloads
+
+    cache_dir = configured_cache_root(path_manager) / "popular"
+    sizes, unsized = tool_downloads.known_sizes(cache_dir), []
     hidden_names = {
         Path(item).name for item in settings.default_settings.get("llama_hidden_models", [])
     }
@@ -187,12 +200,52 @@ def model_catalogue(source=None):
         )
         model, quant = match.groups() if match else (Path(name).stem, "Original")
         status = "Local" if installed else "Download"
+        if not installed:
+            # What the download takes (with a vision model's projector it is a little more).
+            size = _download_size(name, registry, sizes, unsized)
+            if size:
+                status += f" ({_format_size(size)})"
         if installed and name != Path(name).name:
             status += " · " + str(Path(value).parent)
         vram = _vram_hint(name, value, installed, registry)
         parts = [quant.upper(), vram, status] if vram else [quant.upper(), status]
         catalogue.setdefault(model, []).append((" · ".join(parts), value))
+    if unsized and not _offline():
+        tool_downloads._fill_sizes(sorted(set(unsized)), cache_dir)
     return catalogue
+
+
+def _offline():
+    try:
+        from ruinedfooocus.app.state import models
+
+        return bool(models.offline)
+    except Exception:
+        return True
+
+
+def _download_size(name, registry, sizes, unsized):
+    """A downloadable chat model's size: the catalogue's, the registry's, or a looked-up
+    one; an unknown one's address is added to unsized."""
+    base = Path(name).name
+    for key in (f"llm/{base}", f"vision/{base}"):
+        size = catalogue_bytes(key)
+        if size:
+            return size
+    if registry is not None and hasattr(registry, "by_catalogue_key"):
+        for key in (f"llm/{base}", f"vision/{base}"):
+            entry = registry.by_catalogue_key(key)
+            size = ((entry or {}).get("artifact") or {}).get("bytes")
+            if isinstance(size, int) and size > 0:
+                return size
+    for key in (f"llm/{base}", f"vision/{base}"):
+        url = (path_manager.DOWNLOADABLE_FILES.get(key) or {}).get("url")
+        if url:
+            if sizes.get(url):
+                return sizes[url]
+            unsized.append(url)
+            break
+    return None
 
 
 def model_label(name):

@@ -901,6 +901,21 @@ def _gpu_vram_bytes():
         return None
 
 
+@router.get("/tool-downloads", dependencies=[Depends(require_owner_mode)])
+def get_tool_downloads():
+    """Catalogue models each tool could use that are not on disk, with their size and
+    estimated VRAM (Create's ControlNet, depth and style pickers, the Editor's tools)."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.features.image_processing.tool_downloads import tool_downloads
+
+    return tool_downloads(
+        shared.path_manager,
+        configured_cache_root(shared.path_manager) / "popular",
+        fetch=not shared.models.offline,
+    )
+
+
 @router.get("/tasks", dependencies=[Depends(require_owner_mode)])
 def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Query("")):
     """ComfyUI's image templates by task: files, sizes, VRAM estimate, options."""

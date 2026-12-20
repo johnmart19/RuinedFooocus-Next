@@ -59,6 +59,8 @@ export interface BootstrapPayload {
   upscalers: string[];
   /** Upscalers that enlarge by exactly 2× or 4×, keyed by factor. */
   upscaler_factors?: Record<string, string[]>;
+  /** Local chat models on disk (prompt rewrite and Chat need one); null if unknown. */
+  chat_models_installed?: number | null;
   /** Upscalers not on disk (they download on first use): size and estimated VRAM. */
   upscaler_downloads?: Record<string, { bytes: number | null; vram_bytes: number | null }>;
   hires_upscalers?: string[];

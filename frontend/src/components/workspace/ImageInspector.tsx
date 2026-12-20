@@ -16,6 +16,9 @@ import { apiFetch, mediaUrl, pickFile, uploadMedia } from "@/api/client";
 import type { BootstrapPayload, InstalledModelItem, ModelConfigPayload } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { downloadLabel } from "@/lib/toolDownloads";
+import { formatSize } from "@/lib/formatSize";
+import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
+import { useToolDownloads } from "@/hooks/useToolDownloads";
 import { ControlOptions } from "@/components/create/ControlOptions";
 import { GuidanceFields } from "@/components/create/GuidanceFields";
 import { LayeredPanel } from "@/components/create/LayeredPanel";
@@ -200,6 +203,20 @@ export const ImageInspector: React.FC<{
 
   const resolutions = activeConfig?.resolutions || bootstrap?.resolutions || [];
   const hiresChoices = activeConfig?.hires_upscalers || bootstrap?.hires_upscalers || ["Latent"];
+  // A component still to download: its published size (what the download takes).
+  const componentBytes = (row: Record<string, unknown>) =>
+    Number(row.published_bytes || row.bytes || 0);
+  const missingComponentBytes = (activeConfig?.components?.rows || [])
+    .filter((row) => row.download_available === true && Boolean(row.location))
+    .reduce((sum, row) => sum + componentBytes(row), 0);
+  // ControlNet files not on disk: a preset or recipe that needs one shows its size.
+  const tools = useToolDownloads();
+  // The catalogue's ControlNet files (control-LoRAs, union) are SDXL models.
+  const controlDownloads = activeConfig?.is_sdxl ? tools.controlnet : undefined;
+  const controlCost = (key: string, name: string) => {
+    const row = controlDownloads?.find((r) => r.key === key);
+    return row ? downloadLabel({ ...row, label: name }, t) : name;
+  };
   // An upscaler not on disk shows its size: it downloads when it is first used.
   const upscalerOption = (name: string) => {
     const cost = bootstrap?.upscaler_downloads?.[name];
@@ -1425,7 +1442,14 @@ export const ImageInspector: React.FC<{
                 <div className={resourceGrid}>
                   {filteredLoras.length === 0 && (
                     <p className="col-span-full text-xs text-[var(--rf-text-muted)]">
-                      {matchingLoras ? t("No matching LoRAs for this model.") : t("No results")}
+                      {matchingLoras ? t("No matching LoRAs for this model.") : t("No results")}{" "}
+                      <button
+                        type="button"
+                        onClick={() => useAppStore.getState().openModels("images", true, "Civitai")}
+                        className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+                      >
+                        {t("Find LoRAs for it on Civitai")}
+                      </button>
                     </p>
                   )}
                   {filteredLoras.map((name) => {
@@ -1531,7 +1555,14 @@ export const ImageInspector: React.FC<{
                 <div className={resourceGrid}>
                   {filteredEmbeddings.length === 0 && (
                     <div className="col-span-full text-xs text-[var(--rf-text-dim)]">
-                      {t("No embeddings installed")}
+                      {t("No embeddings installed")}{" "}
+                      <button
+                        type="button"
+                        onClick={() => useAppStore.getState().openModels("images", true, "Civitai")}
+                        className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+                      >
+                        {t("Browse models")}
+                      </button>
                     </div>
                   )}
                   {filteredEmbeddings.map((name) => {
@@ -1668,7 +1699,11 @@ export const ImageInspector: React.FC<{
                           }}
                           className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
                         >
-                          {t("Download missing")}
+                          {missingComponentBytes > 0
+                            ? t("Download missing ({size})", {
+                                size: formatSize(missingComponentBytes),
+                              })
+                            : t("Download missing")}
                         </button>
                       )}
                   </div>
@@ -1679,9 +1714,14 @@ export const ImageInspector: React.FC<{
                   ) : (
                     (activeConfig?.components?.rows || []).map((row, idx) => (
                       <div key={idx} className="flex justify-between gap-2 text-[0.6875rem]">
-                        <span className="truncate">{String(row.label || row.key)}</span>
+                        <span className="truncate" title={String(row.filename || row.key)}>
+                          {String(row.label || row.filename || row.key)}
+                        </span>
                         <span className="text-[var(--rf-text-muted)] shrink-0">
-                          {String(row.status)}
+                          {t(String(row.status))}
+                          {row.download_available === true && componentBytes(row) > 0
+                            ? ` · ${formatSize(componentBytes(row))}`
+                            : ""}
                         </span>
                       </div>
                     ))
@@ -1918,7 +1958,10 @@ export const ImageInspector: React.FC<{
                       { value: "None", label: "None" },
                       ...(activeConfig?.controlnet_presets || bootstrap?.controlnet_presets || [])
                         .filter((p) => p !== "None")
-                        .map((p) => ({ value: p, label: p })),
+                        .map((p) => ({
+                          value: p,
+                          label: cnPresetTypes[p] ? controlCost(`cn_${cnPresetTypes[p]}`, p) : p,
+                        })),
                     ]}
                     className="w-full"
                   />
@@ -1935,30 +1978,34 @@ export const ImageInspector: React.FC<{
                       { value: "ordinary", label: "Ordinary" },
                       ...(activeConfig?.control_recipes || [])
                         .filter((r) => r !== "ordinary")
-                        .map((r) => ({ value: r, label: r })),
+                        .map((r) => ({
+                          value: r,
+                          label: r === "union" ? controlCost("cn_union_sdxl", r) : r,
+                        })),
                     ]}
                     className="w-full"
                   />
                 </div>
               </div>
 
-              {(activeConfig?.controlnet_models || []).length > 0 && (
+              {((activeConfig?.controlnet_models || []).length > 0 ||
+                (controlDownloads?.length ?? 0) > 0) && (
                 <div>
                   <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                     {t("ControlNet model")}
                   </label>
-                  <RfSelect
-                    size="sm"
+                  <ToolModelSelect
                     value={draft.cnModel}
                     onChange={(cnModel) => onUpdateDraft({ cnModel })}
-                    options={[
-                      { value: "", label: "Auto" },
+                    installed={[
+                      { value: "", label: t("Auto") },
                       ...(activeConfig?.controlnet_models || []).map((m) => ({
                         value: m,
                         label: m,
                       })),
                     ]}
-                    className="w-full"
+                    downloads={controlDownloads}
+                    onDownloaded={(cnModel) => onUpdateDraft({ cnModel })}
                   />
                 </div>
               )}

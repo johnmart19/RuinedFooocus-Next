@@ -3662,5 +3662,11 @@
   "editor.nothing_found": "임계값을 넘는 항목을 찾지 못했습니다. 임계값을 낮추거나 클래스를 바꾸세요.",
   "editor.workflow_files_first_run": "누락된 파일은 처음 실행할 때 다운로드됩니다. 다운로드에서 진행 상황을 확인하세요.",
   "editor.cost_size_vram": "다운로드 {size} · VRAM 약 {vram}(예상)",
-  "editor.cost_size": "다운로드 {size}"
+  "editor.cost_size": "다운로드 {size}",
+  "create.find_loras_civitai": "Civitai에서 맞는 LoRA 찾기",
+  "create.download_missing_size": "누락된 항목 다운로드 ({size})",
+  "create.rewrite_needs_chat_model": "로컬 채팅 모델이 필요하지만 아직 설치된 것이 없습니다.",
+  "workspace.audiocpp_browse_hint": "크기와 VRAM이 표시된 다운로드 가능한 모든 Audio.cpp 모델",
+  "chat.media_no_model_short": "이를 위한 모델이 아직 설치되지 않았습니다.",
+  "chat.media_no_model": "Chat이 {kind}을(를) 만들 수 있지만 아직 해당 모델이 설치되지 않았습니다."
 }

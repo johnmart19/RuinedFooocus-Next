@@ -3662,5 +3662,11 @@
   "editor.nothing_found": "Выше порога ничего не найдено. Понизьте порог или выберите другой класс.",
   "editor.workflow_files_first_run": "Недостающие файлы скачаются при первом запуске; прогресс — в разделе «Загрузки».",
   "editor.cost_size_vram": "{size} к загрузке · ~{vram} VRAM (оценка)",
-  "editor.cost_size": "{size} к загрузке"
+  "editor.cost_size": "{size} к загрузке",
+  "create.find_loras_civitai": "Найти подходящие LoRA на Civitai",
+  "create.download_missing_size": "Скачать недостающее ({size})",
+  "create.rewrite_needs_chat_model": "Для этого нужна локальная чат-модель, а она ещё не установлена.",
+  "workspace.audiocpp_browse_hint": "Все модели Audio.cpp с размером и VRAM для загрузки",
+  "chat.media_no_model_short": "Модель для этого ещё не установлена.",
+  "chat.media_no_model": "Чат может создавать: {kind}, но модель для этого ещё не установлена."
 }

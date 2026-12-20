@@ -3662,5 +3662,11 @@
   "editor.nothing_found": "Inget hittades över tröskeln. Sänk tröskeln eller byt klass.",
   "editor.workflow_files_first_run": "Saknade filer laddas ner första gången den körs; följ dem under Nedladdningar.",
   "editor.cost_size_vram": "{size} att ladda ner · ~{vram} VRAM (uppskattat)",
-  "editor.cost_size": "{size} att ladda ner"
+  "editor.cost_size": "{size} att ladda ner",
+  "create.find_loras_civitai": "Hitta LoRA för den på Civitai",
+  "create.download_missing_size": "Ladda ner saknade ({size})",
+  "create.rewrite_needs_chat_model": "Det här kräver en lokal chattmodell, och ingen är installerad än.",
+  "workspace.audiocpp_browse_hint": "Alla Audio.cpp-modeller, med storlek och VRAM, att ladda ner",
+  "chat.media_no_model_short": "Ingen modell för detta är installerad än.",
+  "chat.media_no_model": "Chatten får skapa {kind}, men ingen modell för det är installerad än."
 }

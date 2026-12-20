@@ -3662,5 +3662,11 @@
   "editor.nothing_found": "Non è stato trovato nulla sopra la soglia. Abbassa la soglia o cambia classe.",
   "editor.workflow_files_first_run": "I file mancanti vengono scaricati alla prima esecuzione; seguili in Download.",
   "editor.cost_size_vram": "{size} da scaricare · ~{vram} di VRAM (stima)",
-  "editor.cost_size": "{size} da scaricare"
+  "editor.cost_size": "{size} da scaricare",
+  "create.find_loras_civitai": "Trova LoRA adatti su Civitai",
+  "create.download_missing_size": "Scarica i mancanti ({size})",
+  "create.rewrite_needs_chat_model": "Serve un modello di chat locale e non ne è ancora installato nessuno.",
+  "workspace.audiocpp_browse_hint": "Tutti i modelli Audio.cpp, con dimensioni e VRAM, da scaricare",
+  "chat.media_no_model_short": "Non è ancora installato alcun modello per questo.",
+  "chat.media_no_model": "La chat può creare {kind}, ma non è ancora installato alcun modello."
 }

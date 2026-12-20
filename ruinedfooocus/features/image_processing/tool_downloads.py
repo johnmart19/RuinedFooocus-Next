@@ -21,6 +21,11 @@ TOOLS = {
     ),
     "wevisone": (lambda key, entry: "wevisone" in key, 1.5),
     "face-landmarks": (lambda key, entry: "mediapipe_face" in key, 0.25),
+    # Create: ControlNet presets (cn_<type>) and the SDXL union model, Lotus depth,
+    # Krea 2's style LoRA (loaded beside the image model: no working memory of its own).
+    "controlnet": (lambda key, entry: entry.get("path") == "path_controlnet", 1.0),
+    "lotus-depth": (lambda key, entry: "lotus-depth" in key, 1.0),
+    "krea-style": (lambda key, entry: "krea2_style_reference" in key, 0.0),
 }
 GB = 1024**3
 _SIZES_LOCK = threading.Lock()
