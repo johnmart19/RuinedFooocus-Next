@@ -154,8 +154,15 @@ def ensure_builtin_nodes():
         if _nodes_ready.is_set():
             return
         import inspect
+        import os
+
         import nodes
 
+        # ComfyUI's loader imports comfy_config from beside nodes.py; without that
+        # folder on the path every extension logs a pyproject.toml warning.
+        root = os.path.dirname(os.path.abspath(nodes.__file__))
+        if root not in sys.path:
+            sys.path.append(root)
         # Extensions register with PromptServer.instance while loading.
         _install_server()
         result = nodes.init_builtin_extra_nodes()
