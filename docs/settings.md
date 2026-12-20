@@ -259,6 +259,12 @@ Hugging Face login in `HF_HOME` stays where it is), and removes day-old temp fil
 Because `tmp` is also the temp folder of the programs RF starts (pip, llama.cpp,
 audio.cpp), clearing it keeps files written in the last 10 minutes and files a
 running program has open; those count as kept, not as errors.
+
+**Logs** clears only the `*.log` files RF's helpers write, all under `cache`:
+`audio.cpp/server.log` (it moves to `server.log.1` past 20 MB, so at most two are
+kept), `llama.cpp/server-<port>.log` (a week of them is kept automatically) and
+Hugging Face's download logs in `downloads/hf-xet/logs`. A log still being written
+is kept. The Maintenance page reads the sizes when you open it.
 Step previews and batch preview grids are written to `cache/native-image-previews`,
 not to outputs.
 

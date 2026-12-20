@@ -105,6 +105,44 @@ class CacheFolderTests(unittest.TestCase):
         _row, result, left, _cache = self.run_tree("temporary-files", ["tmp"], unlink=gone)
         self.assertEqual((result["removed"], result["skipped"], result["errors"]), (0, 0, []))
 
+    def test_server_logs_are_cleared_without_the_servers(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cache = root / "cache"
+            audio, llama = cache / "audio.cpp", cache / "llama.cpp"
+            xet = cache / "downloads" / "hf-xet" / "logs"
+            logs = [
+                audio / "server.log",
+                audio / "server.log.1",
+                llama / "server-5000.log",
+                xet / "xet_20261220.log",
+            ]
+            kept = [audio / "audiocpp-server.exe", llama / "b1" / "llama-server.exe"]
+            for path in logs + kept:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"1234")
+            manager = SimpleNamespace(model_paths={"cache_path": str(cache)})
+            with patch.object(cache_maintenance, "data_path", side_effect=lambda name: root / name):
+                rows = {row["id"]: row for row in cache_maintenance.maintenance_categories(manager)}
+                result = cache_maintenance.clear_category("logs", manager)
+            self.assertEqual((rows["logs"]["files"], rows["logs"]["protected"]), (4, False))
+            self.assertEqual((result["removed"], result["bytes"]), (4, 16))
+            self.assertEqual([path.exists() for path in logs], [False] * 4)
+            self.assertEqual([path.exists() for path in kept], [True] * 2)
+
+    def test_audiocpp_log_rotates_past_its_limit(self):
+        from ruinedfooocus.backends.audiocpp import server
+
+        with tempfile.TemporaryDirectory() as temp:
+            log = Path(temp) / "server.log"
+            log.write_bytes(b"x" * 10)
+            server._rotate_log(log, limit=20)
+            self.assertTrue(log.exists())  # under the limit: kept as it is
+            log.write_bytes(b"x" * 30)
+            server._rotate_log(log, limit=20)
+            self.assertFalse(log.exists())
+            self.assertEqual((Path(temp) / "server.log.1").stat().st_size, 30)
+
     def test_working_files_wait_while_a_job_runs(self):
         _row, result, left, _cache = self.run_tree(
             "gpu-kernel-caches", ["gpu-kernels"], active=True

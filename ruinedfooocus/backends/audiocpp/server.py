@@ -216,6 +216,19 @@ def use_session(
         _SESSIONS.pop(server_id, None)
 
 
+LOG_LIMIT_BYTES = 20 * 1024 * 1024
+
+
+def _rotate_log(path: Path, limit: int = LOG_LIMIT_BYTES) -> None:
+    """The log is appended across starts: past ``limit`` it becomes server.log.1
+    (replacing the previous one), so at most two logs' worth is kept."""
+    try:
+        if path.stat().st_size > limit:
+            path.replace(path.with_name(path.name + ".1"))
+    except OSError:  # Missing, or still open by a server that has not exited.
+        pass
+
+
 def _cache() -> Path:
     import ruinedfooocus.app.state as shared
 
@@ -778,6 +791,7 @@ def ensure_running(model_ref: str | None = None) -> int:
         command = [str(server), "--config", str(config), "--log"]
         if _has_load_progress(server):
             command.extend(("--load-progress", "1"))
+        _rotate_log(cache / "server.log")
         log = (cache / "server.log").open("ab")
         try:
             # Tied to RF like llama-server: a killed or crashed RF takes the server

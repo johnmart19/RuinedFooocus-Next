@@ -172,6 +172,19 @@ def _categories(manager):
             "May be required by active or saved workflows.",
         ),
         Category(
+            "logs",
+            "Logs",
+            # Only the *.log files: the server folders also hold the servers themselves.
+            tuple(
+                root / name
+                for root in roots
+                for name in ("audio.cpp", "llama.cpp", "downloads/hf-xet/logs")
+            ),
+            False,
+            "What audio.cpp's and llama.cpp's servers and Hugging Face downloads printed. "
+            "A log still being written is kept.",
+        ),
+        Category(
             "retained-download-parts",
             "Retained download parts",
             (configured / "preparation",),
@@ -285,6 +298,8 @@ def maintenance_categories(manager=None):
             paths = _retained_parts(category.paths[0])
         elif category.id == "catalogue-previews":
             paths = _publisher_previews(category.paths)
+        elif category.id == "logs":
+            paths = _log_files(category.paths)
         else:
             paths = _files(category.paths)
         for path in paths:
@@ -305,6 +320,42 @@ def maintenance_categories(manager=None):
             }
         )
     return rows
+
+
+def _log_files(directories):
+    """The server logs directly in each folder (server.log, server-<port>.log and
+    their rotated copies), never the binaries beside them."""
+    for directory in directories:
+        if not directory.is_dir() or _linked(directory):
+            continue
+        for path in islice(directory.iterdir(), MAX_ENTRIES):
+            if ".log" in path.suffixes and path.is_file() and not _linked(path):
+                yield path
+
+
+def _clear_logs(category, roots, protected):
+    result = {"removed": 0, "bytes": 0, "skipped": 0, "errors": []}
+    for path in list(_log_files(category.paths)):
+        root = next(
+            (r for r in roots if resolved_path(path).is_relative_to(resolved_path(r))), None
+        )
+        if root is None or not _safe_path(path, root, protected):
+            result["skipped"] += 1
+            continue
+        try:
+            size = path.stat().st_size
+            path.unlink()
+            result["removed"] += 1
+            result["bytes"] += size
+        except FileNotFoundError:
+            continue
+        except PermissionError:  # The running server's log.
+            result["skipped"] += 1
+        except OSError as error:
+            result["skipped"] += 1
+            if len(result["errors"]) < 5:
+                result["errors"].append(f"{path.name}: {error.strerror or error}")
+    return result
 
 
 def _retained_parts(directory):
@@ -481,6 +532,8 @@ def clear_category(
     protected = _protected_roots(manager)
     result = {"removed": 0, "bytes": 0, "skipped": 0, "errors": []}
     root = data_path("cache") if category_id == "startup-checks" else configured_cache_root(manager)
+    if category_id == "logs":
+        return _clear_logs(category, cache_roots(manager), protected)
     if category_id == "retained-download-parts":
         return _clear_retained_parts(category.paths[0], root, protected, service, cancelled)
     if category_id in _TREE_CATEGORIES:

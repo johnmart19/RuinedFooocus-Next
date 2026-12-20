@@ -15,6 +15,7 @@ import {
 import { apiFetch, invokeTauri, isTauri, pickFolder, setApiConnection } from "@/api/client";
 import type { BackendInfo, ChatModelItem, ThemeId } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
+import { formatSize } from "@/lib/formatSize";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { CivitaiKeyPanel } from "@/components/settings/CivitaiKeyPanel";
@@ -280,10 +281,16 @@ export const SettingsPage: React.FC = () => {
       );
       setCacheStats(data);
     } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Could not inspect cache.");
+      pushToast("error", err instanceof Error ? err.message : t("Could not inspect cache."));
     } finally {
       setCacheBusy(false);
     }
+  };
+
+  // Opening Maintenance shows the cache sizes at once, not after a Refresh press.
+  const openSection = (next: typeof section) => {
+    setSection(next);
+    if (next === "maintenance" && !cacheStats && !cacheBusy) void loadCacheStats();
   };
 
   const loadAll = async (includeUnavail = showUnavailable) => {
@@ -414,7 +421,7 @@ export const SettingsPage: React.FC = () => {
                   key={item.label}
                   type="button"
                   onClick={() => {
-                    setSection(item.section);
+                    openSection(item.section);
                     setSettingsSearch("");
                   }}
                   className="w-full text-left px-2 py-1 rounded text-[0.6875rem] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)] cursor-pointer truncate"
@@ -437,7 +444,7 @@ export const SettingsPage: React.FC = () => {
         ).map(([id, label]) => (
           <button
             key={id}
-            onClick={() => setSection(id)}
+            onClick={() => openSection(id)}
             className={`px-3 py-2 rounded-lg text-xs font-medium text-left whitespace-nowrap cursor-pointer transition-colors ${
               section === id
                 ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
@@ -1607,7 +1614,10 @@ export const SettingsPage: React.FC = () => {
                         </div>
                         <div className="flex items-center gap-3 shrink-0">
                           <span className="font-mono text-[0.6875rem] text-[var(--rf-text-muted)]">
-                            {cat.files} files · {(cat.bytes / (1024 * 1024)).toFixed(2)} MiB
+                            {t(cat.files === 1 ? "1 file · {size}" : "{count} files · {size}", {
+                              count: cat.files,
+                              size: cat.bytes ? formatSize(cat.bytes) : "0 B",
+                            })}
                           </span>
                           {!cat.protected ? (
                             <button
@@ -1633,7 +1643,11 @@ export const SettingsPage: React.FC = () => {
                                         skipped: result.skipped,
                                       }),
                                     );
-                                  } else pushToast("success", `Cleared ${cat.label}`);
+                                  } else
+                                    pushToast(
+                                      "success",
+                                      t("Cleared: {name}", { name: t(cat.label) }),
+                                    );
                                 } catch (err) {
                                   pushToast(
                                     "error",
