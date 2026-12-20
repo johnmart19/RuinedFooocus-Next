@@ -294,35 +294,49 @@ only a private copy of the mesh.
 
 ### Audio with audio.cpp
 
-**Models → audio.cpp → Install audio.cpp** downloads audio.cpp for your GPU and
-lists its models by kind. Each package says what it does and where before you
-download it (for example "Voice Cloning (Editor)"), with its status, adapter
-support, components and backend caveats. A download shows its file and bytes, can
-be cancelled, and keeps going if you leave the page; **Retry** restarts a failed
-or cancelled one. A package whose file Hugging Face does not have says "Not on
-Hugging Face".
+**Models → Audio → Download → audio.cpp** looks like the other download pages. A
+line at the top shows the installed audio.cpp version, its build and your GPU's
+memory, with **Install audio.cpp**, **Update audio.cpp** or **Reinstall**.
 
-The models are in three tabs:
+Below it, chips filter by kind (Text to speech, Music and sound, Talking video,
+Voice conversion, Audio tools, Speech recognition, Speech analysis), a menu picks
+the support level, and **Installed** shows only models you have. Each model is a
+card with its kind, where it runs here (ROCm or CUDA, Vulkan, CPU), the version
+its button downloads, that version's download size and estimated VRAM (orange
+when it is more than the GPU has), and **Download**. A running download shows a
+progress bar with bytes, percent and Cancel, and keeps going if you leave the
+page. Cards are sorted by where they run, fastest first: ROCm or CUDA, then
+Vulkan, then CPU.
+
+Clicking a card opens its details: what it does and where in RF (for example
+"Voice Cloning · Editor"), its support note, its languages, a **Model** menu when
+the family has several models, and every **Version** with its size and VRAM. The
+largest version that fits your GPU is marked **Best for your GPU**, and a line
+says what its precision costs in quality. Download fetches the chosen version and
+the parts it needs (listed under "Includes"); the bin button removes it. **Retry**
+restarts a failed or cancelled download. A version whose files Hugging Face does
+not have says "Not on Hugging Face".
+
+The support menu has three levels:
 
 - **Supported:** verified on this kind of GPU; every function the app offers
   works. A note says how to use one where it has a set form (a language code, a
   word list for voice design).
-- **Experimental:** runs, with its limit stated on the card (for example a model
-  that runs on the CPU, or one that needs score files audio.cpp does not make).
+- **Experimental:** runs, with its limit stated in the details (for example a
+  model that runs on the CPU, or one that needs score files audio.cpp does not
+  make). Its card has a warning mark.
 - **Not supported:** cannot run on this computer, each with the reason: an
   operation audio.cpp's backend lacks, a model larger than the GPU's memory, or a
   bug in audio.cpp's build for this system. These offer no download.
 
-Within each tab, models are grouped by what they run on here, fastest first:
-**GPU (CUDA / ROCm)**, then **GPU (Vulkan)**, then **CPU**. The badge
-"audio.cpp: Experimental" is audio.cpp's own rating of the model; the tab is
-RF's verification.
+The tag "audio.cpp: Experimental" is audio.cpp's own rating of the model; the
+support level is RF's verification.
 
 On AMD GPUs, RF runs audio.cpp's Vulkan build, which is faster for most models.
 AuK, Ditto, SoulX FlashHead, LiveAvatar and SheetSage2 need operations that build
 lacks, so RF runs them on audio.cpp's ROCm build instead. RF downloads that build
-next to the Vulkan one the first time you use one of these models, and lists them
-under **GPU (CUDA / ROCm)**. The record behind the tabs is
+next to the Vulkan one the first time you use one of these models, and marks their
+cards ROCm. The record behind the tabs is
 `ruinedfooocus/resources/audiocpp-verification.json`.
 
 While online, starting an audio.cpp job downloads any missing files from its
