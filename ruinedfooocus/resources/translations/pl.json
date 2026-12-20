@@ -2257,7 +2257,7 @@
   "desktop.copy_prompt": "Kopiuj prompt",
   "desktop.create_new_assistant": "Utwórz nowego asystenta",
   "desktop.create_optimized_quantized_copy": "Utwórz zoptymalizowaną / skwantyzowaną kopię",
-  "desktop.default_server_port_startup_port": "Domyślny port serwera (startup_port)",
+  "desktop.default_server_port_startup_port": "Domyślny port serwera",
   "desktop.define_assistant_persona_and_instructions": "Określ personę i instrukcje asystenta...",
   "desktop.deleted_assistant": "Usunięto asystenta.",
   "desktop.describe_what_to_change_outpaint_or_fill": "Opisz, co zmienić, rozszerzyć lub wypełnić...",
@@ -3641,5 +3641,11 @@
   "desktop.chat_make_audio_hint": "Pozwól czatowi tworzyć mowę, muzykę lub dźwięki na prośbę",
   "desktop.llama_cpp_backend_loading": "llama.cpp ({backend}) · Wczytywanie modelu...",
   "desktop.chat_reply_stopped": "Odpowiedź została przerwana: {reason}",
-  "desktop.chat_no_reply": "Brak odpowiedzi: {reason}"
+  "desktop.chat_no_reply": "Brak odpowiedzi: {reason}",
+  "workspace.no_audiocpp_model_installed": "Nie zainstalowano jeszcze żadnego modelu Audio.cpp. Pobierz jeden, aby tworzyć mowę, muzykę lub dźwięki.",
+  "workspace.no_comfy_audio_model_installed": "Nie zainstalowano jeszcze żadnego modelu audio ComfyUI. Pobierz jeden, aby tworzyć muzykę lub dźwięki.",
+  "workspace.no_3d_model_installed": "Nie zainstalowano jeszcze żadnego modelu 3D. Pobierz jeden, aby zamieniać obrazy w 3D.",
+  "workspace.no_video_model_installed": "Nie zainstalowano jeszcze żadnego modelu wideo. Pobierz jeden, aby tworzyć klipy.",
+  "workspace.browse_models": "Przeglądaj modele",
+  "settings.background_removal_device_hint": "Auto używa GPU; CPU usuwa tło na procesorze i zostawia pamięć graficzną wolną."
 }

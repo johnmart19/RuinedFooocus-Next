@@ -2257,7 +2257,7 @@
   "desktop.copy_prompt": "Copia prompt",
   "desktop.create_new_assistant": "Crea nuovo assistente",
   "desktop.create_optimized_quantized_copy": "Crea copia ottimizzata / quantizzata",
-  "desktop.default_server_port_startup_port": "Porta predefinita del server (startup_port)",
+  "desktop.default_server_port_startup_port": "Porta predefinita del server",
   "desktop.define_assistant_persona_and_instructions": "Definisci personalità e istruzioni dell’assistente...",
   "desktop.deleted_assistant": "Assistente eliminato.",
   "desktop.describe_what_to_change_outpaint_or_fill": "Descrivi cosa modificare, estendere o riempire...",
@@ -3641,5 +3641,11 @@
   "desktop.chat_make_audio_hint": "Consenti alla chat di creare voce, musica o suoni su richiesta",
   "desktop.llama_cpp_backend_loading": "llama.cpp ({backend}) · Caricamento del modello...",
   "desktop.chat_reply_stopped": "La risposta si è interrotta: {reason}",
-  "desktop.chat_no_reply": "Nessuna risposta: {reason}"
+  "desktop.chat_no_reply": "Nessuna risposta: {reason}",
+  "workspace.no_audiocpp_model_installed": "Nessun modello Audio.cpp installato. Scaricane uno per creare voce, musica o suoni.",
+  "workspace.no_comfy_audio_model_installed": "Nessun modello audio ComfyUI installato. Scaricane uno per creare musica o suoni.",
+  "workspace.no_3d_model_installed": "Nessun modello 3D installato. Scaricane uno per trasformare le immagini in 3D.",
+  "workspace.no_video_model_installed": "Nessun modello video installato. Scaricane uno per creare clip.",
+  "workspace.browse_models": "Sfoglia modelli",
+  "settings.background_removal_device_hint": "Auto usa la GPU; CPU rimuove gli sfondi sul processore e lascia libera la memoria grafica."
 }

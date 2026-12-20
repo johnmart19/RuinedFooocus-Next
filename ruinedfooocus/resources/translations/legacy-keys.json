@@ -2252,7 +2252,7 @@
   "Copy prompt": "desktop.copy_prompt",
   "Create new assistant": "desktop.create_new_assistant",
   "Create optimized / quantized copy": "desktop.create_optimized_quantized_copy",
-  "Default Server Port (startup_port)": "desktop.default_server_port_startup_port",
+  "Default server port": "desktop.default_server_port_startup_port",
   "Define assistant persona and instructions...": "desktop.define_assistant_persona_and_instructions",
   "Deleted assistant.": "desktop.deleted_assistant",
   "Describe what to change, outpaint, or fill...": "desktop.describe_what_to_change_outpaint_or_fill",
@@ -3635,5 +3635,12 @@
   "Let Chat make speech, music or sounds when requested": "desktop.chat_make_audio_hint",
   "llama.cpp ({backend}) · Loading the model...": "desktop.llama_cpp_backend_loading",
   "The reply stopped: {reason}": "desktop.chat_reply_stopped",
-  "No reply: {reason}": "desktop.chat_no_reply"
+  "No reply: {reason}": "desktop.chat_no_reply",
+  "No Audio.cpp model is installed yet. Download one to make speech, music or sound.": "workspace.no_audiocpp_model_installed",
+  "No ComfyUI audio model is installed yet. Download one to make music or sound.": "workspace.no_comfy_audio_model_installed",
+  "No 3D model is installed yet. Download one to turn pictures into 3D.": "workspace.no_3d_model_installed",
+  "No video model is installed yet. Download one to make clips.": "workspace.no_video_model_installed",
+  "Browse models": "workspace.browse_models",
+  "Background removal device": "settings.background_removal_device",
+  "Auto uses the GPU; CPU removes backgrounds on the processor and keeps graphics memory free.": "settings.background_removal_device_hint"
 }

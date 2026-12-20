@@ -2257,7 +2257,7 @@
   "desktop.copy_prompt": "Prompt kopiëren",
   "desktop.create_new_assistant": "Nieuwe assistent maken",
   "desktop.create_optimized_quantized_copy": "Geoptimaliseerde / gekwantiseerde kopie maken",
-  "desktop.default_server_port_startup_port": "Standaardserverpoort (startup_port)",
+  "desktop.default_server_port_startup_port": "Standaardserverpoort",
   "desktop.define_assistant_persona_and_instructions": "Definieer de persona en instructies van de assistent...",
   "desktop.deleted_assistant": "Assistent verwijderd.",
   "desktop.describe_what_to_change_outpaint_or_fill": "Beschrijf wat je wilt wijzigen, uitbreiden of opvullen...",
@@ -3641,5 +3641,11 @@
   "desktop.chat_make_audio_hint": "Laat de chat op verzoek spraak, muziek of geluiden maken",
   "desktop.llama_cpp_backend_loading": "llama.cpp ({backend}) · Model wordt geladen...",
   "desktop.chat_reply_stopped": "Het antwoord stopte: {reason}",
-  "desktop.chat_no_reply": "Geen antwoord: {reason}"
+  "desktop.chat_no_reply": "Geen antwoord: {reason}",
+  "workspace.no_audiocpp_model_installed": "Er is nog geen Audio.cpp-model geïnstalleerd. Download er een om spraak, muziek of geluid te maken.",
+  "workspace.no_comfy_audio_model_installed": "Er is nog geen ComfyUI-audiomodel geïnstalleerd. Download er een om muziek of geluid te maken.",
+  "workspace.no_3d_model_installed": "Er is nog geen 3D-model geïnstalleerd. Download er een om afbeeldingen naar 3D om te zetten.",
+  "workspace.no_video_model_installed": "Er is nog geen videomodel geïnstalleerd. Download er een om clips te maken.",
+  "workspace.browse_models": "Modellen bekijken",
+  "settings.background_removal_device_hint": "Auto gebruikt de GPU; CPU verwijdert achtergronden op de processor en houdt het grafisch geheugen vrij."
 }

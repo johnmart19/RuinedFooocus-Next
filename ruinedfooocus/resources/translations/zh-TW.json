@@ -2257,7 +2257,7 @@
   "desktop.copy_prompt": "複製提示詞",
   "desktop.create_new_assistant": "新增助理",
   "desktop.create_optimized_quantized_copy": "建立最佳化 / 量化副本",
-  "desktop.default_server_port_startup_port": "預設伺服器連接埠 (startup_port)",
+  "desktop.default_server_port_startup_port": "預設伺服器連接埠",
   "desktop.define_assistant_persona_and_instructions": "定義助理的角色與指令...",
   "desktop.deleted_assistant": "已刪除助理。",
   "desktop.describe_what_to_change_outpaint_or_fill": "描述要修改、擴圖或填充的內容...",
@@ -3641,5 +3641,11 @@
   "desktop.chat_make_audio_hint": "允許聊天依要求產生語音、音樂或音效",
   "desktop.llama_cpp_backend_loading": "llama.cpp（{backend}）· 正在載入模型...",
   "desktop.chat_reply_stopped": "回覆已中斷：{reason}",
-  "desktop.chat_no_reply": "沒有回覆：{reason}"
+  "desktop.chat_no_reply": "沒有回覆：{reason}",
+  "workspace.no_audiocpp_model_installed": "尚未安裝 Audio.cpp 模型。下載一個即可產生語音、音樂或音效。",
+  "workspace.no_comfy_audio_model_installed": "尚未安裝 ComfyUI 音訊模型。下載一個即可產生音樂或音效。",
+  "workspace.no_3d_model_installed": "尚未安裝 3D 模型。下載一個即可將圖片轉為 3D。",
+  "workspace.no_video_model_installed": "尚未安裝影片模型。下載一個即可製作影片片段。",
+  "workspace.browse_models": "瀏覽模型",
+  "settings.background_removal_device_hint": "Auto 使用 GPU；CPU 在處理器上移除背景，不佔用顯示記憶體。"
 }

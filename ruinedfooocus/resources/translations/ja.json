@@ -829,7 +829,7 @@
   "settings.load_weights_during_startup_off_loads_on_the_first_generation_keeping_startup_and_model_browsing_lightweight": "起動時にウェイトを読み込みます。オフの場合は初回生成時に読み込むため、起動やモデルの閲覧が軽快になります。",
   "settings.save_and_restart_auto_follows_comfyui_command_line_options_take_priority": "保存して再起動してください。自動はComfyUIの判定に従い、コマンドラインオプションが優先されます。",
   "settings.background_removal": "背景削除",
-  "settings.background_removal_device": "背景削除デバイス",
+  "settings.background_removal_device": "背景除去のデバイス",
   "settings.windows_background_provider": "Windows背景削除プロバイダー",
   "settings.used_while_a_saved_png_preset_is_active_in_create_your_current_prompt_is_kept": "「作成」で保存済みPNGプリセットが有効な間に使用されます。現在のプロンプトは維持されます。",
   "settings.image_and_metadata_defaults": "画像とメタデータのデフォルト",
@@ -2257,7 +2257,7 @@
   "desktop.copy_prompt": "プロンプトをコピー",
   "desktop.create_new_assistant": "新しいアシスタントを作成",
   "desktop.create_optimized_quantized_copy": "最適化 / 量子化したコピーを作成",
-  "desktop.default_server_port_startup_port": "既定のサーバーポート (startup_port)",
+  "desktop.default_server_port_startup_port": "既定のサーバーポート",
   "desktop.define_assistant_persona_and_instructions": "アシスタントの人物像と指示を定義...",
   "desktop.deleted_assistant": "アシスタントを削除しました。",
   "desktop.describe_what_to_change_outpaint_or_fill": "変更、アウトペイント、塗りつぶしの内容を記述...",
@@ -3641,5 +3641,11 @@
   "desktop.chat_make_audio_hint": "依頼されたらチャットが音声・音楽・効果音を作成できるようにする",
   "desktop.llama_cpp_backend_loading": "llama.cpp ({backend}) · モデルを読み込み中...",
   "desktop.chat_reply_stopped": "返答が止まりました: {reason}",
-  "desktop.chat_no_reply": "返答なし: {reason}"
+  "desktop.chat_no_reply": "返答なし: {reason}",
+  "workspace.no_audiocpp_model_installed": "Audio.cpp のモデルがまだインストールされていません。音声・音楽・効果音を作るにはダウンロードしてください。",
+  "workspace.no_comfy_audio_model_installed": "ComfyUI のオーディオモデルがまだインストールされていません。音楽や効果音を作るにはダウンロードしてください。",
+  "workspace.no_3d_model_installed": "3D モデルがまだインストールされていません。画像を 3D にするにはダウンロードしてください。",
+  "workspace.no_video_model_installed": "動画モデルがまだインストールされていません。クリップを作るにはダウンロードしてください。",
+  "workspace.browse_models": "モデルを探す",
+  "settings.background_removal_device_hint": "Auto は GPU を使います。CPU はプロセッサで背景を除去し、グラフィックメモリを空けておきます。"
 }

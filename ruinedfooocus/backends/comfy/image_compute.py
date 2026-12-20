@@ -110,6 +110,11 @@ SETTING_LABELS = (
         "Auto lets ComfyUI read model files with its fast loader on fast drives; Disabled uses ordinary reads.",
     ),
     (
+        "rembg_backend",
+        "Background removal device",
+        "Auto uses the GPU; CPU removes backgrounds on the processor and keeps graphics memory free.",
+    ),
+    (
         "image_vae_device",
         "VAE device",
         "CPU decodes images on the processor to save graphics memory, at the cost of speed.",

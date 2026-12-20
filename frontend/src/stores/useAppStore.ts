@@ -67,8 +67,10 @@ interface AppState {
   setTab: (tab: AppTab) => void;
   /** The Models page's media tab to open next (3D, Video...), set by "More models". */
   modelsMedia: string | null;
-  openModels: (media: string, download?: boolean) => void;
+  openModels: (media: string, download?: boolean, source?: string) => void;
   modelsDownload: boolean;
+  /** The download source to open with modelsMedia (Audio.cpp for its engine). */
+  modelsSource: string | null;
   setTheme: (theme: ThemeId) => void;
   setFontScale: (scale: number) => void;
   setConsoleOpen: (open: boolean) => void;
@@ -220,8 +222,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   setTab: (tab) => set({ activeTab: tab }),
   modelsMedia: null,
   modelsDownload: false,
-  openModels: (media, download = true) =>
-    set({ activeTab: "models", modelsMedia: media, modelsDownload: download }),
+  modelsSource: null,
+  openModels: (media, download = true, source) =>
+    set({
+      activeTab: "models",
+      modelsMedia: media,
+      modelsDownload: download,
+      modelsSource: source ?? null,
+    }),
 
   setTheme: (theme) => {
     localStorage.setItem("rf_theme", theme);

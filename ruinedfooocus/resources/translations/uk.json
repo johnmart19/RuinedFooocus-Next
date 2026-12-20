@@ -2257,7 +2257,7 @@
   "desktop.copy_prompt": "Копіювати промпт",
   "desktop.create_new_assistant": "Створити асистента",
   "desktop.create_optimized_quantized_copy": "Створити оптимізовану / квантовану копію",
-  "desktop.default_server_port_startup_port": "Типовий порт сервера (startup_port)",
+  "desktop.default_server_port_startup_port": "Типовий порт сервера",
   "desktop.define_assistant_persona_and_instructions": "Задайте образ та інструкції асистента...",
   "desktop.deleted_assistant": "Асистента видалено.",
   "desktop.describe_what_to_change_outpaint_or_fill": "Опишіть, що змінити, розширити чи заповнити...",
@@ -3641,5 +3641,11 @@
   "desktop.chat_make_audio_hint": "Дозволити чату створювати мовлення, музику чи звуки на запит",
   "desktop.llama_cpp_backend_loading": "llama.cpp ({backend}) · Завантаження моделі...",
   "desktop.chat_reply_stopped": "Відповідь перервалася: {reason}",
-  "desktop.chat_no_reply": "Немає відповіді: {reason}"
+  "desktop.chat_no_reply": "Немає відповіді: {reason}",
+  "workspace.no_audiocpp_model_installed": "Модель Audio.cpp ще не встановлено. Завантажте її, щоб створювати мовлення, музику чи звуки.",
+  "workspace.no_comfy_audio_model_installed": "Аудіомодель ComfyUI ще не встановлено. Завантажте її, щоб створювати музику чи звуки.",
+  "workspace.no_3d_model_installed": "3D-модель ще не встановлено. Завантажте її, щоб перетворювати зображення на 3D.",
+  "workspace.no_video_model_installed": "Відеомодель ще не встановлено. Завантажте її, щоб створювати кліпи.",
+  "workspace.browse_models": "Переглянути моделі",
+  "settings.background_removal_device_hint": "Auto використовує GPU; CPU видаляє фон на процесорі й не займає відеопам'ять."
 }

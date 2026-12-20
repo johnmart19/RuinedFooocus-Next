@@ -829,7 +829,7 @@
   "settings.load_weights_during_startup_off_loads_on_the_first_generation_keeping_startup_and_model_browsing_lightweight": "Load weights during startup. Off loads on the first generation, keeping startup and model browsing lightweight.",
   "settings.save_and_restart_auto_follows_comfyui_command_line_options_take_priority": "Save and restart. Auto follows ComfyUI; command-line options take priority.",
   "settings.background_removal": "Background removal",
-  "settings.background_removal_device": "Background-removal device",
+  "settings.background_removal_device": "Background removal device",
   "settings.windows_background_provider": "Windows background provider",
   "settings.used_while_a_saved_png_preset_is_active_in_create_your_current_prompt_is_kept": "Used while a saved PNG preset is active in Create. Your current prompt is kept.",
   "settings.image_and_metadata_defaults": "Image and metadata defaults",
@@ -2257,7 +2257,7 @@
   "desktop.copy_prompt": "Copy prompt",
   "desktop.create_new_assistant": "Create new assistant",
   "desktop.create_optimized_quantized_copy": "Create optimized / quantized copy",
-  "desktop.default_server_port_startup_port": "Default Server Port (startup_port)",
+  "desktop.default_server_port_startup_port": "Default server port",
   "desktop.define_assistant_persona_and_instructions": "Define assistant persona and instructions...",
   "desktop.deleted_assistant": "Deleted assistant.",
   "desktop.describe_what_to_change_outpaint_or_fill": "Describe what to change, outpaint, or fill...",
@@ -3641,5 +3641,11 @@
   "desktop.chat_make_audio_hint": "Let Chat make speech, music or sounds when requested",
   "desktop.llama_cpp_backend_loading": "llama.cpp ({backend}) · Loading the model...",
   "desktop.chat_reply_stopped": "The reply stopped: {reason}",
-  "desktop.chat_no_reply": "No reply: {reason}"
+  "desktop.chat_no_reply": "No reply: {reason}",
+  "workspace.no_audiocpp_model_installed": "No Audio.cpp model is installed yet. Download one to make speech, music or sound.",
+  "workspace.no_comfy_audio_model_installed": "No ComfyUI audio model is installed yet. Download one to make music or sound.",
+  "workspace.no_3d_model_installed": "No 3D model is installed yet. Download one to turn pictures into 3D.",
+  "workspace.no_video_model_installed": "No video model is installed yet. Download one to make clips.",
+  "workspace.browse_models": "Browse models",
+  "settings.background_removal_device_hint": "Auto uses the GPU; CPU removes backgrounds on the processor and keeps graphics memory free."
 }

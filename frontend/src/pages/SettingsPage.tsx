@@ -23,6 +23,17 @@ import { HuggingFaceTokenPanel } from "@/components/settings/HuggingFaceTokenPan
 import { SecurityPanel } from "@/components/settings/SecurityPanel";
 import { ScultaRuntimePanel } from "@/components/settings/ScultaRuntimePanel";
 
+/** Display names for compute settings stored in lowercase (auto, cuda...). */
+const COMPUTE_VALUE_LABELS: Record<string, string> = {
+  auto: "Auto",
+  cpu: "CPU",
+  cuda: "CUDA",
+  rocm: "ROCm",
+  xpu: "XPU",
+  openvino: "OpenVINO",
+  none: "Off",
+  taesd: "TAESD",
+};
 interface SupportMatrixRow {
   id: string;
   label: string;
@@ -852,7 +863,9 @@ export const SettingsPage: React.FC = () => {
                       className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
-                        <div className="font-medium text-xs truncate">{gpu.name}</div>
+                        <div className="font-medium text-xs break-words" title={gpu.name}>
+                          {gpu.name}
+                        </div>
                         <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
                           {gpu.vendor_label || gpu.vendor?.toUpperCase() || "GPU"}
                           {gpu.integrated ? ` · ${t("Integrated, shared memory")}` : ""}
@@ -1022,7 +1035,10 @@ export const SettingsPage: React.FC = () => {
                         size="sm"
                         value={String(vals[key] ?? choices[0] ?? "Auto")}
                         onChange={(val) => updateSettingValues({ [key]: val })}
-                        options={choices}
+                        options={choices.map((value) => ({
+                          value,
+                          label: COMPUTE_VALUE_LABELS[value] ?? value,
+                        }))}
                         className="w-full"
                       />
                       {field && (
@@ -1598,7 +1614,7 @@ export const SettingsPage: React.FC = () => {
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
-                      {t("Default Server Port (startup_port)")}
+                      {t("Default server port")}
                     </label>
                     <input
                       type="number"

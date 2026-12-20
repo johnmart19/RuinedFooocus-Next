@@ -829,7 +829,7 @@
   "settings.load_weights_during_startup_off_loads_on_the_first_generation_keeping_startup_and_model_browsing_lightweight": "Carga los pesos durante el inicio. Desactivado los carga en la primera generación, manteniendo ligeros el inicio y la exploración de modelos.",
   "settings.save_and_restart_auto_follows_comfyui_command_line_options_take_priority": "Guarda y reinicia. Auto sigue a ComfyUI; las opciones de línea de comandos tienen prioridad.",
   "settings.background_removal": "Eliminación de fondo",
-  "settings.background_removal_device": "Dispositivo para eliminación de fondo",
+  "settings.background_removal_device": "Dispositivo para quitar fondos",
   "settings.windows_background_provider": "Proveedor de eliminación de fondo en Windows",
   "settings.used_while_a_saved_png_preset_is_active_in_create_your_current_prompt_is_kept": "Se usa mientras hay un preajuste PNG guardado activo en Crear. Se conserva tu prompt actual.",
   "settings.image_and_metadata_defaults": "Valores predeterminados de imagen y metadatos",
@@ -2257,7 +2257,7 @@
   "desktop.copy_prompt": "Copiar prompt",
   "desktop.create_new_assistant": "Crear asistente nuevo",
   "desktop.create_optimized_quantized_copy": "Crear copia optimizada / cuantizada",
-  "desktop.default_server_port_startup_port": "Puerto predeterminado del servidor (startup_port)",
+  "desktop.default_server_port_startup_port": "Puerto predeterminado del servidor",
   "desktop.define_assistant_persona_and_instructions": "Define la personalidad y las instrucciones del asistente...",
   "desktop.deleted_assistant": "Asistente eliminado.",
   "desktop.describe_what_to_change_outpaint_or_fill": "Describe qué cambiar, ampliar o rellenar...",
@@ -3641,5 +3641,11 @@
   "desktop.chat_make_audio_hint": "Permitir que el chat cree voz, música o sonidos cuando se pida",
   "desktop.llama_cpp_backend_loading": "llama.cpp ({backend}) · Cargando el modelo...",
   "desktop.chat_reply_stopped": "La respuesta se detuvo: {reason}",
-  "desktop.chat_no_reply": "Sin respuesta: {reason}"
+  "desktop.chat_no_reply": "Sin respuesta: {reason}",
+  "workspace.no_audiocpp_model_installed": "Aún no hay ningún modelo de Audio.cpp instalado. Descarga uno para crear voz, música o sonido.",
+  "workspace.no_comfy_audio_model_installed": "Aún no hay ningún modelo de audio de ComfyUI instalado. Descarga uno para crear música o sonido.",
+  "workspace.no_3d_model_installed": "Aún no hay ningún modelo 3D instalado. Descarga uno para convertir imágenes en 3D.",
+  "workspace.no_video_model_installed": "Aún no hay ningún modelo de vídeo instalado. Descarga uno para crear clips.",
+  "workspace.browse_models": "Explorar modelos",
+  "settings.background_removal_device_hint": "Auto usa la GPU; CPU quita fondos en el procesador y deja libre la memoria gráfica."
 }

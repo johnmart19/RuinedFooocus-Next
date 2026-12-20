@@ -2257,7 +2257,7 @@
   "desktop.copy_prompt": "Kopiera prompt",
   "desktop.create_new_assistant": "Skapa ny assistent",
   "desktop.create_optimized_quantized_copy": "Skapa optimerad / kvantiserad kopia",
-  "desktop.default_server_port_startup_port": "Standardport för servern (startup_port)",
+  "desktop.default_server_port_startup_port": "Standardport för servern",
   "desktop.define_assistant_persona_and_instructions": "Ange assistentens persona och instruktioner...",
   "desktop.deleted_assistant": "Assistenten togs bort.",
   "desktop.describe_what_to_change_outpaint_or_fill": "Beskriv vad som ska ändras, utökas eller fyllas...",
@@ -3641,5 +3641,11 @@
   "desktop.chat_make_audio_hint": "Låt chatten skapa tal, musik eller ljud på begäran",
   "desktop.llama_cpp_backend_loading": "llama.cpp ({backend}) · Läser in modellen...",
   "desktop.chat_reply_stopped": "Svaret avbröts: {reason}",
-  "desktop.chat_no_reply": "Inget svar: {reason}"
+  "desktop.chat_no_reply": "Inget svar: {reason}",
+  "workspace.no_audiocpp_model_installed": "Ingen Audio.cpp-modell är installerad än. Ladda ner en för att skapa tal, musik eller ljud.",
+  "workspace.no_comfy_audio_model_installed": "Ingen ComfyUI-ljudmodell är installerad än. Ladda ner en för att skapa musik eller ljud.",
+  "workspace.no_3d_model_installed": "Ingen 3D-modell är installerad än. Ladda ner en för att göra bilder till 3D.",
+  "workspace.no_video_model_installed": "Ingen videomodell är installerad än. Ladda ner en för att skapa klipp.",
+  "workspace.browse_models": "Bläddra bland modeller",
+  "settings.background_removal_device_hint": "Auto använder GPU:n; CPU tar bort bakgrunder på processorn och lämnar grafikminnet fritt."
 }

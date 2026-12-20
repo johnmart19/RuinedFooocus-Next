@@ -2257,7 +2257,7 @@
   "desktop.copy_prompt": "프롬프트 복사",
   "desktop.create_new_assistant": "새 어시스턴트 만들기",
   "desktop.create_optimized_quantized_copy": "최적화 / 양자화 사본 만들기",
-  "desktop.default_server_port_startup_port": "기본 서버 포트 (startup_port)",
+  "desktop.default_server_port_startup_port": "기본 서버 포트",
   "desktop.define_assistant_persona_and_instructions": "어시스턴트의 페르소나와 지침을 정의하세요...",
   "desktop.deleted_assistant": "어시스턴트를 삭제했습니다.",
   "desktop.describe_what_to_change_outpaint_or_fill": "변경, 아웃페인트 또는 채울 내용을 설명하세요...",
@@ -3641,5 +3641,11 @@
   "desktop.chat_make_audio_hint": "요청하면 채팅이 음성, 음악, 소리를 만들도록 허용",
   "desktop.llama_cpp_backend_loading": "llama.cpp ({backend}) · 모델 불러오는 중...",
   "desktop.chat_reply_stopped": "답변이 중단되었습니다: {reason}",
-  "desktop.chat_no_reply": "답변 없음: {reason}"
+  "desktop.chat_no_reply": "답변 없음: {reason}",
+  "workspace.no_audiocpp_model_installed": "아직 설치된 Audio.cpp 모델이 없습니다. 음성, 음악 또는 사운드를 만들려면 하나를 다운로드하세요.",
+  "workspace.no_comfy_audio_model_installed": "아직 설치된 ComfyUI 오디오 모델이 없습니다. 음악이나 사운드를 만들려면 하나를 다운로드하세요.",
+  "workspace.no_3d_model_installed": "아직 설치된 3D 모델이 없습니다. 이미지를 3D로 바꾸려면 하나를 다운로드하세요.",
+  "workspace.no_video_model_installed": "아직 설치된 비디오 모델이 없습니다. 클립을 만들려면 하나를 다운로드하세요.",
+  "workspace.browse_models": "모델 둘러보기",
+  "settings.background_removal_device_hint": "Auto는 GPU를 사용합니다. CPU는 프로세서에서 배경을 제거하고 그래픽 메모리를 비워 둡니다."
 }

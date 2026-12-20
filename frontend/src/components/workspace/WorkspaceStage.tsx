@@ -26,6 +26,7 @@ import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
 import { jobDuration, splitPace } from "@/lib/jobs";
 import type { DerivedCapabilities, WorkspaceDraft } from "@/lib/workspaceCapabilities";
+import { useAppStore } from "@/stores/useAppStore";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { JobProgressBar } from "@/components/ui/JobProgressBar";
 
@@ -41,6 +42,8 @@ export const WorkspaceStage: React.FC<{
   onSelectResult: (idx: number) => void;
   onUpdateDraft: (patch: Partial<WorkspaceDraft>) => void;
   onOpenProcess: (path: string) => void;
+  /** Nothing installed for this page (or Audio engine) yet. */
+  noModels?: boolean;
 }> = ({
   caps,
   draft,
@@ -53,8 +56,10 @@ export const WorkspaceStage: React.FC<{
   onSelectResult,
   onUpdateDraft,
   onOpenProcess,
+  noModels = false,
 }) => {
   const { t } = useI18n();
+  const openModels = useAppStore((s) => s.openModels);
   const actions = useResultActions();
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const closeLightbox = useCallback(() => setLightboxUrl(null), []);
@@ -94,6 +99,43 @@ export const WorkspaceStage: React.FC<{
         <div className="text-center text-sm text-[var(--rf-text-dim)] space-y-2 max-w-md px-4">
           <Sparkles className="w-10 h-10 mx-auto opacity-30 motion-safe:animate-pulse" />
           <div>{t("The result appears here. The bar below shows what is happening now.")}</div>
+        </div>
+      );
+    }
+    // Nothing to run yet: the way to get a model, not "click Generate".
+    if (noModels && !caps.isImage) {
+      const Icon =
+        caps.workspace === "audio"
+          ? caps.isAudioCpp
+            ? Mic
+            : Music
+          : caps.workspace === "3d"
+            ? Box
+            : Film;
+      return (
+        <div className="text-center text-sm text-[var(--rf-text-dim)] space-y-3 max-w-md px-4">
+          <Icon className="w-10 h-10 mx-auto opacity-30" />
+          <div>
+            {caps.workspace === "audio"
+              ? caps.isAudioCpp
+                ? t(
+                    "No Audio.cpp model is installed yet. Download one to make speech, music or sound.",
+                  )
+                : t("No ComfyUI audio model is installed yet. Download one to make music or sound.")
+              : caps.workspace === "3d"
+                ? t("No 3D model is installed yet. Download one to turn pictures into 3D.")
+                : t("No video model is installed yet. Download one to make clips.")}
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              openModels(caps.workspace, true, caps.isAudioCpp ? "AudioCpp" : undefined)
+            }
+            className="rf-btn-primary min-h-8 px-3 text-xs inline-flex items-center gap-1.5"
+          >
+            <Download className="w-3.5 h-3.5" />
+            {t("Browse models")}
+          </button>
         </div>
       );
     }

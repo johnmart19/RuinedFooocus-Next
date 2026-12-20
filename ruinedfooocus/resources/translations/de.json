@@ -2257,7 +2257,7 @@
   "desktop.copy_prompt": "Prompt kopieren",
   "desktop.create_new_assistant": "Neuen Assistenten erstellen",
   "desktop.create_optimized_quantized_copy": "Optimierte / quantisierte Kopie erstellen",
-  "desktop.default_server_port_startup_port": "Standard-Serverport (startup_port)",
+  "desktop.default_server_port_startup_port": "Standard-Serverport",
   "desktop.define_assistant_persona_and_instructions": "Persona und Anweisungen des Assistenten festlegen ...",
   "desktop.deleted_assistant": "Assistent gelöscht.",
   "desktop.describe_what_to_change_outpaint_or_fill": "Beschreibe, was geändert, erweitert oder gefüllt werden soll ...",
@@ -3641,5 +3641,11 @@
   "desktop.chat_make_audio_hint": "Chat darf auf Wunsch Sprache, Musik oder Klänge erstellen",
   "desktop.llama_cpp_backend_loading": "llama.cpp ({backend}) · Modell wird geladen...",
   "desktop.chat_reply_stopped": "Die Antwort wurde abgebrochen: {reason}",
-  "desktop.chat_no_reply": "Keine Antwort: {reason}"
+  "desktop.chat_no_reply": "Keine Antwort: {reason}",
+  "workspace.no_audiocpp_model_installed": "Noch kein Audio.cpp-Modell installiert. Lade eines herunter, um Sprache, Musik oder Klänge zu erzeugen.",
+  "workspace.no_comfy_audio_model_installed": "Noch kein ComfyUI-Audiomodell installiert. Lade eines herunter, um Musik oder Klänge zu erzeugen.",
+  "workspace.no_3d_model_installed": "Noch kein 3D-Modell installiert. Lade eines herunter, um Bilder in 3D umzuwandeln.",
+  "workspace.no_video_model_installed": "Noch kein Videomodell installiert. Lade eines herunter, um Clips zu erstellen.",
+  "workspace.browse_models": "Modelle durchsuchen",
+  "settings.background_removal_device_hint": "Auto nutzt die GPU; CPU entfernt Hintergründe auf dem Prozessor und hält den Grafikspeicher frei."
 }

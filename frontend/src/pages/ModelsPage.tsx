@@ -178,7 +178,8 @@ export const ModelsPage: React.FC = () => {
   const requestedMedia = useAppStore((s) => s.modelsMedia) as ModelMedia | null;
   const [handledRequest, setHandledRequest] = useState<ModelMedia | null>(null);
   useEffect(() => {
-    if (requestedMedia) useAppStore.setState({ modelsMedia: null, modelsDownload: false });
+    if (requestedMedia)
+      useAppStore.setState({ modelsMedia: null, modelsDownload: false, modelsSource: null });
   }, [requestedMedia]);
   const [sortPlan, setSortPlan] = useState<MediaSortPlan | null>(null);
   const [sorting, setSorting] = useState(false);
@@ -217,6 +218,18 @@ export const ModelsPage: React.FC = () => {
   const [convertingDtype, setConvertingDtype] = useState<string | null>(null);
   const [componentDownloadPending, setComponentDownloadPending] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
+  // Old flat-folder models to sort: the button shows only when there are some.
+  const [sortPending, setSortPending] = useState(false);
+  useEffect(() => {
+    if (subTab !== "installed") return;
+    let live = true;
+    apiFetch<MediaSortPlan>("/api/v1/models/media-sort")
+      .then((plan) => live && setSortPending(plan.moves.length > 0))
+      .catch(() => live && setSortPending(false));
+    return () => {
+      live = false;
+    };
+  }, [subTab, refreshTick]);
   const [resourceView, setResourceView] = useState<"cards" | "compact">(() => {
     const saved = localStorage.getItem("rf_resource_view");
     return saved === "list" || saved === "compact" ? "compact" : "cards";
@@ -346,6 +359,8 @@ export const ModelsPage: React.FC = () => {
     setHandledRequest(requestedMedia);
     if (requestedMedia !== media) chooseMedia(requestedMedia);
     if (useAppStore.getState().modelsDownload) setSubTab("download");
+    const source = useAppStore.getState().modelsSource as DownloadTabSource | null;
+    if (source && MEDIA_SOURCES[requestedMedia]?.includes(source)) setDownloadSource(source);
   } else if (!requestedMedia && handledRequest) {
     setHandledRequest(null);
   }
@@ -366,6 +381,7 @@ export const ModelsPage: React.FC = () => {
         failed: Array<{ source: string; error: string }>;
       }>("/api/v1/models/media-sort", { method: "POST" });
       setSortPlan(null);
+      setSortPending(res.failed.length > 0);
       pushToast(
         res.failed.length ? "info" : "success",
         res.failed.length
@@ -704,7 +720,7 @@ export const ModelsPage: React.FC = () => {
             {t(tab.label)}
           </button>
         ))}
-        {subTab === "installed" && media !== "chat" && (
+        {subTab === "installed" && media !== "chat" && sortPending && (
           <button
             type="button"
             onClick={openSortPlan}

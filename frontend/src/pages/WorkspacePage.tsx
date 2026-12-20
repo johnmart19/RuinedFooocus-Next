@@ -475,6 +475,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
               onSelectResult={setSelectedResultIdx}
               onUpdateDraft={(patch) => updateDraft(workspace, patch)}
               onOpenProcess={(path) => openInEditor(path)}
+              noModels={Boolean(bootstrap) && availableModels.length === 0}
             />
 
             <PromptDock
