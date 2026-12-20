@@ -629,6 +629,23 @@ class Server:
                     }
                     response.close()
                     return self._request(endpoint, retry, callback)
+                if (
+                    "enable_thinking" in template_kwargs
+                    and "reasoning_effort" in template_kwargs
+                    and "Conflicting thinking settings" in response.text
+                ):
+                    # Templates with both switches (Qwen4) refuse a pair that others
+                    # read one key of: keep enable_thinking, which they all understand.
+                    retry = {
+                        **data,
+                        "chat_template_kwargs": {
+                            key: value
+                            for key, value in template_kwargs.items()
+                            if key != "reasoning_effort"
+                        },
+                    }
+                    response.close()
+                    return self._request(endpoint, retry, callback)
                 raise RuntimeError(f"llama-server: {response.status_code}: {response.text[:1000]}")
             if callback is None:
                 return response.json()
