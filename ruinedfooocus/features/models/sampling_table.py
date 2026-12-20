@@ -38,7 +38,7 @@ def _coerce_value(field, raw, samplers, schedulers):
         if not math.isfinite(num):
             return None
         clamped = min(hi, max(lo, num))
-        return int(round(clamped)) if is_int else round(clamped, 1)
+        return round(clamped) if is_int else round(clamped, 1)
     text = str(raw) if raw is not None else ""
     if field == "sampler_name":
         return text if text in samplers else None
@@ -70,7 +70,7 @@ def _format_numeric(field, value):
             return value
     if field in ("custom_steps", "clip_skip"):
         try:
-            return int(round(float(value)))
+            return round(float(value))
         except (TypeError, ValueError):
             return value
     return value

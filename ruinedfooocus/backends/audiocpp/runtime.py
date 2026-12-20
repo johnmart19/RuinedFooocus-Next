@@ -258,7 +258,7 @@ def rocm_library_dirs() -> list[str]:
     for name in ("_rocm_sdk_core", "_rocm_sdk_libraries"):
         spec = importlib.util.find_spec(name)
         if spec and spec.submodule_search_locations:
-            base = Path(list(spec.submodule_search_locations)[0])
+            base = Path(next(iter(spec.submodule_search_locations)))
             dirs += [str(base / sub) for sub in ("bin", "lib") if (base / sub).is_dir()]
     return dirs
 

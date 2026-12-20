@@ -115,7 +115,7 @@ def _update(gen_data):
     if gen_data.get("task_type") != "llama":
         require_image_operation(gen_data)
 
-    prompt = gen_data["prompt"] if "prompt" in gen_data else ""
+    prompt = gen_data.get("prompt", "")
     if (
         "_api_job" in gen_data
         or gen_data.get("task_type") == "tool_call"
@@ -124,7 +124,7 @@ def _update(gen_data):
         # External prompts and imported metadata are data, not local commands.
         prompt = ""
     cn_settings = controlnet.get_settings(gen_data)
-    cn_type = cn_settings["type"] if "type" in cn_settings else ""
+    cn_type = cn_settings.get("type", "")
     composition_utility = image_composition.handles(cn_type)
     native_utility = normalized(cn_type) in NATIVE_VISION_KINDS
     depth_utility = depth_utilities.is_utility(cn_type)

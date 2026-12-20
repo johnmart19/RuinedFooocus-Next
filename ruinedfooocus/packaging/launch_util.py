@@ -117,12 +117,10 @@ def is_installed(package):
     except Exception:
         return False
 
-    if version_required != "" and packaging.version.parse(
-        version_required
-    ) != packaging.version.parse(version_installed):
-        return False
-
-    return True
+    return not (
+        version_required != ""
+        and packaging.version.parse(version_required) != packaging.version.parse(version_installed)
+    )
 
 
 def run(

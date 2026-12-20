@@ -445,7 +445,7 @@ class JobSettingsTests(unittest.TestCase):
             ),
             patch(
                 "ruinedfooocus.server.routes.media._resolve_allowed_file",
-                side_effect=lambda raw: Path(raw),
+                side_effect=Path,
             ),
         ):
             data = generation.job_settings(

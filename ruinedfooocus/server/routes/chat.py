@@ -406,7 +406,7 @@ def _resolve_vision_strategy(
     if choice and choice != "auto":
         if choice in models_map:
             return ("vlm", str(models_map[choice]))
-        for _name, path in models_map.items():
+        for path in models_map.values():
             if str(path) == choice or Path(str(path)).name == Path(choice).name:
                 return ("vlm", str(path))
         if Path(choice).is_file():

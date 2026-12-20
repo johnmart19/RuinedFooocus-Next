@@ -1356,7 +1356,7 @@ class pipeline:
                         else {}
                     ),
                 },
-                lambda d: callback(d),
+                callback,
             )
             if attachments is not None:
                 check_attachments()

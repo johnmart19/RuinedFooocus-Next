@@ -462,7 +462,7 @@ class RouteTests(unittest.TestCase):
             patch.dict("ruinedfooocus.app.state.shared_cache", {"browser": browser}),
             patch(
                 "ruinedfooocus.server.routes.media._resolve_allowed_file",
-                side_effect=lambda raw: Path(raw),
+                side_effect=Path,
             ),
         ):
             item.start()

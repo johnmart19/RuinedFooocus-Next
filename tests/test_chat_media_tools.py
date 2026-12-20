@@ -127,7 +127,7 @@ class MediaToolTests(unittest.TestCase):
         )
         MODELS["audio"] = [vibe, fish]
         self.addCleanup(MODELS.__setitem__, "audio", [])
-        tool = [t for t in media_tools.schemas() if t["function"]["name"] == "generate_audio"][0]
+        tool = next(t for t in media_tools.schemas() if t["function"]["name"] == "generate_audio")
         speakers = tool["function"]["parameters"]["properties"]["speakers"]
         self.assertEqual(speakers["items"]["enum"], ["preset:af_heart", "preset:am_michael"])
         with mock.patch(

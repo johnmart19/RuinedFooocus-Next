@@ -85,7 +85,7 @@ def chance_roll(insanitylevel, chance):
                 print(message)
             return True
         roll = random.randint(1, set_number) < insanitylevel
-        if message != "" and roll == True:
+        if message != "" and roll:
             print(message)
         return roll
     else:

@@ -583,9 +583,7 @@ def is_sha256_hash(input_string):
     if len(input_string) != 64:
         return False
     # Check if the string consists only of hexadecimal characters
-    if not all(c in "0123456789abcdefABCDEF" for c in input_string):
-        return False
-    return True
+    return all(c in "0123456789abcdefABCDEF" for c in input_string)
 
 
 @image_stage
@@ -711,9 +709,9 @@ def _process(gen_data):
         else:
             hash = None
 
-        w, l = lora_data[1].split(" - ", 1)
-        if not l == "None":
-            loras.append({"name": l, "weight": float(w), "hash": hash})
+        weight, name = lora_data[1].split(" - ", 1)
+        if name != "None":
+            loras.append({"name": name, "weight": float(weight), "hash": hash})
 
     if sampling:
         # audio.cpp and the mesh tools load no image model: no such message for them.
@@ -1475,7 +1473,7 @@ def _process(gen_data):
 
                 shutil.move(str(media.path), str(local_temp_filename))
                 write_parameters(local_temp_filename, prompt)
-            elif isinstance(x, str) or isinstance(x, (pathlib.WindowsPath, pathlib.PosixPath)):
+            elif isinstance(x, (str, pathlib.WindowsPath, pathlib.PosixPath)):
                 if advanced_output(export_settings) and Path(x).suffix.lower() in (
                     ".png",
                     ".exr",
@@ -1685,7 +1683,7 @@ def worker():
 
                 if gen_data.pop("_generation_failed", False):
                     break
-                if not (gen_data["generate_forever"] and shared.state["interrupted"] == False):
+                if not (gen_data["generate_forever"] and not shared.state["interrupted"]):
                     break
 
             # Prepend preview-grid (maybe)
@@ -1693,7 +1691,7 @@ def worker():
                 "preview_grid" in shared.state
                 and shared.state["preview_grid"] is not None
                 and shared.state["preview_total"] > 1
-                and ("show_preview" not in gen_data or gen_data["show_preview"] == True)
+                and ("show_preview" not in gen_data or gen_data["show_preview"])
                 and not gen_data["generate_forever"]
             ):
                 grid_path = gen_data.get("_last_preview_path") or _preview_path(gen_data)

@@ -925,7 +925,7 @@ def job_settings(payload: GenerationJobRequest):
         "seed_random": payload.random_seed,
         "image_number": payload.image_number,
         "style_selection": list(payload.styles),
-        "loras": [[l.name, f"{l.strength} - {l.name}"] for l in payload.loras],
+        "loras": [[lora.name, f"{lora.strength} - {lora.name}"] for lora in payload.loras],
         "automatic_upscale": payload.automatic_upscale,
         "automatic_upscale_target": payload.automatic_upscale_target,
         "auto_negative": payload.auto_negative,

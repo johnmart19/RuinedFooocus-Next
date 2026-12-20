@@ -3264,7 +3264,7 @@ def _box(value):
     if not isinstance(value, dict):
         return None
     try:
-        box = {key: int(round(float(value[key]))) for key in ("x", "y", "width", "height")}
+        box = {key: round(float(value[key])) for key in ("x", "y", "width", "height")}
     except (KeyError, TypeError, ValueError):
         return None
     if box["x"] < 0 or box["y"] < 0 or box["width"] < 1 or box["height"] < 1:

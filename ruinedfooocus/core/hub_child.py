@@ -38,7 +38,7 @@ def main(argv) -> int:
     class Progress(tqdm):
         def __init__(self, *args, **kwargs):
             kwargs["disable"] = False
-            kwargs["file"] = open(os.devnull, "w", encoding="utf-8")
+            kwargs["file"] = sink
             self.last = 0.0
             super().__init__(*args, **kwargs)
 
@@ -51,6 +51,8 @@ def main(argv) -> int:
                 out.flush()
             return result
 
+    # tqdm draws nowhere; the bars only report through update().
+    sink = open(os.devnull, "w", encoding="utf-8")  # noqa: SIM115 - closed in finally
     try:
         path = hf_hub_download(
             repo_id=repository,
@@ -69,6 +71,8 @@ def main(argv) -> int:
             "E " + json.dumps({"status": 0, "message": f"{type(error).__name__}: {error}"}) + "\n"
         )
         return 1
+    finally:
+        sink.close()
     out.write(f"D {path}\n")
     out.flush()
     return 0

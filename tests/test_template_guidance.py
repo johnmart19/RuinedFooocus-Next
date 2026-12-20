@@ -390,7 +390,7 @@ class TemplateComponentsTests(unittest.TestCase):
             }
             paths = SimpleNamespace(
                 paths=folder_map,
-                get_abspath=lambda folder: Path(folder),
+                get_abspath=Path,
                 DOWNLOADABLE_FILES={},
                 model_paths={},
             )

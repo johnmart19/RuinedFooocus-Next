@@ -445,9 +445,7 @@ def is_hf_artwork_url(url):
     ):
         return False
     suffix = Path(parsed.path).suffix.lower()
-    if suffix == ".svg":
-        return False
-    return True
+    return suffix != ".svg"
 
 
 def _resolve_hf_image_url(raw, repository, revision):

@@ -337,7 +337,7 @@ def process_prompt(style, prompt, negative, gen_data=None):
         p_txt = process_wildcards(p_txt)
 
     # apply auto negative prompt if enabled
-    if "auto_negative" in gen_data and gen_data["auto_negative"] == True:
+    if "auto_negative" in gen_data and gen_data["auto_negative"]:
         n_txt = build_dynamic_negative(
             positive_prompt=p_txt, existing_negative_prompt=n_txt, base_model="SDXL"
         )

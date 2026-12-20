@@ -245,12 +245,10 @@ def _safe_path(path, root, protected):
         resolved = resolved_path(original)
         if not resolved.is_relative_to(root):
             return False
-        if any(
+        return not any(
             resolved.is_relative_to(parent) or parent.is_relative_to(resolved)
             for parent in protected
-        ):
-            return False
-        return True
+        )
     except OSError:
         return False
 

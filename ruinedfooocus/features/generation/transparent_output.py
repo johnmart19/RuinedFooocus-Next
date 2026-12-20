@@ -27,10 +27,8 @@ def applies(data):
     """True when this request asks for transparency and its output can carry it."""
     if not requested(data):
         return False
-    if (data or {}).get("output_format") == "avif":
-        # Still AVIF has no alpha; a cut-out would fail the save after sampling.
-        return False
-    return True
+    # Still AVIF has no alpha; a cut-out would fail the save after sampling.
+    return (data or {}).get("output_format") != "avif"
 
 
 def model_prompt(text):

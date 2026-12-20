@@ -11,9 +11,19 @@ extend-exclude = ["ruinedfooocus/backends/vendor/**"]
 # needs parentheses, so its meaning is visible. pyupgrade (UP) keeps syntax current
 # for Python 3.10, flake8-comprehensions (C4) and flake8-pie (PIE) remove needless
 # calls, E711/E713 catch "== None" and "not x in y", RUF059 unused unpacked values.
-select = ["E9", "E711", "E713", "F", "B", "RUF021", "RUF059", "UP", "C4", "PIE"]
+# E712 "== True", E741 names like l, SIM101 split isinstance calls, SIM115 files opened
+# without a context manager, PERF102 items() where values() is meant, PLW0108 lambdas
+# that only call a function, RUF015 list(x)[0], RUF046 int() around an int.
+select = [
+    "E9", "E711", "E712", "E713", "E741", "F", "B", "RUF015", "RUF021", "RUF046", "RUF059",
+    "UP", "C4", "PIE", "SIM101", "SIM115", "PERF102", "PLW0108",
+]
 # dict(a=1) reads as well as {"a": 1}.
 ignore = ["C408"]
+
+[tool.ruff.lint.per-file-ignores]
+# The One Button Prompt port keeps its upstream's style of "x == True".
+"ruinedfooocus/features/prompting/one_button/build_dynamic_prompt.py" = ["E712"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI reads Depends, File and Body defaults from the signature; that is its API.
