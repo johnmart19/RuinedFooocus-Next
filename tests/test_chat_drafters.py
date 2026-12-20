@@ -29,6 +29,27 @@ class DrafterTests(unittest.TestCase):
         )
         self.assertIn("--spec-draft-ngl", arguments)
 
+    def test_a_drafter_in_another_quant_of_the_same_model_fits(self):
+        from ruinedfooocus.features.chat import draft_models
+
+        self.assertEqual(
+            draft_models.base_name("Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf"), "Qwen4-35B-A3B"
+        )
+        self.assertEqual(draft_models.base_name("Qwen4-35B-A3B-Q8_0.gguf"), "Qwen4-35B-A3B")
+        folder = Path(tempfile.mkdtemp())
+        model = folder / "Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf"
+        drafter = folder / "dflash-Qwen4-35B-A3B-Q8_0.gguf"
+        other = folder / "dflash-Qwen4-9B-Q8_0.gguf"
+        for path in (model, drafter, other):
+            path.write_bytes(b"GGUF")
+        with patch.object(
+            draft_models,
+            "drafter_architecture",
+            side_effect=lambda path: "dflash" if Path(path).is_file() else None,
+        ):
+            found = draft_models.drafter_for(model)
+        self.assertEqual(found, (drafter.resolve(), "draft-dflash"))
+
     def test_a_file_named_like_a_drafter_but_not_one_is_ignored(self):
         (self.root / f"dflash-{self.model.name}").write_bytes(b"GGUF")
         with patch(
