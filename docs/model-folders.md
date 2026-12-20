@@ -294,6 +294,36 @@ occupied destination, incomplete file or uncertain category leaves the file
 in the inbox. Place split weights and complete Diffusers bundles in their
 documented folders. Use a model's own destination when you already know it.
 
+## Model Library
+
+Settings → Model Library lists every model file RF can see. Each file shows
+where it is, what kind of model it is, its family, size and SHA-256. It also
+shows which models use it and which installed models it runs on. Files that
+Autodetect imported show where they came from, as the download's site only,
+never a link. Files kept in Autodetect show why they stay.
+
+- **Scan again** reads the folders again, so files added or removed while RF
+  runs are found. A scan only reads; it never moves anything. Stop keeps the
+  last finished scan. The result is stored in the cache folder as
+  `model-library.json`.
+- **Statuses:** Ready; Shared (more than one model loads it by name); Missing
+  parts (a model's template needs a file that isn't installed); Possible
+  duplicate (same SHA-256 as another file); Needs a base model (no installed
+  model of that family); Unsupported (Autodetect can't place it, or it is made
+  for a family RF has no workflow for, such as SD 1.5); Needs review.
+- **Missing parts** names a compatible file that is already installed, when
+  there is one. Choosing it in the model's Components skips the download;
+  RF never swaps it in on its own. Download missing parts queues the rest.
+- **Cleanup** is a preview first. It refuses files that are in use, changed
+  since the scan, still downloading, or outside the model folders. Moving
+  puts files in `model-quarantine/<time>/` in the app folder with a
+  `manifest.json`, not in the recycle bin. Restore puts them back, and never
+  over a file that took their place. Disk space is freed only when you empty
+  that folder yourself.
+- To test: drop a small LoRA into `models/images/loras` while RF runs, press
+  Scan again, select it, Review cleanup, move it, then Restore. The file
+  must come back byte-for-byte and the batch folder must disappear.
+
 ## Profiles and priority
 
 **Settings → Profiles & Storage → Paths** exposes Checkpoint folders, Diffusion

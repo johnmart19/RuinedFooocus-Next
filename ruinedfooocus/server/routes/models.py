@@ -410,14 +410,23 @@ def list_installed_models(
     q: str = Query("", description="Search filter"),
     media: str = Query("all", description="all | images | video | audio | 3d | chat"),
 ):
-    import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.chat.llama_models import local_models as local_chat_models
-    from ruinedfooocus.features.models.selection import model_label
-
     # Guests pick models, LoRAs and embeddings to generate with; nothing else, and no paths.
     guest = bool(getattr(request.app.state, "guest", False)) or session_role(request) == "guest"
     if guest and kind not in ("all", *GUEST_KINDS):
         return {"items": [], "total": 0}
+    items = installed_items(kind, q, media)
+    if guest:
+        items = [{**item, "path": item["name"]} for item in items if item["kind"] in GUEST_KINDS]
+    return {"items": items, "total": len(items)}
+
+
+def installed_items(kind="all", q="", media="all"):
+    """Every installed model file the Models page lists, with kind, family, media,
+    size and path (also read by Settings > Model Library)."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.chat.llama_models import local_models as local_chat_models
+    from ruinedfooocus.features.models.selection import model_label
+
     query = q.strip().casefold()
     items = []
     model_handler_kinds = (
@@ -549,9 +558,7 @@ def list_installed_models(
         )
     if media and media != "all":
         items = [item for item in items if item["media"] == media]
-    if guest:
-        items = [{**item, "path": item["name"]} for item in items if item["kind"] in GUEST_KINDS]
-    return {"items": items, "total": len(items)}
+    return items
 
 
 @router.get("/checkpoints/{name:path}/components", dependencies=[Depends(require_owner_mode)])
@@ -2038,3 +2045,88 @@ def refresh_models():
         "embeddings": len(shared.models.get_names("embeddings")),
         "upscalers": len(shared.path_manager.upscaler_filenames),
     }
+
+
+# --- Settings > Model Library --------------------------------------------------------
+
+
+class LibraryPathsRequest(BaseModel):
+    paths: list[str]
+
+
+class LibraryRestoreRequest(BaseModel):
+    batch: str
+
+
+@router.get("/library", dependencies=[Depends(require_owner_mode)])
+def model_library():
+    """The last scan of every local model file, and the scan running now."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models import model_library as library
+
+    return {
+        "scan": library.status(),
+        "result": library.last_result(shared.path_manager),
+        "quarantine": library.quarantined(shared.path_manager),
+    }
+
+
+@router.post("/library/scan", dependencies=[Depends(require_owner_mode)])
+def model_library_scan():
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models import model_library as library
+
+    def refresh():
+        from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
+
+        shared.path_manager.refresh_upscalers()
+        shared.models.update_all_models()
+        invalidate_model_catalogue()
+
+    return {"scan": library.start_scan(shared.path_manager, refresh=refresh)}
+
+
+@router.post("/library/scan/cancel", dependencies=[Depends(require_owner_mode)])
+def model_library_cancel():
+    from ruinedfooocus.features.models import model_library as library
+
+    return {"scan": library.cancel()}
+
+
+@router.post("/library/cleanup/preview", dependencies=[Depends(require_owner_mode)])
+def model_library_cleanup_preview(payload: LibraryPathsRequest):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models import model_library as library
+
+    return library.preview_cleanup(shared.path_manager, payload.paths)
+
+
+@router.post("/library/cleanup", dependencies=[Depends(require_owner_mode)])
+def model_library_cleanup(payload: LibraryPathsRequest):
+    """Move the previewed files to the quarantine (Restore puts them back)."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.app import async_worker as worker
+    from ruinedfooocus.features.models import model_library as library
+
+    if getattr(worker, "_active_job", None) is not None:  # As the media sorter checks.
+        raise HTTPException(409, "A job is running: move files when it has finished.")
+    result = library.quarantine(shared.path_manager, payload.paths)
+    if result["moved"]:
+        shared.path_manager.refresh_upscalers()
+        shared.models.update_all_models()
+    return result
+
+
+@router.post("/library/restore", dependencies=[Depends(require_owner_mode)])
+def model_library_restore(payload: LibraryRestoreRequest):
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models import model_library as library
+
+    try:
+        result = library.restore(shared.path_manager, payload.batch)
+    except (OSError, ValueError) as error:
+        raise HTTPException(404, f"Quarantine batch not found: {error}") from error
+    if result["restored"]:
+        shared.path_manager.refresh_upscalers()
+        shared.models.update_all_models()
+    return result

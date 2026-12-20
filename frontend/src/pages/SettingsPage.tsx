@@ -1,3 +1,4 @@
+import { ModelLibrary } from "@/components/settings/ModelLibrary";
 import React, { useEffect, useEffectEvent, useState } from "react";
 import {
   ChevronDown,
@@ -110,7 +111,8 @@ interface CacheCategoryItem {
 
 const SETTINGS_SEARCH_INDEX: Array<{
   label: string;
-  section: "appearance" | "profiles" | "hardware" | "connections" | "security" | "maintenance";
+  section:
+    "appearance" | "profiles" | "hardware" | "connections" | "security" | "library" | "maintenance";
   keywords: string;
 }> = [
   {
@@ -170,6 +172,12 @@ const SETTINGS_SEARCH_INDEX: Array<{
     label: "API & Security",
     section: "security",
     keywords: "api mcp lan network password login account guest block key security connections",
+  },
+  {
+    label: "Model Library",
+    section: "library",
+    keywords:
+      "models library files duplicates missing parts cleanup quarantine restore imported autodetect",
   },
   {
     label: "Cache Storage & PyTorch Reinstall",
@@ -233,7 +241,7 @@ export const SettingsPage: React.FC = () => {
   const pushToast = useAppStore((s) => s.pushToast);
 
   const [section, setSection] = useState<
-    "appearance" | "profiles" | "hardware" | "connections" | "security" | "maintenance"
+    "appearance" | "profiles" | "hardware" | "connections" | "security" | "library" | "maintenance"
   >("appearance");
   const [settingsData, setSettingsData] = useState<SettingsPayload | null>(null);
   const [pathsData, setPathsData] = useState<{
@@ -492,6 +500,7 @@ export const SettingsPage: React.FC = () => {
             ["hardware", "Hardware & Runtime"],
             ["connections", "Connections & Keys"],
             ["security", "API & Security"],
+            ["library", "Model Library"],
             ["maintenance", "Maintenance"],
           ] as const
         ).map(([id, label]) => (
@@ -1663,6 +1672,8 @@ export const SettingsPage: React.FC = () => {
         {section === "security" && settingsData && (
           <SecurityPanel values={vals} updateSettingValues={updateSettingValues} />
         )}
+
+        {section === "library" && <ModelLibrary />}
 
         {section === "maintenance" && (
           <div className="space-y-4 text-xs">

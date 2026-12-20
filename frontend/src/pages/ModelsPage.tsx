@@ -954,7 +954,14 @@ export const ModelsPage: React.FC = () => {
                       }}
                       options={[
                         { value: "", label: t("For any model") },
-                        ...installedFamilies.map((family) => ({
+                        // A family asked for by a link (Settings > Model Library) is
+                        // listed even when no model of it is installed yet.
+                        ...[
+                          ...installedFamilies,
+                          ...(popularBase && !installedFamilies.includes(popularBase)
+                            ? [popularBase]
+                            : []),
+                        ].map((family) => ({
                           value: family,
                           label: t("For {model}", { model: family }),
                         })),

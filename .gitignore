@@ -13,6 +13,7 @@ __pycache__
 /tmp
 /ui-config.json
 /outputs
+/model-quarantine
 /config.json
 /log
 /webui.settings.bat

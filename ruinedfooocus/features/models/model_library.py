@@ -1,0 +1,598 @@
+"""Settings > Model Library: every local model file, what it is, what runs it, what
+it needs, where it came from, and what could be removed.
+
+A scan only reads (headers, cached hashes, the Autodetect journal); moving files
+to the quarantine is a separate, previewed action. Results are kept in the cache
+folder, so the last scan survives a restart.
+"""
+
+from collections import defaultdict
+import json
+import os
+from pathlib import Path
+import threading
+import time
+
+LIBRARY_FILE = "model-library.json"
+QUARANTINE_DIR = "model-quarantine"
+
+# Which installed model families run an adapter or part made for a base model
+# (Civitai's base names and training metadata). Pony, Illustrious and NoobAI are
+# SDXL lineages: the same architecture, so an SDXL model loads their LoRAs, though
+# the publisher's recommended base gives the intended look.
+LINEAGES = {
+    "sdxl": "SDXL",
+    "sdxl 1.0": "SDXL",
+    "sdxl 0.9": "SDXL",
+    "pony": "SDXL",
+    "illustrious": "SDXL",
+    "noobai": "SDXL",
+    "sd 1.5": "SD15",
+    "sd 1.4": "SD15",
+    "sd15": "SD15",
+    "anima": "Anima",
+    "krea 2": "Krea2",
+    "krea 2 turbo": "Krea2",
+    "krea2": "Krea2",
+    "moss image": "MOSSImage",
+    "moss_image": "MOSSImage",
+    "flux.1 d": "Flux",
+    "flux.1 s": "Flux",
+    "wan video 2.2 t2v-a14b": "Wan 2.2",
+}
+# Training metadata (ss_base_model_version) prefixes and their family.
+TRAINING_BASES = (
+    ("sdxl", "SDXL"),
+    ("sd_v1", "SD15"),
+    ("anima", "Anima"),
+    ("krea2", "Krea2"),
+    ("moss_image", "MOSSImage"),
+)
+ADAPTER_KINDS = ("loras", "embeddings", "hypernetworks")
+PART_KINDS = ("vae", "text_encoders", "clip_vision", "model_patches", "controlnets")
+
+_STATE = {
+    "running": False,
+    "cancel": False,
+    "stopped": False,
+    "done": 0,
+    "total": 0,
+    "current": "",
+    "started": None,
+    "finished": None,
+    "error": None,
+}
+_LOCK = threading.Lock()
+
+
+def _library_path(manager):
+    return Path(manager.model_paths["cache_path"]) / LIBRARY_FILE
+
+
+def lineage(base):
+    if not base:
+        return None
+    return LINEAGES.get(str(base).strip().casefold(), str(base))
+
+
+def _training_family(path):
+    """The family a LoRA's own training metadata names (no network)."""
+    from ruinedfooocus.features.models.model_identity import cached_safetensors_header
+
+    try:
+        meta = cached_safetensors_header(Path(path)).get("__metadata__") or {}
+    except Exception:
+        return None
+    base = str(meta.get("ss_base_model_version") or "").casefold()
+    for prefix, family in TRAINING_BASES:
+        if base.startswith(prefix):
+            return family
+    return None
+
+
+def status():
+    with _LOCK:
+        return dict(_STATE)
+
+
+def cancel():
+    with _LOCK:
+        if _STATE["running"]:
+            _STATE["cancel"] = True
+    return status()
+
+
+def last_result(manager):
+    try:
+        return json.loads(_library_path(manager).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def start_scan(manager, *, hash_files=True, refresh=None):
+    """Scan in a background thread; status() follows it, cancel() stops it."""
+    with _LOCK:
+        if _STATE["running"]:
+            return dict(_STATE)
+        _STATE.update(
+            running=True,
+            cancel=False,
+            stopped=False,
+            done=0,
+            total=0,
+            current="",
+            started=time.time(),
+            finished=None,
+            error=None,
+        )
+
+    def run():
+        try:
+            result = scan(manager, hash_files=hash_files, refresh=refresh)
+            if result is None:
+                with _LOCK:
+                    _STATE["stopped"] = True
+            else:
+                path = _library_path(manager)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                temporary = path.with_suffix(".tmp")
+                temporary.write_text(json.dumps(result), encoding="utf-8")
+                os.replace(temporary, path)
+        except Exception as error:  # Shown in Settings; the last result stays.
+            with _LOCK:
+                _STATE["error"] = f"{type(error).__name__}: {error}"
+        finally:
+            with _LOCK:
+                _STATE.update(running=False, finished=time.time(), current="")
+
+    threading.Thread(target=run, name="model-library-scan", daemon=True).start()
+    return status()
+
+
+def _progress(done, total, current):
+    with _LOCK:
+        _STATE.update(done=done, total=total, current=current)
+        return not _STATE["cancel"]
+
+
+def _autodetect_files(manager):
+    """Files left in Autodetect, with why each stays."""
+    from ruinedfooocus.features.models.model_inbox import ACTIVE, MODEL_SUFFIXES, unknown_reason
+
+    kept = getattr(ACTIVE.get("sorter"), "kept", {}) or {}
+    rows = []
+    for folder in manager.get_model_folders("inbox"):
+        root = Path(folder)
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*")):
+            if not path.is_file():
+                continue
+            if path.suffix.lower() in (".crdownload", ".part", ".tmp", ".download"):
+                rows.append((path, "downloading", "Still downloading"))
+            elif path.suffix.lower() in MODEL_SUFFIXES:
+                reason = kept.get(str(path.resolve())) or unknown_reason(path)
+                unknown = reason.startswith(("the model category is unknown", "its header"))
+                kind = "review" if unknown else "unsupported"
+                rows.append((path, kind, reason))
+            else:
+                rows.append((path, "not_model", "Not a model file (ignored by Autodetect)"))
+    return rows
+
+
+def _template_parts(path):
+    """The part files (encoder, VAE, LoRA...) a model's own template loads, and the
+    ones not installed."""
+    from ruinedfooocus.features.generation import comfy_templates
+    from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+    try:
+        template = comfy_templates.template_for(Path(path))
+        files = (catalogue.required_files(template) or []) if template else []
+        missing = comfy_templates.companion_files(Path(path))
+    except Exception:
+        return [], []
+    return [item["name"] for item in files], missing
+
+
+def scan(manager, *, hash_files=True, refresh=None):
+    """{"items": [...], "summary": {...}, "roots": [...]} for every model file."""
+    from ruinedfooocus.features.models.model_identity import cached_file_sha256
+    from ruinedfooocus.features.models.model_inbox import read_journal, referrer_domain
+    from ruinedfooocus.server.routes.models import installed_items
+
+    # Listing reads every header once (cached after): a stage of its own, so a
+    # Stop pressed meanwhile takes effect as soon as it ends.
+    _progress(0, 0, "")
+    if refresh is not None:  # Files added or removed since the app listed them.
+        refresh()
+    installed = installed_items()
+    if not _progress(0, 0, ""):
+        return None
+    leftovers = _autodetect_files(manager)
+    journal = {}
+    for row in read_journal(manager):
+        journal[os.path.normcase(row["target"])] = row
+    hash_cache = Path(manager.model_paths["cache_path"]) / "hashes"
+    total = len(installed) + len(leftovers)
+    items = []
+    for index, entry in enumerate(installed):
+        if not _progress(index, total, entry["name"]):
+            return None
+        path = Path(entry["path"])
+        item = {
+            "path": str(path),
+            "name": entry["name"],
+            "label": entry.get("display_name") or entry["name"],
+            "kind": entry["kind"],
+            "media": entry.get("media"),
+            "family": entry.get("family"),
+            "bytes": entry.get("size_bytes"),
+            "status": "ready",
+            "reasons": [],
+            "missing": [],
+            "uses": [],
+            "used_by": [],
+        }
+        record = journal.get(os.path.normcase(str(path)))
+        if record:
+            item["imported"] = {
+                "from": record["source"],
+                "time": record.get("time"),
+                "reconstructed": bool(record.get("reconstructed")),
+            }
+        item["source"] = (record or {}).get("referrer") or referrer_domain(path)
+        if hash_files and entry["kind"] != "chat":
+            try:
+                item["sha256"] = cached_file_sha256(path, hash_cache).lower()
+            except Exception as error:
+                item["reasons"].append(f"Could not read the file: {error}")
+        items.append(item)
+    for index, (path, kind, reason) in enumerate(leftovers, start=len(installed)):
+        if not _progress(index, total, path.name):
+            return None
+        try:
+            size = path.stat().st_size
+        except OSError:
+            size = None
+        items.append(
+            {
+                "path": str(path),
+                "name": path.name,
+                "label": path.name,
+                "kind": "autodetect",
+                "media": None,
+                "family": None,
+                "bytes": size,
+                "status": {"unsupported": "unsupported", "downloading": "downloading"}.get(
+                    kind, "not_model" if kind == "not_model" else "review"
+                ),
+                "reasons": [reason],
+                "missing": [],
+                "uses": [],
+                "used_by": [],
+                "source": referrer_domain(path),
+            }
+        )
+    _link(items)
+    _progress(total, total, "")
+    return {
+        "scanned": time.time(),
+        "items": items,
+        "summary": summarize(items),
+        "roots": _roots(manager),
+    }
+
+
+def _link(items):
+    """Fill uses/used_by, missing parts, duplicates and each item's status."""
+    models = [item for item in items if item["kind"] == "checkpoints"]
+    by_name = defaultdict(list)
+    for item in items:
+        by_name[item["name"].casefold()].append(item)
+    families = defaultdict(list)
+    for model in models:
+        families[lineage(model.get("family"))].append(model)
+        names, missing = _template_parts(model["path"])
+        alternatives = _installed_alternatives(model["name"]) if missing else {}
+        model["missing"] = [
+            {
+                "name": part["name"],
+                "folder": part.get("folder"),
+                "bytes": part.get("bytes"),
+                # A compatible file already here (chosen in Components skips the download).
+                "alternatives": alternatives.get(part.get("folder"), []),
+            }
+            for part in missing
+        ]
+        if model["missing"]:
+            model["status"] = "missing_parts"
+        for name in names:
+            for part in by_name.get(name.casefold(), ()):
+                if part is not model and part["kind"] != "checkpoints":
+                    model["uses"].append(part["name"])
+                    part["used_by"].append(model["name"])
+    for item in items:
+        if item["kind"] in ("checkpoints", "chat", "autodetect"):
+            continue
+        family = lineage(item.get("family"))
+        if not family and item["kind"] in ADAPTER_KINDS:
+            family = _training_family(item["path"])
+            item["family"] = item.get("family") or family
+        if item["kind"] == "hypernetworks" and not family:
+            family = "SD15"  # Hypernetworks are an SD 1.x technique.
+        fits = [model["name"] for model in families.get(family, ())] if family else []
+        item["compatible"] = fits
+        if len(item["used_by"]) > 1:
+            item["status"] = "shared"
+        elif item["used_by"] or fits:
+            item["status"] = "ready"
+        elif item["kind"] in ADAPTER_KINDS and family and _family_retired(family):
+            # No base model to find: RF runs nothing of this family (SD 1.x...).
+            item["status"] = "unsupported"
+            item["reasons"].append(f"Made for {family}, a model type RF has no workflow for")
+        elif item["kind"] in ADAPTER_KINDS:
+            item["status"] = "needs_base"
+            item["reasons"].append(
+                f"No installed {family or 'compatible'} model runs it"
+                if family
+                else "Its base model is not known"
+            )
+        elif item["kind"] in PART_KINDS:
+            item["status"] = "ready"
+            item["reasons"].append("No installed model loads it by name; choose it in Components")
+    hashes = defaultdict(list)
+    for item in items:
+        if item.get("sha256"):
+            hashes[item["sha256"]].append(item)
+    for copies in hashes.values():
+        if len(copies) > 1:
+            for item in copies:
+                item["duplicates"] = [other["path"] for other in copies if other is not item]
+                if item["status"] in ("ready", "needs_base"):
+                    item["status"] = "duplicate"
+
+
+def _family_retired(family):
+    try:
+        from ruinedfooocus.features.models.image_scope import retired_family
+
+        return retired_family(family)
+    except Exception:
+        return False
+
+
+def _installed_alternatives(checkpoint):
+    """{folder: [installed compatible file names]} for a model's component slots."""
+    try:
+        from ruinedfooocus.server.routes.models import get_checkpoint_components
+
+        candidates = get_checkpoint_components(checkpoint).get("candidates") or {}
+    except Exception:
+        return {}
+    found = {}
+    for slot, rows in candidates.items():
+        folder = "vae" if slot.startswith("vae") else "clip" if slot.startswith("clip") else slot
+        names = [row["name"] for row in rows if row.get("compatibility") == "compatible"]
+        if names:
+            found.setdefault(folder, []).extend(names)
+    return found
+
+
+def summarize(items):
+    counts, sizes = defaultdict(int), defaultdict(int)
+    for item in items:
+        counts[item["status"]] += 1
+        sizes[item["status"]] += item.get("bytes") or 0
+    return {
+        "files": len(items),
+        "bytes": sum(item.get("bytes") or 0 for item in items),
+        "counts": dict(counts),
+        "bytes_by_status": dict(sizes),
+    }
+
+
+def _roots(manager):
+    """Configured model folders, with the ones that are not there (an unplugged
+    drive) told apart from empty ones."""
+    rows, seen = [], set()
+    for key, value in manager.paths.items():
+        if not key.startswith("path_") or key in ("path_outputs", "path_preview", "path_presets"):
+            continue
+        # The folders RF really uses: a setting maps to media folders as well
+        # (models/loras is read as models/images/loras, models/video/loras...).
+        folders = None
+        if hasattr(manager, "get_model_folders"):
+            try:
+                folders = manager.get_model_folders(key.removeprefix("path_"))
+            except Exception:
+                folders = None
+        for folder in folders or (value if isinstance(value, list) else [value]):
+            try:
+                resolved = Path(manager.get_abspath(folder))
+            except Exception:
+                continue
+            if str(resolved) in seen:
+                continue
+            seen.add(str(resolved))
+            exists = resolved.exists()
+            drive = Path(resolved.anchor).exists()
+            rows.append(
+                {
+                    "setting": key.removeprefix("path_"),
+                    "path": str(resolved),
+                    "available": exists,
+                    "drive_available": drive,
+                    # Missing drive: an unplugged disk. Not created: an old or unused
+                    # folder RF makes when something goes there.
+                    "state": "ok" if exists else "missing_drive" if not drive else "not_created",
+                }
+            )
+    return rows
+
+
+# --- Cleanup: a previewed, reversible move to a quarantine folder ------------------
+
+
+def _quarantine_root(manager):
+    from ruinedfooocus.core.paths import data_path
+
+    return Path(data_path(QUARANTINE_DIR))
+
+
+def _model_roots(manager):
+    roots = []
+    for row in _roots(manager):
+        roots.append(Path(row["path"]))
+    return roots
+
+
+def _active_destinations():
+    """Files a download is writing now: never moved."""
+    try:
+        from ruinedfooocus.server.routes import models as routes
+    except Exception:
+        return set()
+    with routes._DOWNLOADS_LOCK:
+        return {
+            os.path.normcase(str(Path(rec["destination"]).resolve()))
+            for rec in routes._DOWNLOADS.values()
+            if rec.get("status") in ("downloading", "paused") and rec.get("destination")
+        }
+
+
+def preview_cleanup(manager, paths):
+    """What moving these files to the quarantine would do, and what blocks it.
+    Read from the last scan, then rechecked against the files as they are now."""
+    result = last_result(manager) or {"items": []}
+
+    def norm(path):
+        return os.path.normcase(str(Path(path).resolve()))
+
+    by_path = {norm(item["path"]): item for item in result["items"]}
+    chosen = {os.path.normcase(str(Path(path).resolve())) for path in paths}
+    downloading = _active_destinations()
+    roots = [os.path.normcase(str(root.resolve())) for root in _model_roots(manager)]
+    rows, reclaim = [], 0
+    for path in paths:
+        resolved = Path(path).resolve()
+        key = os.path.normcase(str(resolved))
+        item = by_path.get(key)
+        blocked = []
+        if item is None:
+            blocked.append("Not in the last scan: scan again first")
+        if not resolved.is_file():
+            blocked.append("The file is not there")
+        elif item and item.get("bytes") not in (None, resolved.stat().st_size):
+            blocked.append("The file changed since the scan: scan again first")
+        if not any(key.startswith(root + os.sep) for root in roots):
+            blocked.append("Outside the configured model folders")
+        if key in downloading:
+            blocked.append("A download is writing it")
+        users = list((item or {}).get("used_by", []))
+        other_users = [
+            name
+            for name in users
+            if not any(
+                norm(i["path"]) in chosen
+                for i in result["items"]
+                if i["name"] == name and i["kind"] == "checkpoints"
+            )
+        ]
+        if other_users:
+            blocked.append("Used by " + ", ".join(other_users))
+        if item and item.get("status") in ("downloading",):
+            blocked.append("Still downloading")
+        # A model's own parts that nothing else uses become unused (not moved).
+        orphans = []
+        if item and item["kind"] == "checkpoints":
+            for part in result["items"]:
+                if item["name"] in part.get("used_by", []) and len(part["used_by"]) == 1:
+                    orphans.append(part["name"])
+        size = resolved.stat().st_size if resolved.is_file() else 0
+        if not blocked:
+            reclaim += size
+        rows.append(
+            {
+                "path": str(resolved),
+                "name": resolved.name,
+                "bytes": size,
+                "blocked": blocked,
+                "parts_left_unused": orphans,
+            }
+        )
+    return {"rows": rows, "reclaimable_bytes": reclaim}
+
+
+def quarantine(manager, paths):
+    """Move the previewed files that nothing blocks to the quarantine, recording
+    where each came from; space is freed only when the quarantine is emptied."""
+    preview = preview_cleanup(manager, paths)
+    batch = time.strftime("%Y%m%d-%H%M%S")
+    folder = _quarantine_root(manager) / batch
+    moved = []
+    for row in preview["rows"]:
+        if row["blocked"]:
+            continue
+        source = Path(row["path"])
+        target = folder / f"{len(moved):03d}-{source.name}"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.replace(source, target)  # Same drive: instant and atomic.
+        except OSError as error:
+            if getattr(error, "winerror", None) != 17 and error.errno != 18:
+                row["blocked"].append(f"Could not move it: {error}")
+                continue
+            import shutil
+
+            shutil.move(str(source), str(target))  # Another drive: copy, then remove.
+        moved.append({"from": str(source), "to": str(target), "bytes": row["bytes"]})
+        (folder / "manifest.json").write_text(json.dumps(moved, indent=1), encoding="utf-8")
+    return {"batch": batch if moved else None, "moved": moved, "rows": preview["rows"]}
+
+
+def quarantined(manager):
+    """Batches in the quarantine, newest first, with their files."""
+    root = _quarantine_root(manager)
+    batches = []
+    for folder in sorted(root.glob("*"), reverse=True) if root.is_dir() else []:
+        try:
+            files = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        present = [row for row in files if Path(row["to"]).is_file()]
+        if present:
+            batches.append(
+                {"batch": folder.name, "files": present, "bytes": sum(r["bytes"] for r in present)}
+            )
+    return batches
+
+
+def restore(manager, batch):
+    """Put a batch's files back where they were; one whose place is taken stays."""
+    folder = _quarantine_root(manager) / Path(batch).name
+    files = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    restored, kept = [], []
+    for row in files:
+        source, target = Path(row["to"]), Path(row["from"])
+        if not source.is_file():
+            continue
+        if target.exists():
+            kept.append({**row, "reason": "Another file is there now"})
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.replace(source, target)
+        except OSError:
+            import shutil
+
+            shutil.move(str(source), str(target))
+        restored.append(row)
+    # A batch with nothing left in it goes: only its manifest remains, written by RF.
+    if not any(entry.is_file() for entry in folder.rglob("*") if entry.name != "manifest.json"):
+        (folder / "manifest.json").unlink(missing_ok=True)
+        for entry in sorted(folder.rglob("*"), reverse=True):
+            if entry.is_dir():
+                entry.rmdir()
+        folder.rmdir()
+    return {"restored": restored, "kept": kept}
