@@ -25,22 +25,22 @@ python tools/check_cpu.py
 python tools/check_cpu.py test_server_api.py
 ```
 
-To check a change without running the whole suite (about 4,700 tests, 15–20 minutes),
-select the tests it can affect:
+To check a change without running the whole suite (about 740 tests, under two minutes
+on a desktop CPU), select the tests it can affect:
 
 ```sh
 python tools/check_cpu.py # all smoke tests
 python tools/check_cpu.py test_<feature>.py # one file
 ```
 
-The runner shares the feature validator's GPU-initialization/probe guard, expands
-filenames before discovery to exclude video modules and gives each invocation
-private writable data with Hugging Face offline mode and RF's own `--offline` flag,
-so background refreshes stay off the network; a test that needs online behaviour
-patches `state.models.offline`. It does not install
-dependencies, start the app or run image generation. A test can still have its
-own side effects: inspect newly selected suites and mock external work. Broader
-CPU discovery is explicit (`"test_*.py"`), not the default after each edit.
+The runner hides every GPU before torch loads and fails any test that initializes
+one, discovers `tests/` with the given file names (all `test_*.py` without
+arguments) and gives each invocation private writable data (`RF_DATA_DIR`), Hugging
+Face offline mode and RF's own `--offline` flag, so background refreshes stay off
+the network; a test that needs online behaviour patches `state.models.offline` and
+mocks the external call. It does not install dependencies, start the app or run
+image generation. A test can still have its own side effects: inspect newly
+selected suites and mock external work.
 
 Use changed-feature tests plus direct callers. Record source revision or changed
 file hashes, dependency versions, command, test count and failures. Reuse earlier
@@ -51,9 +51,8 @@ Many fixtures restore `sys.modules` with `patch.dict`, which also removes any
 module first imported while the patch was active. Import a module a test patches
 (for example `utility_device`) at the top of the test file, not inside a test:
 otherwise a later test patches the dropped copy while the code under test loads
-a fresh one. For the same reason the runner imports `torch.distributed.tensor`
-before discovery; `torch.testing.assert_close` loads it lazily, and loading it a
-second time fails because torch registers its operator library only once.
+a fresh one. In new tests prefer a `stand_in_module` helper (as in
+`tests/test_template_options.py`) over `patch.dict(sys.modules, ...)`.
 
 ### Startup and first jobs
 
