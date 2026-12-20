@@ -54,7 +54,7 @@ export const WorkspaceHeader: React.FC<{
         <div className="flex items-center gap-2 min-w-0">
           <Icon className="w-4 h-4 text-[var(--rf-accent)] shrink-0" />
           <h1 className="text-sm font-semibold truncate">{t(meta.title)}</h1>
-          {family && !caps.isConfigStale && task === "generate" && (
+          {family && family !== "Unknown" && !caps.isConfigStale && task === "generate" && (
             <span className="text-[0.6875rem] px-2 py-0.5 rounded-full bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium truncate">
               {family}
             </span>

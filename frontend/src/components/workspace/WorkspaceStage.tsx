@@ -88,6 +88,15 @@ export const WorkspaceStage: React.FC<{
 
   const setWorkspaceTask = useWorkspaceStore((s) => s.setWorkspaceTask);
   const renderEmptyState = () => {
+    // A job without a picture yet: no "click Generate" while it downloads or loads.
+    if (isRunning) {
+      return (
+        <div className="text-center text-sm text-[var(--rf-text-dim)] space-y-2 max-w-md px-4">
+          <Sparkles className="w-10 h-10 mx-auto opacity-30 motion-safe:animate-pulse" />
+          <div>{t("The result appears here. The bar below shows what is happening now.")}</div>
+        </div>
+      );
+    }
     if (!caps.supportsPrompt && caps.requiresMediaImage) {
       return (
         <div className="w-full max-w-sm space-y-3">

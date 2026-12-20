@@ -182,6 +182,16 @@ class TemplateClassTests(unittest.TestCase):
                 self.assertEqual((tc.load(), tc.freshness()), ({}, "missing"))
         tc.load.cache_clear()
 
+    def test_a_model_file_not_downloaded_yet_is_named_by_its_template(self):
+        rows = {
+            "image_anima_base_v1": {"class": "Anima", "file": "anima-base-v1.0.safetensors"},
+            "image_no_file": {"class": "Flux"},
+        }
+        with patch.object(tc, "load", return_value=rows):
+            self.assertEqual(tc.class_for_file("Anima-Base-v1.0.safetensors"), "Anima")
+            self.assertEqual(tc.class_for_file("sub/anima-base-v1.0.safetensors"), "Anima")
+            self.assertIsNone(tc.class_for_file("unknown.safetensors"))
+
     def test_bundled_map_covers_the_installed_template_data(self):
         document = json.loads(tc.bundled_path().read_text(encoding="utf-8"))
         self.assertGreater(len(document["templates"]), 100)

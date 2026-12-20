@@ -310,6 +310,16 @@ def templates_for(native_class: str) -> list[str]:
     return official or found
 
 
+def class_for_file(name: str) -> str | None:
+    """The ComfyUI class of a model file a template loads, by its file name: what a
+    model not downloaded yet (a new install's default) is, before its header exists."""
+    wanted = Path(str(name)).name.lower()
+    for row in load().values():
+        if str(row.get("file") or "").lower() == wanted and row.get("class"):
+            return row["class"]
+    return None
+
+
 def known_classes() -> frozenset[str]:
     """Every ComfyUI model class mapped to at least one template (official or RF's own)."""
     return frozenset(row["class"] for row in load().values() if row.get("class"))

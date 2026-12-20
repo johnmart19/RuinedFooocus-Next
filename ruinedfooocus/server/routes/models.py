@@ -362,7 +362,13 @@ def lora_fit(checkpoint: str = Query(...)):
 
     checkpoint_path = shared.models.get_file("checkpoints", checkpoint)
     if checkpoint_path is None:
-        raise HTTPException(404, "Model not found.")
+        # Not downloaded yet (a new install's default model): nothing to compare.
+        names = shared.models.get_names("loras")
+        return {
+            "checkpoint": checkpoint,
+            "model_class": None,
+            "loras": dict.fromkeys(names, lora_compat.UNKNOWN),
+        }
     try:
         model_class = native_class(checkpoint_path)
     except Exception:

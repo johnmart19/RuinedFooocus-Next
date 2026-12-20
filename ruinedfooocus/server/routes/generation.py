@@ -215,6 +215,17 @@ def _sampling_for_workflow(shared, checkpoint, workflow, performance, locale):
         else None
     )
     family = shared.models.get_model_base(metadata) if metadata else "Unknown"
+    if family == "Unknown" and checkpoint and ckpt_path is None:
+        # Not downloaded yet: the template that ships it names its class.
+        from ruinedfooocus.backends.comfy.template_classes import class_for_file
+
+        native = class_for_file(checkpoint)
+        family = native or "Unknown"
+        if native and not workflow:
+            # Its sampling defaults come from that template until the file is here.
+            from ruinedfooocus.backends.comfy.template_classes import templates_for
+
+            workflow = next(iter(templates_for(native)), "")
     perf_choices = shared.performance_settings.choices_for_model(family, checkpoint)
     selected_perf = performance or saved_performance(shared, checkpoint)
     if selected_perf not in perf_choices and perf_choices:

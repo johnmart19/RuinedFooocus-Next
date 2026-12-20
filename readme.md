@@ -128,10 +128,11 @@ without asking and reinstalls it each time it is given.
 
 Your first image:
 
-1. Open **Models → By task → Text to image**, pick a model (Anima is the default)
-   and download it (nothing downloads until you ask).
-2. In **Images**, write a prompt under the preview and select **Generate**.
-3. The result and its settings appear in **Gallery**.
+1. In **Images**, write a prompt under the preview and select **Generate**. The
+   default model, Anima, shows as "(not installed)": the first Generate downloads
+   it and the parts its workflow loads (about 5.6 GB), shows the progress, then
+   makes the image. To pick another model first, open **Models → Download**.
+2. The result and its settings appear in **Gallery**.
 
 For Chat, open **Chat**, **Download** the default
 [LFM3 1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) (about 1.1 GB) and

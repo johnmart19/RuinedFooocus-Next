@@ -2275,14 +2275,27 @@ def add_task(gen_data):
             add_result(task_id, "results", {"error": describe_error(error)})
         registry.finish(item)
 
-    def image_progress(received, total, speed):
-        amount = (
-            f"{received:,} / {total:,} bytes" if total else f"{received:,} bytes (total unknown)"
+    def download_amount(received, total, speed=None):
+        """'1.20 GiB of 3.90 GiB · 24.5 MiB/s' for a download's progress line."""
+        from ruinedfooocus.features.models.checkpoint_tools import format_size
+
+        text = (
+            f"{format_size(received)} of {format_size(total)}" if total else format_size(received)
         )
+        if speed:
+            text += f" · {format_size(speed)}/s"
+        return text
+
+    def image_progress(received, total, speed, name=None):
+        what = f"Downloading {name}" if name else "Downloading the model's files"
         add_result(
             task_id,
             "preview",
-            (100 * received / total if total else -1, "Preparing image files: " + amount, None),
+            (
+                100 * received / total if total else -1,
+                f"{what}: {download_amount(received, total, speed)}",
+                None,
+            ),
         )
 
     from ruinedfooocus.features.generation import audiocpp_pipeline
@@ -2292,7 +2305,7 @@ def add_task(gen_data):
         total, received = status.get("size"), status.get("bytes") or 0
         text = f"Preparing audio.cpp file: {filename}"
         if total:
-            text += f" ({received:,} / {total:,} bytes)"
+            text += f" ({download_amount(received, total)})"
         add_result(task_id, "preview", (100 * received / total if total else -1, text, None))
 
     def prepare_owned():
@@ -2341,7 +2354,9 @@ def add_task(gen_data):
             ) as track:
 
                 def report_image_download(received, total, speed):
-                    image_progress(received, total, speed)
+                    image_progress(
+                        received, total, speed, report_image_download.current_file["name"]
+                    )
                     track(
                         {
                             "done": received,
