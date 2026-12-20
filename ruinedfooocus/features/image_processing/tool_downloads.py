@@ -26,6 +26,11 @@ TOOLS = {
     "controlnet": (lambda key, entry: entry.get("path") == "path_controlnet", 1.0),
     "lotus-depth": (lambda key, entry: "lotus-depth" in key, 1.0),
     "krea-style": (lambda key, entry: "krea2_style_reference" in key, 0.0),
+    # Create's reference adapters and SDXL refiner (loaded beside the image model).
+    "reference-redux": (lambda key, entry: key.startswith("style_models/flux1-redux"), 0.0),
+    "reference-redux-vision": (lambda key, entry: key.startswith("clip_vision/sigclip"), 0.0),
+    "reference-photomaker": (lambda key, entry: key.startswith("photomaker/"), 0.0),
+    "refiner": (lambda key, entry: key.startswith("checkpoints/sd_xl_refiner"), 0.0),
 }
 GB = 1024**3
 _SIZES_LOCK = threading.Lock()

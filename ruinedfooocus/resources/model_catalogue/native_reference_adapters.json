@@ -1,0 +1,27 @@
+{
+  "style_models/flux1-redux-dev.safetensors": {
+    "url": "https://huggingface.co/Comfy-Org/Flux-1-Redux-Dev/resolve/b23a47a2b678424b5c9b4ca8bd6654d73fbd61b5/flux1-redux-dev.safetensors",
+    "path": "path_style_models",
+    "filename": "flux1-redux-dev.safetensors",
+    "size": 129063232,
+    "sha256": "a1b3bdcb4bdc58ce04874b9ca776d61fc3e914bb6beab41efb63e4e2694dca45",
+    "source": "https://huggingface.co/black-forest-labs/FLUX.1-Redux-dev",
+    "license": "FLUX.1 [dev] Non-Commercial License"
+  },
+  "clip_vision/sigclip_vision_patch14_384.safetensors": {
+    "url": "https://huggingface.co/Comfy-Org/sigclip_vision_384/resolve/5421dab31229df19801c8e3af446b5a8bc71a3bc/sigclip_vision_patch14_384.safetensors",
+    "path": "path_clip_vision",
+    "filename": "sigclip_vision_patch14_384.safetensors",
+    "size": 856505640,
+    "sha256": "1fee501deabac72f0ed17610307d7131e3e9d1e838d0363aa3c2b97a6e03fb33",
+    "license": "Apache-2.0"
+  },
+  "photomaker/photomaker-v1.bin": {
+    "url": "https://huggingface.co/TencentARC/PhotoMaker/resolve/f68f8e6309bf213d28d68230abff0ccc92de9f30/photomaker-v1.bin",
+    "path": "path_photomaker",
+    "filename": "photomaker-v1.bin",
+    "size": 934103417,
+    "sha256": "529d503fa378bfb3a74e3384ab2064d7269d59f0638324555d22067c31e275bc",
+    "license": "Apache-2.0"
+  }
+}

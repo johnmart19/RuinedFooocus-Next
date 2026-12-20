@@ -132,6 +132,7 @@ export const ImagePromptToolsPanel: React.FC<{
   onPrompt: (next: string | ((prev: string) => string)) => void;
 }> = ({ prompt, checkpoint, config, onPrompt }) => {
   const chatModelsInstalled = useAppStore((s) => s.bootstrap?.chat_models_installed);
+  const visionModelInstalled = useAppStore((s) => s.bootstrap?.vision_model_installed);
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
 
@@ -338,6 +339,18 @@ export const ImagePromptToolsPanel: React.FC<{
       {/* Image to Prompt Captioning */}
       <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
         <div className="font-semibold text-[var(--rf-text-muted)]">{t("Image to prompt")}</div>
+        {visionModelInstalled === false && (
+          <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+            {t("This needs a local vision chat model, and none is installed yet.")}{" "}
+            <button
+              type="button"
+              onClick={() => useAppStore.getState().openModels("chat", true)}
+              className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+            >
+              {t("Browse models")}
+            </button>
+          </p>
+        )}
         <RfSelect
           size="sm"
           value={captionStyle}

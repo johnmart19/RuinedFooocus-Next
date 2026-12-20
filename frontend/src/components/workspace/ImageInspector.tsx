@@ -1795,18 +1795,18 @@ export const ImageInspector: React.FC<{
                     <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
                       SDXL Refiner
                     </label>
-                    <RfSelect
-                      size="sm"
+                    <ToolModelSelect
                       value={draft.refinerModel}
                       onChange={(refinerModel) => onUpdateDraft({ refinerModel })}
-                      options={[
-                        { value: "", label: "Off" },
+                      installed={[
+                        { value: "", label: t("Off") },
                         ...(activeConfig?.refiner_models || []).map((r) => ({
                           value: r,
                           label: r,
                         })),
                       ]}
-                      className="w-full"
+                      downloads={tools.refiner}
+                      onDownloaded={(refinerModel) => onUpdateDraft({ refinerModel })}
                     />
                   </div>
                   <div>
@@ -1827,6 +1827,17 @@ export const ImageInspector: React.FC<{
               </CollapsibleSection>
             )}
 
+            {/* No SDXL GLIGEN or hypernetwork is published to download: say where a
+                file of your own goes instead of hiding the feature. */}
+            {caps.supportsGligenHypernetwork &&
+              ((activeConfig?.hypernetwork_models || []).length === 0 ||
+                (activeConfig?.gligen_models || []).length === 0) && (
+                <p className="text-[0.6875rem] text-[var(--rf-text-dim)] px-1">
+                  {t(
+                    "GLIGEN layouts and hypernetworks need an SDXL file of your own: none is published to download. Put it in models/gligen or models/hypernetworks and it appears here.",
+                  )}
+                </p>
+              )}
             {caps.supportsGligenHypernetwork &&
               (activeConfig?.hypernetwork_models || []).length > 0 && (
                 <CollapsibleSection
@@ -2081,17 +2092,17 @@ export const ImageInspector: React.FC<{
                       value={draft.refAdapterImg}
                       onChange={(refAdapterImg) => onUpdateDraft({ refAdapterImg })}
                     />
-                    <RfSelect
-                      size="sm"
+                    <ToolModelSelect
                       value={draft.refAdapterModel}
                       onChange={(refAdapterModel) => onUpdateDraft({ refAdapterModel })}
-                      options={[
+                      installed={[
                         { value: "", label: t("Select adapter model...") },
                         ...(
                           activeConfig!.reference_adapter!.models[draft.refAdapterMode] || []
                         ).map((m) => ({ value: m, label: m })),
                       ]}
-                      className="w-full"
+                      downloads={tools[`reference-${draft.refAdapterMode}`]}
+                      onDownloaded={(refAdapterModel) => onUpdateDraft({ refAdapterModel })}
                     />
                     {draft.refAdapterMode === "photomaker" ? (
                       <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
@@ -2101,17 +2112,17 @@ export const ImageInspector: React.FC<{
                       </p>
                     ) : (
                       <>
-                        <RfSelect
-                          size="sm"
+                        <ToolModelSelect
                           value={draft.refAdapterVision}
                           onChange={(refAdapterVision) => onUpdateDraft({ refAdapterVision })}
-                          options={[
+                          installed={[
                             { value: "", label: t("Select vision encoder...") },
                             ...(
                               activeConfig!.reference_adapter!.visions[draft.refAdapterMode] || []
                             ).map((v) => ({ value: v, label: v })),
                           ]}
-                          className="w-full"
+                          downloads={tools[`reference-${draft.refAdapterMode}-vision`]}
+                          onDownloaded={(refAdapterVision) => onUpdateDraft({ refAdapterVision })}
                         />
                         <SliderNumberField
                           label={t("Strength")}

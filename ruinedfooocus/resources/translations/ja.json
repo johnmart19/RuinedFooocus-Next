@@ -673,7 +673,7 @@
   "prompting.auto_follows_the_image_checkpoint_for_full_sentences_run_rewrite_prompt_on_the_result": "自動は画像チェックポイントの形式に従います。自然な文章形式にする場合は、結果に対してプロンプトの書き換えを実行してください。",
   "prompting.rewrite_with_chat_model": "チャットモデルで書き換え",
   "prompting.qwen_image_2_1_prompt_enhancement": "Qwen Image 2.1プロンプト強化",
-  "prompting.qwen_rewrite_help": "テキストから画像またはネイティブ画像編集にQwen公式リライターを使用します。初回プレビューでそのモードの9.47 GBモデルをダウンロードする場合があります。",
+  "prompting.qwen_rewrite_help": "テキストから画像またはネイティブ画像編集にQwen公式リライターを使用します。初回プレビューでそのモードの8.8 GBモデルをダウンロードする場合があります。",
   "prompting.maximum_rewrite_tokens": "書き換えの最大トークン数",
   "prompting.preview_qwen_rewrite": "Qwenの書き換えをプレビュー",
   "prompting.suggested_aspect_ratio": "推奨アスペクト比",
@@ -3668,5 +3668,7 @@
   "create.rewrite_needs_chat_model": "ローカルのチャットモデルが必要ですが、まだインストールされていません。",
   "workspace.audiocpp_browse_hint": "ダウンロードできる Audio.cpp モデル一覧（サイズと VRAM 付き）",
   "chat.media_no_model_short": "これに使うモデルはまだインストールされていません。",
-  "chat.media_no_model": "Chat は {kind} を作れますが、そのためのモデルがまだインストールされていません。"
+  "chat.media_no_model": "Chat は {kind} を作れますが、そのためのモデルがまだインストールされていません。",
+  "create.gligen_hypernetwork_own_file": "GLIGEN レイアウトとハイパーネットワークには自分で用意した SDXL ファイルが必要です（ダウンロード用に公開されたものはありません）。models/gligen または models/hypernetworks に置くとここに表示されます。",
+  "create.image_to_prompt_needs_vision": "画像を理解できるローカルのチャットモデルが必要ですが、まだインストールされていません。"
 }

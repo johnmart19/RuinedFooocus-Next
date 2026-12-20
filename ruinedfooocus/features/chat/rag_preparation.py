@@ -64,6 +64,22 @@ def model_specs():
     return tuple(result)
 
 
+def model_downloads():
+    """{model id: {installed, bytes}}: whether each encoder's pinned files are complete
+    on disk, and what downloading it takes (from the bundled manifest)."""
+    result = {}
+    for spec in model_specs():
+        try:
+            prepared = _capture_embedding_model(cpu=True, offline=True, model_id=spec.model_id)
+            installed = all(Path(item.destination).is_file() for item in prepared.artifacts)
+        except Exception:
+            installed = False
+        result[spec.model_id] = dict(
+            installed=installed, bytes=sum(size for _, size, _ in spec.files)
+        )
+    return result
+
+
 def model_spec(model_id=MODEL_ID):
     for item in model_specs():
         if item.model_id == model_id:

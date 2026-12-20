@@ -83,3 +83,37 @@ class ToolDownloadTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NewCatalogueEntryTests(unittest.TestCase):
+    """The refiner and reference adapters are offered from the bundled catalogue."""
+
+    def test_refiner_and_adapters_are_offered_with_sizes(self):
+        from ruinedfooocus.core.model_catalogue import load_catalogue
+
+        entries, _ = load_catalogue()
+        with tempfile.TemporaryDirectory() as folder:
+            found = tool_downloads.tool_downloads(_Manager(folder), folder, entries, fetch=False)
+        expected = {
+            "refiner": "sd_xl_refiner_1.0_0.9vae.safetensors",
+            "reference-redux": "flux1-redux-dev.safetensors",
+            "reference-redux-vision": "sigclip_vision_patch14_384.safetensors",
+            "reference-photomaker": "photomaker-v1.bin",
+        }
+        for tool, filename in expected.items():
+            rows = found[tool]
+            self.assertEqual([row["filename"] for row in rows], [filename], tool)
+            self.assertGreater(rows[0]["bytes"], 0)
+            entry = entries[rows[0]["key"]]
+            self.assertRegex(entry["sha256"], r"^[0-9a-f]{64}$")
+            self.assertRegex(entry["url"], r"/resolve/[0-9a-f]{40}/")
+
+
+class RagDownloadTests(unittest.TestCase):
+    def test_each_encoder_reports_its_manifest_size(self):
+        from ruinedfooocus.features.chat.rag_preparation import model_downloads, model_specs
+
+        found = model_downloads()
+        for spec in model_specs():
+            self.assertEqual(found[spec.model_id]["bytes"], sum(s for _, s, _ in spec.files))
+            self.assertIn(found[spec.model_id]["installed"], (True, False))

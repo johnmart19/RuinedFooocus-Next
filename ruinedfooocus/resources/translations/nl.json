@@ -673,7 +673,7 @@
   "prompting.auto_follows_the_image_checkpoint_for_full_sentences_run_rewrite_prompt_on_the_result": "Automatisch volgt het afbeeldingscheckpoint. Voer voor volledige zinnen Prompt herschrijven uit op het resultaat.",
   "prompting.rewrite_with_chat_model": "Herschrijven met chatmodel",
   "prompting.qwen_image_2_1_prompt_enhancement": "Qwen Image 2.1-promptverbetering",
-  "prompting.qwen_rewrite_help": "Gebruikt Qwens officiële herschrijver voor tekst naar afbeelding of Native beeldbewerking. De eerste voorvertoning kan het model van 9,47 GB voor die modus downloaden.",
+  "prompting.qwen_rewrite_help": "Gebruikt Qwens officiële herschrijver voor tekst naar afbeelding of Native beeldbewerking. De eerste voorvertoning kan het model van 8,8 GB voor die modus downloaden.",
   "prompting.maximum_rewrite_tokens": "Maximaal aantal herschrijftokens",
   "prompting.preview_qwen_rewrite": "Qwen-herschrijving voorvertonen",
   "prompting.suggested_aspect_ratio": "Voorgestelde beeldverhouding",
@@ -3668,5 +3668,7 @@
   "create.rewrite_needs_chat_model": "Hiervoor is een lokaal chatmodel nodig, en er is er nog geen geïnstalleerd.",
   "workspace.audiocpp_browse_hint": "Alle Audio.cpp-modellen, met grootte en VRAM, om te downloaden",
   "chat.media_no_model_short": "Hiervoor is nog geen model geïnstalleerd.",
-  "chat.media_no_model": "Chat mag {kind} maken, maar er is nog geen model voor geïnstalleerd."
+  "chat.media_no_model": "Chat mag {kind} maken, maar er is nog geen model voor geïnstalleerd.",
+  "create.gligen_hypernetwork_own_file": "GLIGEN-lay-outs en hypernetworks hebben een eigen SDXL-bestand nodig: er is er geen gepubliceerd om te downloaden. Zet het in models/gligen of models/hypernetworks en het verschijnt hier.",
+  "create.image_to_prompt_needs_vision": "Hiervoor is een lokaal chatmodel met beeldherkenning nodig, en er is er nog geen geïnstalleerd."
 }

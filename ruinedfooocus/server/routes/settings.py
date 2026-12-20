@@ -92,6 +92,7 @@ def get_settings():
         "compute_fields": _compute_fields(),
         "xllamacpp_backends": list(XLLAMACPP_BACKENDS),
         "rag_embedding_models": list(RAG_EMBEDDING_MODELS),
+        "rag_embedding_downloads": _rag_downloads(),
         "rag_embedding_devices": list(RAG_EMBEDDING_DEVICES),
         "reasoning_choices": {
             "chat_mode": list(ENUM_FIELDS["llm_chat_reasoning_mode"]),
@@ -304,3 +305,13 @@ def update_paths(payload: PathsUpdateRequest):
         shared.models.update_all_models()
         invalidate_model_catalogue()
     return {"saved": True, "paths": current}
+
+
+def _rag_downloads():
+    """Whether each document-search encoder is on disk, and its download size."""
+    try:
+        from ruinedfooocus.features.chat.rag_preparation import model_downloads
+
+        return model_downloads()
+    except Exception:
+        return {}

@@ -673,7 +673,7 @@
   "prompting.auto_follows_the_image_checkpoint_for_full_sentences_run_rewrite_prompt_on_the_result": "Auto folgt dem Bild-Checkpoint. Für ganze Sätze führen Sie Prompt umschreiben auf das Ergebnis aus.",
   "prompting.rewrite_with_chat_model": "Mit Chat-Modell umschreiben",
   "prompting.qwen_image_2_1_prompt_enhancement": "Qwen Image 2.1 Prompt-Verbesserung",
-  "prompting.qwen_rewrite_help": "Verwendet Qwens offiziellen Umschreiber für Text zu Bild oder Native Bildbearbeitung. Die erste Vorschau lädt möglicherweise das 9,47-GB-Modell für diesen Modus herunter.",
+  "prompting.qwen_rewrite_help": "Verwendet Qwens offiziellen Umschreiber für Text zu Bild oder Native Bildbearbeitung. Die erste Vorschau lädt möglicherweise das 8,8-GB-Modell für diesen Modus herunter.",
   "prompting.maximum_rewrite_tokens": "Maximale Tokenanzahl der Umschreibung",
   "prompting.preview_qwen_rewrite": "Qwen-Umschreibung ansehen",
   "prompting.suggested_aspect_ratio": "Vorgeschlagenes Seitenverhältnis",
@@ -3668,5 +3668,7 @@
   "create.rewrite_needs_chat_model": "Dafür wird ein lokales Chat-Modell benötigt, und noch keines ist installiert.",
   "workspace.audiocpp_browse_hint": "Alle Audio.cpp-Modelle mit Größe und VRAM zum Herunterladen",
   "chat.media_no_model_short": "Dafür ist noch kein Modell installiert.",
-  "chat.media_no_model": "Chat darf {kind} erstellen, aber dafür ist noch kein Modell installiert."
+  "chat.media_no_model": "Chat darf {kind} erstellen, aber dafür ist noch kein Modell installiert.",
+  "create.gligen_hypernetwork_own_file": "GLIGEN-Layouts und Hypernetworks brauchen eine eigene SDXL-Datei: Zum Herunterladen ist keine veröffentlicht. Lege sie in models/gligen oder models/hypernetworks, dann erscheint sie hier.",
+  "create.image_to_prompt_needs_vision": "Dafür wird ein lokales Chat-Modell mit Bildverständnis benötigt, und noch keines ist installiert."
 }

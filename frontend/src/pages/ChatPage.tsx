@@ -29,6 +29,7 @@ import { ChatJobCard } from "@/components/chat/ChatJobCard";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { filterCheckpointsForWorkspace } from "@/lib/workspaceCapabilities";
+import { downloadLabel } from "@/lib/toolDownloads";
 import { useResultActions } from "@/hooks/useResultActions";
 
 interface AttachmentSourceRef {
@@ -54,6 +55,10 @@ interface VisionReviewerOption {
   value: string;
   label: string;
   kind: string;
+  /** A captioner: whether its model is here, and what its first-use download takes. */
+  installed?: boolean;
+  bytes?: number | null;
+  vram_bytes?: number | null;
 }
 
 interface CatalogueVariant {
@@ -1063,7 +1068,21 @@ export const ChatPage: React.FC = () => {
                 searchable={false}
                 options={
                   visionReviewers.length > 0
-                    ? visionReviewers.map((r) => ({ value: r.value, label: r.label }))
+                    ? visionReviewers.map((r) => ({
+                        value: r.value,
+                        // A captioner not downloaded yet: what its first use downloads.
+                        label:
+                          r.installed === false
+                            ? downloadLabel(
+                                {
+                                  label: r.label,
+                                  bytes: r.bytes ?? null,
+                                  vram_bytes: r.vram_bytes ?? null,
+                                },
+                                t,
+                              )
+                            : r.label,
+                      }))
                     : [
                         {
                           value: "auto",

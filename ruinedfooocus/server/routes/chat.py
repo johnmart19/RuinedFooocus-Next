@@ -366,8 +366,21 @@ def _available_vision_reviewers(models_map: dict, path_manager) -> list[dict]:
                     "path": str(path),
                 }
             )
+    # Each captioner downloads its model on first use: whether it is here, and its size.
+    try:
+        from ruinedfooocus.core.cache_contract import configured_cache_root
+        from ruinedfooocus.features.image_processing.caption_downloads import caption_downloads
+        import ruinedfooocus.app.state as shared
+
+        costs = caption_downloads(
+            configured_cache_root(path_manager) / "popular",
+            Path(path_manager.model_paths["cache_path"]) / "clip-interrogator",
+            fetch=not shared.models.offline,
+        )
+    except Exception:
+        costs = {}
     for key, label in _CAPTION_REVIEWERS:
-        reviewers.append({"value": key, "label": label, "kind": "captioner"})
+        reviewers.append({"value": key, "label": label, "kind": "captioner", **costs.get(key, {})})
     return reviewers
 
 

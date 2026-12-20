@@ -61,6 +61,8 @@ export interface BootstrapPayload {
   upscaler_factors?: Record<string, string[]>;
   /** Local chat models on disk (prompt rewrite and Chat need one); null if unknown. */
   chat_models_installed?: number | null;
+  /** Whether Image to prompt has a local vision model (with its projector). */
+  vision_model_installed?: boolean | null;
   /** Upscalers not on disk (they download on first use): size and estimated VRAM. */
   upscaler_downloads?: Record<string, { bytes: number | null; vram_bytes: number | null }>;
   hires_upscalers?: string[];

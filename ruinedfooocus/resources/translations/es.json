@@ -673,7 +673,7 @@
   "prompting.auto_follows_the_image_checkpoint_for_full_sentences_run_rewrite_prompt_on_the_result": "Auto sigue al checkpoint de imagen. Para frases completas, ejecuta Reescribir prompt sobre el resultado.",
   "prompting.rewrite_with_chat_model": "Reescribir con modelo de chat",
   "prompting.qwen_image_2_1_prompt_enhancement": "Mejora de prompts de Qwen Image 2.1",
-  "prompting.qwen_rewrite_help": "Usa el reescritor oficial de Qwen para texto a imagen o Edición nativa de imagen. La primera vista previa puede descargar el modelo de 9.47 GB para ese modo.",
+  "prompting.qwen_rewrite_help": "Usa el reescritor oficial de Qwen para texto a imagen o Edición nativa de imagen. La primera vista previa puede descargar el modelo de 8.8 GB para ese modo.",
   "prompting.maximum_rewrite_tokens": "Máximo de tokens de reescritura",
   "prompting.preview_qwen_rewrite": "Vista previa de la reescritura de Qwen",
   "prompting.suggested_aspect_ratio": "Relación de aspecto sugerida",
@@ -3668,5 +3668,7 @@
   "create.rewrite_needs_chat_model": "Esto necesita un modelo de chat local y aún no hay ninguno instalado.",
   "workspace.audiocpp_browse_hint": "Todos los modelos de Audio.cpp, con su tamaño y VRAM, para descargar",
   "chat.media_no_model_short": "Aún no hay ningún modelo instalado para esto.",
-  "chat.media_no_model": "El chat puede crear {kind}, pero aún no hay ningún modelo instalado para ello."
+  "chat.media_no_model": "El chat puede crear {kind}, pero aún no hay ningún modelo instalado para ello.",
+  "create.gligen_hypernetwork_own_file": "Los diseños GLIGEN y las hiperredes necesitan un archivo SDXL propio: no hay ninguno publicado para descargar. Colócalo en models/gligen o models/hypernetworks y aparecerá aquí.",
+  "create.image_to_prompt_needs_vision": "Esto necesita un modelo de chat local con visión y aún no hay ninguno instalado."
 }

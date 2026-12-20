@@ -673,7 +673,7 @@
   "prompting.auto_follows_the_image_checkpoint_for_full_sentences_run_rewrite_prompt_on_the_result": "“自动”遵循图像检查点模型设置。若需完整自然语言句子，请对结果运行“改写提示词”。",
   "prompting.rewrite_with_chat_model": "使用聊天模型改写",
   "prompting.qwen_image_2_1_prompt_enhancement": "Qwen Image 2.1 提示词增强",
-  "prompting.qwen_rewrite_help": "使用 Qwen 官方改写器处理文生图或原生图像编辑。首次预览可能会下载该模式的 9.47 GB 模型。",
+  "prompting.qwen_rewrite_help": "使用 Qwen 官方改写器处理文生图或原生图像编辑。首次预览可能会下载该模式的 8.8 GB 模型。",
   "prompting.maximum_rewrite_tokens": "最大改写 token 数",
   "prompting.preview_qwen_rewrite": "预览 Qwen 改写",
   "prompting.suggested_aspect_ratio": "建议宽高比",
@@ -3668,5 +3668,7 @@
   "create.rewrite_needs_chat_model": "这需要本地聊天模型，但尚未安装。",
   "workspace.audiocpp_browse_hint": "所有可下载的 Audio.cpp 模型（含大小和显存）",
   "chat.media_no_model_short": "尚未为此安装模型。",
-  "chat.media_no_model": "Chat 可以生成{kind}，但尚未安装相应模型。"
+  "chat.media_no_model": "Chat 可以生成{kind}，但尚未安装相应模型。",
+  "create.gligen_hypernetwork_own_file": "GLIGEN 布局和超网络需要你自己的 SDXL 文件：没有可供下载的公开文件。将其放入 models/gligen 或 models/hypernetworks 后会显示在这里。",
+  "create.image_to_prompt_needs_vision": "这需要具备视觉能力的本地聊天模型，但尚未安装。"
 }

@@ -270,10 +270,18 @@ def get_bootstrap(request: Request):
         chat_models_installed = len(local_models())
     except Exception:
         chat_models_installed = None
+    # Image to prompt needs a local vision model with its projector.
+    try:
+        from ruinedfooocus.features.prompting.image_to_prompt import resolve_vision_model
+
+        vision_model_installed = bool(resolve_vision_model(manager=shared.path_manager))
+    except Exception:
+        vision_model_installed = None
 
     init_img = asset_path("init_image.png")
     return {
         "chat_models_installed": chat_models_installed,
+        "vision_model_installed": vision_model_installed,
         "upscaler_downloads": upscaler_downloads,
         "health": health,
         "locale": catalogue().export_catalogue(locale),

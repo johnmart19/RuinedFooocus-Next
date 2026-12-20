@@ -48,7 +48,7 @@ export function QwenRewritePanel({
       </div>
       <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
         {t(
-          "Uses Qwen's official rewriter for text-to-image or Native image edit. The first preview may download the 9.47 GB model for that mode.",
+          "Uses Qwen's official rewriter for text-to-image or Native image edit. The first preview may download the 8.8 GB model for that mode.",
         )}
       </p>
       <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">

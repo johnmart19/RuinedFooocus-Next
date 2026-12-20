@@ -599,6 +599,12 @@ choices, Krea 2's style LoRA, a model's missing components (Models → Component
 the total on **Download missing**), Create's upscalers, and Chat's catalogue models
 ("Download (15.0 GB)" beside their VRAM). A page or Chat media switch with no model for
 it says so and links to the matching Models list; LoRA and embedding lists link to Civitai.
+Create's SDXL Refiner (Stability's refiner 1.0), reference adapters (FLUX Redux with its
+SigCLIP encoder, under the FLUX.1 [dev] non-commercial licence; PhotoMaker v1 for SDXL),
+Chat's Vision fallback captioners (Florence-2, BrainBLIP, the PixAI tagger; CLIP
+Interrogator's size is approximate) and Settings → Chat's document-search encoder show
+the same download sizes. No SDXL GLIGEN or hypernetwork is published to download: put
+your own file in models/gligen or models/hypernetworks and it is listed.
 
 **ComfyUI workflow** is the default Editor action and includes Depth Anything 3, Marigold V2,
 BiRefNet and Qwen/Krea edit workflows. **Remove background**, **Upscale selected image** and

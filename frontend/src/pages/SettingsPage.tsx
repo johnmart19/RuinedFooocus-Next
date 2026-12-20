@@ -15,6 +15,7 @@ import {
 import { apiFetch, invokeTauri, isTauri, pickFolder, setApiConnection } from "@/api/client";
 import type { BackendInfo, ChatModelItem, ThemeId } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
+import { downloadLabel } from "@/lib/toolDownloads";
 import { formatSize } from "@/lib/formatSize";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
@@ -74,6 +75,8 @@ interface SettingsPayload {
   compute_fields?: Record<string, { label: string; description: string }>;
   xllamacpp_backends?: string[];
   rag_embedding_models?: string[];
+  /** Whether each encoder is on disk, and what its first-use download takes. */
+  rag_embedding_downloads?: Record<string, { installed: boolean; bytes: number | null }>;
   rag_embedding_devices?: string[];
   reasoning_choices?: {
     chat_mode?: string[];
@@ -1460,11 +1463,21 @@ export const SettingsPage: React.FC = () => {
                         "sentence-transformers/all-MiniLM-L6-v2",
                     )}
                     onChange={(val) => updateSettingValues({ rag_embedding_model: val })}
-                    options={
+                    options={(
                       settingsData.rag_embedding_models || [
                         "sentence-transformers/all-MiniLM-L6-v2",
                       ]
-                    }
+                    ).map((id) => {
+                      // Not on disk yet: it downloads the first time Chat searches documents.
+                      const info = settingsData.rag_embedding_downloads?.[id];
+                      return {
+                        value: id,
+                        label:
+                          info && !info.installed
+                            ? downloadLabel({ label: id, bytes: info.bytes, vram_bytes: null }, t)
+                            : id,
+                      };
+                    })}
                     className="w-full"
                   />
                 </div>

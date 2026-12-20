@@ -673,7 +673,7 @@
   "prompting.auto_follows_the_image_checkpoint_for_full_sentences_run_rewrite_prompt_on_the_result": "Otomatik seçeneği görsel checkpoint'ini takip eder. Tam cümleler için sonuç üzerinde İstemi yeniden yaz aracını çalıştırın.",
   "prompting.rewrite_with_chat_model": "Sohbet modeliyle yeniden yaz",
   "prompting.qwen_image_2_1_prompt_enhancement": "Qwen Image 2.1 istem iyileştirme",
-  "prompting.qwen_rewrite_help": "Metinden görüntüye veya Yerel görüntü düzenleme için Qwen'in resmî yeniden yazıcısını kullanır. İlk önizleme, bu moda ait 9,47 GB modeli indirebilir.",
+  "prompting.qwen_rewrite_help": "Metinden görüntüye veya Yerel görüntü düzenleme için Qwen'in resmî yeniden yazıcısını kullanır. İlk önizleme, bu moda ait 8,8 GB modeli indirebilir.",
   "prompting.maximum_rewrite_tokens": "En fazla yeniden yazım belirteci",
   "prompting.preview_qwen_rewrite": "Qwen yeniden yazımını önizle",
   "prompting.suggested_aspect_ratio": "Önerilen en boy oranı",
@@ -3668,5 +3668,7 @@
   "create.rewrite_needs_chat_model": "Bunun için yerel bir sohbet modeli gerekir ve henüz yüklü değil.",
   "workspace.audiocpp_browse_hint": "Boyutu ve VRAM'i ile indirilebilecek tüm Audio.cpp modelleri",
   "chat.media_no_model_short": "Bunun için henüz model yüklü değil.",
-  "chat.media_no_model": "Sohbet {kind} oluşturabilir, ancak bunun için henüz model yüklü değil."
+  "chat.media_no_model": "Sohbet {kind} oluşturabilir, ancak bunun için henüz model yüklü değil.",
+  "create.gligen_hypernetwork_own_file": "GLIGEN düzenleri ve hiper ağlar için kendi SDXL dosyanız gerekir: indirmek için yayımlanmış bir dosya yok. models/gligen veya models/hypernetworks klasörüne koyun, burada görünür.",
+  "create.image_to_prompt_needs_vision": "Bunun için görsel anlayan yerel bir sohbet modeli gerekir ve henüz yüklü değil."
 }

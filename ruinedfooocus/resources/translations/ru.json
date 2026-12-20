@@ -673,7 +673,7 @@
   "prompting.auto_follows_the_image_checkpoint_for_full_sentences_run_rewrite_prompt_on_the_result": "«Авто» следует формату выбранного чекпоинта. Для получения полных предложений запустите переписывание промпта для полученного результата.",
   "prompting.rewrite_with_chat_model": "Переписать с помощью чат-модели",
   "prompting.qwen_image_2_1_prompt_enhancement": "Улучшение промпта Qwen Image 2.1",
-  "prompting.qwen_rewrite_help": "Использует официальный переписыватель Qwen для генерации по тексту или нативного редактирования изображения. При первом предпросмотре может быть скачана модель 9.47 GB для этого режима.",
+  "prompting.qwen_rewrite_help": "Использует официальный переписыватель Qwen для генерации по тексту или нативного редактирования изображения. При первом предпросмотре может быть скачана модель 8.8 GB для этого режима.",
   "prompting.maximum_rewrite_tokens": "Максимум токенов переписывания",
   "prompting.preview_qwen_rewrite": "Предпросмотр переписывания Qwen",
   "prompting.suggested_aspect_ratio": "Предлагаемое соотношение сторон",
@@ -3668,5 +3668,7 @@
   "create.rewrite_needs_chat_model": "Для этого нужна локальная чат-модель, а она ещё не установлена.",
   "workspace.audiocpp_browse_hint": "Все модели Audio.cpp с размером и VRAM для загрузки",
   "chat.media_no_model_short": "Модель для этого ещё не установлена.",
-  "chat.media_no_model": "Чат может создавать: {kind}, но модель для этого ещё не установлена."
+  "chat.media_no_model": "Чат может создавать: {kind}, но модель для этого ещё не установлена.",
+  "create.gligen_hypernetwork_own_file": "Для макетов GLIGEN и гиперсетей нужен собственный файл SDXL: готовых для загрузки нет. Положите его в models/gligen или models/hypernetworks — и он появится здесь.",
+  "create.image_to_prompt_needs_vision": "Для этого нужна локальная чат-модель с распознаванием изображений, а она ещё не установлена."
 }

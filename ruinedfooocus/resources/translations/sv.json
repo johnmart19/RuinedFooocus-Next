@@ -673,7 +673,7 @@
   "prompting.auto_follows_the_image_checkpoint_for_full_sentences_run_rewrite_prompt_on_the_result": "Auto följer bildcheckpointen. Kör Skriv om prompt på resultatet för fullständiga meningar.",
   "prompting.rewrite_with_chat_model": "Skriv om med chattmodell",
   "prompting.qwen_image_2_1_prompt_enhancement": "Qwen Image 2.1 promptförbättring",
-  "prompting.qwen_rewrite_help": "Använder Qwens officiella omskrivare för text till bild eller Inbyggd bildredigering. Den första förhandsvisningen kan hämta modellen på 9,47 GB för det läget.",
+  "prompting.qwen_rewrite_help": "Använder Qwens officiella omskrivare för text till bild eller Inbyggd bildredigering. Den första förhandsvisningen kan hämta modellen på 8,8 GB för det läget.",
   "prompting.maximum_rewrite_tokens": "Maximalt antal omskrivningstoken",
   "prompting.preview_qwen_rewrite": "Förhandsvisa Qwen-omskrivning",
   "prompting.suggested_aspect_ratio": "Föreslaget bildförhållande",
@@ -3668,5 +3668,7 @@
   "create.rewrite_needs_chat_model": "Det här kräver en lokal chattmodell, och ingen är installerad än.",
   "workspace.audiocpp_browse_hint": "Alla Audio.cpp-modeller, med storlek och VRAM, att ladda ner",
   "chat.media_no_model_short": "Ingen modell för detta är installerad än.",
-  "chat.media_no_model": "Chatten får skapa {kind}, men ingen modell för det är installerad än."
+  "chat.media_no_model": "Chatten får skapa {kind}, men ingen modell för det är installerad än.",
+  "create.gligen_hypernetwork_own_file": "GLIGEN-layouter och hypernätverk kräver en egen SDXL-fil: ingen är publicerad för nedladdning. Lägg den i models/gligen eller models/hypernetworks så visas den här.",
+  "create.image_to_prompt_needs_vision": "Det här kräver en lokal chattmodell med bildförståelse, och ingen är installerad än."
 }

@@ -670,7 +670,7 @@
   "Auto follows the image checkpoint. For full sentences, run Rewrite prompt on the result.": "prompting.auto_follows_the_image_checkpoint_for_full_sentences_run_rewrite_prompt_on_the_result",
   "Rewrite with chat model": "prompting.rewrite_with_chat_model",
   "Qwen Image 2.1 prompt enhancement": "prompting.qwen_image_2_1_prompt_enhancement",
-  "Uses Qwen's official rewriter for text-to-image or Native image edit. The first preview may download the 9.47 GB model for that mode.": "prompting.qwen_rewrite_help",
+  "Uses Qwen's official rewriter for text-to-image or Native image edit. The first preview may download the 8.8 GB model for that mode.": "prompting.qwen_rewrite_help",
   "Maximum rewrite tokens": "prompting.maximum_rewrite_tokens",
   "Preview Qwen rewrite": "prompting.preview_qwen_rewrite",
   "Suggested aspect ratio": "prompting.suggested_aspect_ratio",
@@ -3663,5 +3663,7 @@
   "This needs a local chat model, and none is installed yet.": "create.rewrite_needs_chat_model",
   "Every Audio.cpp model, with its size and VRAM, to download": "workspace.audiocpp_browse_hint",
   "No model for this is installed yet.": "chat.media_no_model_short",
-  "Chat may make {kind}, but no model for it is installed yet.": "chat.media_no_model"
+  "Chat may make {kind}, but no model for it is installed yet.": "chat.media_no_model",
+  "GLIGEN layouts and hypernetworks need an SDXL file of your own: none is published to download. Put it in models/gligen or models/hypernetworks and it appears here.": "create.gligen_hypernetwork_own_file",
+  "This needs a local vision chat model, and none is installed yet.": "create.image_to_prompt_needs_vision"
 }
