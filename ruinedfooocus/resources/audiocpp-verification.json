@@ -8,13 +8,7 @@
     "moss_ttsd": "Dialogue came back only in part in testing.",
     "fish_drama3": "Drama 3 speaks and clones; the small model's dialogue came back only in part.",
     "vibeasr": "Runs on the CPU only (its BitNet operations exist only there); converted once after download.",
-    "vevo2": "Voice and singing conversion run; its speech needs a voice clip and was not verified beyond that.",
-    "ming3_tts": "Speech, cloning, design, streaming and other languages work; its built-in voices were not re-verified after the template fix.",
-    "kugelaudio": "Speech works; voice cloning needs the Q8_0 or BF16 package (Q4_K omits the reference encoder) and was not verified.",
-    "auk": "Speech from text works on audio.cpp's ROCm build; its voice cloning repeats the reference clip's words instead of the new text (audio.cpp v0.9.8).",
-    "ditto": "Runs on audio.cpp's ROCm build (about 40 s for 5 s of video); the video's quality is not verified yet.",
-    "soulx_flashhead": "Runs on audio.cpp's ROCm build (about 30 s for 5 s of video); the video's quality is not verified yet.",
-    "liveavatar": "Runs on audio.cpp's ROCm build: about 5 minutes for 5 s of video; the video's quality is not verified yet."
+    "auk": "Speech from text works on audio.cpp's ROCm build; its voice cloning repeats the reference clip's words instead of the new text (audio.cpp v0.9.8)."
   },
   "notes": {
     "kokoro_tts": "The Q8_0 package bundles English voices only.",
@@ -23,6 +17,11 @@
     "talkinghead": "Needs a photo of a real face.",
     "mms_forced_aligner": "Give the transcript's language as an ISO 639-3 code (eng).",
     "lfm_d1_omni": "Ask yes/no questions, one a line, or give its questions JSON.",
-    "sheetsage2": "Runs on audio.cpp's ROCm build on AMD GPUs (about 16 s per clip)."
+    "sheetsage2": "Runs on audio.cpp's ROCm build on AMD GPUs (about 16 s per clip).",
+    "ditto": "Runs on audio.cpp's ROCm build on AMD GPUs; needs a photo of a real face.",
+    "soulx_flashhead": "Runs on audio.cpp's ROCm build on AMD GPUs; needs a photo of a real face.",
+    "liveavatar": "Runs on audio.cpp's ROCm build on AMD GPUs: about 4 minutes for 5 s of video.",
+    "kugelaudio": "Speech only: audio.cpp's KugelAudio packages omit the reference encoder voice cloning needs.",
+    "ming3_tts": "A built-in voice selects Ming's ip template; voice design takes a description instead."
   }
 }

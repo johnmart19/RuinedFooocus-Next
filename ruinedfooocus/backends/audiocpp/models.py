@@ -152,8 +152,9 @@ VARIANT_TASKS = {
     "mossformer2": (("_ss_", ("sep",)), ("_se_", ("s2s",)), ("_sr_", ("s2s",))),
     # Vevo2 "supports tts, vc, s2s, and svc tasks"; its s2s needs a target text.
     "vevo2": (("vevo2", ("tts", "vc", "svc")),),
-    # The Q4_K KugelAudio package "omits the reference encoder": no cloning.
-    "kugelaudio": (("_q4_k", ("tts",)),),
+    # audio.cpp's KugelAudio packages (Q4_K and Q8_0 tested) "omit the reference
+    # encoder" cloning needs: speech only.
+    "kugelaudio": (("kugelaudio", ("tts",)),),
     # 500M v3 has no caption weights: speech and cloning only (v4 and VoiceDesign design).
     "irodori_tts": (("_500m_", ("tts", "clone")),),
 }
