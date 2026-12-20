@@ -316,7 +316,13 @@ The models are in three tabs:
 Within each tab, models are grouped by what they run on here, fastest first:
 **GPU (CUDA / ROCm)**, then **GPU (Vulkan)**, then **CPU**. The badge
 "audio.cpp: Experimental" is audio.cpp's own rating of the model; the tab is
-RF's verification. The record behind the tabs is
+RF's verification.
+
+On AMD GPUs, RF runs audio.cpp's Vulkan build, which is faster for most models.
+AuK, Ditto, SoulX FlashHead, LiveAvatar and SheetSage2 need operations that build
+lacks, so RF runs them on audio.cpp's ROCm build instead. RF downloads that build
+next to the Vulkan one the first time you use one of these models, and lists them
+under **GPU (CUDA / ROCm)**. The record behind the tabs is
 `ruinedfooocus/resources/audiocpp-verification.json`.
 
 While online, starting an audio.cpp job downloads any missing files from its
