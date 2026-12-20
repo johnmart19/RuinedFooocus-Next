@@ -3986,5 +3986,6 @@
   "library.restored_one": "1 bestand teruggezet.",
   "library.one_file_size": "1 bestand · {size}",
   "library.reason_family_not_run": "Gemaakt voor {family}, een modeltype waarvoor RF geen workflow heeft",
-  "library.reason_base_unknown": "Het basismodel is onbekend"
+  "library.reason_base_unknown": "Het basismodel is onbekend",
+  "library.reason_model_missing_parts": "Het bijbehorende model mist onderdelen: {names}"
 }

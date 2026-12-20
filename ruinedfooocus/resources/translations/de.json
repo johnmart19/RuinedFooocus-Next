@@ -3986,5 +3986,6 @@
   "library.restored_one": "1 Datei wiederhergestellt.",
   "library.one_file_size": "1 Datei · {size}",
   "library.reason_family_not_run": "Für {family} gemacht, einen Modelltyp, für den RF keinen Workflow hat",
-  "library.reason_base_unknown": "Ihr Basismodell ist unbekannt"
+  "library.reason_base_unknown": "Ihr Basismodell ist unbekannt",
+  "library.reason_model_missing_parts": "Seinem Modell fehlen Teile: {names}"
 }

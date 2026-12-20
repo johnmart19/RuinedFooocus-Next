@@ -3986,5 +3986,6 @@
   "library.restored_one": "1 個のファイルを元に戻しました。",
   "library.one_file_size": "1 個のファイル · {size}",
   "library.reason_family_not_run": "{family} 用です。RF にはこの種類のモデル用のワークフローがありません",
-  "library.reason_base_unknown": "ベースモデルが不明です"
+  "library.reason_base_unknown": "ベースモデルが不明です",
+  "library.reason_model_missing_parts": "対応モデルにパーツが足りません：{names}"
 }

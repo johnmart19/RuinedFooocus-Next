@@ -3986,5 +3986,6 @@
   "library.restored_one": "1 archivo restaurado.",
   "library.one_file_size": "1 archivo · {size}",
   "library.reason_family_not_run": "Hecho para {family}, un tipo de modelo para el que RF no tiene flujo",
-  "library.reason_base_unknown": "Su modelo base es desconocido"
+  "library.reason_base_unknown": "Su modelo base es desconocido",
+  "library.reason_model_missing_parts": "A su modelo le faltan partes: {names}"
 }

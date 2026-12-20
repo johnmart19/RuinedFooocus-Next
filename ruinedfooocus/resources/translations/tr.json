@@ -3986,5 +3986,6 @@
   "library.restored_one": "1 dosya geri yüklendi.",
   "library.one_file_size": "1 dosya · {size}",
   "library.reason_family_not_run": "{family} için yapılmış; RF'nin bu model türü için iş akışı yok",
-  "library.reason_base_unknown": "Temel modeli bilinmiyor"
+  "library.reason_base_unknown": "Temel modeli bilinmiyor",
+  "library.reason_model_missing_parts": "Modelinin eksik parçaları var: {names}"
 }

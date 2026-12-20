@@ -3986,5 +3986,6 @@
   "library.restored_one": "已還原 1 個檔案。",
   "library.one_file_size": "1 個檔案 · {size}",
   "library.reason_family_not_run": "為 {family} 製作，RF 沒有適用於這類模型的工作流程",
-  "library.reason_base_unknown": "其基礎模型未知"
+  "library.reason_base_unknown": "其基礎模型未知",
+  "library.reason_model_missing_parts": "其模型缺少部件：{names}"
 }

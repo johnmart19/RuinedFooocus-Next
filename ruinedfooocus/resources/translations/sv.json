@@ -3986,5 +3986,6 @@
   "library.restored_one": "1 fil återställdes.",
   "library.one_file_size": "1 fil · {size}",
   "library.reason_family_not_run": "Gjord för {family}, en modelltyp som RF inte har något arbetsflöde för",
-  "library.reason_base_unknown": "Dess basmodell är okänd"
+  "library.reason_base_unknown": "Dess basmodell är okänd",
+  "library.reason_model_missing_parts": "Dess modell saknar delar: {names}"
 }

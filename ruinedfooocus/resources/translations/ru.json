@@ -3986,5 +3986,6 @@
   "library.restored_one": "Восстановлен 1 файл.",
   "library.one_file_size": "1 файл · {size}",
   "library.reason_family_not_run": "Создан для {family} — типа моделей, для которого в RF нет сценария",
-  "library.reason_base_unknown": "Его базовая модель неизвестна"
+  "library.reason_base_unknown": "Его базовая модель неизвестна",
+  "library.reason_model_missing_parts": "У его модели не хватает частей: {names}"
 }

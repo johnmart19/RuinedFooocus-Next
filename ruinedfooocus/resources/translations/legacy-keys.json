@@ -3980,5 +3980,6 @@
   "Moved 1 file to the quarantine.": "library.moved_one",
   "Restored 1 file.": "library.restored_one",
   "Made for {family}, a model type RF has no workflow for": "library.reason_family_not_run",
-  "Its base model is not known": "library.reason_base_unknown"
+  "Its base model is not known": "library.reason_base_unknown",
+  "Its model is missing parts: {names}": "library.reason_model_missing_parts"
 }

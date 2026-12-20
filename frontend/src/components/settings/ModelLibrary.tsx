@@ -100,6 +100,7 @@ const statusOf = (key: string) => STATUSES.find(([id]) => id === key);
 const REASON_TEMPLATES: Array<[RegExp, string]> = [
   [/^No installed (?<family>.+) model runs it$/, "No installed {family} model runs it"],
   [/^Used by (?<names>.+)$/, "Used by {names}"],
+  [/^Its model is missing parts: (?<names>.+)$/, "Its model is missing parts: {names}"],
   [
     /^Made for (?<family>.+), a model type RF has no workflow for$/,
     "Made for {family}, a model type RF has no workflow for",

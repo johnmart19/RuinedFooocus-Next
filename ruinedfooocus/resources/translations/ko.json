@@ -3986,5 +3986,6 @@
   "library.restored_one": "파일 1개를 복원했습니다.",
   "library.one_file_size": "파일 1개 · {size}",
   "library.reason_family_not_run": "{family}용입니다. RF에는 이 모델 종류용 워크플로가 없습니다",
-  "library.reason_base_unknown": "기본 모델을 알 수 없습니다"
+  "library.reason_base_unknown": "기본 모델을 알 수 없습니다",
+  "library.reason_model_missing_parts": "해당 모델에 누락된 부품이 있습니다: {names}"
 }

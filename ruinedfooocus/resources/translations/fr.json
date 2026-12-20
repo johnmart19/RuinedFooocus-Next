@@ -3986,5 +3986,6 @@
   "library.restored_one": "1 fichier restauré.",
   "library.one_file_size": "1 fichier · {size}",
   "library.reason_family_not_run": "Fait pour {family}, un type de modèle pour lequel RF n'a aucun workflow",
-  "library.reason_base_unknown": "Son modèle de base est inconnu"
+  "library.reason_base_unknown": "Son modèle de base est inconnu",
+  "library.reason_model_missing_parts": "Il manque des parties à son modèle : {names}"
 }
