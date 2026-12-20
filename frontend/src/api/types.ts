@@ -509,4 +509,9 @@ export interface ChatModelItem {
   vision?: boolean | null;
   /** vision: a model made to read pictures, listed apart from chat models. */
   category?: "chat" | "vision";
+  /** The installed projector named for a model dropped in by hand (choose it under
+   * Projector to pair them). */
+  suggested_projector?: string | null;
+  /** The speculative-decoding drafter that runs beside this model, if installed. */
+  drafter?: string | null;
 }

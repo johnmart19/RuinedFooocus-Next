@@ -757,7 +757,15 @@ export const ChatPage: React.FC = () => {
               options={[
                 { value: "Auto", label: t("Projector: Auto") },
                 { value: "None", label: t("No vision projector") },
-                ...projectors.map((p) => ({ value: p, label: p })),
+                ...projectors.map((p) => ({
+                  value: p,
+                  // The projector named for the selected model (dropped in by hand).
+                  label:
+                    models.find((m) => m.path === selectedModel || m.name === selectedModel)
+                      ?.suggested_projector === p
+                      ? t("{name} · matches this model", { name: p })
+                      : p,
+                })),
               ]}
               className="max-w-[10rem] min-w-[8.125rem]"
             />

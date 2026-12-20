@@ -3912,5 +3912,6 @@
   "styles.ukiyo_e": "Ukiyo-e",
   "styles.vibrant": "Levendig",
   "styles.whimsical": "Speels",
-  "generation.title_one_input_image": "{title}, 1 invoerafbeelding"
+  "generation.title_one_input_image": "{title}, 1 invoerafbeelding",
+  "chat.projector_matches": "{name} · hoort bij dit model"
 }

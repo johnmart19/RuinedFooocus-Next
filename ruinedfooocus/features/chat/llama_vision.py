@@ -219,14 +219,36 @@ def vision_models(path_manager):
 
 
 def vision_projectors(path_manager):
-    """The vision projector files (mmproj) the catalogue knows, by name."""
-    return sorted(
-        {
-            entry["mmproj"]
-            for entry in path_manager.DOWNLOADABLE_FILES.values()
-            if isinstance(entry.get("mmproj"), str) and entry["mmproj"]
-        }
-    )
+    """The vision projector files (mmproj) the catalogue knows, and the installed
+    ones (a projector GGUF dropped in by hand or downloaded elsewhere), by name."""
+    names = {
+        entry["mmproj"]
+        for entry in path_manager.DOWNLOADABLE_FILES.values()
+        if isinstance(entry.get("mmproj"), str) and entry["mmproj"]
+    }
+    try:
+        roots = path_manager.get_model_folders("vision")
+    except Exception:
+        roots = []
+    for root in roots:
+        try:
+            files = list(Path(root).glob("*.gguf"))
+        except OSError:
+            continue
+        names.update(path.name for path in files if is_projector_file(path))
+    return sorted(names)
+
+
+def is_projector_file(path):
+    """A GGUF whose header says it is a vision projector (mmproj)."""
+    from ruinedfooocus.features.models.gguf_metadata import read_scalar_strings
+
+    if Path(path).name.lower().startswith("mmproj"):
+        return True
+    try:
+        return read_scalar_strings(Path(path), {"general.type"}).get("general.type") == "mmproj"
+    except Exception:
+        return False
 
 
 def vision_entry(path_manager, model):
@@ -250,19 +272,16 @@ def vision_entry(path_manager, model):
         found = read_sidecar(path)
         if found.get("mmproj"):
             return found
-    entry = path_manager.DOWNLOADABLE_FILES.get(
+    return path_manager.DOWNLOADABLE_FILES.get(
         "llm/" + name
     ) or path_manager.DOWNLOADABLE_FILES.get("vision/" + name, {})
-    if entry.get("mmproj"):
-        return entry
-    # A model and projector dropped in by hand (Autodetect): the projector whose
-    # name after "mmproj-" starts the model's ("mmproj-Muse-Glimmer-1.5-30B-INT4"
-    # for "Muse-Glimmer-1.5-30B-INT4-Q4_K"); llama.cpp checks the pair on load.
-    projector = local_projector(path_manager, name)
-    return {**entry, "mmproj": projector} if projector else entry
 
 
 def local_projector(path_manager, model_name):
+    """The installed projector whose name after "mmproj-" starts the model's
+    ("mmproj-Muse-Glimmer-1.5-30B-INT4" for "Muse-Glimmer-1.5-30B-INT4-Q4_K"): a
+    suggestion for a model dropped in by hand. Auto never takes it unverified;
+    choosing it under Projector makes the pair, which llama.cpp checks on load."""
     stem = Path(model_name).stem.casefold()
     best = None
     try:

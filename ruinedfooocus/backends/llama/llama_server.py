@@ -219,6 +219,30 @@ def prune_server_logs(current, now=None):
             pass  # Still open by a running server, or already gone.
 
 
+def exit_reason(log_path):
+    """A known load failure in llama-server's log, said so a user can act on it."""
+    import re
+
+    try:
+        text = Path(log_path).read_text(encoding="utf-8", errors="replace")[-200_000:]
+    except OSError:
+        return None
+    match = re.search(r"unknown projector type: ([\w.\-]+)", text)
+    if match:
+        return (
+            f"This llama.cpp build can't read the vision projector type {match.group(1)}: "
+            "the model needs a newer llama.cpp for pictures. Text chat works without it: "
+            "choose No vision projector, or update llama.cpp in Settings > Hardware & Runtime."
+        )
+    match = re.search(r"unknown model architecture: '?([\w.\-]+)", text)
+    if match:
+        return (
+            f"This llama.cpp build doesn't support the model architecture {match.group(1)} yet; "
+            "update llama.cpp in Settings > Hardware & Runtime."
+        )
+    return None
+
+
 class Server:
     def __init__(
         self,
@@ -479,7 +503,8 @@ class Server:
                 self.load.check()
                 if self.process.poll() is not None:
                     raise RuntimeError(
-                        f"llama-server exited with code {self.process.returncode}; see {log_path}."
+                        exit_reason(log_path)
+                        or f"llama-server exited with code {self.process.returncode}; see {log_path}."
                     )
                 try:
                     if self.session.get(self.url + "/health", timeout=2).ok:

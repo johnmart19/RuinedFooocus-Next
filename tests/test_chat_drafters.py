@@ -104,5 +104,22 @@ class AutodetectChatFilesTests(unittest.TestCase):
         self.assertIn("dflash-*.gguf", model_inbox.unknown_reason(path))
 
 
+class LoadFailureTests(unittest.TestCase):
+    def test_an_unknown_projector_type_says_what_to_do(self):
+        from ruinedfooocus.backends.llama.llama_server import exit_reason
+
+        log = Path(tempfile.mkdtemp()) / "server.log"
+        log.write_text(
+            '{"msg":"mtmd_init_from_file: error: load_hparams: unknown projector type: '
+            'muse-glimmer-1.5\\n"}\n',
+            encoding="utf-8",
+        )
+        reason = exit_reason(log)
+        self.assertIn("muse-glimmer-1.5", reason)
+        self.assertIn("No vision projector", reason)
+        log.write_text("something else\n", encoding="utf-8")
+        self.assertIsNone(exit_reason(log))
+
+
 if __name__ == "__main__":
     unittest.main()

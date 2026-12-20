@@ -3907,5 +3907,6 @@
   "Ukiyo-e": "styles.ukiyo_e",
   "Vibrant": "styles.vibrant",
   "Whimsical": "styles.whimsical",
-  "{title}, 1 input image": "generation.title_one_input_image"
+  "{title}, 1 input image": "generation.title_one_input_image",
+  "{name} · matches this model": "chat.projector_matches"
 }

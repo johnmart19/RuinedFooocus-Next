@@ -3912,5 +3912,6 @@
   "styles.ukiyo_e": "Ukiyo-e",
   "styles.vibrant": "Canlı",
   "styles.whimsical": "Hayalperest",
-  "generation.title_one_input_image": "{title}, 1 girdi görüntüsü"
+  "generation.title_one_input_image": "{title}, 1 girdi görüntüsü",
+  "chat.projector_matches": "{name} · bu modelle eşleşiyor"
 }

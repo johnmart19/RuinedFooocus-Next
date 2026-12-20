@@ -3912,5 +3912,6 @@
   "styles.ukiyo_e": "Укійо-е",
   "styles.vibrant": "Яскравий",
   "styles.whimsical": "Химерний",
-  "generation.title_one_input_image": "{title}, 1 вхідне зображення"
+  "generation.title_one_input_image": "{title}, 1 вхідне зображення",
+  "chat.projector_matches": "{name} · підходить до цієї моделі"
 }

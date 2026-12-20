@@ -3912,5 +3912,6 @@
   "styles.ukiyo_e": "浮世絵",
   "styles.vibrant": "鮮やか",
   "styles.whimsical": "気まぐれ",
-  "generation.title_one_input_image": "{title}、入力画像 1 枚"
+  "generation.title_one_input_image": "{title}、入力画像 1 枚",
+  "chat.projector_matches": "{name} · このモデル用"
 }

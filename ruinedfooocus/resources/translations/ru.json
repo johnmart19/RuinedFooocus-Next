@@ -3912,5 +3912,6 @@
   "styles.ukiyo_e": "Укиё-э",
   "styles.vibrant": "Яркий",
   "styles.whimsical": "Причудливый",
-  "generation.title_one_input_image": "{title}, 1 входное изображение"
+  "generation.title_one_input_image": "{title}, 1 входное изображение",
+  "chat.projector_matches": "{name} · подходит к этой модели"
 }

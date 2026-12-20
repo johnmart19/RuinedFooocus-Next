@@ -3912,5 +3912,6 @@
   "styles.ukiyo_e": "浮世繪",
   "styles.vibrant": "鮮豔",
   "styles.whimsical": "奇趣",
-  "generation.title_one_input_image": "{title}，1 張輸入圖像"
+  "generation.title_one_input_image": "{title}，1 張輸入圖像",
+  "chat.projector_matches": "{name} · 與此模型相符"
 }

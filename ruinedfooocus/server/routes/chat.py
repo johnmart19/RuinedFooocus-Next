@@ -94,6 +94,16 @@ def _add_chat_task(worker, data, kind, owner):
     return task_id
 
 
+def _drafter_name(path):
+    from ruinedfooocus.features.chat.draft_models import drafter_for
+
+    try:
+        found = drafter_for(path)
+    except Exception:
+        return None
+    return found[0].name if found else None
+
+
 @router.get("/models", dependencies=[Depends(require_owner_mode)])
 def get_chat_models():
     import ruinedfooocus.app.state as shared
@@ -144,6 +154,10 @@ def get_chat_models():
                 "category": category(name, p),
                 "evidence": source_evidence(p) if p.is_file() else [],
                 "vision": reads_pictures(p),
+                # For a model dropped in by hand: the installed projector named for it
+                # (picked under Projector), and the drafter that runs beside it.
+                "suggested_projector": llama_vision.local_projector(shared.path_manager, name),
+                "drafter": _drafter_name(p),
             }
         )
 

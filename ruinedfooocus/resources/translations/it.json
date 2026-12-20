@@ -3912,5 +3912,6 @@
   "styles.ukiyo_e": "Ukiyo-e",
   "styles.vibrant": "Vivace",
   "styles.whimsical": "Stravagante",
-  "generation.title_one_input_image": "{title}, 1 immagine di input"
+  "generation.title_one_input_image": "{title}, 1 immagine di input",
+  "chat.projector_matches": "{name} · corrisponde a questo modello"
 }

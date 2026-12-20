@@ -3912,5 +3912,6 @@
   "styles.ukiyo_e": "우키요에",
   "styles.vibrant": "선명함",
   "styles.whimsical": "기발함",
-  "generation.title_one_input_image": "{title}, 입력 이미지 1개"
+  "generation.title_one_input_image": "{title}, 입력 이미지 1개",
+  "chat.projector_matches": "{name} · 이 모델용"
 }

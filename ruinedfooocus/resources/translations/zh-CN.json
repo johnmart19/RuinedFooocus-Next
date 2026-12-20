@@ -3912,5 +3912,6 @@
   "styles.ukiyo_e": "浮世绘",
   "styles.vibrant": "鲜艳",
   "styles.whimsical": "奇趣",
-  "generation.title_one_input_image": "{title}，1 张输入图像"
+  "generation.title_one_input_image": "{title}，1 张输入图像",
+  "chat.projector_matches": "{name} · 与此模型匹配"
 }
