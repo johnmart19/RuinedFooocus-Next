@@ -2543,12 +2543,7 @@
   "desktop.max_answer_length": "Comprimento máximo da resposta",
   "desktop.clear": "Limpar",
   "desktop.copied_message": "Mensagem copiada",
-  "desktop.text_chat_only_without_automatic_image_generation": "Somente chat de texto sem geração automática de imagens",
-  "desktop.text_only": "Somente texto",
-  "desktop.draft_image_prompts_without_running_generation": "Rascunhar prompts de imagem sem executar a geração",
-  "desktop.preview_image": "Pré-visualizar imagem",
   "desktop.let_chat_generate_or_edit_images_when_requested": "Permitir que o chat gere ou edite imagens quando solicitado",
-  "desktop.auto_images": "Imagens auto",
   "desktop.vision_fallback": "Visão alternativa",
   "desktop.auto_built_in_vision_vision_llm_florence_2": "Automático (Visão integrada / LLM de visão / Florence-2)",
   "desktop.image_detail": "Detalhe da imagem",
@@ -3024,7 +3019,6 @@
   "desktop.use_this_model": "Usar este modelo",
   "desktop.send_to_generate": "Enviar para Gerar",
   "desktop.apply_prompt_to_images": "Aplicar o prompt em Imagens",
-  "desktop.allow_prompt_updates_images": "Permitir atualizar o prompt em Imagens",
   "desktop.decoding_saving_image": "Decodificando e salvando a imagem...",
   "desktop.job_paused": "Pausado",
   "desktop.resume_tooltip": "Continuar de onde parou",
@@ -3494,7 +3488,8 @@
   "models.audiocpp_note_latentsync": "Roda quadro a quadro no Vulkan: cerca de 5,5 minutos para 5 s de vídeo.",
   "models.audiocpp_note_vibeasr": "Roda só na CPU (suas operações BitNet só existem lá); convertido uma vez após o download.",
   "desktop.chat_no_model_loaded": "Nenhum modelo de chat está carregado",
-  "desktop.chat_media_needs_images": "Escolha Imagens automáticas para o Chat criar vídeo, 3D e áudio",
-  "desktop.chat_review_needs_auto": "Escolha Imagens automáticas: a Revisão verifica as imagens que o Chat cria",
-  "desktop.chat_vision_via_reviewer": "As imagens anexadas são lidas pelo modelo de visão e passadas a este modelo só de texto"
+  "desktop.chat_vision_via_reviewer": "As imagens anexadas são lidas pelo modelo de visão e passadas a este modelo só de texto",
+  "desktop.chat_image_draft_only": "Só rascunho",
+  "desktop.chat_review_needs_image": "Ative Imagem (não Só rascunho): a Revisão verifica as imagens que o Chat cria",
+  "desktop.chat_image_draft_hint": "Escrever o prompt de imagem para a página Imagens sem criar a imagem"
 }

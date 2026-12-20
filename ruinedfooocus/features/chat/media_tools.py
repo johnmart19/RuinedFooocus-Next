@@ -69,14 +69,18 @@ def installed(media):
                 "accepts": list(settings.get("accepts") or []),
                 "from_prompt": bool(settings.get("from_prompt")),
                 "about": about,
+                "kind": media,
             }
         )
     if media == "audio":
         try:
             from ruinedfooocus.backends.audiocpp import models as audiocpp_models
+            from ruinedfooocus.backends.audiocpp import server as audiocpp_server
             from ruinedfooocus.features.generation.audiocpp_pipeline import PREFIX
 
             for entry in audiocpp_models.installed_models(audiocpp_models.CREATE_TASKS):
+                if audiocpp_server.too_large(entry["package_id"]):
+                    continue  # Larger than this GPU: it would be refused.
                 speakers = _speakers(entry["id"])
                 found.append(
                     {
@@ -92,6 +96,7 @@ def installed(media):
                         "value": PREFIX
                         + (entry["package_id"] if entry["task"] == "tts" else entry["id"]),
                         "label": f"{entry['name']} ({entry.get('task_label') or entry['task']}, audio.cpp)",
+                        "kind": entry["task"],
                         "needs": [],
                         "accepts": [],
                         "from_prompt": True,
@@ -117,6 +122,43 @@ def installed(media):
         except Exception:  # audio.cpp is optional.
             pass
     return found
+
+
+# Language names for the codes audio.cpp models list, so "English" finds "en" and
+# "en" finds "English" (models list either).
+LANGUAGE_NAMES = {
+    "ar": "Arabic", "be": "Belarusian", "bg": "Bulgarian", "bn": "Bengali",
+    "cs": "Czech", "da": "Danish", "de": "German", "el": "Greek", "en": "English",
+    "es": "Spanish", "et": "Estonian", "fa": "Persian", "fi": "Finnish", "fr": "French",
+    "he": "Hebrew", "hi": "Hindi", "hr": "Croatian", "hu": "Hungarian",
+    "id": "Indonesian", "it": "Italian", "ja": "Japanese", "ka": "Georgian",
+    "km": "Khmer", "ko": "Korean", "lo": "Lao", "lt": "Lithuanian", "lv": "Latvian",
+    "mk": "Macedonian", "ms": "Malay", "my": "Burmese", "nl": "Dutch",
+    "no": "Norwegian", "pa": "Punjabi", "pl": "Polish", "pt": "Portuguese",
+    "ro": "Romanian", "ru": "Russian", "sk": "Slovak", "sl": "Slovenian",
+    "sr": "Serbian", "sv": "Swedish", "sw": "Swahili", "ta": "Tamil", "th": "Thai",
+    "tl": "Tagalog", "tr": "Turkish", "uk": "Ukrainian", "ur": "Urdu",
+    "vi": "Vietnamese", "yue": "Cantonese", "zh": "Chinese",
+}  # fmt: skip
+
+
+def _match_language(language, choices):
+    """The listed choice for ``language``, given as listed, as a code or as a name
+    (English, en, en-US all find en; en finds English), else None."""
+    wanted = language.strip().lower()
+    lowered = {choice.lower(): choice for choice in choices}
+    if wanted in lowered:
+        return lowered[wanted]
+    names = {code: name.lower() for code, name in LANGUAGE_NAMES.items()}
+    base = wanted.split("-")[0].split("_")[0]
+    code = base if base in names else next((c for c, n in names.items() if n == wanted), None)
+    if code is None:
+        return None
+    for choice in choices:
+        listed = choice.lower()
+        if listed == code or listed.split("-")[0] == code or listed == names[code]:
+            return choice
+    return None
 
 
 def _language(entry):
@@ -190,6 +232,31 @@ def _brief(text, limit=100):
     return first if len(first) <= limit else first[: limit - 3].rstrip() + "..."
 
 
+# Characters of model descriptions in one tool: every installed model stays in the
+# enum, but describing 75 audio models filled an 8K context on its own.
+DESCRIBE_BUDGET = 2400
+
+
+def _described(models, budget=DESCRIBE_BUDGET):
+    """The models to describe: taken in turn from each kind (speech, voice design,
+    music, sound...) so every kind is represented, until the budget is spent."""
+    groups: dict[str, list] = {}
+    for model in models:
+        groups.setdefault(model.get("kind") or "other", []).append(model)
+    chosen, used = [], 0
+    while any(groups.values()):
+        for kind in list(groups):
+            if not groups[kind]:
+                continue
+            model = groups[kind].pop(0)
+            text = _describe(model)
+            if used + len(text) > budget and chosen:
+                return chosen
+            chosen.append(model)
+            used += len(text) + 2
+    return chosen
+
+
 def _describe(model):
     needs = []
     if "image" in model["needs"]:
@@ -199,12 +266,26 @@ def _describe(model):
     if model["from_prompt"]:
         needs.append("takes a prompt")
     about = " ".join(str(model.get("about") or "").split())
-    if len(about) > 320:
-        about = about[:317].rstrip() + "..."
+    if len(about) > 160:
+        about = about[:157].rstrip() + "..."
     return (
         f"{model['value']}: {model['label']}"
         + (f" ({', '.join(needs)})" if needs else "")
         + (f" - {about}" if about else "")
+    )
+
+
+def _models_description(models):
+    described = _described(models)
+    rest = len(models) - len(described)
+    return (
+        "Installed models: "
+        + "; ".join(_describe(m) for m in described)
+        + (
+            f". {rest} more are installed: choose one of them only when the user names it."
+            if rest
+            else ""
+        )
     )
 
 
@@ -222,7 +303,7 @@ def schemas(media_allowed=None):
             "model": {
                 "type": "string",
                 "enum": [m["value"] for m in models],
-                "description": "Installed models: " + "; ".join(_describe(m) for m in models),
+                "description": _models_description(models),
             },
             "prompt": {
                 "type": "string",
@@ -249,7 +330,7 @@ def schemas(media_allowed=None):
             properties["language"] = {
                 "type": ["string", "null"],
                 "description": "Speech models that list Languages: the language of the text, "
-                "spelled as listed (English, Japanese...); null for the model's default.",
+                "as a name or a code (English or en); null for the model's default.",
             }
         if pictures:
             properties["picture"] = {
@@ -389,7 +470,7 @@ def start(name, arguments, *, attached=(), owner=None, latest=True):
     language = str(args.get("language") or "").strip()
     if language and model.get("language"):
         choices = model["language"]["choices"]
-        match = next((c for c in choices if c.lower() == language.lower()), None)
+        match = _match_language(language, choices)
         if choices and match is None:
             raise MediaToolError(
                 f"{model['label']} does not list {language!r}; it takes: " + ", ".join(choices[:24])

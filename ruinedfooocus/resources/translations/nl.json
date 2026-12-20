@@ -2543,12 +2543,7 @@
   "desktop.max_answer_length": "Maximale antwoordlengte",
   "desktop.clear": "Wissen",
   "desktop.copied_message": "Bericht gekopieerd",
-  "desktop.text_chat_only_without_automatic_image_generation": "Alleen tekstchat zonder automatische beeldgeneratie",
-  "desktop.text_only": "Alleen tekst",
-  "desktop.draft_image_prompts_without_running_generation": "Afbeeldingsprompts opstellen zonder generatie te starten",
-  "desktop.preview_image": "Voorbeeldafbeelding",
   "desktop.let_chat_generate_or_edit_images_when_requested": "Laat Chat afbeeldingen genereren of bewerken wanneer gevraagd",
-  "desktop.auto_images": "Auto afbeeldingen",
   "desktop.vision_fallback": "Vision-alternatief",
   "desktop.auto_built_in_vision_vision_llm_florence_2": "Automatisch (Ingebouwde vision / Vision-LLM / Florence-2)",
   "desktop.image_detail": "Afbeeldingsdetail",
@@ -3024,7 +3019,6 @@
   "desktop.use_this_model": "Dit model gebruiken",
   "desktop.send_to_generate": "Naar Genereren sturen",
   "desktop.apply_prompt_to_images": "Prompt toepassen in Afbeeldingen",
-  "desktop.allow_prompt_updates_images": "Promptwijzigingen in Afbeeldingen toestaan",
   "desktop.decoding_saving_image": "Afbeelding decoderen en opslaan...",
   "desktop.job_paused": "Gepauzeerd",
   "desktop.resume_tooltip": "Verdergaan waar het gepauzeerd werd",
@@ -3494,7 +3488,8 @@
   "models.audiocpp_note_latentsync": "Draait op Vulkan frame voor frame: ongeveer 5,5 minuten voor 5 s video.",
   "models.audiocpp_note_vibeasr": "Draait alleen op de CPU (de BitNet-bewerkingen bestaan alleen daar); wordt na de download één keer omgezet.",
   "desktop.chat_no_model_loaded": "Er is geen chatmodel geladen",
-  "desktop.chat_media_needs_images": "Kies Automatische afbeeldingen om Chat video, 3D en audio te laten maken",
-  "desktop.chat_review_needs_auto": "Kies Automatische afbeeldingen: Controle bekijkt de afbeeldingen die Chat maakt",
-  "desktop.chat_vision_via_reviewer": "Bijgevoegde afbeeldingen worden door het visiemodel gelezen en doorgegeven aan dit tekstmodel"
+  "desktop.chat_vision_via_reviewer": "Bijgevoegde afbeeldingen worden door het visiemodel gelezen en doorgegeven aan dit tekstmodel",
+  "desktop.chat_image_draft_only": "Alleen concept",
+  "desktop.chat_review_needs_image": "Zet Afbeelding aan (niet Alleen concept): Controle bekijkt de afbeeldingen die Chat maakt",
+  "desktop.chat_image_draft_hint": "Schrijf de afbeeldingsprompt voor de pagina Afbeeldingen zonder de afbeelding te maken"
 }

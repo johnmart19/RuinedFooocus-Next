@@ -138,7 +138,7 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   on GPU against a generated PNG; Markdown tables, lists, code and `<br>` render;
   attachments are cited by their file names; vision questions work with built-in GGUF
   vision projectors or fallback Vision LLMs / Florence-2 / BLIP / tagger captioners,
-  plus Latest generated / Gallery image attachment, **Auto images** generation, and
+  plus Latest generated / Gallery image attachment, **Image** generation, and
   Create prompt proposals; Settings **Local Chat Runtime** exposes **Refresh chat runtime**,
   **Reasoning defaults** (synced to Chat), **Chat model diagnostics**, and **Documents and
   RAG** settings.

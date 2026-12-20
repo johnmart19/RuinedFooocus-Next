@@ -480,6 +480,8 @@ def _start_chat(payload, owner, request):
         and not payload.attachments
         and (
             payload.image_tool_mode in ("preview", "run")
+            # Video, 3D or audio switched on alone still needs the tool path.
+            or bool(payload.media_tools)
             or bool(payload.update_create_prompt)
             or (bool(image_paths) and strategy == "vlm")
         )
@@ -684,7 +686,9 @@ def _image_chat_stream(
 
     system = next((m.get("content", "") for m in messages if m.get("role") == "system"), "")
     history = [m for m in messages if m.get("role") in ("user", "assistant")]
-    enable_generation = payload.image_tool_mode in ("preview", "run")
+    # Chat may start jobs when images (Run or Draft only) or any other media are on;
+    # the image tools themselves follow image_tool_mode.
+    enable_generation = payload.image_tool_mode in ("preview", "run") or bool(payload.media_tools)
     detail = payload.image_detail if payload.image_detail in ("standard", "high") else "standard"
     gen_data = {
         "task_type": "llama",
@@ -781,7 +785,12 @@ def _image_chat_stream(
                     delta, sent = text[len(sent) :], text
                     yield f"data: {json.dumps({'choices': [{'delta': {'content': delta}}]})}\n\n"
             elif flag == "chat_prompt_proposal":
-                yield f"data: {json.dumps({'prompt_proposal': product})}\n\n"
+                # The tool's result wraps the proposal ({status, prompt_proposal:
+                # {prompt, turn_id}}); the page reads prompt_proposal.prompt.
+                proposal = (
+                    product.get("prompt_proposal", product) if isinstance(product, dict) else None
+                )
+                yield f"data: {json.dumps({'prompt_proposal': proposal})}\n\n"
             elif flag == "image_tool_result":
                 yield f"data: {json.dumps({'image_tool_result': product})}\n\n"
             elif flag == "results":

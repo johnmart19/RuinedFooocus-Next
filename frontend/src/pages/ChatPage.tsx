@@ -172,7 +172,6 @@ export const ChatPage: React.FC = () => {
   const [visionReviewers, setVisionReviewers] = useState<VisionReviewerOption[]>([]);
   const [visionReviewer, setVisionReviewer] = useState("auto");
   const [imageDetail, setImageDetail] = useState<"standard" | "high">("standard");
-  const [updateCreatePrompt, setUpdateCreatePrompt] = useState(false);
   const [moeCache, setMoeCache] = useState<Record<string, unknown> | null>(null);
   const [llamaBackend, setLlamaBackend] = useState("Auto");
   // A load or unload is busy until it fails, finishes, or the next chat status event arrives.
@@ -182,24 +181,37 @@ export const ChatPage: React.FC = () => {
 
   const [assistants, setAssistants] = useState<AssistantItem[]>([]);
   const [selectedAssistant, setSelectedAssistant] = useState("__normal__");
-  const [imageToolMode, setImageToolMode] = useState<"text" | "preview" | "run">("text");
-  // Which other media Chat may make, and whether it reads attached pictures; kept
-  // between visits.
-  const [mediaTools, setMediaTools] = useState<string[]>(() => {
+  // What Chat may make when asked (image, video, 3D, audio), each on its own; none
+  // is plain text chat. Kept between visits.
+  const [makes, setMakes] = useState<string[]>(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem("rf.chat.media") || "null");
-      return Array.isArray(saved) ? saved : ["video", "3d", "audio"];
+      const saved = JSON.parse(localStorage.getItem("rf.chat.makes") || "null");
+      return Array.isArray(saved) ? saved : [];
     } catch {
-      return ["video", "3d", "audio"];
+      return [];
     }
   });
+  // With Draft only, Chat writes the image prompt and the reply offers it for the
+  // Images page instead of making the picture.
+  const [imageDraft, setImageDraft] = useState(
+    () => localStorage.getItem("rf.chat.image_draft") === "on",
+  );
+  const imageOn = makes.includes("image");
+  const imageToolMode: "text" | "run" = imageOn && !imageDraft ? "run" : "text";
+  const updateCreatePrompt = imageOn && imageDraft;
+  const mediaTools = makes.filter((m) => m !== "image");
+  const toggleImageDraft = () =>
+    setImageDraft((current) => {
+      localStorage.setItem("rf.chat.image_draft", current ? "off" : "on");
+      return !current;
+    });
   const [visionOn, setVisionOn] = useState(() => localStorage.getItem("rf.chat.vision") !== "off");
   const toggleMedia = (media: string) =>
-    setMediaTools((current) => {
+    setMakes((current) => {
       const next = current.includes(media)
         ? current.filter((m) => m !== media)
         : [...current, media];
-      localStorage.setItem("rf.chat.media", JSON.stringify(next));
+      localStorage.setItem("rf.chat.makes", JSON.stringify(next));
       return next;
     });
   const toggleVision = () =>
@@ -343,9 +355,7 @@ export const ChatPage: React.FC = () => {
   })();
   const showProjector =
     selectedVision === true || (selectedVision === null && projectors.length > 0);
-  // Video, 3D and audio jobs run only with Auto images (Preview drafts without
-  // running anything); Review looks at the images Chat made.
-  const mediaAllowed = imageToolMode === "run";
+  // Review looks at the images Chat made, so it needs Image on and not Draft only.
   const reviewAllowed = imageToolMode === "run";
   const toolButton = (on: boolean, allowed: boolean) =>
     `px-2 py-1 rounded ${
@@ -745,55 +755,36 @@ export const ChatPage: React.FC = () => {
             </button>
           </div>
 
-          <div className="flex items-center gap-1 bg-[var(--rf-bg-input)] p-0.5 rounded-lg border border-[var(--rf-border)] text-xs">
-            <button
-              type="button"
-              onClick={() => setImageToolMode("text")}
-              title={t("Text chat only without automatic image generation")}
-              className={`px-2 py-1 rounded cursor-pointer ${
-                imageToolMode === "text"
-                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
-                  : "text-[var(--rf-text-muted)]"
-              }`}
-            >
-              {t("Text only")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setImageToolMode("preview")}
-              title={t("Draft image prompts without running generation")}
-              className={`px-2 py-1 rounded cursor-pointer ${
-                imageToolMode === "preview"
-                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
-                  : "text-[var(--rf-text-muted)]"
-              }`}
-            >
-              {t("Preview image")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setImageToolMode("run")}
-              title={t("Let Chat generate or edit images when requested")}
-              className={`px-2 py-1 rounded cursor-pointer ${
-                imageToolMode === "run"
-                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
-                  : "text-[var(--rf-text-muted)]"
-              }`}
-            >
-              {t("Auto images")}
-            </button>
-          </div>
-
           <div
             className="flex items-center gap-1 bg-[var(--rf-bg-input)] p-0.5 rounded-lg border border-[var(--rf-border)] text-xs"
             role="group"
             aria-label={t("Media Chat may make")}
-            title={
-              mediaAllowed
-                ? t("Media Chat may make with installed models when you ask for them")
-                : t("Choose Auto images to let Chat make video, 3D and audio")
-            }
+            title={t("Media Chat may make with installed models when you ask for them")}
           >
+            <button
+              type="button"
+              aria-pressed={imageOn}
+              onClick={() => toggleMedia("image")}
+              title={t("Let Chat generate or edit images when requested")}
+              className={toolButton(imageOn, true)}
+            >
+              {t("Image")}
+            </button>
+            {imageOn && (
+              <button
+                type="button"
+                aria-pressed={imageDraft}
+                onClick={toggleImageDraft}
+                title={t("Write the image prompt for the Images page without making the picture")}
+                className={`px-1.5 py-1 rounded cursor-pointer text-[0.6875rem] ${
+                  imageDraft
+                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
+                    : "text-[var(--rf-text-dim)]"
+                }`}
+              >
+                {t("Draft only")}
+              </button>
+            )}
             {(
               [
                 ["video", t("Video")],
@@ -804,14 +795,14 @@ export const ChatPage: React.FC = () => {
               <button
                 key={media}
                 type="button"
-                aria-pressed={mediaAllowed && mediaTools.includes(media)}
-                disabled={!mediaAllowed}
+                aria-pressed={mediaTools.includes(media)}
                 onClick={() => toggleMedia(media)}
-                className={toolButton(mediaTools.includes(media), mediaAllowed)}
+                className={toolButton(mediaTools.includes(media), true)}
               >
                 {label}
               </button>
             ))}
+            <span className="w-px self-stretch my-1 bg-[var(--rf-border)]" aria-hidden="true" />
             <button
               type="button"
               aria-pressed={visionOn}
@@ -837,7 +828,7 @@ export const ChatPage: React.FC = () => {
                   ? t(
                       "After making an image, the model looks at it (its own vision or the Vision model) and says whether it matches",
                     )
-                  : t("Choose Auto images: Review checks the images Chat makes")
+                  : t("Turn on Image (not Draft only): Review checks the images Chat makes")
               }
               className={toolButton(reviewOn, reviewAllowed)}
             >
@@ -1033,14 +1024,6 @@ export const ChatPage: React.FC = () => {
                 className="flex-1"
               />
             </div>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={updateCreatePrompt}
-                onChange={(e) => setUpdateCreatePrompt(e.target.checked)}
-              />
-              <span>{t("Allow prompt updates in Images")}</span>
-            </label>
             <span className="text-[0.6875rem] text-[var(--rf-text-muted)] ml-auto">
               {!visionOn
                 ? t("Vision is off: attached pictures are not read, only passed to tools.")

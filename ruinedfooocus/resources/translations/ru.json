@@ -2543,12 +2543,7 @@
   "desktop.max_answer_length": "Макс. длина ответа",
   "desktop.clear": "Очистить",
   "desktop.copied_message": "Сообщение скопировано",
-  "desktop.text_chat_only_without_automatic_image_generation": "Только текстовый чат без автоматической генерации изображений",
-  "desktop.text_only": "Только текст",
-  "desktop.draft_image_prompts_without_running_generation": "Составлять промпты изображений без запуска генерации",
-  "desktop.preview_image": "Предпросмотр",
   "desktop.let_chat_generate_or_edit_images_when_requested": "Разрешить чату создавать или изменять изображения по запросу",
-  "desktop.auto_images": "Авто-картинки",
   "desktop.vision_fallback": "Резервное зрение",
   "desktop.auto_built_in_vision_vision_llm_florence_2": "Авто (Встроенное зрение / Vision LLM / Florence-2)",
   "desktop.image_detail": "Детализация",
@@ -3024,7 +3019,6 @@
   "desktop.use_this_model": "Использовать эту модель",
   "desktop.send_to_generate": "Отправить в «Сгенерировать»",
   "desktop.apply_prompt_to_images": "Применить промпт в «Изображениях»",
-  "desktop.allow_prompt_updates_images": "Разрешить обновлять промпт в «Изображениях»",
   "desktop.decoding_saving_image": "Декодирование и сохранение изображения…",
   "desktop.job_paused": "Приостановлено",
   "desktop.resume_tooltip": "Продолжить с места паузы",
@@ -3494,7 +3488,8 @@
   "models.audiocpp_note_latentsync": "На Vulkan работает по кадру: около 5,5 минуты на 5 с видео.",
   "models.audiocpp_note_vibeasr": "Работает только на CPU (его операции BitNet есть только там); после загрузки один раз конвертируется.",
   "desktop.chat_no_model_loaded": "Модель чата не загружена",
-  "desktop.chat_media_needs_images": "Выберите «Авто-изображения», чтобы чат мог создавать видео, 3D и звук",
-  "desktop.chat_review_needs_auto": "Выберите «Авто-изображения»: проверка оценивает изображения, созданные чатом",
-  "desktop.chat_vision_via_reviewer": "Прикреплённые изображения читает модель зрения и передаёт этой текстовой модели"
+  "desktop.chat_vision_via_reviewer": "Прикреплённые изображения читает модель зрения и передаёт этой текстовой модели",
+  "desktop.chat_image_draft_only": "Только черновик",
+  "desktop.chat_review_needs_image": "Включите «Изображение» (не «Только черновик»): проверка оценивает изображения, созданные чатом",
+  "desktop.chat_image_draft_hint": "Написать промпт изображения для страницы «Изображения», не создавая его"
 }

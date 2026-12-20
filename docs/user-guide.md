@@ -855,10 +855,11 @@ JSON example, configured folders, compatibility checks and exact replay.
   SillyTavern character cards remain available; bundled assistants live under `ruinedfooocus/resources/assistants`.
   Select **General chat** for a conversation without a character persona. See [saved assistants](chat-assistants.md)
   for Save as, startup selection and conflict handling.
-- **Chat image actions and vision:** Choose **Text only**, **Preview image** (prompt drafting only) or
-  **Auto images** in the top bar so Chat generates or updates the Images prompt when asked; check
-  **Allow prompt updates in Images** under **Sampling** to enable inline **Apply prompt to Images** proposals.
-  Attach images with **Attach latest generated image**, **Attach image from Gallery** or **Attach image**.
+- **What Chat may make:** the top bar's row **Image · Video · 3D · Audio** switches each kind on
+  by itself; with none on, Chat only talks. **Image** makes or edits a picture when you ask.
+  With **Draft only** (beside **Image** while it is on), Chat writes the prompt instead and the
+  reply offers **Apply prompt to Images**. The same row holds **Vision** and **Review**.
+- **Chat vision:** Attach images with **Attach latest generated image**, **Attach image from Gallery** or **Attach image**.
   Models with a matching GGUF vision projector inspect images directly; text-only models use the selected
   **Vision fallback** under **Sampling** (**Auto**, an installed Vision LLM GGUF, or **Florence-2**,
   **Florence-2 Large**, **BrainBLIP**, **Anime tagger (PixAI)** or **CLIP**). Choose **Standard (1024 px)**
@@ -867,19 +868,21 @@ JSON example, configured folders, compatibility checks and exact replay.
   Gemma, Mistral, GPT-OSS and others), also one RF has no profile for and after a llama.cpp
   update. A custom `--chat-template` keeps tools off. The console says on each turn whether image
   tools are on and, if not, why (`[Chat] Image tools: ...`).
-- **Review:** with **Review** on (beside **Vision**), after Chat makes an image the model looks at
+- **Review:** with **Review** on (beside **Vision**; it needs **Image** on without **Draft only**),
+  after Chat makes an image the model looks at
   it and says in a sentence or two whether it matches your request and, if not, the one change that
   would fix it. A model with a vision projector sees the image itself (it is loaded again with its
   projector, even after a text-only message); a text-only model gets the **Vision fallback** model's
   description; with neither, there is no review. The review adds one model load after the image.
-- **Video, 3D, music and speech from Chat:** with **Auto images** selected and a Chat model
+- **Video, 3D, music and speech from Chat:** with **Video**, **3D** or **Audio** on and a Chat model
   that supports tool calls (GPT-OSS, Qwen 3.5 and others), Chat can also start a video, a 3D
   model or audio (music, sound or speech) when you ask for one. It is told which models are
   installed for each and what each needs (a prompt, a picture, or both), picks one and writes
   its prompt; for speech the prompt is the exact words. A model that needs a picture uses the
   picture attached to your message, or the latest generated image. The job shows in the reply
-  as it runs, then as a player or 3D viewer with **Open in Editor**. These tools follow the
-  image tools' permission: they are offered only when image actions are on **Run**. Assistants
+  as it runs, then as a player or 3D viewer with **Open in Editor**. Each kind is offered only
+  while its switch is on; the tool describes a bounded set of the installed models (all of them
+  can still be named), so many installed models do not fill a small context. Assistants
   connected over MCP get the same tools by the same names (`generate_video`, `generate_3d`,
   `generate_audio`), sending a picture as `image_base64`; MCP never uses your latest image.
 - **Attach files** displays accepted extensions (`.txt`, `.md`, `.csv`, `.json`, `.pdf`, `.docx` and `.rag` when

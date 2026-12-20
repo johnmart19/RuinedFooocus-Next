@@ -209,3 +209,36 @@ class Hunyuan3DBindingTests(unittest.TestCase):
 
         self.assertEqual(comfy_templates.MODEL_LOADERS["ImageOnlyCheckpointLoader"], "checkpoints")
         self.assertIn("ImageOnlyCheckpointLoader", template_classes.MODEL_LOADERS)
+
+
+class MediaToolSizeTests(unittest.TestCase):
+    def test_many_models_stay_within_the_description_budget(self):
+        models = [
+            {
+                "value": f"audiocpp:model_{kind}_{n}",
+                "label": f"Model {n} ({kind}, audio.cpp)",
+                "needs": [],
+                "accepts": [],
+                "from_prompt": True,
+                "about": "A long description of what this model does. " * 10,
+                "kind": kind,
+            }
+            for kind in ("tts", "design", "music", "sfx")
+            for n in range(20)
+        ]
+        described = media_tools._described(models)
+        self.assertLessEqual(
+            sum(len(media_tools._describe(m)) for m in described), media_tools.DESCRIBE_BUDGET
+        )
+        # Every kind is described before any kind gets a second model.
+        self.assertEqual({m["kind"] for m in described[:4]}, {"tts", "design", "music", "sfx"})
+        self.assertIn("more are installed", media_tools._models_description(models))
+
+
+class LanguageMatchTests(unittest.TestCase):
+    def test_names_and_codes_find_each_other(self):
+        self.assertEqual(media_tools._match_language("English", ["auto", "en", "ja"]), "en")
+        self.assertEqual(media_tools._match_language("en-US", ["en", "ja"]), "en")
+        self.assertEqual(media_tools._match_language("en", ["English", "Japanese"]), "English")
+        self.assertEqual(media_tools._match_language("japanese", ["en-us", "ja"]), "ja")
+        self.assertIsNone(media_tools._match_language("Klingon", ["en", "ja"]))

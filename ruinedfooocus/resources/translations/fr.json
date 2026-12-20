@@ -2543,12 +2543,7 @@
   "desktop.max_answer_length": "Longueur maximale de réponse",
   "desktop.clear": "Effacer",
   "desktop.copied_message": "Message copié",
-  "desktop.text_chat_only_without_automatic_image_generation": "Chat texte uniquement, sans génération automatique d'images",
-  "desktop.text_only": "Texte seul",
-  "desktop.draft_image_prompts_without_running_generation": "Préparer des prompts d'image sans lancer la génération",
-  "desktop.preview_image": "Aperçu d'image",
   "desktop.let_chat_generate_or_edit_images_when_requested": "Autoriser le chat à générer ou modifier des images sur demande",
-  "desktop.auto_images": "Images auto",
   "desktop.vision_fallback": "Vision de secours",
   "desktop.auto_built_in_vision_vision_llm_florence_2": "Automatique (Vision intégrée / LLM Vision / Florence-2)",
   "desktop.image_detail": "Détail d'image",
@@ -3024,7 +3019,6 @@
   "desktop.use_this_model": "Utiliser ce modèle",
   "desktop.send_to_generate": "Envoyer vers Générer",
   "desktop.apply_prompt_to_images": "Appliquer le prompt dans Images",
-  "desktop.allow_prompt_updates_images": "Autoriser la mise à jour du prompt dans Images",
   "desktop.decoding_saving_image": "Décodage et enregistrement de l'image…",
   "desktop.job_paused": "En pause",
   "desktop.resume_tooltip": "Reprendre là où la pause a eu lieu",
@@ -3494,7 +3488,8 @@
   "models.audiocpp_note_latentsync": "Fonctionne image par image sous Vulkan : environ 5,5 minutes pour 5 s de vidéo.",
   "models.audiocpp_note_vibeasr": "Fonctionne uniquement sur le CPU (ses opérations BitNet n'existent que là) ; converti une fois après le téléchargement.",
   "desktop.chat_no_model_loaded": "Aucun modèle de chat n'est chargé",
-  "desktop.chat_media_needs_images": "Choisissez Images auto pour que Chat puisse créer vidéo, 3D et audio",
-  "desktop.chat_review_needs_auto": "Choisissez Images auto : Vérifier contrôle les images que Chat crée",
-  "desktop.chat_vision_via_reviewer": "Les images jointes sont lues par le modèle de vision, puis transmises à ce modèle texte seul"
+  "desktop.chat_vision_via_reviewer": "Les images jointes sont lues par le modèle de vision, puis transmises à ce modèle texte seul",
+  "desktop.chat_image_draft_only": "Brouillon seul",
+  "desktop.chat_review_needs_image": "Activez Image (pas Brouillon seul) : Vérifier contrôle les images que Chat crée",
+  "desktop.chat_image_draft_hint": "Écrire le prompt d'image pour la page Images sans créer l'image"
 }

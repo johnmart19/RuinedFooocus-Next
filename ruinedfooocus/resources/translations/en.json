@@ -2543,12 +2543,7 @@
   "desktop.max_answer_length": "Max answer length",
   "desktop.clear": "Clear",
   "desktop.copied_message": "Copied message",
-  "desktop.text_chat_only_without_automatic_image_generation": "Text chat only without automatic image generation",
-  "desktop.text_only": "Text only",
-  "desktop.draft_image_prompts_without_running_generation": "Draft image prompts without running generation",
-  "desktop.preview_image": "Preview image",
   "desktop.let_chat_generate_or_edit_images_when_requested": "Let Chat generate or edit images when requested",
-  "desktop.auto_images": "Auto images",
   "desktop.vision_fallback": "Vision fallback",
   "desktop.auto_built_in_vision_vision_llm_florence_2": "Auto (Built-in vision / Vision LLM / Florence-2)",
   "desktop.image_detail": "Image detail",
@@ -3024,7 +3019,6 @@
   "desktop.use_this_model": "Use this model",
   "desktop.send_to_generate": "Send to Generate",
   "desktop.apply_prompt_to_images": "Apply prompt to Images",
-  "desktop.allow_prompt_updates_images": "Allow prompt updates in Images",
   "desktop.decoding_saving_image": "Decoding and saving the image...",
   "desktop.job_paused": "Paused",
   "desktop.resume_tooltip": "Continue from where it paused",
@@ -3494,7 +3488,8 @@
   "models.audiocpp_note_latentsync": "Runs one frame at a time on Vulkan: about 5.5 minutes for 5 s of video.",
   "models.audiocpp_note_vibeasr": "Runs on the CPU only (its BitNet operations exist only there); converted once after download.",
   "desktop.chat_no_model_loaded": "No chat model is loaded",
-  "desktop.chat_media_needs_images": "Choose Auto images to let Chat make video, 3D and audio",
-  "desktop.chat_review_needs_auto": "Choose Auto images: Review checks the images Chat makes",
-  "desktop.chat_vision_via_reviewer": "Attached pictures are read by the Vision model, then passed to this text-only model"
+  "desktop.chat_vision_via_reviewer": "Attached pictures are read by the Vision model, then passed to this text-only model",
+  "desktop.chat_image_draft_only": "Draft only",
+  "desktop.chat_review_needs_image": "Turn on Image (not Draft only): Review checks the images Chat makes",
+  "desktop.chat_image_draft_hint": "Write the image prompt for the Images page without making the picture"
 }

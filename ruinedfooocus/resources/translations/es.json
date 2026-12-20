@@ -2543,12 +2543,7 @@
   "desktop.max_answer_length": "Longitud máxima de respuesta",
   "desktop.clear": "Limpiar",
   "desktop.copied_message": "Mensaje copiado",
-  "desktop.text_chat_only_without_automatic_image_generation": "Solo chat de texto sin generación automática de imágenes",
-  "desktop.text_only": "Solo texto",
-  "desktop.draft_image_prompts_without_running_generation": "Redactar prompts de imagen sin ejecutar la generación",
-  "desktop.preview_image": "Vista previa",
   "desktop.let_chat_generate_or_edit_images_when_requested": "Permitir que el chat genere o edite imágenes cuando se solicite",
-  "desktop.auto_images": "Imágenes auto",
   "desktop.vision_fallback": "Visión alternativa",
   "desktop.auto_built_in_vision_vision_llm_florence_2": "Automático (Visión integrada / LLM de visión / Florence-2)",
   "desktop.image_detail": "Detalle de imagen",
@@ -3024,7 +3019,6 @@
   "desktop.use_this_model": "Usar este modelo",
   "desktop.send_to_generate": "Enviar a Generar",
   "desktop.apply_prompt_to_images": "Aplicar el prompt en Imágenes",
-  "desktop.allow_prompt_updates_images": "Permitir cambios del prompt en Imágenes",
   "desktop.decoding_saving_image": "Decodificando y guardando la imagen...",
   "desktop.job_paused": "En pausa",
   "desktop.resume_tooltip": "Continuar desde donde se pausó",
@@ -3494,7 +3488,8 @@
   "models.audiocpp_note_latentsync": "Funciona fotograma a fotograma en Vulkan: unos 5,5 minutos por 5 s de vídeo.",
   "models.audiocpp_note_vibeasr": "Solo funciona en la CPU (sus operaciones BitNet solo existen allí); se convierte una vez tras la descarga.",
   "desktop.chat_no_model_loaded": "No hay ningún modelo de chat cargado",
-  "desktop.chat_media_needs_images": "Elige Imágenes automáticas para que Chat pueda crear vídeo, 3D y audio",
-  "desktop.chat_review_needs_auto": "Elige Imágenes automáticas: Revisar comprueba las imágenes que crea Chat",
-  "desktop.chat_vision_via_reviewer": "El modelo de visión lee las imágenes adjuntas y las pasa a este modelo solo de texto"
+  "desktop.chat_vision_via_reviewer": "El modelo de visión lee las imágenes adjuntas y las pasa a este modelo solo de texto",
+  "desktop.chat_image_draft_only": "Solo borrador",
+  "desktop.chat_review_needs_image": "Activa Imagen (no Solo borrador): Revisar comprueba las imágenes que crea Chat",
+  "desktop.chat_image_draft_hint": "Escribir el prompt de imagen para la página Imágenes sin crear la imagen"
 }

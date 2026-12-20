@@ -2543,12 +2543,7 @@
   "desktop.max_answer_length": "Maximal svarslängd",
   "desktop.clear": "Rensa",
   "desktop.copied_message": "Meddelandet kopierades",
-  "desktop.text_chat_only_without_automatic_image_generation": "Endast textchatt utan automatisk bildgenerering",
-  "desktop.text_only": "Endast text",
-  "desktop.draft_image_prompts_without_running_generation": "Skriv utkast till bildprompter utan att köra generering",
-  "desktop.preview_image": "Förhandsgranska",
   "desktop.let_chat_generate_or_edit_images_when_requested": "Låt chatten generera eller redigera bilder vid begäran",
-  "desktop.auto_images": "Autobilder",
   "desktop.vision_fallback": "Visionsreserv",
   "desktop.auto_built_in_vision_vision_llm_florence_2": "Auto (Inbyggd vision / Vision-LLM / Florence-2)",
   "desktop.image_detail": "Bilddetalj",
@@ -3024,7 +3019,6 @@
   "desktop.use_this_model": "Använd den här modellen",
   "desktop.send_to_generate": "Skicka till Generera",
   "desktop.apply_prompt_to_images": "Använd prompten i Bilder",
-  "desktop.allow_prompt_updates_images": "Tillåt promptändringar i Bilder",
   "desktop.decoding_saving_image": "Avkodar och sparar bilden...",
   "desktop.job_paused": "Pausad",
   "desktop.resume_tooltip": "Fortsätt där den pausades",
@@ -3494,7 +3488,8 @@
   "models.audiocpp_note_latentsync": "Körs bildruta för bildruta på Vulkan: cirka 5,5 minuter för 5 s video.",
   "models.audiocpp_note_vibeasr": "Körs bara på CPU:n (dess BitNet-operationer finns bara där); konverteras en gång efter nedladdning.",
   "desktop.chat_no_model_loaded": "Ingen chattmodell är inläst",
-  "desktop.chat_media_needs_images": "Välj Automatiska bilder så att Chatt kan skapa video, 3D och ljud",
-  "desktop.chat_review_needs_auto": "Välj Automatiska bilder: Granskning kontrollerar bilderna som Chatt skapar",
-  "desktop.chat_vision_via_reviewer": "Bifogade bilder läses av visionsmodellen och skickas sedan till denna textmodell"
+  "desktop.chat_vision_via_reviewer": "Bifogade bilder läses av visionsmodellen och skickas sedan till denna textmodell",
+  "desktop.chat_image_draft_only": "Endast utkast",
+  "desktop.chat_review_needs_image": "Slå på Bild (inte Endast utkast): Granskning kontrollerar bilderna som Chatt skapar",
+  "desktop.chat_image_draft_hint": "Skriv bildprompten för sidan Bilder utan att skapa bilden"
 }

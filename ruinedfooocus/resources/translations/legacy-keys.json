@@ -2538,12 +2538,7 @@
   "Max answer length": "desktop.max_answer_length",
   "Clear": "desktop.clear",
   "Copied message": "desktop.copied_message",
-  "Text chat only without automatic image generation": "desktop.text_chat_only_without_automatic_image_generation",
-  "Text only": "desktop.text_only",
-  "Draft image prompts without running generation": "desktop.draft_image_prompts_without_running_generation",
-  "Preview image": "desktop.preview_image",
   "Let Chat generate or edit images when requested": "desktop.let_chat_generate_or_edit_images_when_requested",
-  "Auto images": "desktop.auto_images",
   "Vision fallback": "desktop.vision_fallback",
   "Auto (Built-in vision / Vision LLM / Florence-2)": "desktop.auto_built_in_vision_vision_llm_florence_2",
   "Image detail": "desktop.image_detail",
@@ -3018,7 +3013,6 @@
   "Use this model": "desktop.use_this_model",
   "Send to Generate": "desktop.send_to_generate",
   "Apply prompt to Images": "desktop.apply_prompt_to_images",
-  "Allow prompt updates in Images": "desktop.allow_prompt_updates_images",
   "Decoding and saving the image...": "desktop.decoding_saving_image",
   "Paused": "desktop.job_paused",
   "Continue from where it paused": "desktop.resume_tooltip",
@@ -3488,7 +3482,8 @@
   "Runs one frame at a time on Vulkan: about 5.5 minutes for 5 s of video.": "models.audiocpp_note_latentsync",
   "Runs on the CPU only (its BitNet operations exist only there); converted once after download.": "models.audiocpp_note_vibeasr",
   "No chat model is loaded": "desktop.chat_no_model_loaded",
-  "Choose Auto images: Review checks the images Chat makes": "desktop.chat_review_needs_auto",
   "Attached pictures are read by the Vision model, then passed to this text-only model": "desktop.chat_vision_via_reviewer",
-  "Choose Auto images to let Chat make video, 3D and audio": "desktop.chat_media_needs_images"
+  "Draft only": "desktop.chat_image_draft_only",
+  "Turn on Image (not Draft only): Review checks the images Chat makes": "desktop.chat_review_needs_image",
+  "Write the image prompt for the Images page without making the picture": "desktop.chat_image_draft_hint"
 }

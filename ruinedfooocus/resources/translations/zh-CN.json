@@ -2543,12 +2543,7 @@
   "desktop.max_answer_length": "最大回答长度",
   "desktop.clear": "清除",
   "desktop.copied_message": "消息已复制",
-  "desktop.text_chat_only_without_automatic_image_generation": "仅文本对话，不自动生成图像",
-  "desktop.text_only": "仅文本",
-  "desktop.draft_image_prompts_without_running_generation": "仅草拟图像提示词而不运行生成",
-  "desktop.preview_image": "预览图像",
   "desktop.let_chat_generate_or_edit_images_when_requested": "允许对话在请求时生成或编辑图像",
-  "desktop.auto_images": "自动图像",
   "desktop.vision_fallback": "视觉回退",
   "desktop.auto_built_in_vision_vision_llm_florence_2": "自动 (内置视觉 / 视觉 LLM / Florence-2)",
   "desktop.image_detail": "图像细节",
@@ -3024,7 +3019,6 @@
   "desktop.use_this_model": "使用此模型",
   "desktop.send_to_generate": "发送到“生成”",
   "desktop.apply_prompt_to_images": "将提示词应用到“图像”",
-  "desktop.allow_prompt_updates_images": "允许在“图像”中更新提示词",
   "desktop.decoding_saving_image": "正在解码并保存图像…",
   "desktop.job_paused": "已暂停",
   "desktop.resume_tooltip": "从暂停处继续",
@@ -3494,7 +3488,8 @@
   "models.audiocpp_note_latentsync": "在 Vulkan 上逐帧运行：5 秒视频约需 5.5 分钟。",
   "models.audiocpp_note_vibeasr": "仅在 CPU 上运行（其 BitNet 运算只存在于 CPU）；下载后转换一次。",
   "desktop.chat_no_model_loaded": "未加载聊天模型",
-  "desktop.chat_media_needs_images": "选择“自动图像”，聊天才能生成视频、3D 和音频",
-  "desktop.chat_review_needs_auto": "选择“自动图像”：审阅会检查聊天生成的图像",
-  "desktop.chat_vision_via_reviewer": "附加的图片由视觉模型读取，再交给这个纯文本模型"
+  "desktop.chat_vision_via_reviewer": "附加的图片由视觉模型读取，再交给这个纯文本模型",
+  "desktop.chat_image_draft_only": "仅草稿",
+  "desktop.chat_review_needs_image": "打开“图像”（非“仅草稿”）：审阅会检查聊天生成的图像",
+  "desktop.chat_image_draft_hint": "为“图像”页面写好图像提示词，但不生成图像"
 }

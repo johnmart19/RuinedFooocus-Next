@@ -2543,12 +2543,7 @@
   "desktop.max_answer_length": "Maksymalna długość odpowiedzi",
   "desktop.clear": "Wyczyść",
   "desktop.copied_message": "Wiadomość skopiowana",
-  "desktop.text_chat_only_without_automatic_image_generation": "Tylko czat tekstowy bez automatycznego generowania obrazów",
-  "desktop.text_only": "Tylko tekst",
-  "desktop.draft_image_prompts_without_running_generation": "Twórz szkice promptów obrazu bez uruchamiania generacji",
-  "desktop.preview_image": "Podgląd obrazu",
   "desktop.let_chat_generate_or_edit_images_when_requested": "Pozwól czatowi generować lub edytować obrazy na żądanie",
-  "desktop.auto_images": "Auto obrazy",
   "desktop.vision_fallback": "Zapasowa wizja",
   "desktop.auto_built_in_vision_vision_llm_florence_2": "Automatycznie (Wbudowana wizja / LLM Vision / Florence-2)",
   "desktop.image_detail": "Szczegółowość obrazu",
@@ -3024,7 +3019,6 @@
   "desktop.use_this_model": "Użyj tego modelu",
   "desktop.send_to_generate": "Wyślij do Generuj",
   "desktop.apply_prompt_to_images": "Zastosuj prompt w Obrazach",
-  "desktop.allow_prompt_updates_images": "Zezwalaj na zmiany promptu w Obrazach",
   "desktop.decoding_saving_image": "Dekodowanie i zapisywanie obrazu...",
   "desktop.job_paused": "Wstrzymano",
   "desktop.resume_tooltip": "Kontynuuj od miejsca wstrzymania",
@@ -3494,7 +3488,8 @@
   "models.audiocpp_note_latentsync": "Działa na Vulkan klatka po klatce: około 5,5 minuty na 5 s wideo.",
   "models.audiocpp_note_vibeasr": "Działa tylko na CPU (jego operacje BitNet istnieją tylko tam); konwertowany raz po pobraniu.",
   "desktop.chat_no_model_loaded": "Nie załadowano modelu czatu",
-  "desktop.chat_media_needs_images": "Wybierz Automatyczne obrazy, aby Czat mógł tworzyć wideo, 3D i dźwięk",
-  "desktop.chat_review_needs_auto": "Wybierz Automatyczne obrazy: Ocena sprawdza obrazy tworzone przez Czat",
-  "desktop.chat_vision_via_reviewer": "Załączone obrazy odczytuje model wizji i przekazuje temu modelowi tekstowemu"
+  "desktop.chat_vision_via_reviewer": "Załączone obrazy odczytuje model wizji i przekazuje temu modelowi tekstowemu",
+  "desktop.chat_image_draft_only": "Tylko szkic",
+  "desktop.chat_review_needs_image": "Włącz Obraz (nie Tylko szkic): Ocena sprawdza obrazy tworzone przez Czat",
+  "desktop.chat_image_draft_hint": "Napisz prompt obrazu dla strony Obrazy bez tworzenia obrazu"
 }

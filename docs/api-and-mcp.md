@@ -140,10 +140,11 @@ Inside RF, the Chat model itself calls tools.
 
 **Permissions:**
 
-- Image actions **Text only** offers no image tools.
-- **Preview** drafts only.
-- **Run** executes them.
-- Video, 3D and audio tools follow the same switch.
+- `image_tool_mode` **text** offers no image tools; **run** makes images; **preview**
+  drafts only (Chat's **Draft only** sends `update_create_prompt` instead, so the reply
+  carries an applicable `prompt_proposal`).
+- `media_tools` lists the video, 3D and audio tools to offer, each on its own, with or
+  without images.
 
 **One tool per turn.** After an image, the model reviews it when **Review** is on:
 

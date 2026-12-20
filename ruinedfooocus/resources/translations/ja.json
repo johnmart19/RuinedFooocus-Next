@@ -2543,12 +2543,7 @@
   "desktop.max_answer_length": "最大応答長",
   "desktop.clear": "クリア",
   "desktop.copied_message": "メッセージをコピーしました",
-  "desktop.text_chat_only_without_automatic_image_generation": "自動画像生成なしのテキストチャットのみ",
-  "desktop.text_only": "テキストのみ",
-  "desktop.draft_image_prompts_without_running_generation": "生成を実行せず画像プロンプトを下書き",
-  "desktop.preview_image": "画像プレビュー",
   "desktop.let_chat_generate_or_edit_images_when_requested": "チャットからの要求時に画像を生成・編集する",
-  "desktop.auto_images": "自動画像",
   "desktop.vision_fallback": "ビジョン代替",
   "desktop.auto_built_in_vision_vision_llm_florence_2": "自動 (内蔵ビジョン / ビジョンLLM / Florence-2)",
   "desktop.image_detail": "画像の解像度",
@@ -3024,7 +3019,6 @@
   "desktop.use_this_model": "このモデルを使う",
   "desktop.send_to_generate": "「生成」に送る",
   "desktop.apply_prompt_to_images": "プロンプトを「画像」に適用",
-  "desktop.allow_prompt_updates_images": "「画像」のプロンプト更新を許可",
   "desktop.decoding_saving_image": "画像をデコードして保存中…",
   "desktop.job_paused": "一時停止中",
   "desktop.resume_tooltip": "一時停止したところから再開",
@@ -3494,7 +3488,8 @@
   "models.audiocpp_note_latentsync": "Vulkan では 1 フレームずつ処理: 5 秒の動画に約 5.5 分。",
   "models.audiocpp_note_vibeasr": "CPU でのみ動作（BitNet 演算は CPU にしかありません）。ダウンロード後に一度変換されます。",
   "desktop.chat_no_model_loaded": "チャットモデルが読み込まれていません",
-  "desktop.chat_media_needs_images": "チャットに動画・3D・音声を作らせるには「自動画像」を選んでください",
-  "desktop.chat_review_needs_auto": "「自動画像」を選んでください。レビューはチャットが作った画像を確認します",
-  "desktop.chat_vision_via_reviewer": "添付画像はビジョンモデルが読み取り、このテキスト専用モデルに渡します"
+  "desktop.chat_vision_via_reviewer": "添付画像はビジョンモデルが読み取り、このテキスト専用モデルに渡します",
+  "desktop.chat_image_draft_only": "下書きのみ",
+  "desktop.chat_review_needs_image": "「画像」をオンにしてください（「下書きのみ」以外）。レビューはチャットが作った画像を確認します",
+  "desktop.chat_image_draft_hint": "画像は作らず、「画像」ページ用のプロンプトだけを書きます"
 }

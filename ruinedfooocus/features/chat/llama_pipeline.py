@@ -1142,8 +1142,6 @@ class pipeline:
         # attachments; the same permissions as image tools.
         if (
             gen_data.get("media_tools")
-            # Preview drafts without running anything, so it starts no jobs either.
-            and gen_data.get("image_tool_intent") == "run"
             and permissions is not None
             and permissions.enable_image_generation
             and self.image_tool_capability().get("available") is True

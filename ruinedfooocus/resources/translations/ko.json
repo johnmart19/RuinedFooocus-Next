@@ -2543,12 +2543,7 @@
   "desktop.max_answer_length": "최대 응답 길이",
   "desktop.clear": "지우기",
   "desktop.copied_message": "메시지가 복사되었습니다",
-  "desktop.text_chat_only_without_automatic_image_generation": "자동 이미지 생성 없이 텍스트 채팅만 사용",
-  "desktop.text_only": "텍스트만",
-  "desktop.draft_image_prompts_without_running_generation": "이미지를 생성하지 않고 이미지 프롬프트 초안 작성",
-  "desktop.preview_image": "이미지 미리보기",
   "desktop.let_chat_generate_or_edit_images_when_requested": "요청 시 채팅이 이미지를 생성하거나 편집하도록 허용",
-  "desktop.auto_images": "자동 이미지",
   "desktop.vision_fallback": "비전 대체 모델",
   "desktop.auto_built_in_vision_vision_llm_florence_2": "자동 (내장 비전 / 비전 LLM / Florence-2)",
   "desktop.image_detail": "이미지 세부 수준",
@@ -3024,7 +3019,6 @@
   "desktop.use_this_model": "이 모델 사용",
   "desktop.send_to_generate": "생성으로 보내기",
   "desktop.apply_prompt_to_images": "프롬프트를 이미지에 적용",
-  "desktop.allow_prompt_updates_images": "이미지에서 프롬프트 업데이트 허용",
   "desktop.decoding_saving_image": "이미지를 디코딩하고 저장하는 중…",
   "desktop.job_paused": "일시 정지됨",
   "desktop.resume_tooltip": "멈춘 지점부터 계속",
@@ -3494,7 +3488,8 @@
   "models.audiocpp_note_latentsync": "Vulkan에서 한 프레임씩 처리합니다. 5초 영상에 약 5.5분.",
   "models.audiocpp_note_vibeasr": "CPU에서만 실행됩니다(BitNet 연산이 CPU에만 있음). 다운로드 후 한 번 변환됩니다.",
   "desktop.chat_no_model_loaded": "불러온 채팅 모델이 없습니다",
-  "desktop.chat_media_needs_images": "채팅이 동영상, 3D, 오디오를 만들게 하려면 자동 이미지를 고르세요",
-  "desktop.chat_review_needs_auto": "자동 이미지를 고르세요. 검토는 채팅이 만든 이미지를 확인합니다",
-  "desktop.chat_vision_via_reviewer": "첨부한 그림은 비전 모델이 읽은 뒤 이 텍스트 전용 모델에 전달합니다"
+  "desktop.chat_vision_via_reviewer": "첨부한 그림은 비전 모델이 읽은 뒤 이 텍스트 전용 모델에 전달합니다",
+  "desktop.chat_image_draft_only": "초안만",
+  "desktop.chat_review_needs_image": "이미지를 켜세요(초안만 제외). 검토는 채팅이 만든 이미지를 확인합니다",
+  "desktop.chat_image_draft_hint": "이미지는 만들지 않고 이미지 페이지용 프롬프트만 씁니다"
 }

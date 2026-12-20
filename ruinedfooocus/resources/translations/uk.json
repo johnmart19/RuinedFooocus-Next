@@ -2543,12 +2543,7 @@
   "desktop.max_answer_length": "Макс. довжина відповіді",
   "desktop.clear": "Очистити",
   "desktop.copied_message": "Повідомлення скопійовано",
-  "desktop.text_chat_only_without_automatic_image_generation": "Лише текстовий чат без автоматичного створення зображень",
-  "desktop.text_only": "Лише текст",
-  "desktop.draft_image_prompts_without_running_generation": "Складати промпти зображень без запуску генерації",
-  "desktop.preview_image": "Попередній перегляд",
   "desktop.let_chat_generate_or_edit_images_when_requested": "Дозволити чату створювати або редагувати зображення за запитом",
-  "desktop.auto_images": "Авто-зображення",
   "desktop.vision_fallback": "Резервний зір",
   "desktop.auto_built_in_vision_vision_llm_florence_2": "Авто (Вбудований зір / Vision LLM / Florence-2)",
   "desktop.image_detail": "Деталізація",
@@ -3024,7 +3019,6 @@
   "desktop.use_this_model": "Використати цю модель",
   "desktop.send_to_generate": "Надіслати в «Згенерувати»",
   "desktop.apply_prompt_to_images": "Застосувати промпт у «Зображеннях»",
-  "desktop.allow_prompt_updates_images": "Дозволити оновлювати промпт у «Зображеннях»",
   "desktop.decoding_saving_image": "Декодування та збереження зображення…",
   "desktop.job_paused": "Призупинено",
   "desktop.resume_tooltip": "Продовжити з місця паузи",
@@ -3494,7 +3488,8 @@
   "models.audiocpp_note_latentsync": "На Vulkan працює по кадру: близько 5,5 хвилини на 5 с відео.",
   "models.audiocpp_note_vibeasr": "Працює лише на CPU (його операції BitNet є тільки там); після завантаження один раз конвертується.",
   "desktop.chat_no_model_loaded": "Модель чату не завантажено",
-  "desktop.chat_media_needs_images": "Виберіть «Авто-зображення», щоб чат міг створювати відео, 3D і звук",
-  "desktop.chat_review_needs_auto": "Виберіть «Авто-зображення»: перевірка оцінює зображення, створені чатом",
-  "desktop.chat_vision_via_reviewer": "Прикріплені зображення читає модель зору й передає цій текстовій моделі"
+  "desktop.chat_vision_via_reviewer": "Прикріплені зображення читає модель зору й передає цій текстовій моделі",
+  "desktop.chat_image_draft_only": "Лише чернетка",
+  "desktop.chat_review_needs_image": "Увімкніть «Зображення» (не «Лише чернетка»): перевірка оцінює зображення, створені чатом",
+  "desktop.chat_image_draft_hint": "Написати промпт зображення для сторінки «Зображення», не створюючи його"
 }
