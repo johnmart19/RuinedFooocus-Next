@@ -1507,6 +1507,9 @@ def create_apps(backend, key=None):
         record = dict(
             id=name, object="model", created=0, owned_by="ruinedfooocus", type=info["kind"]
         )
+        if "installed" in info:
+            # False: RF downloads it the first time a request names it.
+            record["installed"] = bool(info["installed"])
         if info.get("unavailable_reason"):
             record.update(
                 family="Unknown",

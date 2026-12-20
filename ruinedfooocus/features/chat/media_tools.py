@@ -403,7 +403,20 @@ def start(name, arguments, *, attached=(), owner=None, latest=True):
     models = {m["value"]: m for m in installed(media)}
     model = models.get(args.get("model"))
     if model is None:
-        raise MediaToolError(f"Model {args.get('model')!r} is not an installed {media} model.")
+        place = {"video": "Video", "3d": "3D", "audio": "Audio"}.get(media, media)
+        if not models:
+            raise MediaToolError(
+                f"No {media} model is installed. Install one in RuinedFooocus under "
+                f"Models → {place}."
+            )
+        if not args.get("model"):
+            raise MediaToolError(
+                f"Name the {media} model to use: one of {', '.join(sorted(models))}."
+            )
+        raise MediaToolError(
+            f"{args.get('model')!r} is not an installed {media} model; installed: "
+            f"{', '.join(sorted(models))}."
+        )
     prompt = str(args.get("prompt") or "").strip()[:12000]
     picture = None
     if args.get("picture") in PICTURES or "image" in model["needs"]:

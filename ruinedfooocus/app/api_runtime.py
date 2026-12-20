@@ -326,13 +326,22 @@ def models():
     result = {
         "chat/" + name: {"path": path, "kind": "chat"} for name, path in local_models().items()
     }
+    # Vision models and the catalogue's upscalers download on first use: listed,
+    # with whether they are on disk yet.
+    vision_folders = shared.path_manager.model_paths.get("path_vision") or []
+    if not isinstance(vision_folders, (list, tuple)):
+        vision_folders = [vision_folders]
     for name in vision_models(shared.path_manager):
-        result["vision/" + name] = {"path": name, "kind": "vision"}
+        on_disk = any((Path(folder) / name).is_file() for folder in vision_folders)
+        result["vision/" + name] = {"path": name, "kind": "vision", "installed": on_disk}
     for name in shared.path_manager.upscaler_filenames:
-        result["upscaler/" + name] = {"name": name, "kind": "upscaler"}
+        result["upscaler/" + name] = {"name": name, "kind": "upscaler", "installed": True}
     for key, info in shared.path_manager.DOWNLOADABLE_FILES.items():
         if info.get("path") == "path_upscalers":
-            result.setdefault("upscaler/" + info["filename"], {"name": key, "kind": "upscaler"})
+            result.setdefault(
+                "upscaler/" + info["filename"],
+                {"name": key, "kind": "upscaler", "installed": False},
+            )
     for name in shared.models.get_names("checkpoints"):
         path = shared.models.get_file("checkpoints", name)
         if path is None:
@@ -444,7 +453,11 @@ def capabilities():
                         "performance": shared.performance_settings.choices_for_model(
                             info["family"], info["name"]
                         ),
-                        "resolutions": shared.resolution_settings.choices_for_model(info["family"]),
+                        # The sizes the Create panel offers: the model's ComfyUI
+                        # template first, then its family's.
+                        "resolutions": shared.resolution_settings.choices_for_model(
+                            info["family"], info["name"], shared.performance_settings
+                        ),
                         **(
                             {
                                 "image_guidance": image_guidance_capabilities(info["family"]),

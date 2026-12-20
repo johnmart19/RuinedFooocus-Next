@@ -53,6 +53,15 @@ class MediaToolTests(unittest.TestCase):
         self.assertIn("needs a picture", three_d["properties"]["model"]["description"])
         self.assertIn("picture", three_d["required"])
 
+    def test_a_missing_model_says_what_to_do(self):
+        with self.assertRaisesRegex(media_tools.MediaToolError, "Name the 3d model.*pixal3d"):
+            media_tools.start("generate_3d", {"prompt": "a chair"})
+        MODELS["audio"] = []
+        with self.assertRaisesRegex(
+            media_tools.MediaToolError, "No audio model is installed.*Models → Audio"
+        ):
+            media_tools.start("generate_audio", {"prompt": "hello"})
+
     def test_unknown_model_and_missing_picture_are_refused(self):
         with self.assertRaisesRegex(media_tools.MediaToolError, "not an installed"):
             media_tools.start("generate_3d", {"model": "nope", "prompt": "", "picture": None})

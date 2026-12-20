@@ -376,8 +376,18 @@ def get_editor_capabilities():
     except Exception:
         coco = []
 
+    # Installed upscalers first, then the catalogue's, which download on first use.
+    from ruinedfooocus.features.generation.automatic_upscale import registered_upscalers
+
+    installed_upscalers = list(shared.path_manager.upscaler_filenames)
+    try:
+        catalogue_upscalers = sorted(set(registered_upscalers()) - set(installed_upscalers))
+    except Exception:  # The catalogue is unreadable: offer what is on disk.
+        catalogue_upscalers = []
+
     return {
-        "upscalers": list(shared.path_manager.upscaler_filenames),
+        "upscalers": installed_upscalers + catalogue_upscalers,
+        "installed_upscalers": installed_upscalers,
         "rembg_models": rembg_models,
         "depth_models": depth_models,
         "vision_models": vision_models,

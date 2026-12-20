@@ -435,7 +435,11 @@ MCP_INSTRUCTIONS = (
 MCP_TOOLS = [
     {
         "name": "list_models",
-        "description": "List the image, video, audio and chat models installed in RuinedFooocus.",
+        "description": (
+            "List RuinedFooocus's image, chat, vision and upscaler models. Groups marked "
+            "'downloads on first use' are fetched the first time a request names them. "
+            "Video, 3D and audio models: list_media_models."
+        ),
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
@@ -696,7 +700,10 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
         data = await _call_api(request, "GET", "/v1/models")
         grouped = {}
         for model in data.get("data", []):
-            grouped.setdefault(model.get("type") or "other", []).append(model["id"])
+            kind = model.get("type") or "other"
+            if model.get("installed") is False:
+                kind += " (downloads on first use)"
+            grouped.setdefault(kind, []).append(model["id"])
         return [{"type": "text", "text": json.dumps(grouped, separators=(",", ":"))}]
     if name == "generation_settings":
         data = await _call_api(request, "GET", "/v1/capabilities")
@@ -827,8 +834,11 @@ async def _process_image(request: Request, image: str, operation: str, model: st
                 "restore-seedvr2": [c["value"] for c in caps.get("seedvr2_models") or []],
             }[action]
             resource = choices[0] if choices else None
+            if action == "upscale" and not caps.get("installed_upscalers"):
+                # None on disk yet: a general 2x model, downloaded on first use.
+                resource = next((c for c in choices if "RealESRGAN_x2" in c), resource)
         if action == "upscale" and not resource:
-            raise RuntimeError("No upscaler is installed: add one in Models.")
+            raise RuntimeError("No upscaler is available: add one in Models.")
         snapshot = editor.create_editor_session(
             EditorSessionCreateRequest(source="upload", path=str(path)), request
         )
