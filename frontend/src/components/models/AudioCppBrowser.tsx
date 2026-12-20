@@ -606,17 +606,24 @@ export function AudioCppBrowser({
       {family.limitation && family.limitation !== family.support_note && (
         <div className="text-[0.6875rem] text-[var(--rf-danger)]">{t(family.limitation)}</div>
       )}
-      {family.backends.length > 0 && state.runtime && !family.backends.includes(family.runs_on) && (
-        <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-          {t(
-            "audio.cpp builds this model for {backends} only. Your audio.cpp uses {backend}, so it may fail to load.",
-            {
-              backends: family.backends.join(", ").toUpperCase(),
-              backend: family.runs_on.toUpperCase(),
-            },
-          )}
-        </div>
-      )}
+      {family.backends.length > 0 &&
+        state.runtime &&
+        !family.backends.includes(family.runs_on) &&
+        // audio.cpp's ROCm build is its HIP port of the CUDA one.
+        !(family.runs_on === "hip" && family.backends.includes("cuda")) &&
+        // audio.cpp's list of tested backends; RF's verification on this kind of
+        // GPU (the Supported tab) outranks it.
+        family.support !== "supported" && (
+          <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+            {t(
+              "audio.cpp builds this model for {backends} only. Your audio.cpp uses {backend}, so it may fail to load.",
+              {
+                backends: family.backends.join(", ").toUpperCase(),
+                backend: family.runs_on.toUpperCase(),
+              },
+            )}
+          </div>
+        )}
       {(() => {
         // audio.cpp's suggested model first, so the first choice is the usual one.
         const isSuggested = (group: AudioCppPackage[]) =>

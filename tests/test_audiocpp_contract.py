@@ -1224,3 +1224,34 @@ class AudioCppContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AudioCppBackendGroupTests(unittest.TestCase):
+    """Which group (GPU CUDA/ROCm, GPU Vulkan, CPU) each family lists under."""
+
+    def _runs_on(self, backend, family, rocm=False):
+        with (
+            patch.object(runtime, "installed", return_value={"backend": backend}),
+            patch.object(runtime, "rocm_possible", return_value=rocm),
+        ):
+            return models.runs_on({"family": family}), models.unrouted({"family": family})
+
+    def test_cuda_build_runs_everything_on_cuda_but_cpu_only_operations(self):
+        self.assertEqual(self._runs_on("cuda", "auk"), ("cuda", None))
+        self.assertEqual(self._runs_on("cuda", "kokoro_tts"), ("cuda", None))
+        self.assertEqual(self._runs_on("cuda", "vibeasr")[0], "cpu")
+
+    def test_amd_runs_vulkan_failures_on_the_rocm_build(self):
+        for family in models.ROCM_FAMILIES:
+            self.assertEqual(self._runs_on("vulkan", family, rocm=True), ("hip", None))
+        self.assertEqual(self._runs_on("vulkan", "kokoro_tts", rocm=True), ("vulkan", None))
+        self.assertEqual(self._runs_on("vulkan", "latentsync", rocm=True)[0], "vulkan")
+
+    def test_vulkan_without_rocm_names_why_a_family_cannot_run(self):
+        runs, reason = self._runs_on("vulkan", "auk")
+        self.assertEqual(runs, "vulkan")
+        self.assertIn("noise", reason)
+
+    def test_cpu_build_lists_everything_under_cpu(self):
+        self.assertEqual(self._runs_on("cpu", "kokoro_tts"), ("cpu", None))
+        self.assertEqual(self._runs_on("cpu", "auk")[0], "cpu")
