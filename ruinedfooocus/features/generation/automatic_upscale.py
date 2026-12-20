@@ -100,6 +100,11 @@ def native_metadata(name, manager=None):
         / (record_key("native-upscaler", identity) + ".json")
     )
     value = read_record(cache, "native-upscaler", identity)
+    if value is None and path.suffix.lower() == ".safetensors":
+        # A file the user added (Autodetect, by hand) that RF never ran: read its
+        # weights once on the CPU, as the native loader would, so Hires Fix and
+        # Automatic Upscale can offer it. Pickled .pth files wait for a first run.
+        value = _inspect_safetensors(path, manager)
     if (
         not isinstance(value, dict)
         or type(value.get("native_scale")) is not int
@@ -107,6 +112,25 @@ def native_metadata(name, manager=None):
     ):
         return None
     return value
+
+
+def _inspect_safetensors(path, manager):
+    try:
+        from safetensors.torch import load_file
+        from spandrel import ImageModelDescriptor, ModelLoader
+
+        model = ModelLoader().load_from_state_dict(load_file(str(path), device="cpu"))
+    except Exception:
+        return None
+    if not isinstance(model, ImageModelDescriptor):
+        return None
+    remember_native_metadata(path, model, manager)
+    return {
+        "native_scale": int(model.scale),
+        "input_channels": int(model.input_channels),
+        "output_channels": int(model.output_channels),
+        "source": "native model inspection",
+    }
 
 
 def remember_native_metadata(path, model, manager):
