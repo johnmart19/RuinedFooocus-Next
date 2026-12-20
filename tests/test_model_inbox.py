@@ -173,6 +173,40 @@ class ScanTests(unittest.TestCase):
         )
         self.assertEqual((row["category"], row["media"]), ("loras", "images"))
 
+    def split_set(self, count=2, present=None):
+        names = [f"Big-Q3-{i:05d}-of-{count:05d}.gguf" for i in range(1, count + 1)]
+        for name in names if present is None else present:
+            (self.inbox / name).write_bytes(b"GGUF" + name.encode())
+        return names
+
+    def test_a_split_gguf_moves_as_one_set(self):
+        names = self.split_set(3)
+        with patch.object(self.sorter, "_category", return_value="llm"):
+            self.assertEqual(self.scan()[0], 0)
+            self.assertEqual(self.scan()[0], 1)
+        target = self.root / "models" / "images" / "llm"
+        self.assertEqual(sorted(p.name for p in target.iterdir()), names)
+        self.assertEqual(list(self.inbox.iterdir()), [])
+        self.assertEqual(len(inbox.read_journal(self.sorter.manager)), 3)
+
+    def test_a_split_gguf_waits_for_its_missing_parts(self):
+        names = self.split_set(2, present=["Big-Q3-00001-of-00002.gguf"])
+        with patch.object(self.sorter, "_category", return_value="llm"):
+            self.scan()
+            self.assertEqual(self.scan()[0], 0)
+        first = str((self.inbox / names[0]).resolve())
+        self.assertIn("Big-Q3-00002-of-00002.gguf", self.sorter.kept[first])
+        self.assertTrue((self.inbox / names[0]).exists())
+
+    def test_a_later_part_alone_says_it_follows_the_first(self):
+        path = self.inbox / "Big-Q3-00002-of-00002.gguf"
+        path.write_bytes(b"GGUF")
+        self.assertIn("moves with Big-Q3-00001-of-00002.gguf", inbox.unknown_reason(path))
+        self.assertEqual(
+            [p.name for p in inbox.split_parts(path)],
+            ["Big-Q3-00001-of-00002.gguf", "Big-Q3-00002-of-00002.gguf"],
+        )
+
     def test_a_growing_file_waits(self):
         path = self.lora()
         self.scan()

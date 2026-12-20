@@ -70,6 +70,15 @@ ComfyUI has no loader for them), an Ultralytics YOLO detector, a VAE in a layout
 ComfyUI can't load, or an unknown model. Partial downloads (`.crdownload`) are
 ignored, and a file is moved only after two scans saw it unchanged.
 
+Chat GGUF files go to `models/chat`: models to `llm`, vision projectors
+(`mmproj-*`) to `vision`, and speculative-decoding drafters (`dflash-*` and
+similar) to `llm`. A split GGUF (`name-00001-of-00002.gguf` ...) moves as one set
+once every part is there and unchanged; until then the first part says which
+parts it is waiting for, and later parts say they move with the first. Other
+split formats (safetensors shards without an index) stay in `autodetect`.
+To test: drop a two-part GGUF; nothing moves until both parts are complete, then
+both arrive in `models/chat/llm` together and Chat lists the model once.
+
 Startup and **Settings → Maintenance → Recheck folders** recreate missing default
 image and Chat model directories. **Refresh files** and actual model scans also
 recover owned categories after deletion while the app is open; refreshing clears

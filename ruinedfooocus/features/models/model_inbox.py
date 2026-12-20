@@ -272,6 +272,12 @@ def unknown_reason(path):
                     "RF has no workflow that uses it"
                 )
             return "a legacy Torch file RF can't identify without running its code"
+        split = SPLIT_PART.search(path.name)
+        if split and int(split.group(1)) != 1:
+            first = split_parts(path)[0].name
+            if path.suffix.lower() == ".gguf":
+                return f"part {int(split.group(1))} of a split model; it moves with {first}"
+            return "one part of a split model; RF sorts split GGUF chat models only"
         if path.suffix.lower() == ".gguf":
             from ruinedfooocus.features.models.gguf_metadata import read_gguf_header
 
@@ -428,6 +434,18 @@ def _publish(source, target):
                 os.link(temporary, target)
 
 
+# Any split model file (GGUF or not): ``name-00002-of-00003.ext``.
+SPLIT_PART = re.compile(r"-(\d+)-of-(\d+)\.[^.]+$", re.IGNORECASE)
+
+
+def split_parts(path):
+    """Every part of a split GGUF, in order, in the folder of ``path``."""
+    from ruinedfooocus.features.chat import gguf_split
+
+    path = Path(path)
+    return [path.with_name(name) for name in gguf_split.part_names(path.name)] or [path]
+
+
 def _move_group(files, model_stamp=None):
     stamps = [(source, target, _signature(source)) for source, target in files]
     if model_stamp is not None and stamps[-1][2] != model_stamp:
@@ -553,20 +571,35 @@ class InboxSorter:
                     continue
                 for name in filenames:
                     path = parent / name
-                    if path.suffix.lower() not in MODEL_SUFFIXES or re.search(
-                        r"-\d+-of-\d+\.[^.]+$", name, re.IGNORECASE
-                    ):
+                    if path.suffix.lower() not in MODEL_SUFFIXES:
                         continue
+                    # A split GGUF (big chat models) moves as one set, led by part 1;
+                    # other split formats are not sorted (unknown_reason says why).
+                    others = []
+                    split = SPLIT_PART.search(name)
+                    if split:
+                        if path.suffix.lower() != ".gguf" or int(split.group(1)) != 1:
+                            continue
+                        others = split_parts(path)[1:]
+                        absent = [part.name for part in others if not part.is_file()]
+                        if absent:
+                            self.kept[str(path)] = (
+                                f"waiting for the other parts of this split model: "
+                                f"{', '.join(absent)}"
+                            )
+                            continue
                     try:
                         stamp = _signature(path)
+                        # Every part unchanged across two scans, not only the first.
+                        seen_stamp = (stamp, *(_signature(part) for part in others))
                         previous, attempted = self.seen.get(path, (None, None))
-                        if previous != stamp:
-                            current[path] = stamp, None
+                        if previous != seen_stamp:
+                            current[path] = seen_stamp, None
                             continue
                         if attempted is not None and now - attempted < 300:
-                            current[path] = stamp, attempted
+                            current[path] = seen_stamp, attempted
                             continue
-                        current[path] = stamp, now
+                        current[path] = seen_stamp, now
                         if stamp[2] == 0:
                             continue
                         before = file_signature(path)
@@ -615,11 +648,15 @@ class InboxSorter:
                             for suffix in SIDECAR_SUFFIXES
                             if os.path.lexists(parent / (name + suffix))
                         ]
-                        files = [*sidecars, *exact_sidecars, (path, target)]
+                        parts = [(part, target.parent / part.name) for part in others]
+                        # The first part last: _move_group checks it against ``stamp``.
+                        files = [*parts, *sidecars, *exact_sidecars, (path, target)]
                         if any(os.path.lexists(destination) for _, destination in files):
                             raise FileExistsError("a destination model or sidecar already exists")
                         target.parent.mkdir(parents=True, exist_ok=True)
                         _move_group(files, stamp)
+                        for part, part_target in parts:
+                            _record_move(self.manager, part, part_target, category, media)
                         _record_move(self.manager, path, target, category, media)
                         self.kept.pop(str(path), None)
                         moved += 1
