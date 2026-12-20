@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { apiFetch } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
+import { downloadCost, downloadLabel } from "@/lib/toolDownloads";
 import {
   TemplateOptionField,
   type TemplateOptionLike,
@@ -26,6 +27,9 @@ interface WorkflowRow {
   images: number;
   installed: boolean;
   missing?: string[];
+  /** Bytes its missing files take, and the VRAM a run needs (estimated). */
+  download_bytes?: number | null;
+  vram_bytes?: number | null;
   /** The workflow's own model, when it runs that instead of the selected one. */
   model?: string | null;
   source: "model" | "tool";
@@ -143,10 +147,16 @@ export function WorkflowPanel({
     />
   );
 
-  const label = (item: WorkflowRow) =>
-    `${item.source === "model" ? t("Model") : t("Tool")}: ${item.title}${
-      item.installed ? "" : ` (${t("downloads its files on the first run")})`
-    }`;
+  // A workflow with missing files shows what they take: they download on its first run.
+  const label = (item: WorkflowRow) => {
+    const name = `${item.source === "model" ? t("Model") : t("Tool")}: ${item.title}`;
+    return item.installed
+      ? name
+      : downloadLabel(
+          { label: name, bytes: item.download_bytes ?? null, vram_bytes: item.vram_bytes ?? null },
+          t,
+        );
+  };
 
   return (
     <div className="space-y-2">
@@ -165,6 +175,16 @@ export function WorkflowPanel({
         options={rows.map((item) => ({ value: item.template, label: label(item) }))}
         className="w-full"
       />
+      {row && !row.installed && (
+        <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+          {t("Its missing files download when it first runs; follow them under Downloads.")}
+          {downloadCost(row.download_bytes, row.vram_bytes, t) && (
+            <span className="block mt-0.5 font-medium text-[var(--rf-text)]">
+              {downloadCost(row.download_bytes, row.vram_bytes, t)}
+            </span>
+          )}
+        </p>
+      )}
       {row?.model && (
         <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
           {t("Runs its own model:")} {row.model}

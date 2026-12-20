@@ -587,6 +587,14 @@ Choose **Inpaint selected area** on an open image to bring up the mask brush.
 With automatic size and Preserve framing, prompt edits and inpainting keep the
 source dimensions; an explicit size, Pad or Crop remains your choice.
 
+**Models a tool does not have yet.** Each image tool's model picker (upscaler, background
+removal, SeedVR2, detection, segmentation, WeVisOne) lists the installed models first, then
+every model it could use as **name — Download (size · ~VRAM est.)**. Picking one downloads
+it (follow it under Downloads) and selects it when it is in place; upscalers download when
+they first run. ComfyUI workflows in the Editor and in Video, Audio and 3D **Process** show
+the same size and estimated VRAM for files they still need, which download on the first
+run. The VRAM figure is the weights plus working memory, an estimate.
+
 **ComfyUI workflow** is the default Editor action and includes Depth Anything 3, Marigold V2,
 BiRefNet and Qwen/Krea edit workflows. **Remove background**, **Upscale selected image** and
 **Adjust image** run without a diffusion checkpoint. **Upscale selected image** keeps a cutout

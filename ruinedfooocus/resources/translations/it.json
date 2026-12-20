@@ -3651,5 +3651,16 @@
   "chat.status_running_tool": "llama.cpp ({backend}) · Strumento in esecuzione...",
   "prompting.rewrite_nothing_usable": "Il modello non ha suggerito nulla di utile per questo preset. Il prompt resta invariato; riprova o scegli un modello più grande in Chat.",
   "gallery.not_a_media_file": "Questo file non è un'immagine, un video, un audio o un file 3D.",
-  "editor.not_an_image": "Questo file non è un'immagine che l'Editor può aprire."
+  "editor.not_an_image": "Questo file non è un'immagine che l'Editor può aprire.",
+  "editor.tool_download_started": "Download di {name} in corso. Seguilo in Download.",
+  "editor.choose_model_to_download": "Scegli un modello da scaricare",
+  "editor.downloading_name": "Download di {name}...",
+  "editor.downloading_name_percent": "Download di {name}: {percent}%",
+  "editor.no_tool_model_installed": "Nessun modello installato per questo strumento: scegline uno sopra per scaricarlo.",
+  "editor.download_size": "Scarica ({size})",
+  "editor.download_size_vram": "Scarica ({size} · ~{vram} di VRAM stimata)",
+  "editor.nothing_found": "Non è stato trovato nulla sopra la soglia. Abbassa la soglia o cambia classe.",
+  "editor.workflow_files_first_run": "I file mancanti vengono scaricati alla prima esecuzione; seguili in Download.",
+  "editor.cost_size_vram": "{size} da scaricare · ~{vram} di VRAM (stima)",
+  "editor.cost_size": "{size} da scaricare"
 }

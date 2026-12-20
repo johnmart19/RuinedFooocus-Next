@@ -3651,5 +3651,16 @@
   "chat.status_running_tool": "llama.cpp ({backend}) · Hulpmiddel wordt uitgevoerd...",
   "prompting.rewrite_nothing_usable": "Het model stelde niets bruikbaars voor bij deze voorinstelling. Je prompt is ongewijzigd; probeer het opnieuw of kies een groter model in Chat.",
   "gallery.not_a_media_file": "Dit bestand is geen afbeelding, video, audio of 3D-bestand.",
-  "editor.not_an_image": "Dit bestand is geen afbeelding die de Editor kan openen."
+  "editor.not_an_image": "Dit bestand is geen afbeelding die de Editor kan openen.",
+  "editor.tool_download_started": "{name} wordt gedownload. Volg het onder Downloads.",
+  "editor.choose_model_to_download": "Kies een model om te downloaden",
+  "editor.downloading_name": "{name} wordt gedownload...",
+  "editor.downloading_name_percent": "{name} wordt gedownload: {percent}%",
+  "editor.no_tool_model_installed": "Voor dit hulpmiddel is nog geen model geïnstalleerd: kies er hierboven een om te downloaden.",
+  "editor.download_size": "Downloaden ({size})",
+  "editor.download_size_vram": "Downloaden ({size} · ~{vram} VRAM geschat)",
+  "editor.nothing_found": "Er is niets boven de drempel gevonden. Verlaag de drempel of kies een andere klasse.",
+  "editor.workflow_files_first_run": "Ontbrekende bestanden worden bij de eerste keer uitvoeren gedownload; volg ze onder Downloads.",
+  "editor.cost_size_vram": "{size} te downloaden · ~{vram} VRAM (geschat)",
+  "editor.cost_size": "{size} te downloaden"
 }

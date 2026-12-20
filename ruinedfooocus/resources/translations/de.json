@@ -3651,5 +3651,16 @@
   "chat.status_running_tool": "llama.cpp ({backend}) · Werkzeug läuft...",
   "prompting.rewrite_nothing_usable": "Das Modell hat für diese Vorlage nichts Brauchbares vorgeschlagen. Dein Prompt bleibt unverändert; versuche es erneut oder wähle in Chat ein größeres Modell.",
   "gallery.not_a_media_file": "Diese Datei ist kein Bild, Video, Audio oder 3D-Modell.",
-  "editor.not_an_image": "Diese Datei ist kein Bild, das der Editor öffnen kann."
+  "editor.not_an_image": "Diese Datei ist kein Bild, das der Editor öffnen kann.",
+  "editor.tool_download_started": "{name} wird heruntergeladen. Den Fortschritt siehst du unter Downloads.",
+  "editor.choose_model_to_download": "Modell zum Herunterladen wählen",
+  "editor.downloading_name": "{name} wird heruntergeladen...",
+  "editor.downloading_name_percent": "{name} wird heruntergeladen: {percent} %",
+  "editor.no_tool_model_installed": "Für dieses Werkzeug ist noch kein Modell installiert: Wähle oben eines zum Herunterladen.",
+  "editor.download_size": "Herunterladen ({size})",
+  "editor.download_size_vram": "Herunterladen ({size} · ca. {vram} VRAM geschätzt)",
+  "editor.nothing_found": "Oberhalb des Schwellenwerts wurde nichts gefunden. Senke den Schwellenwert oder ändere die Klasse.",
+  "editor.workflow_files_first_run": "Fehlende Dateien werden beim ersten Ausführen heruntergeladen; den Fortschritt siehst du unter Downloads.",
+  "editor.cost_size_vram": "{size} herunterzuladen · ca. {vram} VRAM (geschätzt)",
+  "editor.cost_size": "{size} herunterzuladen"
 }

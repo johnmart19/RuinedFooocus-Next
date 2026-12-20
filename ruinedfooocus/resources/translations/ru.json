@@ -3651,5 +3651,16 @@
   "chat.status_running_tool": "llama.cpp ({backend}) · Работает инструмент...",
   "prompting.rewrite_nothing_usable": "Модель не предложила ничего полезного для этого пресета. Промпт не изменён; попробуйте ещё раз или выберите модель побольше в Chat.",
   "gallery.not_a_media_file": "Этот файл не изображение, видео, аудио или 3D-файл.",
-  "editor.not_an_image": "Этот файл не изображение, которое может открыть редактор."
+  "editor.not_an_image": "Этот файл не изображение, которое может открыть редактор.",
+  "editor.tool_download_started": "Скачивается {name}. Прогресс — в разделе «Загрузки».",
+  "editor.choose_model_to_download": "Выберите модель для загрузки",
+  "editor.downloading_name": "Скачивается {name}...",
+  "editor.downloading_name_percent": "Скачивается {name}: {percent}%",
+  "editor.no_tool_model_installed": "Для этого инструмента модель ещё не установлена: выберите её выше, чтобы скачать.",
+  "editor.download_size": "Скачать ({size})",
+  "editor.download_size_vram": "Скачать ({size} · ~{vram} VRAM, оценка)",
+  "editor.nothing_found": "Выше порога ничего не найдено. Понизьте порог или выберите другой класс.",
+  "editor.workflow_files_first_run": "Недостающие файлы скачаются при первом запуске; прогресс — в разделе «Загрузки».",
+  "editor.cost_size_vram": "{size} к загрузке · ~{vram} VRAM (оценка)",
+  "editor.cost_size": "{size} к загрузке"
 }

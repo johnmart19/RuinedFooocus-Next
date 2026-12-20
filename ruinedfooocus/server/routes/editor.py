@@ -120,6 +120,51 @@ def _composition_modes():
     return ["SRC_OVER", *modes, "masked"]
 
 
+_SIZE_LOOKUP = threading.Lock()  # One background size lookup at a time.
+
+
+def _template_costs(template, sizes, unsized, *, own=None, loaded=None):
+    """Bytes a workflow's missing files take and its estimated VRAM, as Models ->
+    By task shows them; files with unknown sizes are added to unsized."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models import comfy_template_catalogue, model_tasks
+
+    required = [
+        item
+        for item in comfy_template_catalogue.required_files(template) or []
+        if loaded is None or item["name"] in loaded
+    ]
+    files, download = [], 0
+    for item in required:
+        local = comfy_template_catalogue.installed_file(item, shared.path_manager)
+        size = local.stat().st_size if local is not None else sizes.get(item.get("url"))
+        files.append(dict(name=item["name"], folder=item["folder"], bytes=size))
+        if local is None and item["name"] != own:
+            if size is None:
+                download = None
+            elif download is not None:
+                download += size
+    if any(row["bytes"] is None for row in files):
+        unsized.append({"files": required})
+    return download, model_tasks.vram_estimate(files) if files else None
+
+
+def _fill_sizes(unsized, cache_dir):
+    """Sizes Hugging Face has not told us yet, looked up once in the background."""
+    from ruinedfooocus.features.models import model_tasks
+
+    if not unsized or not _SIZE_LOOKUP.acquire(blocking=False):
+        return
+
+    def fill():
+        try:
+            model_tasks.fetch_sizes(unsized, cache_dir)
+        finally:
+            _SIZE_LOOKUP.release()
+
+    threading.Thread(target=fill, name="rf-editor-workflow-sizes", daemon=True).start()
+
+
 @router.get("/workflows", dependencies=[Depends(require_owner_mode)])
 def get_editor_workflows(checkpoint: str = ""):
     """ComfyUI workflows that run on the current image: the image model's own
@@ -131,12 +176,23 @@ def get_editor_workflows(checkpoint: str = ""):
     from ruinedfooocus.features.models import comfy_template_catalogue, model_tasks
     from ruinedfooocus.features.generation.template_options import with_targets
 
-    def row(template, title, tags, installed, source, missing=(), model=None):
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+
+    cache_dir = configured_cache_root(shared.path_manager) / "popular"
+    sizes = model_tasks.known_sizes(cache_dir)
+    unsized = []
+
+    def row(template, title, tags, installed, source, missing=(), model=None, own=None):
         try:
             found = comfy_templates.roles(comfy_templates.workflow(template))
         except Exception:  # Not convertible here: the run reports why.
             found = {}
+        download_bytes, vram_bytes = (
+            (0, None) if installed else _template_costs(template, sizes, unsized, own=own)
+        )
         return dict(
+            download_bytes=download_bytes,
+            vram_bytes=vram_bytes,
             # What the workflow reads, so the Editor shows only those inputs.
             prompt="positive" in found,
             negative="negative" in found,
@@ -172,7 +228,7 @@ def get_editor_workflows(checkpoint: str = ""):
                     and comfy_template_catalogue.installed_file(item, shared.path_manager) is None
                 ]
                 model_rows.append(
-                    row(template, title, tags, not missing, "model", missing, model=kept)
+                    row(template, title, tags, not missing, "model", missing, model=kept, own=own)
                 )
     tool_rows = []
     for entry in comfy_template_catalogue.entries(category="Image tool templates"):
@@ -197,6 +253,8 @@ def get_editor_workflows(checkpoint: str = ""):
         title = entry.get("title") or template.replace("_", " ")
         tool_rows.append(row(template, title, entry.get("tags") or [], True, "tool"))
     tool_rows.sort(key=lambda item: not item["installed"])
+    if not shared.models.offline:
+        _fill_sizes(unsized, cache_dir)
     return {"model": model_rows, "tools": tool_rows}
 
 
@@ -217,6 +275,10 @@ def get_media_workflows(kind: str):
     counted = _MEDIA_SOURCE_LOADERS.get(kind)
     if counted is None:
         raise HTTPException(400, f"Unknown source kind: {kind}")
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+
+    cache_dir = configured_cache_root(shared.path_manager) / "popular"
+    sizes, unsized = model_tasks.known_sizes(cache_dir), []
     rows = []
     for template, entry in comfy_templates.template_index().items():
         inputs = comfy_templates.edit_inputs(template)
@@ -242,6 +304,7 @@ def get_media_workflows(kind: str):
 
             source_extensions = list(MESH_SUFFIXES)
         tags = entry.get("tags") or []
+        cost = _template_costs(template, sizes, unsized, loaded=loaded) if missing else (0, None)
         rows.append(
             dict(
                 template=template,
@@ -259,6 +322,8 @@ def get_media_workflows(kind: str):
                 voice_ref=False,
                 installed=not missing,
                 missing=missing,
+                download_bytes=0 if not missing else cost[0],
+                vram_bytes=None if not missing else cost[1],
                 options=with_targets(comfy_templates.options(template), template),
             )
         )
@@ -314,6 +379,8 @@ def get_media_workflows(kind: str):
         from ruinedfooocus.features.image_processing import mesh_tools
 
         rows.extend(mesh_tools.editor_rows(request_locale()))
+    if not shared.models.offline:
+        _fill_sizes(unsized, cache_dir)
     return {"workflows": rows}
 
 
@@ -385,7 +452,22 @@ def get_editor_capabilities():
     except Exception:  # The catalogue is unreadable: offer what is on disk.
         catalogue_upscalers = []
 
+    # Every catalogue model each tool could use that is not on disk, with its size and
+    # an estimated VRAM need: the pickers offer them as downloads.
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.features.image_processing.tool_downloads import tool_downloads
+
+    try:
+        downloads = tool_downloads(
+            shared.path_manager,
+            configured_cache_root(shared.path_manager) / "popular",
+            fetch=not shared.models.offline,
+        )
+    except Exception:
+        downloads = {}
+
     return {
+        "downloads": downloads,
         "upscalers": installed_upscalers + catalogue_upscalers,
         "installed_upscalers": installed_upscalers,
         "rembg_models": rembg_models,
@@ -907,7 +989,30 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     return {
         "snapshot": enriched,
         "images": [{"path": str(p), "url": media_file_url(p)} for p in images],
+        "notice": _empty_vision_notice(action, images),
     }
+
+
+def _empty_vision_notice(action, images):
+    """Detection or segmentation that found nothing returns the picture unchanged:
+    say so, or it looks as if Run did nothing."""
+    if action not in ("detect", "segment") or not images:
+        return None
+    import json
+
+    from PIL import Image
+
+    try:
+        with Image.open(images[0]) as picture:
+            source = json.loads(picture.info.get("parameters") or "{}").get("native_vision_source")
+    except (OSError, ValueError):
+        return None
+    if not isinstance(source, dict):
+        return None
+    found = source.get("count", source.get("instance_count"))
+    if found == 0:
+        return "Nothing was found above the threshold. Lower the threshold or change the class."
+    return None
 
 
 @router.post("/sessions/{session_id}/workflow/start", dependencies=[Depends(require_owner_mode)])

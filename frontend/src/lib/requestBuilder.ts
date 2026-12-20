@@ -39,6 +39,9 @@ export interface MediaWorkflowSummary {
   required?: string[];
   installed: boolean;
   missing: string[];
+  /** Bytes its missing files take, and the VRAM a run needs (estimated). */
+  download_bytes?: number | null;
+  vram_bytes?: number | null;
   options: TemplateOptionItem[];
 }
 

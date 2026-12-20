@@ -59,6 +59,8 @@ export interface BootstrapPayload {
   upscalers: string[];
   /** Upscalers that enlarge by exactly 2× or 4×, keyed by factor. */
   upscaler_factors?: Record<string, string[]>;
+  /** Upscalers not on disk (they download on first use): size and estimated VRAM. */
+  upscaler_downloads?: Record<string, { bytes: number | null; vram_bytes: number | null }>;
   hires_upscalers?: string[];
   controlnet_presets?: string[];
   samplers: string[];
@@ -361,8 +363,20 @@ export interface EditorSnapshot {
   guided_workflow: GuidedWorkflowState | null;
 }
 
+/** A catalogue model an image tool could use, not on disk yet. */
+export interface ToolDownload {
+  key: string;
+  label: string;
+  filename: string;
+  bytes: number | null;
+  vram_bytes: number | null;
+}
+
 export interface EditorCapabilities {
+  /** Per tool (upscale, rembg, detect, segment, restore-seedvr2, wevisone...). */
+  downloads?: Record<string, ToolDownload[]>;
   upscalers: string[];
+  installed_upscalers?: string[];
   rembg_models: string[];
   depth_models: ChoiceOption[];
   vision_models: ChoiceOption[];

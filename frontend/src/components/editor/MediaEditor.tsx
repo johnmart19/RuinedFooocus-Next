@@ -21,6 +21,7 @@ import {
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import { backendWs } from "@/api/ws";
 import { RfSelect } from "@/components/RfSelect";
+import { downloadCost, downloadLabel } from "@/lib/toolDownloads";
 import { AudioPreview } from "@/components/media/AudioPreview";
 import { ConvertSave } from "@/components/media/ConvertSave";
 import { HandoffActions } from "@/components/media/HandoffActions";
@@ -430,9 +431,16 @@ export function MediaEditor({
   // Leave room for progress and results as soon as a job is submitted.
   const expandMesh = source?.kind === "3d" && !job;
 
+  // A workflow with missing files shows what they take: they download on its first run.
   const workflowLabel = (item: MediaWorkflowSummary) => {
     const tag = item.tasks[0];
-    return tag ? `${item.title} (${t(tag)})` : item.title;
+    const name = tag ? `${item.title} (${t(tag)})` : item.title;
+    return item.installed || isScultaTemplate(item.template)
+      ? name
+      : downloadLabel(
+          { label: name, bytes: item.download_bytes ?? null, vram_bytes: item.vram_bytes ?? null },
+          t,
+        );
   };
 
   return (
@@ -704,6 +712,11 @@ export function MediaEditor({
           {row && !row.installed && !isScultaTemplate(row.template) && row.missing.length > 0 && (
             <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
               {t("Downloads on the first run:")} {row.missing.join(", ")}
+              {downloadCost(row.download_bytes, row.vram_bytes, t) && (
+                <span className="block mt-0.5 font-medium text-[var(--rf-text)]">
+                  {downloadCost(row.download_bytes, row.vram_bytes, t)}
+                </span>
+              )}
             </p>
           )}
         </div>

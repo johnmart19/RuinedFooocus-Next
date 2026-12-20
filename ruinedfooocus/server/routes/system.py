@@ -239,8 +239,33 @@ def get_bootstrap(request: Request):
     except Exception:
         cn_presets = ["None", "Img2Img"]
 
+    # Upscalers not on disk download on first use: their size and estimated VRAM.
+    try:
+        from ruinedfooocus.core.cache_contract import configured_cache_root
+        from ruinedfooocus.features.image_processing.tool_downloads import tool_downloads
+
+        upscaler_downloads = {
+            row["filename"]: {"bytes": row["bytes"], "vram_bytes": row["vram_bytes"]}
+            for row in tool_downloads(
+                shared.path_manager,
+                configured_cache_root(shared.path_manager) / "popular",
+                fetch=False,
+            ).get("upscale", [])
+        }
+        # Create lists presets by name ("2× Anime (Futsuu)"), each naming its file.
+        from ruinedfooocus.features.generation.automatic_upscale import PRESETS
+
+        upscaler_downloads |= {
+            name: upscaler_downloads[file]
+            for name, (file, _factor) in PRESETS.items()
+            if file in upscaler_downloads
+        }
+    except Exception:
+        upscaler_downloads = {}
+
     init_img = asset_path("init_image.png")
     return {
+        "upscaler_downloads": upscaler_downloads,
         "health": health,
         "locale": catalogue().export_catalogue(locale),
         "default_image_url": media_file_url(init_img) if init_img.is_file() else None,

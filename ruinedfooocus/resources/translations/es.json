@@ -3651,5 +3651,16 @@
   "chat.status_running_tool": "llama.cpp ({backend}) · Ejecutando una herramienta...",
   "prompting.rewrite_nothing_usable": "El modelo no sugirió nada útil para este preajuste. Tu prompt no cambia; inténtalo de nuevo o elige un modelo más grande en Chat.",
   "gallery.not_a_media_file": "Este archivo no es una imagen, vídeo, audio ni archivo 3D.",
-  "editor.not_an_image": "Este archivo no es una imagen que el Editor pueda abrir."
+  "editor.not_an_image": "Este archivo no es una imagen que el Editor pueda abrir.",
+  "editor.tool_download_started": "Descargando {name}. Síguelo en Descargas.",
+  "editor.choose_model_to_download": "Elige un modelo para descargar",
+  "editor.downloading_name": "Descargando {name}...",
+  "editor.downloading_name_percent": "Descargando {name}: {percent} %",
+  "editor.no_tool_model_installed": "Aún no hay ningún modelo instalado para esta herramienta: elige uno arriba para descargarlo.",
+  "editor.download_size": "Descargar ({size})",
+  "editor.download_size_vram": "Descargar ({size} · ~{vram} de VRAM est.)",
+  "editor.nothing_found": "No se encontró nada por encima del umbral. Baja el umbral o cambia la clase.",
+  "editor.workflow_files_first_run": "Sus archivos que faltan se descargan la primera vez que se ejecuta; síguelos en Descargas.",
+  "editor.cost_size_vram": "{size} por descargar · ~{vram} de VRAM (estimado)",
+  "editor.cost_size": "{size} por descargar"
 }

@@ -3651,5 +3651,16 @@
   "chat.status_running_tool": "llama.cpp ({backend}) · Araç çalışıyor...",
   "prompting.rewrite_nothing_usable": "Model bu ön ayar için kullanışlı bir şey önermedi. İsteminiz değişmedi; yeniden deneyin veya Chat'te daha büyük bir model seçin.",
   "gallery.not_a_media_file": "Bu dosya bir resim, video, ses veya 3D dosyası değil.",
-  "editor.not_an_image": "Bu dosya, Düzenleyicinin açabileceği bir resim değil."
+  "editor.not_an_image": "Bu dosya, Düzenleyicinin açabileceği bir resim değil.",
+  "editor.tool_download_started": "{name} indiriliyor. İndirmeler bölümünden takip edin.",
+  "editor.choose_model_to_download": "İndirilecek bir model seçin",
+  "editor.downloading_name": "{name} indiriliyor...",
+  "editor.downloading_name_percent": "{name} indiriliyor: %{percent}",
+  "editor.no_tool_model_installed": "Bu araç için henüz model yüklü değil: indirmek için yukarıdan birini seçin.",
+  "editor.download_size": "İndir ({size})",
+  "editor.download_size_vram": "İndir ({size} · ~{vram} VRAM tahmini)",
+  "editor.nothing_found": "Eşiğin üzerinde bir şey bulunamadı. Eşiği düşürün veya sınıfı değiştirin.",
+  "editor.workflow_files_first_run": "Eksik dosyaları ilk çalıştırmada iner; İndirmeler bölümünden takip edin.",
+  "editor.cost_size_vram": "İndirilecek {size} · ~{vram} VRAM (tahmini)",
+  "editor.cost_size": "İndirilecek {size}"
 }

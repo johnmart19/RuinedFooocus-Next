@@ -3651,5 +3651,16 @@
   "chat.status_running_tool": "llama.cpp ({backend}) · ツールを実行中...",
   "prompting.rewrite_nothing_usable": "このプリセットではモデルから使える提案がありませんでした。プロンプトは変更されていません。もう一度試すか、Chat でより大きなモデルを選んでください。",
   "gallery.not_a_media_file": "このファイルは画像・動画・音声・3D ファイルではありません。",
-  "editor.not_an_image": "このファイルはエディターで開ける画像ではありません。"
+  "editor.not_an_image": "このファイルはエディターで開ける画像ではありません。",
+  "editor.tool_download_started": "{name} をダウンロードしています。進行状況はダウンロードで確認できます。",
+  "editor.choose_model_to_download": "ダウンロードするモデルを選択",
+  "editor.downloading_name": "{name} をダウンロード中...",
+  "editor.downloading_name_percent": "{name} をダウンロード中: {percent}%",
+  "editor.no_tool_model_installed": "このツール用のモデルはまだインストールされていません。上で選ぶとダウンロードされます。",
+  "editor.download_size": "ダウンロード ({size})",
+  "editor.download_size_vram": "ダウンロード ({size} · VRAM 約 {vram}・推定)",
+  "editor.nothing_found": "しきい値を超えるものは見つかりませんでした。しきい値を下げるか、クラスを変更してください。",
+  "editor.workflow_files_first_run": "足りないファイルは初回実行時にダウンロードされます。進行状況はダウンロードで確認できます。",
+  "editor.cost_size_vram": "ダウンロード {size} · VRAM 約 {vram}（推定）",
+  "editor.cost_size": "ダウンロード {size}"
 }

@@ -3651,5 +3651,16 @@
   "chat.status_running_tool": "llama.cpp（{backend}）· 正在執行工具...",
   "prompting.rewrite_nothing_usable": "模型沒有為此預設提供可用的內容。提示詞未變更；請重試，或在 Chat 中選擇更大的模型。",
   "gallery.not_a_media_file": "此檔案不是圖片、影片、音訊或 3D 檔案。",
-  "editor.not_an_image": "此檔案不是編輯器能開啟的圖片。"
+  "editor.not_an_image": "此檔案不是編輯器能開啟的圖片。",
+  "editor.tool_download_started": "正在下載 {name}。可在「下載」中查看進度。",
+  "editor.choose_model_to_download": "選擇要下載的模型",
+  "editor.downloading_name": "正在下載 {name}...",
+  "editor.downloading_name_percent": "正在下載 {name}：{percent}%",
+  "editor.no_tool_model_installed": "此工具尚未安裝模型：在上方選擇一個即可下載。",
+  "editor.download_size": "下載（{size}）",
+  "editor.download_size_vram": "下載（{size} · 約 {vram} 顯示記憶體，估計）",
+  "editor.nothing_found": "未找到高於閾值的內容。請降低閾值或更換類別。",
+  "editor.workflow_files_first_run": "缺少的檔案會在首次執行時下載；可在「下載」中查看進度。",
+  "editor.cost_size_vram": "需下載 {size} · 約 {vram} 顯示記憶體（估計）",
+  "editor.cost_size": "需下載 {size}"
 }

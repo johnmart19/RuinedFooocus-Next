@@ -3651,5 +3651,16 @@
   "chat.status_running_tool": "llama.cpp ({backend}) · Kör ett verktyg...",
   "prompting.rewrite_nothing_usable": "Modellen föreslog inget användbart för den här förinställningen. Prompten är oförändrad; försök igen eller välj en större modell i Chat.",
   "gallery.not_a_media_file": "Den här filen är ingen bild, video, ljud- eller 3D-fil.",
-  "editor.not_an_image": "Den här filen är ingen bild som redigeraren kan öppna."
+  "editor.not_an_image": "Den här filen är ingen bild som redigeraren kan öppna.",
+  "editor.tool_download_started": "Laddar ner {name}. Följ den under Nedladdningar.",
+  "editor.choose_model_to_download": "Välj en modell att ladda ner",
+  "editor.downloading_name": "Laddar ner {name}...",
+  "editor.downloading_name_percent": "Laddar ner {name}: {percent} %",
+  "editor.no_tool_model_installed": "Ingen modell för det här verktyget är installerad än: välj en ovan för att ladda ner den.",
+  "editor.download_size": "Ladda ner ({size})",
+  "editor.download_size_vram": "Ladda ner ({size} · ~{vram} VRAM uppskattat)",
+  "editor.nothing_found": "Inget hittades över tröskeln. Sänk tröskeln eller byt klass.",
+  "editor.workflow_files_first_run": "Saknade filer laddas ner första gången den körs; följ dem under Nedladdningar.",
+  "editor.cost_size_vram": "{size} att ladda ner · ~{vram} VRAM (uppskattat)",
+  "editor.cost_size": "{size} att ladda ner"
 }

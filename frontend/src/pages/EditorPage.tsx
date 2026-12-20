@@ -1,4 +1,4 @@
-import React, { useEffect, useEffectEvent, useState } from "react";
+import React, { useCallback, useEffect, useEffectEvent, useState } from "react";
 import {
   Undo2,
   Redo2,
@@ -30,6 +30,7 @@ import {
   type SegmentPoint,
 } from "@/components/editor/EditorCanvas";
 import { RfSelect } from "@/components/RfSelect";
+import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { filterCheckpointsForWorkspace } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
@@ -327,6 +328,27 @@ export const EditorPage: React.FC = () => {
         if (caps.depth_utilities?.length) setDepthUtilityKind(caps.depth_utilities[0].id);
         if (caps.shader_effects?.length) setShaderEffect(caps.shader_effects[0]);
         if (caps.composition_modes?.length) setComposeMode(caps.composition_modes[0]);
+      })
+      .catch(() => {});
+  }, []);
+
+  // A tool model finished downloading: list it and select it in its picker.
+  const afterToolDownload = useCallback((filename: string) => {
+    apiFetch<EditorCapabilities>("/api/v1/editor/capabilities")
+      .then((caps) => {
+        setCapabilities(caps);
+        const pick = (list?: Array<{ value: string; label: string }>) =>
+          list?.find((m) => m.value.endsWith(filename) || m.label.includes(filename))?.value;
+        const rembg = caps.rembg_models?.find((name) => name === filename);
+        if (rembg) setRembgModel(rembg);
+        const vision = pick(caps.vision_models);
+        if (vision) setVisionModel(vision);
+        const segment = pick(caps.segment_models);
+        if (segment) setSegmentModel(segment);
+        const wevisone = pick(caps.wevisone_models);
+        if (wevisone) setWevisoneModel(wevisone);
+        const seedvr2 = pick(caps.seedvr2_models);
+        if (seedvr2) setSeedvr2Model(seedvr2);
       })
       .catch(() => {});
   }, []);
@@ -684,7 +706,7 @@ export const EditorPage: React.FC = () => {
     setBusy(true);
     useAppStore.getState().setEditorBusy(true);
     try {
-      const res = await apiFetch<{ snapshot: EditorSnapshot }>(
+      const res = await apiFetch<{ snapshot: EditorSnapshot; notice?: string | null }>(
         `/api/v1/editor/sessions/${snapshot.session_id}/run`,
         {
           method: "POST",
@@ -706,6 +728,7 @@ export const EditorPage: React.FC = () => {
         },
       );
       setSnapshot(res.snapshot);
+      if (res.notice) pushToast("info", t(res.notice));
       syncActionWithWorkflow(res.snapshot.guided_workflow);
       setMaskData(null);
       setSegmentPoints([]);
@@ -1469,14 +1492,21 @@ export const EditorPage: React.FC = () => {
           <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
             <div className="space-y-1">
               <label className="font-semibold text-[var(--rf-text-muted)]">{t("Upscaler")}</label>
-              <RfSelect
-                size="sm"
+              {/* Installed upscalers, then the catalogue's with their size: those
+                  download when the upscale runs. */}
+              <ToolModelSelect
                 value={upscaler}
                 onChange={(val) => setUpscaler(val)}
-                options={(capabilities?.upscalers || bootstrap?.upscalers || []).filter(
-                  (u) => u !== "Off",
-                )}
-                className="w-full"
+                firstUse
+                installed={(
+                  capabilities?.installed_upscalers ||
+                  capabilities?.upscalers ||
+                  bootstrap?.upscalers ||
+                  []
+                )
+                  .filter((u) => u !== "Off")
+                  .map((u) => ({ value: u, label: u }))}
+                downloads={capabilities?.downloads?.upscale}
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -1517,15 +1547,18 @@ export const EditorPage: React.FC = () => {
             <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
               {t("Background model")}
             </label>
-            <RfSelect
-              size="sm"
+            <ToolModelSelect
               value={rembgModel}
               onChange={(val) => setRembgModel(val)}
-              options={[
+              installed={[
                 { value: "", label: t("Default BiRefNet") },
                 ...(capabilities?.rembg_models || []).map((name) => ({ value: name, label: name })),
               ]}
-              className="w-full"
+              // The default downloads BiRefNet when it runs; the others are offered here.
+              downloads={capabilities?.downloads?.rembg?.filter(
+                (row) => row.filename !== "birefnet.safetensors",
+              )}
+              onDownloaded={afterToolDownload}
             />
             <label
               className="flex items-center gap-2 text-[0.6875rem] text-[var(--rf-text-muted)] cursor-pointer"
@@ -1600,20 +1633,21 @@ export const EditorPage: React.FC = () => {
 
         {action === "restore-seedvr2" && (
           <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-            {(capabilities?.seedvr2_models?.length ?? 0) > 0 && (
+            {((capabilities?.seedvr2_models?.length ?? 0) > 0 ||
+              (capabilities?.downloads?.["restore-seedvr2"]?.length ?? 0) > 0) && (
               <div className="space-y-1">
                 <label className="font-semibold text-[var(--rf-text-muted)]">
                   {t("SeedVR2 model")}
                 </label>
-                <RfSelect
-                  size="sm"
+                <ToolModelSelect
                   value={seedvr2Model}
                   onChange={(val) => setSeedvr2Model(val)}
-                  options={(capabilities?.seedvr2_models || []).map((m) => ({
+                  installed={(capabilities?.seedvr2_models || []).map((m) => ({
                     value: m.value,
                     label: m.label,
                   }))}
-                  className="w-full"
+                  downloads={capabilities?.downloads?.["restore-seedvr2"]}
+                  onDownloaded={afterToolDownload}
                 />
               </div>
             )}
@@ -1632,18 +1666,19 @@ export const EditorPage: React.FC = () => {
         {(action === "detect" || action === "segment") && (
           <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
             {((action === "segment" ? capabilities?.segment_models : capabilities?.vision_models)
-              ?.length ?? 0) > 0 && (
+              ?.length ?? 0) +
+              (capabilities?.downloads?.[action]?.length ?? 0) >
+              0 && (
               <div className="space-y-1">
                 <label className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
                   {t("Vision model")}
                 </label>
-                <RfSelect
-                  size="sm"
+                <ToolModelSelect
                   value={action === "segment" ? segmentModel : visionModel}
                   onChange={(val) =>
                     action === "segment" ? setSegmentModel(val) : setVisionModel(val)
                   }
-                  options={(
+                  installed={(
                     (action === "segment"
                       ? capabilities?.segment_models
                       : capabilities?.vision_models) || []
@@ -1651,7 +1686,8 @@ export const EditorPage: React.FC = () => {
                     value: m.value,
                     label: m.label,
                   }))}
-                  className="w-full"
+                  downloads={capabilities?.downloads?.[action]}
+                  onDownloaded={afterToolDownload}
                 />
               </div>
             )}
@@ -1814,20 +1850,21 @@ export const EditorPage: React.FC = () => {
 
         {(action === "wevisone-detect" || action === "wevisone-matte") && (
           <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-            {(capabilities?.wevisone_models?.length ?? 0) > 0 ? (
+            {(capabilities?.wevisone_models?.length ?? 0) > 0 ||
+            (capabilities?.downloads?.wevisone?.length ?? 0) > 0 ? (
               <div className="space-y-1">
                 <label className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
                   {t("WeVisOne model")}
                 </label>
-                <RfSelect
-                  size="sm"
+                <ToolModelSelect
                   value={wevisoneModel}
                   onChange={(val) => setWevisoneModel(val)}
-                  options={(capabilities?.wevisone_models || []).map((m) => ({
+                  installed={(capabilities?.wevisone_models || []).map((m) => ({
                     value: m.value,
                     label: m.label,
                   }))}
-                  className="w-full"
+                  downloads={capabilities?.downloads?.wevisone}
+                  onDownloaded={afterToolDownload}
                 />
               </div>
             ) : (

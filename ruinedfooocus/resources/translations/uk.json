@@ -3651,5 +3651,16 @@
   "chat.status_running_tool": "llama.cpp ({backend}) · Працює інструмент...",
   "prompting.rewrite_nothing_usable": "Модель не запропонувала нічого корисного для цього пресету. Промпт не змінено; спробуйте ще раз або виберіть більшу модель у Chat.",
   "gallery.not_a_media_file": "Цей файл не є зображенням, відео, аудіо чи 3D-файлом.",
-  "editor.not_an_image": "Цей файл не є зображенням, яке може відкрити редактор."
+  "editor.not_an_image": "Цей файл не є зображенням, яке може відкрити редактор.",
+  "editor.tool_download_started": "Завантажується {name}. Перебіг — у розділі «Завантаження».",
+  "editor.choose_model_to_download": "Виберіть модель для завантаження",
+  "editor.downloading_name": "Завантажується {name}...",
+  "editor.downloading_name_percent": "Завантажується {name}: {percent}%",
+  "editor.no_tool_model_installed": "Для цього інструмента модель ще не встановлено: виберіть її вище, щоб завантажити.",
+  "editor.download_size": "Завантажити ({size})",
+  "editor.download_size_vram": "Завантажити ({size} · ~{vram} VRAM, оцінка)",
+  "editor.nothing_found": "Вище порогу нічого не знайдено. Знизьте поріг або виберіть інший клас.",
+  "editor.workflow_files_first_run": "Відсутні файли завантажаться під час першого запуску; перебіг — у розділі «Завантаження».",
+  "editor.cost_size_vram": "{size} до завантаження · ~{vram} VRAM (оцінка)",
+  "editor.cost_size": "{size} до завантаження"
 }

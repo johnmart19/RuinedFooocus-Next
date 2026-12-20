@@ -3651,5 +3651,16 @@
   "chat.status_running_tool": "llama.cpp ({backend}) · Running a tool...",
   "prompting.rewrite_nothing_usable": "The model suggested nothing usable for this preset. Your prompt is unchanged; try again or choose a larger model in Chat.",
   "gallery.not_a_media_file": "This file is not a picture, video, audio or 3D file.",
-  "editor.not_an_image": "This file is not a picture the Editor can open."
+  "editor.not_an_image": "This file is not a picture the Editor can open.",
+  "editor.tool_download_started": "Downloading {name}. Follow it under Downloads.",
+  "editor.choose_model_to_download": "Choose a model to download",
+  "editor.downloading_name": "Downloading {name}...",
+  "editor.downloading_name_percent": "Downloading {name}: {percent}%",
+  "editor.no_tool_model_installed": "No model for this tool is installed yet: pick one above to download it.",
+  "editor.download_size": "Download ({size})",
+  "editor.download_size_vram": "Download ({size} · ~{vram} VRAM est.)",
+  "editor.nothing_found": "Nothing was found above the threshold. Lower the threshold or change the class.",
+  "editor.workflow_files_first_run": "Its missing files download when it first runs; follow them under Downloads.",
+  "editor.cost_size_vram": "{size} to download · ~{vram} VRAM (estimated)",
+  "editor.cost_size": "{size} to download"
 }

@@ -15,6 +15,7 @@ import {
 import { apiFetch, mediaUrl, pickFile, uploadMedia } from "@/api/client";
 import type { BootstrapPayload, InstalledModelItem, ModelConfigPayload } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
+import { downloadLabel } from "@/lib/toolDownloads";
 import { ControlOptions } from "@/components/create/ControlOptions";
 import { GuidanceFields } from "@/components/create/GuidanceFields";
 import { LayeredPanel } from "@/components/create/LayeredPanel";
@@ -199,6 +200,16 @@ export const ImageInspector: React.FC<{
 
   const resolutions = activeConfig?.resolutions || bootstrap?.resolutions || [];
   const hiresChoices = activeConfig?.hires_upscalers || bootstrap?.hires_upscalers || ["Latent"];
+  // An upscaler not on disk shows its size: it downloads when it is first used.
+  const upscalerOption = (name: string) => {
+    const cost = bootstrap?.upscaler_downloads?.[name];
+    return {
+      value: name,
+      label: cost
+        ? downloadLabel({ label: name, bytes: cost.bytes, vram_bytes: cost.vram_bytes }, t)
+        : name,
+    };
+  };
   const cfgModes = activeConfig?.family_flags?.cfg_guidance_modes || ["Off"];
   const cnPresetTypes = activeConfig?.controlnet_preset_types || {};
   const cnType = cnPresetTypes[draft.cnSelection];
@@ -861,12 +872,14 @@ export const ImageInspector: React.FC<{
                   size="sm"
                   value={draft.upscaler}
                   onChange={(upscaler) => onUpdateDraft({ upscaler })}
-                  options={(bootstrap?.upscalers || ["Off"]).filter(
-                    (name) =>
-                      name === "Off" ||
-                      draft.upscaleFactor === "any" ||
-                      (bootstrap?.upscaler_factors?.[draft.upscaleFactor] || []).includes(name),
-                  )}
+                  options={(bootstrap?.upscalers || ["Off"])
+                    .filter(
+                      (name) =>
+                        name === "Off" ||
+                        draft.upscaleFactor === "any" ||
+                        (bootstrap?.upscaler_factors?.[draft.upscaleFactor] || []).includes(name),
+                    )
+                    .map(upscalerOption)}
                   className="flex-1 min-w-0"
                 />
               </div>
@@ -943,7 +956,7 @@ export const ImageInspector: React.FC<{
                     size="sm"
                     value={draft.hiresUpscaler}
                     onChange={(hiresUpscaler) => onUpdateDraft({ hiresUpscaler })}
-                    options={hiresChoices}
+                    options={hiresChoices.map(upscalerOption)}
                     className="w-full"
                   />
                 </div>

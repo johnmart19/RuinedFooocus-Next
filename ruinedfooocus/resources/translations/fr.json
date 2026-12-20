@@ -3651,5 +3651,16 @@
   "chat.status_running_tool": "llama.cpp ({backend}) · Outil en cours...",
   "prompting.rewrite_nothing_usable": "Le modèle n'a rien proposé d'utilisable pour ce préréglage. Votre prompt est inchangé ; réessayez ou choisissez un modèle plus grand dans Chat.",
   "gallery.not_a_media_file": "Ce fichier n'est ni une image, ni une vidéo, ni un audio, ni un fichier 3D.",
-  "editor.not_an_image": "Ce fichier n'est pas une image que l'Éditeur peut ouvrir."
+  "editor.not_an_image": "Ce fichier n'est pas une image que l'Éditeur peut ouvrir.",
+  "editor.tool_download_started": "Téléchargement de {name}. Suivez-le dans Téléchargements.",
+  "editor.choose_model_to_download": "Choisissez un modèle à télécharger",
+  "editor.downloading_name": "Téléchargement de {name}...",
+  "editor.downloading_name_percent": "Téléchargement de {name} : {percent} %",
+  "editor.no_tool_model_installed": "Aucun modèle n'est encore installé pour cet outil : choisissez-en un ci-dessus pour le télécharger.",
+  "editor.download_size": "Télécharger ({size})",
+  "editor.download_size_vram": "Télécharger ({size} · ~{vram} de VRAM est.)",
+  "editor.nothing_found": "Rien n'a été trouvé au-dessus du seuil. Baissez le seuil ou changez la classe.",
+  "editor.workflow_files_first_run": "Ses fichiers manquants sont téléchargés à la première exécution ; suivez-les dans Téléchargements.",
+  "editor.cost_size_vram": "{size} à télécharger · ~{vram} de VRAM (estimation)",
+  "editor.cost_size": "{size} à télécharger"
 }
