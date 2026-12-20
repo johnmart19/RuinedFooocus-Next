@@ -3491,5 +3491,16 @@
   "desktop.audiocpp_version": "バージョン",
   "desktop.audiocpp_best_for_gpu": "お使いの GPU に最適",
   "desktop.audiocpp_vram_amount": "VRAM {vram}",
-  "desktop.audiocpp_kind": "種類"
+  "desktop.audiocpp_kind": "種類",
+  "settings.cache_server_logs": "ログ",
+  "settings.cache_server_logs_reason": "audio.cpp と llama.cpp のサーバー、および Hugging Face のダウンロードが出力した内容です。書き込み中のログは残ります。",
+  "desktop.startup_phase_clone": "ComfyUI とアドオンをダウンロードしています（初回起動時のみ）...",
+  "desktop.startup_phase_torch": "お使いの GPU 用の PyTorch をインストールしています（初回起動時のみ、数 GB）...",
+  "desktop.startup_phase_packages": "Python パッケージをインストールしています（初回起動時のみ、数分かかります）...",
+  "desktop.startup_phase_opening": "ワークスペースを開いています...",
+  "workspace.result_appears_here": "結果はここに表示されます。下のバーに現在の処理が表示されます。",
+  "settings.cache_could_not_inspect": "キャッシュを確認できませんでした。",
+  "settings.cache_one_file_size": "1 ファイル · {size}",
+  "settings.cache_count_files_size": "{count} ファイル · {size}",
+  "settings.cache_cleared_name": "消去しました: {name}"
 }

@@ -3491,5 +3491,16 @@
   "desktop.audiocpp_version": "Версія",
   "desktop.audiocpp_best_for_gpu": "Найкраще для вашого GPU",
   "desktop.audiocpp_vram_amount": "{vram} відеопам'яті",
-  "desktop.audiocpp_kind": "Вид"
+  "desktop.audiocpp_kind": "Вид",
+  "settings.cache_server_logs": "Журнали",
+  "settings.cache_server_logs_reason": "Те, що виводили сервери audio.cpp і llama.cpp та завантаження з Hugging Face. Журнал, у який ще йде запис, зберігається.",
+  "desktop.startup_phase_clone": "Завантаження ComfyUI та його доповнень (лише під час першого запуску)...",
+  "desktop.startup_phase_torch": "Встановлення PyTorch для вашого GPU (лише під час першого запуску, кілька ГБ)...",
+  "desktop.startup_phase_packages": "Встановлення пакетів Python (лише під час першого запуску, займе кілька хвилин)...",
+  "desktop.startup_phase_opening": "Відкриття робочої області...",
+  "workspace.result_appears_here": "Результат з'явиться тут. Смуга нижче показує, що відбувається зараз.",
+  "settings.cache_could_not_inspect": "Не вдалося перевірити кеш.",
+  "settings.cache_one_file_size": "1 файл · {size}",
+  "settings.cache_count_files_size": "Файлів: {count} · {size}",
+  "settings.cache_cleared_name": "Очищено: {name}"
 }

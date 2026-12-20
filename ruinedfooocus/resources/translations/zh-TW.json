@@ -3491,5 +3491,16 @@
   "desktop.audiocpp_version": "版本",
   "desktop.audiocpp_best_for_gpu": "最適合你的 GPU",
   "desktop.audiocpp_vram_amount": "{vram} 顯示記憶體",
-  "desktop.audiocpp_kind": "類型"
+  "desktop.audiocpp_kind": "類型",
+  "settings.cache_server_logs": "記錄",
+  "settings.cache_server_logs_reason": "audio.cpp 與 llama.cpp 伺服器以及 Hugging Face 下載輸出的內容。仍在寫入的記錄會保留。",
+  "desktop.startup_phase_clone": "正在下載 ComfyUI 及其外掛（僅首次啟動）...",
+  "desktop.startup_phase_torch": "正在為你的 GPU 安裝 PyTorch（僅首次啟動，數 GB）...",
+  "desktop.startup_phase_packages": "正在安裝 Python 套件（僅首次啟動，需要幾分鐘）...",
+  "desktop.startup_phase_opening": "正在開啟工作區...",
+  "workspace.result_appears_here": "結果會顯示在這裡。下方的進度列顯示目前進度。",
+  "settings.cache_could_not_inspect": "無法檢查快取。",
+  "settings.cache_one_file_size": "1 個檔案 · {size}",
+  "settings.cache_count_files_size": "{count} 個檔案 · {size}",
+  "settings.cache_cleared_name": "已清除：{name}"
 }

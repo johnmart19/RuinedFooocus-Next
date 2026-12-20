@@ -3491,5 +3491,16 @@
   "desktop.audiocpp_version": "Wersja",
   "desktop.audiocpp_best_for_gpu": "Najlepsza dla Twojego GPU",
   "desktop.audiocpp_vram_amount": "{vram} VRAM",
-  "desktop.audiocpp_kind": "Rodzaj"
+  "desktop.audiocpp_kind": "Rodzaj",
+  "settings.cache_server_logs": "Logi",
+  "settings.cache_server_logs_reason": "To, co wypisały serwery audio.cpp i llama.cpp oraz pobieranie z Hugging Face. Log, który jest jeszcze zapisywany, zostaje zachowany.",
+  "desktop.startup_phase_clone": "Pobieranie ComfyUI i jego dodatków (tylko przy pierwszym uruchomieniu)...",
+  "desktop.startup_phase_torch": "Instalowanie PyTorch dla Twojego GPU (tylko przy pierwszym uruchomieniu, kilka GB)...",
+  "desktop.startup_phase_packages": "Instalowanie pakietów Pythona (tylko przy pierwszym uruchomieniu, potrwa kilka minut)...",
+  "desktop.startup_phase_opening": "Otwieranie obszaru roboczego...",
+  "workspace.result_appears_here": "Wynik pojawi się tutaj. Pasek poniżej pokazuje, co się teraz dzieje.",
+  "settings.cache_could_not_inspect": "Nie udało się sprawdzić pamięci podręcznej.",
+  "settings.cache_one_file_size": "1 plik · {size}",
+  "settings.cache_count_files_size": "Pliki: {count} · {size}",
+  "settings.cache_cleared_name": "Wyczyszczono: {name}"
 }

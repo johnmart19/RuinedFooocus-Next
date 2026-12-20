@@ -3491,5 +3491,16 @@
   "desktop.audiocpp_version": "Version",
   "desktop.audiocpp_best_for_gpu": "Bäst för din GPU",
   "desktop.audiocpp_vram_amount": "{vram} VRAM",
-  "desktop.audiocpp_kind": "Typ"
+  "desktop.audiocpp_kind": "Typ",
+  "settings.cache_server_logs": "Loggar",
+  "settings.cache_server_logs_reason": "Det som audio.cpps och llama.cpps servrar och nedladdningar från Hugging Face skrev ut. En logg som fortfarande skrivs behålls.",
+  "desktop.startup_phase_clone": "Laddar ned ComfyUI och dess tillägg (bara vid första starten)...",
+  "desktop.startup_phase_torch": "Installerar PyTorch för din GPU (bara vid första starten, flera GB)...",
+  "desktop.startup_phase_packages": "Installerar Python-paket (bara vid första starten, tar några minuter)...",
+  "desktop.startup_phase_opening": "Öppnar arbetsytan...",
+  "workspace.result_appears_here": "Resultatet visas här. Stapeln nedan visar vad som händer just nu.",
+  "settings.cache_could_not_inspect": "Det gick inte att granska cachen.",
+  "settings.cache_one_file_size": "1 fil · {size}",
+  "settings.cache_count_files_size": "{count} filer · {size}",
+  "settings.cache_cleared_name": "Rensat: {name}"
 }

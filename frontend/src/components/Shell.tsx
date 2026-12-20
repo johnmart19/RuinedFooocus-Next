@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Image as ImageIcon,
   Video,
@@ -32,6 +32,7 @@ import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { useAppStore } from "@/stores/useAppStore";
 import { useImageDrop } from "@/hooks/useImageDrop";
 import { jobPlaceOf } from "@/lib/jobPlace";
+import { startupPhase } from "@/lib/startupPhase";
 import { ChangelogDialog } from "@/components/ui/ChangelogDialog";
 import { BackendConsole } from "@/components/BackendConsole";
 import { MemoryMeter } from "@/components/MemoryMeter";
@@ -59,6 +60,7 @@ const TOOLS_NAV_ITEMS: NavItem[] = [
 ];
 
 const NAV_MIN = 168;
+
 const NAV_MAX = 320;
 const NAV_COLLAPSE = 120;
 
@@ -81,7 +83,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   });
   const [navWidth, setNavWidth] = useState(() => {
     const saved = Number(localStorage.getItem("rf.nav.width"));
-    return Number.isFinite(saved) && saved >= NAV_MIN ? saved : 208;
+    return Number.isFinite(saved) && saved >= NAV_MIN ? saved : 224;
   });
   const setNav = (wide: boolean, width: number) => {
     setNavWide(wide);
@@ -240,6 +242,15 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const showStartupOverlay =
     backend.status === "starting" || (backend.status === "error" && !bootstrap);
 
+  // The startup log stays on its newest line unless the user scrolled up to read.
+  const startupLogRef = useRef<HTMLDivElement>(null);
+  const followStartupLog = useRef(true);
+  const startupLogCount = backend.logs.length;
+  useEffect(() => {
+    const box = startupLogRef.current;
+    if (box && followStartupLog.current) box.scrollTop = box.scrollHeight;
+  }, [startupLogCount, showStartupOverlay]);
+
   return (
     <div className="flex h-screen w-screen overflow-hidden flex-col md:flex-row">
       {/* Navigation Rail */}
@@ -264,8 +275,10 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
             alt="RuinedFooocus"
             className="w-8 h-8 rounded-md object-contain shrink-0"
           />
-          <div className="hidden nav-wide:block leading-tight">
-            <div className="font-semibold text-sm tracking-tight">RuinedFooocus</div>
+          <div className="hidden nav-wide:block leading-tight min-w-0">
+            <div className="font-semibold text-sm tracking-tight truncate" title="RuinedFooocus">
+              RuinedFooocus
+            </div>
             {bootstrap?.health?.version ? (
               <button
                 type="button"
@@ -493,7 +506,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         {/* Startup Overlay */}
         {showStartupOverlay && (
           <div className="absolute inset-0 z-40 bg-[var(--rf-bg)]/95 backdrop-blur-sm flex items-center justify-center p-6">
-            <div className="rf-panel rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
+            <div className="rf-panel rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-4">
               <div className="flex items-center gap-3">
                 {backend.status === "error" ? (
                   <AlertCircle className="w-7 h-7 text-[var(--rf-danger)] shrink-0" />
@@ -507,18 +520,26 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                       : t("Starting RuinedFooocus backend...")}
                   </h2>
                   <p className="text-xs text-[var(--rf-text-muted)]">
-                    {backend.error ||
-                      t("Initializing ComfyUI image runtime and model catalogue...")}
+                    {backend.error || t(startupPhase(backend.logs))}
                   </p>
                 </div>
               </div>
 
-              <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 h-48 overflow-y-auto font-mono text-xs leading-5 text-[var(--rf-text-muted)] space-y-0.5 select-text">
+              {/* Resizable from its corner; it follows the newest line unless scrolled up. */}
+              <div
+                ref={startupLogRef}
+                onScroll={(event) => {
+                  const box = event.currentTarget;
+                  followStartupLog.current =
+                    box.scrollHeight - box.scrollTop - box.clientHeight < 24;
+                }}
+                className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 h-72 min-h-32 max-h-[70vh] resize-y overflow-y-auto font-mono text-xs leading-5 text-[var(--rf-text-muted)] space-y-0.5 select-text"
+              >
                 {backend.logs.length === 0 ? (
                   <div>{t("Waiting for process output...")}</div>
                 ) : (
                   parseConsoleLogs(backend.logs)
-                    .slice(-60)
+                    .slice(-200)
                     .map((entry) => (
                       <div
                         key={entry.id}

@@ -3485,5 +3485,16 @@
   "Version": "desktop.audiocpp_version",
   "Best for your GPU": "desktop.audiocpp_best_for_gpu",
   "{vram} VRAM": "desktop.audiocpp_vram_amount",
-  "Kind": "desktop.audiocpp_kind"
+  "Kind": "desktop.audiocpp_kind",
+  "Downloading ComfyUI and its add-ons (first start only)...": "desktop.startup_phase_clone",
+  "Installing PyTorch for your GPU (first start only, several GB)...": "desktop.startup_phase_torch",
+  "Installing Python packages (first start only, takes a few minutes)...": "desktop.startup_phase_packages",
+  "Opening the workspace...": "desktop.startup_phase_opening",
+  "The result appears here. The bar below shows what is happening now.": "workspace.result_appears_here",
+  "Logs": "settings.cache_server_logs",
+  "What audio.cpp's and llama.cpp's servers and Hugging Face downloads printed. A log still being written is kept.": "settings.cache_server_logs_reason",
+  "Could not inspect cache.": "settings.cache_could_not_inspect",
+  "1 file · {size}": "settings.cache_one_file_size",
+  "{count} files · {size}": "settings.cache_count_files_size",
+  "Cleared: {name}": "settings.cache_cleared_name"
 }
