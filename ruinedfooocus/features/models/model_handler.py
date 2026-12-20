@@ -422,6 +422,8 @@ class Models:
                 if ticks % 12 == 1:
                     self._auto_sort(path_manager)
                 ticks += 1
+                # Going online later lets Civitai name the files left unknown.
+                sorter.offline = self.offline
                 try:
                     if sorter.scan(self.model_dirs["inbox"]):
                         path_manager.refresh_upscalers()

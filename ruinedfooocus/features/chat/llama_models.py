@@ -5,6 +5,7 @@ import re
 import threading
 from ruinedfooocus.app.state import path_manager, settings
 from ruinedfooocus.features.chat import gguf_split
+from ruinedfooocus.features.chat.draft_models import is_drafter_name
 from ruinedfooocus.features.chat.gguf_metadata import is_projector
 
 DEFAULT_MODEL = "LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf"
@@ -69,8 +70,15 @@ def local_models():
 
 
 def _whole_model(path):
-    """A model file llama.cpp can load: not a later split part, and every part there."""
-    return not gguf_split.is_later_part(path) and not gguf_split.missing_parts(path)
+    """A model file llama.cpp can load on its own: not a later split part, every part
+    there, and not a speculative-decoding drafter (it runs beside its model)."""
+    from ruinedfooocus.features.chat.draft_models import drafter_architecture
+
+    return (
+        not gguf_split.is_later_part(path)
+        and not gguf_split.missing_parts(path)
+        and not drafter_architecture(path)
+    )
 
 
 def _format_size(size):
@@ -184,7 +192,11 @@ def model_catalogue(source=None):
         Path(item).name for item in settings.default_settings.get("llama_hidden_models", [])
     }
     for name, value, installed in records:
-        if Path(name).name.lower().startswith("mmproj") or gguf_split.is_later_part(name):
+        if (
+            Path(name).name.lower().startswith("mmproj")
+            or gguf_split.is_later_part(name)
+            or is_drafter_name(name)  # A drafter runs beside its model, not on its own.
+        ):
             continue
         if name in hidden_names and not installed:
             continue

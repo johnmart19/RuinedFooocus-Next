@@ -166,6 +166,12 @@ class ScanTests(unittest.TestCase):
         self.assertTrue(target.is_file())
         self.assertTrue(target.with_suffix(".civitai.info").is_file())
         self.assertFalse(path.exists())
+        # The move is recorded for Settings > Model Library (kept across restarts).
+        (row,) = inbox.read_journal(self.sorter.manager)
+        self.assertEqual(
+            (row["source"], row["target"]), (str(path.resolve()), str(target.resolve()))
+        )
+        self.assertEqual((row["category"], row["media"]), ("loras", "images"))
 
     def test_a_growing_file_waits(self):
         path = self.lora()
@@ -195,6 +201,7 @@ class ScanTests(unittest.TestCase):
         self.assertEqual(moved, 0)
         self.assertTrue(path.exists())
         self.assertIn("AnimateDiff", log)
+        self.assertIn("AnimateDiff", self.sorter.kept[str(path.resolve())])
 
     def test_partial_downloads_are_ignored(self):
         partial = self.inbox / "big.safetensors.crdownload"

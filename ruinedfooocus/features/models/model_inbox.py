@@ -67,6 +67,73 @@ LOCAL_UTILITY_CATEGORIES = {
 FLAT_CATEGORIES = {"background_removal", "faceswap"}
 
 
+JOURNAL_NAME = "model-inbox-journal.jsonl"
+# GGUF drafters llama.cpp runs beside a chat model (--model-draft, --spec-type).
+DRAFT_ARCHITECTURES = {"dflash", "dflash2", "dspark", "eagle3"}
+# The live sorter, so Settings > Model Library can show why files stay.
+ACTIVE = {"sorter": None}
+
+
+def referrer_domain(path):
+    """The site a file was downloaded from (Windows' Zone.Identifier): the host
+    only, never the URL with its query or token."""
+    from urllib.parse import urlsplit
+
+    try:
+        text = Path(str(path) + ":Zone.Identifier").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    for line in text.splitlines():
+        key, _, value = line.partition("=")
+        if key.strip() == "ReferrerUrl" and value.strip():
+            return urlsplit(value.strip()).hostname
+    return None
+
+
+def journal_path(manager):
+    return Path(manager.model_paths["cache_path"]) / JOURNAL_NAME
+
+
+def read_journal(manager, limit=5000):
+    """The moves Autodetect made, oldest first (kept across restarts)."""
+    import json
+
+    try:
+        lines = journal_path(manager).read_text(encoding="utf-8").splitlines()[-limit:]
+    except OSError:
+        return []
+    rows = []
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and row.get("target"):
+            rows.append(row)
+    return rows
+
+
+def _record_move(manager, source, target, category, media):
+    import json
+
+    row = {
+        "time": time.time(),
+        "source": str(source),
+        "target": str(target),
+        "bytes": target.stat().st_size,
+        "category": category,
+        "media": media,
+        "referrer": referrer_domain(target),
+    }
+    try:
+        path = journal_path(manager)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(row) + "\n")
+    except OSError as error:  # The move stands; only its record is missing.
+        print(f"Model Inbox could not record moving {target.name}: {error}")
+
+
 def _signature(path):
     info = path.lstat()
     if not stat.S_ISREG(info.st_mode) or (
@@ -205,9 +272,19 @@ def unknown_reason(path):
                     "RF has no workflow that uses it"
                 )
             return "a legacy Torch file RF can't identify without running its code"
+        if path.suffix.lower() == ".gguf":
+            from ruinedfooocus.features.models.gguf_metadata import read_gguf_header
+
+            _, architecture = read_gguf_header(path)
+            return f"a GGUF file of architecture {architecture or 'unknown'} RF can't place"
         keys = set(cached_safetensors_header(path)) - {"__metadata__"}
     except Exception as error:
         return f"its header can't be read ({type(error).__name__})"
+    if {"candidate_selector.successor_codebook", "fc.weight"} <= keys:
+        return (
+            "a speculative-decoding drafter (DFlash) in Transformers format, for vLLM or "
+            "SGLang; RF's chat (llama.cpp) uses the drafter's GGUF build (dflash-*.gguf)"
+        )
     if any(".motion_modules." in key for key in keys):
         return (
             "an AnimateDiff motion module (or motion LoRA); the bundled ComfyUI has "
@@ -244,6 +321,10 @@ def _local_category(path):
             )
         except (IndexError, OverflowError, struct.error) as error:
             raise ValueError("Invalid GGUF model header") from error
+        if meta.get("general.type") == "mmproj" or architecture == "clip":
+            return "vision"  # A chat model's vision projector (Chat > vision folder).
+        if architecture in DRAFT_ARCHITECTURES:
+            return "llm"  # A speculative-decoding drafter: it runs beside its chat model.
         if meta.get("general.type") == "adapter":
             if meta.get("adapter.type") == "lora" and any(
                 name.endswith(".lora_a") and name.removesuffix(".lora_a") + ".lora_b" in header
@@ -283,6 +364,8 @@ def _local_category(path):
         return None
     if any(".motion_modules." in name for name in keys):
         return None  # AnimateDiff (its motion LoRAs too): no loader in this ComfyUI.
+    if "candidate_selector.successor_codebook" in keys:
+        return None  # A Transformers DFlash drafter, not a text encoder (unknown_reason).
     if _adapter_keys(keys):
         return "loras"
     if keys <= {"clip_l", "clip_g", "emb_params"} and all(
@@ -378,6 +461,8 @@ class InboxSorter:
         self.offline = offline
         self.seen = {}
         self.bases = {}
+        self.kept = {}  # {path: why it stays}
+        ACTIVE["sorter"] = self
         self.hash_cache = Path(manager.model_paths["cache_path"]) / "hashes"
         self.catalogue_by_size = {}
         try:
@@ -488,14 +573,14 @@ class InboxSorter:
                         category = self._category(path, stamp[2])
                         if not category:
                             if attempted is None:
-                                print(f"Model Inbox kept {path.name}: {unknown_reason(path)}")
+                                self.kept[str(path)] = unknown_reason(path)
+                                print(f"Model Inbox kept {path.name}: {self.kept[str(path)]}")
                             continue
                         if _signature(path) != stamp or file_signature(path) != before:
                             continue
+                        media = _inbox_media(path, self._base(path, category))
                         target_root = Path(
-                            self.manager.get_model_download_folder(
-                                category, media=_inbox_media(path, self._base(path, category))
-                            )
+                            self.manager.get_model_download_folder(category, media=media)
                         ).resolve()
                         relative = (
                             path.name if category in FLAT_CATEGORIES else path.relative_to(root)
@@ -535,10 +620,13 @@ class InboxSorter:
                             raise FileExistsError("a destination model or sidecar already exists")
                         target.parent.mkdir(parents=True, exist_ok=True)
                         _move_group(files, stamp)
+                        _record_move(self.manager, path, target, category, media)
+                        self.kept.pop(str(path), None)
                         moved += 1
                         current.pop(path, None)
                         print(f"Model Inbox moved {path.name} to {target}")
                     except (OSError, ValueError, TypeError, AttributeError, RuntimeError) as error:
+                        self.kept[str(path)] = str(error)
                         print(f"Model Inbox kept {path.name}: {error}")
         self.seen = current
         return moved

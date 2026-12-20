@@ -250,9 +250,38 @@ def vision_entry(path_manager, model):
         found = read_sidecar(path)
         if found.get("mmproj"):
             return found
-    return path_manager.DOWNLOADABLE_FILES.get(
+    entry = path_manager.DOWNLOADABLE_FILES.get(
         "llm/" + name
     ) or path_manager.DOWNLOADABLE_FILES.get("vision/" + name, {})
+    if entry.get("mmproj"):
+        return entry
+    # A model and projector dropped in by hand (Autodetect): the projector whose
+    # name after "mmproj-" starts the model's ("mmproj-Muse-Glimmer-1.5-30B-INT4"
+    # for "Muse-Glimmer-1.5-30B-INT4-Q4_K"); llama.cpp checks the pair on load.
+    projector = local_projector(path_manager, name)
+    return {**entry, "mmproj": projector} if projector else entry
+
+
+def local_projector(path_manager, model_name):
+    stem = Path(model_name).stem.casefold()
+    best = None
+    try:
+        roots = path_manager.get_model_folders("vision")
+    except Exception:
+        return None
+    for root in roots:
+        try:
+            files = list(Path(root).glob("*.gguf"))
+        except OSError:
+            continue
+        for path in files:
+            lowered = path.stem.casefold()
+            if not lowered.startswith("mmproj"):
+                continue
+            core = lowered.removeprefix("mmproj").lstrip("-_.")
+            if core and stem.startswith(core) and (best is None or len(core) > best[0]):
+                best = (len(core), path.name)
+    return best[1] if best else None
 
 
 def model_has_vision(model):
