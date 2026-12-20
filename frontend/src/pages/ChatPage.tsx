@@ -157,6 +157,8 @@ export const ChatPage: React.FC = () => {
   const chatStatusTick = useAppStore((s) => s.chatStatusTick);
 
   const [models, setModels] = useState<ChatModelItem[]>([]);
+  // Until the first list arrives, "no models" would be a false claim.
+  const [modelsLoaded, setModelsLoaded] = useState(false);
   const [catalogue, setCatalogue] = useState<CatalogueGroup[]>([]);
   const [projectors, setProjectors] = useState<string[]>([]);
   const [selectedModel, setSelectedModel] = useState("");
@@ -293,6 +295,7 @@ export const ChatPage: React.FC = () => {
     try {
       const res = await apiFetch<ChatModelsResponse>("/api/v1/chat/models");
       setModels(res.models || []);
+      setModelsLoaded(true);
       setCatalogue(res.catalogue || []);
       setProjectors(res.projectors || []);
       setActiveModel(res.active_model || null);
@@ -683,10 +686,10 @@ export const ChatPage: React.FC = () => {
             size="sm"
             value={selectedModel}
             onChange={(val) => setSelectedModel(val)}
-            placeholder={t("No local GGUF chat models")}
+            placeholder={modelsLoaded ? t("No local GGUF chat models") : t("Loading...")}
             searchable
             options={[
-              ...(models.length === 0 && catalogue.length === 0
+              ...(modelsLoaded && models.length === 0 && catalogue.length === 0
                 ? [{ value: "", label: t("No local GGUF chat models") }]
                 : []),
               // An installed catalogue model is listed once, under Installed, with
@@ -738,7 +741,7 @@ export const ChatPage: React.FC = () => {
             ) : (
               <Play className="w-3.5 h-3.5" />
             )}
-            <span>{selectedIsInstalled ? t("Load") : t("Download & Load")}</span>
+            <span>{selectedIsInstalled || !modelsLoaded ? t("Load") : t("Download & Load")}</span>
           </button>
 
           <div className="flex items-center gap-1">
