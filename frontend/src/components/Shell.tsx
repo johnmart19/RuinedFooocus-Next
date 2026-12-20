@@ -243,13 +243,15 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     backend.status === "starting" || (backend.status === "error" && !bootstrap);
 
   // The startup log stays on its newest line unless the user scrolled up to read.
+  // The list is capped at 500 lines and progress lines change in place, so it
+  // follows every new list, not the line count.
   const startupLogRef = useRef<HTMLDivElement>(null);
   const followStartupLog = useRef(true);
-  const startupLogCount = backend.logs.length;
+  const startupLogs = backend.logs;
   useEffect(() => {
     const box = startupLogRef.current;
     if (box && followStartupLog.current) box.scrollTop = box.scrollHeight;
-  }, [startupLogCount, showStartupOverlay]);
+  }, [startupLogs, showStartupOverlay]);
 
   return (
     <div className="flex h-screen w-screen overflow-hidden flex-col md:flex-row">

@@ -196,6 +196,16 @@ def resolve_runtime(gpu, backend, *, check_cancelled=None, progress_callback=Non
 
 
 LOG_RETENTION_SECONDS = 7 * 24 * 3600
+# Each running llama-server's log, with its process: Maintenance keeps these.
+LIVE_LOGS: dict = {}
+
+
+def live_logs():
+    """The logs a llama-server still writes."""
+    for path, process in list(LIVE_LOGS.items()):
+        if process.poll() is not None:
+            LIVE_LOGS.pop(path, None)
+    return set(LIVE_LOGS)
 
 
 def prune_server_logs(current, now=None):
@@ -458,6 +468,7 @@ class Server:
                     env=environment,
                     creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
                 )
+                LIVE_LOGS[log_path.resolve()] = self.process
             self._cleanup = weakref.finalize(self, self._stop, self.process, self.session, job)
             deadline = time.monotonic() + 300
             while time.monotonic() < deadline:

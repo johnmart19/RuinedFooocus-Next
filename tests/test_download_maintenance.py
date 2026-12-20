@@ -130,6 +130,31 @@ class CacheFolderTests(unittest.TestCase):
             self.assertEqual([path.exists() for path in logs], [False] * 4)
             self.assertEqual([path.exists() for path in kept], [True] * 2)
 
+    def test_a_running_servers_log_is_kept(self):
+        from ruinedfooocus.backends.llama import llama_server
+
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cache = root / "cache"
+            live, old = (
+                cache / "llama.cpp" / "server-5001.log",
+                cache / "llama.cpp" / "server-5000.log",
+            )
+            live.parent.mkdir(parents=True)
+            for path in (live, old):
+                path.write_bytes(b"1234")
+            running = SimpleNamespace(poll=lambda: None)
+            manager = SimpleNamespace(model_paths={"cache_path": str(cache)})
+            with (
+                patch.dict(llama_server.LIVE_LOGS, {live.resolve(): running}, clear=True),
+                patch.object(cache_maintenance, "data_path", side_effect=lambda name: root / name),
+            ):
+                result = cache_maintenance.clear_category("logs", manager)
+            # Linux would let RF unlink it under the server; it is kept on every system.
+            self.assertEqual((result["removed"], result["skipped"]), (1, 1))
+            self.assertTrue(live.exists())
+            self.assertFalse(old.exists())
+
     def test_audiocpp_log_rotates_past_its_limit(self):
         from ruinedfooocus.backends.audiocpp import server
 

@@ -320,20 +320,26 @@ def wait_for_result(job, timeout=1800):
 def models():
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.chat.llama_models import local_models
-    from ruinedfooocus.features.chat.llama_vision import vision_models
+    from ruinedfooocus.features.chat.llama_vision import vision_entry, vision_models
     from ruinedfooocus.features.models.image_scope import retired_family
 
     result = {
         "chat/" + name: {"path": path, "kind": "chat"} for name, path in local_models().items()
     }
+
     # Vision models and the catalogue's upscalers download on first use: listed,
     # with whether they are on disk yet.
-    vision_folders = shared.path_manager.model_paths.get("path_vision") or []
-    if not isinstance(vision_folders, (list, tuple)):
-        vision_folders = [vision_folders]
+    def on_disk(name):
+        # Each catalogue entry names its own folder: most vision models are chat
+        # models (path_llm) with a projector, a few live in path_vision.
+        entry = vision_entry(shared.path_manager, name)
+        folders = shared.path_manager.model_paths.get(entry.get("path") or "path_vision") or []
+        if not isinstance(folders, (list, tuple)):
+            folders = [folders]
+        return any((Path(folder) / name).is_file() for folder in folders)
+
     for name in vision_models(shared.path_manager):
-        on_disk = any((Path(folder) / name).is_file() for folder in vision_folders)
-        result["vision/" + name] = {"path": name, "kind": "vision", "installed": on_disk}
+        result["vision/" + name] = {"path": name, "kind": "vision", "installed": on_disk(name)}
     for name in shared.path_manager.upscaler_filenames:
         result["upscaler/" + name] = {"name": name, "kind": "upscaler", "installed": True}
     for key, info in shared.path_manager.DOWNLOADABLE_FILES.items():

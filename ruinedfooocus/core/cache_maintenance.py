@@ -333,9 +333,28 @@ def _log_files(directories):
                 yield path
 
 
+def _live_logs():
+    """Logs a running server still writes. Windows refuses to delete them; Linux would
+    unlink them under the server, which then writes where nobody reads."""
+    import sys
+
+    live = []
+    llama = sys.modules.get("ruinedfooocus.backends.llama.llama_server")
+    if llama is not None:
+        live.extend(llama.live_logs())
+    audio = sys.modules.get("ruinedfooocus.backends.audiocpp.server")
+    if audio is not None and audio.running():
+        live.append(audio._cache() / "server.log")
+    return {canonical_path_key(path) for path in live}
+
+
 def _clear_logs(category, roots, protected):
     result = {"removed": 0, "bytes": 0, "skipped": 0, "errors": []}
+    live = _live_logs()
     for path in list(_log_files(category.paths)):
+        if canonical_path_key(path) in live:
+            result["skipped"] += 1  # A running server's log.
+            continue
         root = next(
             (r for r in roots if resolved_path(path).is_relative_to(resolved_path(r))), None
         )
