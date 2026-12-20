@@ -112,6 +112,7 @@ GRAPH_EDIT_NODES = frozenset(
         "InvertMask",
         "MaskToImage",
         "ImageBlur",
+        "ColorTransfer",  # Matches a whole-frame inpaint redraw to its source.
         "ImageCompositeMasked",
         "ImageInvert",
         "ImagePadForOutpaint",
