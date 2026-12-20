@@ -271,14 +271,18 @@ def model_modes(name):
 
 def workflow_choices(name, locale="en"):
     """Dropdown choices: Automatic, then the model's runnable templates by title."""
+    from ruinedfooocus.features.generation.template_titles import template_title
+
     found = _safe(comfy_templates.model_workflows, name, default=[]) if name else []
     choices = [(localize("Automatic", locale), "")]
     for template, title, images in found:
-        label = (
-            localize("{title}, {count} input images", locale, title=title, count=images)
-            if images
-            else title
-        )
+        title = template_title(title, locale)
+        if images == 1:
+            label = localize("{title}, 1 input image", locale, title=title)
+        elif images:
+            label = localize("{title}, {count} input images", locale, title=title, count=images)
+        else:
+            label = title
         choices.append((label, template))
     return choices
 
@@ -420,7 +424,8 @@ def build_model_template_payload(name, picked="", locale="en"):
         label = option["label"]
         if label_counts[label] > 1 and entry_modes:
             label = f"{label} ({', '.join(mode_label(mode, locale) for mode in entry_modes)})"
-        info = option.get("info") or None
+        # RF's own descriptions are in the catalogue; a template author's stays as written.
+        info = localize(option["info"], locale) if option.get("info") else None
         if several and entry_modes and len(entry_modes) < len(groups):
             where = ", ".join(mode_label(mode, locale) for mode in entry_modes)
             info = f"{info} · {where}" if info else where

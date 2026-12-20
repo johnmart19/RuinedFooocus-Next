@@ -1271,8 +1271,9 @@ export const ModelsPage: React.FC = () => {
                   // Paid models stay hidden unless the Paid switch is on.
                   .filter((entry) => includePaid || !entry.paid)
                   .map((entry, idx) => {
-                    const title = String(
-                      entry.name || entry.title || entry.filename || `Item ${idx}`,
+                    // A ComfyUI template's title in the UI language (others stay as named).
+                    const title = t(
+                      String(entry.name || entry.title || entry.filename || `Item ${idx}`),
                     );
                     const family = String(entry.family || entry.base || entry.category || "");
                     const preview = typeof entry.preview_url === "string" ? entry.preview_url : "";

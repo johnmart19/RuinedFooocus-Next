@@ -160,6 +160,14 @@ class TranslationManager:
         # English text maps to its translation (or stays English).
         for text, key in self.aliases.items():
             messages.setdefault(text, selected.get(key, english.get(key, text)))
+        # ComfyUI template titles, looked up by their English title like the rest.
+        try:
+            from ruinedfooocus.features.generation.template_titles import titles
+
+            for text, local in titles(resolved).items():
+                messages.setdefault(text, local)
+        except Exception:  # Template data not installed yet: titles stay English.
+            pass
         return {
             "locale": resolved,
             "locales": self.manifest.get("locales", {}),

@@ -245,16 +245,30 @@ export const ImageInspector: React.FC<{
   const outputFormatOptions = outputFormats[draft.outputFormat];
   const guidanceFieldList = activeConfig?.guidance_fields || [];
 
+  // A style's readable name ("Anime" for "Style: sai-anime") in the UI language.
+  const styleName = (style: string) =>
+    t(
+      styleCatalog[style]?.label ||
+        (style.includes(": ") ? style.split(": ").slice(1).join(": ") : style),
+    );
   const groupedStyles = useMemo(() => {
     const query = styleSearch.trim().toLowerCase();
     const groups: Record<string, string[]> = {};
     for (const style of bootstrap?.styles || []) {
-      if (query && !style.toLowerCase().includes(query)) continue;
+      // Found by its id or by the name shown for it.
+      if (
+        query &&
+        !style.toLowerCase().includes(query) &&
+        !styleName(style).toLowerCase().includes(query)
+      )
+        continue;
       const [cat] = style.includes(": ") ? style.split(": ", 1) : ["General"];
       (groups[cat] ||= []).push(style);
     }
     return groups;
-  }, [bootstrap?.styles, styleSearch]);
+    // styleName follows the catalogue and the language.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bootstrap?.styles, styleSearch, styleCatalog, t]);
 
   // Each LoRA's picture, readable name and trigger words, as the Models page lists
   // them; loaded the first time the LoRA tab opens.
@@ -1096,9 +1110,7 @@ export const ImageInspector: React.FC<{
                         {list.slice(0, 30).map((s) => {
                           const active = draft.selectedStyles.includes(s);
                           const info = styleCatalog[s];
-                          const short =
-                            info?.label ||
-                            (s.includes(": ") ? s.split(": ").slice(1).join(": ") : s);
+                          const short = styleName(s);
                           const preview = info?.preview_url ? mediaUrl(info.preview_url) : "";
                           return (
                             <button
@@ -1142,7 +1154,7 @@ export const ImageInspector: React.FC<{
                       <div className="flex flex-wrap gap-1">
                         {list.slice(0, 30).map((s) => {
                           const active = draft.selectedStyles.includes(s);
-                          const short = s.includes(": ") ? s.split(": ").slice(1).join(": ") : s;
+                          const short = styleName(s);
                           return (
                             <button
                               key={s}

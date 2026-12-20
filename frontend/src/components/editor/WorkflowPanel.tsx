@@ -149,7 +149,7 @@ export function WorkflowPanel({
 
   // A workflow with missing files shows what they take: they download on its first run.
   const label = (item: WorkflowRow) => {
-    const name = `${item.source === "model" ? t("Model") : t("Tool")}: ${item.title}`;
+    const name = `${item.source === "model" ? t("Model") : t("Tool")}: ${t(item.title)}`;
     return item.installed
       ? name
       : downloadLabel(

@@ -139,7 +139,7 @@ export function TaskBrowser({
         "info",
         t("Queued {count} download(s) for {name}", {
           count: res.started?.length ?? 0,
-          name: row.title,
+          name: t(row.title),
         }),
       );
     } catch (err) {
@@ -270,7 +270,7 @@ export function TaskBrowser({
                   )}
                 </div>
                 <div className="p-2.5 space-y-1 text-[0.6875rem]">
-                  <div className="text-xs font-medium line-clamp-2">{row.title}</div>
+                  <div className="text-xs font-medium line-clamp-2">{t(row.title)}</div>
                   <div className="flex items-center justify-between text-[var(--rf-text-dim)]">
                     {/* Download size, or the size on disk once installed. */}
                     <span className="flex items-center gap-1">
@@ -319,7 +319,7 @@ export function TaskBrowser({
         >
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold">{item.title}</h3>
+              <h3 className="text-sm font-semibold">{t(item.title)}</h3>
               <div className="text-[var(--rf-text-muted)]">
                 {[
                   item.family,

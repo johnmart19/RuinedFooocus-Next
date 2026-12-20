@@ -434,7 +434,7 @@ export function MediaEditor({
   // A workflow with missing files shows what they take: they download on its first run.
   const workflowLabel = (item: MediaWorkflowSummary) => {
     const tag = item.tasks[0];
-    const name = tag ? `${item.title} (${t(tag)})` : item.title;
+    const name = tag ? `${t(item.title)} (${t(tag)})` : t(item.title);
     return item.installed || isScultaTemplate(item.template)
       ? name
       : downloadLabel(
@@ -573,7 +573,7 @@ export function MediaEditor({
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-[var(--rf-text-muted)]">
                 {jobRow && isScultaTemplate(jobRow.template)
-                  ? `${t("Result")} · ${jobRow.title}`
+                  ? `${t("Result")} · ${t(jobRow.title)}`
                   : jobRow?.tasks[0] === "Speech Recognition" ||
                       !jobRow?.template.startsWith("audiocpp:")
                     ? t("Recognized text")

@@ -543,7 +543,8 @@ class WorkflowChoiceTests(unittest.TestCase):
         choices = ui.workflow_choices("m.safetensors", "en")
         self.assertEqual(choices[0][1], "")
         self.assertEqual(choices[1], ("X text to image", "image_x_t2i"))
-        self.assertIn("1 input images", choices[2][0])
+        self.assertIn("1 input image", choices[2][0])
+        self.assertNotIn("1 input images", choices[2][0])
 
 
 class GgufRegistrationTests(unittest.TestCase):
