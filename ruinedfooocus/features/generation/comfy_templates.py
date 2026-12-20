@@ -3469,6 +3469,46 @@ def _trains_text_encoder(name):
         return False
 
 
+def _block_map(source, target):
+    from ruinedfooocus.features.image_editing.lora_blocks import block_map
+
+    return block_map(source, target)
+
+
+def _loaded_model_blocks(node):
+    """Transformer blocks of the diffusion model a loader node loads (0: unknown)."""
+    import folder_paths
+    from ruinedfooocus.features.image_editing.lora_blocks import model_blocks
+    from ruinedfooocus.features.models.model_identity import cached_safetensors_header
+
+    inputs = node.get("inputs", {})
+    for folder, widget in (("diffusion_models", "unet_name"), ("checkpoints", "ckpt_name")):
+        name = inputs.get(widget)
+        if not isinstance(name, str):
+            continue
+        try:
+            path = folder_paths.get_full_path(folder, name)
+            if path and str(path).lower().endswith(".safetensors"):
+                return model_blocks(cached_safetensors_header(Path(path)))
+        except Exception:
+            return 0
+    return 0
+
+
+def _lora_block_count(name):
+    import folder_paths
+    from ruinedfooocus.features.image_editing.lora_blocks import lora_blocks
+    from ruinedfooocus.features.models.model_identity import cached_safetensors_header
+
+    try:
+        path = folder_paths.get_full_path("loras", name)
+        if path and str(path).lower().endswith(".safetensors"):
+            return lora_blocks(cached_safetensors_header(Path(path)))
+    except Exception:
+        pass
+    return 0
+
+
 def add_loras(prompt, model_key, loras):
     """Insert one LoRA loader per LoRA after the model loader. A LoRA that also
     trained the text encoder patches the graph's CLIP too (LoraLoader); with the
@@ -3479,6 +3519,7 @@ def add_loras(prompt, model_key, loras):
         name.replace("\\", "/").casefold(): name for name in folder_paths.get_filename_list("loras")
     }
     clip_source = _clip_source(prompt)
+    target_blocks = _loaded_model_blocks(prompt.get(model_key, {}))
     previous, previous_clip = model_key, clip_source
     for index, lora in enumerate(loras):
         name = available.get(str(lora.get("name", "")).replace("\\", "/").casefold())
@@ -3486,7 +3527,25 @@ def add_loras(prompt, model_key, loras):
             raise ValueError(f"LoRA {lora.get('name')} is not installed")
         key = f"rf-lora-{index}"
         strength = float(lora.get("weight", 1.0))
-        if previous_clip is not None and _trains_text_encoder(name):
+        source_blocks = _lora_block_count(name) if target_blocks else 0
+        if _block_map(source_blocks, target_blocks):
+            # A LoRA for a model with fewer blocks (Anima 28 -> 40/52): moved first.
+            text = previous_clip is not None and _trains_text_encoder(name)
+            prompt[key] = {
+                "class_type": "RFBlockMappedLora",
+                "inputs": {
+                    "model": [previous, 0],
+                    **({"clip": list(previous_clip)} if text else {}),
+                    "lora_name": name,
+                    "strength_model": strength,
+                    "strength_clip": strength if text else 0.0,
+                    "source_blocks": source_blocks,
+                    "target_blocks": target_blocks,
+                },
+            }
+            if text:
+                previous_clip = [key, 1]
+        elif previous_clip is not None and _trains_text_encoder(name):
             prompt[key] = {
                 "class_type": "LoraLoader",
                 "inputs": {

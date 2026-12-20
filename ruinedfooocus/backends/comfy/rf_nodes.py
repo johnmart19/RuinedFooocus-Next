@@ -93,10 +93,65 @@ def bound_video_vae(prompt):
         inputs["vae"] = [wrapper, 0]
 
 
-NODE_CLASS_MAPPINGS = {"RFAMDFSRUpscale": RFAMDFSRUpscale, "RFVOIDTiledVAE": RFVOIDTiledVAE}
+class RFBlockMappedLora:
+    """ComfyUI's LoRA loader for a LoRA trained on a model with fewer blocks (an
+    Anima 28-block LoRA on the 40/52-block models): block indices are moved first."""
+
+    CATEGORY = "RuinedFooocus/loaders"
+    RETURN_TYPES = ("MODEL", "CLIP")
+    FUNCTION = "load"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        import folder_paths
+
+        return {
+            "required": {
+                "model": ("MODEL",),
+                "lora_name": (folder_paths.get_filename_list("loras"),),
+                "strength_model": ("FLOAT", {"default": 1.0, "min": -100.0, "max": 100.0}),
+                "strength_clip": ("FLOAT", {"default": 1.0, "min": -100.0, "max": 100.0}),
+                "source_blocks": ("INT", {"default": 28, "min": 1, "max": 512}),
+                "target_blocks": ("INT", {"default": 40, "min": 1, "max": 512}),
+            },
+            "optional": {"clip": ("CLIP",)},
+        }
+
+    def load(
+        self,
+        model,
+        lora_name,
+        strength_model,
+        strength_clip,
+        source_blocks,
+        target_blocks,
+        clip=None,
+    ):
+        import comfy.sd
+        import comfy.utils
+        import folder_paths
+        from ruinedfooocus.features.image_editing.lora_blocks import block_map, remap
+
+        mapping = block_map(source_blocks, target_blocks)
+        if mapping is None:
+            raise ValueError(f"No block map from {source_blocks} to {target_blocks} blocks")
+        path = folder_paths.get_full_path_or_raise("loras", lora_name)
+        lora, metadata = comfy.utils.load_torch_file(path, safe_load=True, return_metadata=True)
+        model, clip = comfy.sd.load_lora_for_models(
+            model, clip, remap(lora, mapping), strength_model, strength_clip, lora_metadata=metadata
+        )
+        return (model, clip)
+
+
+NODE_CLASS_MAPPINGS = {
+    "RFAMDFSRUpscale": RFAMDFSRUpscale,
+    "RFVOIDTiledVAE": RFVOIDTiledVAE,
+    "RFBlockMappedLora": RFBlockMappedLora,
+}
 NODE_DISPLAY_NAME_MAPPINGS = {
     "RFAMDFSRUpscale": "AMD FSR upscale (RuinedFooocus)",
     "RFVOIDTiledVAE": "Tiled VOID encoder (RuinedFooocus)",
+    "RFBlockMappedLora": "LoRA for a model with more blocks (RuinedFooocus)",
 }
 
 
