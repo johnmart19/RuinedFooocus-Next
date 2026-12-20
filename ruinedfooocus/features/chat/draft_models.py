@@ -19,6 +19,11 @@ SPEC_TYPES = {
 }
 PREFIXES = tuple(f"{name}-" for name in SPEC_TYPES)
 DRAFT_TOKENS = 15  # The most a drafter is asked for (Muse's DFlash-2: block 16 - 1).
+# Off CUDA a short draft wins. RX 7900 XTX, Vulkan, llama.cpp b13559, Muse Glimmer
+# 1.5 with its DFlash drafter, same 600-token answer: 98 tok/s drafting 3, 80 at 4
+# and 7, 61 at 15, 47 without. Unsloth also drafts 3 on ROCm and Vulkan. CUDA keeps
+# the publisher's block_size - 1 (not measured here).
+NON_CUDA_DRAFT_TOKENS = 3
 # Built-in multi-token prediction (a NextN head inside the model): Unsloth measured
 # 2 as fastest for Qwen4 (deeper drafts were slower).
 MTP_TOKENS = 2
@@ -125,7 +130,7 @@ def built_in_mtp(model):
     return _model_numbers(model, "nextn_predict_layers").get("nextn_predict_layers", 0) > 0
 
 
-def drafter_arguments(model, *, gpu, folders=()):
+def drafter_arguments(model, *, gpu, folders=(), backend=None):
     """llama-server arguments for speculative decoding: the model's own MTP head when
     it has one (llama.cpp skips that head unless asked), else a matching drafter."""
     if built_in_mtp(model):
@@ -139,6 +144,8 @@ def drafter_arguments(model, *, gpu, folders=()):
     # A DFlash drafter predicts at most block_size - 1 tokens per step.
     block = _model_numbers(path, "block_size").get("block_size")
     tokens = min(DRAFT_TOKENS, block - 1) if block and block > 1 else DRAFT_TOKENS
+    if not str(backend or "").startswith("CUDA"):
+        tokens = min(tokens, NON_CUDA_DRAFT_TOKENS)
     return [
         "--model-draft",
         str(path),

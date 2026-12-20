@@ -27,14 +27,17 @@ RF reads the model file's header before loading and adds what it needs:
 - **Built-in multi-token prediction:** a model with its own MTP head
   (`<arch>.nextn_predict_layers` above 0, such as Qwen4-35B-A3B) loads with
   `--spec-type draft-mtp --spec-draft-n-max 2`. llama.cpp skips that head
-  otherwise. It is preferred over a separate drafter of the same model, which
-  Unsloth measured as slower on this llama.cpp build.
+  otherwise. It is preferred over a separate drafter of the same model: on an
+  RX 7900 XTX, Qwen4-35B-A3B generated 167-170 tokens/s with MTP, 114-117
+  without speculation and 93-140 with Unsloth's DFlash drafter.
 - **Separate drafter:** a `dflash-*`, `dflash2-*`, `dspark-*` or `eagle3-*` GGUF
   in a Chat folder, named after the model or after another quantization of it
   (`dflash-Qwen4-35B-A3B-Q8_0.gguf` fits `Qwen4-35B-A3B-UD-Q3_K_XL-…`). It
-  drafts at most `block_size − 1` tokens per step (15 for Muse Glimmer 1.5's
-  block of 16). Its header must be a drafter architecture; a name alone is not
-  enough.
+  drafts 3 tokens per step on Vulkan, ROCm and other non-CUDA backends, and
+  `block_size − 1` on CUDA (15 for Muse Glimmer 1.5's block of 16). On an RX
+  7900 XTX with Vulkan, Muse with its drafter generated 98 tokens/s drafting 3,
+  80 drafting 4 or 7, 61 drafting 15 and 47 without a drafter. Its header must
+  be a drafter architecture; a name alone is not enough.
 - **Lookup table in RAM:** a model with an n-gram lookup table
   (`<arch>.ple.layers`, Qwen4's "engram", about 11.5 GB in the second split
   part) loads with `-ot per_layer_token_embd=CPU`, so only the core weights

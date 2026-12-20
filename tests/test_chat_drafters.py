@@ -183,8 +183,14 @@ class SpeculativeDecodingTests(unittest.TestCase):
     def test_a_drafter_is_asked_for_at_most_its_block_size_minus_one(self):
         model = tiny_gguf(self.folder / "Big-Q4_K_M.gguf", "llama", {})
         tiny_gguf(self.folder / "dflash-Big-Q8_0.gguf", "dflash", {"dflash.block_size": 8})
-        arguments = draft_models.drafter_arguments(model, gpu=True)
-        self.assertEqual(arguments[arguments.index("--spec-draft-n-max") + 1], "7")
+
+        def depth(backend):
+            arguments = draft_models.drafter_arguments(model, gpu=True, backend=backend)
+            return arguments[arguments.index("--spec-draft-n-max") + 1]
+
+        self.assertEqual(depth("CUDA 13.5"), "7")  # The publisher's block_size - 1.
+        self.assertEqual(depth("Vulkan"), "3")  # Measured fastest off CUDA.
+        self.assertEqual(depth("ROCm"), "3")
         self.assertEqual(draft_models.lookup_table_arguments(model), [])
 
 

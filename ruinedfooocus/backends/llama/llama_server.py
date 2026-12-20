@@ -311,7 +311,7 @@ class Server:
             lookup_table_arguments,
         )
 
-        extra += drafter_arguments(model, gpu=gpu)
+        extra += drafter_arguments(model, gpu=gpu, backend=self.backend)
         extra += lookup_table_arguments(model)
         if not gpu:
             extra += [
