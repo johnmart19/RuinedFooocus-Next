@@ -220,6 +220,76 @@ def _unpack(archive: Path, directory: Path):
             bundle.extractall(directory, filter="data")
 
 
+# AMD GPUs run audio.cpp's Vulkan build by default (faster for most models); its ROCm
+# build runs the families Vulkan cannot (models.ROCM_FAMILIES), installed beside it.
+ROCM_ASSETS = {
+    "Windows": "{prefix}-bin-windows-x64-rocm10.0.0-test.zip",
+    "Linux": "{prefix}-bin-ubuntu-x64-rocm10.0.0-test.tar.gz",
+}
+
+
+def rocm_possible() -> bool:
+    """An AMD GPU with PyTorch ROCm beside a Vulkan audio.cpp: the ROCm build can run."""
+    info = installed() or {}
+    if info.get("backend") != "vulkan" or platform.system() not in ROCM_ASSETS:
+        return False
+    try:
+        import torch
+
+        return bool(getattr(torch.version, "hip", None)) and torch.cuda.is_available()
+    except Exception:
+        return False
+
+
+def rocm_server() -> Path | None:
+    """The ROCm build's server, when installed for the current release."""
+    info = installed()
+    if not info:
+        return None
+    found = next((root() / info["tag"] / "hip").rglob(_exe("audiocpp_server")), None)
+    return found
+
+
+def rocm_library_dirs() -> list[str]:
+    """PyTorch ROCm's runtime library folders, which the ROCm build loads."""
+    import importlib.util
+
+    dirs = []
+    for name in ("_rocm_sdk_core", "_rocm_sdk_libraries"):
+        spec = importlib.util.find_spec(name)
+        if spec and spec.submodule_search_locations:
+            base = Path(list(spec.submodule_search_locations)[0])
+            dirs += [str(base / sub) for sub in ("bin", "lib") if (base / sub).is_dir()]
+    return dirs
+
+
+def install_rocm(cancelled=lambda: False) -> Path:
+    """Download and unpack the current release's ROCm build beside the Vulkan one."""
+    info = installed()
+    if not info:
+        raise RuntimeError("Install audio.cpp first.")
+    tag = info["tag"]
+    name = ROCM_ASSETS[platform.system()].format(prefix=f"audio-{tag}")
+    release = latest_release()
+    asset = next((a for a in release.get("assets", []) if a["name"] == name), None)
+    if asset is None or release.get("tag_name") != tag:
+        raise RuntimeError(f"audio.cpp {tag} has no ROCm build to download.")
+    target = root() / tag / "hip"
+    staging = Path(mkdtemp(prefix=f".staging-{tag}-hip-", dir=root()))
+    try:
+        archive = staging / name
+        _download(asset, archive, cancelled)
+        _unpack(archive, staging / "build")
+        shutil.rmtree(target, ignore_errors=True)
+        shutil.move(str(staging / "build"), str(target))
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+    server = rocm_server()
+    if server is None:
+        raise RuntimeError("The ROCm build has no audiocpp_server.")
+    return server
+
+
 def install(cancelled=lambda: False) -> dict:
     """Download, verify and unpack the latest build; keeps the previous one until the
     new one is in place."""

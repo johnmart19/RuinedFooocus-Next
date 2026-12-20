@@ -316,7 +316,7 @@ PACKAGE_LANGUAGES = {
 ESPEAK_LANGUAGES = {"zh": "cmn", "zh-cn": "cmn"}
 # A length audio.cpp needs that RF estimates from the text when none is given
 # (AuK: "no-reference synthesis requires an explicit duration").
-DURATION_FROM_TEXT = {("auk", "tts"): "duration_sec"}
+DURATION_FROM_TEXT = {("auk", "tts"): "duration_sec", ("auk", "clone"): "duration_sec"}
 # Packages left out of the catalogue, with why: they run but return no usable result.
 BROKEN_PACKAGES = {
     # "Kitten TTS 2 sampler has no finite logits" on the GPU; its Q8 packages work.
@@ -827,6 +827,11 @@ def rf_task(spec, task: str) -> str:
 # single allocation, whatever its tiling options (on the CPU it runs).
 # VibeVoice-ASR BitNet's ternary I2_S and INT8 I8_S operations exist only on the CPU
 # ("Offline, CPU only" in audio.cpp's catalogue): "*" means every GPU backend.
+# Families the Vulkan build cannot run that audio.cpp's ROCm build runs on AMD GPUs
+# (RX 7900 XTX: AuK speaks instead of noise; Ditto, SoulX FlashHead and LiveAvatar
+# have IM2COL_3D and their buffers there; SheetSage2 runs on the GPU in 16 s instead
+# of 2.5 minutes on the CPU). LatentSync stays on Vulkan, which is faster for it.
+ROCM_FAMILIES = {"auk", "ditto", "soulx_flashhead", "liveavatar", "sheetsage2"}
 CPU_ON_BACKEND = {("sheetsage2", "vulkan"), ("vibeasr", "*")}
 # Families a GPU backend lacks an operation for, with the reason shown: SoulX
 # FlashHead's LTX video VAE uses IM2COL_3D, which audio.cpp's Vulkan backend has
@@ -873,6 +878,8 @@ def unrouted(spec) -> str | None:
 
     family = (spec or {}).get("family")
     reason = PLATFORM_LIMITS.get((family, platform.system()))
+    if reason is None and family in ROCM_FAMILIES and runtime.rocm_possible():
+        return None  # It runs on the ROCm build instead.
     if reason is None:
         installed = runtime.installed() or {}
         reason = BACKEND_LIMITS.get((family, installed.get("backend")))
@@ -1426,6 +1433,8 @@ def runs_on(spec) -> str:
     """The backend the family runs on here: the installed build's, or the CPU."""
     chosen = (runtime.installed() or {}).get("backend") or "cpu"
     family = spec.get("family")
+    if family in ROCM_FAMILIES and runtime.rocm_possible():
+        return "hip"
     if (family, chosen) in CPU_ON_BACKEND or (family, "*") in CPU_ON_BACKEND:
         return "cpu"
     return chosen

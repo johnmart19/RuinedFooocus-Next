@@ -119,6 +119,8 @@ def backend_for(model_ref: str | None = None) -> str:
         package_id = models.parse_model_id(model_ref)[0]
         spec, _ = models.find_package(package_id)
         family = (spec or {}).get("family")
+        if family in models.ROCM_FAMILIES and runtime.rocm_possible():
+            return "hip"
         if (family, chosen) in models.CPU_ON_BACKEND or (family, "*") in models.CPU_ON_BACKEND:
             return "cpu"
     return chosen
@@ -269,7 +271,7 @@ def ffmpeg_dir() -> str | None:
     return str(folder)
 
 
-def _environment():
+def _environment(rocm=False):
     """The server's environment: eSpeak-ng's library and data (espeakng-loader) for
     the TTS models that phonemize with it, unless the user set their own."""
     import os
@@ -282,6 +284,9 @@ def _environment():
         env.setdefault("AUDIOCPP_ESPEAK_DATA", str(espeakng_loader.get_data_path()))
     except ImportError:  # Models that need eSpeak-ng then say so.
         pass
+    if rocm:
+        # The ROCm build loads PyTorch ROCm's HIP and BLAS libraries.
+        env["PATH"] = os.pathsep.join([*runtime.rocm_library_dirs(), env.get("PATH", "")])
     folder = ffmpeg_dir()
     if folder and folder not in env.get("PATH", ""):
         env["PATH"] = folder + os.pathsep + env.get("PATH", "")
@@ -749,6 +754,9 @@ def ensure_running(model_ref: str | None = None) -> int:
     if not entries:
         raise RuntimeError("Install an audio.cpp model in Models → Audio first.")
     chosen = backend_for(model_ref)
+    if chosen == "hip":
+        # audio.cpp's ROCm build, installed beside the Vulkan one when first needed.
+        server = runtime.rocm_server() or runtime.install_rocm()
     signature = json.dumps(
         [
             str(server),
@@ -777,7 +785,7 @@ def ensure_running(model_ref: str | None = None) -> int:
             process, job = start_process(
                 command,
                 cwd=str(server.parent),
-                env=_environment(),
+                env=_environment(rocm=chosen == "hip"),
                 stdout=log,
                 stderr=subprocess.STDOUT,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),

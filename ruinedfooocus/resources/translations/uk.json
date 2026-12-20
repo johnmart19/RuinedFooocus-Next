@@ -3490,5 +3490,10 @@
   "models.audiocpp_note_mms_forced_aligner": "Give the transcript's language as an ISO 639-3 code (eng).",
   "models.audiocpp_note_lfm_d1_omni": "Ask yes/no questions, one a line, or give its questions JSON.",
   "models.audiocpp_rating_hint": "Як сам audio.cpp оцінює цю модель",
-  "models.audiocpp_rating": "audio.cpp: {status}"
+  "models.audiocpp_rating": "audio.cpp: {status}",
+  "models.audiocpp_note_auk": "Speech from text works on audio.cpp's ROCm build; its voice cloning repeats the reference clip's words instead of the new text (audio.cpp v0.9.8).",
+  "models.audiocpp_note_ditto": "Runs on audio.cpp's ROCm build (about 40 s for 5 s of video); the video's quality is not verified yet.",
+  "models.audiocpp_note_soulx_flashhead": "Runs on audio.cpp's ROCm build (about 30 s for 5 s of video); the video's quality is not verified yet.",
+  "models.audiocpp_note_liveavatar": "Runs on audio.cpp's ROCm build: about 5 minutes for 5 s of video; the video's quality is not verified yet.",
+  "models.audiocpp_note_sheetsage2_rocm": "Runs on audio.cpp's ROCm build on AMD GPUs (about 16 s per clip)."
 }
