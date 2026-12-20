@@ -296,7 +296,10 @@ def unknown_reason(path):
             "an AnimateDiff motion module (or motion LoRA); the bundled ComfyUI has "
             "no AnimateDiff loader, so RF can't use it"
         )
-    if any(key.startswith(("encoder.", "decoder.")) for key in keys):
+    # An autoencoder: encoder and decoder halves near the top of its keys
+    # ("encoder.", "decoder."; Yidhar's RGBA PSD-layer VAE: "m.enc.", "m.dec.").
+    parts = {part for key in keys for part in key.split(".")[:3]}
+    if {"encoder", "decoder"} <= parts or {"enc", "dec"} <= parts:
         return "a VAE in a layout the bundled ComfyUI can't load"
     return "the model category is unknown"
 

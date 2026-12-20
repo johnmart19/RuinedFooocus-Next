@@ -114,6 +114,14 @@ class ClassificationTests(unittest.TestCase):
             self.assertEqual(inbox._local_category(path), "text_encoders")
         self.assertIsNone(passive.call_args.kwargs["allowed_types"])
 
+    def test_an_rgba_layer_autoencoder_is_called_a_vae(self):
+        path = self.write(
+            "H3 WEIGHT.safetensors",
+            {"m.enc.conv_in.weight": (8, 4, 3, 3), "m.dec.attn.qkv.weight": (24, 8)},
+        )
+        self.assertIsNone(inbox._local_category(path))
+        self.assertIn("VAE", inbox.unknown_reason(path))
+
     def test_a_vae_comfyui_cannot_load_says_so(self):
         path = self.write(
             "vae.safetensors",

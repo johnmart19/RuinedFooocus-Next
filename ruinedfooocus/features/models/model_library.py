@@ -326,12 +326,18 @@ def _link(items):
             item["family"] = item.get("family") or family
         if item["kind"] == "hypernetworks" and not family:
             family = "SD15"  # Hypernetworks are an SD 1.x technique.
-        fits = [model["name"] for model in families.get(family, ())] if family else []
+        models = families.get(family, ()) if family else ()
+        fits = [model["name"] for model in models]
         item["compatible"] = fits
+        runnable = [model for model in models if model["status"] != "missing_parts"]
         if len(item["used_by"]) > 1:
             item["status"] = "shared"
-        elif item["used_by"] or fits:
+        elif item["used_by"] or runnable:
             item["status"] = "ready"
+        elif fits and item["kind"] in ADAPTER_KINDS:
+            # Its base is installed but can't run yet: say which and why.
+            item["status"] = "needs_base"
+            item["reasons"].append(f"Its model is missing parts: {', '.join(fits)}")
         elif item["kind"] in ADAPTER_KINDS and family and _family_retired(family):
             # No base model to find: RF runs nothing of this family (SD 1.x...).
             item["status"] = "unsupported"

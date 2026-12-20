@@ -95,6 +95,18 @@ class LinkTests(unittest.TestCase):
         self.assertEqual(rows["old_hn.pt"]["status"], "unsupported")
         self.assertIn("no workflow", rows["old_hn.pt"]["reasons"][0])
 
+    def test_an_adapter_whose_only_model_lacks_parts_is_not_ready(self):
+        rows = self.link(
+            [
+                item("moss.safetensors", "checkpoints", "MOSSImage"),
+                item("moss_lora.safetensors", "loras", "MOSS Image"),
+            ],
+            {"/m/moss.safetensors": ([], [{"name": "qwen3.5_9b.safetensors"}])},
+        )
+        self.assertEqual(rows["moss.safetensors"]["status"], "missing_parts")
+        self.assertEqual(rows["moss_lora.safetensors"]["status"], "needs_base")
+        self.assertIn("moss.safetensors", rows["moss_lora.safetensors"]["reasons"][0])
+
     def test_identical_files_are_possible_duplicates(self):
         rows = self.link(
             [
