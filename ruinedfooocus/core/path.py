@@ -167,9 +167,7 @@ class PathManager:
         self.set_settings_path(args.settings)
         self.paths = self.load_paths()
         self.model_paths = self.get_model_paths()
-        self.upscaler_filenames = self.get_model_filenames(
-            self.model_paths["upscaler_path"], extensions=NATIVE_STATE_DICT_SUFFIXES
-        )
+        self.refresh_upscalers()
 
         from ruinedfooocus.core.model_catalogue import load_catalogue
 
@@ -440,6 +438,13 @@ class PathManager:
 
     def get_abspath(self, path):
         return legacy_model_path(path)
+
+    def refresh_upscalers(self):
+        """Scan the upscaler folders again (a job may have downloaded one)."""
+        self.upscaler_filenames = self.get_model_filenames(
+            self.model_paths["upscaler_path"], extensions=NATIVE_STATE_DICT_SUFFIXES
+        )
+        return self.upscaler_filenames
 
     def get_model_filenames(self, folder_path, cache=None, isLora=False, *, extensions=None):
         if isinstance(folder_path, (list, tuple)):

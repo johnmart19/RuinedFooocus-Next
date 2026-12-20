@@ -277,7 +277,6 @@ def get_paths():
 def update_paths(payload: PathsUpdateRequest):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.backends.comfy.model_paths import register_image_model_paths
-    from ruinedfooocus.core.model_formats import NATIVE_STATE_DICT_SUFFIXES
     from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
 
     current = dict(shared.path_manager.paths)
@@ -294,9 +293,7 @@ def update_paths(payload: PathsUpdateRequest):
     shared.path_manager.save_paths()
     if changed_model_paths:
         shared.path_manager.model_paths = shared.path_manager.get_model_paths()
-        shared.path_manager.upscaler_filenames = shared.path_manager.get_model_filenames(
-            shared.path_manager.model_paths["upscaler_path"], extensions=NATIVE_STATE_DICT_SUFFIXES
-        )
+        shared.path_manager.refresh_upscalers()
         try:
             register_image_model_paths(shared.path_manager)
         except Exception:

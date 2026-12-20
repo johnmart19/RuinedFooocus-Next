@@ -278,14 +278,10 @@ def apply(manager, models, *, family_of=None) -> dict:
 
     result = run(manager, family_of=family_of or family)
     if result["moved"]:
-        from ruinedfooocus.core.model_formats import NATIVE_STATE_DICT_SUFFIXES
-
         # Folders that moved whole (Chat's llm and vision) are named anew in the profile.
         manager.paths = manager.load_paths()
         manager.model_paths = manager.get_model_paths()
-        manager.upscaler_filenames = manager.get_model_filenames(
-            manager.model_paths["upscaler_path"], extensions=NATIVE_STATE_DICT_SUFFIXES
-        )
+        manager.refresh_upscalers()
         models.set_folders(manager)
         models.update_all_models()
         try:

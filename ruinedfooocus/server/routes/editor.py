@@ -449,7 +449,8 @@ def get_editor_capabilities():
         registered_upscalers,
     )
 
-    installed_upscalers = list(shared.path_manager.upscaler_filenames)
+    # Scanned now: a run may have downloaded an upscaler since the last scan.
+    installed_upscalers = list(shared.path_manager.refresh_upscalers())
     try:
         catalogue_upscalers = sorted(set(registered_upscalers()) - set(installed_upscalers))
     except Exception:  # The catalogue is unreadable: offer what is on disk.

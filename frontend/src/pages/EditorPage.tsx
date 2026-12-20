@@ -730,6 +730,16 @@ export const EditorPage: React.FC = () => {
       );
       setSnapshot(res.snapshot);
       if (res.notice) pushToast("info", t(res.notice));
+      // The run fetched a tool model offered as a download: list it as installed.
+      const fetched = toolResource;
+      if (
+        fetched &&
+        Object.values(capabilities?.downloads || {}).some((rows) =>
+          rows?.some((row) => row.filename === fetched || fetched.endsWith(`/${row.filename}`)),
+        )
+      ) {
+        afterToolDownload(fetched);
+      }
       syncActionWithWorkflow(res.snapshot.guided_workflow);
       setMaskData(null);
       setSegmentPoints([]);
@@ -1527,7 +1537,16 @@ export const EditorPage: React.FC = () => {
                   []
                 )
                   .filter((u) => u !== "Off")
-                  .map((u) => ({ value: u, label: capabilities?.upscaler_labels?.[u] || u }))}
+                  .map((u, _, all) => {
+                    // As named before it was downloaded: the preset name, else the file
+                    // name without its extension (kept when two files share a name).
+                    const stem = u.replace(/\.[^./\\]+$/, "");
+                    const shared = all.filter((other) => other.startsWith(`${stem}.`)).length > 1;
+                    return {
+                      value: u,
+                      label: capabilities?.upscaler_labels?.[u] || (shared ? u : stem),
+                    };
+                  })}
                 downloads={capabilities?.downloads?.upscale?.map((row) => ({
                   ...row,
                   label: capabilities?.upscaler_labels?.[row.filename] || row.label,

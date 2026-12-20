@@ -132,6 +132,24 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.app = create_server_app(_make_args(session_token=self.token))
         self.client = TestClient(self.app)
 
+    def test_editor_lists_an_upscaler_a_run_downloaded(self):
+        import tempfile
+
+        import ruinedfooocus.app.state as shared
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.dict(shared.path_manager.model_paths, {"upscaler_path": [tmp]}),
+        ):
+            url = "/api/v1/editor/capabilities"
+            before = self.client.get(url, headers=self.headers).json()["installed_upscalers"]
+            self.assertNotIn("Fresh-2x.pth", before)
+            # A job fetched it (no Downloads-panel refresh ran).
+            (Path(tmp) / "Fresh-2x.pth").write_bytes(b"0")
+            after = self.client.get(url, headers=self.headers).json()["installed_upscalers"]
+        self.assertIn("Fresh-2x.pth", after)
+        shared.path_manager.refresh_upscalers()
+
     def test_i18n_and_bootstrap(self):
         locales = self.client.get("/api/v1/i18n")
         self.assertEqual(locales.status_code, 200)

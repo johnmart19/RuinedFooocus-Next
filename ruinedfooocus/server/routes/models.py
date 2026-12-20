@@ -1474,14 +1474,10 @@ def _start_download_subscription(dl_id: str, spec: dict):
                 rec["error"] = None
 
         import ruinedfooocus.app.state as shared
-        from ruinedfooocus.core.model_formats import NATIVE_STATE_DICT_SUFFIXES
         from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
 
         try:
-            shared.path_manager.upscaler_filenames = shared.path_manager.get_model_filenames(
-                shared.path_manager.model_paths["upscaler_path"],
-                extensions=NATIVE_STATE_DICT_SUFFIXES,
-            )
+            shared.path_manager.refresh_upscalers()
         except Exception:
             _LOG.warning("Could not refresh upscalers after a completed download", exc_info=True)
         try:
@@ -2015,12 +2011,9 @@ def media_sort_run():
 @router.post("/refresh", dependencies=[Depends(require_owner_mode)])
 def refresh_models():
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.core.model_formats import NATIVE_STATE_DICT_SUFFIXES
     from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
 
-    shared.path_manager.upscaler_filenames = shared.path_manager.get_model_filenames(
-        shared.path_manager.model_paths["upscaler_path"], extensions=NATIVE_STATE_DICT_SUFFIXES
-    )
+    shared.path_manager.refresh_upscalers()
     shared.models.update_all_models()
     invalidate_model_catalogue()
     if not shared.models.offline:

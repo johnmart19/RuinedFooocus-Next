@@ -12,7 +12,6 @@ from ruinedfooocus.app.state import translate as t
 from ruinedfooocus.core.config_io import save_json
 from ruinedfooocus.features.models.model_identity import file_signature
 from ruinedfooocus.core.model_formats import (
-    NATIVE_STATE_DICT_SUFFIXES,
     NATIVE_TORCH_SUFFIXES,
     SAFETENSORS_SUFFIXES,
 )
@@ -425,10 +424,7 @@ class Models:
                 ticks += 1
                 try:
                     if sorter.scan(self.model_dirs["inbox"]):
-                        path_manager.upscaler_filenames = path_manager.get_model_filenames(
-                            path_manager.model_paths["upscaler_path"],
-                            extensions=NATIVE_STATE_DICT_SUFFIXES,
-                        )
+                        path_manager.refresh_upscalers()
                         self.update_all_models()
                 except OSError as error:
                     print(f"Model Inbox scan failed: {error}")
