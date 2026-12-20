@@ -562,7 +562,9 @@ way image models run through image templates.
   which page started a job; API clients leave it out and their jobs are recorded
   as `api`. Create shows, blocks Generate on and stops only its own jobs, per
   workspace and audio engine. Uploads stream to disk: 64 MiB for images
-  and documents, 2 GiB for video, audio and 3D files.
+  and documents, 2 GiB for video, audio and 3D files. A job that sets `steps`,
+  `cfg`, `sampler_name` or `scheduler` without `performance` runs as Own settings;
+  the values it leaves out come from the model's workflow.
 
 ### VRAM
 

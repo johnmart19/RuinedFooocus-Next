@@ -63,8 +63,9 @@ def process_wildcards(wildcard_text, directory=None, *, _stack=()):
                     raise ValueError(f"Wildcard file has no choices: {file_path}")
                 placeholder_choices[placeholder] = words
             else:
+                # Left as written in the prompt; the log names it so a typo is found.
                 print(
-                    f"Error: Could not find file {placeholder}.txt in {directory} or its subdirectories."
+                    f"Unknown wildcard __{placeholder}__: no {placeholder}.txt in the wildcard folders."
                 )
                 placeholder_choices[placeholder] = None
 

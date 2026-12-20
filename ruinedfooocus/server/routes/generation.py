@@ -636,6 +636,53 @@ def saved_performance(shared, checkpoint):
     return selected
 
 
+def _job_sampling(shared, payload, checkpoint, defaults):
+    """Performance and sampling values for a job.
+
+    The UI always names a performance. An API caller that sends only some sampling
+    values (steps, say) runs as Own settings, the rest taken from the model's own
+    workflow: otherwise those values were ignored, or CFG fell back to 7.
+    """
+    from ruinedfooocus.core.translation_manager import request_locale
+
+    custom = shared.performance_settings.CUSTOM_PERFORMANCE
+    given = {
+        "custom_steps": payload.steps,
+        "cfg": payload.cfg,
+        "sampler_name": payload.sampler_name,
+        "scheduler": payload.scheduler,
+    }
+    fallback = {
+        "custom_steps": defaults.get("custom_steps", 20),
+        "cfg": defaults.get("cfg", 7.0),
+        "sampler_name": defaults.get("sampler_name", "euler"),
+        "scheduler": defaults.get("scheduler", "normal"),
+    }
+    explicit = {key: value for key, value in given.items() if value is not None}
+    performance = payload.performance
+    if performance is None and explicit:
+        performance = custom
+        try:
+            _, config = _sampling_for_workflow(
+                shared,
+                checkpoint,
+                payload.comfy_template or "",
+                shared.performance_settings.MODEL_PERFORMANCE,
+                request_locale(),
+            )
+            rows = (config.get("sampling") or {}).get("rows") or []
+            fallback |= {
+                row["key"]: row["value"]
+                for row in rows
+                if row.get("key") in fallback and row.get("value") is not None
+            }
+        except Exception:
+            pass  # The profile's own values stay the fallback.
+    elif performance is None:
+        performance = shared.performance_settings.MODEL_PERFORMANCE
+    return performance, fallback | explicit
+
+
 @router.get("/depth-models", dependencies=[Depends(require_auth)])
 def list_depth_models():
     """Installed Lotus depth checkpoints and SD VAEs for depth ControlNet."""
@@ -910,6 +957,7 @@ def job_settings(payload: GenerationJobRequest):
     aspect = payload.aspect_ratio
     if aspect not in resolutions.aspect_ratios:
         aspect = resolutions.CUSTOM_RESOLUTION
+    performance, sampling = _job_sampling(shared, payload, checkpoint, defaults)
 
     gen_data = {
         "task_type": "process",
@@ -921,16 +969,8 @@ def job_settings(payload: GenerationJobRequest):
         "custom_height": height,
         "width": width,
         "height": height,
-        "performance_selection": payload.performance
-        or (
-            shared.performance_settings.MODEL_PERFORMANCE
-            if payload.steps is None and payload.cfg is None
-            else saved_performance(shared, checkpoint)
-        ),
-        "custom_steps": payload.steps or defaults.get("custom_steps", 20),
-        "cfg": payload.cfg if payload.cfg is not None else defaults.get("cfg", 7.0),
-        "sampler_name": payload.sampler_name or defaults.get("sampler_name", "euler"),
-        "scheduler": payload.scheduler or defaults.get("scheduler", "normal"),
+        "performance_selection": performance,
+        **sampling,
         "clip_skip": payload.clip_skip or defaults.get("clip_skip", 1),
         "seed": payload.seed,
         "seed_random": payload.random_seed,

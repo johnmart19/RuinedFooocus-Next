@@ -51,6 +51,46 @@ class SavedPerformanceTests(unittest.TestCase):
         self.assertEqual(saved_performance(shared, "any.safetensors"), "Quality")
 
 
+class JobSamplingTests(unittest.TestCase):
+    """An API job that names only some sampling values keeps the workflow's others."""
+
+    WORKFLOW = {
+        "sampling": {
+            "rows": [
+                {"key": "custom_steps", "value": 30},
+                {"key": "cfg", "value": 4},
+                {"key": "sampler_name", "value": "euler"},
+                {"key": "scheduler", "value": "simple"},
+            ]
+        }
+    }
+
+    def _run(self, **fields):
+        from ruinedfooocus.server.routes import generation
+
+        shared = SavedPerformanceTests._shared(self, cfg=7.0)
+        job = GenerationJobRequest(prompt="x", **fields)
+        with patch.object(generation, "_sampling_for_workflow", return_value=(None, self.WORKFLOW)):
+            return generation._job_sampling(shared, job, "anima.safetensors", {"cfg": 7.0})
+
+    def test_steps_alone_run_as_own_settings_with_the_workflow_rest(self):
+        performance, values = self._run(steps=12)
+        self.assertEqual(performance, "Own settings")
+        self.assertEqual(
+            values,
+            {"custom_steps": 12, "cfg": 4, "sampler_name": "euler", "scheduler": "simple"},
+        )
+
+    def test_no_sampling_values_keep_the_model_defaults(self):
+        performance, _ = self._run()
+        self.assertEqual(performance, "Model Defaults")
+
+    def test_a_named_performance_is_kept(self):
+        performance, values = self._run(performance="Quality", cfg=5.5)
+        self.assertEqual(performance, "Quality")
+        self.assertEqual(values["cfg"], 5.5)
+
+
 class RetiredDefaultTests(unittest.TestCase):
     def test_a_retired_default_model_becomes_anima_once(self):
         from ruinedfooocus.core import settings as settings_module

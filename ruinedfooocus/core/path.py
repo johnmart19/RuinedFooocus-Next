@@ -384,7 +384,18 @@ class PathManager:
         return legacy if used(legacy) and not used(current) else current
 
     def get_model_folders(self, folder):
-        return model_folders(self.paths, folder, self.get_abspath)
+        # Resolving every root is slow on Windows and listings ask per file, so the
+        # result is kept per folder setting: a changed setting gives a new key.
+        import os
+
+        setting = self.paths.get("path_" + FOLDER_SETTINGS.get(folder, folder))
+        key = (folder, repr(setting), os.environ.get("RF_DATA_DIR"))
+        cache = self.__dict__.setdefault("_model_folders_cache", {})
+        if key not in cache:
+            if len(cache) > 512:
+                cache.clear()
+            cache[key] = model_folders(self.paths, folder, self.get_abspath)
+        return list(cache[key])
 
     def get_model_download_folder(self, folder, media=None):
         """Where a new file of this type goes: models/<media>/<folder> for the app's own

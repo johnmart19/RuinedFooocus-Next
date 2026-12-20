@@ -738,6 +738,9 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
             return [{"type": "text", "text": "image_base64 is larger than 32 MB."}]
         if not image.startswith("data:"):
             image = f"data:{_image_mime(image)};base64,{image}"
+        if name in ("upscale_image", "review_image") and not args.get("model"):
+            kind = "an upscaler" if name == "upscale_image" else "a vision model"
+            return [{"type": "text", "text": f"model is required: {kind} id from list_models."}]
         if name == "process_image":
             return await _process_image(
                 request, image, str(args.get("operation") or ""), str(args.get("model") or "")

@@ -238,6 +238,9 @@ class AccessSecurityTests(unittest.TestCase):
         self.assertEqual(reply.status_code, 200)
         self.assertEqual(reply.json()["content"][0]["type"], "text")
         self.assertEqual(client.post("/v1/rf/tools/nope", json={}).status_code, 404)
+        # Without a model the tool says where to find one instead of a 404 from the API.
+        missing = client.post("/v1/rf/tools/upscale_image", json={"image_base64": "AAAA"})
+        self.assertIn("list_models", missing.json()["content"][0]["text"])
         self.assertEqual(client.post("/v1/rf/tools/list_models", json=[1]).status_code, 400)
         key = owner.post("/api/v1/access/api-keys", json={"name": "Agent"}).json()["key"]
         self.assertEqual(client.get("/v1/rf/tools").status_code, 401)
