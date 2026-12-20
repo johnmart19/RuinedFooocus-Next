@@ -3635,5 +3635,11 @@
   "desktop.kind_text_encoder": "Текстовий енкодер",
   "desktop.kind_audio_encoder": "Аудіоенкодер",
   "desktop.kind_chat_model": "Модель чату",
-  "desktop.brush_size": "Розмір пензля"
+  "desktop.brush_size": "Розмір пензля",
+  "desktop.chat_make_videos_hint": "Дозволити чату створювати відео на запит",
+  "desktop.chat_make_3d_hint": "Дозволити чату створювати 3D-моделі на запит",
+  "desktop.chat_make_audio_hint": "Дозволити чату створювати мовлення, музику чи звуки на запит",
+  "desktop.llama_cpp_backend_loading": "llama.cpp ({backend}) · Завантаження моделі...",
+  "desktop.chat_reply_stopped": "Відповідь перервалася: {reason}",
+  "desktop.chat_no_reply": "Немає відповіді: {reason}"
 }

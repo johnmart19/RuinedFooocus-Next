@@ -3635,5 +3635,11 @@
   "desktop.kind_text_encoder": "Text-Encoder",
   "desktop.kind_audio_encoder": "Audio-Encoder",
   "desktop.kind_chat_model": "Chat-Modell",
-  "desktop.brush_size": "Pinselgröße"
+  "desktop.brush_size": "Pinselgröße",
+  "desktop.chat_make_videos_hint": "Chat darf auf Wunsch Videos erstellen",
+  "desktop.chat_make_3d_hint": "Chat darf auf Wunsch 3D-Modelle erstellen",
+  "desktop.chat_make_audio_hint": "Chat darf auf Wunsch Sprache, Musik oder Klänge erstellen",
+  "desktop.llama_cpp_backend_loading": "llama.cpp ({backend}) · Modell wird geladen...",
+  "desktop.chat_reply_stopped": "Die Antwort wurde abgebrochen: {reason}",
+  "desktop.chat_no_reply": "Keine Antwort: {reason}"
 }

@@ -3635,5 +3635,11 @@
   "desktop.kind_text_encoder": "Encodeur de texte",
   "desktop.kind_audio_encoder": "Encodeur audio",
   "desktop.kind_chat_model": "Modèle de chat",
-  "desktop.brush_size": "Taille du pinceau"
+  "desktop.brush_size": "Taille du pinceau",
+  "desktop.chat_make_videos_hint": "Laisser le chat créer des vidéos sur demande",
+  "desktop.chat_make_3d_hint": "Laisser le chat créer des modèles 3D sur demande",
+  "desktop.chat_make_audio_hint": "Laisser le chat créer de la voix, de la musique ou des sons sur demande",
+  "desktop.llama_cpp_backend_loading": "llama.cpp ({backend}) · Chargement du modèle...",
+  "desktop.chat_reply_stopped": "La réponse s'est arrêtée : {reason}",
+  "desktop.chat_no_reply": "Pas de réponse : {reason}"
 }

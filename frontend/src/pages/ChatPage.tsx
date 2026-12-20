@@ -45,6 +45,8 @@ interface ChatMsg {
   reasoning?: string;
   sources?: AttachmentSourceRef[];
   promptProposal?: { prompt: string };
+  /** Why this reply stopped or never started; shown in the reply, not sent back. */
+  failed?: string;
 }
 
 interface VisionReviewerOption {
@@ -529,7 +531,10 @@ export const ChatPage: React.FC = () => {
         credentials: "include",
         body: JSON.stringify({
           model: selectedModel || undefined,
-          messages: historyForApi.map((m) => ({ role: m.role, content: m.content })),
+          messages: historyForApi
+            // A reply that failed before any words is not part of the conversation.
+            .filter((m) => !(m.failed && !m.content))
+            .map((m) => ({ role: m.role, content: m.content })),
           assistant: selectedAssistant,
           image_tool_mode: imageToolMode,
           media_tools: mediaTools,
@@ -631,7 +636,15 @@ export const ChatPage: React.FC = () => {
       }
       refreshModels();
     } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Chat request failed.");
+      const reason = err instanceof Error ? err.message : t("Chat request failed.");
+      // The reply says why it stopped, so no empty bubble is left behind.
+      setMessages((prev) => {
+        const next = [...prev];
+        const last = next[next.length - 1];
+        if (last?.role === "assistant") next[next.length - 1] = { ...last, failed: reason };
+        return next;
+      });
+      pushToast("error", reason);
     } finally {
       setStreaming(false);
     }
@@ -788,15 +801,16 @@ export const ChatPage: React.FC = () => {
             )}
             {(
               [
-                ["video", t("Video")],
-                ["3d", t("3D")],
-                ["audio", t("Audio")],
+                ["video", t("Video"), t("Let Chat make videos when requested")],
+                ["3d", t("3D"), t("Let Chat make 3D models when requested")],
+                ["audio", t("Audio"), t("Let Chat make speech, music or sounds when requested")],
               ] as const
-            ).map(([media, label]) => (
+            ).map(([media, label, hint]) => (
               <button
                 key={media}
                 type="button"
                 aria-pressed={mediaTools.includes(media)}
+                title={hint}
                 onClick={() => toggleMedia(media)}
                 className={toolButton(mediaTools.includes(media), true)}
               >
@@ -849,7 +863,9 @@ export const ChatPage: React.FC = () => {
           >
             {activeModel
               ? `${activeModel.split(/[\\/]/).pop()}${activeProjector ? ` + ${t("Vision")}` : ""}`
-              : t("llama.cpp ({backend}) · Idle", { backend: llamaBackend })}
+              : streaming
+                ? t("llama.cpp ({backend}) · Loading the model...", { backend: llamaBackend })
+                : t("llama.cpp ({backend}) · Idle", { backend: llamaBackend })}
           </span>
           {Boolean(moeCache?.enabled) && (
             <span className="px-2 py-1 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-[0.6875rem] text-[var(--rf-text-muted)]">
@@ -1096,6 +1112,16 @@ export const ChatPage: React.FC = () => {
                           : t("Thinking...")}
                       </span>
                     )}
+                {m.failed && (
+                  <div
+                    role="alert"
+                    className={`text-xs text-[var(--rf-danger)] whitespace-pre-wrap ${m.content ? "mt-2" : ""}`}
+                  >
+                    {m.content
+                      ? t("The reply stopped: {reason}", { reason: m.failed })
+                      : t("No reply: {reason}", { reason: m.failed })}
+                  </div>
+                )}
                 {m.promptProposal && (
                   <div className="mt-2 pt-2 border-t border-[var(--rf-border)] flex items-center justify-between gap-2 text-xs">
                     <span className="truncate text-[var(--rf-text-muted)]">

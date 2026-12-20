@@ -3635,5 +3635,11 @@
   "desktop.kind_text_encoder": "文字編碼器",
   "desktop.kind_audio_encoder": "音訊編碼器",
   "desktop.kind_chat_model": "聊天模型",
-  "desktop.brush_size": "筆刷大小"
+  "desktop.brush_size": "筆刷大小",
+  "desktop.chat_make_videos_hint": "允許聊天依要求產生影片",
+  "desktop.chat_make_3d_hint": "允許聊天依要求產生 3D 模型",
+  "desktop.chat_make_audio_hint": "允許聊天依要求產生語音、音樂或音效",
+  "desktop.llama_cpp_backend_loading": "llama.cpp（{backend}）· 正在載入模型...",
+  "desktop.chat_reply_stopped": "回覆已中斷：{reason}",
+  "desktop.chat_no_reply": "沒有回覆：{reason}"
 }

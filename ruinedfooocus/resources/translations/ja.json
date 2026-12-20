@@ -3635,5 +3635,11 @@
   "desktop.kind_text_encoder": "テキストエンコーダー",
   "desktop.kind_audio_encoder": "音声エンコーダー",
   "desktop.kind_chat_model": "チャットモデル",
-  "desktop.brush_size": "ブラシのサイズ"
+  "desktop.brush_size": "ブラシのサイズ",
+  "desktop.chat_make_videos_hint": "依頼されたらチャットが動画を作成できるようにする",
+  "desktop.chat_make_3d_hint": "依頼されたらチャットが 3D モデルを作成できるようにする",
+  "desktop.chat_make_audio_hint": "依頼されたらチャットが音声・音楽・効果音を作成できるようにする",
+  "desktop.llama_cpp_backend_loading": "llama.cpp ({backend}) · モデルを読み込み中...",
+  "desktop.chat_reply_stopped": "返答が止まりました: {reason}",
+  "desktop.chat_no_reply": "返答なし: {reason}"
 }

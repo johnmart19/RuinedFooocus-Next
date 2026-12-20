@@ -3629,5 +3629,11 @@
   "Text encoder": "desktop.kind_text_encoder",
   "Audio encoder": "desktop.kind_audio_encoder",
   "Chat model": "desktop.kind_chat_model",
-  "Brush size": "desktop.brush_size"
+  "Brush size": "desktop.brush_size",
+  "Let Chat make videos when requested": "desktop.chat_make_videos_hint",
+  "Let Chat make 3D models when requested": "desktop.chat_make_3d_hint",
+  "Let Chat make speech, music or sounds when requested": "desktop.chat_make_audio_hint",
+  "llama.cpp ({backend}) · Loading the model...": "desktop.llama_cpp_backend_loading",
+  "The reply stopped: {reason}": "desktop.chat_reply_stopped",
+  "No reply: {reason}": "desktop.chat_no_reply"
 }
