@@ -3634,5 +3634,6 @@
   "desktop.llama_cpp_backend_idle": "llama.cpp ({backend}) · 대기 중",
   "desktop.kind_text_encoder": "텍스트 인코더",
   "desktop.kind_audio_encoder": "오디오 인코더",
-  "desktop.kind_chat_model": "채팅 모델"
+  "desktop.kind_chat_model": "채팅 모델",
+  "desktop.brush_size": "브러시 크기"
 }

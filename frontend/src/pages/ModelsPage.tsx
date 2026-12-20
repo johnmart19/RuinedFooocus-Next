@@ -198,7 +198,8 @@ export const ModelsPage: React.FC = () => {
   const [includePaid, setIncludePaid] = useState(false);
   // Civitai: only what is made for one installed model's class ("" = any).
   const [popularBase, setPopularBase] = useState("");
-  const [loading, setLoading] = useState(false);
+  // True until the first list arrives: no "nothing installed" flash on opening.
+  const [loading, setLoading] = useState(true);
   const [browseError, setBrowseError] = useState<string | null>(null);
   const browseRequest = useRef(0);
 
@@ -992,7 +993,11 @@ export const ModelsPage: React.FC = () => {
               </p>
             ) : null)}
           {subTab === "installed" ? (
-            installed.length === 0 ? (
+            installed.length === 0 && loading ? (
+              <p role="status" className="py-12 text-center text-xs text-[var(--rf-text-dim)]">
+                {t("Loading...")}
+              </p>
+            ) : installed.length === 0 ? (
               <div className="py-12 text-center text-xs text-[var(--rf-text-dim)] space-y-2">
                 <div>{t("No installed models match the current filter.")}</div>
                 {query && (

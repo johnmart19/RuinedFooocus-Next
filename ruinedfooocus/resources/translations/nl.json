@@ -3634,5 +3634,6 @@
   "desktop.llama_cpp_backend_idle": "llama.cpp ({backend}) · Inactief",
   "desktop.kind_text_encoder": "Tekstencoder",
   "desktop.kind_audio_encoder": "Audio-encoder",
-  "desktop.kind_chat_model": "Chatmodel"
+  "desktop.kind_chat_model": "Chatmodel",
+  "desktop.brush_size": "Penseelgrootte"
 }

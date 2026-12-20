@@ -3634,5 +3634,6 @@
   "desktop.llama_cpp_backend_idle": "llama.cpp ({backend}) · Bezczynny",
   "desktop.kind_text_encoder": "Koder tekstu",
   "desktop.kind_audio_encoder": "Koder audio",
-  "desktop.kind_chat_model": "Model czatu"
+  "desktop.kind_chat_model": "Model czatu",
+  "desktop.brush_size": "Rozmiar pędzla"
 }

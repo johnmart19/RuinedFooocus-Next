@@ -3634,5 +3634,6 @@
   "desktop.llama_cpp_backend_idle": "llama.cpp（{backend}）· 空闲",
   "desktop.kind_text_encoder": "文本编码器",
   "desktop.kind_audio_encoder": "音频编码器",
-  "desktop.kind_chat_model": "聊天模型"
+  "desktop.kind_chat_model": "聊天模型",
+  "desktop.brush_size": "画笔大小"
 }

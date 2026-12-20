@@ -330,6 +330,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                   max={160}
                   value={brushSize}
                   onChange={(e) => setBrushSize(Number(e.target.value))}
+                  aria-label={t("Brush size")}
                   className="w-24"
                 />
                 <span className="w-7 text-right font-mono">{brushSize}</span>
@@ -384,14 +385,20 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
             </button>
           )}
           <button
+            type="button"
             onClick={() => setZoom((z) => Math.max(0.25, z - 0.15))}
+            aria-label={t("Zoom out")}
+            title={t("Zoom out")}
             className="rf-btn-secondary p-1 cursor-pointer"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
           <span className="w-11 text-center font-mono">{Math.round(zoom * 100)}%</span>
           <button
+            type="button"
             onClick={() => setZoom((z) => Math.min(3, z + 0.15))}
+            aria-label={t("Zoom in")}
+            title={t("Zoom in")}
             className="rf-btn-secondary p-1 cursor-pointer"
           >
             <ZoomIn className="w-3.5 h-3.5" />

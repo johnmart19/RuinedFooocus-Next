@@ -3634,5 +3634,6 @@
   "desktop.llama_cpp_backend_idle": "llama.cpp ({backend}) · Ocioso",
   "desktop.kind_text_encoder": "Codificador de texto",
   "desktop.kind_audio_encoder": "Codificador de áudio",
-  "desktop.kind_chat_model": "Modelo de chat"
+  "desktop.kind_chat_model": "Modelo de chat",
+  "desktop.brush_size": "Tamanho do pincel"
 }

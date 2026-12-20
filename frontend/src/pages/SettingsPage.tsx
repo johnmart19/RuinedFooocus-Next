@@ -539,10 +539,11 @@ export const SettingsPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-[var(--rf-text-muted)] mb-1">
+                <label htmlFor="rf-text-scale" className="block text-[var(--rf-text-muted)] mb-1">
                   {t("Text scale")} ({Math.round(fontScale * 100)}%)
                 </label>
                 <input
+                  id="rf-text-scale"
                   type="range"
                   min={0.85}
                   max={1.25}

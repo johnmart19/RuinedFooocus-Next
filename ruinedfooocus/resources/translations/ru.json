@@ -3634,5 +3634,6 @@
   "desktop.llama_cpp_backend_idle": "llama.cpp ({backend}) · Простой",
   "desktop.kind_text_encoder": "Текстовый энкодер",
   "desktop.kind_audio_encoder": "Аудиоэнкодер",
-  "desktop.kind_chat_model": "Модель чата"
+  "desktop.kind_chat_model": "Модель чата",
+  "desktop.brush_size": "Размер кисти"
 }

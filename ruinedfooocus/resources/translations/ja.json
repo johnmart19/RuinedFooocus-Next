@@ -3634,5 +3634,6 @@
   "desktop.llama_cpp_backend_idle": "llama.cpp ({backend}) · 待機中",
   "desktop.kind_text_encoder": "テキストエンコーダー",
   "desktop.kind_audio_encoder": "音声エンコーダー",
-  "desktop.kind_chat_model": "チャットモデル"
+  "desktop.kind_chat_model": "チャットモデル",
+  "desktop.brush_size": "ブラシのサイズ"
 }
