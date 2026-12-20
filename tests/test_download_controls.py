@@ -309,6 +309,7 @@ class DownloadControlRouteTests(unittest.TestCase):
             fake_pm.model_paths = {"upscaler_path": str(tmp_path / "upscale")}
             fake_pm.get_model_filenames.return_value = []
             fake_models = mock.MagicMock()
+            fake_models.offline = False
 
             try:
                 with (
@@ -491,6 +492,8 @@ class DownloadPartTests(unittest.TestCase):
             mock.patch.dict(models_route._DOWNLOADS, clear=True),
             mock.patch.dict(models_route._DOWNLOAD_SPECS, clear=True),
             mock.patch.dict(models_route._RETRY_SPECS, clear=True),
+            # These tests start transfers: online, whatever the runner says.
+            mock.patch.object(models_route, "_require_online"),
             mock.patch.object(models_route, "_start_download_subscription"),
             mock.patch.object(models_route, "_ensure_pending_saver"),
             mock.patch.object(models_route.ws_manager, "broadcast_sync"),
@@ -675,3 +678,32 @@ class DownloadPartTests(unittest.TestCase):
         again.assert_called_once_with(model)
         self.assertEqual(reply["started"], ["x"])
         self.assertNotIn(entry["id"], models_route._DOWNLOADS)
+
+
+class OfflineDownloadTests(unittest.TestCase):
+    """Offline mode makes no connection: every way to start a transfer refuses."""
+
+    def test_start_resume_and_retry_refuse_offline(self):
+        paused = dict(id="p1", status="paused", filename="a.gguf", destination="", url="")
+        failed = dict(id="f1", status="failed", filename="b.gguf", destination="", url="")
+        with (
+            mock.patch.dict(models_route._DOWNLOADS, {"p1": paused, "f1": failed}, clear=True),
+            mock.patch.object(models_route, "_start_download_subscription") as start,
+            mock.patch("ruinedfooocus.app.state.models", mock.MagicMock(offline=True), create=True),
+        ):
+            for call in (
+                lambda: models_route.start_download(
+                    models_route.DownloadStartRequest(url="https://example.com/x", filename="x")
+                ),
+                lambda: models_route.resume_download("p1"),
+                lambda: models_route.retry_download("f1"),
+            ):
+                with self.assertRaises(models_route.HTTPException) as raised:
+                    call()
+                self.assertEqual(raised.exception.status_code, 409)
+                self.assertIn("Offline", raised.exception.detail)
+            # An unknown download is still "not found", offline or not.
+            with self.assertRaises(models_route.HTTPException) as raised:
+                models_route.resume_download("missing")
+            self.assertEqual(raised.exception.status_code, 404)
+        start.assert_not_called()

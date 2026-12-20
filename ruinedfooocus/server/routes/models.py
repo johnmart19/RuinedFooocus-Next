@@ -1316,8 +1316,7 @@ def download_popular_model(payload: PopularDownloadRequest):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.models import comfy_template_catalogue, popular_models
 
-    if shared.models.offline:
-        raise HTTPException(409, "Offline mode: downloads need a connection.")
+    _require_online()
     if payload.source == "ComfyUI":
         missing = comfy_template_catalogue.missing_files(payload.entry, shared.path_manager)
         if not missing:
@@ -1650,6 +1649,14 @@ def _enqueue_download(
     return dl_id
 
 
+def _require_online():
+    """Offline mode makes no connections: every way to start a transfer checks it."""
+    import ruinedfooocus.app.state as shared
+
+    if getattr(getattr(shared, "models", None), "offline", False):
+        raise HTTPException(409, "Offline mode: downloads need a connection.")
+
+
 def _join_parent(record, parent):
     """A file asked for again: on its own it no longer stops with any parent."""
     if parent is None:
@@ -1692,6 +1699,7 @@ def start_download(payload: DownloadStartRequest):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.model_catalogue import load_catalogue
 
+    _require_online()
     url = payload.url
     path_key = payload.path_key
     filename = payload.filename
@@ -1851,6 +1859,8 @@ def resume_download(download_id: str):
         rec = _DOWNLOADS.get(download_id)
         if rec is None:
             raise HTTPException(404, "Download not found.")
+        if rec["status"] == "paused":
+            _require_online()
         if rec["status"] == "downloading":
             return {"download": dict(rec)}
         if rec["status"] != "paused":
@@ -1890,6 +1900,7 @@ def retry_download(download_id: str):
             raise HTTPException(404, "Download not found.")
         if rec["status"] in ("downloading", "paused"):
             return {"download": dict(rec)}
+        _require_online()
         if rec["status"] != "failed":
             raise HTTPException(409, "Only a failed download can be retried.")
         companions = rec.get("companions_for")
