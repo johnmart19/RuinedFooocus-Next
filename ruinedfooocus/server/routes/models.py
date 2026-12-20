@@ -402,7 +402,10 @@ def list_installed_models(
     request: Request,
     kind: str = Query(
         "all",
-        description="all | checkpoints | loras | embeddings | upscalers | controlnets | vae | text_encoders | chat",
+        description=(
+            "all | checkpoints | loras | embeddings | upscalers | controlnets | vae | "
+            "text_encoders | hypernetworks | chat"
+        ),
     ),
     q: str = Query("", description="Search filter"),
     media: str = Query("all", description="all | images | video | audio | 3d | chat"),
@@ -452,9 +455,8 @@ def list_installed_models(
                     "display_name": display_name,
                     "family": family
                     if model_kind == "checkpoints"
-                    else meta.get("baseModel")
-                    if model_kind == "loras"
-                    else None,
+                    # A LoRA's or embedding's base model (Civitai's, when known).
+                    else meta.get("baseModel"),
                     "path": str(path),
                     "size_bytes": size_bytes,
                     "preview_url": _preview_for_model(
@@ -480,6 +482,7 @@ def list_installed_models(
         ("text_encoders", "clip"),
         ("clip_vision", "clip_vision"),
         ("model_patches", "model_patches"),
+        ("hypernetworks", "hypernetworks"),
         ("audio_encoders", "audio_encoders"),
         ("frame_interpolation", "frame_interpolation"),
     ]

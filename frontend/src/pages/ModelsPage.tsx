@@ -100,6 +100,7 @@ const INSTALLED_KINDS: Record<ModelMedia, Array<{ value: string; label: string }
     { value: "vae", label: "VAE" },
     { value: "controlnets", label: "ControlNets" },
     { value: "model_patches", label: "Model patches" },
+    { value: "hypernetworks", label: "Hypernetworks" },
     { value: "clip_vision", label: "CLIP vision" },
     { value: "upscalers", label: "Upscalers" },
   ],
@@ -164,6 +165,7 @@ const KIND_LABELS: Record<string, string> = {
   clip_vision: "CLIP vision",
   upscalers: "Upscaler",
   model_patches: "Model patch",
+  hypernetworks: "Hypernetwork",
   audio_encoders: "Audio encoder",
   llm: "Chat model",
 };
