@@ -294,17 +294,22 @@ def _link(items):
     for model in models:
         families[lineage(model.get("family"))].append(model)
         names, missing = _template_parts(model["path"])
-        alternatives = _installed_alternatives(model["name"]) if missing else {}
-        model["missing"] = [
-            {
-                "name": part["name"],
-                "folder": part.get("folder"),
-                "bytes": part.get("bytes"),
-                # A compatible file already here (chosen in Components skips the download).
-                "alternatives": alternatives.get(part.get("folder"), []),
-            }
-            for part in missing
-        ]
+        # Components knows the user's choices (an installed alternative chosen
+        # there is not missing), the published sizes, and what fits each slot.
+        from_components = _missing_components(model["name"]) if missing else None
+        model["missing"] = (
+            from_components
+            if from_components is not None
+            else [
+                {
+                    "name": part["name"],
+                    "folder": part.get("folder"),
+                    "bytes": part.get("bytes"),
+                    "alternatives": [],
+                }
+                for part in missing
+            ]
+        )
         if model["missing"]:
             model["status"] = "missing_parts"
         for name in names:
@@ -362,21 +367,31 @@ def _family_retired(family):
         return False
 
 
-def _installed_alternatives(checkpoint):
-    """{folder: [installed compatible file names]} for a model's component slots."""
+def _missing_components(checkpoint):
+    """The model's missing parts as Components sees them, or None when it can't say."""
     try:
         from ruinedfooocus.server.routes.models import get_checkpoint_components
 
-        candidates = get_checkpoint_components(checkpoint).get("candidates") or {}
+        components = get_checkpoint_components(checkpoint)
+        rows = components["inventory"]["rows"]
     except Exception:
-        return {}
-    found = {}
-    for slot, rows in candidates.items():
-        folder = "vae" if slot.startswith("vae") else "clip" if slot.startswith("clip") else slot
-        names = [row["name"] for row in rows if row.get("compatibility") == "compatible"]
-        if names:
-            found.setdefault(folder, []).extend(names)
-    return found
+        return None
+    candidates = components.get("candidates") or {}
+    return [
+        {
+            "name": row["filename"],
+            "folder": row.get("category"),
+            "bytes": row.get("bytes") or row.get("published_bytes"),
+            # A compatible file already here: choosing it in Components skips the download.
+            "alternatives": [
+                c["name"]
+                for c in candidates.get(row["key"], ())
+                if c.get("compatibility") == "compatible"
+            ],
+        }
+        for row in rows
+        if row.get("status") == "Missing"
+    ]
 
 
 def summarize(items):

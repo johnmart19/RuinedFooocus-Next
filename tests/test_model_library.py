@@ -33,7 +33,7 @@ class LinkTests(unittest.TestCase):
         with (
             patch.object(library, "_template_parts", side_effect=lambda path: parts[path]),
             patch.object(library, "_training_family", return_value=None),
-            patch.object(library, "_installed_alternatives", return_value={}),
+            patch.object(library, "_missing_components", return_value=None),
         ):
             library._link(items)
         return {row["name"]: row for row in items}
@@ -73,6 +73,21 @@ class LinkTests(unittest.TestCase):
         self.assertTrue(rows["sd15_hn.pt"]["reasons"])
         # A part no model loads by name is still ready (chosen in Components).
         self.assertEqual(rows["custom_vae.safetensors"]["status"], "ready")
+
+    def test_a_part_chosen_in_components_is_not_missing(self):
+        with (
+            patch.object(
+                library,
+                "_template_parts",
+                return_value=(["vae.safetensors"], [{"name": "te.safetensors"}]),
+            ),
+            patch.object(library, "_training_family", return_value=None),
+            patch.object(library, "_missing_components", return_value=[]),
+        ):
+            items = [item("krea.safetensors", "checkpoints", "Krea2")]
+            library._link(items)
+        self.assertEqual(items[0]["status"], "ready")
+        self.assertEqual(items[0]["missing"], [])
 
     def test_an_adapter_for_a_family_rf_does_not_run_is_unsupported(self):
         with patch.object(library, "_family_retired", side_effect=lambda f: f == "SD15"):
