@@ -477,6 +477,10 @@ export interface DownloadItem {
   bytes_per_sec: number;
   progress: number;
   error: string | null;
+  /** The downloads this file is a part of (a split model's other parts, a projector). */
+  parents?: string[];
+  /** Set on an entry for the files a downloaded model still needs: Retry queues them. */
+  companions_for?: string;
 }
 
 export interface AssistantItem {

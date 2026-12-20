@@ -3699,5 +3699,7 @@
   "chat.vision_model_catalogue": "Catalogus visiemodellen",
   "models.companion_parts_hint": "De workflow laadt ook een tekstencoder en VAE; die worden meegedownload tenzij het bestand ze bevat.",
   "models.companion_parts": "tot {size} aan onderdelen",
-  "create.seed_random": "Willekeurig"
+  "create.seed_random": "Willekeurig",
+  "downloads.part_of": "Onderdeel van {names}",
+  "downloads.retry_failed": "Download kon niet opnieuw worden geprobeerd."
 }

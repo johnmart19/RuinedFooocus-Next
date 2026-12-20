@@ -96,5 +96,16 @@ class RetryTests(unittest.TestCase):
         self.assertFalse(preparation.transient_network_error(requests.HTTPError("404")))
 
 
+class HttpRefusalTests(unittest.TestCase):
+    def test_a_refusal_names_the_host_and_never_the_signed_address(self):
+        url = "https://huggingface.co/org/repo/resolve/main/model.safetensors?token=secret"
+        for status, words in ((404, "no longer has"), (429, "Wait"), (503, "Retry later")):
+            text = preparation._http_refusal(status, url)
+            self.assertIn("huggingface.co", text)
+            self.assertIn(words, text)
+            self.assertNotIn("secret", text)
+            self.assertNotIn("/resolve/", text)
+
+
 if __name__ == "__main__":
     unittest.main()

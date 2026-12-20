@@ -3699,5 +3699,7 @@
   "chat.vision_model_catalogue": "Katalog der Bildmodelle",
   "models.companion_parts_hint": "Sein Workflow lädt auch einen Textencoder und ein VAE; sie werden mit heruntergeladen, außer die Datei enthält sie.",
   "models.companion_parts": "bis zu {size} an Zusatzteilen",
-  "create.seed_random": "Zufällig"
+  "create.seed_random": "Zufällig",
+  "downloads.part_of": "Teil von {names}",
+  "downloads.retry_failed": "Download konnte nicht erneut gestartet werden."
 }

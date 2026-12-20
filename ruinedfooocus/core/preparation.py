@@ -550,6 +550,24 @@ def _parse_content_range(header_value, offset):
 TRANSIENT_ATTEMPTS = 6  # In a row without new bytes; waits 2, 4, 8, 16, 32 s.
 
 
+def _http_refusal(status, url):
+    """What a refused transfer tells the user. It names the host asked, never the
+    URL: a redirect target carries a signed, private address."""
+    from urllib.parse import urlsplit
+
+    host = urlsplit(url).hostname or "The download host"
+    if status in (404, 410):
+        return (
+            f"{host} no longer has this file (HTTP {status}). The link may have moved: "
+            "check for an app update, or download the file yourself into its model folder."
+        )
+    if status == 429:
+        return f"{host} is limiting downloads (HTTP 429). Wait a few minutes, then retry."
+    if status >= 500:
+        return f"{host} had an error (HTTP {status}). Retry later."
+    return f"{host} refused this file (HTTP {status})."
+
+
 def transient_network_error(error) -> bool:
     """A network fault worth retrying: not a refusal (HTTP status), a cancel, a bad
     file or RF's own size and time limits."""
@@ -702,7 +720,8 @@ def _transfer_file_once(request, staging, progress, cancelled):
                         )
                 except ImportError:
                     pass
-            response.raise_for_status()
+            if response.status_code >= 400:
+                raise OSError(_http_refusal(response.status_code, request.url))
             last_update = check_transfer()
             encoded = response.headers.get("content-encoding", "identity").lower() != "identity"
             declared = response.headers.get("content-length")
@@ -748,7 +767,11 @@ def _transfer_file_once(request, staging, progress, cancelled):
             received = offset
             progress(received, total or 0, 0)
             with temporary.open("ab" if resuming else "wb") as output:
-                for chunk in response.iter_content(chunk_size=min(1024 * 1024, limit + 1)):
+                # read1 hands over what has arrived (up to 1 MiB): a full-size read
+                # waits for the whole MiB, so on a slow link Stop took seconds and
+                # the destination stayed busy for a new request meanwhile.
+                size = min(1024 * 1024, limit + 1)
+                while chunk := response.raw.read1(size, decode_content=True):
                     now = check_transfer()
                     if received + len(chunk) > limit:
                         raise OSError("Artifact download exceeds its size limit")

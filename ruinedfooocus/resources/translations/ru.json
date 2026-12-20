@@ -3699,5 +3699,7 @@
   "chat.vision_model_catalogue": "Каталог моделей зрения",
   "models.companion_parts_hint": "Его процесс также загружает текстовый энкодер и VAE; они скачаются вместе с ним, если их нет в самом файле.",
   "models.companion_parts": "до {size} дополнительных частей",
-  "create.seed_random": "Случайный"
+  "create.seed_random": "Случайный",
+  "downloads.part_of": "Часть {names}",
+  "downloads.retry_failed": "Не удалось повторить загрузку."
 }

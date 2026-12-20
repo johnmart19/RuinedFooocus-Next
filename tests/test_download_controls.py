@@ -77,6 +77,32 @@ def _make_range_handler(payload: bytes, range_requests: list[str], *, chunk_dela
 
 
 class DownloadRangeResumeTests(unittest.TestCase):
+    def test_stop_takes_effect_quickly_on_a_slow_link(self) -> None:
+        # 64 KiB every half second: a 1 MiB read would wait 8 s for its block.
+        payload = (b"SLOW-LINK-" * 220000)[: 2 * 1024 * 1024]
+        server = _ThreadingRangeServer(
+            ("127.0.0.1", 0), _make_range_handler(payload, [], chunk_delay=0.5)
+        )
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                staging = Path(tmp) / "staging"
+                staging.mkdir()
+                request = PreparationRequest(
+                    url=f"http://127.0.0.1:{server.server_port}/slow.safetensors",
+                    destination=Path(tmp) / "slow.safetensors",
+                    expected_size=len(payload),
+                )
+                cancelled = threading.Event()
+                threading.Timer(0.3, cancelled.set).start()
+                started = time.monotonic()
+                with self.assertRaises(preparation.CancelledError):
+                    preparation.transfer_file(request, staging, lambda *values: None, cancelled)
+                self.assertLess(time.monotonic() - started, 2.0)
+        finally:
+            server.shutdown()
+            server.server_close()
+
     def test_transfer_file_resumes_from_partial_with_range_header(self) -> None:
         payload = (b"RUINEDFOOOCUS-RANGE-CHECK-" * 90000)[: 2 * 1024 * 1024]
         expected_sha = hashlib.sha256(payload).hexdigest()
@@ -464,6 +490,7 @@ class DownloadPartTests(unittest.TestCase):
         self.patches = [
             mock.patch.dict(models_route._DOWNLOADS, clear=True),
             mock.patch.dict(models_route._DOWNLOAD_SPECS, clear=True),
+            mock.patch.dict(models_route._RETRY_SPECS, clear=True),
             mock.patch.object(models_route, "_start_download_subscription"),
             mock.patch.object(models_route, "_ensure_pending_saver"),
             mock.patch.object(models_route.ws_manager, "broadcast_sync"),
@@ -508,3 +535,143 @@ class DownloadPartTests(unittest.TestCase):
         self.queue("mmproj-c.gguf")
         models_route.cancel_download(model)
         self.assertEqual(self.status(part), "downloading")
+
+    def test_a_finished_owner_still_needs_its_part(self):
+        first, second = self.queue("d.gguf"), self.queue("e.gguf")
+        part = self.queue("mmproj-de.gguf", parent=first)
+        self.queue("mmproj-de.gguf", parent=second)
+        models_route._DOWNLOADS[first]["status"] = "completed"
+        models_route.cancel_download(second)
+        self.assertEqual(self.status(part), "downloading")
+
+    def test_an_owner_joining_during_the_stop_keeps_the_part(self):
+        model, other = self.queue("f.gguf"), self.queue("g.gguf")
+        part = self.queue("mmproj-f.gguf", parent=model)
+        real_stop = models_route._stop_download
+
+        def join_first(download_id, **options):
+            # Another model asks for the part after it was found unneeded.
+            self.queue("mmproj-f.gguf", parent=other)
+            return real_stop(download_id, **options)
+
+        with mock.patch.object(models_route, "_stop_download", side_effect=join_first):
+            models_route._cancel_parts(model)
+        self.assertEqual(self.status(part), "downloading")
+        self.assertEqual(models_route._DOWNLOADS[part]["parents"], [other])
+
+    def test_owners_survive_a_restart_and_older_snapshots_own_nothing(self):
+        import json
+
+        model = self.queue("h-00001-of-00002.gguf")
+        part = self.queue("h-00002-of-00002.gguf", parent=model)
+        alone = self.queue("loose.gguf")
+        rows = models_route._pending_snapshot()
+        self.assertEqual({row["id"]: row.get("parents") for row in rows}[part], [model])
+        self.assertNotIn("parents", {row["id"]: row for row in rows}[alone])
+        old = dict(next(row for row in rows if row["id"] == part), id="old1")
+        old.pop("parents")
+        pending = self.root / "pending.json"
+        pending.write_text(json.dumps(rows + [old]), encoding="utf-8")
+        # The app closes; the next start restores the pending files paused.
+        models_route._DOWNLOADS.clear()
+        models_route._DOWNLOAD_SPECS.clear()
+        with (
+            mock.patch.dict(models_route._PENDING_STATE, restored=False),
+            mock.patch.object(models_route, "_pending_path", return_value=pending),
+            mock.patch.object(models_route, "_partial_bytes", return_value=0),
+        ):
+            models_route.restore_interrupted_downloads()
+        self.assertEqual(self.status(part), "paused")
+        self.assertNotIn("parents", models_route._DOWNLOADS["old1"])
+        models_route.cancel_download(model)
+        self.assertEqual(self.status(part), "cancelled")
+        self.assertEqual(self.status(alone), "paused")
+        self.assertEqual(self.status("old1"), "paused")
+
+    def test_a_part_that_cannot_be_queued_stops_the_model_it_belongs_to(self):
+        entries = {
+            "llm/m-00001-of-00002.gguf": dict(
+                url="http://127.0.0.1:9/m1",
+                path="path_llm",
+                filename="m-00001-of-00002.gguf",
+                parts=["llm/m-00002-of-00002.gguf"],
+            ),
+            "llm/m-00002-of-00002.gguf": dict(
+                url="http://127.0.0.1:9/m2", path="path_llm", filename="m-00002-of-00002.gguf"
+            ),
+        }
+        # A different file already goes to the second part's destination.
+        blocker = models_route._enqueue_download(
+            url="http://127.0.0.1:9/other",
+            destination=self.root / "m-00002-of-00002.gguf",
+            filename="m-00002-of-00002.gguf",
+        )
+        manager = mock.MagicMock()
+        manager.model_paths = {"path_llm": str(self.root)}
+        with (
+            mock.patch(
+                "ruinedfooocus.core.model_catalogue.load_catalogue", return_value=(entries, {})
+            ),
+            mock.patch("ruinedfooocus.app.state.path_manager", manager, create=True),
+            self.assertRaises(models_route.HTTPException) as raised,
+        ):
+            models_route.start_download(
+                models_route.DownloadStartRequest(key="llm/m-00001-of-00002.gguf")
+            )
+        self.assertEqual(raised.exception.status_code, 409)
+        model = next(
+            key
+            for key, rec in models_route._DOWNLOADS.items()
+            if rec["filename"] == "m-00001-of-00002.gguf"
+        )
+        self.assertEqual(self.status(model), "cancelled")
+        self.assertEqual(self.status(blocker), "downloading")
+
+    def test_retry_fetches_a_failed_part_again_for_its_owner(self):
+        model = self.queue("r-00001-of-00002.gguf")
+        part = self.queue("r-00002-of-00002.gguf", parent=model)
+        # The transfer failed (the watcher keeps what Retry fetches again).
+        with models_route._DOWNLOADS_LOCK:
+            spec = models_route._DOWNLOAD_SPECS.pop(part)
+            models_route._RETRY_SPECS[part] = spec
+            models_route._DOWNLOADS[part].update(status="failed", error="Connection reset")
+        reply = models_route.retry_download(part)
+        self.assertEqual(reply["download"]["status"], "downloading")
+        self.assertEqual(reply["download"]["parents"], [model])
+        self.assertIsNone(reply["download"]["error"])
+        models_route._start_download_subscription.assert_called_with(part, spec)
+        models_route.cancel_download(model)
+        self.assertEqual(self.status(part), "cancelled")
+
+    def test_only_a_failed_download_with_something_to_fetch_retries(self):
+        done = self.queue("s.gguf")
+        models_route._DOWNLOADS[done]["status"] = "completed"
+        with self.assertRaises(models_route.HTTPException) as raised:
+            models_route.retry_download(done)
+        self.assertEqual(raised.exception.status_code, 409)
+
+    def test_a_part_that_cannot_be_queued_shows_up_with_retry(self):
+        model = self.root / "checkpoints" / "m.safetensors"
+        item = {"name": "vae.safetensors", "folder": "vae"}
+        shared = mock.MagicMock(models=mock.MagicMock(offline=False))
+        with (
+            mock.patch("ruinedfooocus.app.state.models", shared.models, create=True),
+            mock.patch(
+                "ruinedfooocus.features.generation.comfy_templates.companion_files",
+                return_value=[item],
+            ),
+            mock.patch.object(
+                models_route, "_queue_template_file", side_effect=OSError("host unreachable")
+            ),
+        ):
+            self.assertEqual(models_route._queue_companions(model), [])
+            entry = next(
+                rec for rec in models_route._DOWNLOADS.values() if rec.get("companions_for")
+            )
+            self.assertEqual(entry["status"], "failed")
+            self.assertIn("vae.safetensors: host unreachable", entry["error"])
+            with mock.patch.object(models_route, "_queue_companions", return_value=["x"]) as again:
+                reply = models_route.retry_download(entry["id"])
+        again.assert_called_once_with(model)
+        self.assertEqual(reply["started"], ["x"])
+        self.assertNotIn(entry["id"], models_route._DOWNLOADS)

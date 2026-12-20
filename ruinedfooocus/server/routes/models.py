@@ -156,6 +156,8 @@ def managed_job_download(label, cancelled, *, byte_progress=False):
 
 _DOWNLOAD_HANDLES: dict[str, object] = {}
 _DOWNLOAD_SPECS: dict[str, dict] = {}
+# What Retry fetches again for a failed download (same entry, same owners).
+_RETRY_SPECS: dict[str, dict] = {}
 
 # Unfinished model downloads survive a restart: they are kept in a small file and come
 # back paused ("interrupted"); Resume continues from the bytes already on disk.
@@ -189,6 +191,10 @@ def _pending_snapshot():
                     total_bytes=rec.get("total_bytes") or 0,
                 )
             )
+            # The downloads this file is a part of: stopping them still stops it
+            # after a restart. A file asked for on its own has no "parents".
+            if "parents" in rec:
+                rows[-1]["parents"] = list(rec["parents"])
         return rows
 
 
@@ -275,6 +281,11 @@ def restore_interrupted_downloads():
                 error=None,
                 started_at=time.time(),
             )
+            # An older snapshot has no owners: its files count as asked for on their
+            # own (never stopped with another download), as ownership is not guessed.
+            parents = row.get("parents")
+            if isinstance(parents, list) and all(isinstance(item, str) for item in parents):
+                record["parents"] = list(parents)
             spec = dict(
                 url=row["url"],
                 destination=destination.resolve(),
@@ -1401,6 +1412,7 @@ def _start_download_subscription(dl_id: str, spec: dict):
                     "total_bytes": record["total_bytes"],
                     "bytes_per_sec": 0,
                     "progress": record["progress"],
+                    **({"parents": list(record["parents"])} if "parents" in record else {}),
                 },
             )
     if not active:
@@ -1428,6 +1440,8 @@ def _start_download_subscription(dl_id: str, spec: dict):
                 _DOWNLOAD_SPECS.pop(dl_id, None)
                 is_cancelled = isinstance(error, CancelledError) or "Cancel" in type(error).__name__
                 status = "cancelled" if is_cancelled else "failed"
+                if status == "failed":
+                    _RETRY_SPECS[dl_id] = spec
                 err_text = None if status == "cancelled" else str(error)
                 if rec is not None:
                     rec["status"] = status
@@ -1505,15 +1519,55 @@ def _queue_companions(destination):
         return []
     from ruinedfooocus.features.generation.comfy_templates import companion_files
 
-    started = []
-    for item in companion_files(path, shared.path_manager):
+    started, failed = [], []
+    try:
+        items = companion_files(path, shared.path_manager)
+    except Exception as error:
+        _LOG.warning("Could not list the files %s needs", path.name, exc_info=True)
+        items, failed = [], [str(error)]
+    for item in items:
         try:
             started.append(_queue_template_file(item, shared.path_manager))
-        except Exception:
+        except Exception as error:
             _LOG.warning("Could not queue %s for %s", item.get("name"), path.name, exc_info=True)
+            detail = error.detail if isinstance(error, HTTPException) else error
+            failed.append(f"{item.get('name')}: {detail}")
     if started:
         _LOG.info("Queued %d file(s) the workflow of %s loads", len(started), path.name)
+    if failed:
+        # The model is on disk but cannot run yet: say so where downloads are
+        # followed, with Retry (which queues whatever is still missing).
+        _record_failure(
+            f"Files {path.name} needs",
+            str(path),
+            "Could not queue: " + "; ".join(failed),
+            companions_for=str(path),
+        )
     return started
+
+
+def _record_failure(label, destination, error, **extra):
+    """A failed entry in Downloads for work that never became a transfer."""
+    dl_id = uuid.uuid4().hex[:12]
+    record = dict(
+        id=dl_id,
+        filename=label,
+        destination=destination,
+        url="",
+        status="failed",
+        queued=False,
+        received_bytes=0,
+        total_bytes=0,
+        bytes_per_sec=0.0,
+        progress=0.0,
+        error=error,
+        started_at=time.time(),
+        **extra,
+    )
+    with _DOWNLOADS_LOCK:
+        _DOWNLOADS[dl_id] = record
+    ws_manager.broadcast_sync("download.failed", dict(record))
+    return dl_id
 
 
 def _enqueue_download(
@@ -1609,20 +1663,23 @@ def _join_parent(record, parent):
 
 
 def _cancel_parts(parent_id):
-    """Stop the parts queued with a stopped download that no other active download needs."""
-    active = ("downloading", "paused")
+    """Stop the parts queued with a stopped download that no other download needs.
+    Every owner but a stopped one keeps a part: a running, paused, failed (it can be
+    retried) or finished model still loads it."""
     orphans = []
     with _DOWNLOADS_LOCK:
         for part_id, record in _DOWNLOADS.items():
             parents = record.get("parents")
-            if not parents or parent_id not in parents or record["status"] not in active:
+            if not parents or parent_id not in parents:
                 continue
             parents.remove(parent_id)
-            if not any(_DOWNLOADS.get(other, {}).get("status") in active for other in parents):
-                orphans.append(part_id)
+            if not parents and record["status"] in ("downloading", "paused"):
+                orphans.append(part_id)  # "parents" == []: nobody needs it now.
     for part_id in orphans:
         try:
-            cancel_download(part_id)
+            # Checked again under the lock: an owner or a request of its own may
+            # have joined since.
+            _stop_download(part_id, orphan_only=True)
         except HTTPException:  # It finished or stopped meanwhile.
             pass
 
@@ -1711,6 +1768,11 @@ def start_download(payload: DownloadStartRequest):
         raise HTTPException(400, f"Unknown model path key: {path_key}")
     dest = Path(dest_root).expanduser().resolve() / filename
 
+    with _DOWNLOADS_LOCK:
+        running = {
+            key for key, rec in _DOWNLOADS.items() if rec["status"] in ("downloading", "paused")
+        }
+    dl_id = None
     try:
         dl_id = _enqueue_download(
             url=url,
@@ -1748,6 +1810,15 @@ def start_download(payload: DownloadStartRequest):
                     parent=dl_id,
                 )
     except Exception as error:
+        # A part that cannot be queued leaves no model without it: a download this
+        # request started stops, with the parts already queued for it.
+        if dl_id is not None and dl_id not in running:
+            try:
+                _stop_download(dl_id)
+            except HTTPException:
+                pass
+        if isinstance(error, HTTPException):
+            raise
         raise HTTPException(400, str(error)) from error
     with _DOWNLOADS_LOCK:
         return {"download": _DOWNLOADS[dl_id]}
@@ -1812,8 +1883,57 @@ def resume_download(download_id: str):
         return {"download": dict(_DOWNLOADS[download_id])}
 
 
+@router.post("/downloads/{download_id}/retry", dependencies=[Depends(require_owner_mode)])
+def retry_download(download_id: str):
+    """Fetch a failed download again as the same entry (a part keeps its owners)."""
+    from ruinedfooocus.core.cache_contract import canonical_path_key
+
+    with _DOWNLOADS_LOCK:
+        rec = _DOWNLOADS.get(download_id)
+        if rec is None:
+            raise HTTPException(404, "Download not found.")
+        if rec["status"] in ("downloading", "paused"):
+            return {"download": dict(rec)}
+        if rec["status"] != "failed":
+            raise HTTPException(409, "Only a failed download can be retried.")
+        companions = rec.get("companions_for")
+        spec = _RETRY_SPECS.get(download_id)
+        if companions is None and spec is None:
+            raise HTTPException(
+                409, "This download cannot be retried here; start it again where you chose it."
+            )
+        if spec is not None:
+            key = canonical_path_key(spec["destination"])
+            if any(
+                canonical_path_key(other["destination"]) == key
+                for other in _DOWNLOAD_SPECS.values()
+            ):
+                raise HTTPException(409, "This file is already downloading.")
+            _RETRY_SPECS.pop(download_id, None)
+            _DOWNLOAD_SPECS[download_id] = spec
+            rec.update(status="downloading", queued=True, error=None, bytes_per_sec=0.0)
+        else:
+            _DOWNLOADS.pop(download_id)  # The files it queues get entries of their own.
+    if companions is not None:
+        return {"started": _queue_companions(Path(companions)), "download": None}
+    try:
+        _start_download_subscription(download_id, spec)
+    except Exception as error:
+        with _DOWNLOADS_LOCK:
+            _DOWNLOAD_SPECS.pop(download_id, None)
+            _RETRY_SPECS[download_id] = spec
+            rec.update(status="failed", queued=False, error=str(error))
+        raise HTTPException(409, str(error)) from error
+    with _DOWNLOADS_LOCK:
+        return {"download": dict(_DOWNLOADS[download_id])}
+
+
 @router.delete("/downloads/{download_id}", dependencies=[Depends(require_owner_mode)])
 def cancel_download(download_id: str):
+    return _stop_download(download_id)
+
+
+def _stop_download(download_id, *, orphan_only=False):
     cancelled_payload = None
     with _DOWNLOADS_LOCK:
         managed = _MANAGED_CANCEL.get(download_id)
@@ -1823,6 +1943,8 @@ def cancel_download(download_id: str):
             raise HTTPException(404, "Download not found.")
         if rec["status"] not in ("paused", "downloading"):
             raise HTTPException(409, "Download is no longer active.")
+        if orphan_only and rec.get("parents") != []:
+            return {"cancelled": False, "id": download_id}
         if managed is not None:
             if not managed():
                 raise HTTPException(409, "Download has finished.")

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Download, Pause, Play, Square, X } from "lucide-react";
+import { Download, Pause, Play, RotateCcw, Square, X } from "lucide-react";
 import type { DownloadItem } from "@/api/types";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
@@ -32,6 +32,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
   const pauseDownload = useAppStore((s) => s.pauseDownload);
   const resumeDownload = useAppStore((s) => s.resumeDownload);
   const cancelDownload = useAppStore((s) => s.cancelDownload);
+  const retryDownload = useAppStore((s) => s.retryDownload);
   const dismissDownload = useAppStore((s) => s.dismissDownload);
   const clearFinishedDownloads = useAppStore((s) => s.clearFinishedDownloads);
 
@@ -112,6 +113,10 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
             const active = dl.status === "downloading" || dl.status === "paused";
             const pct = Math.min(100, Math.max(0, Math.round((dl.progress || 0) * 100)));
             const speedMbps = (dl.bytes_per_sec / (1024 * 1024)).toFixed(1);
+            // A part shows the downloads it belongs to: stopping them stops it too.
+            const owners = (dl.parents || [])
+              .map((owner) => downloads[owner]?.filename)
+              .filter(Boolean);
             return (
               <div key={dl.id} className="px-3.5 py-2.5 space-y-1.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
@@ -168,6 +173,17 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
                         </button>
                       </>
                     )}
+                    {dl.status === "failed" && (
+                      <button
+                        type="button"
+                        onClick={() => void retryDownload(dl.id)}
+                        aria-label={t("Retry")}
+                        title={t("Retry")}
+                        className="p-1 rounded hover:bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     {!active && (
                       <button
                         type="button"
@@ -200,7 +216,6 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
                       : dl.received_bytes > 0
                         ? formatByteSize(dl.received_bytes)
                         : ""}
-                    {dl.status === "failed" && dl.error ? dl.error : ""}
                   </span>
                   <span className="shrink-0 font-mono">
                     {dl.status === "downloading" &&
@@ -231,6 +246,16 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
                     )}
                   </span>
                 </div>
+                {active && owners.length > 0 && (
+                  <p className="text-[0.6875rem] text-[var(--rf-text-dim)] truncate">
+                    {t("Part of {names}", { names: owners.join(", ") })}
+                  </p>
+                )}
+                {dl.status === "failed" && dl.error && (
+                  <p className="text-[0.6875rem] text-[var(--rf-danger)] break-words whitespace-pre-wrap">
+                    {dl.error}
+                  </p>
+                )}
               </div>
             );
           })

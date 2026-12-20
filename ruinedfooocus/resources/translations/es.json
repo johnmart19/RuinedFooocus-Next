@@ -3699,5 +3699,7 @@
   "chat.vision_model_catalogue": "Catálogo de modelos de visión",
   "models.companion_parts_hint": "Su flujo también carga un codificador de texto y un VAE; se descargan con él salvo que el archivo los incluya.",
   "models.companion_parts": "hasta {size} de componentes",
-  "create.seed_random": "Aleatoria"
+  "create.seed_random": "Aleatoria",
+  "downloads.part_of": "Parte de {names}",
+  "downloads.retry_failed": "No se pudo reintentar la descarga."
 }

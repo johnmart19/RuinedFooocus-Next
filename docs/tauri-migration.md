@@ -14,6 +14,14 @@ Gradio-based app and is not developed here.
 - Downloads includes audio.cpp packages, audio.cpp and Sculta runtime installs,
   and dependency transfers for image, Audio, and Chat jobs. Stop cancels the
   associated preparation. Maintenance can clear idle retained download parts.
+- A model's split parts and vision projector show "Part of" their model; Stop on
+  the model stops them unless another download (running, paused, failed or
+  finished) or a request of their own needs them, also after a restart. A failed
+  download has Retry (same entry and owners); a failure names the host and HTTP
+  status, never the URL. A downloaded model whose encoder or VAE cannot be queued
+  gets a failed entry whose Retry queues what is still missing. A custom model
+  folder that does not exist is never created (it may be an unplugged drive): the
+  download fails with how to fix it.
 - A same-origin browser on the loopback interface can use a desktop-launched
   backend without signing in when account authentication is off. The running
   OpenAI-compatible API can switch MCP from API & Security.

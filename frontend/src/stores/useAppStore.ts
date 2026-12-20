@@ -89,6 +89,7 @@ interface AppState {
   pauseDownload: (id: string) => Promise<void>;
   resumeDownload: (id: string) => Promise<void>;
   cancelDownload: (id: string) => Promise<void>;
+  retryDownload: (id: string) => Promise<void>;
   clearFinishedDownloads: () => void;
   openInEditor: (path: string) => void;
   clearPendingEditorPath: () => void;
@@ -309,6 +310,24 @@ export const useAppStore = create<AppState>((set, get) => ({
       await apiFetch(`/api/v1/models/downloads/${encodeURIComponent(id)}`, { method: "DELETE" });
     } catch (err) {
       get().pushToast("error", err instanceof Error ? err.message : "Could not stop download.");
+    }
+  },
+
+  retryDownload: async (id) => {
+    try {
+      const res = await apiFetch<{ download: DownloadItem | null }>(
+        `/api/v1/models/downloads/${encodeURIComponent(id)}/retry`,
+        { method: "POST" },
+      );
+      set((s) => {
+        const next = { ...s.downloads };
+        // An entry for a model's missing files is replaced by an entry for each file.
+        if (res?.download) next[id] = res.download;
+        else delete next[id];
+        return { downloads: next };
+      });
+    } catch (err) {
+      get().pushToast("error", err instanceof Error ? err.message : "Could not retry download.");
     }
   },
 
@@ -610,6 +629,9 @@ export const useAppStore = create<AppState>((set, get) => ({
                       ? payload.progress
                       : prev?.progress || 0,
                 error: payload.error ? String(payload.error) : null,
+                parents: Array.isArray(payload.parents)
+                  ? payload.parents.map(String)
+                  : prev?.parents,
               },
             },
           };

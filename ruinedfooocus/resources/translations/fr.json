@@ -3699,5 +3699,7 @@
   "chat.vision_model_catalogue": "Catalogue de modèles de vision",
   "models.companion_parts_hint": "Son workflow charge aussi un encodeur de texte et un VAE ; ils sont téléchargés avec lui sauf si le fichier les contient.",
   "models.companion_parts": "jusqu'à {size} de composants",
-  "create.seed_random": "Aléatoire"
+  "create.seed_random": "Aléatoire",
+  "downloads.part_of": "Fait partie de {names}",
+  "downloads.retry_failed": "Impossible de relancer le téléchargement."
 }

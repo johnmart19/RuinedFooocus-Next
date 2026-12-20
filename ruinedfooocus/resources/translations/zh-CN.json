@@ -3699,5 +3699,7 @@
   "chat.vision_model_catalogue": "视觉模型目录",
   "models.companion_parts_hint": "其工作流还会加载文本编码器和 VAE；除非文件已包含，否则会一并下载。",
   "models.companion_parts": "最多 {size} 的组件",
-  "create.seed_random": "随机"
+  "create.seed_random": "随机",
+  "downloads.part_of": "{names} 的一部分",
+  "downloads.retry_failed": "无法重试下载。"
 }

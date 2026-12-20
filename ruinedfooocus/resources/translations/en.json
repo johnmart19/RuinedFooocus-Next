@@ -3699,5 +3699,7 @@
   "chat.vision_model_catalogue": "Vision model catalogue",
   "models.companion_parts_hint": "Its workflow also loads a text encoder and VAE; they download with it unless the file carries them.",
   "models.companion_parts": "up to {size} of parts",
-  "create.seed_random": "Random"
+  "create.seed_random": "Random",
+  "downloads.part_of": "Part of {names}",
+  "downloads.retry_failed": "Could not retry download."
 }
