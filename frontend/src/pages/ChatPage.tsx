@@ -864,7 +864,11 @@ export const ChatPage: React.FC = () => {
             {activeModel
               ? `${activeModel.split(/[\\/]/).pop()}${activeProjector ? ` + ${t("Vision")}` : ""}`
               : streaming
-                ? t("llama.cpp ({backend}) · Loading the model...", { backend: llamaBackend })
+                ? // Text already written means the model loaded; while a tool makes a
+                  // picture or clip the chat model is set aside to free the GPU.
+                  messages.at(-1)?.role === "assistant" && messages.at(-1)?.content
+                  ? t("llama.cpp ({backend}) · Running a tool...", { backend: llamaBackend })
+                  : t("llama.cpp ({backend}) · Loading the model...", { backend: llamaBackend })
                 : t("llama.cpp ({backend}) · Idle", { backend: llamaBackend })}
           </span>
           {Boolean(moeCache?.enabled) && (

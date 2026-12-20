@@ -3647,5 +3647,7 @@
   "workspace.no_3d_model_installed": "3D-модель ще не встановлено. Завантажте її, щоб перетворювати зображення на 3D.",
   "workspace.no_video_model_installed": "Відеомодель ще не встановлено. Завантажте її, щоб створювати кліпи.",
   "workspace.browse_models": "Переглянути моделі",
-  "settings.background_removal_device_hint": "Auto використовує GPU; CPU видаляє фон на процесорі й не займає відеопам'ять."
+  "settings.background_removal_device_hint": "Auto використовує GPU; CPU видаляє фон на процесорі й не займає відеопам'ять.",
+  "chat.status_running_tool": "llama.cpp ({backend}) · Працює інструмент...",
+  "prompting.rewrite_nothing_usable": "Модель не запропонувала нічого корисного для цього пресету. Промпт не змінено; спробуйте ще раз або виберіть більшу модель у Chat."
 }

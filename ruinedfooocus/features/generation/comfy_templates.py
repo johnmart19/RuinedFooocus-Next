@@ -5345,11 +5345,24 @@ def _keep_unpainted(prompt, data):
                 "crop": "disabled",
             },
         }
+        # A whole-frame redraw drifts in tone (a paler sky), which showed as a box
+        # around the painted area. Both frames match outside it, so matching the
+        # redraw's colour statistics to the source removes the drift, not the edit.
+        nodes[f"rf:keep-color:{key}"] = {
+            "class_type": "ColorTransfer",
+            "inputs": {
+                "image_target": [f"rf:keep-scale:{key}", 0],
+                "image_ref": ["rf:keep-source", 0],
+                "method": "reinhard_lab",
+                "source_stats": "per_frame",
+                "strength": 1.0,
+            },
+        }
         nodes[f"rf:keep:{key}"] = {
             "class_type": "ImageCompositeMasked",
             "inputs": {
                 "destination": ["rf:keep-source", 0],
-                "source": [f"rf:keep-scale:{key}", 0],
+                "source": [f"rf:keep-color:{key}", 0],
                 "x": 0,
                 "y": 0,
                 "resize_source": False,

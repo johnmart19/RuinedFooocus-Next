@@ -683,6 +683,11 @@ class PaintedMaskResultTests(unittest.TestCase):
         self.assertEqual(prompt["raw"]["inputs"]["images"], ["rf:keep:raw", 0])
         self.assertEqual(prompt["rf:keep-source"]["inputs"]["image"], "src.png")
         self.assertEqual(prompt["rf:keep-mask-image"]["inputs"]["mask"], ["rf:keep-source", 1])
+        # The redraw is colour-matched to the source before it is pasted in.
+        color = prompt["rf:keep-color:raw"]
+        self.assertEqual(color["class_type"], "ColorTransfer")
+        self.assertEqual(color["inputs"]["image_ref"], ["rf:keep-source", 0])
+        self.assertEqual(prompt["rf:keep:raw"]["inputs"]["source"], ["rf:keep-color:raw", 0])
 
     def test_workflow_that_composites_itself_is_only_scaled_to_the_source(self):
         prompt = self.graph(composite=True)

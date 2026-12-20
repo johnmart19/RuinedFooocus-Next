@@ -3647,5 +3647,7 @@
   "workspace.no_3d_model_installed": "Aucun modèle 3D n'est encore installé. Téléchargez-en un pour transformer des images en 3D.",
   "workspace.no_video_model_installed": "Aucun modèle vidéo n'est encore installé. Téléchargez-en un pour créer des clips.",
   "workspace.browse_models": "Parcourir les modèles",
-  "settings.background_removal_device_hint": "Auto utilise le GPU ; CPU supprime les arrière-plans sur le processeur et laisse la mémoire graphique libre."
+  "settings.background_removal_device_hint": "Auto utilise le GPU ; CPU supprime les arrière-plans sur le processeur et laisse la mémoire graphique libre.",
+  "chat.status_running_tool": "llama.cpp ({backend}) · Outil en cours...",
+  "prompting.rewrite_nothing_usable": "Le modèle n'a rien proposé d'utilisable pour ce préréglage. Votre prompt est inchangé ; réessayez ou choisissez un modèle plus grand dans Chat."
 }

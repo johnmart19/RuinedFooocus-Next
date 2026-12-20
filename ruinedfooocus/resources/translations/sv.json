@@ -3647,5 +3647,7 @@
   "workspace.no_3d_model_installed": "Ingen 3D-modell är installerad än. Ladda ner en för att göra bilder till 3D.",
   "workspace.no_video_model_installed": "Ingen videomodell är installerad än. Ladda ner en för att skapa klipp.",
   "workspace.browse_models": "Bläddra bland modeller",
-  "settings.background_removal_device_hint": "Auto använder GPU:n; CPU tar bort bakgrunder på processorn och lämnar grafikminnet fritt."
+  "settings.background_removal_device_hint": "Auto använder GPU:n; CPU tar bort bakgrunder på processorn och lämnar grafikminnet fritt.",
+  "chat.status_running_tool": "llama.cpp ({backend}) · Kör ett verktyg...",
+  "prompting.rewrite_nothing_usable": "Modellen föreslog inget användbart för den här förinställningen. Prompten är oförändrad; försök igen eller välj en större modell i Chat."
 }

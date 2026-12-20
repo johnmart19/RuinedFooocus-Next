@@ -18,6 +18,17 @@ REWRITE_LITERALS = re.compile(
 # ("Preserve __wildcards__, [a|b] ...") instead of from the user's prompt.
 PROMPT_SYNTAX = re.compile(r"__[^\s_][^\n]*?__|\[[^\[\]\n|]*\|[^\[\]\n]*\]")
 TAG_OR_GROUP = re.compile(r"</?[A-Za-z][^<>\n]*>|\[[^\[\]\n]*\]")
+# Midjourney parameters (--ar 16:9, --v 5): small models add them, no RF model reads them.
+CLI_FLAG = re.compile(r"(?<!\S)--[a-z][\w-]*(?:[ \t]+(?!--)[^\s,]+)?", re.IGNORECASE)
+
+
+def _tidy(text):
+    """Empty comma segments and dangling punctuation left by removed parts."""
+    lines = []
+    for line in text.splitlines():
+        parts = [part.strip(" \t.:;") for part in line.split(",")]
+        lines.append(", ".join(part for part in parts if re.search(r"\w", part)))
+    return "\n".join(line for line in lines if line).strip()
 
 
 def safe_rewrite(original, proposed):
@@ -35,6 +46,9 @@ def safe_rewrite(original, proposed):
     invented = TAG_OR_GROUP.sub(
         lambda match: match.group() if match.group() in original else "", invented
     )
+    flags = CLI_FLAG.sub(lambda match: match.group() if match.group() in original else "", invented)
+    if flags != invented:
+        invented = _tidy(flags)
     if invented != proposed:
         lines = [line.strip(" \t,;:") for line in invented.splitlines()]
         proposed = "\n".join(line for line in lines if re.search(r"\w", line))
@@ -83,6 +97,11 @@ def rewrite(prompt, preset):
             "then try again. " + detail
         ) from error
     result = safe_rewrite(prompt, proposed)
+    if result.strip() == prompt.strip() and proposed.strip() != prompt.strip():
+        raise ValueError(
+            "The model suggested nothing usable for this preset. Your prompt is unchanged; "
+            "try again or choose a larger model in Chat."
+        )
     if result.strip() == prompt.strip():
         # The chat runtime returns the prompt itself when it cannot run a model.
         raise ValueError(

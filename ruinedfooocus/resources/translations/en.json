@@ -3647,5 +3647,7 @@
   "workspace.no_3d_model_installed": "No 3D model is installed yet. Download one to turn pictures into 3D.",
   "workspace.no_video_model_installed": "No video model is installed yet. Download one to make clips.",
   "workspace.browse_models": "Browse models",
-  "settings.background_removal_device_hint": "Auto uses the GPU; CPU removes backgrounds on the processor and keeps graphics memory free."
+  "settings.background_removal_device_hint": "Auto uses the GPU; CPU removes backgrounds on the processor and keeps graphics memory free.",
+  "chat.status_running_tool": "llama.cpp ({backend}) · Running a tool...",
+  "prompting.rewrite_nothing_usable": "The model suggested nothing usable for this preset. Your prompt is unchanged; try again or choose a larger model in Chat."
 }

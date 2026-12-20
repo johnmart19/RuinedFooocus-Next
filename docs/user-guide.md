@@ -217,7 +217,9 @@ handles the common editing steps; the same source, mask and generation controls 
 - A workflow with a prompt enhancer receives your text as its user prompt; the enhancer's
   own instructions stay as ComfyUI ships them.
 - Inpainting workflows switch the canvas to mask painting: paint the area to change. Only the
-  painted area changes, and the result keeps the source image's size. The prompt, negative
+  painted area changes, and the result keeps the source image's size. A workflow that redraws
+  the whole picture (Anima's inpaint) is colour-matched to the source before the painted area
+  is blended in, so it does not show as a paler box. The prompt, negative
   prompt and mask tools appear only for workflows that use them (an upscaler has none).
 - Workflows that take several images show a slot for each extra image; choose or drop them
   before Run, and remove one with its ✕.

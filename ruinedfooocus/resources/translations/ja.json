@@ -3647,5 +3647,7 @@
   "workspace.no_3d_model_installed": "3D モデルがまだインストールされていません。画像を 3D にするにはダウンロードしてください。",
   "workspace.no_video_model_installed": "動画モデルがまだインストールされていません。クリップを作るにはダウンロードしてください。",
   "workspace.browse_models": "モデルを探す",
-  "settings.background_removal_device_hint": "Auto は GPU を使います。CPU はプロセッサで背景を除去し、グラフィックメモリを空けておきます。"
+  "settings.background_removal_device_hint": "Auto は GPU を使います。CPU はプロセッサで背景を除去し、グラフィックメモリを空けておきます。",
+  "chat.status_running_tool": "llama.cpp ({backend}) · ツールを実行中...",
+  "prompting.rewrite_nothing_usable": "このプリセットではモデルから使える提案がありませんでした。プロンプトは変更されていません。もう一度試すか、Chat でより大きなモデルを選んでください。"
 }

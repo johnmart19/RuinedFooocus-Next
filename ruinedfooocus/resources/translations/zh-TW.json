@@ -3647,5 +3647,7 @@
   "workspace.no_3d_model_installed": "尚未安裝 3D 模型。下載一個即可將圖片轉為 3D。",
   "workspace.no_video_model_installed": "尚未安裝影片模型。下載一個即可製作影片片段。",
   "workspace.browse_models": "瀏覽模型",
-  "settings.background_removal_device_hint": "Auto 使用 GPU；CPU 在處理器上移除背景，不佔用顯示記憶體。"
+  "settings.background_removal_device_hint": "Auto 使用 GPU；CPU 在處理器上移除背景，不佔用顯示記憶體。",
+  "chat.status_running_tool": "llama.cpp（{backend}）· 正在執行工具...",
+  "prompting.rewrite_nothing_usable": "模型沒有為此預設提供可用的內容。提示詞未變更；請重試，或在 Chat 中選擇更大的模型。"
 }

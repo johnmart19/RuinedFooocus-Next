@@ -3647,5 +3647,7 @@
   "workspace.no_3d_model_installed": "Noch kein 3D-Modell installiert. Lade eines herunter, um Bilder in 3D umzuwandeln.",
   "workspace.no_video_model_installed": "Noch kein Videomodell installiert. Lade eines herunter, um Clips zu erstellen.",
   "workspace.browse_models": "Modelle durchsuchen",
-  "settings.background_removal_device_hint": "Auto nutzt die GPU; CPU entfernt Hintergründe auf dem Prozessor und hält den Grafikspeicher frei."
+  "settings.background_removal_device_hint": "Auto nutzt die GPU; CPU entfernt Hintergründe auf dem Prozessor und hält den Grafikspeicher frei.",
+  "chat.status_running_tool": "llama.cpp ({backend}) · Werkzeug läuft...",
+  "prompting.rewrite_nothing_usable": "Das Modell hat für diese Vorlage nichts Brauchbares vorgeschlagen. Dein Prompt bleibt unverändert; versuche es erneut oder wähle in Chat ein größeres Modell."
 }

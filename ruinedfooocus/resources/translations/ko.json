@@ -3647,5 +3647,7 @@
   "workspace.no_3d_model_installed": "아직 설치된 3D 모델이 없습니다. 이미지를 3D로 바꾸려면 하나를 다운로드하세요.",
   "workspace.no_video_model_installed": "아직 설치된 비디오 모델이 없습니다. 클립을 만들려면 하나를 다운로드하세요.",
   "workspace.browse_models": "모델 둘러보기",
-  "settings.background_removal_device_hint": "Auto는 GPU를 사용합니다. CPU는 프로세서에서 배경을 제거하고 그래픽 메모리를 비워 둡니다."
+  "settings.background_removal_device_hint": "Auto는 GPU를 사용합니다. CPU는 프로세서에서 배경을 제거하고 그래픽 메모리를 비워 둡니다.",
+  "chat.status_running_tool": "llama.cpp ({backend}) · 도구 실행 중...",
+  "prompting.rewrite_nothing_usable": "이 프리셋에 대해 모델이 쓸 만한 제안을 하지 않았습니다. 프롬프트는 그대로입니다. 다시 시도하거나 Chat에서 더 큰 모델을 선택하세요."
 }

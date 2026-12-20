@@ -3647,5 +3647,7 @@
   "workspace.no_3d_model_installed": "Nessun modello 3D installato. Scaricane uno per trasformare le immagini in 3D.",
   "workspace.no_video_model_installed": "Nessun modello video installato. Scaricane uno per creare clip.",
   "workspace.browse_models": "Sfoglia modelli",
-  "settings.background_removal_device_hint": "Auto usa la GPU; CPU rimuove gli sfondi sul processore e lascia libera la memoria grafica."
+  "settings.background_removal_device_hint": "Auto usa la GPU; CPU rimuove gli sfondi sul processore e lascia libera la memoria grafica.",
+  "chat.status_running_tool": "llama.cpp ({backend}) · Strumento in esecuzione...",
+  "prompting.rewrite_nothing_usable": "Il modello non ha suggerito nulla di utile per questo preset. Il prompt resta invariato; riprova o scegli un modello più grande in Chat."
 }

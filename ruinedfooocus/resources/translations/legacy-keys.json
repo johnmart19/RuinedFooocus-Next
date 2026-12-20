@@ -3642,5 +3642,7 @@
   "No video model is installed yet. Download one to make clips.": "workspace.no_video_model_installed",
   "Browse models": "workspace.browse_models",
   "Background removal device": "settings.background_removal_device",
-  "Auto uses the GPU; CPU removes backgrounds on the processor and keeps graphics memory free.": "settings.background_removal_device_hint"
+  "Auto uses the GPU; CPU removes backgrounds on the processor and keeps graphics memory free.": "settings.background_removal_device_hint",
+  "llama.cpp ({backend}) · Running a tool...": "chat.status_running_tool",
+  "The model suggested nothing usable for this preset. Your prompt is unchanged; try again or choose a larger model in Chat.": "prompting.rewrite_nothing_usable"
 }

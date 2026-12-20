@@ -11,6 +11,14 @@ from ruinedfooocus.features.prompting.token_variation import (
 )
 
 HELD = "zqheld{}zq"
+# Words that hold a prompt together: swapping "in" for a random word gave
+# "a red fox nontoxic a snowy forest". Only the other words vary.
+FUNCTION_WORDS = frozenset(
+    """a an the and or but nor of in on at to for from with without by into onto
+    over under above below between behind beside near through during after before
+    as is are was were be been being it its this that these those he she they we
+    you i his her their our your my me him them us not no very so than then""".split()
+)
 
 
 def keep_prompt_syntax(prompt, vary):
@@ -45,6 +53,7 @@ def randomize_words(prompt, strength, *, rng=None):
         if (
             words
             and word not in ("AND", "BREAK")
+            and word.lower() not in FUNCTION_WORDS
             and not word.isdigit()
             and word.lower() in vocabulary
             and rng.random() < strength / 100
