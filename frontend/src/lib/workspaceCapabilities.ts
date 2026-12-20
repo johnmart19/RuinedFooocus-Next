@@ -434,7 +434,7 @@ export function optionProblem(
     min?: number | null;
     max?: number | null;
     exclusive_min?: boolean;
-    choices?: string[];
+    choices?: Array<string | number>;
   },
   value: unknown,
 ): OptionProblem | null {

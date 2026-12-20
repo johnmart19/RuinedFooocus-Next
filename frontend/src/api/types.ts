@@ -97,7 +97,7 @@ export interface OptionVariant {
   max?: number | null;
   step?: number | null;
   default?: unknown;
-  choices?: string[];
+  choices?: Array<string | number>;
 }
 
 export interface TemplateOptionItem {

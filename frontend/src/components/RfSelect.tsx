@@ -58,7 +58,9 @@ export const RfSelect: React.FC<RfSelectProps> = ({
   const normalized = useMemo<SelectOption[]>(
     () =>
       options.map((item) => {
-        const option = typeof item === "string" ? { value: item, label: item } : item;
+        const raw = typeof item === "string" ? { value: item, label: item } : item;
+        // Server data can carry numbers ("auto", 8, 10): text, never a crashed page.
+        const option = { ...raw, value: String(raw.value), label: String(raw.label ?? raw.value) };
         const whole = t(option.label);
         const label =
           whole !== option.label || !option.label.includes(" · ")

@@ -62,7 +62,8 @@ export interface TemplateOptionLike {
   /** The value must be greater than min, not equal to it. */
   exclusive_min?: boolean;
   step?: number | null;
-  choices?: string[];
+  /** Text, or numbers too in a mixed combo ("auto", 8, 10): sent back as text. */
+  choices?: Array<string | number>;
   info?: string | null;
   multiline?: boolean;
 }
@@ -461,8 +462,8 @@ export function TemplateOptionField({
               ? [{ value: "", label: t("Auto") }]
               : []),
             ...(option.choices || []).map((choice) => ({
-              value: choice,
-              label: choiceLabel(choice),
+              value: String(choice),
+              label: choiceLabel(String(choice)),
             })),
           ]}
           searchable={(option.choices || []).length > 8}
