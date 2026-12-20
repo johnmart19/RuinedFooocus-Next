@@ -94,6 +94,15 @@ def drafter_for(model, folders=()):
 
 def _model_numbers(path, *suffixes):
     """{suffix: value} of ``<architecture>.<suffix>`` keys in a GGUF header."""
+    try:
+        stat = Path(path).stat()
+    except OSError:
+        return {}
+    return dict(_cached_numbers(str(path), (stat.st_size, stat.st_mtime_ns), suffixes))
+
+
+@lru_cache(maxsize=512)
+def _cached_numbers(path, signature, suffixes):
     from ruinedfooocus.features.models.gguf_metadata import (
         read_scalar_numbers,
         read_scalar_strings,
@@ -104,11 +113,11 @@ def _model_numbers(path, *suffixes):
             "general.architecture"
         )
         if not architecture:
-            return {}
+            return ()
         found = read_scalar_numbers(path, [f"{architecture}.{suffix}" for suffix in suffixes])
     except (OSError, ValueError):
-        return {}
-    return {key.removeprefix(f"{architecture}."): value for key, value in found.items()}
+        return ()
+    return tuple((key.removeprefix(f"{architecture}."), value) for key, value in found.items())
 
 
 def built_in_mtp(model):

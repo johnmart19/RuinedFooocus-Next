@@ -464,13 +464,18 @@ def initialized_image_tools(
     }
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=256)
 def _embedded_reasoning_template(path, signature):
-    from gguf import GGUFReader
+    # The header reader skips the vocabulary; gguf's GGUFReader builds every token
+    # (about 13 s for a 250k vocabulary, on each start for each listed model).
+    from ruinedfooocus.features.models.gguf_metadata import read_scalar_strings
 
-    field = GGUFReader(path).get_field("tokenizer.chat_template")
-    template = field.contents() if field else ""
-    return template if isinstance(template, str) and len(template) <= 1024 * 1024 else ""
+    try:
+        found = read_scalar_strings(path, {"tokenizer.chat_template"}, max_string_bytes=1024 * 1024)
+    except (OSError, ValueError):
+        return ""
+    template = found.get("tokenizer.chat_template", "")
+    return template if isinstance(template, str) else ""
 
 
 def _template_image_tools(result, values, template, resources, vision):
