@@ -305,10 +305,14 @@ class Server:
         projector = projector_path(settings)
         if projector:
             extra += ["--mmproj", str(projector)]
-        # A drafter shipped for this model (dflash-<model>.gguf) speeds it up.
-        from ruinedfooocus.features.chat.draft_models import drafter_arguments
+        # Speculative decoding: the model's MTP head or a drafter shipped for it.
+        from ruinedfooocus.features.chat.draft_models import (
+            drafter_arguments,
+            lookup_table_arguments,
+        )
 
         extra += drafter_arguments(model, gpu=gpu)
+        extra += lookup_table_arguments(model)
         if not gpu:
             extra += [
                 "--no-mmproj-offload",

@@ -18,7 +18,10 @@ SPEC_TYPES = {
     "eagle3": "draft-eagle3",
 }
 PREFIXES = tuple(f"{name}-" for name in SPEC_TYPES)
-DRAFT_TOKENS = 15  # The publisher's recommended --spec-draft-n-max for DFlash-2.
+DRAFT_TOKENS = 15  # The most a drafter is asked for (Muse's DFlash-2: block 16 - 1).
+# Built-in multi-token prediction (a NextN head inside the model): Unsloth measured
+# 2 as fastest for Qwen4 (deeper drafts were slower).
+MTP_TOKENS = 2
 # A quantization at the end of a GGUF name: Q4_K_M, UD-Q3_K_XL, IQ4_XS, Q8_0, BF16...
 _QUANT = re.compile(r"[-_.](?:UD-)?(?:I?Q\d(?:_[A-Z0-9]+)*|BF16|F16|F32|MXFP4(?:_MOE)?)$", re.I)
 
@@ -89,18 +92,59 @@ def drafter_for(model, folders=()):
     return None
 
 
+def _model_numbers(path, *suffixes):
+    """{suffix: value} of ``<architecture>.<suffix>`` keys in a GGUF header."""
+    from ruinedfooocus.features.models.gguf_metadata import (
+        read_scalar_numbers,
+        read_scalar_strings,
+    )
+
+    try:
+        architecture = read_scalar_strings(path, {"general.architecture"}).get(
+            "general.architecture"
+        )
+        if not architecture:
+            return {}
+        found = read_scalar_numbers(path, [f"{architecture}.{suffix}" for suffix in suffixes])
+    except (OSError, ValueError):
+        return {}
+    return {key.removeprefix(f"{architecture}."): value for key, value in found.items()}
+
+
+def built_in_mtp(model):
+    """True for a model with its own multi-token prediction head (Qwen4's NextN)."""
+    return _model_numbers(model, "nextn_predict_layers").get("nextn_predict_layers", 0) > 0
+
+
 def drafter_arguments(model, *, gpu, folders=()):
+    """llama-server arguments for speculative decoding: the model's own MTP head when
+    it has one (llama.cpp skips that head unless asked), else a matching drafter."""
+    if built_in_mtp(model):
+        # A separate drafter of the same model (Unsloth's DFlash for Qwen4) is slower
+        # than the built-in head on this llama.cpp, Unsloth measured; MTP wins.
+        return ["--spec-type", "draft-mtp", "--spec-draft-n-max", str(MTP_TOKENS)]
     found = drafter_for(model, folders)
     if found is None:
         return []
     path, spec_type = found
+    # A DFlash drafter predicts at most block_size - 1 tokens per step.
+    block = _model_numbers(path, "block_size").get("block_size")
+    tokens = min(DRAFT_TOKENS, block - 1) if block and block > 1 else DRAFT_TOKENS
     return [
         "--model-draft",
         str(path),
         "--spec-type",
         spec_type,
         "--spec-draft-n-max",
-        str(DRAFT_TOKENS),
+        str(tokens),
         "--spec-draft-ngl",
         "999" if gpu else "0",
     ]
+
+
+def lookup_table_arguments(model):
+    """Keep an n-gram lookup table (Qwen4's "engram", ~11.5 GB in its own split part)
+    in system RAM: only the core weights belong in VRAM."""
+    if _model_numbers(model, "ple.layers"):
+        return ["-ot", "per_layer_token_embd=CPU"]
+    return []

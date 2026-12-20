@@ -20,6 +20,33 @@ after a runtime replacement has begun may leave no active model; the Load result
 reports the runtime that actually remains. Loading another model is still a
 serial compute operation. There is no simultaneous Chat/image compute guarantee.
 
+## Speculative decoding and large lookup tables
+
+RF reads the model file's header before loading and adds what it needs:
+
+- **Built-in multi-token prediction:** a model with its own MTP head
+  (`<arch>.nextn_predict_layers` above 0, such as Qwen4-35B-A3B) loads with
+  `--spec-type draft-mtp --spec-draft-n-max 2`. llama.cpp skips that head
+  otherwise. It is preferred over a separate drafter of the same model, which
+  Unsloth measured as slower on this llama.cpp build.
+- **Separate drafter:** a `dflash-*`, `dflash2-*`, `dspark-*` or `eagle3-*` GGUF
+  in a Chat folder, named after the model or after another quantization of it
+  (`dflash-Qwen4-35B-A3B-Q8_0.gguf` fits `Qwen4-35B-A3B-UD-Q3_K_XL-…`). It
+  drafts at most `block_size − 1` tokens per step (15 for Muse Glimmer 1.5's
+  block of 16). Its header must be a drafter architecture; a name alone is not
+  enough.
+- **Lookup table in RAM:** a model with an n-gram lookup table
+  (`<arch>.ple.layers`, Qwen4's "engram", about 11.5 GB in the second split
+  part) loads with `-ot per_layer_token_embd=CPU`, so only the core weights
+  need VRAM.
+- **Thinking switches:** a short Chat answer (the image review) asks for no
+  thinking with both `enable_thinking=false` and `reasoning_effort=low`. A
+  template that refuses that pair is asked again with `enable_thinking` only.
+
+Chat's model list shows the drafter in use, or "built-in (MTP)". To check a
+model: load it, then open the backend console; the llama-server line shows the
+flags above.
+
 ## Local text attachments
 
 In the owner WebUI Chat, choose **Attach text files** below the message field.

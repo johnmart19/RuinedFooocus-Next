@@ -125,6 +125,67 @@ class AutodetectChatFilesTests(unittest.TestCase):
         self.assertIn("dflash-*.gguf", model_inbox.unknown_reason(path))
 
 
+def tiny_gguf(path, architecture, numbers):
+    """A real GGUF with only metadata: what RF reads before loading a model."""
+    import numpy as np
+    from gguf import GGUFWriter
+
+    writer = GGUFWriter(str(path), architecture)
+    for key, value in numbers.items():
+        if isinstance(value, list):
+            writer.add_array(key, value)
+        else:
+            writer.add_uint32(key, value)
+    writer.add_tensor("token_embd.weight", np.zeros((2, 2), dtype=np.float32))
+    writer.write_header_to_file()
+    writer.write_kv_data_to_file()
+    writer.write_tensors_to_file()
+    writer.close()
+    return path
+
+
+class SpeculativeDecodingTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp())
+
+    def test_header_numbers_are_read_without_loading_the_model(self):
+        from ruinedfooocus.features.models.gguf_metadata import read_scalar_numbers
+
+        path = tiny_gguf(
+            self.folder / "m.gguf",
+            "qwen4exp",
+            {"qwen4exp.nextn_predict_layers": 1, "qwen4exp.ple.layers": [1, 2]},
+        )
+        self.assertEqual(
+            read_scalar_numbers(path, ["qwen4exp.nextn_predict_layers", "qwen4exp.ple.layers"]),
+            {"qwen4exp.nextn_predict_layers": 1, "qwen4exp.ple.layers": 1},
+        )
+
+    def test_a_model_with_its_own_mtp_head_uses_it_and_keeps_its_table_in_ram(self):
+        model = tiny_gguf(
+            self.folder / "Qwen4-35B-A3B-Q3_K_XL.gguf",
+            "qwen4exp",
+            {"qwen4exp.nextn_predict_layers": 1, "qwen4exp.ple.layers": [1]},
+        )
+        tiny_gguf(
+            self.folder / "dflash-Qwen4-35B-A3B-Q8_0.gguf", "dflash", {"dflash.block_size": 8}
+        )
+        self.assertEqual(
+            draft_models.drafter_arguments(model, gpu=True),
+            ["--spec-type", "draft-mtp", "--spec-draft-n-max", "2"],
+        )
+        self.assertEqual(
+            draft_models.lookup_table_arguments(model), ["-ot", "per_layer_token_embd=CPU"]
+        )
+
+    def test_a_drafter_is_asked_for_at_most_its_block_size_minus_one(self):
+        model = tiny_gguf(self.folder / "Big-Q4_K_M.gguf", "llama", {})
+        tiny_gguf(self.folder / "dflash-Big-Q8_0.gguf", "dflash", {"dflash.block_size": 8})
+        arguments = draft_models.drafter_arguments(model, gpu=True)
+        self.assertEqual(arguments[arguments.index("--spec-draft-n-max") + 1], "7")
+        self.assertEqual(draft_models.lookup_table_arguments(model), [])
+
+
 class ThinkingSwitchTests(unittest.TestCase):
     def test_a_template_refusing_both_switches_is_retried_with_one(self):
         from ruinedfooocus.backends.llama.llama_server import Server

@@ -95,9 +95,11 @@ def _add_chat_task(worker, data, kind, owner):
 
 
 def _drafter_name(path):
-    from ruinedfooocus.features.chat.draft_models import drafter_for
+    from ruinedfooocus.features.chat.draft_models import built_in_mtp, drafter_for
 
     try:
+        if built_in_mtp(path):
+            return "built-in (MTP)"
         found = drafter_for(path)
     except Exception:
         return None

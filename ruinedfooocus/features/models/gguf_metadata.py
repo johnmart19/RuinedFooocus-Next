@@ -139,6 +139,37 @@ def read_scalar_strings(path, names, *, max_string_bytes=4096):
     return result
 
 
+def read_scalar_numbers(path, names):
+    """Read selected GGUF numeric scalars (block sizes, layer counts), header only.
+    A key that is an array answers with its first element when that is a number."""
+    wanted = set(names)
+    result = {}
+    with open(path, "rb") as stream:
+        reader = _HeaderStream(stream, path)
+        for key, kind in reader.fields():
+            if key in wanted and kind in _SCALARS:
+                result[key] = reader.integer(_SCALARS[kind])
+            elif key in wanted and kind == 9:  # ARRAY: its first number
+                element, count = reader.integer("I"), reader.integer("Q")
+                if count > 1_000_000:
+                    raise ValueError("GGUF metadata array is too large")
+                if element in _SCALARS and count:
+                    size = struct.calcsize(_SCALARS[element])
+                    result[key] = reader.integer(_SCALARS[element])
+                    reader.skip(size * (count - 1))
+                elif element == 8:
+                    for _ in range(count):
+                        reader.skip(reader.integer("Q"))
+                elif element not in _SCALARS:
+                    raise ValueError("Unsupported GGUF array element type")
+            else:
+                reader.skip_value(kind)
+            if wanted.issubset(result):
+                break
+        reader.unchanged(path)
+    return result
+
+
 def _shape(value):
     if not isinstance(value, (list, tuple)) or len(value) > 8:
         raise ValueError("Invalid GGUF logical shape")
