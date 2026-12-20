@@ -193,7 +193,8 @@ def get_gallery_item(path: str = Query(...)):
         )
     except (OSError, ValueError) as error:  # Not a picture or media file it can read.
         raise HTTPException(415, "This file is not a picture, video, audio or 3D file.") from error
-    formatted = format_metadata(raw_meta)
+    # The readers return what the file says; where it is comes from the request.
+    formatted = format_metadata({**raw_meta, "file_path": str(target)})
     return {
         "path": str(target),
         "filename": target.name,

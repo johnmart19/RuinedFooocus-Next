@@ -613,6 +613,12 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
             "/api/v1/gallery/item", params={"path": str(not_image)}, headers=self.headers
         )
         self.assertEqual(item.status_code, 415)
+        # A picture's details name where it is.
+        picture = self.client.get(
+            "/api/v1/gallery/item", params={"path": up["path"]}, headers=self.headers
+        )
+        self.assertEqual(picture.status_code, 200, picture.text)
+        self.assertEqual(picture.json()["metadata"]["File Path"], str(Path(up["path"]).resolve()))
 
     def test_popular_comfyui_previews_and_media_serving(self) -> None:
         resp = self.client.get(
