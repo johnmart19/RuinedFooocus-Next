@@ -467,6 +467,15 @@ def create_editor_session(payload: EditorSessionCreateRequest, request: Request)
         raise HTTPException(404, "No source image is available to open in Editor.")
     if media_files.suffix_kind(source_path) != "image":
         raise HTTPException(415, "The Editor opens images. Open this file from Video, Audio or 3D.")
+    if source_path.suffix.lower() != ".exr":  # EXR has its own decoder, not Pillow.
+        from PIL import Image
+
+        try:
+            # Any unknown suffix counts as an image above; only a readable picture opens.
+            with Image.open(source_path) as picture:
+                picture.verify()
+        except (OSError, ValueError) as error:
+            raise HTTPException(415, "This file is not a picture the Editor can open.") from error
 
     from ruinedfooocus.features.gallery.image_metadata import read_metadata
 

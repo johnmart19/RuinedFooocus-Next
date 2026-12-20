@@ -577,6 +577,20 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         )
         self.assertEqual(bad_compose.status_code, 400)
 
+        # A file that is not a picture is refused with 415, not a server error.
+        not_image = Path(up["path"]).with_name("ed_val.ini")
+        not_image.write_text("[section]\nkey=value\n", encoding="utf-8")
+        refused = self.client.post(
+            "/api/v1/editor/sessions",
+            json={"source": "upload", "path": str(not_image)},
+            headers=self.headers,
+        )
+        self.assertEqual(refused.status_code, 415)
+        item = self.client.get(
+            "/api/v1/gallery/item", params={"path": str(not_image)}, headers=self.headers
+        )
+        self.assertEqual(item.status_code, 415)
+
     def test_popular_comfyui_previews_and_media_serving(self) -> None:
         resp = self.client.get(
             "/api/v1/models/popular?source=ComfyUI",

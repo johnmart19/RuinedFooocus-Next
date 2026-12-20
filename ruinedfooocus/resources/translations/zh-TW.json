@@ -3649,5 +3649,7 @@
   "workspace.browse_models": "瀏覽模型",
   "settings.background_removal_device_hint": "Auto 使用 GPU；CPU 在處理器上移除背景，不佔用顯示記憶體。",
   "chat.status_running_tool": "llama.cpp（{backend}）· 正在執行工具...",
-  "prompting.rewrite_nothing_usable": "模型沒有為此預設提供可用的內容。提示詞未變更；請重試，或在 Chat 中選擇更大的模型。"
+  "prompting.rewrite_nothing_usable": "模型沒有為此預設提供可用的內容。提示詞未變更；請重試，或在 Chat 中選擇更大的模型。",
+  "gallery.not_a_media_file": "此檔案不是圖片、影片、音訊或 3D 檔案。",
+  "editor.not_an_image": "此檔案不是編輯器能開啟的圖片。"
 }

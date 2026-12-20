@@ -3649,5 +3649,7 @@
   "workspace.browse_models": "Modellen bekijken",
   "settings.background_removal_device_hint": "Auto gebruikt de GPU; CPU verwijdert achtergronden op de processor en houdt het grafisch geheugen vrij.",
   "chat.status_running_tool": "llama.cpp ({backend}) · Hulpmiddel wordt uitgevoerd...",
-  "prompting.rewrite_nothing_usable": "Het model stelde niets bruikbaars voor bij deze voorinstelling. Je prompt is ongewijzigd; probeer het opnieuw of kies een groter model in Chat."
+  "prompting.rewrite_nothing_usable": "Het model stelde niets bruikbaars voor bij deze voorinstelling. Je prompt is ongewijzigd; probeer het opnieuw of kies een groter model in Chat.",
+  "gallery.not_a_media_file": "Dit bestand is geen afbeelding, video, audio of 3D-bestand.",
+  "editor.not_an_image": "Dit bestand is geen afbeelding die de Editor kan openen."
 }

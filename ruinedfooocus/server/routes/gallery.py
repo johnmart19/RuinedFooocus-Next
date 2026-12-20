@@ -185,11 +185,14 @@ def get_gallery_item(path: str = Query(...)):
     target = Path(path).expanduser().resolve()
     if not target.is_file():
         raise HTTPException(404, "Image not found.")
-    raw_meta = (
-        get_png_metadata(str(target))
-        if target.suffix.lower() == ".png"
-        else get_media_metadata(target)
-    )
+    try:
+        raw_meta = (
+            get_png_metadata(str(target))
+            if target.suffix.lower() == ".png"
+            else get_media_metadata(target)
+        )
+    except (OSError, ValueError) as error:  # Not a picture or media file it can read.
+        raise HTTPException(415, "This file is not a picture, video, audio or 3D file.") from error
     formatted = format_metadata(raw_meta)
     return {
         "path": str(target),

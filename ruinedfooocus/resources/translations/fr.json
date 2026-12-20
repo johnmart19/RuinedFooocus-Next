@@ -3649,5 +3649,7 @@
   "workspace.browse_models": "Parcourir les modèles",
   "settings.background_removal_device_hint": "Auto utilise le GPU ; CPU supprime les arrière-plans sur le processeur et laisse la mémoire graphique libre.",
   "chat.status_running_tool": "llama.cpp ({backend}) · Outil en cours...",
-  "prompting.rewrite_nothing_usable": "Le modèle n'a rien proposé d'utilisable pour ce préréglage. Votre prompt est inchangé ; réessayez ou choisissez un modèle plus grand dans Chat."
+  "prompting.rewrite_nothing_usable": "Le modèle n'a rien proposé d'utilisable pour ce préréglage. Votre prompt est inchangé ; réessayez ou choisissez un modèle plus grand dans Chat.",
+  "gallery.not_a_media_file": "Ce fichier n'est ni une image, ni une vidéo, ni un audio, ni un fichier 3D.",
+  "editor.not_an_image": "Ce fichier n'est pas une image que l'Éditeur peut ouvrir."
 }

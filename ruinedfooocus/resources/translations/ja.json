@@ -3649,5 +3649,7 @@
   "workspace.browse_models": "モデルを探す",
   "settings.background_removal_device_hint": "Auto は GPU を使います。CPU はプロセッサで背景を除去し、グラフィックメモリを空けておきます。",
   "chat.status_running_tool": "llama.cpp ({backend}) · ツールを実行中...",
-  "prompting.rewrite_nothing_usable": "このプリセットではモデルから使える提案がありませんでした。プロンプトは変更されていません。もう一度試すか、Chat でより大きなモデルを選んでください。"
+  "prompting.rewrite_nothing_usable": "このプリセットではモデルから使える提案がありませんでした。プロンプトは変更されていません。もう一度試すか、Chat でより大きなモデルを選んでください。",
+  "gallery.not_a_media_file": "このファイルは画像・動画・音声・3D ファイルではありません。",
+  "editor.not_an_image": "このファイルはエディターで開ける画像ではありません。"
 }

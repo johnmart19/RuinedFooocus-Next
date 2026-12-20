@@ -3649,5 +3649,7 @@
   "workspace.browse_models": "Modellere göz at",
   "settings.background_removal_device_hint": "Auto GPU'yu kullanır; CPU arka planları işlemcide kaldırır ve grafik belleğini boş bırakır.",
   "chat.status_running_tool": "llama.cpp ({backend}) · Araç çalışıyor...",
-  "prompting.rewrite_nothing_usable": "Model bu ön ayar için kullanışlı bir şey önermedi. İsteminiz değişmedi; yeniden deneyin veya Chat'te daha büyük bir model seçin."
+  "prompting.rewrite_nothing_usable": "Model bu ön ayar için kullanışlı bir şey önermedi. İsteminiz değişmedi; yeniden deneyin veya Chat'te daha büyük bir model seçin.",
+  "gallery.not_a_media_file": "Bu dosya bir resim, video, ses veya 3D dosyası değil.",
+  "editor.not_an_image": "Bu dosya, Düzenleyicinin açabileceği bir resim değil."
 }

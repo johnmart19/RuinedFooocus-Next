@@ -3649,5 +3649,7 @@
   "workspace.browse_models": "Sfoglia modelli",
   "settings.background_removal_device_hint": "Auto usa la GPU; CPU rimuove gli sfondi sul processore e lascia libera la memoria grafica.",
   "chat.status_running_tool": "llama.cpp ({backend}) · Strumento in esecuzione...",
-  "prompting.rewrite_nothing_usable": "Il modello non ha suggerito nulla di utile per questo preset. Il prompt resta invariato; riprova o scegli un modello più grande in Chat."
+  "prompting.rewrite_nothing_usable": "Il modello non ha suggerito nulla di utile per questo preset. Il prompt resta invariato; riprova o scegli un modello più grande in Chat.",
+  "gallery.not_a_media_file": "Questo file non è un'immagine, un video, un audio o un file 3D.",
+  "editor.not_an_image": "Questo file non è un'immagine che l'Editor può aprire."
 }

@@ -3649,5 +3649,7 @@
   "workspace.browse_models": "Bläddra bland modeller",
   "settings.background_removal_device_hint": "Auto använder GPU:n; CPU tar bort bakgrunder på processorn och lämnar grafikminnet fritt.",
   "chat.status_running_tool": "llama.cpp ({backend}) · Kör ett verktyg...",
-  "prompting.rewrite_nothing_usable": "Modellen föreslog inget användbart för den här förinställningen. Prompten är oförändrad; försök igen eller välj en större modell i Chat."
+  "prompting.rewrite_nothing_usable": "Modellen föreslog inget användbart för den här förinställningen. Prompten är oförändrad; försök igen eller välj en större modell i Chat.",
+  "gallery.not_a_media_file": "Den här filen är ingen bild, video, ljud- eller 3D-fil.",
+  "editor.not_an_image": "Den här filen är ingen bild som redigeraren kan öppna."
 }
