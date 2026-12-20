@@ -310,6 +310,15 @@ def _local_category(path):
         return "vae"
     if components.get("text_type") and components.get("text_contract_valid", True):
         return "text_encoders"
+    if "text_type" not in components:
+        # ComfyUI's runtime is not loaded yet while the app starts: its detector,
+        # read passively, still names every text encoder (Qwen3-VL 4B, Qwen3 0.6B).
+        from ruinedfooocus.features.models.native_text_identity import (
+            passive_native_text_type,
+        )
+
+        if passive_native_text_type(shapes, allowed_types=None):
+            return "text_encoders"
     return _upscaler_category(path)
 
 

@@ -41,7 +41,9 @@ def _detector(signature):
 
 
 def passive_native_text_type(shapes, *, allowed_types=NEW_NATIVE_TEXT_TYPES):
-    """Return only reviewed new native enum names; other families stay unchanged."""
+    """Return only reviewed new native enum names; other families stay unchanged.
+    ``allowed_types=None`` returns any type ComfyUI's detector names (Autodetect
+    only asks whether a file is a text encoder)."""
     from ruinedfooocus.features.models.model_identity import file_signature
 
     if not isinstance(shapes, dict) or len(shapes) > 100000:
@@ -61,7 +63,8 @@ def passive_native_text_type(shapes, *, allowed_types=NEW_NATIVE_TEXT_TYPES):
         before = tuple(file_signature(path))
         result = _detector(before)(values)
         name = getattr(result, "name", None)
-        return name if name in allowed_types and tuple(file_signature(path)) == before else None
+        allowed = allowed_types is None or name in allowed_types
+        return name if name and allowed and tuple(file_signature(path)) == before else None
     except (
         OSError,
         SyntaxError,
