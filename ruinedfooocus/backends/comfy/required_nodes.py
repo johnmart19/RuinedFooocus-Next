@@ -64,6 +64,7 @@ GRAPH_EDIT_NODES = frozenset(
         "VAELoaderGGUF",
         "VAELoader",
         "LoraLoaderModelOnly",
+        "LoraLoader",
         "HypernetworkLoader",
         "ModelSamplingDiscrete",
         "ModelSamplingAuraFlow",
