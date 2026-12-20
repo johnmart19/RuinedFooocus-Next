@@ -120,7 +120,7 @@ def _read_selected(backend):
             return tag, digest
     except (OSError, ValueError):
         pass
-    return installer.VERSION, None
+    return installer.pinned_version(platform.system(), backend), None
 
 
 def selected_build(backend, *, progress_callback=None, check_cancelled=None):
@@ -153,7 +153,7 @@ def selected_build(backend, *, progress_callback=None, check_cancelled=None):
                 return tag, executable
     except (OSError, RuntimeError, ValueError):
         pass
-    return installer.VERSION, None
+    return installer.pinned_version(platform.system(), backend), None
 
 
 def _candidate(release, backend):
@@ -216,7 +216,7 @@ def _stable_release(check_cancelled):
     such as ``v1.1.1`` carries no binaries, so its commit selects the build.
     """
     latest = _get_json(f"{_RELEASES}/latest", check_cancelled)
-    # The release names its build in nightly-tag.txt ("b13368"): one small file.
+    # The release names its build in nightly-tag.txt ("b13559"): one small file.
     for asset in latest.get("assets") or []:
         if asset.get("name") == "nightly-tag.txt":
             try:
@@ -557,7 +557,7 @@ def install_update(backend, candidate, progress, *, progress_callback=None, chec
 
 
 def prune_unused_builds(root=None) -> list[str]:
-    """Remove numbered builds (``b13368``) no backend selects any more: neither the
+    """Remove numbered builds (``b12000``) no backend selects any more: neither the
     tested pin nor a ``selected/*.json`` pointer names them, and no running process
     uses them. Returns the removed tags."""
     import json
@@ -567,8 +567,10 @@ def prune_unused_builds(root=None) -> list[str]:
     root = Path(root) if root is not None else native_runtime_root("llama.cpp")
     if not root.is_dir():
         return []
-    keep = {installer.VERSION}
+    keep = {installer.VERSION, installer.pinned_version(platform.system(), "ROCm")}
     for pointer in (root / "selected").glob("*.json"):
+        if pointer.name.endswith(".checked.json"):
+            continue  # When updates were last checked, not a build selection.
         try:
             tag = json.loads(pointer.read_text(encoding="utf-8")).get("tag")
         except (OSError, ValueError, AttributeError):

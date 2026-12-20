@@ -18,7 +18,11 @@ import requests
 from ruinedfooocus.packaging.startup_options import skip_dependency_install
 from ruinedfooocus.backends.llama.runtime_policy import preferred_backend
 
-VERSION = "b13368"
+VERSION = "b13559"
+# Upstream has published no Linux ROCm archive since b13468 (18 Dec 2026), and
+# Muse Glimmer 1.5 vision needs a later build: Linux ROCm stays on b13468 until
+# a newer Linux ROCm archive exists; every other backend uses VERSION.
+LINUX_ROCM_VERSION = "b13468"
 CUDA_BACKEND = "CUDA 13.5"
 RELEASES = "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/"
 
@@ -26,6 +30,13 @@ RELEASES = "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/"
 def canonical_backend(backend):
     """Map saved labels of earlier CUDA 13 packages to the current one."""
     return CUDA_BACKEND if backend in ("CUDA 13.0", "CUDA 13.2", "CUDA 13.4") else backend
+
+
+def pinned_version(system, backend):
+    """The tested llama.cpp build for a backend on this system."""
+    if system == "Linux" and canonical_backend(backend) == "ROCm":
+        return LINUX_ROCM_VERSION
+    return VERSION
 
 
 def _check(check_cancelled):
@@ -473,8 +484,9 @@ def package_directory(package, *, version=VERSION):
 
 def runtime_package(system, machine, gpu, backend):
     """Select the pinned package without downloads or native probes."""
-    package = package_name(system, machine, gpu, False, backend)
-    return VERSION, package, package_directory(package)
+    version = pinned_version(system, backend)
+    package = package_name(system, machine, gpu, False, backend, version=version)
+    return version, package, package_directory(package, version=version)
 
 
 def server_path(
@@ -511,7 +523,7 @@ def server_path(
     _emit(progress_callback, "resolving_runtime", backend=backend, package=package, version=version)
     # Fail promptly rather than block cancellation behind another installer.
     with installation_lock(directory, timeout=0):
-        return _install_server(
+        executable = _install_server(
             directory,
             package,
             acquire=acquire,
@@ -519,6 +531,16 @@ def server_path(
             backend=backend,
             **_callbacks(progress_callback, check_cancelled),
         )
+    if acquire:
+        # A new pin installs its build here: the previous one goes, unless a
+        # selection or a running process still uses it.
+        from ruinedfooocus.backends.llama.llama_update import prune_unused_builds
+
+        try:
+            prune_unused_builds()
+        except OSError:
+            pass
+    return executable
 
 
 def _file_sha256(path, *, check_cancelled=None):

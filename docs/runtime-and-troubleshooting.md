@@ -244,10 +244,12 @@ selected; choose its wheel (CPU, Vulkan, CUDA 12.8 / 13.2, or ROCm 7.2 on Linux/
 under **Settings → Hardware & Runtime → Chat runtime xllamacpp**. No xllamacpp ROCm 10
 wheel exists, and the ROCm 7.2 wheel crashes in the same process as ROCm 10 PyTorch, so
 it is offered only without ROCm 10 PyTorch; with ROCm 10 use native llama.cpp, whose
-official ROCm 10.0 build runs on Windows, Linux and WSL. On WSL the Vulkan builds need
+official ROCm 10.0 build runs on Windows, Linux and WSL. RF pins llama.cpp b13559;
+Linux ROCm uses b13468, the last build upstream published for Linux ROCm (Muse
+Glimmer 1.5 vision needs the newer build, so it is unavailable on Linux ROCm). On WSL the Vulkan builds need
 Mesa's Dozen (`dzn`) Vulkan driver to see the GPU. Automatic prefers Vulkan on
 Windows/Linux independently of the installed PyTorch build: on an RX 7900 XTX
-(b13368, Qwen3.5 9B Q4_K_M, flash attention) Vulkan generated 122.9 tokens/s and
+(Qwen3.5 9B Q4_K_M, flash attention) Vulkan generated 122.9 tokens/s and
 ROCm 120.6, ROCm read prompts 10 % faster (3329 against 3031 tokens/s), and the ROCm
 build is a 445 MB download that also needs the ROCm runtime libraries. After an
 update, builds no backend selects any more are removed
@@ -434,7 +436,7 @@ SD 3.5 Medium and Lumina 2 (NetaYume) are not accelerated either: ComfyUI's SD
 prompt length (and so the saved model) changes with every prompt, and preparing
 it next to that encoder ran a 20 GB laptop out of memory.
 
-Chat on the same laptop, Qwen3.5-4B Q4_K_M with RF's llama.cpp b13368 builds
+Chat on the same laptop, Qwen3.5-4B Q4_K_M with RF's official llama.cpp builds
 (`llama-bench`, tokens per second):
 
 | Build                         | Prompt (pp512) | Reply (tg128) |
