@@ -333,3 +333,14 @@ class AudioCppTaskTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RequiredRateTest(unittest.TestCase):
+    def test_reads_the_rate_a_model_asked_for(self):
+        from ruinedfooocus.features.generation import audiocpp_pipeline as pipeline
+
+        error = RuntimeError(
+            "audio.cpp: RoFormer prepare() sample rate mismatch: expected 44100, got 48000"
+        )
+        self.assertEqual(pipeline._required_rate(error), 44100)
+        self.assertIsNone(pipeline._required_rate(RuntimeError("audio.cpp: out of memory")))

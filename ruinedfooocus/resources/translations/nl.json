@@ -3476,12 +3476,8 @@
   "models.audiocpp_group_vulkan": "GPU (Vulkan)",
   "models.audiocpp_rating_hint": "Hoe audio.cpp zelf dit model inschat",
   "models.audiocpp_rating": "audio.cpp: {status}",
+  "editor.audiocpp_auk_edit_hint": "Een bewerking in de bewoording van AuK (in het Engels), bijv. Replace 'plants' with 'flowers'. / Change the emotion to happy. / Remove only the background noise, preserve everything else, and output audio of the same length.",
   "models.audiocpp_note_soulx_singer": "Zingen heeft uitgelijnde partituurbestanden nodig (referentie- en doelmetadata-JSON) die audio.cpp niet maakt; stemconversie werkt.",
-  "models.audiocpp_note_latentsync": "Draait op Vulkan frame voor frame: ongeveer 5,5 minuten voor 5 s video; de lipbeweging is subtiel.",
-  "models.audiocpp_note_moss_ttsd": "In de test kwam de dialoog maar gedeeltelijk terug.",
-  "models.audiocpp_note_fish_drama3": "Drama 3 spreekt en kloont; de dialoog van het kleine model kwam maar gedeeltelijk terug.",
-  "models.audiocpp_note_vibeasr": "Draait alleen op de CPU (de BitNet-bewerkingen bestaan alleen daar); wordt na de download één keer omgezet.",
-  "models.audiocpp_note_auk": "Spraak uit tekst werkt met de ROCm-build van audio.cpp; het stemklonen herhaalt de woorden van de referentieclip in plaats van de nieuwe tekst (audio.cpp v0.9.8).",
   "models.audiocpp_note_kokoro_tts": "Het Q8_0-pakket bevat alleen Engelse stemmen.",
   "models.audiocpp_note_kitten_tts": "Mini 0.8 spreekt alleen Engels, met zijn acht ingebouwde stemmen.",
   "models.audiocpp_note_omnivoice": "Stemontwerp gebruikt woorden uit een vaste lijst (geslacht, leeftijd, toonhoogte, accent, fluisteren).",
@@ -3493,5 +3489,8 @@
   "models.audiocpp_note_soulx_flashhead": "Draait op AMD-GPU's met de ROCm-build van audio.cpp; heeft een foto van een echt gezicht nodig.",
   "models.audiocpp_note_liveavatar": "Draait op AMD-GPU's met de ROCm-build van audio.cpp: ongeveer 4 minuten voor 5 s video.",
   "models.audiocpp_note_kugelaudio": "Alleen spraak: de KugelAudio-pakketten van audio.cpp missen de referentie-encoder die stemklonen nodig heeft.",
-  "models.audiocpp_note_ming3_tts": "Een ingebouwde stem kiest Mings ip-sjabloon; stemontwerp gebruikt in plaats daarvan een beschrijving."
+  "models.audiocpp_note_ming3_tts": "Een ingebouwde stem kiest Mings ip-sjabloon; stemontwerp gebruikt in plaats daarvan een beschrijving.",
+  "models.audiocpp_note_auk": "Draait op AMD-GPU's met de ROCm-build van audio.cpp; bewerkingen nemen Engelse instructies in de bewoording van AuK.",
+  "models.audiocpp_note_latentsync": "Draait op Vulkan frame voor frame: ongeveer 5,5 minuten voor 5 s video.",
+  "models.audiocpp_note_vibeasr": "Draait alleen op de CPU (de BitNet-bewerkingen bestaan alleen daar); wordt na de download één keer omgezet."
 }

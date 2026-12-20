@@ -3476,12 +3476,8 @@
   "models.audiocpp_group_vulkan": "GPU (Vulkan)",
   "models.audiocpp_rating_hint": "Como o próprio audio.cpp classifica este modelo",
   "models.audiocpp_rating": "audio.cpp: {status}",
+  "editor.audiocpp_auk_edit_hint": "Uma edição na redação do AuK (em inglês), p. ex. Replace 'plants' with 'flowers'. / Change the emotion to happy. / Remove only the background noise, preserve everything else, and output audio of the same length.",
   "models.audiocpp_note_soulx_singer": "O canto precisa de arquivos de partitura alinhados (JSON de metadados de referência e de destino) que o audio.cpp não cria; a conversão de voz funciona.",
-  "models.audiocpp_note_latentsync": "Roda quadro a quadro no Vulkan: cerca de 5,5 minutos para 5 s de vídeo; o movimento dos lábios é sutil.",
-  "models.audiocpp_note_moss_ttsd": "Nos testes, o diálogo saiu só em parte.",
-  "models.audiocpp_note_fish_drama3": "O Drama 3 fala e clona; o diálogo do modelo pequeno saiu só em parte.",
-  "models.audiocpp_note_vibeasr": "Roda só na CPU (suas operações BitNet só existem lá); convertido uma vez após o download.",
-  "models.audiocpp_note_auk": "A fala a partir de texto funciona com a versão ROCm do audio.cpp; a clonagem de voz repete as palavras do clipe de referência em vez do novo texto (audio.cpp v0.9.8).",
   "models.audiocpp_note_kokoro_tts": "O pacote Q8_0 inclui apenas vozes em inglês.",
   "models.audiocpp_note_kitten_tts": "O Mini 0.8 fala só inglês, com suas oito vozes integradas.",
   "models.audiocpp_note_omnivoice": "O design de voz usa palavras de uma lista fixa (gênero, idade, tom, sotaque, sussurro).",
@@ -3493,5 +3489,8 @@
   "models.audiocpp_note_soulx_flashhead": "Roda em GPUs AMD com a versão ROCm do audio.cpp; precisa de uma foto de um rosto real.",
   "models.audiocpp_note_liveavatar": "Roda em GPUs AMD com a versão ROCm do audio.cpp: cerca de 4 minutos para 5 s de vídeo.",
   "models.audiocpp_note_kugelaudio": "Só fala: os pacotes KugelAudio do audio.cpp omitem o codificador de referência de que a clonagem de voz precisa.",
-  "models.audiocpp_note_ming3_tts": "Uma voz integrada escolhe o modelo ip do Ming; o design de voz usa uma descrição no lugar."
+  "models.audiocpp_note_ming3_tts": "Uma voz integrada escolhe o modelo ip do Ming; o design de voz usa uma descrição no lugar.",
+  "models.audiocpp_note_auk": "Roda em GPUs AMD com a versão ROCm do audio.cpp; as edições usam instruções em inglês na redação do AuK.",
+  "models.audiocpp_note_latentsync": "Roda quadro a quadro no Vulkan: cerca de 5,5 minutos para 5 s de vídeo.",
+  "models.audiocpp_note_vibeasr": "Roda só na CPU (suas operações BitNet só existem lá); convertido uma vez após o download."
 }

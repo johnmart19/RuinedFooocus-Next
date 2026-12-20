@@ -1,14 +1,9 @@
 {
   "schema_version": 1,
   "verified_on": "audio.cpp v0.9.8-mr3 Vulkan and ROCm 10 builds, AMD Radeon RX 7900 XTX (24 GB), 2026-12-20",
-  "method": "The smallest package of every family ran each task RF offers it; speech was checked with Whisper transcripts, plus streaming, dialogue, a non-English language and a non-default preset voice.",
+  "method": "The smallest package of every family ran each task RF offers it; speech was checked with Whisper transcripts, plus streaming, dialogue, a non-English language and a non-default preset voice; talking-head videos were checked frame by frame.",
   "experimental": {
-    "soulx_singer": "Singing needs aligned score files (reference and target metadata JSON) that audio.cpp does not make; voice conversion works.",
-    "latentsync": "Runs one frame at a time on Vulkan: about 5.5 minutes for 5 s of video; lip movement is subtle.",
-    "moss_ttsd": "Dialogue came back only in part in testing.",
-    "fish_drama3": "Drama 3 speaks and clones; the small model's dialogue came back only in part.",
-    "vibeasr": "Runs on the CPU only (its BitNet operations exist only there); converted once after download.",
-    "auk": "Speech from text works on audio.cpp's ROCm build; its voice cloning repeats the reference clip's words instead of the new text (audio.cpp v0.9.8)."
+    "soulx_singer": "Singing needs aligned score files (reference and target metadata JSON) that audio.cpp does not make; voice conversion works."
   },
   "notes": {
     "kokoro_tts": "The Q8_0 package bundles English voices only.",
@@ -22,6 +17,9 @@
     "soulx_flashhead": "Runs on audio.cpp's ROCm build on AMD GPUs; needs a photo of a real face.",
     "liveavatar": "Runs on audio.cpp's ROCm build on AMD GPUs: about 4 minutes for 5 s of video.",
     "kugelaudio": "Speech only: audio.cpp's KugelAudio packages omit the reference encoder voice cloning needs.",
-    "ming3_tts": "A built-in voice selects Ming's ip template; voice design takes a description instead."
+    "ming3_tts": "A built-in voice selects Ming's ip template; voice design takes a description instead.",
+    "auk": "Runs on audio.cpp's ROCm build on AMD GPUs; edits take English instructions in AuK's wording.",
+    "latentsync": "Runs one frame at a time on Vulkan: about 5.5 minutes for 5 s of video.",
+    "vibeasr": "Runs on the CPU only (its BitNet operations exist only there); converted once after download."
   }
 }

@@ -3476,12 +3476,8 @@
   "models.audiocpp_group_vulkan": "GPU (Vulkan)",
   "models.audiocpp_rating_hint": "Comment audio.cpp lui-même classe ce modèle",
   "models.audiocpp_rating": "audio.cpp : {status}",
+  "editor.audiocpp_auk_edit_hint": "Une modification dans la formulation d'AuK (en anglais), par ex. Replace 'plants' with 'flowers'. / Change the emotion to happy. / Remove only the background noise, preserve everything else, and output audio of the same length.",
   "models.audiocpp_note_soulx_singer": "Le chant nécessite des fichiers de partition alignés (JSON de métadonnées de référence et de cible) qu'audio.cpp ne crée pas ; la conversion de voix fonctionne.",
-  "models.audiocpp_note_latentsync": "Fonctionne image par image sous Vulkan : environ 5,5 minutes pour 5 s de vidéo ; le mouvement des lèvres est discret.",
-  "models.audiocpp_note_moss_ttsd": "Lors des tests, le dialogue n'est sorti qu'en partie.",
-  "models.audiocpp_note_fish_drama3": "Drama 3 parle et clone ; le dialogue du petit modèle n'est sorti qu'en partie.",
-  "models.audiocpp_note_vibeasr": "Fonctionne uniquement sur le CPU (ses opérations BitNet n'existent que là) ; converti une fois après le téléchargement.",
-  "models.audiocpp_note_auk": "La parole à partir du texte fonctionne avec la version ROCm d'audio.cpp ; son clonage de voix répète les mots de l'extrait de référence au lieu du nouveau texte (audio.cpp v0.9.8).",
   "models.audiocpp_note_kokoro_tts": "Le paquet Q8_0 ne contient que des voix anglaises.",
   "models.audiocpp_note_kitten_tts": "Mini 0.8 ne parle qu'anglais, avec ses huit voix intégrées.",
   "models.audiocpp_note_omnivoice": "La conception de voix prend des mots d'une liste fixe (genre, âge, hauteur, accent, chuchotement).",
@@ -3493,5 +3489,8 @@
   "models.audiocpp_note_soulx_flashhead": "Fonctionne sur GPU AMD avec la version ROCm d'audio.cpp ; nécessite la photo d'un vrai visage.",
   "models.audiocpp_note_liveavatar": "Fonctionne sur GPU AMD avec la version ROCm d'audio.cpp : environ 4 minutes pour 5 s de vidéo.",
   "models.audiocpp_note_kugelaudio": "Parole uniquement : les paquets KugelAudio d'audio.cpp omettent l'encodeur de référence nécessaire au clonage de voix.",
-  "models.audiocpp_note_ming3_tts": "Une voix intégrée choisit le modèle ip de Ming ; la conception de voix prend plutôt une description."
+  "models.audiocpp_note_ming3_tts": "Une voix intégrée choisit le modèle ip de Ming ; la conception de voix prend plutôt une description.",
+  "models.audiocpp_note_auk": "Fonctionne sur GPU AMD avec la version ROCm d'audio.cpp ; les modifications prennent des instructions en anglais dans la formulation d'AuK.",
+  "models.audiocpp_note_latentsync": "Fonctionne image par image sous Vulkan : environ 5,5 minutes pour 5 s de vidéo.",
+  "models.audiocpp_note_vibeasr": "Fonctionne uniquement sur le CPU (ses opérations BitNet n'existent que là) ; converti une fois après le téléchargement."
 }

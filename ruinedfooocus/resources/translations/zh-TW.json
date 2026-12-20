@@ -3476,12 +3476,8 @@
   "models.audiocpp_group_vulkan": "GPU (Vulkan)",
   "models.audiocpp_rating_hint": "audio.cpp 本身對此模型的評級",
   "models.audiocpp_rating": "audio.cpp：{status}",
+  "editor.audiocpp_auk_edit_hint": "依 AuK 的措辭（英文）寫的編輯，例如：Replace 'plants' with 'flowers'. / Change the emotion to happy. / Remove only the background noise, preserve everything else, and output audio of the same length.",
   "models.audiocpp_note_soulx_singer": "演唱需要 audio.cpp 不會產生的對齊樂譜檔案（參考與目標中繼資料 JSON）；聲音轉換可用。",
-  "models.audiocpp_note_latentsync": "在 Vulkan 上逐格執行：5 秒影片約需 5.5 分鐘；口型變化較弱。",
-  "models.audiocpp_note_moss_ttsd": "測試中對話只輸出了一部分。",
-  "models.audiocpp_note_fish_drama3": "Drama 3 可朗讀和複製；小模型的對話只輸出了一部分。",
-  "models.audiocpp_note_vibeasr": "僅在 CPU 上執行（其 BitNet 運算只存在於 CPU）；下載後轉換一次。",
-  "models.audiocpp_note_auk": "文字轉語音可在 audio.cpp 的 ROCm 版本上執行；其聲音複製會重複參考片段的內容，而不是新文字（audio.cpp v0.9.8）。",
   "models.audiocpp_note_kokoro_tts": "Q8_0 套件只含英語聲音。",
   "models.audiocpp_note_kitten_tts": "Mini 0.8 只說英語，附 8 種內建聲音。",
   "models.audiocpp_note_omnivoice": "聲音設計使用固定清單中的詞（性別、年齡、音高、口音、耳語）。",
@@ -3493,5 +3489,8 @@
   "models.audiocpp_note_soulx_flashhead": "在 AMD GPU 上以 audio.cpp 的 ROCm 版本執行；需要真實人臉照片。",
   "models.audiocpp_note_liveavatar": "在 AMD GPU 上以 audio.cpp 的 ROCm 版本執行：5 秒影片約需 4 分鐘。",
   "models.audiocpp_note_kugelaudio": "僅語音：audio.cpp 的 KugelAudio 套件缺少聲音複製所需的參考編碼器。",
-  "models.audiocpp_note_ming3_tts": "內建聲音會選用 Ming 的 ip 範本；聲音設計則使用描述。"
+  "models.audiocpp_note_ming3_tts": "內建聲音會選用 Ming 的 ip 範本；聲音設計則使用描述。",
+  "models.audiocpp_note_auk": "在 AMD GPU 上以 audio.cpp 的 ROCm 版本執行；編輯使用 AuK 措辭的英文指令。",
+  "models.audiocpp_note_latentsync": "在 Vulkan 上逐格執行：5 秒影片約需 5.5 分鐘。",
+  "models.audiocpp_note_vibeasr": "僅在 CPU 上執行（其 BitNet 運算只存在於 CPU）；下載後轉換一次。"
 }

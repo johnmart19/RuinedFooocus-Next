@@ -3476,12 +3476,8 @@
   "models.audiocpp_group_vulkan": "GPU (Vulkan)",
   "models.audiocpp_rating_hint": "Как сам audio.cpp оценивает эту модель",
   "models.audiocpp_rating": "audio.cpp: {status}",
+  "editor.audiocpp_auk_edit_hint": "Правка в формулировке AuK (на английском), например: Replace 'plants' with 'flowers'. / Change the emotion to happy. / Remove only the background noise, preserve everything else, and output audio of the same length.",
   "models.audiocpp_note_soulx_singer": "Для пения нужны выровненные файлы партитуры (JSON метаданных эталона и цели), которые audio.cpp не создаёт; преобразование голоса работает.",
-  "models.audiocpp_note_latentsync": "На Vulkan работает по кадру: около 5,5 минуты на 5 с видео; движение губ слабое.",
-  "models.audiocpp_note_moss_ttsd": "В тестах диалог получился лишь частично.",
-  "models.audiocpp_note_fish_drama3": "Drama 3 говорит и клонирует; диалог малой модели получился лишь частично.",
-  "models.audiocpp_note_vibeasr": "Работает только на CPU (его операции BitNet есть только там); после загрузки один раз конвертируется.",
-  "models.audiocpp_note_auk": "Речь из текста работает со сборкой audio.cpp для ROCm; клонирование голоса повторяет слова эталонного клипа вместо нового текста (audio.cpp v0.9.8).",
   "models.audiocpp_note_kokoro_tts": "Пакет Q8_0 содержит только английские голоса.",
   "models.audiocpp_note_kitten_tts": "Mini 0.8 говорит только по-английски, восемью встроенными голосами.",
   "models.audiocpp_note_omnivoice": "Дизайн голоса берёт слова из фиксированного списка (пол, возраст, высота, акцент, шёпот).",
@@ -3493,5 +3489,8 @@
   "models.audiocpp_note_soulx_flashhead": "На видеокартах AMD работает со сборкой audio.cpp для ROCm; нужна фотография настоящего лица.",
   "models.audiocpp_note_liveavatar": "На видеокартах AMD работает со сборкой audio.cpp для ROCm: около 4 минут на 5 с видео.",
   "models.audiocpp_note_kugelaudio": "Только речь: в пакетах KugelAudio для audio.cpp нет эталонного энкодера, нужного для клонирования голоса.",
-  "models.audiocpp_note_ming3_tts": "Встроенный голос выбирает шаблон ip модели Ming; для дизайна голоса нужно описание."
+  "models.audiocpp_note_ming3_tts": "Встроенный голос выбирает шаблон ip модели Ming; для дизайна голоса нужно описание.",
+  "models.audiocpp_note_auk": "На видеокартах AMD работает со сборкой audio.cpp для ROCm; правки принимают английские инструкции в формулировке AuK.",
+  "models.audiocpp_note_latentsync": "На Vulkan работает по кадру: около 5,5 минуты на 5 с видео.",
+  "models.audiocpp_note_vibeasr": "Работает только на CPU (его операции BitNet есть только там); после загрузки один раз конвертируется."
 }

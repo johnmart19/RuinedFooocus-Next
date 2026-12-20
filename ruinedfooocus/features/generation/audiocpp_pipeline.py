@@ -236,6 +236,12 @@ def _seed(gen_data) -> int:
     return gen_data["seed"]
 
 
+def _required_rate(error) -> int | None:
+    """The input rate an audio.cpp model asked for in its error, or None."""
+    found = re.search(r"sample rate mismatch: expected (\d{4,6})", str(error))
+    return int(found.group(1)) if found else None
+
+
 def _wav_rate(path) -> int | None:
     import wave
 
@@ -455,6 +461,9 @@ class pipeline:
             if name and prompt_text and options.get(name) in (None, ""):
                 # About 14 characters a second of ordinary speech, never under 2 s.
                 options[name] = round(max(2.0, len(prompt_text) / 14), 1)
+            template = models.PROMPT_TEMPLATES.get((settings["family_id"], settings["task"]))
+            if template and prompt_text:
+                prompt_text = template.format(text=prompt_text)
             prefix = models.SPEAKER_LINES.get(settings["family_id"])
             if prefix and prompt_text and not re.search(r"^\s*Speaker \d+\s*:", prompt_text, re.M):
                 prompt_text = prefix + prompt_text
@@ -564,7 +573,20 @@ class pipeline:
                     raise
             else:
                 try:
-                    result = infer(server.run_task, server_id, request, stopped)
+                    try:
+                        result = infer(server.run_task, server_id, request, stopped)
+                    except RuntimeError as error:
+                        # Many audio.cpp models take one input rate and refuse others
+                        # ("sample rate mismatch: expected 44100"): resample, run again.
+                        rate = _required_rate(error)
+                        if rate is None or wav_source is None or "audio" not in request:
+                            raise
+                        wav, created = server.to_wav(Path(source_media), cache, rate=rate)
+                        if created:
+                            temp_wavs.append(wav)
+                        wav_source = wav
+                        request["audio"] = str(wav.resolve())
+                        result = infer(server.run_task, server_id, request, stopped)
                 except InterruptedError:
                     worker.check_interrupt(gen_data)  # reports the job as cancelled
                     raise

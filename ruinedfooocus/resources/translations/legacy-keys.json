@@ -3471,12 +3471,8 @@
   "GPU (Vulkan)": "models.audiocpp_group_vulkan",
   "How audio.cpp itself rates this model": "models.audiocpp_rating_hint",
   "audio.cpp: {status}": "models.audiocpp_rating",
+  "An edit in AuK's wording, e.g. Replace 'plants' with 'flowers'. / Change the emotion to happy. / Remove only the background noise, preserve everything else, and output audio of the same length.": "editor.audiocpp_auk_edit_hint",
   "Singing needs aligned score files (reference and target metadata JSON) that audio.cpp does not make; voice conversion works.": "models.audiocpp_note_soulx_singer",
-  "Runs one frame at a time on Vulkan: about 5.5 minutes for 5 s of video; lip movement is subtle.": "models.audiocpp_note_latentsync",
-  "Dialogue came back only in part in testing.": "models.audiocpp_note_moss_ttsd",
-  "Drama 3 speaks and clones; the small model's dialogue came back only in part.": "models.audiocpp_note_fish_drama3",
-  "Runs on the CPU only (its BitNet operations exist only there); converted once after download.": "models.audiocpp_note_vibeasr",
-  "Speech from text works on audio.cpp's ROCm build; its voice cloning repeats the reference clip's words instead of the new text (audio.cpp v0.9.8).": "models.audiocpp_note_auk",
   "The Q8_0 package bundles English voices only.": "models.audiocpp_note_kokoro_tts",
   "Mini 0.8 speaks English only, with its eight built-in voices.": "models.audiocpp_note_kitten_tts",
   "Voice design takes words from a fixed list (gender, age, pitch, accent, whisper).": "models.audiocpp_note_omnivoice",
@@ -3487,5 +3483,8 @@
   "Runs on audio.cpp's ROCm build on AMD GPUs; needs a photo of a real face.": "models.audiocpp_note_soulx_flashhead",
   "Runs on audio.cpp's ROCm build on AMD GPUs: about 4 minutes for 5 s of video.": "models.audiocpp_note_liveavatar",
   "Speech only: audio.cpp's KugelAudio packages omit the reference encoder voice cloning needs.": "models.audiocpp_note_kugelaudio",
-  "A built-in voice selects Ming's ip template; voice design takes a description instead.": "models.audiocpp_note_ming3_tts"
+  "A built-in voice selects Ming's ip template; voice design takes a description instead.": "models.audiocpp_note_ming3_tts",
+  "Runs on audio.cpp's ROCm build on AMD GPUs; edits take English instructions in AuK's wording.": "models.audiocpp_note_auk",
+  "Runs one frame at a time on Vulkan: about 5.5 minutes for 5 s of video.": "models.audiocpp_note_latentsync",
+  "Runs on the CPU only (its BitNet operations exist only there); converted once after download.": "models.audiocpp_note_vibeasr"
 }

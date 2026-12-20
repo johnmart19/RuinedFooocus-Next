@@ -3476,12 +3476,8 @@
   "models.audiocpp_group_vulkan": "GPU (Vulkan)",
   "models.audiocpp_rating_hint": "audio.cpp 自身によるこのモデルの評価",
   "models.audiocpp_rating": "audio.cpp: {status}",
+  "editor.audiocpp_auk_edit_hint": "AuK の言い回し（英語）での編集。例: Replace 'plants' with 'flowers'. / Change the emotion to happy. / Remove only the background noise, preserve everything else, and output audio of the same length.",
   "models.audiocpp_note_soulx_singer": "歌唱には audio.cpp が作成しない整列済みの譜面ファイル（参照用と出力用のメタデータ JSON）が必要です。声質変換は動作します。",
-  "models.audiocpp_note_latentsync": "Vulkan では 1 フレームずつ処理: 5 秒の動画に約 5.5 分。唇の動きは控えめです。",
-  "models.audiocpp_note_moss_ttsd": "テストでは対話の一部しか出力されませんでした。",
-  "models.audiocpp_note_fish_drama3": "Drama 3 は発話とクローンが可能。小型モデルの対話は一部しか出力されませんでした。",
-  "models.audiocpp_note_vibeasr": "CPU でのみ動作（BitNet 演算は CPU にしかありません）。ダウンロード後に一度変換されます。",
-  "models.audiocpp_note_auk": "audio.cpp の ROCm ビルドではテキストからの発話が動作します。音声クローンは新しいテキストではなく参照クリップの言葉を繰り返します（audio.cpp v0.9.8）。",
   "models.audiocpp_note_kokoro_tts": "Q8_0 パッケージには英語の音声のみ含まれます。",
   "models.audiocpp_note_kitten_tts": "Mini 0.8 は英語のみで、8 種類の内蔵音声があります。",
   "models.audiocpp_note_omnivoice": "音声デザインは固定リストの単語を使います（性別、年齢、音の高さ、アクセント、ささやき）。",
@@ -3493,5 +3489,8 @@
   "models.audiocpp_note_soulx_flashhead": "AMD GPU では audio.cpp の ROCm ビルドで動作します。実際の顔の写真が必要です。",
   "models.audiocpp_note_liveavatar": "AMD GPU では audio.cpp の ROCm ビルドで動作します: 5 秒の動画に約 4 分。",
   "models.audiocpp_note_kugelaudio": "発話のみ: audio.cpp の KugelAudio パッケージには音声クローンに必要な参照エンコーダーが含まれていません。",
-  "models.audiocpp_note_ming3_tts": "内蔵音声を選ぶと Ming の ip テンプレートになります。音声デザインは代わりに説明文を使います。"
+  "models.audiocpp_note_ming3_tts": "内蔵音声を選ぶと Ming の ip テンプレートになります。音声デザインは代わりに説明文を使います。",
+  "models.audiocpp_note_auk": "AMD GPU では audio.cpp の ROCm ビルドで動作します。編集は AuK の言い回しの英語の指示で行います。",
+  "models.audiocpp_note_latentsync": "Vulkan では 1 フレームずつ処理: 5 秒の動画に約 5.5 分。",
+  "models.audiocpp_note_vibeasr": "CPU でのみ動作（BitNet 演算は CPU にしかありません）。ダウンロード後に一度変換されます。"
 }

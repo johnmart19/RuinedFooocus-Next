@@ -3476,12 +3476,8 @@
   "models.audiocpp_group_vulkan": "GPU (Vulkan)",
   "models.audiocpp_rating_hint": "Wie audio.cpp selbst dieses Modell einstuft",
   "models.audiocpp_rating": "audio.cpp: {status}",
+  "editor.audiocpp_auk_edit_hint": "Eine Bearbeitung in AuKs Wortlaut (auf Englisch), z. B. Replace 'plants' with 'flowers'. / Change the emotion to happy. / Remove only the background noise, preserve everything else, and output audio of the same length.",
   "models.audiocpp_note_soulx_singer": "Gesang braucht ausgerichtete Partiturdateien (Referenz- und Ziel-Metadaten-JSON), die audio.cpp nicht erstellt; Stimmumwandlung funktioniert.",
-  "models.audiocpp_note_latentsync": "Läuft unter Vulkan Bild für Bild: etwa 5,5 Minuten für 5 s Video; die Lippenbewegung ist schwach.",
-  "models.audiocpp_note_moss_ttsd": "Der Dialog kam im Test nur teilweise heraus.",
-  "models.audiocpp_note_fish_drama3": "Drama 3 spricht und klont; der Dialog des kleinen Modells kam nur teilweise heraus.",
-  "models.audiocpp_note_vibeasr": "Läuft nur auf der CPU (seine BitNet-Operationen gibt es nur dort); wird nach dem Download einmal umgewandelt.",
-  "models.audiocpp_note_auk": "Sprache aus Text funktioniert mit dem ROCm-Build von audio.cpp; das Stimmklonen wiederholt die Wörter des Referenzclips statt des neuen Texts (audio.cpp v0.9.8).",
   "models.audiocpp_note_kokoro_tts": "Das Q8_0-Paket enthält nur englische Stimmen.",
   "models.audiocpp_note_kitten_tts": "Mini 0.8 spricht nur Englisch, mit seinen acht eingebauten Stimmen.",
   "models.audiocpp_note_omnivoice": "Das Stimmdesign nimmt Wörter aus einer festen Liste (Geschlecht, Alter, Tonhöhe, Akzent, Flüstern).",
@@ -3493,5 +3489,8 @@
   "models.audiocpp_note_soulx_flashhead": "Läuft auf AMD-GPUs mit dem ROCm-Build von audio.cpp; braucht ein Foto eines echten Gesichts.",
   "models.audiocpp_note_liveavatar": "Läuft auf AMD-GPUs mit dem ROCm-Build von audio.cpp: etwa 4 Minuten für 5 s Video.",
   "models.audiocpp_note_kugelaudio": "Nur Sprache: Die KugelAudio-Pakete von audio.cpp lassen den Referenz-Encoder weg, den das Stimmklonen braucht.",
-  "models.audiocpp_note_ming3_tts": "Eine eingebaute Stimme wählt Mings ip-Vorlage; das Stimmdesign nimmt stattdessen eine Beschreibung."
+  "models.audiocpp_note_ming3_tts": "Eine eingebaute Stimme wählt Mings ip-Vorlage; das Stimmdesign nimmt stattdessen eine Beschreibung.",
+  "models.audiocpp_note_auk": "Läuft auf AMD-GPUs mit dem ROCm-Build von audio.cpp; Bearbeitungen nehmen englische Anweisungen in AuKs Wortlaut.",
+  "models.audiocpp_note_latentsync": "Läuft unter Vulkan Bild für Bild: etwa 5,5 Minuten für 5 s Video.",
+  "models.audiocpp_note_vibeasr": "Läuft nur auf der CPU (seine BitNet-Operationen gibt es nur dort); wird nach dem Download einmal umgewandelt."
 }

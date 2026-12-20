@@ -3476,12 +3476,8 @@
   "models.audiocpp_group_vulkan": "GPU (Vulkan)",
   "models.audiocpp_rating_hint": "Come audio.cpp stesso valuta questo modello",
   "models.audiocpp_rating": "audio.cpp: {status}",
+  "editor.audiocpp_auk_edit_hint": "Una modifica con la formulazione di AuK (in inglese), ad es. Replace 'plants' with 'flowers'. / Change the emotion to happy. / Remove only the background noise, preserve everything else, and output audio of the same length.",
   "models.audiocpp_note_soulx_singer": "Il canto richiede file di partitura allineati (JSON di metadati di riferimento e di destinazione) che audio.cpp non crea; la conversione vocale funziona.",
-  "models.audiocpp_note_latentsync": "Funziona un fotogramma alla volta su Vulkan: circa 5,5 minuti per 5 s di video; il movimento delle labbra è lieve.",
-  "models.audiocpp_note_moss_ttsd": "Nei test il dialogo è uscito solo in parte.",
-  "models.audiocpp_note_fish_drama3": "Drama 3 parla e clona; il dialogo del modello piccolo è uscito solo in parte.",
-  "models.audiocpp_note_vibeasr": "Funziona solo sulla CPU (le sue operazioni BitNet esistono solo lì); convertito una volta dopo il download.",
-  "models.audiocpp_note_auk": "Il parlato da testo funziona con la build ROCm di audio.cpp; la clonazione vocale ripete le parole della clip di riferimento invece del nuovo testo (audio.cpp v0.9.8).",
   "models.audiocpp_note_kokoro_tts": "Il pacchetto Q8_0 include solo voci inglesi.",
   "models.audiocpp_note_kitten_tts": "Mini 0.8 parla solo inglese, con le sue otto voci integrate.",
   "models.audiocpp_note_omnivoice": "Il design della voce usa parole da un elenco fisso (genere, età, tono, accento, sussurro).",
@@ -3493,5 +3489,8 @@
   "models.audiocpp_note_soulx_flashhead": "Funziona su GPU AMD con la build ROCm di audio.cpp; serve una foto di un volto reale.",
   "models.audiocpp_note_liveavatar": "Funziona su GPU AMD con la build ROCm di audio.cpp: circa 4 minuti per 5 s di video.",
   "models.audiocpp_note_kugelaudio": "Solo parlato: i pacchetti KugelAudio di audio.cpp omettono l'encoder di riferimento necessario alla clonazione vocale.",
-  "models.audiocpp_note_ming3_tts": "Una voce integrata sceglie il modello ip di Ming; il design della voce usa invece una descrizione."
+  "models.audiocpp_note_ming3_tts": "Una voce integrata sceglie il modello ip di Ming; il design della voce usa invece una descrizione.",
+  "models.audiocpp_note_auk": "Funziona su GPU AMD con la build ROCm di audio.cpp; le modifiche accettano istruzioni in inglese con la formulazione di AuK.",
+  "models.audiocpp_note_latentsync": "Funziona un fotogramma alla volta su Vulkan: circa 5,5 minuti per 5 s di video.",
+  "models.audiocpp_note_vibeasr": "Funziona solo sulla CPU (le sue operazioni BitNet esistono solo lì); convertito una volta dopo il download."
 }

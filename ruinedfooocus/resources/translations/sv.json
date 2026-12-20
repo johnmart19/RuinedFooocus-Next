@@ -3476,12 +3476,8 @@
   "models.audiocpp_group_vulkan": "GPU (Vulkan)",
   "models.audiocpp_rating_hint": "Hur audio.cpp själv bedömer modellen",
   "models.audiocpp_rating": "audio.cpp: {status}",
+  "editor.audiocpp_auk_edit_hint": "En redigering med AuK:s formulering (på engelska), t.ex. Replace 'plants' with 'flowers'. / Change the emotion to happy. / Remove only the background noise, preserve everything else, and output audio of the same length.",
   "models.audiocpp_note_soulx_singer": "Sång kräver justerade notfiler (JSON med referens- och målmetadata) som audio.cpp inte skapar; röstkonvertering fungerar.",
-  "models.audiocpp_note_latentsync": "Körs bildruta för bildruta på Vulkan: cirka 5,5 minuter för 5 s video; läpprörelsen är svag.",
-  "models.audiocpp_note_moss_ttsd": "I testet kom dialogen bara delvis tillbaka.",
-  "models.audiocpp_note_fish_drama3": "Drama 3 talar och klonar; den lilla modellens dialog kom bara delvis tillbaka.",
-  "models.audiocpp_note_vibeasr": "Körs bara på CPU:n (dess BitNet-operationer finns bara där); konverteras en gång efter nedladdning.",
-  "models.audiocpp_note_auk": "Tal från text fungerar med audio.cpp:s ROCm-version; röstkloningen upprepar referensklippets ord i stället för den nya texten (audio.cpp v0.9.8).",
   "models.audiocpp_note_kokoro_tts": "Q8_0-paketet innehåller bara engelska röster.",
   "models.audiocpp_note_kitten_tts": "Mini 0.8 talar bara engelska, med sina åtta inbyggda röster.",
   "models.audiocpp_note_omnivoice": "Röstdesign tar ord från en fast lista (kön, ålder, tonhöjd, accent, viskning).",
@@ -3493,5 +3489,8 @@
   "models.audiocpp_note_soulx_flashhead": "Körs på AMD-GPU:er med audio.cpp:s ROCm-version; behöver ett foto av ett riktigt ansikte.",
   "models.audiocpp_note_liveavatar": "Körs på AMD-GPU:er med audio.cpp:s ROCm-version: cirka 4 minuter för 5 s video.",
   "models.audiocpp_note_kugelaudio": "Endast tal: audio.cpp:s KugelAudio-paket saknar referenskodaren som röstkloning behöver.",
-  "models.audiocpp_note_ming3_tts": "En inbyggd röst väljer Mings ip-mall; röstdesign tar i stället en beskrivning."
+  "models.audiocpp_note_ming3_tts": "En inbyggd röst väljer Mings ip-mall; röstdesign tar i stället en beskrivning.",
+  "models.audiocpp_note_auk": "Körs på AMD-GPU:er med audio.cpp:s ROCm-version; redigeringar tar engelska instruktioner med AuK:s formulering.",
+  "models.audiocpp_note_latentsync": "Körs bildruta för bildruta på Vulkan: cirka 5,5 minuter för 5 s video.",
+  "models.audiocpp_note_vibeasr": "Körs bara på CPU:n (dess BitNet-operationer finns bara där); konverteras en gång efter nedladdning."
 }

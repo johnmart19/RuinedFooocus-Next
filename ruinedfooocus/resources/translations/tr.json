@@ -3476,12 +3476,8 @@
   "models.audiocpp_group_vulkan": "GPU (Vulkan)",
   "models.audiocpp_rating_hint": "audio.cpp'nin bu modeli nasıl değerlendirdiği",
   "models.audiocpp_rating": "audio.cpp: {status}",
+  "editor.audiocpp_auk_edit_hint": "AuK'nin ifadesiyle (İngilizce) bir düzenleme, ör. Replace 'plants' with 'flowers'. / Change the emotion to happy. / Remove only the background noise, preserve everything else, and output audio of the same length.",
   "models.audiocpp_note_soulx_singer": "Şarkı, audio.cpp'nin oluşturmadığı hizalanmış nota dosyaları (referans ve hedef meta veri JSON'u) gerektirir; ses dönüştürme çalışır.",
-  "models.audiocpp_note_latentsync": "Vulkan'da kare kare çalışır: 5 sn video için yaklaşık 5,5 dakika; dudak hareketi belli belirsizdir.",
-  "models.audiocpp_note_moss_ttsd": "Testte diyalog yalnızca kısmen çıktı.",
-  "models.audiocpp_note_fish_drama3": "Drama 3 konuşur ve klonlar; küçük modelin diyaloğu yalnızca kısmen çıktı.",
-  "models.audiocpp_note_vibeasr": "Yalnızca CPU'da çalışır (BitNet işlemleri yalnızca orada var); indirildikten sonra bir kez dönüştürülür.",
-  "models.audiocpp_note_auk": "Metinden konuşma audio.cpp'nin ROCm sürümüyle çalışır; ses klonlama yeni metin yerine referans klibin sözlerini tekrarlar (audio.cpp v0.9.8).",
   "models.audiocpp_note_kokoro_tts": "Q8_0 paketi yalnızca İngilizce sesleri içerir.",
   "models.audiocpp_note_kitten_tts": "Mini 0.8 yalnızca İngilizce konuşur, sekiz yerleşik sesiyle.",
   "models.audiocpp_note_omnivoice": "Ses tasarımı sabit bir listeden sözcük alır (cinsiyet, yaş, perde, aksan, fısıltı).",
@@ -3493,5 +3489,8 @@
   "models.audiocpp_note_soulx_flashhead": "AMD GPU'larda audio.cpp'nin ROCm sürümüyle çalışır; gerçek bir yüz fotoğrafı gerekir.",
   "models.audiocpp_note_liveavatar": "AMD GPU'larda audio.cpp'nin ROCm sürümüyle çalışır: 5 sn video için yaklaşık 4 dakika.",
   "models.audiocpp_note_kugelaudio": "Yalnızca konuşma: audio.cpp'nin KugelAudio paketlerinde ses klonlamanın gerektirdiği referans kodlayıcı yok.",
-  "models.audiocpp_note_ming3_tts": "Yerleşik bir ses Ming'in ip şablonunu seçer; ses tasarımı bunun yerine bir açıklama alır."
+  "models.audiocpp_note_ming3_tts": "Yerleşik bir ses Ming'in ip şablonunu seçer; ses tasarımı bunun yerine bir açıklama alır.",
+  "models.audiocpp_note_auk": "AMD GPU'larda audio.cpp'nin ROCm sürümüyle çalışır; düzenlemeler AuK'nin ifadesiyle İngilizce talimat alır.",
+  "models.audiocpp_note_latentsync": "Vulkan'da kare kare çalışır: 5 sn video için yaklaşık 5,5 dakika.",
+  "models.audiocpp_note_vibeasr": "Yalnızca CPU'da çalışır (BitNet işlemleri yalnızca orada var); indirildikten sonra bir kez dönüştürülür."
 }

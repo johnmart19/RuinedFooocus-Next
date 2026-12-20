@@ -241,6 +241,16 @@ TASK_INPUTS = {
     # LiveAvatar animates from a prompt as well as the speech ("requires a
     # non-empty prompt").
     ("liveavatar", "talking"): dict(text="prompt"),
+    # AuK edits from an instruction in its cookbook's wording (tested: Replace,
+    # volume).
+    ("auk", "edit"): dict(
+        text="prompt",
+        prompt_hint=(
+            "An edit in AuK's wording, e.g. Replace 'plants' with 'flowers'. / "
+            "Change the emotion to happy. / Remove only the background noise, preserve "
+            "everything else, and output audio of the same length."
+        ),
+    ),
     ("lfm_d1_omni", "classify"): dict(
         text="prompt",
         prompt_hint="One yes/no question about the clip per line, e.g. Does someone speak?",
@@ -843,10 +853,11 @@ CPU_ON_BACKEND = {("sheetsage2", "vulkan"), ("vibeasr", "*")}
 # with a voice description in "instruct"; without one it reads the text as its full
 # upstream instruction and returns noise (audio.cpp's AuK docs).
 AUK_VOICE = "A clear, natural voice speaking at a calm, even pace."
-REQUEST_DEFAULTS = {
-    ("auk", "tts"): {"instruct": AUK_VOICE},
-    ("auk", "clone"): {"instruct": AUK_VOICE},
-}
+REQUEST_DEFAULTS = {("auk", "tts"): {"instruct": AUK_VOICE}}
+# The upstream instruction a task's text goes into, for families that read the text
+# as their full instruction: AuK's zero-shot cloning (the AuK cookbook, section 1.1).
+# With a voice description instead, AuK repeats the reference clip's words.
+PROMPT_TEMPLATES = {("auk", "clone"): 'Say the following with the same voice: "{text}"'}
 BACKEND_DEFAULTS = {("latentsync", "vulkan"): {"frames_per_chunk": 1}}
 BACKEND_LIMITS = {
     # Every AuK output on Vulkan is clipped full-scale noise (RMS 32767): Q8 and F16

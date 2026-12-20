@@ -3476,12 +3476,8 @@
   "models.audiocpp_group_vulkan": "GPU (Vulkan)",
   "models.audiocpp_rating_hint": "audio.cpp 자체가 매긴 이 모델의 등급",
   "models.audiocpp_rating": "audio.cpp: {status}",
+  "editor.audiocpp_auk_edit_hint": "AuK 문구(영어)로 쓴 편집, 예: Replace 'plants' with 'flowers'. / Change the emotion to happy. / Remove only the background noise, preserve everything else, and output audio of the same length.",
   "models.audiocpp_note_soulx_singer": "노래에는 audio.cpp가 만들지 않는 정렬된 악보 파일(참조·대상 메타데이터 JSON)이 필요합니다. 음성 변환은 작동합니다.",
-  "models.audiocpp_note_latentsync": "Vulkan에서 한 프레임씩 처리합니다. 5초 영상에 약 5.5분, 입술 움직임은 약합니다.",
-  "models.audiocpp_note_moss_ttsd": "테스트에서 대화가 일부만 출력되었습니다.",
-  "models.audiocpp_note_fish_drama3": "Drama 3는 말하기와 복제가 됩니다. 작은 모델의 대화는 일부만 출력되었습니다.",
-  "models.audiocpp_note_vibeasr": "CPU에서만 실행됩니다(BitNet 연산이 CPU에만 있음). 다운로드 후 한 번 변환됩니다.",
-  "models.audiocpp_note_auk": "audio.cpp의 ROCm 빌드에서 텍스트 음성 합성이 작동합니다. 음성 복제는 새 텍스트 대신 참조 클립의 말을 반복합니다(audio.cpp v0.9.8).",
   "models.audiocpp_note_kokoro_tts": "Q8_0 패키지에는 영어 음성만 들어 있습니다.",
   "models.audiocpp_note_kitten_tts": "Mini 0.8은 영어만 말하며 내장 음성 8개가 있습니다.",
   "models.audiocpp_note_omnivoice": "음성 디자인은 정해진 목록의 단어를 씁니다(성별, 나이, 음높이, 억양, 속삭임).",
@@ -3493,5 +3489,8 @@
   "models.audiocpp_note_soulx_flashhead": "AMD GPU에서 audio.cpp의 ROCm 빌드로 실행됩니다. 실제 얼굴 사진이 필요합니다.",
   "models.audiocpp_note_liveavatar": "AMD GPU에서 audio.cpp의 ROCm 빌드로 실행됩니다. 5초 영상에 약 4분.",
   "models.audiocpp_note_kugelaudio": "음성 합성만: audio.cpp의 KugelAudio 패키지에는 음성 복제에 필요한 참조 인코더가 없습니다.",
-  "models.audiocpp_note_ming3_tts": "내장 음성을 고르면 Ming의 ip 템플릿이 선택됩니다. 음성 디자인은 대신 설명을 씁니다."
+  "models.audiocpp_note_ming3_tts": "내장 음성을 고르면 Ming의 ip 템플릿이 선택됩니다. 음성 디자인은 대신 설명을 씁니다.",
+  "models.audiocpp_note_auk": "AMD GPU에서 audio.cpp의 ROCm 빌드로 실행됩니다. 편집은 AuK 문구의 영어 지시를 받습니다.",
+  "models.audiocpp_note_latentsync": "Vulkan에서 한 프레임씩 처리합니다. 5초 영상에 약 5.5분.",
+  "models.audiocpp_note_vibeasr": "CPU에서만 실행됩니다(BitNet 연산이 CPU에만 있음). 다운로드 후 한 번 변환됩니다."
 }
