@@ -39,7 +39,25 @@ PUBLISHER_CATEGORIES = {
     "LoCon": "loras",
     "TextualInversion": "embeddings",
     "Controlnet": "controlnet",
+    "Hypernetwork": "hypernetworks",
+    "Upscaler": "upscale_models",
 }
+# An upscaler is read with spandrel (as ComfyUI loads it) only up to this size.
+UPSCALER_MAX_BYTES = 2 << 30
+# Globals a hypernetwork's pickle may name; anything else is not inspected further.
+_HYPERNETWORK_GLOBALS = {
+    "collections OrderedDict",
+    "torch._utils _rebuild_tensor_v2",
+    "torch._utils _rebuild_parameter",
+    "torch FloatStorage",
+    "torch HalfStorage",
+    "torch BFloat16Storage",
+    "torch DoubleStorage",
+    "builtins set",
+    "__builtin__ set",
+}
+# Cross-attention widths of SD 1.x/2.x hypernetworks (their top-level keys).
+_HYPERNETWORK_DIMS = {320, 640, 768, 1024, 1280}
 LOCAL_UTILITY_CATEGORIES = {
     "DepthAnything3": "geometry_estimation",
     "RT_DETR_v4": "checkpoints",
@@ -87,6 +105,117 @@ def _image_category(header, gguf_arch=None):
     if gguf_arch in GGUF_ARCHITECTURES:
         return "diffusion_models"
     return None
+
+
+def _adapter_keys(keys):
+    """A LoRA or LyCORIS adapter (LoRA, LoCon, LoHa, LoKr, full diff), as ComfyUI's
+    LoRA loader reads them."""
+    for name in keys:
+        for first, second in (
+            (".lora_down.weight", ".lora_up.weight"),
+            (".lora_A.weight", ".lora_B.weight"),
+            (".hada_w1_a", ".hada_w2_a"),  # LoHa
+        ):
+            if name.endswith(first) and name.removesuffix(first) + second in keys:
+                return True
+        if name.endswith((".lokr_w1", ".lokr_w1_a")):  # LoKr
+            stem = name.rsplit(".", 1)[0]
+            if f"{stem}.lokr_w2" in keys or f"{stem}.lokr_w2_a" in keys:
+                return True
+    return False
+
+
+def _pickle_facts(path):
+    """(globals named, strings, small ints) of a Torch zip archive's pickle, read as
+    opcodes: nothing in it is executed. None for a file that is not such an archive."""
+    import io
+    import pickletools
+    import zipfile
+
+    try:
+        with zipfile.ZipFile(path) as archive:
+            name = next((n for n in archive.namelist() if n.endswith("/data.pkl")), None)
+            if name is None or archive.getinfo(name).file_size > 16 << 20:
+                return None
+            data = archive.read(name)
+    except (OSError, zipfile.BadZipFile):
+        return None
+    names, strings, ints = set(), set(), set()
+    pending = []
+    try:
+        for op, arg, _ in pickletools.genops(io.BytesIO(data)):
+            if op.name == "GLOBAL":
+                names.add(str(arg).replace("\n", " ").strip())
+            elif op.name in ("SHORT_BINUNICODE", "BINUNICODE", "UNICODE"):
+                strings.add(arg)
+                pending = [*pending[-1:], arg]
+            elif op.name == "STACK_GLOBAL" and len(pending) == 2:
+                names.add(" ".join(pending))
+            elif op.name in ("BININT", "BININT1", "BININT2"):
+                ints.add(arg)
+    except Exception:
+        return None
+    return names, strings, ints
+
+
+def _legacy_category(path):
+    """A legacy Torch file whose structure is read without unpickling it: only an
+    SD hypernetwork is recognised; others stay with the reason (unknown_reason)."""
+    facts = _pickle_facts(path)
+    if facts is None:
+        return None
+    names, strings, ints = facts
+    if (
+        names <= _HYPERNETWORK_GLOBALS
+        and "linear.0.weight" in strings
+        and len(ints & _HYPERNETWORK_DIMS) >= 3
+    ):
+        return "hypernetworks"
+    return None
+
+
+def _upscaler_category(path):
+    """An image upscaler spandrel (ComfyUI's upscale loader) can load."""
+    if path.stat().st_size > UPSCALER_MAX_BYTES:
+        return None
+    try:
+        from spandrel import ImageModelDescriptor, ModelLoader
+        from safetensors.torch import load_file
+    except ImportError:
+        return None
+    try:
+        model = ModelLoader().load_from_state_dict(load_file(str(path), device="cpu"))
+    except Exception:
+        return None
+    if isinstance(model, ImageModelDescriptor) and model.scale >= 1:
+        return "upscale_models"
+    return None
+
+
+def unknown_reason(path):
+    """Why a file stays in Autodetect, in words a user can act on."""
+    from ruinedfooocus.features.models.model_identity import cached_safetensors_header
+
+    try:
+        if path.suffix.lower() in (".pt", ".pth", ".ckpt", ".bin") and not is_safetensors(path):
+            facts = _pickle_facts(path)
+            if facts and any(name.startswith("ultralytics") for name in facts[0]):
+                return (
+                    "an Ultralytics YOLO detector (for face/hand/hair detailers); "
+                    "RF has no workflow that uses it"
+                )
+            return "a legacy Torch file RF can't identify without running its code"
+        keys = set(cached_safetensors_header(path)) - {"__metadata__"}
+    except Exception as error:
+        return f"its header can't be read ({type(error).__name__})"
+    if any(".motion_modules." in key for key in keys):
+        return (
+            "an AnimateDiff motion module (or motion LoRA); the bundled ComfyUI has "
+            "no AnimateDiff loader, so RF can't use it"
+        )
+    if any(key.startswith(("encoder.", "decoder.")) for key in keys):
+        return "a VAE in a layout the bundled ComfyUI can't load"
+    return "the model category is unknown"
 
 
 def _template_category(path):
@@ -137,7 +266,8 @@ def _local_category(path):
             return _image_category(header, gguf_arch=architecture)
         return None
     if not is_safetensors(path):
-        return None  # Legacy Torch files require a verified publisher identity.
+        # Legacy Torch files: a publisher identity, or a hypernetwork's structure.
+        return _legacy_category(path)
 
     from safetensors import SafetensorError, safe_open
 
@@ -151,17 +281,9 @@ def _local_category(path):
     keys = set(header) - {"__metadata__"}
     if not keys:
         return None
-    if any(
-        (
-            name.endswith(".lora_down.weight")
-            and name.removesuffix(".lora_down.weight") + ".lora_up.weight" in keys
-        )
-        or (
-            name.endswith(".lora_A.weight")
-            and name.removesuffix(".lora_A.weight") + ".lora_B.weight" in keys
-        )
-        for name in keys
-    ):
+    if any(".motion_modules." in name for name in keys):
+        return None  # AnimateDiff (its motion LoRAs too): no loader in this ComfyUI.
+    if _adapter_keys(keys):
         return "loras"
     if keys <= {"clip_l", "clip_g", "emb_params"} and all(
         len(header[key].get("shape", ())) in (1, 2) for key in keys
@@ -188,7 +310,7 @@ def _local_category(path):
         return "vae"
     if components.get("text_type") and components.get("text_contract_valid", True):
         return "text_encoders"
-    return None
+    return _upscaler_category(path)
 
 
 def _publish(source, target):
@@ -357,7 +479,7 @@ class InboxSorter:
                         category = self._category(path, stamp[2])
                         if not category:
                             if attempted is None:
-                                print(f"Model Inbox kept {path.name}: model category is unknown")
+                                print(f"Model Inbox kept {path.name}: {unknown_reason(path)}")
                             continue
                         if _signature(path) != stamp or file_signature(path) != before:
                             continue

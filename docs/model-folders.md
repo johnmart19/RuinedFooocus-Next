@@ -53,15 +53,22 @@ Drop any model file, under any name, into `models/autodetect` (the older
 `models/inbox` is watched too). RF works out its type and media and moves it to
 `models/<media>/<type>`, usually within ten seconds:
 
-- **Type:** a catalogue checksum, or the file's own weights: a LoRA, embedding,
-  ControlNet, VAE, text encoder, background remover or image/video model.
+- **Type:** a catalogue checksum, or the file's own weights: a LoRA (also LyCORIS
+  LoCon, LoHa and LoKr), embedding, ControlNet, VAE, text encoder, background
+  remover, upscaler (what ComfyUI's upscale loader reads) or image/video model. A
+  legacy `.pt` hypernetwork is recognised from its structure without running its
+  code; other legacy Torch files need a publisher checksum.
 - **Media:** the ComfyUI templates that load a file of that name; for LoRAs and
   embeddings, the base model Civitai gives for the file's checksum (online); the
   file's own weights, which ComfyUI's model detection reads (a renamed or
   user-made Anima checkpoint is still Anima, so it goes to `images`), the
   training metadata of a LoRA, the architecture of a GGUF file; then its name.
 
-A file whose type can't be told stays in `autodetect` and the console says why.
+A file whose type can't be told, or that RF has no use for, stays in `autodetect`
+and the console says why: an AnimateDiff motion module or motion LoRA (the bundled
+ComfyUI has no loader for them), an Ultralytics YOLO detector, a VAE in a layout
+ComfyUI can't load, or an unknown model. Partial downloads (`.crdownload`) are
+ignored, and a file is moved only after two scans saw it unchanged.
 
 Startup and **Settings → Maintenance → Recheck folders** recreate missing default
 image and Chat model directories. **Refresh files** and actual model scans also
