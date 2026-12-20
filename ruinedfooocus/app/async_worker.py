@@ -1292,6 +1292,14 @@ def _process(gen_data):
             ):
                 if key in gen_data:
                     prompt[key] = deepcopy(gen_data[key])
+            if gen_data.get("hires_enabled"):
+                from ruinedfooocus.features.generation.hires_fix import HIRES_FIELDS
+
+                prompt.update(
+                    (key, deepcopy(gen_data[key]))
+                    for key in HIRES_FIELDS
+                    if gen_data.get(key) is not None
+                )
             if gen_data.get("_native_gligen_layout") is not None:
                 from ruinedfooocus.features.image_editing.gligen_layout import FIELDS
 
@@ -1407,6 +1415,14 @@ def _process(gen_data):
                 ]
                 # And the saved size is the file's own, not the first pass.
                 prompt["width"], prompt["height"] = _pixel_size(x)
+            elif gen_data.get("hires_enabled") and "size_plan" not in prompt:
+                # A template's Hires pass enlarges the file: keep the first pass as
+                # the generation size (what Reuse asks for) and the file's own size.
+                pixel = _pixel_size(x)
+                if pixel != (prompt.get("width"), prompt.get("height")):
+                    prompt["generation_width"] = prompt.get("width")
+                    prompt["generation_height"] = prompt.get("height")
+                    prompt["width"], prompt["height"] = pixel
             if gen_data.get("image_source"):
                 prompt["image_source"] = dict(gen_data["image_source"])
             if gen_data.get("control_guide"):

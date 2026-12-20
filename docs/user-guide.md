@@ -567,6 +567,10 @@ The workspaces show each model's own guidance options and hides the ones that do
   HiDream O1 noise scale and seam smoothing. LCM noise options appear while the sampler is `lcm`;
   VAE tile size and overlap appear with **Tiled VAE** (not for pixel-space models).
 - **Hires fix:** the seed of the second pass, and the latent upscale method with the Latent upscaler.
+  The upscaler list includes upscalers you added yourself (`.safetensors`, read once
+  to learn their scale). A Hires image saves its Hires settings and both sizes
+  (the file's, and the first pass as `generation_width/height`), so **Reuse** makes
+  the same image again.
 - **Power-ups → Img2Img / ControlNet:** Canny thresholds for the Canny presets; for the Depth presets,
   whether the image is a photo (estimate depth with Depth Anything 3 small/base or Lotus, at a
   chosen resolution) or already a depth map. **Control recipe → union** picks the Union control type;

@@ -5,6 +5,18 @@ HIRES_UPSCALE_METHODS = ("nearest-exact", "bilinear", "area", "bicubic", "bisler
 MAX_COMFY_SEED = (1 << 63) - 1
 
 
+# What a Hires Fix image saves, so Reuse makes the same image again.
+HIRES_FIELDS = (
+    "hires_enabled",
+    "hires_scale",
+    "hires_upscaler",
+    "hires_upscale_method",
+    "hires_steps",
+    "hires_denoise",
+    "hires_seed",
+)
+
+
 def hires_upscaler_choices():
     """Return 'Latent' followed by all available pixel upscalers (neural models and AMD FSR)."""
     from ruinedfooocus.features.generation import automatic_upscale
