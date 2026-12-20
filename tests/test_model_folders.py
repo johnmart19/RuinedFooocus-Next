@@ -26,6 +26,17 @@ class ModelFolderTests(unittest.TestCase):
             self.assertEqual(ensure_model_root(requested, required=True), requested)
         create.assert_called_once_with("models", "images", "text_encoders")
 
+    def test_a_missing_custom_folder_is_not_made_and_says_how_to_recover(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            missing = Path(temporary) / "external" / "llm"
+            with self.assertRaises(NotADirectoryError) as raised:
+                ensure_model_root(missing, required=True)
+            self.assertFalse(missing.exists())
+        self.assertIn("does not exist", str(raised.exception))
+        self.assertIn("Settings > Profiles & Storage", str(raised.exception))
+
     def test_an_unconfigured_folder_is_models_name(self):
         roots = model_folders({}, "frame_interpolation", lambda value: value)
         # Its media folders first, then the old flat models/<name>.

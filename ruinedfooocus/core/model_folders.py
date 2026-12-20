@@ -183,8 +183,17 @@ def ensure_model_root(root, *, required=False):
             if root.is_dir() or ((name not in NOT_BY_MEDIA or name == "inbox") and not required):
                 return root
             return ensure_app_directory("models", name, existing_links=not required)
-    if required and not stat.S_ISDIR(root.stat().st_mode):
-        raise NotADirectoryError(f"Model folder is unavailable: {root}")
+    if required:
+        # A custom folder is never created: it may be a drive that is not connected.
+        try:
+            is_folder = stat.S_ISDIR(root.stat().st_mode)
+        except OSError:
+            is_folder = False
+        if not is_folder:
+            raise NotADirectoryError(
+                f"The model folder {root} does not exist. Create it (or connect its drive), "
+                "or choose another folder in Settings > Profiles & Storage, then retry."
+            )
     return root
 
 
