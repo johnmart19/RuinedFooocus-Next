@@ -3670,5 +3670,7 @@
   "chat.media_no_model_short": "No model for this is installed yet.",
   "chat.media_no_model": "Chat may make {kind}, but no model for it is installed yet.",
   "create.gligen_hypernetwork_own_file": "GLIGEN layouts and hypernetworks need an SDXL file of your own: none is published to download. Put it in models/gligen or models/hypernetworks and it appears here.",
-  "create.image_to_prompt_needs_vision": "This needs a local vision chat model, and none is installed yet."
+  "create.image_to_prompt_needs_vision": "This needs a local vision chat model, and none is installed yet.",
+  "models.component_untested": "untested",
+  "create.more_loras_civitai": "More LoRAs for {model} on Civitai"
 }

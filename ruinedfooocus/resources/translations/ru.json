@@ -3670,5 +3670,7 @@
   "chat.media_no_model_short": "Модель для этого ещё не установлена.",
   "chat.media_no_model": "Чат может создавать: {kind}, но модель для этого ещё не установлена.",
   "create.gligen_hypernetwork_own_file": "Для макетов GLIGEN и гиперсетей нужен собственный файл SDXL: готовых для загрузки нет. Положите его в models/gligen или models/hypernetworks — и он появится здесь.",
-  "create.image_to_prompt_needs_vision": "Для этого нужна локальная чат-модель с распознаванием изображений, а она ещё не установлена."
+  "create.image_to_prompt_needs_vision": "Для этого нужна локальная чат-модель с распознаванием изображений, а она ещё не установлена.",
+  "models.component_untested": "не проверено",
+  "create.more_loras_civitai": "Ещё LoRA для {model} на Civitai"
 }

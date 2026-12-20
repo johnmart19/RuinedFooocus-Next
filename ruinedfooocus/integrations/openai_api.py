@@ -1510,6 +1510,9 @@ def create_apps(backend, key=None):
         if "installed" in info:
             # False: RF downloads it the first time a request names it.
             record["installed"] = bool(info["installed"])
+        if info["kind"] == "image" and info.get("family") and info["family"] != "Unknown":
+            # Agents prompt by family (tags or sentences): see generation_settings.
+            record["family"] = info["family"]
         if info.get("unavailable_reason"):
             record.update(
                 family="Unknown",

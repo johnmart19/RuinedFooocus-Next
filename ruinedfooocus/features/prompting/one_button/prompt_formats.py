@@ -57,6 +57,24 @@ def family_format(family):
     return NATURAL
 
 
+# How a prompt for each format is written: one line for a chat model that calls the
+# image tool, so its prompt suits the model that reads it.
+WRITING_RULES = {
+    ANIMA: "write lowercase danbooru tags plus a short plain description; no weights like (word:1.2)",
+    ANIME: f"write comma-separated danbooru tags starting with '{ANIME_QUALITY}'",
+    TAGS: "write comma-separated descriptive keywords (subject, style, lighting)",
+    NATURAL: "write one or two plain descriptive sentences; no tags, weights or emojis",
+}
+
+
+def writing_rule(checkpoint):
+    """'The image model is Anima: write lowercase tags ...' for the selected model."""
+    family = checkpoint_family(checkpoint)
+    if not family:
+        return ""
+    return f"The image model is {family}: {WRITING_RULES[family_format(family)]}."
+
+
 def resolve(value, family=None):
     """Concrete format for a stored choice; Auto follows the checkpoint family."""
     if value == AUTO:

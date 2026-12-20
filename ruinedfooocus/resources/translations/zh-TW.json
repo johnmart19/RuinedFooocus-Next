@@ -3670,5 +3670,7 @@
   "chat.media_no_model_short": "尚未為此安裝模型。",
   "chat.media_no_model": "Chat 可以產生{kind}，但尚未安裝相應模型。",
   "create.gligen_hypernetwork_own_file": "GLIGEN 版面與超網路需要你自己的 SDXL 檔案：沒有可供下載的公開檔案。將其放入 models/gligen 或 models/hypernetworks 後會顯示在這裡。",
-  "create.image_to_prompt_needs_vision": "這需要具備視覺能力的本機聊天模型，但尚未安裝。"
+  "create.image_to_prompt_needs_vision": "這需要具備視覺能力的本機聊天模型，但尚未安裝。",
+  "models.component_untested": "未驗證",
+  "create.more_loras_civitai": "在 Civitai 上尋找更多適用於 {model} 的 LoRA"
 }

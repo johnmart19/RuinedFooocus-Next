@@ -3670,5 +3670,7 @@
   "chat.media_no_model_short": "Non è ancora installato alcun modello per questo.",
   "chat.media_no_model": "La chat può creare {kind}, ma non è ancora installato alcun modello.",
   "create.gligen_hypernetwork_own_file": "I layout GLIGEN e gli hypernetwork richiedono un tuo file SDXL: non ne è pubblicato nessuno da scaricare. Mettilo in models/gligen o models/hypernetworks e comparirà qui.",
-  "create.image_to_prompt_needs_vision": "Serve un modello di chat locale con visione e non ne è ancora installato nessuno."
+  "create.image_to_prompt_needs_vision": "Serve un modello di chat locale con visione e non ne è ancora installato nessuno.",
+  "models.component_untested": "non testato",
+  "create.more_loras_civitai": "Altri LoRA per {model} su Civitai"
 }

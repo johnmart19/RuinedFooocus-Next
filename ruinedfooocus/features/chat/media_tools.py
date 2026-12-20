@@ -51,11 +51,16 @@ def installed(media):
         template_for,
     )
 
+    from ruinedfooocus.features.models.utility_models import is_image_utility
+
     found = []
     for name in shared.models.get_names("checkpoints"):
         path = shared.models.get_file("checkpoints", name)
         try:
             if path is None or model_kind(path) != media:
+                continue
+            # A tool's own model (RT-DETR for pose detection) is not a generator.
+            if is_image_utility(shared.models.get_models_by_path("checkpoints", name, fetch=False)):
                 continue
             settings = media_settings(path) or {}
             about = _brief(_template_about(template_for(path)))

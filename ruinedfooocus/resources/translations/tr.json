@@ -3670,5 +3670,7 @@
   "chat.media_no_model_short": "Bunun için henüz model yüklü değil.",
   "chat.media_no_model": "Sohbet {kind} oluşturabilir, ancak bunun için henüz model yüklü değil.",
   "create.gligen_hypernetwork_own_file": "GLIGEN düzenleri ve hiper ağlar için kendi SDXL dosyanız gerekir: indirmek için yayımlanmış bir dosya yok. models/gligen veya models/hypernetworks klasörüne koyun, burada görünür.",
-  "create.image_to_prompt_needs_vision": "Bunun için görsel anlayan yerel bir sohbet modeli gerekir ve henüz yüklü değil."
+  "create.image_to_prompt_needs_vision": "Bunun için görsel anlayan yerel bir sohbet modeli gerekir ve henüz yüklü değil.",
+  "models.component_untested": "denenmedi",
+  "create.more_loras_civitai": "Civitai'de {model} için daha fazla LoRA"
 }

@@ -359,6 +359,14 @@ def models():
         base = shared.models.get_model_base(metadata)
         if retired_family(base):
             continue
+        if not base or base == "Unknown":
+            # No Civitai metadata (Anima, Krea 2...): ComfyUI's class of the file, as
+            # Create shows it, so agents see the family and how to prompt it.
+            from ruinedfooocus.features.prompting.one_button.prompt_formats import (
+                checkpoint_family,
+            )
+
+            base = checkpoint_family(name) or base
         kind = "image"
         public_name = name
         result[kind + "/" + public_name] = {
@@ -445,6 +453,7 @@ def capabilities():
         "models": {
             name: {
                 "type": info["kind"],
+                **({"family": info["family"]} if info.get("family") else {}),
                 **(
                     {
                         "generation_available": False,
@@ -1831,6 +1840,11 @@ def _image_operation(
 
     # The request runs as Custom, so a Model Defaults recipe shift is applied here.
     recipe_shift = values.get("sampling_shift") if performance in MODEL_DEFAULT_SELECTIONS else None
+    explicit = [k for k in ("steps", "cfg", "sampler", "scheduler") if payload.get(k) is not None]
+    if explicit and performance in MODEL_DEFAULT_SELECTIONS:
+        # The request runs as Custom: the values it leaves out are the model workflow's
+        # (Anima's CFG 4), not the profile's generic ones (CFG 8).
+        values.update(_workflow_sampling(selected["name"]))
     for source, target in (
         ("steps", "custom_steps"),
         ("cfg", "cfg"),
@@ -2951,3 +2965,22 @@ def review(payload, selected):
     run.resource_group = "chat"
     run.prepare = prepare
     return submit(run)
+
+
+def _workflow_sampling(checkpoint):
+    """The model workflow's own steps, CFG, sampler and scheduler (as Create shows them)."""
+    try:
+        import ruinedfooocus.app.state as shared
+        from ruinedfooocus.server.routes.generation import _sampling_for_workflow
+
+        _, config = _sampling_for_workflow(
+            shared, checkpoint, "", shared.performance_settings.MODEL_PERFORMANCE, "en"
+        )
+    except Exception:
+        return {}
+    keys = ("custom_steps", "cfg", "sampler_name", "scheduler")
+    return {
+        row["key"]: row["value"]
+        for row in (config.get("sampling") or {}).get("rows") or []
+        if row.get("key") in keys and row.get("value") is not None
+    }

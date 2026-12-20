@@ -67,10 +67,17 @@ interface AppState {
   setTab: (tab: AppTab) => void;
   /** The Models page's media tab to open next (3D, Video...), set by "More models". */
   modelsMedia: string | null;
-  openModels: (media: string, download?: boolean, source?: string) => void;
+  openModels: (
+    media: string,
+    download?: boolean,
+    source?: string,
+    filter?: { category?: string; base?: string },
+  ) => void;
   modelsDownload: boolean;
   /** The download source to open with modelsMedia (Audio.cpp for its engine). */
   modelsSource: string | null;
+  /** A Civitai type and model family to open with (LoRAs for the selected model). */
+  modelsFilter: { category?: string; base?: string } | null;
   setTheme: (theme: ThemeId) => void;
   setFontScale: (scale: number) => void;
   setConsoleOpen: (open: boolean) => void;
@@ -223,12 +230,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   modelsMedia: null,
   modelsDownload: false,
   modelsSource: null,
-  openModels: (media, download = true, source) =>
+  modelsFilter: null,
+  openModels: (media, download = true, source, filter) =>
     set({
       activeTab: "models",
       modelsMedia: media,
       modelsDownload: download,
       modelsSource: source ?? null,
+      modelsFilter: filter ?? null,
     }),
 
   setTheme: (theme) => {

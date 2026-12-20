@@ -40,7 +40,11 @@ interface ComponentsPayload {
   family: string;
   choices: Record<string, string | null>;
   inventory?: { rows?: ComponentRow[] };
-  candidates?: Record<string, string[]>;
+  /** Installed files that could fill each slot; incompatible ones are not offered. */
+  candidates?: Record<
+    string,
+    Array<{ name: string; compatibility?: "compatible" | "incompatible" | "unknown" }>
+  >;
 }
 
 interface QuantizePlanPayload {
@@ -179,7 +183,12 @@ export const ModelsPage: React.FC = () => {
   const [handledRequest, setHandledRequest] = useState<ModelMedia | null>(null);
   useEffect(() => {
     if (requestedMedia)
-      useAppStore.setState({ modelsMedia: null, modelsDownload: false, modelsSource: null });
+      useAppStore.setState({
+        modelsMedia: null,
+        modelsDownload: false,
+        modelsSource: null,
+        modelsFilter: null,
+      });
   }, [requestedMedia]);
   const [sortPlan, setSortPlan] = useState<MediaSortPlan | null>(null);
   const [sorting, setSorting] = useState(false);
@@ -361,6 +370,10 @@ export const ModelsPage: React.FC = () => {
     if (useAppStore.getState().modelsDownload) setSubTab("download");
     const source = useAppStore.getState().modelsSource as DownloadTabSource | null;
     if (source && MEDIA_SOURCES[requestedMedia]?.includes(source)) setDownloadSource(source);
+    // "LoRAs for this model": open Civitai on that type, for that model family.
+    const filter = useAppStore.getState().modelsFilter;
+    if (filter?.category) setPopularCategory(filter.category);
+    if (filter?.base !== undefined) setPopularBase(filter.base || "");
   } else if (!requestedMedia && handledRequest) {
     setHandledRequest(null);
   }
@@ -1521,7 +1534,15 @@ export const ModelsPage: React.FC = () => {
                                 }}
                                 options={[
                                   { value: "", label: t("Automatic (default)") },
-                                  ...cands.map((c) => ({ value: c, label: c })),
+                                  ...cands
+                                    .filter((c) => c.compatibility !== "incompatible")
+                                    .map((c) => ({
+                                      value: c.name,
+                                      label:
+                                        c.compatibility === "unknown"
+                                          ? `${c.name} (${t("untested")})`
+                                          : c.name,
+                                    })),
                                 ]}
                                 className="w-full"
                               />

@@ -449,7 +449,10 @@ MCP_TOOLS = [
     },
     {
         "name": "generate_image",
-        "description": "Generate an image from a prompt and return it.",
+        "description": (
+            "Generate an image from a prompt and return it. Write the prompt the way "
+            "generation_settings says for the model (tags or plain sentences)."
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -457,6 +460,18 @@ MCP_TOOLS = [
                 "model": {"type": "string", "description": "Model id from list_models."},
                 "size": {"type": "string", "description": "WIDTHxHEIGHT, e.g. 1024x1024."},
                 "negative_prompt": {"type": "string"},
+                "seed": {"type": "integer", "description": "Repeat a result; -1 is random."},
+                "steps": {"type": "integer", "description": "Leave out for the model's own."},
+                "cfg": {"type": "number", "description": "Leave out for the model's own."},
+                "loras": {
+                    "type": "array",
+                    "description": "LoRA ids from generation_settings, with an optional weight.",
+                    "items": {
+                        "type": "object",
+                        "properties": {"name": {"type": "string"}, "weight": {"type": "number"}},
+                        "required": ["name"],
+                    },
+                },
             },
             "required": ["prompt"],
         },
@@ -698,12 +713,17 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
     # /v1/capabilities keep the full detail for clients that need it.
     if name == "list_models":
         data = await _call_api(request, "GET", "/v1/models")
-        grouped = {}
+        grouped, families = {}, {}
         for model in data.get("data", []):
             kind = model.get("type") or "other"
             if model.get("installed") is False:
                 kind += " (downloads on first use)"
             grouped.setdefault(kind, []).append(model["id"])
+            if model.get("type") == "image" and model.get("family"):
+                families[model["id"]] = model["family"]
+        if families:
+            # Which family each image model is: generation_settings says how to prompt it.
+            grouped["image families"] = families
         return [{"type": "text", "text": json.dumps(grouped, separators=(",", ":"))}]
     if name == "generation_settings":
         data = await _call_api(request, "GET", "/v1/capabilities")
@@ -714,9 +734,25 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
             for model_id, info in (data.get("models") or {}).items()
             if info.get("type") == "image"
         }
+        from ruinedfooocus.features.prompting.one_button.prompt_formats import (
+            WRITING_RULES,
+            family_format,
+        )
+
+        prompts = {
+            model_id: f"{info['family']}: {WRITING_RULES[family_format(info['family'])]}"
+            for model_id, info in (data.get("models") or {}).items()
+            if info.get("type") == "image" and info.get("family")
+        }
         summary = {
-            "generate_image": "prompt (required), model (an image id), size (WIDTHxHEIGHT), negative_prompt",
+            "generate_image": (
+                "prompt (required), model (an image id), size (WIDTHxHEIGHT), "
+                "negative_prompt, seed, steps, cfg, loras [{name, weight}]"
+            ),
             "sizes": sizes,
+            # How to write the prompt for each model: tags or plain sentences.
+            "prompt_style": prompts,
+            "loras": (data.get("loras") or [])[:60],
         }
         return [{"type": "text", "text": json.dumps(summary, separators=(",", ":"))}]
     if name == "list_media_models":
@@ -727,7 +763,17 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
         listed = await asyncio.to_thread(
             lambda: {media: media_tools.installed(media) for media in ("video", "3d", "audio")}
         )
-        return [{"type": "text", "text": json.dumps(listed, indent=1)}]
+
+        # Compact: an agent pays for every token; empty fields and long voice lists go.
+        def brief(item):
+            item = {k: v for k, v in item.items() if v not in (None, "", [], False)}
+            speakers = item.get("speakers")
+            if isinstance(speakers, list) and len(speakers) > 12:
+                item["speakers"] = speakers[:12] + [f"(+{len(speakers) - 12} more)"]
+            return item
+
+        listed = {media: [brief(item) for item in items] for media, items in listed.items()}
+        return [{"type": "text", "text": json.dumps(listed, separators=(",", ":"))}]
     from ruinedfooocus.features.chat import media_tools
 
     if name in media_tools.MEDIA_TOOLS:
@@ -784,6 +830,9 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
         body = {"prompt": str(args.get("prompt") or ""), "response_format": "b64_json", "n": 1}
         for key in ("model", "size", "negative_prompt"):
             if args.get(key):
+                body[key] = args[key]
+        for key in ("seed", "steps", "cfg", "loras"):
+            if args.get(key) is not None:
                 body[key] = args[key]
         data = await _call_api(request, "POST", "/v1/images/generations", body)
         images = [d for d in data.get("data", []) if d.get("b64_json")]

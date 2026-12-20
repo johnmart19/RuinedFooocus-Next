@@ -3670,5 +3670,7 @@
   "chat.media_no_model_short": "Hiervoor is nog geen model geïnstalleerd.",
   "chat.media_no_model": "Chat mag {kind} maken, maar er is nog geen model voor geïnstalleerd.",
   "create.gligen_hypernetwork_own_file": "GLIGEN-lay-outs en hypernetworks hebben een eigen SDXL-bestand nodig: er is er geen gepubliceerd om te downloaden. Zet het in models/gligen of models/hypernetworks en het verschijnt hier.",
-  "create.image_to_prompt_needs_vision": "Hiervoor is een lokaal chatmodel met beeldherkenning nodig, en er is er nog geen geïnstalleerd."
+  "create.image_to_prompt_needs_vision": "Hiervoor is een lokaal chatmodel met beeldherkenning nodig, en er is er nog geen geïnstalleerd.",
+  "models.component_untested": "niet getest",
+  "create.more_loras_civitai": "Meer LoRA's voor {model} op Civitai"
 }

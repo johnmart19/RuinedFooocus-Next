@@ -596,7 +596,16 @@ def update_checkpoint_components(name: str, payload: ComponentOverridesRequest):
     meta = shared.models.get_models_by_path("checkpoints", path, fetch=False) or {}
     family = shared.models.get_model_base(meta) or "Unknown"
     _, identity = session_choices(path, shared.settings.default_settings)
-    update_choices(shared.settings.default_settings, name, identity, payload.overrides)
+    from ruinedfooocus.features.models.component_profiles import PROFILE_KEY
+
+    try:
+        # update_choices returns new settings; it needs the file's path for its identity.
+        updated = update_choices(
+            shared.settings.default_settings, path, identity, payload.overrides
+        )
+    except ValueError as error:
+        raise HTTPException(409, str(error)) from error
+    shared.settings.default_settings[PROFILE_KEY] = updated[PROFILE_KEY]
     shared.settings.save_settings()
     choices, _ = session_choices(path, shared.settings.default_settings)
     inventory = component_inventory(

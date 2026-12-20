@@ -3670,5 +3670,7 @@
   "chat.media_no_model_short": "이를 위한 모델이 아직 설치되지 않았습니다.",
   "chat.media_no_model": "Chat이 {kind}을(를) 만들 수 있지만 아직 해당 모델이 설치되지 않았습니다.",
   "create.gligen_hypernetwork_own_file": "GLIGEN 레이아웃과 하이퍼네트워크에는 직접 준비한 SDXL 파일이 필요합니다. 다운로드용으로 공개된 파일은 없습니다. models/gligen 또는 models/hypernetworks에 넣으면 여기에 표시됩니다.",
-  "create.image_to_prompt_needs_vision": "비전 기능이 있는 로컬 채팅 모델이 필요하지만 아직 설치된 것이 없습니다."
+  "create.image_to_prompt_needs_vision": "비전 기능이 있는 로컬 채팅 모델이 필요하지만 아직 설치된 것이 없습니다.",
+  "models.component_untested": "미검증",
+  "create.more_loras_civitai": "Civitai에서 {model}용 LoRA 더 보기"
 }

@@ -1131,6 +1131,7 @@ class pipeline:
                     "\n"
                     + image_tool_guidance(tool["function"]["name"] for tool in tools)
                     + " The app displays the image; do not name the internal tool in your reply."
+                    + _prompt_rule(tool_context)
                 )
                 if tools
                 else ""
@@ -1495,3 +1496,15 @@ class pipeline:
                     text += "\n\nImage action rejected: " + str(error)
 
         return text
+
+
+def _prompt_rule(tool_context):
+    """One line on how to write the image prompt for the model Create has selected."""
+    try:
+        from ruinedfooocus.features.prompting.one_button.prompt_formats import writing_rule
+
+        settings = getattr(tool_context, "settings", None) or {}
+        rule = writing_rule(settings.get("base_model_name"))
+    except Exception:
+        return ""
+    return " " + rule if rule else ""

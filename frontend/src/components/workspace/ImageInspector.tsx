@@ -18,6 +18,7 @@ import { RfSelect } from "@/components/RfSelect";
 import { downloadLabel } from "@/lib/toolDownloads";
 import { formatSize } from "@/lib/formatSize";
 import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
+import { ComponentSlots } from "@/components/create/ComponentSlots";
 import { useToolDownloads } from "@/hooks/useToolDownloads";
 import { ControlOptions } from "@/components/create/ControlOptions";
 import { GuidanceFields } from "@/components/create/GuidanceFields";
@@ -1439,13 +1440,32 @@ export const ImageInspector: React.FC<{
                   />
                 </div>
 
+                {activeConfig?.family && filteredLoras.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      useAppStore.getState().openModels("images", true, "Civitai", {
+                        category: "LoRAs",
+                        base: activeConfig.family,
+                      })
+                    }
+                    className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                  >
+                    {t("More LoRAs for {model} on Civitai", { model: activeConfig.family })}
+                  </button>
+                )}
                 <div className={resourceGrid}>
                   {filteredLoras.length === 0 && (
                     <p className="col-span-full text-xs text-[var(--rf-text-muted)]">
                       {matchingLoras ? t("No matching LoRAs for this model.") : t("No results")}{" "}
                       <button
                         type="button"
-                        onClick={() => useAppStore.getState().openModels("images", true, "Civitai")}
+                        onClick={() =>
+                          useAppStore.getState().openModels("images", true, "Civitai", {
+                            category: "LoRAs",
+                            base: activeConfig?.family || "",
+                          })
+                        }
                         className="text-[var(--rf-accent)] hover:underline cursor-pointer"
                       >
                         {t("Find LoRAs for it on Civitai")}
@@ -1558,7 +1578,12 @@ export const ImageInspector: React.FC<{
                       {t("No embeddings installed")}{" "}
                       <button
                         type="button"
-                        onClick={() => useAppStore.getState().openModels("images", true, "Civitai")}
+                        onClick={() =>
+                          useAppStore.getState().openModels("images", true, "Civitai", {
+                            category: "Embeddings",
+                            base: activeConfig?.family || "",
+                          })
+                        }
                         className="text-[var(--rf-accent)] hover:underline cursor-pointer"
                       >
                         {t("Browse models")}
@@ -1712,19 +1737,18 @@ export const ImageInspector: React.FC<{
                       {t("All components embedded or unavailable offline.")}
                     </div>
                   ) : (
-                    (activeConfig?.components?.rows || []).map((row, idx) => (
-                      <div key={idx} className="flex justify-between gap-2 text-[0.6875rem]">
-                        <span className="truncate" title={String(row.filename || row.key)}>
-                          {String(row.label || row.filename || row.key)}
-                        </span>
-                        <span className="text-[var(--rf-text-muted)] shrink-0">
-                          {t(String(row.status))}
-                          {row.download_available === true && componentBytes(row) > 0
-                            ? ` · ${formatSize(componentBytes(row))}`
-                            : ""}
-                        </span>
-                      </div>
-                    ))
+                    // Each slot with its size and the other installed files that fit it;
+                    // a choice is saved for this model and the config is read again.
+                    <ComponentSlots
+                      checkpoint={draft.checkpoint}
+                      onChanged={() =>
+                        apiFetch<ModelConfigPayload>(
+                          `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(draft.checkpoint)}&workflow=${encodeURIComponent(draft.selectedWorkflow)}&performance=${encodeURIComponent(draft.performancePreset)}`,
+                        )
+                          .then(onConfigUpdated)
+                          .catch(() => {})
+                      }
+                    />
                   )}
                 </div>
 

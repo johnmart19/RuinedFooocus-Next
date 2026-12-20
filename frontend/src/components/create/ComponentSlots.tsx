@@ -1,0 +1,113 @@
+import React, { useEffect, useState } from "react";
+import { apiFetch } from "@/api/client";
+import { RfSelect } from "@/components/RfSelect";
+import { useI18n } from "@/i18n/useI18n";
+import { formatSize } from "@/lib/formatSize";
+import { useAppStore } from "@/stores/useAppStore";
+
+interface Candidate {
+  name: string;
+  compatibility?: "compatible" | "incompatible" | "unknown";
+}
+
+interface ComponentRow {
+  key: string;
+  filename?: string;
+  label?: string;
+  status?: string;
+  locked?: boolean;
+  download_available?: boolean;
+  location?: string;
+  bytes?: number;
+  published_bytes?: number;
+}
+
+interface ComponentsPayload {
+  choices: Record<string, string | null>;
+  inventory?: { rows?: ComponentRow[] };
+  candidates?: Record<string, Candidate[]>;
+}
+
+/**
+ * The selected image model's VAE and text encoders: what each slot uses, its size when
+ * it still has to download, and the other installed files that fit it. A choice is
+ * kept per model (the same profile Models -> Components saves).
+ */
+export const ComponentSlots: React.FC<{ checkpoint: string; onChanged: () => void }> = ({
+  checkpoint,
+  onChanged,
+}) => {
+  const { t } = useI18n();
+  const pushToast = useAppStore((s) => s.pushToast);
+  const [data, setData] = useState<ComponentsPayload | null>(null);
+  const [reload, setReload] = useState(0);
+  const url = `/api/v1/models/checkpoints/${encodeURIComponent(checkpoint)}/components`;
+
+  useEffect(() => {
+    let live = true;
+    apiFetch<ComponentsPayload>(url)
+      .then((next) => {
+        if (live) setData(next);
+      })
+      .catch(() => {
+        if (live) setData(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [url, reload]);
+
+  const save = async (key: string, value: string | null) => {
+    try {
+      await apiFetch(url, {
+        method: "PUT",
+        body: JSON.stringify({ overrides: { ...(data?.choices || {}), [key]: value } }),
+      });
+      setReload((n) => n + 1);
+      onChanged();
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    }
+  };
+
+  const rows = data?.inventory?.rows || [];
+  if (!data || rows.length === 0) return null;
+  return (
+    <div className="space-y-2">
+      {rows.map((row) => {
+        const options = (data.candidates?.[row.key] || []).filter(
+          (c) => c.compatibility !== "incompatible",
+        );
+        const size = Number(row.published_bytes || row.bytes || 0);
+        return (
+          <div key={row.key} className="space-y-1 text-[0.6875rem]">
+            <div className="flex justify-between gap-2">
+              <span className="truncate" title={row.filename || row.key}>
+                {row.label || row.filename || row.key}
+              </span>
+              <span className="text-[var(--rf-text-muted)] shrink-0">
+                {t(String(row.status || ""))}
+                {row.download_available && size > 0 ? ` · ${formatSize(size)}` : ""}
+              </span>
+            </div>
+            {!row.locked && options.length > 0 && (
+              <RfSelect
+                size="sm"
+                value={data.choices?.[row.key] || ""}
+                onChange={(value) => save(row.key, value || null)}
+                options={[
+                  { value: "", label: t("Automatic (default)") },
+                  ...options.map((c) => ({
+                    value: c.name,
+                    label: c.compatibility === "unknown" ? `${c.name} (${t("untested")})` : c.name,
+                  })),
+                ]}
+                className="w-full"
+              />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+};

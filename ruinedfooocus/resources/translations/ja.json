@@ -3670,5 +3670,7 @@
   "chat.media_no_model_short": "これに使うモデルはまだインストールされていません。",
   "chat.media_no_model": "Chat は {kind} を作れますが、そのためのモデルがまだインストールされていません。",
   "create.gligen_hypernetwork_own_file": "GLIGEN レイアウトとハイパーネットワークには自分で用意した SDXL ファイルが必要です（ダウンロード用に公開されたものはありません）。models/gligen または models/hypernetworks に置くとここに表示されます。",
-  "create.image_to_prompt_needs_vision": "画像を理解できるローカルのチャットモデルが必要ですが、まだインストールされていません。"
+  "create.image_to_prompt_needs_vision": "画像を理解できるローカルのチャットモデルが必要ですが、まだインストールされていません。",
+  "models.component_untested": "未検証",
+  "create.more_loras_civitai": "Civitai で {model} 用の LoRA をもっと探す"
 }
