@@ -455,3 +455,56 @@ class InterruptedDownloadTests(unittest.TestCase):
                 self.assertEqual((record["status"], record["interrupted"]), ("paused", True))
                 self.assertEqual((record["received_bytes"], record["progress"]), (400, 0.4))
                 self.assertIn("abc123", routes._DOWNLOAD_SPECS)
+
+
+class DownloadPartTests(unittest.TestCase):
+    """Stopping a model stops the parts queued with it, unless something else needs them."""
+
+    def setUp(self):
+        self.patches = [
+            mock.patch.dict(models_route._DOWNLOADS, clear=True),
+            mock.patch.dict(models_route._DOWNLOAD_SPECS, clear=True),
+            mock.patch.object(models_route, "_start_download_subscription"),
+            mock.patch.object(models_route, "_ensure_pending_saver"),
+            mock.patch.object(models_route.ws_manager, "broadcast_sync"),
+        ]
+        for item in self.patches:
+            item.start()
+        self.root = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        for item in reversed(self.patches):
+            item.stop()
+
+    def queue(self, name, parent=None):
+        return models_route._enqueue_download(
+            url=f"http://127.0.0.1:9/{name}",
+            destination=self.root / name,
+            filename=name,
+            parent=parent,
+        )
+
+    def status(self, download_id):
+        return models_route._DOWNLOADS[download_id]["status"]
+
+    def test_a_part_stops_with_its_model(self):
+        model = self.queue("model-00001-of-00002.gguf")
+        part = self.queue("model-00002-of-00002.gguf", parent=model)
+        models_route.cancel_download(model)
+        self.assertEqual((self.status(model), self.status(part)), ("cancelled", "cancelled"))
+
+    def test_a_shared_part_waits_for_its_last_model(self):
+        first, second = self.queue("a.gguf"), self.queue("b.gguf")
+        part = self.queue("mmproj.gguf", parent=first)
+        self.assertEqual(self.queue("mmproj.gguf", parent=second), part)
+        models_route.cancel_download(first)
+        self.assertEqual(self.status(part), "downloading")
+        models_route.cancel_download(second)
+        self.assertEqual(self.status(part), "cancelled")
+
+    def test_a_part_also_asked_for_on_its_own_keeps_going(self):
+        model = self.queue("c.gguf")
+        part = self.queue("mmproj-c.gguf", parent=model)
+        self.queue("mmproj-c.gguf")
+        models_route.cancel_download(model)
+        self.assertEqual(self.status(part), "downloading")

@@ -10,7 +10,9 @@ establish runtime support; loading still applies the existing native checks.
 One malformed or truncated local file cannot abort discovery of other choices.
 A split GGUF (`-00001-of-00002.gguf`) is one choice, its first part, listed only
 when every part sits beside it; later parts are never choices of their own
-(`chat/gguf_split.py`).
+(`chat/gguf_split.py`). Downloading the first part queues the other parts and a
+vision model's projector with it; stopping that download stops them too, unless
+another active download or a request of its own still needs the file.
 
 Installed choices describe real files. Download candidates describe missing
 configured catalogue destinations. A custom file with the same basename in another

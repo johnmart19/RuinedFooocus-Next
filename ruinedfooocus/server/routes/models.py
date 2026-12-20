@@ -1481,7 +1481,10 @@ def _start_download_subscription(dl_id: str, spec: dict):
             "download.completed",
             {"id": dl_id, "filename": filename, "destination": str(destination)},
         )
-        _queue_companions(destination)
+        try:
+            _queue_companions(destination)
+        except Exception:
+            _LOG.warning("Could not queue the parts %s loads", destination.name, exc_info=True)
 
     threading.Thread(target=watch, name=f"rf-dl-{dl_id}", daemon=True).start()
 
@@ -1514,8 +1517,18 @@ def _queue_companions(destination):
 
 
 def _enqueue_download(
-    *, url: str, destination: Path, filename: str, expected_size=None, sha256=None, model_root=None
+    *,
+    url: str,
+    destination: Path,
+    filename: str,
+    expected_size=None,
+    sha256=None,
+    model_root=None,
+    parent=None,
 ):
+    """Queue a file (or join its running download). ``parent``: the download this file
+    is a part of (a split GGUF's other parts, a vision model's projector); stopping
+    every parent that needs it stops it too. A file asked for on its own has none."""
     from urllib.parse import urlsplit
 
     from ruinedfooocus.core.cache_contract import canonical_path_key
@@ -1551,6 +1564,8 @@ def _enqueue_download(
         "error": None,
         "started_at": time.time(),
     }
+    if parent:
+        record["parents"] = [parent]
     resume_id = None
     with _DOWNLOADS_LOCK:
         for existing_id, active in _DOWNLOAD_SPECS.items():
@@ -1561,6 +1576,8 @@ def _enqueue_download(
                 sha256 and active["sha256"] and sha256 != active["sha256"]
             ):
                 raise HTTPException(409, "A different file is already queued for this destination.")
+            if existing["status"] in ("downloading", "paused"):
+                _join_parent(existing, parent)
             if existing["status"] == "downloading":
                 return existing_id
             if existing["status"] == "paused":
@@ -1581,6 +1598,33 @@ def _enqueue_download(
             _DOWNLOAD_HANDLES.pop(dl_id, None)
         raise
     return dl_id
+
+
+def _join_parent(record, parent):
+    """A file asked for again: on its own it no longer stops with any parent."""
+    if parent is None:
+        record.pop("parents", None)
+    elif "parents" in record and parent not in record["parents"]:
+        record["parents"].append(parent)
+
+
+def _cancel_parts(parent_id):
+    """Stop the parts queued with a stopped download that no other active download needs."""
+    active = ("downloading", "paused")
+    orphans = []
+    with _DOWNLOADS_LOCK:
+        for part_id, record in _DOWNLOADS.items():
+            parents = record.get("parents")
+            if not parents or parent_id not in parents or record["status"] not in active:
+                continue
+            parents.remove(parent_id)
+            if not any(_DOWNLOADS.get(other, {}).get("status") in active for other in parents):
+                orphans.append(part_id)
+    for part_id in orphans:
+        try:
+            cancel_download(part_id)
+        except HTTPException:  # It finished or stopped meanwhile.
+            pass
 
 
 @router.get("/downloads", dependencies=[Depends(require_owner_mode)])
@@ -1687,6 +1731,7 @@ def start_download(payload: DownloadStartRequest):
                     filename=part["filename"],
                     expected_size=part.get("size"),
                     sha256=part.get("sha256"),
+                    parent=dl_id,
                 )
         if projector is not None:
             name = entries[projector]["filename"]
@@ -1700,6 +1745,7 @@ def start_download(payload: DownloadStartRequest):
                     filename=name,
                     expected_size=request.expected_size,
                     sha256=request.sha256,
+                    parent=dl_id,
                 )
     except Exception as error:
         raise HTTPException(400, str(error)) from error
@@ -1808,6 +1854,7 @@ def cancel_download(download_id: str):
             name=f"rf-dl-discard-{download_id}",
             daemon=True,
         ).start()
+    _cancel_parts(download_id)
     return {"cancelled": True, "id": download_id}
 
 
