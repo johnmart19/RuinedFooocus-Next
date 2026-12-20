@@ -239,6 +239,70 @@ class GenericProjectorTests(unittest.TestCase):
         self.assertIsNone(local_projector(self.manager, self.model.name, self.model))
 
 
+class LookupTableVramTests(unittest.TestCase):
+    def test_the_vram_hint_leaves_out_a_part_that_stays_in_ram(self):
+        from ruinedfooocus.features.chat.llama_models import _vram_hint
+
+        folder = Path(tempfile.mkdtemp())
+        first = tiny_gguf(
+            folder / "Big-Q3-00001-of-00002.gguf", "qwen4exp", {"qwen4exp.ple.layers": [1]}
+        )
+        (folder / "Big-Q3-00002-of-00002.gguf").write_bytes(b"\0" * 64 * 1024**2)
+        # Only the tiny first part counts: below the 1 MiB floor, no hint at all.
+        self.assertEqual(_vram_hint(first.name, str(first), True), "")
+        plain = tiny_gguf(folder / "Other-Q3-00001-of-00002.gguf", "llama", {})
+        (folder / "Other-Q3-00002-of-00002.gguf").write_bytes(b"\0" * 64 * 1024**2)
+        self.assertEqual(_vram_hint(plain.name, str(plain), True), "~0.6 GiB VRAM")
+
+
+class ProjectorKeptTests(unittest.TestCase):
+    def pipeline(self, loaded_with_projector):
+        import sys
+        from contextlib import ExitStack
+        from types import ModuleType
+
+        from tests.test_comfy_template_route import stand_in_module
+
+        # The pipeline module imports the worker and ComfyUI (not in CPU tests); a
+        # copy imported against stand-ins is not left behind for other tests.
+        name = "ruinedfooocus.features.chat.llama_pipeline"
+        imported_here = name not in sys.modules
+        if imported_here:
+            self.addCleanup(sys.modules.pop, name, None)
+        with ExitStack() as stack:
+            if imported_here:
+                comfy = ModuleType("comfy")
+                comfy.model_management = ModuleType("comfy.model_management")
+                for name, module in (
+                    ("ruinedfooocus.app.async_worker", ModuleType("async_worker")),
+                    ("comfy", comfy),
+                    ("comfy.model_management", comfy.model_management),
+                ):
+                    stack.enter_context(stand_in_module(name, module))
+            from ruinedfooocus.features.chat import llama_pipeline
+
+        cls = next(
+            value
+            for value in vars(llama_pipeline).values()
+            if isinstance(value, type) and hasattr(value, "turn_vision")
+        )
+        pipeline = cls.__new__(cls)
+        pipeline.llm = object()
+        pipeline.vision_projector = "mmproj.gguf" if loaded_with_projector else None
+        pipeline.current_model_settings = lambda model, vision, values=None: (model, vision)
+        pipeline.model_settings = ("m.gguf", loaded_with_projector)
+        return pipeline
+
+    def test_a_text_turn_keeps_a_loaded_projector(self):
+        self.assertTrue(self.pipeline(True).turn_vision("m.gguf", False))
+
+    def test_a_text_turn_loads_none_when_none_is_loaded(self):
+        self.assertFalse(self.pipeline(False).turn_vision("m.gguf", False))
+
+    def test_another_model_does_not_inherit_the_projector(self):
+        self.assertFalse(self.pipeline(True).turn_vision("other.gguf", False))
+
+
 class ThinkingSwitchTests(unittest.TestCase):
     def test_a_template_refusing_both_switches_is_retried_with_one(self):
         from ruinedfooocus.backends.llama.llama_server import Server

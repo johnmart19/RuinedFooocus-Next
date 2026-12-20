@@ -610,12 +610,13 @@ def chat(payload, selected):
 
         pipeline = pipelines.update({"task_type": "llama"})
         model = str(prepared.model)
+        vision = pipeline.turn_vision(model, has_images, prepared.settings)
         if pipeline.llm is None or pipeline.model_settings != pipeline.current_model_settings(
-            model, vision=has_images, values=prepared.settings
+            model, vision=vision, values=prepared.settings
         ):
             pipeline.load_base_model(
                 model,
-                vision=has_images,
+                vision=vision,
                 prepared=prepared,
                 load_id=f"api-chat-{task_id}",
                 check_cancelled=lambda: check(job),

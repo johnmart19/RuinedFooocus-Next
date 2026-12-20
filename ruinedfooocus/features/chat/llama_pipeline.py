@@ -161,6 +161,15 @@ class pipeline:
 
         return deepcopy({"load": self.load_state, "initialized": self.runtime_snapshot})
 
+    def turn_vision(self, model, vision, values=None):
+        """Whether a chat turn loads the projector. A turn without pictures keeps one
+        already loaded for this model (Load with a projector chosen): dropping it
+        restarts llama-server now and again for the next picture, 15-18 s each for
+        a 30B model, for the ~1 GB of VRAM a projector takes."""
+        if vision or self.llm is None or not self.vision_projector:
+            return vision
+        return self.model_settings == self.current_model_settings(model, vision=True, values=values)
+
     def current_model_settings(self, model=None, *, vision=False, values=None):
         from ruinedfooocus.features.chat.model_profiles import chat_load_profile
         from ruinedfooocus.features.models.model_identity import file_signature
@@ -976,6 +985,11 @@ class pipeline:
             else requested_vision(
                 original_model, settings.default_settings, reference is not None or vision_enabled
             )
+        )
+        needs_vision = self.turn_vision(
+            gen_data.get("model"),
+            needs_vision,
+            prepared.settings if prepared is not None else None,
         )
         source_changed = False
         if gen_data.get("load_only") and prepared is not None:

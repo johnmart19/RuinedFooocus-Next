@@ -137,8 +137,15 @@ def _vram_hint(name, value, installed, registry=None):
             return f"~{est:g} GiB VRAM"
     if installed:
         try:
+            from ruinedfooocus.features.chat.draft_models import lookup_table_arguments
+
             folder = Path(value).parent
-            size = sum((folder / part).stat().st_size for part in gguf_split.part_names(value))
+            parts = gguf_split.part_names(value)
+            if len(parts) > 1 and lookup_table_arguments(folder / parts[0]):
+                # Qwen4's later part holds only its n-gram lookup table, which
+                # loads into system RAM (-ot per_layer_token_embd=CPU), not VRAM.
+                parts = parts[:1]
+            size = sum((folder / part).stat().st_size for part in parts)
             if size > 1024**2:
                 est = max(0.5, round((size / (1024**3)) * 1.2 + 0.5, 1))
                 return f"~{est:g} GiB VRAM"

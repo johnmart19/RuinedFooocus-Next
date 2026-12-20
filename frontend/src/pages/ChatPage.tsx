@@ -702,7 +702,13 @@ export const ChatPage: React.FC = () => {
           <RfSelect
             size="sm"
             value={selectedModel}
-            onChange={(val) => setSelectedModel(val)}
+            onChange={(val) => {
+              setSelectedModel(val);
+              // A projector belongs to one model: switching models must not carry
+              // the last one over (Muse's to Qwen4). Its own, else Auto.
+              const chosen = models.find((m) => m.path === val || m.name === val);
+              setSelectedProjector(chosen?.suggested_projector || "Auto");
+            }}
             placeholder={modelsLoaded ? t("No local GGUF chat models") : t("Loading...")}
             searchable
             options={[
