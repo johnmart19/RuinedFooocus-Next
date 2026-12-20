@@ -456,7 +456,17 @@ def image_stage(function):
                         # instead of adding a second, misleading error.
                         discard_editor_result(item, status="failed")
                     else:
-                        stage_editor_result(gen_data, result)
+                        try:
+                            stage_editor_result(gen_data, result)
+                        except Exception:
+                            # A refused result (alpha lost, wrong size...) must not
+                            # stay in Gallery: the pipeline already wrote it.
+                            from ruinedfooocus.features.gallery.editor_outputs import (
+                                remove_unpublished_outputs,
+                            )
+
+                            remove_unpublished_outputs(result)
+                            raise
                 return result
             finally:
                 with registry.condition:

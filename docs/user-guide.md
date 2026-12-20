@@ -587,7 +587,10 @@ source dimensions; an explicit size, Pad or Crop remains your choice.
 
 **ComfyUI workflow** is the default Editor action and includes Depth Anything 3, Marigold V2,
 BiRefNet and Qwen/Krea edit workflows. **Remove background**, **Upscale selected image** and
-**Adjust image** run without a diffusion checkpoint. **Compose foreground and background** keeps
+**Adjust image** run without a diffusion checkpoint. **Upscale selected image** keeps a cutout
+transparent: the upscaler enlarges the colour and the transparency is scaled with it. A result the
+Editor refuses (for example one that lost transparency it should keep) is not left in Gallery.
+**Compose foreground and background** keeps
 the whole background with transparent bands under Preserve or Pad framing; choose **Crop** to fill
 the frame. Tick **Composition mask** and paint on the current image (the overlay) to show it
 only where painted. **Mask tools** grow or shrink a mask with optional **Tapered corners**, and

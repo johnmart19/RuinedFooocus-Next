@@ -1752,7 +1752,9 @@ def _image_operation(
             or family == "MiniMaxH3Image"
             or (
                 isinstance(control, dict)
-                and str(control.get("type", "")).lower() in ("rembg", "detect", "segment")
+                # Upscaling keeps a cutout's alpha: the upscaler scales it beside the colour.
+                and str(control.get("type", "")).lower()
+                in ("rembg", "detect", "segment", "upscale")
             )
         ):
             input_image = decode_image(payload["input_image"], preserve_alpha=True)

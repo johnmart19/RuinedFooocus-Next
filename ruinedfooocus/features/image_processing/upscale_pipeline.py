@@ -95,9 +95,15 @@ class pipeline:
                 multiple=1,
                 preserve_alpha=source.has_transparency_data,
             )
-        else:
+        alpha = None
+        if not isinstance(plan, SizePlan):
             source = source.convert("RGBA" if source.has_transparency_data else "RGB")
             input_image = torch.from_numpy(np.array(source).astype(np.float32) / 255.0)[None,]
+            if input_image.shape[-1] == 4:
+                # Upscalers are RGB models: the colour is upscaled and the alpha is
+                # scaled to the same size beside it, so a cutout stays a cutout.
+                alpha = input_image[..., 3:]
+                input_image = input_image[..., :3]
 
         worker.add_result(gen_data["task_id"], "preview", (-1, "Load upscaling model ...", None))
 
@@ -147,6 +153,10 @@ class pipeline:
             decoded = ImageUpscaleWithModel.execute(
                 InterruptibleUpscaler(upscaler_model, gen_data), input_image
             )[0]
+        if alpha is not None and decoded.shape[-1] == 3:
+            from ruinedfooocus.features.image_processing.alpha_scale import scaled_alpha
+
+            decoded = torch.cat([decoded, scaled_alpha(alpha, decoded)], dim=-1)
         if isinstance(plan, SizePlan):
             decoded = plan.finish(decoded)
             gen_data["size_plan"] = plan.metadata()
