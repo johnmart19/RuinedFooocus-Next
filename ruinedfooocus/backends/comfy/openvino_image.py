@@ -49,11 +49,12 @@ def static_source(node_id, prompt):
 
     loras, sampling = [], []
     node = prompt.get(node_id, {})
-    while node.get("class_type") in ("LoraLoaderModelOnly", *SAMPLING_NODES):
+    while node.get("class_type") in ("LoraLoaderModelOnly", "LoraLoader", *SAMPLING_NODES):
         inputs = node.get("inputs", {})
         if not _link(inputs.get("model")):
             return None
-        if node["class_type"] == "LoraLoaderModelOnly":
+        # A LoraLoader's text-encoder half stays in the graph (its CLIP output).
+        if node["class_type"] in ("LoraLoaderModelOnly", "LoraLoader"):
             name, strength = inputs.get("lora_name"), inputs.get("strength_model")
             if not (
                 isinstance(name, str)

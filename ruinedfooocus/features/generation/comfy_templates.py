@@ -3437,35 +3437,81 @@ def _valid_choice(node, widget, value):
     return False
 
 
+# Key prefixes of a LoRA's text-encoder half (kohya te/te1/te2, diffusers, PEFT).
+_TEXT_ENCODER_LORA_PREFIXES = ("lora_te", "text_encoder", "lora_te1_", "lora_te2_", "te_")
+
+
+def _clip_source(prompt):
+    """The one CLIP link the graph's text encoders read, else None."""
+    sources = {
+        tuple(node["inputs"]["clip"])
+        for node in prompt.values()
+        if node.get("class_type", "").startswith("CLIPTextEncode")
+        and isinstance(node.get("inputs", {}).get("clip"), list)
+    }
+    return list(sources.pop()) if len(sources) == 1 else None
+
+
+def _trains_text_encoder(name):
+    """True when the LoRA file has text-encoder weights (read from its header)."""
+    import folder_paths
+    from ruinedfooocus.features.models.model_identity import cached_safetensors_header
+
+    try:
+        path = folder_paths.get_full_path("loras", name)
+        if not path or not str(path).lower().endswith(".safetensors"):
+            return False
+        return any(
+            key.startswith(_TEXT_ENCODER_LORA_PREFIXES)
+            for key in cached_safetensors_header(Path(path))
+        )
+    except Exception:  # Unreadable here: apply it to the model, as before.
+        return False
+
+
 def add_loras(prompt, model_key, loras):
-    """Insert one LoraLoaderModelOnly per LoRA after the model loader."""
+    """Insert one LoRA loader per LoRA after the model loader. A LoRA that also
+    trained the text encoder patches the graph's CLIP too (LoraLoader); with the
+    model-only loader its text-encoder half was dropped ("lora key not loaded")."""
     import folder_paths
 
     available = {
         name.replace("\\", "/").casefold(): name for name in folder_paths.get_filename_list("loras")
     }
-    previous = model_key
+    clip_source = _clip_source(prompt)
+    previous, previous_clip = model_key, clip_source
     for index, lora in enumerate(loras):
         name = available.get(str(lora.get("name", "")).replace("\\", "/").casefold())
         if name is None:
             raise ValueError(f"LoRA {lora.get('name')} is not installed")
         key = f"rf-lora-{index}"
-        prompt[key] = {
-            "class_type": "LoraLoaderModelOnly",
-            "inputs": {
-                "model": [previous, 0],
-                "lora_name": name,
-                "strength_model": float(lora.get("weight", 1.0)),
-            },
-        }
+        strength = float(lora.get("weight", 1.0))
+        if previous_clip is not None and _trains_text_encoder(name):
+            prompt[key] = {
+                "class_type": "LoraLoader",
+                "inputs": {
+                    "model": [previous, 0],
+                    "clip": list(previous_clip),
+                    "lora_name": name,
+                    "strength_model": strength,
+                    "strength_clip": strength,
+                },
+            }
+            previous_clip = [key, 1]
+        else:
+            prompt[key] = {
+                "class_type": "LoraLoaderModelOnly",
+                "inputs": {"model": [previous, 0], "lora_name": name, "strength_model": strength},
+            }
         previous = key
-    if previous != model_key:
-        for key, node in prompt.items():
-            if key.startswith("rf-lora-"):
-                continue
-            for name, value in node["inputs"].items():
-                if value == [model_key, 0]:
-                    node["inputs"][name] = [previous, 0]
+    for key, node in prompt.items():
+        if key.startswith("rf-lora-"):
+            continue
+        for name, value in node["inputs"].items():
+            if previous != model_key and value == [model_key, 0]:
+                node["inputs"][name] = [previous, 0]
+            elif previous_clip != clip_source and value == clip_source:
+                node["inputs"][name] = list(previous_clip)
     return prompt
 
 

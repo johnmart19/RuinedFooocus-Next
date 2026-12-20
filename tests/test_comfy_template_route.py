@@ -243,6 +243,46 @@ class RouteTests(unittest.TestCase):
         self.assertNotIn("clip", prompt)
         self.assertEqual(prompt["decode"]["inputs"]["vae"], ["vae", 0])
 
+    def test_a_lora_that_trained_the_text_encoder_patches_clip_too(self):
+        prompt = {
+            "ckpt": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "x"}},
+            "pos": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["ckpt", 1], "text": "a"}},
+            "neg": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["ckpt", 1], "text": ""}},
+            "sample": {"class_type": "KSampler", "inputs": {"model": ["ckpt", 0]}},
+        }
+        headers = {
+            "te.safetensors": {
+                "lora_te1_x.lora_down.weight": {},
+                "lora_unet_y.lora_down.weight": {},
+            },
+            "unet.safetensors": {"lora_unet_y.lora_down.weight": {}},
+        }
+        folder = SimpleNamespace(
+            get_filename_list=lambda _: list(headers),
+            get_full_path=lambda _, name: f"/l/{name}",
+        )
+        with (
+            stand_in_module("folder_paths", folder),
+            patch(
+                "ruinedfooocus.features.models.model_identity.cached_safetensors_header",
+                side_effect=lambda path: headers[Path(path).name],
+            ),
+        ):
+            ct.add_loras(
+                prompt,
+                "ckpt",
+                [{"name": "te.safetensors", "weight": 0.8}, {"name": "unet.safetensors"}],
+            )
+        self.assertEqual(prompt["rf-lora-0"]["class_type"], "LoraLoader")
+        self.assertEqual(prompt["rf-lora-0"]["inputs"]["clip"], ["ckpt", 1])
+        self.assertEqual(prompt["rf-lora-0"]["inputs"]["strength_clip"], 0.8)
+        self.assertEqual(prompt["rf-lora-1"]["class_type"], "LoraLoaderModelOnly")
+        self.assertEqual(prompt["rf-lora-1"]["inputs"]["model"], ["rf-lora-0", 0])
+        # Both encoders read the patched CLIP; the sampler the last LoRA's model.
+        self.assertEqual(prompt["pos"]["inputs"]["clip"], ["rf-lora-0", 1])
+        self.assertEqual(prompt["neg"]["inputs"]["clip"], ["rf-lora-0", 1])
+        self.assertEqual(prompt["sample"]["inputs"]["model"], ["rf-lora-1", 0])
+
     def test_loras_are_inserted_after_the_model_loader(self):
         prompt, _ = ct.build(
             "t",
