@@ -2117,7 +2117,11 @@ export const EditorPage: React.FC = () => {
             </div>
             {bgPreviewUrl && (
               <div className="relative h-20 rounded-lg overflow-hidden border border-[var(--rf-border)]">
-                <img src={bgPreviewUrl} alt="Background" className="w-full h-full object-cover" />
+                <img
+                  src={bgPreviewUrl}
+                  alt={t("Background")}
+                  className="w-full h-full object-cover"
+                />
               </div>
             )}
             <div className="space-y-1">

@@ -243,7 +243,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                 }`}
               >
                 <Crosshair className="w-3.5 h-3.5" />
-                <span>+ Include</span>
+                <span>+ {t("Include")}</span>
               </button>
               <button
                 onClick={() => setPointPolarity(false)}
@@ -254,14 +254,14 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                 }`}
               >
                 <Crosshair className="w-3.5 h-3.5" />
-                <span>− Exclude</span>
+                <span>− {t("Exclude")}</span>
               </button>
               <button
                 onClick={() => onChangePoints?.(points.slice(0, -1))}
                 disabled={points.length === 0}
                 className="rf-btn-secondary px-2 py-1 cursor-pointer"
               >
-                Undo point
+                {t("Undo point")}
               </button>
               <button
                 onClick={() => onChangePoints?.([])}
@@ -272,7 +272,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                 <span>Clear ({points.length})</span>
               </button>
               <span className="text-[0.6875rem] text-[var(--rf-text-muted)]">
-                Left-click: include • Right-click: exclude
+                {t("Left-click: include • Right-click: exclude")}
               </span>
             </>
           )}
@@ -311,7 +311,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                 }`}
               >
                 <Paintbrush className="w-3.5 h-3.5" />
-                <span>{mode === "mask" ? "Mask" : "Brush"}</span>
+                <span>{t(mode === "mask" ? "Mask" : "Brush")}</span>
               </button>
               <button
                 onClick={() => setEraser(true)}
@@ -320,10 +320,10 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                 }`}
               >
                 <Eraser className="w-3.5 h-3.5" />
-                <span>Eraser</span>
+                <span>{t("Eraser")}</span>
               </button>
               <div className="flex items-center gap-1.5 px-2">
-                <span className="text-[var(--rf-text-muted)]">Size</span>
+                <span className="text-[var(--rf-text-muted)]">{t("Size")}</span>
                 <input
                   type="range"
                   min={4}
@@ -340,7 +340,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                   value={brushColor}
                   onChange={(e) => setBrushColor(e.target.value)}
                   className="w-7 h-7 rounded cursor-pointer border border-[var(--rf-border)] bg-transparent"
-                  title="Brush color"
+                  title={t("Brush color")}
                 />
               )}
               <button
@@ -349,7 +349,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                 className="rf-btn-secondary px-2 py-1 flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Clear</span>
+                <span>{t("Clear")}</span>
               </button>
               {mode === "paint" && (
                 <button
@@ -357,7 +357,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                   disabled={!hasStrokes}
                   className="rf-btn-primary px-3 py-1 cursor-pointer"
                 >
-                  Apply painting
+                  {t("Apply painting")}
                 </button>
               )}
             </>
@@ -380,7 +380,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               }`}
             >
               {compareBefore ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-              <span>Original</span>
+              <span>{t("Original")}</span>
             </button>
           )}
           <button

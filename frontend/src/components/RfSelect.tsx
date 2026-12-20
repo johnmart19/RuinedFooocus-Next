@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
+import { useI18n } from "@/i18n/useI18n";
 
 interface SelectOption {
   value: string;
@@ -35,11 +36,12 @@ export const RfSelect: React.FC<RfSelectProps> = ({
   options,
   disabled = false,
   className = "",
-  placeholder = "Select...",
+  placeholder,
   searchable,
   ariaLabel,
   size = "md",
 }) => {
+  const { t } = useI18n();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -50,9 +52,33 @@ export const RfSelect: React.FC<RfSelectProps> = ({
   const [highlightIdx, setHighlightIdx] = useState(-1);
   const [pos, setPos] = useState<MenuPosition | null>(null);
 
+  // Labels show in the user's language where they are registered UI text; names
+  // (models, samplers, files) are not registered and stay as they are. A label built
+  // from parts ("Model (F16 · ~5 GiB VRAM · Download)") translates part by part.
   const normalized = useMemo<SelectOption[]>(
-    () => options.map((item) => (typeof item === "string" ? { value: item, label: item } : item)),
-    [options],
+    () =>
+      options.map((item) => {
+        const option = typeof item === "string" ? { value: item, label: item } : item;
+        const whole = t(option.label);
+        const label =
+          whole !== option.label || !option.label.includes(" · ")
+            ? whole
+            : option.label
+                .split(" · ")
+                .map((part) =>
+                  part.replace(
+                    /^(\(?)(.*?)(\)?)$/,
+                    (_, open, text, close) => open + t(text) + close,
+                  ),
+                )
+                .join(" · ");
+        return {
+          ...option,
+          label,
+          group: option.group ? t(option.group) : option.group,
+        };
+      }),
+    [options, t],
   );
 
   const showSearch = searchable ?? normalized.length >= 12;
@@ -223,7 +249,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
                       setQuery(e.target.value);
                       setHighlightIdx(0);
                     }}
-                    placeholder="Filter..."
+                    placeholder={t("Filter...")}
                     className="rf-input w-full pl-7 pr-2 py-1 text-xs"
                   />
                 </div>
@@ -231,7 +257,9 @@ export const RfSelect: React.FC<RfSelectProps> = ({
             )}
             <div style={{ maxHeight: pos.maxHeight }} className="overflow-y-auto p-1 space-y-0.5">
               {filtered.length === 0 ? (
-                <div className="px-2.5 py-2 text-xs text-[var(--rf-text-dim)]">No matches</div>
+                <div className="px-2.5 py-2 text-xs text-[var(--rf-text-dim)]">
+                  {t("No matches")}
+                </div>
               ) : (
                 filtered.map((opt, idx) => {
                   const isSelected = opt.value === value;
@@ -299,7 +327,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
           title={selectedOption?.label}
           className={`truncate ${selectedOption ? "" : "text-[var(--rf-text-dim)]"}`}
         >
-          {selectedOption ? selectedOption.label : placeholder}
+          {selectedOption ? selectedOption.label : (placeholder ?? t("Select..."))}
         </span>
         <ChevronDown
           className={`w-3.5 h-3.5 text-[var(--rf-text-muted)] shrink-0 transition-transform duration-150 ${

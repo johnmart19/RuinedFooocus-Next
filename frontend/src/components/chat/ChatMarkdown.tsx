@@ -62,7 +62,7 @@ function ChatImage({ src, alt }: { src?: unknown; alt?: string }) {
     <span className="my-2 block space-y-1">
       <img
         src={url}
-        alt={alt || "Image"}
+        alt={alt || t("Image")}
         className="max-w-sm max-h-72 rounded-lg border border-[var(--rf-border)] object-contain"
       />
       <span className="flex flex-wrap items-center gap-1.5">

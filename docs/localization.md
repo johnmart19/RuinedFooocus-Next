@@ -114,6 +114,19 @@ can use `TranslationManager.translate(..., locale=..., escape=True)` when render
 user-provided values as HTML. Never change a shared server locale from a client
 callback.
 
+In the desktop UI, every string a person reads goes through `t()`. The checker
+reads `t("...")` and ``t(`...`)`` also when Prettier wraps the call,
+`t(cond ? "A" : "B")`, error fallbacks (`err.message : "..."`, which `pushToast`
+translates), `["key", "Label"]` lists and `label`/`hint`/`title` properties; each
+must be registered. Three shared places translate for their callers: `RfSelect`
+passes every option label (and its group) through `t()`, a label built of
+" · " parts part by part; `pushToast` translates a registered message; code
+outside components uses the store's `tr()`. Model, sampler and file names are
+not registered and stay as they are. ComfyUI's own template titles, descriptions
+and option tooltips come from ComfyUI in English. To find text the checker
+cannot see (JSX text with no `t()`), switch the UI to Russian in the browser and
+look for Latin words.
+
 For a new locale, add its catalogue and manifest entry, preserve all placeholders,
 then verify complete English fallback, core workflows, Unicode and expanded labels
 at mobile and desktop sizes. Declare linguistic review honestly. `tools/check_translations.py`

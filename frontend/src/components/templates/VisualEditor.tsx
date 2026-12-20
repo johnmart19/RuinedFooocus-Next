@@ -171,7 +171,7 @@ function VisualEditorDialog({
         <header className="flex items-center gap-3 px-4 py-2.5 border-b border-[var(--rf-border)]">
           <h2 className="text-sm font-semibold flex-1 min-w-0 truncate">
             {title}
-            <span className="ml-2 font-normal text-[var(--rf-text-muted)]">{group.label}</span>
+            <span className="ml-2 font-normal text-[var(--rf-text-muted)]">{t(group.label)}</span>
           </h2>
           <IconButton label={t("Close (Esc)")} onClick={onClose}>
             <X className="w-4 h-4" />
@@ -577,7 +577,7 @@ function CropsBody({
               onSelect={setSelected}
               onChange={(index, next) => set(group.options[index].name, next)}
               backdrop={real ? source : null}
-              label={group.label}
+              label={t(group.label)}
               className="w-full h-full block"
             />
           </ZoomFrame>
@@ -589,7 +589,7 @@ function CropsBody({
           <RegionList
             items={group.options.map((o, i) => ({
               name: names[i],
-              label: o.label,
+              label: t(o.label),
               changed: draft[o.name] !== undefined,
               problem: problems[i].length > 0,
             }))}
@@ -657,7 +657,7 @@ function RegionList({
             >
               {item.name}
             </span>
-            <span className="flex-1 min-w-0 truncate">{item.label}</span>
+            <span className="flex-1 min-w-0 truncate">{t(item.label)}</span>
             {item.problem ? (
               <span className="text-[0.625rem] text-[var(--rf-danger)]">{t("Outside")}</span>
             ) : (
@@ -718,7 +718,7 @@ function LayoutBody({
                 update(boxes.map((b, i) => (i === index ? { ...b, ...next } : b)))
               }
               onDraw={add}
-              label={option.label}
+              label={t(option.label)}
               className="w-full h-full block"
             />
           </ZoomFrame>
@@ -882,7 +882,7 @@ function CurvesBody({
                     : "border-[var(--rf-border)]"
                 }`}
               >
-                {o.label}
+                {t(o.label)}
                 {draft[o.name] !== undefined && <span className="text-[var(--rf-accent)]"> •</span>}
               </button>
             ))}
@@ -977,12 +977,12 @@ export function StructuredSummary({
               <div key={o.name} className="text-center">
                 <CurveGraph
                   curve={isCurve(v) ? v : FALLBACK_CURVE}
-                  label={o.label}
+                  label={t(o.label)}
                   interactive={false}
                   className="w-14 h-14"
                 />
                 <div className="text-[0.625rem] text-[var(--rf-text-dim)] truncate w-14">
-                  {o.label}
+                  {t(o.label)}
                 </div>
               </div>
             );
@@ -1004,12 +1004,12 @@ export function StructuredSummary({
         extent={extent}
         boxes={boxes}
         selected={-1}
-        label={group.label}
+        label={t(group.label)}
         interactive={false}
         className="w-28 h-20"
       />
     );
-  }, [group, values]);
+  }, [group, values, t]);
 
   const count =
     group.kind === "curves"
@@ -1026,7 +1026,7 @@ export function StructuredSummary({
     <div className="space-y-1.5 text-xs">
       <div className="flex items-center gap-2">
         <span className="text-[0.6875rem] text-[var(--rf-text-muted)] flex-1 min-w-0 truncate">
-          {group.label}
+          {t(group.label)}
         </span>
         {changed && <span className="text-[0.625rem] text-[var(--rf-accent)]">{t("Changed")}</span>}
       </div>

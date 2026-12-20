@@ -282,7 +282,7 @@ export const WorkspaceStage: React.FC<{
           ) : resolvedStageUrl ? (
             <img
               src={resolvedStageUrl}
-              alt="Preview"
+              alt={t("Preview")}
               onClick={() => !isRunning && setLightboxUrl(resolvedStageUrl)}
               onError={() => {
                 setStageFallbackFor((prev) => {

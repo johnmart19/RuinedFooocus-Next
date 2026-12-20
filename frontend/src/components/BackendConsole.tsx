@@ -573,7 +573,7 @@ export const BackendConsole: React.FC<{
                     aria-hidden="true"
                     className="select-none inline-block mr-1.5 px-1 rounded bg-[var(--rf-danger)]/20 text-[0.625rem] font-semibold uppercase tracking-wide align-baseline"
                   >
-                    ERR
+                    {t("ERR")}
                   </span>
                 )}
                 {entry.level === "warn" && !hasExplicitWarnPrefix(entry.text) && (
@@ -581,7 +581,7 @@ export const BackendConsole: React.FC<{
                     aria-hidden="true"
                     className="select-none inline-block mr-1.5 px-1 rounded bg-amber-500/20 text-[0.625rem] font-semibold uppercase tracking-wide align-baseline"
                   >
-                    WARN
+                    {t("WARN")}
                   </span>
                 )}
                 {entry.text}

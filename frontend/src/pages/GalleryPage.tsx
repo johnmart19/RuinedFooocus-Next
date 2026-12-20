@@ -313,7 +313,7 @@ export const GalleryPage: React.FC = () => {
       });
       setSelection((current) => (current?.item.path === item.path ? null : current));
       await reloadCurrentPage();
-      pushToast("success", `Deleted ${item.filename}`);
+      pushToast("success", t("Deleted {name}", { name: item.filename }));
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Delete failed.");
     }

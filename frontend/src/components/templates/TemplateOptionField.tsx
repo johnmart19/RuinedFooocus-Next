@@ -91,7 +91,7 @@ function SpeakerVoice({
   if (value.startsWith("preset:")) {
     return (
       <div className="space-y-1">
-        <span className="text-[var(--rf-text-muted)]">{label}</span>
+        <span className="text-[var(--rf-text-muted)]">{t(label)}</span>
         <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--rf-border)] bg-[var(--rf-bg-input)] px-2.5 py-1.5">
           <span className="truncate">{preset?.label || value.slice("preset:".length)}</span>
           <button
@@ -138,17 +138,18 @@ function speakerLabel(speaker: string, format: string | undefined, n: number): s
   return /^speaker\s/i.test(tag) ? `${speaker} ${n}` : `${speaker} ${n} · ${tag}`;
 }
 
-function formatLabel(label: string) {
+/** "Node: setting" with the node dimmed; each part in the user's language. */
+function formatLabel(label: string, t: (text: string) => string) {
   const colonIdx = label.indexOf(": ");
   if (colonIdx > 0 && colonIdx < label.length - 2) {
     return (
       <>
-        <span className="text-[var(--rf-text-dim)]">{label.slice(0, colonIdx)}: </span>
-        <span>{label.slice(colonIdx + 2)}</span>
+        <span className="text-[var(--rf-text-dim)]">{t(label.slice(0, colonIdx))}: </span>
+        <span>{t(label.slice(colonIdx + 2))}</span>
       </>
     );
   }
-  return label;
+  return t(label);
 }
 
 /** The control for a template option, shaped by ComfyUI's widget schema. */
@@ -208,7 +209,7 @@ export function TemplateOptionField({
           className="mt-0.5 accent-[var(--rf-accent)]"
         />
         <div>
-          <div>{formatLabel(option.label)}</div>
+          <div>{formatLabel(option.label, t)}</div>
           {info}
         </div>
       </label>
@@ -217,7 +218,7 @@ export function TemplateOptionField({
 
   const label = (
     <label className="block text-[var(--rf-text-muted)] text-[0.6875rem]">
-      {formatLabel(option.label)}
+      {formatLabel(option.label, t)}
       {option.required && <span className="text-[var(--rf-accent)]"> *</span>}
     </label>
   );
@@ -227,7 +228,7 @@ export function TemplateOptionField({
     return (
       <div className="space-y-1 text-xs">
         <DataFileField
-          label={formatLabel(option.label)}
+          label={formatLabel(option.label, t)}
           required={option.required}
           accept={option.accept || ""}
           upload={option.upload || "/api/v1/media/upload"}
@@ -376,7 +377,7 @@ export function TemplateOptionField({
       <div className="space-y-1 text-xs">
         <MediaDropZone
           kind={kind}
-          label={option.label}
+          label={t(option.label)}
           accept={accept || "*/*"}
           required={option.required}
           value={path ? { path, url: mediaUrl(path), filename: path.split(/[\\/]/).pop() } : null}
@@ -400,7 +401,7 @@ export function TemplateOptionField({
           <ColorsField
             value={value}
             fallback={option.default}
-            label={option.label}
+            label={t(option.label)}
             onChange={onChange}
           />
           {info}
@@ -433,7 +434,7 @@ export function TemplateOptionField({
           <input
             type="color"
             value={hex}
-            aria-label={option.label}
+            aria-label={t(option.label)}
             onChange={(e) => onChange(e.target.value)}
             className="h-7 w-10 rounded border border-[var(--rf-border)] bg-transparent cursor-pointer"
           />
@@ -499,7 +500,7 @@ export function TemplateOptionField({
     return (
       <div className="space-y-1 text-xs">
         <SliderNumberField
-          label={option.label}
+          label={t(option.label)}
           value={Number.isFinite(numVal) ? numVal : 0}
           min={option.min}
           max={option.max}

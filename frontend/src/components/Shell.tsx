@@ -488,7 +488,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               )}
               <button
                 onClick={() => setConsoleOpen(!consoleOpen)}
-                title="Backend console"
+                title={t("Backend console")}
                 className="p-1 rounded hover:bg-[var(--rf-bg-hover)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
               >
                 <Terminal className="w-3.5 h-3.5" />
@@ -686,7 +686,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               <div className="space-y-3">
                 <div>
                   <label className="block text-xs text-[var(--rf-text-muted)] mb-1">
-                    Backend URL
+                    {t("Backend URL")}
                   </label>
                   <input
                     type="url"

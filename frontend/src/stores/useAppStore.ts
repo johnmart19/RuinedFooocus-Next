@@ -166,6 +166,15 @@ function downloadMap(items: DownloadItem[]) {
   );
 }
 
+/** t() for code outside components: the text in the loaded language, with values. */
+function tr(messages: Record<string, string>, text: string, vars?: Record<string, string>) {
+  let resolved = messages[text] ?? text;
+  for (const [key, value] of Object.entries(vars || {})) {
+    resolved = resolved.replaceAll(`{${key}}`, value);
+  }
+  return resolved;
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   activeTab: savedTab(),
   editorBusy: false,
@@ -232,6 +241,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   setLoginRequired: (required) => set({ loginRequired: required }),
 
   pushToast: (kind, message) => {
+    // A fixed English message (an error fallback, a server message) shows in the
+    // user's language when it is registered; callers with values pass t() text.
+    message = get().messages[message] ?? message;
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     set((s) => ({ toasts: [...s.toasts.slice(-4), { id, kind, message }] }));
     window.setTimeout(() => get().dismissToast(id), kind === "error" ? 10000 : 4500);
@@ -586,12 +598,18 @@ export const useAppStore = create<AppState>((set, get) => ({
           };
         });
         if (type === "download.completed") {
-          get().pushToast("success", `Downloaded ${String(payload.filename || "model")}`);
+          get().pushToast(
+            "success",
+            tr(get().messages, "Downloaded {name}", { name: String(payload.filename || "") }),
+          );
           get().refreshBootstrap();
         } else if (type === "download.failed") {
           get().pushToast(
             "error",
-            `Download failed (${String(payload.filename || "file")}): ${String(payload.error || "error")}`,
+            tr(get().messages, "Download failed ({name}): {error}", {
+              name: String(payload.filename || ""),
+              error: String(payload.error || ""),
+            }),
           );
         }
       } else if (type === "system.offline_changed") {
@@ -605,7 +623,10 @@ export const useAppStore = create<AppState>((set, get) => ({
         // RF freed its models on its own (idle, or another program needed memory).
         get().pushToast(
           "info",
-          `${String(payload.reason || "Freed GPU memory")}: ${(payload.unloaded as string[] | undefined)?.join(", ") || ""}`,
+          tr(get().messages, "{reason}: {models}", {
+            reason: tr(get().messages, String(payload.reason || "Freed GPU memory")),
+            models: (payload.unloaded as string[] | undefined)?.join(", ") || "",
+          }),
         );
       } else if (type === "models.artwork_updated") {
         set((s) => ({ artworkTick: s.artworkTick + 1 }));

@@ -87,6 +87,7 @@ const renderMessageContent = (
   content: string,
   reasoning: string | undefined,
   onOpenEditor: (pathOrUrl: string) => void,
+  thinkingLabel: string,
 ): React.ReactNode => {
   // Split <think>...</think> reasoning sections (also handles unclosed streaming <think>)
   const segments: Array<{ kind: "text" | "think"; body: string }> = [];
@@ -120,7 +121,7 @@ const renderMessageContent = (
           key={idx}
           className="my-1.5 rounded-lg border border-[var(--rf-border)] bg-[var(--rf-bg-input)] px-2.5 py-1.5 text-xs text-[var(--rf-text-muted)]"
         >
-          <summary className="cursor-pointer font-medium select-none">Thinking process</summary>
+          <summary className="cursor-pointer font-medium select-none">{thinkingLabel}</summary>
           <div className="mt-1.5 whitespace-pre-wrap text-[0.6875rem] leading-relaxed">
             {seg.body.trim()}
           </div>
@@ -844,11 +845,11 @@ export const ChatPage: React.FC = () => {
                 ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
                 : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)]"
             }`}
-            title={`llama.cpp backend: ${llamaBackend}`}
+            title={t("llama.cpp backend: {backend}", { backend: llamaBackend })}
           >
             {activeModel
-              ? `${activeModel.split(/[\\/]/).pop()}${activeProjector ? " + Vision" : ""}`
-              : `llama.cpp (${llamaBackend}) · Idle`}
+              ? `${activeModel.split(/[\\/]/).pop()}${activeProjector ? ` + ${t("Vision")}` : ""}`
+              : t("llama.cpp ({backend}) · Idle", { backend: llamaBackend })}
           </span>
           {Boolean(moeCache?.enabled) && (
             <span className="px-2 py-1 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-[0.6875rem] text-[var(--rf-text-muted)]">
@@ -1078,7 +1079,12 @@ export const ChatPage: React.FC = () => {
                 )}
                 {m.content || m.reasoning
                   ? m.role === "assistant"
-                    ? renderMessageContent(m.content, m.reasoning, handleOpenImageInEditor)
+                    ? renderMessageContent(
+                        m.content,
+                        m.reasoning,
+                        handleOpenImageInEditor,
+                        t("Thinking process"),
+                      )
                     : m.content
                   : streaming &&
                     idx === messages.length - 1 && (
@@ -1356,7 +1362,7 @@ export const ChatPage: React.FC = () => {
                   type="text"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  placeholder="My Creative Assistant"
+                  placeholder={t("My Creative Assistant")}
                   className="rf-input w-full px-3 py-2"
                 />
               </div>

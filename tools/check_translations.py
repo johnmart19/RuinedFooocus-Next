@@ -283,17 +283,31 @@ def messages():
                 yield feature, node.value, str(path.relative_to(ROOT)), node.lineno
 
 
-FRONTEND_TEXT = re.compile(r'\bt\(\s*"((?:[^"\\]|\\.)+)"')
+# t("..."), also when Prettier wraps the call or the text is a plain `template`.
+FRONTEND_TEXT = re.compile(r'\bt\(\s*(?:"((?:[^"\\]|\\.)+)"|`([^`$\\]+)`)', re.S)
+# UI text that reaches t() through a value: error fallbacks shown in toasts
+# (pushToast translates its message), ["key", "Label"] lists and label/hint/title
+# properties that components pass to t() or to RfSelect (which translates labels).
+# t(condition ? "A" : "B"): both texts.
+FRONTEND_TERNARY = re.compile(r'\bt\([^()"]*\?\s*"([^"\\]+)"\s*:\s*"([^"\\]+)"\s*\)')
+FRONTEND_VALUES = re.compile(
+    r'(?:\.message\s*:\s*|\[\s*"[a-z0-9_:.-]+",\s*|\b(?:label|hint|title)\s*:\s*)"([A-Z][^"\\]*)"'
+)
 
 
 def frontend_messages():
-    """English texts the desktop UI passes to t(); each must be registered."""
+    """English texts the desktop UI shows through t(); each must be registered."""
     for path in sorted((ROOT / "frontend/src").rglob("*.ts*")):
-        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            for match in FRONTEND_TEXT.finditer(line):
-                text = match.group(1).replace('\\"', '"')
-                if re.search(r"[a-zA-Z]", text):
-                    yield "desktop", text, str(path.relative_to(ROOT)), number
+        if "__tests__" in path.parts:
+            continue
+        source = path.read_text(encoding="utf-8")
+        for pattern in (FRONTEND_TEXT, FRONTEND_VALUES, FRONTEND_TERNARY):
+            for match in pattern.finditer(source):
+                number = source.count("\n", 0, match.start()) + 1
+                for text in (group for group in match.groups() if group is not None):
+                    text = text.replace('\\"', '"')
+                    if re.search(r"[a-zA-Z]", text):
+                        yield "desktop", text, str(path.relative_to(ROOT)), number
 
 
 def main():
@@ -307,7 +321,7 @@ def main():
     for feature, text, path, line in [*messages(), *frontend_messages()]:
         if text not in aliases:
             key = feature + "." + (re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_") or "text")
-            if key in english and english[key].strip() != text.strip():
+            if key in english and english[key].strip() != text.strip() and args.extract:
                 raise ValueError(f"ID collision for {text!r}; choose a stable explicit ID")
             aliases[text] = key
             english.setdefault(key, text)

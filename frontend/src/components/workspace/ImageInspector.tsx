@@ -706,7 +706,7 @@ export const ImageInspector: React.FC<{
                     </label>
                     <input
                       type="number"
-                      placeholder="Off"
+                      placeholder={t("Off")}
                       step={0.5}
                       value={draft.pagScale}
                       onChange={(e) => onUpdateDraft({ pagScale: e.target.value })}
@@ -724,7 +724,7 @@ export const ImageInspector: React.FC<{
                     </label>
                     <input
                       type="number"
-                      placeholder="Auto"
+                      placeholder={t("Auto")}
                       step={0.1}
                       value={draft.samplingShift}
                       onChange={(e) => onUpdateDraft({ samplingShift: e.target.value })}
@@ -767,7 +767,7 @@ export const ImageInspector: React.FC<{
                     onChange={(e) => onUpdateDraft({ diffDiffusion: e.target.checked })}
                     className="accent-[var(--rf-accent)]"
                   />
-                  <span>Differential diffusion</span>
+                  <span>{t("Differential diffusion")}</span>
                 </label>
                 {caps.supportsTiledVae && (
                   <label className="flex items-center gap-1.5 cursor-pointer">
@@ -1023,7 +1023,7 @@ export const ImageInspector: React.FC<{
                 {Object.entries(groupedStyles).map(([cat, list]) => (
                   <div key={cat}>
                     <div className="text-[0.625rem] uppercase tracking-wider text-[var(--rf-text-dim)] mb-1">
-                      {cat}
+                      {t(cat)}
                     </div>
                     {styleViewMode === "cards" ? (
                       <div className="grid grid-cols-3 gap-1.5">
@@ -1056,7 +1056,7 @@ export const ImageInspector: React.FC<{
                                 <div className="aspect-[4/3] w-full bg-[var(--rf-bg-sidebar)] overflow-hidden">
                                   <img
                                     src={preview}
-                                    alt={short}
+                                    alt={t(short)}
                                     loading="lazy"
                                     onError={(e) => {
                                       e.currentTarget.style.display = "none";
@@ -1066,7 +1066,7 @@ export const ImageInspector: React.FC<{
                                 </div>
                               )}
                               <div className="px-1.5 py-1 text-[0.625rem] leading-tight truncate font-medium">
-                                {short}
+                                {t(short)}
                               </div>
                             </button>
                           );
@@ -1094,7 +1094,7 @@ export const ImageInspector: React.FC<{
                                   : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
                               }`}
                             >
-                              {short}
+                              {t(short)}
                             </button>
                           );
                         })}
@@ -2101,7 +2101,7 @@ export const ImageInspector: React.FC<{
                           <input
                             type="text"
                             value={box.text}
-                            placeholder="Subject phrase"
+                            placeholder={t("Subject phrase")}
                             onChange={(e) =>
                               onUpdateDraft({
                                 gligenBoxes: draft.gligenBoxes.map((b, i) =>

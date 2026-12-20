@@ -1,4 +1,5 @@
 import { RfSelect } from "@/components/RfSelect";
+import { useI18n } from "@/i18n/useI18n";
 import type { GuidanceField } from "@/api/types";
 import { current, visible, type GuidanceValues } from "@/components/create/guidanceValues";
 
@@ -14,6 +15,7 @@ export function GuidanceFields({
   values: GuidanceValues;
   onChange: (key: string, value: unknown) => void;
 }) {
+  const { t } = useI18n();
   const all = fields || [];
   const shown = all.filter((f) => f.group === group && visible(f, all, values));
   if (!shown.length) return null;
@@ -27,20 +29,20 @@ export function GuidanceFields({
             <label
               key={field.key}
               className="col-span-2 flex items-center gap-1.5 cursor-pointer"
-              title={field.hint}
+              title={field.hint ? t(field.hint) : undefined}
             >
               <input
                 type="checkbox"
                 checked={value === true}
                 onChange={(e) => onChange(field.key, e.target.checked)}
               />
-              <span>{field.label}</span>
+              <span>{t(field.label)}</span>
             </label>
           );
         }
         return (
-          <div key={field.key} title={field.hint}>
-            <label className={labelClass}>{field.label}</label>
+          <div key={field.key} title={field.hint ? t(field.hint) : undefined}>
+            <label className={labelClass}>{t(field.label)}</label>
             {field.kind === "choice" ? (
               <RfSelect
                 size="sm"

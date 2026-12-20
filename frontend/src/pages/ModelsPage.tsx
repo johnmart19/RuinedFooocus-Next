@@ -146,8 +146,17 @@ const CIVITAI_TYPE_LABELS: Record<string, string> = {
 /** The kind badge on an installed model without a family. */
 const KIND_LABELS: Record<string, string> = {
   checkpoints: "Image model",
+  diffusion_models: "Image model",
   loras: "LoRA",
   embeddings: "Embedding",
+  vae: "VAE",
+  text_encoders: "Text encoder",
+  controlnets: "ControlNet",
+  clip_vision: "CLIP vision",
+  upscalers: "Upscaler",
+  model_patches: "Model patch",
+  audio_encoders: "Audio encoder",
+  llm: "Chat model",
 };
 
 export const ModelsPage: React.FC = () => {
@@ -477,7 +486,13 @@ export const ModelsPage: React.FC = () => {
         `/api/v1/models/checkpoints/${encodeURIComponent(selectedModel.name)}/convert`,
         { method: "POST", body: JSON.stringify({ target_dtype }) },
       );
-      pushToast("success", `Created ${target_dtype.toUpperCase()} copy: ${res.filename}`);
+      pushToast(
+        "success",
+        t("Created {dtype} copy: {name}", {
+          dtype: target_dtype.toUpperCase(),
+          name: res.filename,
+        }),
+      );
       loadInstalled();
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Conversion failed.");
@@ -518,7 +533,7 @@ export const ModelsPage: React.FC = () => {
           }),
         },
       );
-      pushToast("info", `Started download: ${result.download.filename}`);
+      pushToast("info", t("Started download: {name}", { name: result.download.filename }));
       setUrlModalOpen(false);
       setCustomUrl("");
       setCustomFilename("");
@@ -1155,7 +1170,10 @@ export const ModelsPage: React.FC = () => {
                               method: "POST",
                               body: JSON.stringify({ key: entry.key }),
                             });
-                            pushToast("info", `Started download: ${entry.filename}`);
+                            pushToast(
+                              "info",
+                              t("Started download: {name}", { name: entry.filename }),
+                            );
                           } catch (err) {
                             pushToast(
                               "error",
@@ -1270,7 +1288,13 @@ export const ModelsPage: React.FC = () => {
                                   },
                                 );
                                 const count = res.started?.length ?? 1;
-                                pushToast("info", `Queued ${count} download(s) for ${title}`);
+                                pushToast(
+                                  "info",
+                                  t("Queued {count} download(s) for {name}", {
+                                    count,
+                                    name: title,
+                                  }),
+                                );
                               } catch (err) {
                                 pushToast(
                                   "error",
@@ -1388,8 +1412,8 @@ export const ModelsPage: React.FC = () => {
                             onClick={() => handleConvert(dtype)}
                             title={
                               isQuant && !quantizePlan?.plan
-                                ? quantizePlan?.reason || "Not eligible for quantization"
-                                : `Create ${dtype.toUpperCase()} copy`
+                                ? quantizePlan?.reason || t("Not eligible for quantization")
+                                : t("Create {dtype} copy", { dtype: dtype.toUpperCase() })
                             }
                             className="rf-btn-secondary py-1.5 px-2 flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
                           >
@@ -1558,7 +1582,7 @@ export const ModelsPage: React.FC = () => {
                     type="text"
                     value={customFilename}
                     onChange={(e) => setCustomFilename(e.target.value)}
-                    placeholder="Auto from URL"
+                    placeholder={t("Auto from URL")}
                     className="rf-input w-full px-3 py-2"
                   />
                 </div>

@@ -41,6 +41,8 @@ interface SupportMatrixGroup {
   id: string;
   title: string;
   summary: string;
+  /** The default's name alone, so the line can be translated. */
+  defaultName?: string;
   rows: SupportMatrixRow[];
 }
 
@@ -162,8 +164,49 @@ const SETTINGS_SEARCH_INDEX: Array<{
   },
 ];
 
+// What each folder setting holds, in words; the setting's own name is its tooltip.
+const FOLDER_LABELS: Record<string, string> = {
+  path_checkpoints: "Checkpoints",
+  path_diffusion_models: "Diffusion models",
+  path_diffusers: "Diffusers models",
+  path_diffusers_cache: "Diffusers cache",
+  path_loras: "LoRAs",
+  path_embeddings: "Embeddings",
+  path_controlnet: "ControlNets",
+  path_model_patches: "Model patches",
+  path_gligen: "GLIGEN",
+  path_hypernetworks: "Hypernetworks",
+  path_geometry_estimation: "Geometry estimation",
+  path_detection: "Detection models",
+  path_background_removal: "Background removal",
+  path_vae_approx: "Preview decoders (TAESD)",
+  path_vae: "VAE",
+  path_preview: "Previews",
+  path_faceswap: "Face swap",
+  path_upscalers: "Upscalers",
+  path_latent_upscalers: "Latent upscalers",
+  path_outputs: "Outputs",
+  path_clip: "Text encoders",
+  path_clip_vision: "CLIP vision",
+  path_audio_encoders: "Audio encoders",
+  path_style_models: "Style models",
+  path_photomaker: "PhotoMaker",
+  path_cache: "Cache",
+  path_llm: "Chat models",
+  path_audio_cpp: "audio.cpp models",
+  path_vision: "Vision models",
+  path_inbox: "Inbox",
+  path_presets: "Presets",
+};
+
 export const SettingsPage: React.FC = () => {
   const { t } = useI18n();
+  // "llama.cpp · Automatic (recommended)": each part in the user's language.
+  const tParts = (text: string) =>
+    text
+      .split(" · ")
+      .map((part) => t(part))
+      .join(" · ");
   const theme = useAppStore((s) => s.theme);
   const setTheme = useAppStore((s) => s.setTheme);
   const fontScale = useAppStore((s) => s.fontScale);
@@ -566,7 +609,10 @@ export const SettingsPage: React.FC = () => {
                                   ? { ...prev, next_launch_profile: res.next_launch_profile }
                                   : prev,
                               );
-                              pushToast("info", `Next launch profile: ${res.next_launch_profile}`);
+                              pushToast(
+                                "info",
+                                t("Next launch profile: {name}", { name: res.next_launch_profile }),
+                              );
                             } catch (err) {
                               pushToast(
                                 "error",
@@ -591,7 +637,7 @@ export const SettingsPage: React.FC = () => {
                                 body: JSON.stringify({ action: "delete", name: p }),
                               });
                               await loadAll();
-                              pushToast("info", `Deleted profile: ${p}`);
+                              pushToast("info", t("Deleted profile: {name}", { name: p }));
                             } catch (err) {
                               pushToast(
                                 "error",
@@ -641,8 +687,12 @@ export const SettingsPage: React.FC = () => {
                     <h2 className="text-sm font-semibold">{t("Model & Output Folders")}</h2>
                     {(pathsData.app_root || pathsData.data_root) && (
                       <div className="text-[0.6875rem] text-[var(--rf-text-dim)] mt-1 space-y-0.5">
-                        {pathsData.app_root && <div>Project folder: {pathsData.app_root}</div>}
-                        {pathsData.data_root && <div>Active data root: {pathsData.data_root}</div>}
+                        {pathsData.app_root && (
+                          <div>{t("Project folder: {path}", { path: pathsData.app_root })}</div>
+                        )}
+                        {pathsData.data_root && (
+                          <div>{t("Active data root: {path}", { path: pathsData.data_root })}</div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -671,7 +721,9 @@ export const SettingsPage: React.FC = () => {
                       {},
                   ).map(([key, val]) => (
                     <div key={key} className="flex items-center gap-2">
-                      <span className="w-44 truncate text-[var(--rf-text-muted)]">{key}</span>
+                      <span className="w-44 truncate text-[var(--rf-text-muted)]" title={key}>
+                        {t(FOLDER_LABELS[key] ?? key)}
+                      </span>
                       <input
                         type="text"
                         value={val}
@@ -867,7 +919,11 @@ export const SettingsPage: React.FC = () => {
                           <div key={group.id} className="rf-hw-group">
                             <div className="rf-hw-group-head">
                               <h3 className="rf-hw-group-title">{t(group.title)}</h3>
-                              <span className="rf-hw-group-summary">{group.summary}</span>
+                              <span className="rf-hw-group-summary">
+                                {group.defaultName
+                                  ? t("Active default: {name}", { name: tParts(group.defaultName) })
+                                  : group.summary}
+                              </span>
                             </div>
                             <div className="rf-hw-rows">
                               {group.rows.map((row) => (
@@ -879,10 +935,12 @@ export const SettingsPage: React.FC = () => {
                                 >
                                   <div className="rf-hw-info">
                                     <div className="rf-hw-title-line">
-                                      <span className="rf-hw-name">{row.label}</span>
+                                      <span className="rf-hw-name">{tParts(row.label)}</span>
                                       <span className="rf-hw-runtime-tag">{row.runtimeLabel}</span>
                                     </div>
-                                    {row.detail && <div className="rf-hw-detail">{row.detail}</div>}
+                                    {row.detail && (
+                                      <div className="rf-hw-detail">{t(row.detail)}</div>
+                                    )}
                                   </div>
                                   <div className="rf-hw-right">
                                     <span
@@ -992,7 +1050,7 @@ export const SettingsPage: React.FC = () => {
                           : prev,
                       )
                     }
-                    placeholder="Auto or 1.5 GB"
+                    placeholder={t("Auto or 1.5 GB")}
                     className="rf-input w-full px-2.5 py-1.5 text-xs"
                   />
                 </div>
@@ -1014,7 +1072,7 @@ export const SettingsPage: React.FC = () => {
                           : prev,
                       )
                     }
-                    placeholder="Auto"
+                    placeholder={t("Auto")}
                     className="rf-input w-full px-2.5 py-1.5 text-xs"
                   />
                 </div>
@@ -1317,7 +1375,7 @@ export const SettingsPage: React.FC = () => {
                       <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2">
                         <div className="text-[var(--rf-text-dim)]">{t("Selected projector")}</div>
                         <div className="font-mono break-all mt-0.5">
-                          {chatDiag.selected_projector || "Auto"}
+                          {chatDiag.selected_projector || t("Auto")}
                         </div>
                       </div>
                       <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2">
@@ -1329,7 +1387,12 @@ export const SettingsPage: React.FC = () => {
                     </div>
                     {chatDiag.runtime_info && (
                       <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2 whitespace-pre-wrap font-mono">
-                        {chatDiag.runtime_info}
+                        {/* The runtime summary marks names with **bold**. */}
+                        {chatDiag.runtime_info
+                          .split(/\*\*(.+?)\*\*/)
+                          .map((part, index) =>
+                            index % 2 ? <strong key={index}>{part}</strong> : part,
+                          )}
                       </div>
                     )}
                     {chatDiag.moe_cache && Object.keys(chatDiag.moe_cache).length > 0 && (
