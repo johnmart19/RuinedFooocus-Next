@@ -386,6 +386,8 @@ export interface EditorCapabilities {
   downloads?: Record<string, ToolDownload[]>;
   upscalers: string[];
   installed_upscalers?: string[];
+  /** File name -> the preset name Create shows for it. */
+  upscaler_labels?: Record<string, string>;
   rembg_models: string[];
   depth_models: ChoiceOption[];
   vision_models: ChoiceOption[];

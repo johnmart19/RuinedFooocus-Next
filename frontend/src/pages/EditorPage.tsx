@@ -1527,8 +1527,11 @@ export const EditorPage: React.FC = () => {
                   []
                 )
                   .filter((u) => u !== "Off")
-                  .map((u) => ({ value: u, label: u }))}
-                downloads={capabilities?.downloads?.upscale}
+                  .map((u) => ({ value: u, label: capabilities?.upscaler_labels?.[u] || u }))}
+                downloads={capabilities?.downloads?.upscale?.map((row) => ({
+                  ...row,
+                  label: capabilities?.upscaler_labels?.[row.filename] || row.label,
+                }))}
               />
             </div>
             <div className="grid grid-cols-2 gap-2">

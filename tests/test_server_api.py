@@ -298,6 +298,11 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         ):
             self.assertIn(key, caps_body)
         self.assertGreater(len(caps_body["depth_utilities"]), 0)
+        # The Editor names upscaler files the way Create does.
+        self.assertEqual(
+            caps_body["upscaler_labels"]["RealESRGAN_x2plus.pth"], "2× General (RealESRGAN)"
+        )
+        self.assertNotIn("amd-fsr:fsr4", caps_body["upscaler_labels"])
         self.assertGreater(len(caps_body["shader_effects"]), 0)
 
         popular = self.client.get(

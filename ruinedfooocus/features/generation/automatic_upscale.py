@@ -28,6 +28,15 @@ PRESETS = {
 ALIASES = {"2×": "2× General (RealESRGAN)", "4×": "4× General (RealESRGAN)"}
 
 
+def file_labels():
+    """{file: Create's preset name for it}; a file in two presets keeps the first."""
+    labels = {}
+    for name, (file, _factor) in PRESETS.items():
+        if file and not file.startswith("amd-fsr:"):
+            labels.setdefault(file, name)
+    return labels
+
+
 def fsr_version_for(name):
     """Return the AMD FSR version ('fsr4'..'fsr1') for a built-in FSR upscaler target, or None."""
     if not isinstance(name, str) or not name.startswith("amd-fsr:"):

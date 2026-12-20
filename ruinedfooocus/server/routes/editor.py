@@ -444,7 +444,10 @@ def get_editor_capabilities():
         coco = []
 
     # Installed upscalers first, then the catalogue's, which download on first use.
-    from ruinedfooocus.features.generation.automatic_upscale import registered_upscalers
+    from ruinedfooocus.features.generation.automatic_upscale import (
+        file_labels,
+        registered_upscalers,
+    )
 
     installed_upscalers = list(shared.path_manager.upscaler_filenames)
     try:
@@ -470,6 +473,8 @@ def get_editor_capabilities():
         "downloads": downloads,
         "upscalers": installed_upscalers + catalogue_upscalers,
         "installed_upscalers": installed_upscalers,
+        # The names Create gives these files ("2× General (RealESRGAN)").
+        "upscaler_labels": file_labels(),
         "rembg_models": rembg_models,
         "depth_models": depth_models,
         "vision_models": vision_models,
