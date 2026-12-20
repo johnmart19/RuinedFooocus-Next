@@ -48,7 +48,10 @@ class CacheFolderTests(unittest.TestCase):
             self.assertFalse(leftover.exists())
             self.assertTrue(foreign.exists())  # never another program's folder
 
-    def run_tree(self, category, folders, *, active=False):
+    def run_tree(self, category, folders, *, active=False, age=3600, unlink=None):
+        import os
+        import time
+
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             cache = root / "cache"
@@ -57,7 +60,13 @@ class CacheFolderTests(unittest.TestCase):
                 target = cache / folder / "deep" / "file.bin"
                 target.parent.mkdir(parents=True)
                 target.write_bytes(b"12345")
+                written = time.time() - age
+                os.utime(target, (written, written))
                 files.append(target)
+            if unlink is not None:
+                patcher = patch.object(Path, "unlink", unlink)
+                patcher.start()
+                self.addCleanup(patcher.stop)
             manager = SimpleNamespace(model_paths={"cache_path": str(cache)})
             with (
                 patch.object(cache_maintenance, "data_path", side_effect=lambda name: root / name),
@@ -67,7 +76,8 @@ class CacheFolderTests(unittest.TestCase):
                     row["id"]: row for row in cache_maintenance.maintenance_categories(manager)
                 }
                 result = cache_maintenance.clear_category(category, manager)
-            return listed[category], result, [path.exists() for path in files], cache
+                left = [path.exists() for path in files]
+            return listed[category], result, left, cache
 
     def test_temporary_files_are_listed_and_cleared(self):
         row, result, left, _cache = self.run_tree(
@@ -76,6 +86,24 @@ class CacheFolderTests(unittest.TestCase):
         self.assertEqual((row["files"], row["protected"]), (3, False))
         self.assertEqual((result["removed"], result["bytes"]), (3, 15))
         self.assertEqual(left, [False, False, False])
+
+    def test_temp_files_of_running_programs_are_kept_quietly(self):
+        # Just written: may belong to a pip install or a model server still running.
+        _row, result, left, _cache = self.run_tree("temporary-files", ["tmp"], age=5)
+        self.assertEqual((result["removed"], result["skipped"], result["errors"]), (0, 1, []))
+        self.assertEqual(left, [True])
+
+        def in_use(self, missing_ok=False):
+            raise PermissionError(13, "Access is denied")
+
+        _row, result, left, _cache = self.run_tree("temporary-files", ["tmp"], unlink=in_use)
+        self.assertEqual((result["removed"], result["skipped"], result["errors"]), (0, 1, []))
+
+        def gone(self, missing_ok=False):
+            raise FileNotFoundError(2, "The system cannot find the file specified")
+
+        _row, result, left, _cache = self.run_tree("temporary-files", ["tmp"], unlink=gone)
+        self.assertEqual((result["removed"], result["skipped"], result["errors"]), (0, 0, []))
 
     def test_working_files_wait_while_a_job_runs(self):
         _row, result, left, _cache = self.run_tree(

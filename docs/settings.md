@@ -256,6 +256,9 @@ waits. RF keeps these caches in its own `cache` folder: at start-up it points
 `HF_XET_CACHE`, `HF_HUB_CACHE`, `TORCH_HOME`, the MIOpen/Triton/Inductor/CUDA
 kernel caches and `TMP`/`TEMP` there (a variable you set yourself is kept; the
 Hugging Face login in `HF_HOME` stays where it is), and removes day-old temp files.
+Because `tmp` is also the temp folder of the programs RF starts (pip, llama.cpp,
+audio.cpp), clearing it keeps files written in the last 10 minutes and files a
+running program has open; those count as kept, not as errors.
 Step previews and batch preview grids are written to `cache/native-image-previews`,
 not to outputs.
 

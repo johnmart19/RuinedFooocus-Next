@@ -7,6 +7,7 @@ from itertools import islice
 from pathlib import Path
 import re
 import stat
+import time
 
 from ruinedfooocus.core.cache_contract import (
     canonical_path_key,
@@ -24,6 +25,9 @@ from ruinedfooocus.core.preparation import (
 )
 
 MAX_ENTRIES = 5000
+# RF's temp folder is the TEMP of the app and every program it starts (pip, llama.cpp,
+# audio.cpp): a file written in the last minutes may belong to one still running.
+RECENT_TEMP_SECONDS = 600
 _DIGEST = re.compile(r"[0-9a-fA-F]{64}")
 _PUBLISHER_PREVIEW = re.compile(r"[0-9a-f]{24}\.jpeg")
 
@@ -434,16 +438,25 @@ def _clear_tree(category, roots, protected, cancelled=None):
         if root is None or not _safe_path(folder, root, protected):
             result["skipped"] += 1
             continue
+        is_temp = folder.name == "tmp"
+        now = time.time()
         for path in list(_files((folder,))):
             if not _safe_path(path, root, protected):
                 result["skipped"] += 1
                 continue
             try:
-                size = path.stat().st_size
+                status = path.stat()
+                if is_temp and now - status.st_mtime < RECENT_TEMP_SECONDS:
+                    result["skipped"] += 1  # Likely a running program's file.
+                    continue
                 path.unlink()
                 result["removed"] += 1
-                result["bytes"] += size
-            except OSError as error:  # Open in another program, or in use.
+                result["bytes"] += status.st_size
+            except FileNotFoundError:  # Its program removed it first.
+                continue
+            except PermissionError:  # Open in a running program: kept, not an error.
+                result["skipped"] += 1
+            except OSError as error:
                 result["skipped"] += 1
                 if len(result["errors"]) < 5:
                     result["errors"].append(f"{path.name}: {error.strerror or error}")
