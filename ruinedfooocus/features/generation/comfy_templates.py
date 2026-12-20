@@ -4327,6 +4327,39 @@ def missing_downloads(data, values=None, manager=None):
         return []
 
 
+def bundled_categories(path):
+    """The parts ("clip", "vae") a safetensors checkpoint carries inside, by the
+    tensor prefixes the component inventory reads."""
+    path = Path(path)
+    # Only a full checkpoint can carry its parts; a diffusion model never does.
+    in_checkpoints = "checkpoints" in (part.lower() for part in path.parts)
+    if path.suffix.lower() != ".safetensors" or not in_checkpoints:
+        return set()
+    from ruinedfooocus.features.models.model_identity import cached_safetensors_header
+
+    try:
+        names = list(cached_safetensors_header(path) or {})
+    except (OSError, ValueError, TypeError):
+        return set()
+    found = set()
+    if any(
+        n.startswith(("cond_stage_model.", "conditioner.embedders.", "text_encoders."))
+        for n in names
+    ):
+        found.add("clip")
+    if any(n.startswith(("first_stage_model.", "vae.")) for n in names):
+        found.add("vae")
+    return found
+
+
+def _component_loader_classes(category):
+    """The loader node classes that read one component category's files."""
+    classes = {COMPONENT_LOADERS[category][0], GGUF_COMPONENT_LOADERS[category][0]}
+    if category == "clip":
+        classes |= {"DualCLIPLoader", "TripleCLIPLoader", "QuadrupleCLIPLoader"}
+    return classes
+
+
 def companion_files(model, manager=None):
     """Files a just-downloaded model's own workflow loads and that are not installed:
     the text encoder, VAE and other parts of the template a Generate with it runs.
@@ -4349,9 +4382,14 @@ def companion_files(model, manager=None):
         try:
             # The graph as a prompt-only run builds it, with this model in it.
             prompt, _ = compose(template, path, {})
+            # An all-in-one checkpoint (Flux fp8 with T5, CLIP and VAE inside) does not
+            # need the template's separate encoder or VAE files.
+            bundled = bundled_categories(path)
+            skipped = {cls for category in bundled for cls in _component_loader_classes(category)}
             used = {
                 value
                 for node in prompt.values()
+                if node["class_type"] not in skipped
                 for value in node["inputs"].values()
                 if isinstance(value, str)
             }

@@ -163,6 +163,8 @@ export interface ModelConfigPayload {
   uses_cfg: boolean;
   pixel_space: boolean;
   is_sdxl: boolean;
+  /** The ControlNet family (SDXL, Flux, QwenImage...) catalogue ControlNets must match. */
+  control_family?: string | null;
   is_layered?: boolean;
   supports_yaml_recipe?: boolean;
   family_flags?: {
@@ -374,6 +376,9 @@ export interface ToolDownload {
   filename: string;
   bytes: number | null;
   vram_bytes: number | null;
+  /** ControlNets: the model families it controls and the recipe it serves. */
+  families?: string[];
+  recipe?: string;
 }
 
 export interface EditorCapabilities {

@@ -3691,5 +3691,7 @@
   "It reads pictures (with its vision projector)": "chat.cap_vision_hint",
   "It thinks before it answers": "chat.cap_reasoning_hint",
   "Installed vision models": "chat.installed_vision_models",
-  "Vision model catalogue": "chat.vision_model_catalogue"
+  "Vision model catalogue": "chat.vision_model_catalogue",
+  "Its workflow also loads a text encoder and VAE; they download with it unless the file carries them.": "models.companion_parts_hint",
+  "up to {size} of parts": "models.companion_parts"
 }

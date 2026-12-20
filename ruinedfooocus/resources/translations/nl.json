@@ -3696,5 +3696,7 @@
   "chat.cap_vision_hint": "Het leest afbeeldingen (met de visieprojector)",
   "chat.cap_reasoning_hint": "Het denkt na voordat het antwoordt",
   "chat.installed_vision_models": "Geïnstalleerde visiemodellen",
-  "chat.vision_model_catalogue": "Catalogus visiemodellen"
+  "chat.vision_model_catalogue": "Catalogus visiemodellen",
+  "models.companion_parts_hint": "De workflow laadt ook een tekstencoder en VAE; die worden meegedownload tenzij het bestand ze bevat.",
+  "models.companion_parts": "tot {size} aan onderdelen"
 }

@@ -3696,5 +3696,7 @@
   "chat.cap_vision_hint": "Es liest Bilder (mit seinem Bild-Projektor)",
   "chat.cap_reasoning_hint": "Es denkt nach, bevor es antwortet",
   "chat.installed_vision_models": "Installierte Bildmodelle",
-  "chat.vision_model_catalogue": "Katalog der Bildmodelle"
+  "chat.vision_model_catalogue": "Katalog der Bildmodelle",
+  "models.companion_parts_hint": "Sein Workflow lädt auch einen Textencoder und ein VAE; sie werden mit heruntergeladen, außer die Datei enthält sie.",
+  "models.companion_parts": "bis zu {size} an Zusatzteilen"
 }

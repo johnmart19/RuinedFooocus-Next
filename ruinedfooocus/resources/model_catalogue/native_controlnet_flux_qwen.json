@@ -1,0 +1,46 @@
+{
+  "controlnet/flux1-dev-controlnet-union-instantx.safetensors": {
+    "url": "https://huggingface.co/InstantX/FLUX.1-dev-Controlnet-Union/resolve/4f32d6f2b220f8873d49bb8acc073e1df180c994/diffusion_pytorch_model.safetensors",
+    "path": "path_controlnet",
+    "filename": "flux1-dev-controlnet-union-instantx.safetensors",
+    "size": 6603953920,
+    "sha256": "2cd23f9da9f2f24d75ded22c0c2596782312aa0b88e05076b4b8621a0b1fa9d1",
+    "families": ["Flux"],
+    "recipe": "union",
+    "source": "https://huggingface.co/InstantX/FLUX.1-dev-Controlnet-Union",
+    "license": "FLUX.1 [dev] Non-Commercial License"
+  },
+  "controlnet/flux1-dev-controlnet-union-pro-2.0.safetensors": {
+    "url": "https://huggingface.co/Shakker-Labs/FLUX.1-dev-ControlNet-Union-Pro-2.0/resolve/5d700aaad96c5ddcdf8a38ef9b22a82aac2c38e5/diffusion_pytorch_model.safetensors",
+    "path": "path_controlnet",
+    "filename": "flux1-dev-controlnet-union-pro-2.0.safetensors",
+    "size": 4281779224,
+    "sha256": "9d03f63f36206bab2f36aed5cfedc8693c2881397534e9d5f9ae9a0a41362517",
+    "families": ["Flux"],
+    "recipe": "ordinary",
+    "source": "https://huggingface.co/Shakker-Labs/FLUX.1-dev-ControlNet-Union-Pro-2.0",
+    "license": "FLUX.1 [dev] Non-Commercial License"
+  },
+  "controlnet/Qwen-Image-InstantX-ControlNet-Inpainting.safetensors": {
+    "url": "https://huggingface.co/Comfy-Org/Qwen-Image-InstantX-ControlNets/resolve/90cf72c3b0e4b11f9a0037727459dbdd03ae029b/split_files/controlnet/Qwen-Image-InstantX-ControlNet-Inpainting.safetensors",
+    "path": "path_controlnet",
+    "filename": "Qwen-Image-InstantX-ControlNet-Inpainting.safetensors",
+    "size": 4234599432,
+    "sha256": "49c01aafe6545c1f6e7627a724c8fb13357fe74efee235622158f0a8f30e5458",
+    "families": ["QwenImage"],
+    "recipe": "alimama-inpaint",
+    "source": "https://huggingface.co/Comfy-Org/Qwen-Image-InstantX-ControlNets",
+    "license": "Apache-2.0"
+  },
+  "controlnet/Qwen-Image-InstantX-ControlNet-Union.safetensors": {
+    "url": "https://huggingface.co/Comfy-Org/Qwen-Image-InstantX-ControlNets/resolve/90cf72c3b0e4b11f9a0037727459dbdd03ae029b/split_files/controlnet/Qwen-Image-InstantX-ControlNet-Union.safetensors",
+    "path": "path_controlnet",
+    "filename": "Qwen-Image-InstantX-ControlNet-Union.safetensors",
+    "size": 3536027816,
+    "sha256": "d51dca0073366a675108d5b83c3b7ef941cf2214c9a1c95c23f1e9a228ddbdb0",
+    "families": ["QwenImage"],
+    "recipe": "ordinary",
+    "source": "https://huggingface.co/Comfy-Org/Qwen-Image-InstantX-ControlNets",
+    "license": "Apache-2.0"
+  }
+}

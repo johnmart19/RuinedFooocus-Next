@@ -605,6 +605,14 @@ Chat's Vision fallback captioners (Florence-2, BrainBLIP, the PixAI tagger; CLIP
 Interrogator's size is approximate) and Settings → Chat's document-search encoder show
 the same download sizes. No SDXL GLIGEN or hypernetwork is published to download: put
 your own file in models/gligen or models/hypernetworks and it is listed.
+- **ControlNet by model family.** Create lists only installed ControlNets the selected model can
+  use (read from each file's tensors; a file it cannot tell stays listed), and offers the
+  catalogue's ControlNets for that family: SDXL control-LoRAs and union, Flux union (InstantX,
+  10 modes) and Union Pro 2.0, Qwen-Image InstantX union and inpaint (the AliMama recipe). The
+  Flux ControlNets carry FLUX.1 [dev]'s non-commercial licence.
+- **Parts before a Civitai download.** A Civitai checkpoint card shows "+ up to X of parts":
+  the text encoder and VAE its workflow loads that are not installed. After the download,
+  parts the file already carries (an all-in-one Flux or SDXL checkpoint) are not fetched.
 
 **ComfyUI workflow** is the default Editor action and includes Depth Anything 3, Marigold V2,
 BiRefNet and Qwen/Krea edit workflows. **Remove background**, **Upscale selected image** and

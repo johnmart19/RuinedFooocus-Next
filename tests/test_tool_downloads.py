@@ -117,3 +117,23 @@ class RagDownloadTests(unittest.TestCase):
         for spec in model_specs():
             self.assertEqual(found[spec.model_id]["bytes"], sum(s for _, s, _ in spec.files))
             self.assertIn(found[spec.model_id]["installed"], (True, False))
+
+
+class ControlNetFamilyTests(unittest.TestCase):
+    """Each catalogue ControlNet names the model family it controls and its recipe."""
+
+    def test_controlnets_carry_family_and_recipe(self):
+        from ruinedfooocus.core.model_catalogue import load_catalogue
+
+        entries, _ = load_catalogue()
+        with tempfile.TemporaryDirectory() as folder:
+            rows = tool_downloads.tool_downloads(_Manager(folder), folder, entries, fetch=False)[
+                "controlnet"
+            ]
+        by_family = {}
+        for row in rows:
+            for family in row["families"]:
+                by_family.setdefault(family, set()).add(row["recipe"])
+        self.assertIn("union", by_family["SDXL"])
+        self.assertEqual(by_family["Flux"], {"union", "ordinary"})
+        self.assertEqual(by_family["QwenImage"], {"alimama-inpaint", "ordinary"})

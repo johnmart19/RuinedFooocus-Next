@@ -212,8 +212,16 @@ export const ImageInspector: React.FC<{
     .reduce((sum, row) => sum + componentBytes(row), 0);
   // ControlNet files not on disk: a preset or recipe that needs one shows its size.
   const tools = useToolDownloads();
-  // The catalogue's ControlNet files (control-LoRAs, union) are SDXL models.
-  const controlDownloads = activeConfig?.is_sdxl ? tools.controlnet : undefined;
+  // Only ControlNets made for this model's family (SDXL, Flux, Qwen-Image...).
+  const controlFamily = activeConfig?.control_family || (activeConfig?.is_sdxl ? "SDXL" : null);
+  const controlDownloads = controlFamily
+    ? tools.controlnet?.filter((r) => (r.families || []).includes(controlFamily))
+    : undefined;
+  // The file a recipe needs (the family's union, Qwen's inpaint) and its size.
+  const recipeCost = (recipe: string, name: string) => {
+    const row = controlDownloads?.find((r) => r.recipe === recipe);
+    return row ? downloadLabel({ ...row, label: name }, t) : name;
+  };
   const controlCost = (key: string, name: string) => {
     const row = controlDownloads?.find((r) => r.key === key);
     return row ? downloadLabel({ ...row, label: name }, t) : name;
@@ -2015,7 +2023,7 @@ export const ImageInspector: React.FC<{
                         .filter((r) => r !== "ordinary")
                         .map((r) => ({
                           value: r,
-                          label: r === "union" ? controlCost("cn_union_sdxl", r) : r,
+                          label: r === "ordinary" ? r : recipeCost(r, r),
                         })),
                     ]}
                     className="w-full"

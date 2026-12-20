@@ -3696,5 +3696,7 @@
   "chat.cap_vision_hint": "可读取图片（配合视觉投影器）",
   "chat.cap_reasoning_hint": "回答前会先思考",
   "chat.installed_vision_models": "已安装的视觉模型",
-  "chat.vision_model_catalogue": "视觉模型目录"
+  "chat.vision_model_catalogue": "视觉模型目录",
+  "models.companion_parts_hint": "其工作流还会加载文本编码器和 VAE；除非文件已包含，否则会一并下载。",
+  "models.companion_parts": "最多 {size} 的组件"
 }

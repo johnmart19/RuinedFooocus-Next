@@ -344,13 +344,22 @@ def _model_config_payload(
         hypernetwork_models = list(
             native_auxiliary_assets.local_choices(shared.path_manager, "hypernetwork")
         )
+        from ruinedfooocus.features.image_editing import control_candidates
+
         cn_seen, cn_models = set(), []
         for root in shared.path_manager.get_model_folders("controlnet"):
             for fname in shared.path_manager.get_model_filenames(
                 root, extensions={*NATIVE_STATE_DICT_SUFFIXES, ".gguf"}
             ):
-                if fname not in cn_seen:
-                    cn_seen.add(fname)
+                if fname in cn_seen:
+                    continue
+                cn_seen.add(fname)
+                # Only ControlNets this model's family can use (an SDXL one does
+                # nothing for Flux); files the header cannot tell stay listed.
+                info = control_candidates.inspect_control(Path(root) / fname)
+                if control_candidates.compatibility(info, family) != "incompatible" or not (
+                    info.get("families")
+                ):
                     cn_models.append(fname)
         cn_settings = cn_mod.load_cnsettings()
         cn_presets = list(cn_settings.keys())
@@ -432,6 +441,9 @@ def _model_config_payload(
             for kind, (depths, spaces) in OUTPUT_FORMATS.items()
         },
         "controlnet_models": cn_models,
+        # The ControlNet family of this model (SDXL, Flux, QwenImage...): which
+        # catalogue ControlNets fit it.
+        "control_family": _control_family(family),
         "lora_hooks": lora_hook_caps,
         "reference_adapter": {
             "modes": ref_modes,
@@ -1514,3 +1526,12 @@ def replay_image_metadata(payload: ReplayRequest):
             except HTTPException:
                 setup.pop(path_key, None)
     return {"setup": setup}
+
+
+def _control_family(family):
+    try:
+        from ruinedfooocus.features.image_editing.control_candidates import model_family
+
+        return model_family(family)
+    except Exception:
+        return None

@@ -3696,5 +3696,7 @@
   "chat.cap_vision_hint": "Czyta obrazy (z projektorem wizji)",
   "chat.cap_reasoning_hint": "Myśli przed odpowiedzią",
   "chat.installed_vision_models": "Zainstalowane modele wizji",
-  "chat.vision_model_catalogue": "Katalog modeli wizji"
+  "chat.vision_model_catalogue": "Katalog modeli wizji",
+  "models.companion_parts_hint": "Jego workflow wczytuje też koder tekstu i VAE; pobiorą się razem z nim, chyba że plik je zawiera.",
+  "models.companion_parts": "do {size} dodatkowych części"
 }

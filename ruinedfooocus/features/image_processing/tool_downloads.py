@@ -86,15 +86,19 @@ def tool_downloads(manager, cache_dir, entries=None, *, fetch=True):
             size = entry.get("size") or sizes.get(entry.get("url", ""))
             if size is None and entry.get("url"):
                 unknown.append(entry["url"])
-            rows.append(
-                {
-                    "key": key,
-                    "label": label(entry),
-                    "filename": entry.get("filename"),
-                    "bytes": size,
-                    "vram_bytes": vram_estimate(size, working_gb),
-                }
-            )
+            row = {
+                "key": key,
+                "label": label(entry),
+                "filename": entry.get("filename"),
+                "bytes": size,
+                "vram_bytes": vram_estimate(size, working_gb),
+            }
+            if tool == "controlnet":
+                # Which model family it controls and the recipe it serves; the older
+                # entries without tags are SDXL control-LoRAs and the SDXL union.
+                row["families"] = entry.get("families") or ["SDXL"]
+                row["recipe"] = entry.get("recipe") or ("union" if "union" in key else "ordinary")
+            rows.append(row)
         result[tool] = sorted(rows, key=lambda row: (row["bytes"] is None, row["bytes"] or 0))
     if unknown and fetch:  # Offline: sizes stay unknown until online.
         _fill_sizes(sorted(set(unknown)), cache_dir)

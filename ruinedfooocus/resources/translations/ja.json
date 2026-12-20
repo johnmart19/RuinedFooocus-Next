@@ -3696,5 +3696,7 @@
   "chat.cap_vision_hint": "画像を読めます（ビジョンプロジェクター使用）",
   "chat.cap_reasoning_hint": "回答の前に考えます",
   "chat.installed_vision_models": "インストール済みのビジョンモデル",
-  "chat.vision_model_catalogue": "ビジョンモデルのカタログ"
+  "chat.vision_model_catalogue": "ビジョンモデルのカタログ",
+  "models.companion_parts_hint": "このワークフローはテキストエンコーダーと VAE も読み込みます。ファイルに含まれていなければ一緒にダウンロードされます。",
+  "models.companion_parts": "最大 {size} の追加パーツ"
 }

@@ -1025,11 +1025,14 @@ class TaskDownloadRequest(BaseModel):
 
 
 @router.get("/companions", dependencies=[Depends(require_owner_mode)])
-def model_companions(checkpoint: str = Query(...)):
-    """The files an installed model's workflow still needs (they download with it)."""
+def model_companions(checkpoint: str = Query(""), base: str = Query("")):
+    """The files a model's workflow still needs (they download with it): for an
+    installed model by name, or, before a Civitai download, by its base model."""
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.generation.comfy_templates import companion_files
 
+    if base and not checkpoint:
+        return _companions_for_base(base)
     path = shared.models.get_file("checkpoints", checkpoint)
     if path is None:
         raise HTTPException(404, "Model not found.")
@@ -1041,6 +1044,79 @@ def model_companions(checkpoint: str = Query(...)):
             for item in files
         ],
     }
+
+
+def _companions_for_base(base):
+    """Parts the workflow of a model of this Civitai base loads, not installed, with
+    sizes: a checkpoint may carry them inside (then they are skipped after download)."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.backends.comfy import template_classes
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.features.models import comfy_template_catalogue, model_tasks
+    from ruinedfooocus.features.models.popular_models import supported_family
+
+    family = supported_family(base)
+    template = _plain_template(family) if family else None
+    if template is None:
+        return {"base": base, "family": family, "missing": [], "bytes": 0}
+    cache_dir = configured_cache_root(shared.path_manager) / "popular"
+    sizes = model_tasks.known_sizes(cache_dir)
+    own = str(template_classes.load().get(template, {}).get("file") or "")
+    loaded = set(_loaded_template_files(template))
+    missing, unknown = [], []
+    for item in comfy_template_catalogue.required_files(template) or []:
+        if (
+            item["name"] == own
+            or item["folder"] in model_tasks.DIFFUSION_FOLDERS
+            or (loaded and item["name"] not in loaded)
+            or comfy_template_catalogue.installed_file(item, shared.path_manager) is not None
+        ):
+            continue
+        size = sizes.get(item.get("url"))
+        if size is None:
+            unknown.append(item)
+        missing.append({"name": item["name"], "folder": item["folder"], "bytes": size})
+    if unknown and not shared.models.offline:
+        threading.Thread(
+            target=model_tasks.fetch_sizes,
+            args=([{"files": unknown}], cache_dir),
+            name="rf-companion-sizes",
+            daemon=True,
+        ).start()
+    return {
+        "base": base,
+        "family": family,
+        "missing": missing,
+        "bytes": None if unknown else sum(row["bytes"] for row in missing),
+    }
+
+
+def _plain_template(family):
+    """The class's plainest workflow: one that starts from a prompt (no input image)
+    and loads the fewest other files, as a fresh Generate with the model would."""
+    from ruinedfooocus.backends.comfy import template_classes
+    from ruinedfooocus.features.generation import comfy_templates
+    from ruinedfooocus.features.models import comfy_template_catalogue
+
+    def rank(template):
+        try:
+            images = len(comfy_templates.image_loaders(template))
+        except Exception:
+            images = 9
+        files = len(comfy_template_catalogue.required_files(template) or [])
+        return (images > 0, files)
+
+    templates = list(template_classes.templates_for(family))
+    return min(templates, key=rank) if templates else None
+
+
+def _loaded_template_files(template):
+    from ruinedfooocus.features.generation import comfy_templates
+
+    try:
+        return comfy_templates._loaded_files(template) or ()
+    except Exception:
+        return ()
 
 
 @router.post("/tasks/download", dependencies=[Depends(require_owner_mode)])

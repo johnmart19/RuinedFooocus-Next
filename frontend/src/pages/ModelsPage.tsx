@@ -605,6 +605,35 @@ export const ModelsPage: React.FC = () => {
   };
 
   const currentPopular = popular?.source === downloadSource ? popular : null;
+  // A Civitai model's workflow may also load a text encoder and VAE: what that adds,
+  // per base model, before downloading (skipped later if the file carries them).
+  const [partsByBase, setPartsByBase] = useState<Record<string, number | null>>({});
+  useEffect(() => {
+    if (downloadSource !== "Civitai" || popularCategory !== "Image models") return;
+    const bases = Array.from(
+      new Set(
+        (currentPopular?.items || [])
+          .map((entry) => String(entry.base || ""))
+          .filter((base) => base && !(base in partsByBase)),
+      ),
+    );
+    if (bases.length === 0) return;
+    let live = true;
+    Promise.all(
+      bases.map((base) =>
+        apiFetch<{ bytes: number | null }>(
+          `/api/v1/models/companions?base=${encodeURIComponent(base)}`,
+        )
+          .then((res) => [base, res.bytes] as const)
+          .catch(() => [base, null] as const),
+      ),
+    ).then((rows) => {
+      if (live) setPartsByBase((prev) => ({ ...prev, ...Object.fromEntries(rows) }));
+    });
+    return () => {
+      live = false;
+    };
+  }, [currentPopular, downloadSource, popularCategory, partsByBase]);
 
   return (
     <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
@@ -1291,7 +1320,22 @@ export const ModelsPage: React.FC = () => {
                               </p>
                             )}
                             <div className="flex items-center justify-between text-[0.6875rem] text-[var(--rf-text-dim)]">
-                              <span>{formatBytes(sizeVal)}</span>
+                              <span
+                                title={
+                                  partsByBase[String(entry.base || "")]
+                                    ? t(
+                                        "Its workflow also loads a text encoder and VAE; they download with it unless the file carries them.",
+                                      )
+                                    : undefined
+                                }
+                              >
+                                {formatBytes(sizeVal)}
+                                {partsByBase[String(entry.base || "")]
+                                  ? ` + ${t("up to {size} of parts", {
+                                      size: formatBytes(partsByBase[String(entry.base || "")]),
+                                    })}`
+                                  : ""}
+                              </span>
                               {pageUrl && (
                                 <a
                                   href={pageUrl}

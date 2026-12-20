@@ -3696,5 +3696,7 @@
   "chat.cap_vision_hint": "Legge immagini (con il suo proiettore di visione)",
   "chat.cap_reasoning_hint": "Ragiona prima di rispondere",
   "chat.installed_vision_models": "Modelli di visione installati",
-  "chat.vision_model_catalogue": "Catalogo modelli di visione"
+  "chat.vision_model_catalogue": "Catalogo modelli di visione",
+  "models.companion_parts_hint": "Il suo workflow carica anche un encoder di testo e un VAE; vengono scaricati con esso, a meno che il file non li contenga.",
+  "models.companion_parts": "fino a {size} di componenti"
 }

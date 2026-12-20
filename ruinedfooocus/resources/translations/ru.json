@@ -3696,5 +3696,7 @@
   "chat.cap_vision_hint": "Читает изображения (с проектором зрения)",
   "chat.cap_reasoning_hint": "Размышляет перед ответом",
   "chat.installed_vision_models": "Установленные модели зрения",
-  "chat.vision_model_catalogue": "Каталог моделей зрения"
+  "chat.vision_model_catalogue": "Каталог моделей зрения",
+  "models.companion_parts_hint": "Его процесс также загружает текстовый энкодер и VAE; они скачаются вместе с ним, если их нет в самом файле.",
+  "models.companion_parts": "до {size} дополнительных частей"
 }

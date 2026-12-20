@@ -3696,5 +3696,7 @@
   "chat.cap_vision_hint": "Resim okur (görüntü projektörüyle)",
   "chat.cap_reasoning_hint": "Yanıtlamadan önce düşünür",
   "chat.installed_vision_models": "Yüklü görüntü modelleri",
-  "chat.vision_model_catalogue": "Görüntü modeli kataloğu"
+  "chat.vision_model_catalogue": "Görüntü modeli kataloğu",
+  "models.companion_parts_hint": "İş akışı ayrıca bir metin kodlayıcı ve VAE yükler; dosya bunları içermiyorsa onunla birlikte iner.",
+  "models.companion_parts": "en fazla {size} ek parça"
 }

@@ -3696,5 +3696,7 @@
   "chat.cap_vision_hint": "Lê imagens (com o projetor de visão)",
   "chat.cap_reasoning_hint": "Pensa antes de responder",
   "chat.installed_vision_models": "Modelos de visão instalados",
-  "chat.vision_model_catalogue": "Catálogo de modelos de visão"
+  "chat.vision_model_catalogue": "Catálogo de modelos de visão",
+  "models.companion_parts_hint": "O fluxo também carrega um codificador de texto e um VAE; são baixados junto, a menos que o arquivo os inclua.",
+  "models.companion_parts": "até {size} de componentes"
 }
