@@ -299,6 +299,8 @@ export const ChatPage: React.FC = () => {
     window.addEventListener("pointerup", stop);
   };
   const [attachedImages, setAttachedImages] = useState<string[]>([]);
+  // Uploads are stored under a random name; the chip shows the user's own.
+  const [imageNames, setImageNames] = useState<Record<string, string>>({});
   // Uploaded documents: the stored path and the file's own name (shown and cited).
   const [attachedDocs, setAttachedDocs] = useState<Array<{ path: string; name: string }>>([]);
   const [streaming, setStreaming] = useState(false);
@@ -1284,7 +1286,9 @@ export const ChatPage: React.FC = () => {
             {attachedImages.map((p) => (
               <span key={p} className="rf-panel px-2 py-1 rounded flex items-center gap-1.5">
                 <img src={mediaUrl(p)} alt="" className="w-5 h-5 object-cover rounded" />
-                <span className="truncate max-w-32">{p.split(/[\\/]/).pop()}</span>
+                <span className="truncate max-w-32" title={imageNames[p]}>
+                  {imageNames[p] ?? p.split(/[\\/]/).pop()}
+                </span>
                 <button
                   type="button"
                   onClick={() => setAttachedImages((prev) => prev.filter((x) => x !== p))}
@@ -1360,6 +1364,7 @@ export const ChatPage: React.FC = () => {
                   const file = e.target.files?.[0];
                   if (!file) return;
                   const up = await uploadMedia(file);
+                  setImageNames((prev) => ({ ...prev, [up.path]: file.name }));
                   setAttachedImages((prev) => [...prev, up.path]);
                 }}
               />
