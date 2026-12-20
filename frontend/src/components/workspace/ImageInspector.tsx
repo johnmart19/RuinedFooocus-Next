@@ -489,6 +489,29 @@ export const ImageInspector: React.FC<{
                 }
                 className="w-full"
               />
+              {(activeConfig?.first_use?.files.length ?? 0) > 0 && (
+                // A new install's default (or any model not downloaded yet): say what
+                // Generate fetches before it runs, and what it needs.
+                <p className="text-[0.6875rem] text-[var(--rf-text-dim)] leading-snug">
+                  {[
+                    activeConfig?.first_use?.missing_bytes != null
+                      ? t("Generate first downloads {count} files ({size}).", {
+                          count: activeConfig.first_use.files.length,
+                          size: formatSize(activeConfig.first_use.missing_bytes),
+                        })
+                      : t("Generate first downloads {count} files.", {
+                          count: activeConfig?.first_use?.files.length ?? 0,
+                        }),
+                    activeConfig?.first_use?.vram_bytes != null
+                      ? t("Needs about {size} of GPU memory.", {
+                          size: formatSize(activeConfig.first_use.vram_bytes),
+                        })
+                      : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                </p>
+              )}
               {caps.supportsWorkflowTemplates && activeConfig && (
                 <div className="space-y-2 pt-1">
                   <label className="text-xs font-semibold text-[var(--rf-text-muted)] block">
@@ -1744,7 +1767,22 @@ export const ImageInspector: React.FC<{
                         </button>
                       )}
                   </div>
-                  {(activeConfig?.components?.rows || []).length === 0 ? (
+                  {(activeConfig?.components?.rows || []).length === 0 &&
+                  (activeConfig?.first_use?.files.length ?? 0) > 0 ? (
+                    // Not downloaded yet: the parts come with it when Generate runs.
+                    <ul className="space-y-1 text-[0.6875rem] text-[var(--rf-text-muted)]">
+                      {activeConfig?.first_use?.files.map((file) => (
+                        <li key={file.name} className="flex justify-between gap-2">
+                          <span className="truncate" title={`${file.folder}/${file.name}`}>
+                            {file.name}
+                          </span>
+                          <span className="shrink-0 font-mono text-[var(--rf-text-dim)]">
+                            {file.bytes != null ? formatSize(file.bytes) : t("Size unavailable")}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (activeConfig?.components?.rows || []).length === 0 ? (
                     <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
                       {t("All components embedded or unavailable offline.")}
                     </div>

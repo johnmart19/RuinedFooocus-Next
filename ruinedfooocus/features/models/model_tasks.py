@@ -125,6 +125,27 @@ def vram_estimate(files, canvas=None):
     return max(diffusion + vae, encoders) + working_bytes(canvas)
 
 
+def first_use(template, manager, cache_dir, *, fetch=False):
+    """What a template's first run downloads: the files not on disk, their total size
+    and the memory the run needs (None while a size is unknown). None for a template
+    the catalogue does not list. ``fetch`` looks up unknown sizes once (cached)."""
+    entry = next((row for row in _templates() if row.get("template") == template), None)
+    if entry is None:
+        return None
+    files = _file_rows(entry, manager, known_sizes(cache_dir))
+    if fetch and any(row["bytes"] is None for row in files) and fetch_sizes([entry], cache_dir):
+        files = _file_rows(entry, manager, known_sizes(cache_dir))
+    missing = [row for row in files if not row["installed"]]
+    return dict(
+        template=template,
+        files=missing,
+        missing_bytes=None
+        if any(row["bytes"] is None for row in missing)
+        else sum(row["bytes"] for row in missing),
+        vram_bytes=vram_estimate(files),
+    )
+
+
 def items(task, manager, cache_dir, *, options=None, canvas=None, kind=None, media=None):
     """The templates for one task, with files, sizes, VRAM and options. ``canvas``
     gives a template's (width, height, frames) and ``kind`` what it makes."""

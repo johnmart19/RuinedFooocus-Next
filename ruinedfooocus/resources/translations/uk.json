@@ -3701,5 +3701,8 @@
   "models.companion_parts": "до {size} додаткових частин",
   "create.seed_random": "Випадковий",
   "downloads.part_of": "Частина {names}",
-  "downloads.retry_failed": "Не вдалося повторити завантаження."
+  "downloads.retry_failed": "Не вдалося повторити завантаження.",
+  "create.first_use_files_size": "Перед генерацією буде завантажено файлів: {count} ({size}).",
+  "create.first_use_files": "Перед генерацією буде завантажено файлів: {count}.",
+  "create.first_use_vram": "Потрібно близько {size} відеопам'яті."
 }

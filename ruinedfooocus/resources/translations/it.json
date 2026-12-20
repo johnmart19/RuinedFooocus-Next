@@ -3701,5 +3701,8 @@
   "models.companion_parts": "fino a {size} di componenti",
   "create.seed_random": "Casuale",
   "downloads.part_of": "Parte di {names}",
-  "downloads.retry_failed": "Impossibile riprovare il download."
+  "downloads.retry_failed": "Impossibile riprovare il download.",
+  "create.first_use_files_size": "Genera scarica prima {count} file ({size}).",
+  "create.first_use_files": "Genera scarica prima {count} file.",
+  "create.first_use_vram": "Richiede circa {size} di memoria GPU."
 }

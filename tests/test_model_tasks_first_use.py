@@ -1,0 +1,65 @@
+"""A model not downloaded yet: what Generate fetches first, its size and memory."""
+
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from ruinedfooocus.features.models import model_tasks
+
+GB = 1024**3
+ENTRY = {
+    "template": "image_demo",
+    "files": [
+        {"name": "demo.safetensors", "folder": "diffusion_models", "url": "u1"},
+        {"name": "te.safetensors", "folder": "clip", "url": "u2"},
+        {"name": "vae.safetensors", "folder": "vae", "url": "u3"},
+    ],
+}
+SIZES = {"u1": 4 * GB, "u2": 1 * GB, "u3": GB // 4}
+
+
+class FirstUseTests(unittest.TestCase):
+    def setUp(self):
+        self.cache = Path(tempfile.mkdtemp())
+        self.installed = set()
+        patches = [
+            patch.object(model_tasks, "_templates", return_value=[ENTRY]),
+            patch.object(
+                model_tasks.catalogue,
+                "installed_file",
+                side_effect=lambda item, manager: (
+                    self.cache / item["name"] if item["name"] in self.installed else None
+                ),
+            ),
+        ]
+        for item in patches:
+            item.start()
+            self.addCleanup(item.stop)
+
+    def test_lists_missing_files_with_total_and_memory(self):
+        resolve = lambda item: {"bytes": SIZES[item["url"]]}  # noqa: E731
+        # Unknown sizes stay unknown offline (no lookup)...
+        offline = model_tasks.first_use("image_demo", None, self.cache)
+        self.assertEqual(len(offline["files"]), 3)
+        self.assertIsNone(offline["missing_bytes"])
+        # ...and are looked up once online, then cached.
+        real_fetch = model_tasks.fetch_sizes
+        with patch.object(
+            model_tasks,
+            "fetch_sizes",
+            side_effect=lambda entries, cache: real_fetch(entries, cache, resolve=resolve),
+        ):
+            online = model_tasks.first_use("image_demo", None, self.cache, fetch=True)
+        self.assertEqual(online["missing_bytes"], 4 * GB + GB + GB // 4)
+        # Diffusion model + VAE stay loaded while sampling, plus working memory.
+        self.assertEqual(online["vram_bytes"], 4 * GB + GB // 4 + model_tasks.WORKING_BYTES)
+        cached = model_tasks.first_use("image_demo", None, self.cache)
+        self.assertEqual(cached["missing_bytes"], online["missing_bytes"])
+
+    def test_an_unknown_template_has_no_first_use(self):
+        self.assertIsNone(model_tasks.first_use("image_other", None, self.cache))
+
+
+if __name__ == "__main__":
+    unittest.main()

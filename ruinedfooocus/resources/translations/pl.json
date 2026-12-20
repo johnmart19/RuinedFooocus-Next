@@ -3701,5 +3701,8 @@
   "models.companion_parts": "do {size} dodatkowych części",
   "create.seed_random": "Losowy",
   "downloads.part_of": "Część: {names}",
-  "downloads.retry_failed": "Nie udało się ponowić pobierania."
+  "downloads.retry_failed": "Nie udało się ponowić pobierania.",
+  "create.first_use_files_size": "Generowanie najpierw pobierze pliki: {count} ({size}).",
+  "create.first_use_files": "Generowanie najpierw pobierze pliki: {count}.",
+  "create.first_use_vram": "Wymaga około {size} pamięci GPU."
 }

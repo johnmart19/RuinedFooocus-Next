@@ -192,6 +192,16 @@ class TemplateClassTests(unittest.TestCase):
             self.assertEqual(tc.class_for_file("sub/anima-base-v1.0.safetensors"), "Anima")
             self.assertIsNone(tc.class_for_file("unknown.safetensors"))
 
+    def test_the_template_that_ships_a_file_prefers_an_official_one(self):
+        rows = {
+            "rf_anima": {"class": "Anima", "file": "anima.safetensors"},
+            "image_anima_b": {"class": "Anima", "file": "anima.safetensors"},
+            "image_anima_a": {"class": "Anima", "file": "Anima.safetensors"},
+        }
+        with patch.object(tc, "load", return_value=rows):
+            self.assertEqual(tc.template_for_file("anima.safetensors"), "image_anima_a")
+            self.assertIsNone(tc.template_for_file("other.safetensors"))
+
     def test_bundled_map_covers_the_installed_template_data(self):
         document = json.loads(tc.bundled_path().read_text(encoding="utf-8"))
         self.assertGreater(len(document["templates"]), 100)

@@ -129,9 +129,10 @@ without asking and reinstalls it each time it is given.
 Your first image:
 
 1. In **Images**, write a prompt under the preview and select **Generate**. The
-   default model, Anima, shows as "(not installed)": the first Generate downloads
-   it and the parts its workflow loads (about 5.6 GB), shows the progress, then
-   makes the image. To pick another model first, open **Models → Download**.
+   default model, Anima, shows as "(not installed)", with a note under it of what
+   the first Generate downloads (four files, about 5.4 GB) and the GPU memory it
+   needs; **Models → Components** lists the files. Generate shows the progress,
+   then makes the image. To pick another model first, open **Models → Download**.
 2. The result and its settings appear in **Gallery**.
 
 For Chat, open **Chat**, **Download** the default

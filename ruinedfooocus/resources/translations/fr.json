@@ -3701,5 +3701,8 @@
   "models.companion_parts": "jusqu'à {size} de composants",
   "create.seed_random": "Aléatoire",
   "downloads.part_of": "Fait partie de {names}",
-  "downloads.retry_failed": "Impossible de relancer le téléchargement."
+  "downloads.retry_failed": "Impossible de relancer le téléchargement.",
+  "create.first_use_files_size": "Générer télécharge d'abord {count} fichiers ({size}).",
+  "create.first_use_files": "Générer télécharge d'abord {count} fichiers.",
+  "create.first_use_vram": "Nécessite environ {size} de mémoire GPU."
 }

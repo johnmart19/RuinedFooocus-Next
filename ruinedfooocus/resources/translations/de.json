@@ -3701,5 +3701,8 @@
   "models.companion_parts": "bis zu {size} an Zusatzteilen",
   "create.seed_random": "Zufällig",
   "downloads.part_of": "Teil von {names}",
-  "downloads.retry_failed": "Download konnte nicht erneut gestartet werden."
+  "downloads.retry_failed": "Download konnte nicht erneut gestartet werden.",
+  "create.first_use_files_size": "Generieren lädt zuerst {count} Dateien herunter ({size}).",
+  "create.first_use_files": "Generieren lädt zuerst {count} Dateien herunter.",
+  "create.first_use_vram": "Benötigt etwa {size} GPU-Speicher."
 }

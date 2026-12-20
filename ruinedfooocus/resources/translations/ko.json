@@ -3701,5 +3701,8 @@
   "models.companion_parts": "최대 {size}의 추가 구성 요소",
   "create.seed_random": "무작위",
   "downloads.part_of": "{names}의 일부",
-  "downloads.retry_failed": "다운로드를 다시 시도할 수 없습니다."
+  "downloads.retry_failed": "다운로드를 다시 시도할 수 없습니다.",
+  "create.first_use_files_size": "생성하면 먼저 파일 {count}개({size})를 다운로드합니다.",
+  "create.first_use_files": "생성하면 먼저 파일 {count}개를 다운로드합니다.",
+  "create.first_use_vram": "GPU 메모리가 약 {size} 필요합니다."
 }

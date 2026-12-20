@@ -3701,5 +3701,8 @@
   "models.companion_parts": "tot {size} aan onderdelen",
   "create.seed_random": "Willekeurig",
   "downloads.part_of": "Onderdeel van {names}",
-  "downloads.retry_failed": "Download kon niet opnieuw worden geprobeerd."
+  "downloads.retry_failed": "Download kon niet opnieuw worden geprobeerd.",
+  "create.first_use_files_size": "Genereren downloadt eerst {count} bestanden ({size}).",
+  "create.first_use_files": "Genereren downloadt eerst {count} bestanden.",
+  "create.first_use_vram": "Heeft ongeveer {size} GPU-geheugen nodig."
 }

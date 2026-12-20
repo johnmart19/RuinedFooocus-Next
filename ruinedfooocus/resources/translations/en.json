@@ -3701,5 +3701,8 @@
   "models.companion_parts": "up to {size} of parts",
   "create.seed_random": "Random",
   "downloads.part_of": "Part of {names}",
-  "downloads.retry_failed": "Could not retry download."
+  "downloads.retry_failed": "Could not retry download.",
+  "create.first_use_files_size": "Generate first downloads {count} files ({size}).",
+  "create.first_use_files": "Generate first downloads {count} files.",
+  "create.first_use_vram": "Needs about {size} of GPU memory."
 }

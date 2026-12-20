@@ -3701,5 +3701,8 @@
   "models.companion_parts": "até {size} de componentes",
   "create.seed_random": "Aleatória",
   "downloads.part_of": "Parte de {names}",
-  "downloads.retry_failed": "Não foi possível tentar o download novamente."
+  "downloads.retry_failed": "Não foi possível tentar o download novamente.",
+  "create.first_use_files_size": "Gerar baixa primeiro {count} arquivos ({size}).",
+  "create.first_use_files": "Gerar baixa primeiro {count} arquivos.",
+  "create.first_use_vram": "Precisa de cerca de {size} de memória de GPU."
 }

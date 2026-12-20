@@ -3701,5 +3701,8 @@
   "models.companion_parts": "最大 {size} の追加パーツ",
   "create.seed_random": "ランダム",
   "downloads.part_of": "{names} の一部",
-  "downloads.retry_failed": "ダウンロードを再試行できませんでした。"
+  "downloads.retry_failed": "ダウンロードを再試行できませんでした。",
+  "create.first_use_files_size": "生成はまず {count} 個のファイル（{size}）をダウンロードします。",
+  "create.first_use_files": "生成はまず {count} 個のファイルをダウンロードします。",
+  "create.first_use_vram": "GPU メモリが約 {size} 必要です。"
 }

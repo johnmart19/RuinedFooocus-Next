@@ -3701,5 +3701,8 @@
   "models.companion_parts": "upp till {size} delar",
   "create.seed_random": "Slumpmässig",
   "downloads.part_of": "Del av {names}",
-  "downloads.retry_failed": "Det gick inte att försöka hämta igen."
+  "downloads.retry_failed": "Det gick inte att försöka hämta igen.",
+  "create.first_use_files_size": "Generera hämtar först {count} filer ({size}).",
+  "create.first_use_files": "Generera hämtar först {count} filer.",
+  "create.first_use_vram": "Behöver ungefär {size} GPU-minne."
 }

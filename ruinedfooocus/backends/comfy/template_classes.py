@@ -320,6 +320,16 @@ def class_for_file(name: str) -> str | None:
     return None
 
 
+def template_for_file(name: str) -> str | None:
+    """The template that ships a model file (official before RF's own), by file name."""
+    wanted = Path(str(name)).name.lower()
+    found = sorted(
+        template for template, row in load().items() if str(row.get("file") or "").lower() == wanted
+    )
+    official = [template for template in found if not template.startswith("rf_")]
+    return next(iter(official or found), None)
+
+
 def known_classes() -> frozenset[str]:
     """Every ComfyUI model class mapped to at least one template (official or RF's own)."""
     return frozenset(row["class"] for row in load().values() if row.get("class"))

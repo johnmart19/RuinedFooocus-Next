@@ -204,6 +204,25 @@ def _current_sampling_values(shared):
     }
 
 
+def _first_use(shared, checkpoint):
+    try:
+        from ruinedfooocus.backends.comfy.template_classes import template_for_file
+        from ruinedfooocus.core.cache_contract import configured_cache_root
+        from ruinedfooocus.features.models.model_tasks import first_use
+
+        template = template_for_file(checkpoint)
+        if template is None:
+            return None
+        return first_use(
+            template,
+            shared.path_manager,
+            configured_cache_root(shared.path_manager) / "popular",
+            fetch=not shared.models.offline,
+        )
+    except Exception:  # Sizes are guidance; the run still decides what it needs.
+        return None
+
+
 def _sampling_for_workflow(shared, checkpoint, workflow, performance, locale):
     from ruinedfooocus.features.models.sampling_table import build_sampling_table_payload
 
@@ -464,6 +483,9 @@ def _model_config_payload(
         if is_sdxl
         else [],
         "components": components,
+        # A model not downloaded yet (a new install's default): what Generate fetches
+        # first, with the total size and the memory the run needs.
+        "first_use": _first_use(shared, checkpoint) if checkpoint and ckpt_path is None else None,
         # Video models: kind, length and frame rate, whether a clip can start from an image.
         "media": comfy_media_settings(ckpt_path, workflow) if ckpt_path else None,
     }

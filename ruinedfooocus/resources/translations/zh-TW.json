@@ -3701,5 +3701,8 @@
   "models.companion_parts": "最多 {size} 的元件",
   "create.seed_random": "隨機",
   "downloads.part_of": "{names} 的一部分",
-  "downloads.retry_failed": "無法重試下載。"
+  "downloads.retry_failed": "無法重試下載。",
+  "create.first_use_files_size": "生成前會先下載 {count} 個檔案（{size}）。",
+  "create.first_use_files": "生成前會先下載 {count} 個檔案。",
+  "create.first_use_vram": "大約需要 {size} 顯示記憶體。"
 }

@@ -3701,5 +3701,8 @@
   "models.companion_parts": "最多 {size} 的组件",
   "create.seed_random": "随机",
   "downloads.part_of": "{names} 的一部分",
-  "downloads.retry_failed": "无法重试下载。"
+  "downloads.retry_failed": "无法重试下载。",
+  "create.first_use_files_size": "生成前会先下载 {count} 个文件（{size}）。",
+  "create.first_use_files": "生成前会先下载 {count} 个文件。",
+  "create.first_use_vram": "大约需要 {size} 显存。"
 }

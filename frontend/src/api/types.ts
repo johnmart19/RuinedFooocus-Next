@@ -241,6 +241,14 @@ export interface ModelConfigPayload {
     rows?: Array<Record<string, unknown>>;
     [key: string]: unknown;
   } | null;
+  /** A model not downloaded yet: the files Generate fetches first, their total size
+   * and the memory the run needs (null while a size is unknown). */
+  first_use?: {
+    template: string;
+    files: Array<{ name: string; folder: string; bytes: number | null }>;
+    missing_bytes: number | null;
+    vram_bytes: number | null;
+  } | null;
   /** A video model's settings; null for image models. */
   media?: MediaSettings | null;
   /** audio.cpp models: the task, the options it needs and what it returns. */

@@ -3701,5 +3701,8 @@
   "models.companion_parts": "en fazla {size} ek parça",
   "create.seed_random": "Rastgele",
   "downloads.part_of": "{names} parçası",
-  "downloads.retry_failed": "İndirme yeniden denenemedi."
+  "downloads.retry_failed": "İndirme yeniden denenemedi.",
+  "create.first_use_files_size": "Oluştur önce {count} dosya indirir ({size}).",
+  "create.first_use_files": "Oluştur önce {count} dosya indirir.",
+  "create.first_use_vram": "Yaklaşık {size} GPU belleği gerekir."
 }
