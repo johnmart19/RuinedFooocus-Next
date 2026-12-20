@@ -145,6 +145,15 @@ def capture_model(model, values, manager, *, vision=False, local=None):
                     for item in (local or {}).values()
                     if Path(item).name.casefold() == str(value).casefold()
                 ]
+                if not candidates:
+                    # A projector downloaded with Discover is named by its sidecar and
+                    # sits in the vision folder, outside the catalogue.
+                    candidates = [
+                        root / path.name
+                        for folder in ("vision", "llm")
+                        for root in map(Path, manager.get_model_folders(folder))
+                        if (root / path.name).is_file()
+                    ][:1]
                 if len(candidates) > 1:
                     raise ValueError(
                         "Multiple local models have this filename. Choose its full path."

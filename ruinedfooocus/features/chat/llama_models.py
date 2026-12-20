@@ -209,6 +209,8 @@ def model_catalogue(source=None):
             status += " · " + str(Path(value).parent)
         vram = _vram_hint(name, value, installed, registry)
         parts = [quant.upper(), vram, status] if vram else [quant.upper(), status]
+        # What the model can do, as LM Studio marks it: tools, pictures, reasoning.
+        parts += _capability_tags(name, value, installed)
         catalogue.setdefault(model, []).append((" · ".join(parts), value))
     if unsized and not _offline():
         tool_downloads._fill_sizes(sorted(set(unsized)), cache_dir)
@@ -286,3 +288,39 @@ def resolve_model(name, progress=None):
     if candidates:
         return Path(candidates[0])
     raise ValueError("The selected Chat model is not installed or in the download catalogue.")
+
+
+def _capability_tags(name, value, installed):
+    """["Tools", "Vision", "Reasoning"] that apply: an installed model's own chat
+    template says tools and reasoning; a projector means it reads pictures."""
+    tags = []
+    try:
+        from ruinedfooocus.features.chat.llama_vision import model_has_vision
+
+        vision = model_has_vision(value if installed else name)
+    except Exception:
+        vision = False
+    if installed:
+        capabilities = _local_capabilities(str(value))
+        if capabilities.get("tools"):
+            tags.append("Tools")
+        if vision:
+            tags.append("Vision")
+        if capabilities.get("reasoning"):
+            tags.append("Reasoning")
+    elif vision:
+        tags.append("Vision")
+    return tags
+
+
+def _local_capabilities(path):
+    """Tools and reasoning from a local GGUF's embedded chat template (cached)."""
+    try:
+        from ruinedfooocus.features.chat.model_discovery import template_capabilities
+        from ruinedfooocus.features.chat.model_profiles import _embedded_reasoning_template
+        from ruinedfooocus.features.models.model_identity import file_signature
+
+        template = _embedded_reasoning_template(path, tuple(file_signature(Path(path))))
+        return template_capabilities(template)
+    except Exception:
+        return {}

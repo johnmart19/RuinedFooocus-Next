@@ -231,6 +231,25 @@ def vision_projectors(path_manager):
 
 def vision_entry(path_manager, model):
     name = Path(model or "").name
+    if not name:
+        return {}
+    # A model downloaded with Discover remembers the projector downloaded with it;
+    # that one is on disk, unlike a catalogue entry's other build of the projector.
+    from ruinedfooocus.features.chat.model_discovery import read_sidecar
+
+    candidates = [Path(model)] if Path(model).is_absolute() else []
+    try:
+        candidates += [
+            Path(root) / name
+            for folder in ("llm", "vision")
+            for root in path_manager.get_model_folders(folder)
+        ]
+    except Exception:
+        pass
+    for path in candidates:
+        found = read_sidecar(path)
+        if found.get("mmproj"):
+            return found
     return path_manager.DOWNLOADABLE_FILES.get(
         "llm/" + name
     ) or path_manager.DOWNLOADABLE_FILES.get("vision/" + name, {})

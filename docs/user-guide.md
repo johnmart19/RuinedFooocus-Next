@@ -875,6 +875,24 @@ JSON example, configured folders, compatibility checks and exact replay.
 
 ## Chat
 
+### Finding chat and vision models (Models → Chat → Discover)
+
+- **Chat models** talk, write and use tools; **Vision models** are made to read pictures
+  (Qwen-VL, SmolVLM, LLaVA...) and are kept apart, in the vision folder, for Chat's Vision
+  fallback and Image to prompt. A chat model can still see: its **Vision** badge says so.
+- Feeds: **Curated** (LM Studio's builds, published as lmstudio-community on Hugging Face),
+  **Newest**, **Trending**; typing in the search box searches all of Hugging Face's GGUF models.
+- Badges come from the model itself: **Tools** when its chat template takes tool calls (Chat
+  can then make images, video and audio), **Vision** when the repository ships a vision
+  projector, **Reasoning** when the template thinks before answering.
+- Opening a model lists every quantization with its size, the memory it needs (weights,
+  projector and an 8K-context cache) and whether it fits this PC: on the GPU, partly on the
+  GPU (slower), CPU only, or too large. The best quality that fits the GPU is marked
+  **Recommended**. Split files download together; a vision model's projector comes along and
+  Chat's **Projector: Auto** pairs it (a `.gguf.json` beside the model records the pair).
+- Chat's model list groups installed chat models, installed vision models and the two
+  catalogues, each entry with its Tools, Vision and Reasoning marks.
+
 - The bar above the conversation holds the chat model, the vision projector (Auto), **Load**, the
   assistant with **Edit** (pencil) and **New** (+), the image mode (**Text**, **Preview**, **Run**),
   **New chat**, **Sampling** and **Unload**. Sending a message loads the selected model when it

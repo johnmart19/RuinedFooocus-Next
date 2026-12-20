@@ -20,6 +20,7 @@ import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { AudioCppBrowser } from "@/components/models/AudioCppBrowser";
+import { ChatDiscover } from "@/components/models/ChatDiscover";
 import { ModelPlaceholder } from "@/components/models/ModelPlaceholder";
 import { TaskBrowser } from "@/components/models/TaskBrowser";
 import { formatSize } from "@/lib/formatSize";
@@ -72,7 +73,10 @@ interface PopularPayload {
   items: Array<Record<string, unknown>>;
 }
 
-type DownloadTabSource = "Tasks" | "AudioCpp" | "Civitai" | "Hugging Face" | "Catalogue";
+type DownloadTabSource =
+  "Tasks" | "AudioCpp" | "Discover" | "Civitai" | "Hugging Face" | "Catalogue";
+/** Sources whose own component loads and lists their models. */
+const SELF_LISTING: DownloadTabSource[] = ["Tasks", "AudioCpp", "Discover"];
 
 /** Models are kept by what they make (models/<media>/<type>); the page follows. */
 type ModelMedia = "images" | "video" | "3d" | "audio" | "chat";
@@ -134,7 +138,8 @@ const MEDIA_SOURCES: Record<ModelMedia, DownloadTabSource[]> = {
   video: ["Tasks", "Civitai"],
   "3d": ["Tasks"],
   audio: ["Tasks", "AudioCpp"],
-  chat: ["Catalogue", "Hugging Face"],
+  // Discover finds chat models like LM Studio (curated, newest, trending, search).
+  chat: ["Discover", "Catalogue"],
 };
 
 /** Civitai categories by the type names civitai.com uses. */
@@ -333,14 +338,14 @@ export const ModelsPage: React.FC = () => {
         loadInstalled();
       } else if (source === "Catalogue") {
         loadCatalogue(category);
-      } else if (source !== "Tasks" && source !== "AudioCpp") {
+      } else if (!SELF_LISTING.includes(source)) {
         // The type and sort chosen with the source (empty after a source button).
         loadPopular(source, popularCategory, popularSort, popularPeriod, includeMature);
       }
     },
   );
   const refreshPopular = useEffectEvent(() => {
-    if (subTab === "download" && !["Catalogue", "Tasks", "AudioCpp"].includes(downloadSource)) {
+    if (subTab === "download" && !["Catalogue", ...SELF_LISTING].includes(downloadSource)) {
       loadPopular(downloadSource, popularCategory, popularSort, popularPeriod, includeMature);
     }
   });
@@ -417,7 +422,7 @@ export const ModelsPage: React.FC = () => {
     if (subTab === "installed") loadInstalled();
     else if (downloadSource === "Catalogue") loadCatalogue();
     // The task view and audio.cpp's list filter on the client as you type.
-    else if (downloadSource !== "Tasks" && downloadSource !== "AudioCpp") loadPopular();
+    else if (!SELF_LISTING.includes(downloadSource)) loadPopular();
   });
   const searched = useRef(query);
   useEffect(() => {
@@ -592,7 +597,7 @@ export const ModelsPage: React.FC = () => {
       }
     } else if (downloadSource === "Catalogue") {
       await loadCatalogue();
-    } else if (downloadSource === "Tasks" || downloadSource === "AudioCpp") {
+    } else if (SELF_LISTING.includes(downloadSource)) {
       setRefreshTick((n) => n + 1);
     } else {
       await loadPopular();
@@ -826,9 +831,7 @@ export const ModelsPage: React.FC = () => {
       {subTab === "download" &&
         (MEDIA_SOURCES[media].length > 1 ||
           downloadSource === "Catalogue" ||
-          (downloadSource !== "Tasks" &&
-            downloadSource !== "AudioCpp" &&
-            Boolean(currentPopular))) && (
+          (!SELF_LISTING.includes(downloadSource) && Boolean(currentPopular))) && (
           <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
             {MEDIA_SOURCES[media].length > 1 && (
               <div className="flex flex-wrap items-center gap-1">
@@ -850,15 +853,16 @@ export const ModelsPage: React.FC = () => {
                       ? t("Recommended")
                       : src === "AudioCpp"
                         ? "audio.cpp"
-                        : src}
+                        : src === "Discover"
+                          ? t("Discover")
+                          : src}
                   </button>
                 ))}
               </div>
             )}
 
             {downloadSource !== "Catalogue" &&
-              downloadSource !== "Tasks" &&
-              downloadSource !== "AudioCpp" &&
+              !SELF_LISTING.includes(downloadSource) &&
               currentPopular && (
                 <div className="flex flex-wrap items-center gap-2">
                   {downloadSource === "Civitai" ? (
@@ -999,8 +1003,7 @@ export const ModelsPage: React.FC = () => {
 
       <div className="flex-1 min-h-0 flex overflow-hidden">
         <div className="flex-1 overflow-y-auto p-4">
-          {(subTab === "installed" ||
-            (downloadSource !== "Tasks" && downloadSource !== "AudioCpp")) &&
+          {(subTab === "installed" || !SELF_LISTING.includes(downloadSource)) &&
             (browseError ? (
               <div role="alert" className="rf-panel rounded-lg p-3 mb-3 text-sm space-y-2">
                 <p>{browseError}</p>
@@ -1125,6 +1128,8 @@ export const ModelsPage: React.FC = () => {
             <TaskBrowser key={media} query={query} media={media} refreshTick={refreshTick} />
           ) : downloadSource === "AudioCpp" ? (
             <AudioCppBrowser query={query} refreshTick={refreshTick} />
+          ) : downloadSource === "Discover" ? (
+            <ChatDiscover query={query} />
           ) : downloadSource === "Catalogue" ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7 gap-3">
               {/* One card per model; its quantizations are a menu, as on audio.cpp. */}

@@ -9,6 +9,7 @@ import threading
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 
 from ruinedfooocus.server.auth import current_request_owner, require_owner_mode
 from ruinedfooocus.server.routes.media import _resolve_allowed_file
@@ -121,6 +122,18 @@ def get_chat_models():
         entry = llama_vision.vision_entry(shared.path_manager, model)
         return bool(entry.get("mmproj")) if entry else None
 
+    from ruinedfooocus.features.chat.model_discovery import is_vision_model
+
+    vision_roots = [
+        Path(root).resolve() for root in shared.path_manager.get_model_folders("vision")
+    ]
+
+    def category(name, path=None):
+        """vision: a model made to read pictures (kept apart from chat models)."""
+        resolved = Path(str(path)).resolve() if path and Path(str(path)).is_absolute() else None
+        in_vision = resolved is not None and any(resolved.is_relative_to(r) for r in vision_roots)
+        return "vision" if in_vision or is_vision_model(name) else "chat"
+
     items = []
     for name, path in models_map.items():
         p = Path(path)
@@ -128,6 +141,7 @@ def get_chat_models():
             {
                 "name": name,
                 "path": str(p),
+                "category": category(name, p),
                 "evidence": source_evidence(p) if p.is_file() else [],
                 "vision": reads_pictures(p),
             }
@@ -153,6 +167,7 @@ def get_chat_models():
                         "value": value,
                         "installed": is_inst,
                         "vision": reads_pictures(value),
+                        "category": category(value, value),
                     }
                 )
             catalogue_groups.append(
@@ -816,3 +831,128 @@ def _image_chat_stream(
                 return
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
+
+
+# --- Discover: LM Studio-style chat model search ---------------------------------
+
+
+@router.get("/discover", dependencies=[Depends(require_owner_mode)])
+def discover_chat_models(feed: str = "curated", q: str = "", kind: str = "chat"):
+    """Chat or vision GGUF repositories: curated (lmstudio-community), newest, trending
+    or search, each with its capabilities (tools, vision, reasoning)."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.features.chat import model_discovery
+
+    if shared.models.offline:
+        raise HTTPException(409, "Offline mode: finding models needs a connection.")
+    try:
+        items = model_discovery.search(
+            feed, configured_cache_root(shared.path_manager) / "popular", q, kind=kind
+        )
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    except Exception as error:
+        raise HTTPException(502, "Hugging Face did not answer. Try again later.") from error
+    return {"feed": feed, "kind": kind, "items": items}
+
+
+def _memory():
+    """GPU VRAM and system RAM in bytes (None when unknown)."""
+    from ruinedfooocus.server.routes.models import _gpu_vram_bytes
+
+    try:
+        import psutil
+
+        ram = int(psutil.virtual_memory().total)
+    except Exception:
+        ram = None
+    return _gpu_vram_bytes(), ram
+
+
+@router.get("/discover/files", dependencies=[Depends(require_owner_mode)])
+def discover_chat_files(repo: str):
+    """A repository's quantizations with size, memory need and whether each fits here."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.features.chat import model_discovery
+
+    try:
+        files = model_discovery.repository_files(
+            repo, configured_cache_root(shared.path_manager) / "popular"
+        )
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    except Exception as error:
+        raise HTTPException(502, "Hugging Face did not answer. Try again later.") from error
+    vram, ram = _memory()
+    files = model_discovery.with_fit(files, vram, ram)
+    roots = [
+        Path(root)
+        for folder in ("llm", "vision")
+        for root in shared.path_manager.get_model_folders(folder)
+    ]
+    for row in files["quantizations"]:
+        row["installed"] = any(
+            (root / Path(row["files"][0]["name"]).name).is_file() for root in roots
+        )
+    return dict(files, vision=bool(files["projectors"]), gpu_vram_bytes=vram, ram_bytes=ram)
+
+
+class DiscoverDownloadRequest(BaseModel):
+    repo: str
+    quant: str
+    vision: bool = True
+    # "vision": a picture-reading model, kept with the vision models (Chat's Vision
+    # reviewer, Image to prompt); "chat": a chat model.
+    kind: str = "chat"
+
+
+@router.post("/discover/download", dependencies=[Depends(require_owner_mode)])
+def discover_chat_download(payload: DiscoverDownloadRequest):
+    """Queue a quantization (all its split parts) and, for a vision model, its projector;
+    the model remembers its projector so Chat's Auto projector finds it."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.features.chat import model_discovery
+    from ruinedfooocus.server.routes.models import start_download
+    from ruinedfooocus.server.schemas import DownloadStartRequest
+
+    files = model_discovery.repository_files(
+        payload.repo, configured_cache_root(shared.path_manager) / "popular"
+    )
+    chosen = next((q for q in files["quantizations"] if q["quant"] == payload.quant), None)
+    if chosen is None:
+        raise HTTPException(404, f"{payload.repo} has no {payload.quant} file.")
+    base = f"https://huggingface.co/{payload.repo}/resolve/{files['revision']}/"
+    folder_key = "vision" if payload.kind == "vision" else "llm"
+    started = []
+    for row in chosen["files"]:
+        result = start_download(
+            DownloadStartRequest(
+                url=base + row["name"],
+                filename=Path(row["name"]).name,
+                path_key=f"path_{folder_key}",
+                sha256=row["sha256"],
+            )
+        )
+        started.append(result)
+    projector = None
+    if payload.vision and files["projectors"]:
+        row = files["projectors"][0]
+        # Named after the repository: projectors of different models share names.
+        projector = f"{payload.repo.split('/', 1)[1]}-{Path(row['name']).name}"
+        started.append(
+            start_download(
+                DownloadStartRequest(
+                    url=base + row["name"],
+                    filename=projector,
+                    path_key="path_vision",
+                    sha256=row["sha256"],
+                )
+            )
+        )
+    first = Path(chosen["files"][0]["name"]).name
+    folder = shared.path_manager.get_model_download_folder(folder_key)
+    model_discovery.write_sidecar(Path(folder) / first, payload.repo, files["revision"], projector)
+    return {"started": len(started), "model": first, "projector": projector}

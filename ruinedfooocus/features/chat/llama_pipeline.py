@@ -412,7 +412,13 @@ class pipeline:
                 else None
             )
         )
-        if projector and projector_setting(load_settings) == "Auto":
+        from ruinedfooocus.features.chat.model_discovery import read_sidecar
+
+        # A model downloaded with Discover was paired with its projector then (sidecar).
+        discovered_pair = (
+            projector is not None and read_sidecar(llm_path).get("mmproj") == Path(projector).name
+        )
+        if projector and projector_setting(load_settings) == "Auto" and not discovered_pair:
             paired = verified_local_artifact(projector, path_manager.DOWNLOADABLE_FILES)
             if (
                 paired is None

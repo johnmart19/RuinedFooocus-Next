@@ -488,4 +488,6 @@ export interface ChatModelItem {
   evidence: Array<[string, string]>;
   /** Reads pictures itself (true), text-only (false), or a file RF does not know (null). */
   vision?: boolean | null;
+  /** vision: a model made to read pictures, listed apart from chat models. */
+  category?: "chat" | "vision";
 }
