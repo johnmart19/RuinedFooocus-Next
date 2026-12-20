@@ -174,7 +174,9 @@ export function TemplateOptionField({
     option.choice_labels?.[choice] ?? (isLanguage ? languageLabel(choice, locale) : choice);
   // One readable line; the spec's full wording (command-line notes, rules the
   // control already enforces) stays in the tooltip.
-  const described = readableInfo(option.info);
+  // RF's own descriptions (OPTION_HELP) are translated; a template author's
+  // tooltip has no catalogue entry and stays as written.
+  const described = readableInfo(option.info ? t(option.info) : option.info);
   const info = (
     <>
       {described.short || described.full ? (

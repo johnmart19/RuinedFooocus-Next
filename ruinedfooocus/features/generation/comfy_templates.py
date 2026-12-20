@@ -2675,6 +2675,8 @@ def options(template_id):
 
 # What a template option does, for the many the template author gave no tooltip.
 # Keyed by the label without its node prefix ("Create Video: bit depth" -> "bit depth").
+# The UI translates each text by its English wording: a new one needs an entry in
+# every catalogue (tests/test_option_help_translations.py checks).
 OPTION_HELP = {
     "turbo mode": "Uses the workflow's speed LoRA: a few steps instead of the usual ~30, much faster with a little less detail.",
     "enable turbo mode": "Uses the workflow's speed LoRA: a few steps instead of the usual ~30, much faster with a little less detail.",

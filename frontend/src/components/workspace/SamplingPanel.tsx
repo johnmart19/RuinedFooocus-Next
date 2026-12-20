@@ -157,7 +157,7 @@ export const SamplingPanel: React.FC<{
 
           return (
             <div key={row.key} className="grid grid-cols-12 items-center gap-2 text-xs">
-              <div className="col-span-5 truncate" title={row.info || row.sourceTitle}>
+              <div className="col-span-5 truncate" title={row.info ? t(row.info) : row.sourceTitle}>
                 <div className="truncate">{t(row.label)}</div>
                 {!sharedSource && (
                   <div className="text-[0.625rem] text-[var(--rf-text-dim)] truncate">
