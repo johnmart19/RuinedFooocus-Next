@@ -288,13 +288,16 @@ class Models:
             data = self.get_models_by_path("embeddings", path, fetch=not isinstance(preview, str))
             if not isinstance(preview, str) and not self.offline:
                 published = data.get("images") or []
-                safe_images = [
-                    image
-                    for image in published
-                    if isinstance(image, dict)
-                    and image.get("nsfwLevel") == 1
-                    and image.get("type", "image") == "image"
-                ]
+                # The safest pictures first, as for LoRAs; only level 1 left many
+                # embeddings (all pictures rated 2) with no artwork at all.
+                safe_images = sorted(
+                    (
+                        image
+                        for image in published
+                        if isinstance(image, dict) and image.get("type", "image") == "image"
+                    ),
+                    key=lambda image: image.get("nsfwLevel") or 1,
+                )
                 if safe_images:
                     cache_file = model_cache_file(self, "embeddings", path)
                     cache_file.parent.mkdir(parents=True, exist_ok=True)

@@ -1098,7 +1098,7 @@ export const ModelsPage: React.FC = () => {
                   >
                     <div className="w-full aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative shrink-0">
                       {/* Without a preview the card shows what kind of file it is. */}
-                      <ModelPlaceholder media={media} />
+                      <ModelPlaceholder media={media} kind={item.kind} />
                       {item.preview_url && (
                         <img
                           src={mediaUrl(item.preview_url)}
@@ -1139,7 +1139,7 @@ export const ModelsPage: React.FC = () => {
                     }`}
                   >
                     <div className="size-11 rounded-md bg-[var(--rf-bg-input)] overflow-hidden relative shrink-0">
-                      <ModelPlaceholder media={media} className="!w-4 !h-4" />
+                      <ModelPlaceholder media={media} kind={item.kind} className="!w-4 !h-4" />
                       {item.preview_url && (
                         <img
                           src={mediaUrl(item.preview_url)}
@@ -1163,7 +1163,14 @@ export const ModelsPage: React.FC = () => {
               </div>
             )
           ) : downloadSource === "Tasks" ? (
-            <TaskBrowser key={media} query={query} media={media} refreshTick={refreshTick} />
+            <TaskBrowser
+              key={media}
+              query={query}
+              media={media}
+              refreshTick={refreshTick}
+              family={popularBase}
+              onClearFamily={() => setPopularBase("")}
+            />
           ) : downloadSource === "AudioCpp" ? (
             <AudioCppBrowser query={query} refreshTick={refreshTick} />
           ) : downloadSource === "Discover" ? (
