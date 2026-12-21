@@ -29,11 +29,14 @@ def item(name, kind, family=None, path=None, **extra):
 
 
 class LinkTests(unittest.TestCase):
-    def link(self, items, parts):
+    def link(self, items, parts, retired=False):
+        # Whether a family is retired comes from the installed ComfyUI templates,
+        # which other tests load: pinned here so the order of tests can't change it.
         with (
             patch.object(library, "_template_parts", side_effect=lambda path: parts[path]),
             patch.object(library, "_training_family", return_value=None),
             patch.object(library, "_missing_components", return_value=None),
+            patch.object(library, "_family_retired", return_value=retired),
         ):
             library._link(items)
         return {row["name"]: row for row in items}
@@ -90,8 +93,7 @@ class LinkTests(unittest.TestCase):
         self.assertEqual(items[0]["missing"], [])
 
     def test_an_adapter_for_a_family_rf_does_not_run_is_unsupported(self):
-        with patch.object(library, "_family_retired", side_effect=lambda f: f == "SD15"):
-            rows = self.link([item("old_hn.pt", "hypernetworks", "SD 1.5")], {})
+        rows = self.link([item("old_hn.pt", "hypernetworks", "SD 1.5")], {}, retired=True)
         self.assertEqual(rows["old_hn.pt"]["status"], "unsupported")
         self.assertIn("no workflow", rows["old_hn.pt"]["reasons"][0])
 
