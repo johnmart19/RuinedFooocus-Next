@@ -92,3 +92,19 @@ class ContextFitTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExpertOffloadTests(unittest.TestCase):
+    def test_the_first_layers_experts_cover_the_deficit(self):
+        from unittest import mock
+
+        from ruinedfooocus.backends.llama import context_fit
+
+        layers = {0: 400, 1: 400, 2: 400, 3: 400}
+        with mock.patch.object(context_fit, "expert_bytes_by_layer", return_value=layers):
+            self.assertEqual(context_fit.cpu_expert_layers("m.gguf", 0), (0, 0))
+            self.assertEqual(context_fit.cpu_expert_layers("m.gguf", 401), (2, 800))
+            # More than every expert: all of them, no more.
+            self.assertEqual(context_fit.cpu_expert_layers("m.gguf", 10_000), (4, 1600))
+        with mock.patch.object(context_fit, "expert_bytes_by_layer", return_value={}):
+            self.assertEqual(context_fit.cpu_expert_layers("dense.gguf", 500), (0, 0))

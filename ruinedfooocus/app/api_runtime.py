@@ -2396,6 +2396,16 @@ def _tool_image_data(request, gen_data, *, owner):
         cn_type=None,
     )
     if request.name == "generate_image":
+        if request.variation:
+            # One of several images asked for: never the same picture again.
+            try:
+                seed = int(data.get("seed", -1))
+            except (TypeError, ValueError):
+                seed = -1
+            if not data.get("seed_random", True) and seed >= 0:
+                data["seed"] = (seed + request.variation) % 2**32
+            else:
+                data["seed"] = -1
         return data, None
     context = dict(
         session_id=request.session_id,

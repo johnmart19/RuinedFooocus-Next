@@ -54,7 +54,14 @@ vendor (AMD, NVIDIA, Intel, Apple, CPU; the row of this PC is marked). Chat's
 **Drafter** picker chooses per model; **Find fastest** measures no drafter and
 each drafter on this PC and keeps the winner. Before loading, Chat frees
 ComfyUI's cached image models when the chat model would not fit beside them.
-The image tool may pick any installed image model by style (its recipe is used).
+If a MoE model still does not fit at the smallest Auto context (another program
+holds VRAM), the experts of its first layers stay in RAM (`--n-cpu-moe`, logged
+as "keeping the experts of the first N layers in RAM") rather than the Windows
+driver paging the model to shared memory. Experts in RAM cost speed: one Qwen4
+layer halved its tokens per second, so a small shortfall shrinks the context instead.
+The image tool may pick any installed image model by style (its recipe is used)
+and make up to four images for one request (`count`); each is reviewed, and a
+mismatch is regenerated from the review's improved prompt up to Review rounds.
 
 Chat's model list shows the drafter in use, or "built-in (MTP)". To check a
 model: load it, then open the backend console; the llama-server line shows the

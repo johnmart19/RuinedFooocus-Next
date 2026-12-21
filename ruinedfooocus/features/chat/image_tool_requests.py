@@ -210,6 +210,8 @@ class ImageToolRequest:
     arguments: Mapping
     context: ImageToolContext
     runtime_binding: str | None = None
+    # Which of several requested images this is (generate_image "count"): 0 first.
+    variation: int = 0
 
     @property
     def owner(self):
@@ -288,6 +290,17 @@ def _schema(name, description, properties, required):
 _PROMPT = {"type": "string", "minLength": 1, "maxLength": MAX_PROMPT_CHARS}
 
 
+MAX_IMAGE_COUNT = 4
+
+
+def image_tool_count(request):
+    """How many images a generate_image call asked for (1 to MAX_IMAGE_COUNT)."""
+    try:
+        return max(1, min(MAX_IMAGE_COUNT, int(request.arguments.get("count") or 1)))
+    except (TypeError, ValueError):
+        return 1
+
+
 def image_tool_schemas(context, capability):
     """Only the initialized template and this selected context expose tools."""
     if (
@@ -330,6 +343,12 @@ def image_tool_schemas(context, capability):
             "anime, illustration...); leave out to use the one selected in Create. "
             "Installed: " + "; ".join(f"{name} ({family})" for name, family in models),
         }
+    generate["function"]["parameters"]["properties"]["count"] = {
+        "type": "string",
+        "enum": [str(n) for n in range(1, MAX_IMAGE_COUNT + 1)],
+        "description": "Optional: how many different images to make for this request "
+        "(the user asks for several, variations or options); leave out for one.",
+    }
     tools.append(generate)
     if context.source_id is None:
         return tools

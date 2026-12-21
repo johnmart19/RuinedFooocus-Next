@@ -1,4 +1,4 @@
-"""Chat's Review: a verdict, and on a mismatch the improved prompt for another try."""
+"""Chat's Review: a verdict, a mismatch's improved prompt, and several images."""
 
 import sys
 import unittest
@@ -53,3 +53,21 @@ class ReviewVerdictTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ImageCountTests(unittest.TestCase):
+    def test_count_is_bounded_and_defaults_to_one(self):
+        from types import SimpleNamespace
+
+        from ruinedfooocus.features.chat.image_tool_requests import (
+            MAX_IMAGE_COUNT,
+            image_tool_count,
+        )
+
+        def request(arguments):
+            return SimpleNamespace(arguments=arguments)
+
+        self.assertEqual(image_tool_count(request({"prompt": "fox"})), 1)
+        self.assertEqual(image_tool_count(request({"prompt": "fox", "count": "3"})), 3)
+        self.assertEqual(image_tool_count(request({"count": "99"})), MAX_IMAGE_COUNT)
+        self.assertEqual(image_tool_count(request({"count": "many"})), 1)

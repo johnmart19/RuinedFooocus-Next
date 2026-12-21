@@ -142,3 +142,49 @@ def gpu_weight_bytes(model, extra=()):
         except OSError:
             pass
     return total
+
+
+def expert_bytes_by_layer(model):
+    """{layer: bytes of its MoE expert tensors (``*_exps``)} over every split part;
+    empty for a dense model or an unreadable header. Reads only headers."""
+    import math
+    import re
+
+    from gguf.constants import GGML_QUANT_SIZES
+
+    from ruinedfooocus.features.chat import gguf_split
+    from ruinedfooocus.features.models.gguf_metadata import read_gguf_header
+
+    model = Path(model)
+    layers = {}
+    for part in gguf_split.part_names(model.name):
+        try:
+            header, _ = read_gguf_header(model.parent / part, include_storage=True)
+        except Exception:
+            return {}
+        for name, facts in header.items():
+            match = re.match(r"blk\.(\d+)\..*_exps\b", name)
+            if not match or not isinstance(facts, dict):
+                continue
+            block, width = GGML_QUANT_SIZES[facts["gguf_type"]]
+            size = math.prod(facts["storage_shape"]) * width // block
+            layers[int(match.group(1))] = layers.get(int(match.group(1)), 0) + size
+    return layers
+
+
+def cpu_expert_layers(model, deficit_bytes):
+    """How many leading layers' experts llama.cpp's --n-cpu-moe must keep in RAM to
+    free ``deficit_bytes`` of VRAM, and the bytes that moves; (0, 0) when nothing is
+    needed or the model has no experts. Experts are the bulk of a MoE model and only
+    a few run per token, so this costs far less speed than the driver paging the
+    model to shared memory (Windows does that instead of failing)."""
+    if deficit_bytes <= 0:
+        return 0, 0
+    layers = expert_bytes_by_layer(model)
+    moved = count = 0
+    for layer in sorted(layers):
+        if moved >= deficit_bytes:
+            break
+        moved += layers[layer]
+        count = layer + 1
+    return (count, moved) if moved else (0, 0)

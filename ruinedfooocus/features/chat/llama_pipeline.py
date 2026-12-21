@@ -1464,7 +1464,7 @@ class pipeline:
                         worker.add_result(gen_data["task_id"], "chat_prompt_proposal", terminal)
                         return text + "\n\nCreate prompt proposal is ready."
 
-                    def make_resume(request, text, round_index):
+                    def make_resume(request, text, round_index, variation=0):
                         resumed = False
 
                         def resume(service_result):
@@ -1549,7 +1549,35 @@ class pipeline:
                                 return ImageToolContinuation(
                                     again,
                                     self,
-                                    make_resume(again, shown + "\n", round_index + 1),
+                                    make_resume(again, shown + "\n", round_index + 1, variation),
+                                    original_model,
+                                    bool(self.vision_projector),
+                                )
+                            from ruinedfooocus.features.chat.image_tool_requests import (
+                                image_tool_count,
+                            )
+
+                            count = image_tool_count(request)
+                            if request.name == "generate_image" and variation + 1 < count:
+                                # Several images asked for: the next one, from the prompt
+                                # that fit (or the last improved one) with a new seed.
+                                import dataclasses
+
+                                following = dataclasses.replace(
+                                    request,
+                                    call_id=f"{request.call_id}-v{variation + 1}",
+                                    variation=variation + 1,
+                                )
+                                shown = answer + "\n\n" + f"Image {variation + 2} of {count}."
+                                worker.add_result(
+                                    gen_data["task_id"],
+                                    "preview",
+                                    gen_data["history"] + [{"role": "assistant", "content": shown}],
+                                )
+                                return ImageToolContinuation(
+                                    following,
+                                    self,
+                                    make_resume(following, shown + "\n", 0, variation + 1),
                                     original_model,
                                     bool(self.vision_projector),
                                 )

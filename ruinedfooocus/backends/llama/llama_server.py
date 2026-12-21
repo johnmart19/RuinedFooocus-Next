@@ -434,8 +434,10 @@ class Server:
                 log_options += ["--verbosity", "4"]
         jinja_options = [] if "--no-jinja" in existing_flags else ["--jinja"]
         context = int(settings.get("llm_n_ctx", 8192))
+        self.cpu_expert_bytes = 0
         if gpu:
-            self._make_room(model, settings, extra, context or 8192)
+            free = self._make_room(model, settings, extra, context or 8192)
+            extra = self._experts_to_cpu(model, settings, extra, context, free)
         if context == 0:
             context = self._auto_context(model, settings, gpu, extra)
         command = [
@@ -639,14 +641,67 @@ class Server:
                 int(settings.get("llm_vram_margin_mb", 768)),
             )
             if free >= need:
-                return
+                return free
             if resource_lifecycle._release_image_models():
                 print(
                     f"Chat: freed ComfyUI's image models for the chat model "
                     f"({need / 1024**3:.1f} GiB needed, {free / 1024**3:.1f} GiB was free)"
                 )
+                vram = resource_monitor.sample().get("vram") or {}
+                if vram.get("free") is not None:
+                    free = vram["free"] + vram.get("rf_by_role", {}).get("chat", 0)
+            return free
         except Exception as error:  # Never block a load on the estimate.
             print(f"Chat: could not check free VRAM ({type(error).__name__}: {error})")
+            return None
+
+    def _experts_to_cpu(self, model, settings, extra, context, free):
+        """When the model still does not fit the free VRAM, keep the experts of its
+        first layers in RAM (--n-cpu-moe). On Windows the driver would otherwise page
+        part of the model to shared memory, which is far slower. Other programs (a game,
+        a browser) or RF's own image models in use can leave less VRAM than the model
+        needs. Never with the user's own GPU-layer or MoE options. Experts in RAM cost speed (one layer's halved Qwen4's tokens per
+        second), so only what the model needs at the smallest Auto context with half
+        the VRAM margin moves; a smaller shortfall shrinks the Auto context instead."""
+        from ruinedfooocus.backends.llama.context_fit import (
+            MIN_CONTEXT,
+            cpu_expert_layers,
+            gpu_weight_bytes,
+            needed_bytes,
+        )
+
+        own = {"--n-cpu-moe", "-ncmoe", "--cpu-moe", "-cmoe", "-ngl", "--n-gpu-layers"}
+        # RF's own -ot keeps a lookup table in RAM; one naming experts is the user's.
+        if free is None or own.intersection(extra) or any("exps" in str(a) for a in extra):
+            return extra
+        if int(settings.get("llm_n_gpu_layers", -1)) != -1:
+            return extra
+
+        def after(flag):
+            return extra[extra.index(flag) + 1] if flag in extra else None
+
+        kv_type = settings.get("llm_kv_cache_type", "Auto")
+        try:
+            need = needed_bytes(
+                model,
+                gpu_weight_bytes(model, (after("--mmproj"), after("--model-draft"))),
+                context or MIN_CONTEXT,
+                "f16" if kv_type == "Auto" else kv_type,
+                int(settings.get("llm_vram_margin_mb", 768)) // 2,
+            )
+            layers, moved = cpu_expert_layers(model, need - free)
+        except Exception as error:
+            print(f"Chat: could not size expert offload ({type(error).__name__}: {error})")
+            return extra
+        if not layers:
+            return extra
+        self.cpu_expert_bytes = moved
+        print(
+            f"Chat: keeping the experts of the first {layers} layers in RAM "
+            f"({moved / 1024**3:.1f} GiB) so the model fits the free VRAM "
+            f"({need / 1024**3:.1f} GiB needed, {free / 1024**3:.1f} GiB free)"
+        )
+        return [*extra, "--n-cpu-moe", str(layers)]
 
     def _auto_context(self, model, settings, gpu, extra):
         """Context window 0 is Auto: the largest that fits the free VRAM (context_fit),
@@ -677,7 +732,8 @@ class Server:
             context, facts = auto_context(
                 model,
                 free_bytes=free,
-                weight_bytes=gpu_weight_bytes(model, (after("--mmproj"), after("--model-draft"))),
+                weight_bytes=gpu_weight_bytes(model, (after("--mmproj"), after("--model-draft")))
+                - getattr(self, "cpu_expert_bytes", 0),
                 kv_type="f16" if kv_type == "Auto" else kv_type,
                 margin_mb=int(settings.get("llm_vram_margin_mb", 768)),
             )

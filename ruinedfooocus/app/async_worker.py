@@ -520,9 +520,11 @@ def image_handoff(gen_data, chat, original_model, original_vision):
                 # A Chat review of the image needs the model's projector: load it now
                 # instead of twice (without it here, then with it for the review).
                 vision = original_vision or bool(gen_data.get("_review_vision"))
+                # A prepared request carries its own projector (none for a text-only
+                # turn) and wins over vision: use it only when it matches.
                 options = (
                     {"prepared": prepared}
-                    if prepared is not None and vision == original_vision
+                    if prepared is not None and bool(getattr(prepared, "projector", None)) == vision
                     else {}
                 )
                 chat.load_base_model(original_model, vision=vision, **options)
@@ -1860,9 +1862,10 @@ def worker():
                     task = None
 
 
-# The most extra image attempts one Chat turn may make after reviews (Settings
-# allow 0-3 Review rounds; this is the hard stop).
+# The most extra image runs one Chat turn may make: up to 4 requested images, each
+# with up to 3 Review rounds (Settings allow 0-3). This is the hard stop.
 MAX_REVIEW_ROUNDS = 3
+MAX_TOOL_ROUNDS = 4 * (1 + MAX_REVIEW_ROUNDS) - 1
 
 
 def defer_chat_image_tool(item, data, continuation):
@@ -1957,7 +1960,7 @@ def resume_chat_image_tool(data):
             # Review found a mismatch and Review rounds allow another try: the same
             # job runs the improved prompt (bounded by the rounds, counted here).
             rounds = item.state.get("image_tool_rounds", 0) + 1
-            if rounds > MAX_REVIEW_ROUNDS:
+            if rounds > MAX_TOOL_ROUNDS:
                 raise RuntimeError("Too many review rounds for one Chat turn")
             item.state["image_tool_rounds"] = rounds
             item.state["image_tool_dispatched"] = False
