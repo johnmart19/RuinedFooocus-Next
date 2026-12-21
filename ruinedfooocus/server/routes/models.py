@@ -2064,9 +2064,12 @@ def model_library():
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.models import model_library as library
 
+    scan = library.status()
+    result = library.last_result(shared.path_manager)
     return {
-        "scan": library.status(),
-        "result": library.last_result(shared.path_manager),
+        "scan": scan,
+        "result": result,
+        "outdated": not scan["running"] and library.outdated(shared.path_manager, result),
         "quarantine": library.quarantined(shared.path_manager),
     }
 

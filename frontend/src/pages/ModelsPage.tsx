@@ -1,3 +1,4 @@
+import { familyLabel } from "@/lib/familyLabel";
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   Search,
@@ -963,7 +964,7 @@ export const ModelsPage: React.FC = () => {
                             : []),
                         ].map((family) => ({
                           value: family,
-                          label: t("For {model}", { model: family }),
+                          label: t("For {model}", { model: familyLabel(family) }),
                         })),
                       ]}
                       className="min-w-[8.5rem]"
@@ -1109,8 +1110,8 @@ export const ModelsPage: React.FC = () => {
                           className="relative w-full h-full object-cover"
                         />
                       )}
-                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
-                        {item.family || t(KIND_LABELS[item.kind] || item.kind)}
+                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white">
+                        {familyLabel(item.family) || t(KIND_LABELS[item.kind] || item.kind)}
                       </span>
                     </div>
                     <div className="p-2.5 flex-1 flex flex-col justify-between gap-0.5 w-full min-w-0">
@@ -1154,7 +1155,7 @@ export const ModelsPage: React.FC = () => {
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="text-xs font-medium truncate">{item.display_name}</div>
                       <div className="text-[0.6875rem] text-[var(--rf-text-dim)] truncate">
-                        {item.family || t(KIND_LABELS[item.kind] || item.kind)} ·{" "}
+                        {familyLabel(item.family) || t(KIND_LABELS[item.kind] || item.kind)} ·{" "}
                         {formatBytes(item.size_bytes) || item.kind}
                       </div>
                     </div>
@@ -1209,7 +1210,7 @@ export const ModelsPage: React.FC = () => {
                           className="relative w-full h-full object-cover"
                         />
                       )}
-                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
+                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white">
                         {entry.category}
                       </span>
                     </div>
@@ -1323,8 +1324,8 @@ export const ModelsPage: React.FC = () => {
                             />
                           )}
                           {family && (
-                            <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
-                              {family}
+                            <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white">
+                              {familyLabel(family)}
                             </span>
                           )}
                         </div>

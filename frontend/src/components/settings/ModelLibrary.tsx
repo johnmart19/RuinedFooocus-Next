@@ -1,3 +1,4 @@
+import { familyLabel } from "@/lib/familyLabel";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, RefreshCw, RotateCcw, Search, Square } from "lucide-react";
 import { apiFetch } from "@/api/client";
@@ -33,6 +34,7 @@ interface LibraryItem {
 }
 
 interface LibraryPayload {
+  outdated?: boolean;
   scan: {
     running: boolean;
     done: number;
@@ -157,8 +159,16 @@ export const ModelLibrary: React.FC = () => {
   useEffect(() => {
     let live = true;
     apiFetch<LibraryPayload>("/api/v1/models/library")
-      .then((payload) => {
-        if (live) setData(payload);
+      .then(async (payload) => {
+        if (!live) return;
+        setData(payload);
+        // Files changed since the last scan: look again, showing the old list meanwhile.
+        if (!payload.outdated) return;
+        const { scan } = await apiFetch<{ scan: LibraryPayload["scan"] }>(
+          "/api/v1/models/library/scan",
+          { method: "POST" },
+        );
+        if (live) setData({ ...payload, scan });
       })
       .catch(() => {});
     return () => {
@@ -479,7 +489,7 @@ export const ModelLibrary: React.FC = () => {
                       </span>
                       <span className="shrink-0 text-[var(--rf-text-dim)]">
                         {t(KIND_LABELS[item.kind] || item.kind)}
-                        {item.family ? ` · ${item.family}` : ""}
+                        {item.family ? ` · ${familyLabel(item.family)}` : ""}
                       </span>
                       <span className="ml-auto shrink-0 font-mono text-[var(--rf-text-dim)]">
                         {item.bytes != null ? formatSize(item.bytes) : ""}

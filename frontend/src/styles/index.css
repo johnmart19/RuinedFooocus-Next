@@ -1,6 +1,13 @@
 @import "tailwindcss";
 /* The sidebar's wide layout (labels shown), set by the user, not the window width. */
-@custom-variant nav-wide (&:where([data-nav="wide"], [data-nav="wide"] *));
+/* The labelled sidebar; on a phone the same bar lies along the top, with its own rules. */
+@custom-variant nav-wide {
+  @media (min-width: 48rem) {
+    &:where([data-nav="wide"], [data-nav="wide"] *) {
+      @slot;
+    }
+  }
+}
 
 :root,
 html[data-theme="dark"] {

@@ -1,5 +1,6 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
+  ChevronDown,
   Send,
   Square,
   Paperclip,
@@ -463,7 +464,12 @@ export const ChatPage: React.FC = () => {
       if (res.selected_projector) setSelectedProjector(res.selected_projector);
       if (res.drafter_choices) setDrafterChoices(res.drafter_choices);
       const firstCatVal = res.catalogue?.[0]?.variants?.[0]?.value || "";
-      setSelectedModel((prev) => prev || res.selected || res.models[0]?.name || firstCatVal || "");
+      // The model last picked here, even if it was never loaded with the Load button.
+      const picked = localStorage.getItem("rf.chat.model");
+      const last = res.models.some((m) => m.name === picked || m.path === picked) ? picked : "";
+      setSelectedModel(
+        (prev) => prev || last || res.selected || res.models[0]?.name || firstCatVal || "",
+      );
     } catch {
       // keep existing
     }
@@ -526,7 +532,7 @@ export const ChatPage: React.FC = () => {
         ? "text-[var(--rf-text-dim)] opacity-50 cursor-not-allowed"
         : on
           ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium cursor-pointer"
-          : "text-[var(--rf-text-muted)] line-through cursor-pointer"
+          : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
     }`;
 
   const selectedModelItem = models.find(
@@ -548,6 +554,8 @@ export const ChatPage: React.FC = () => {
     }
   };
 
+  // Phone width: whether the model and assistant settings are open.
+  const [setupOpen, setSetupOpen] = useState(false);
   const [benchRunning, setBenchRunning] = useState(false);
   const findFastest = async () => {
     if (!selectedModelItem) return;
@@ -1288,6 +1296,7 @@ export const ChatPage: React.FC = () => {
             value={selectedModel}
             onChange={(val) => {
               setSelectedModel(val);
+              localStorage.setItem("rf.chat.model", val);
               // A projector belongs to one model: switching models must not carry
               // the last one over (Muse's to Qwen4). Its own, else Auto.
               const chosen = models.find((m) => m.path === val || m.name === val);
@@ -1339,19 +1348,18 @@ export const ChatPage: React.FC = () => {
             className="max-w-[14.375rem] min-w-[11.25rem]"
           />
 
-          {(selectedModelItem?.drafters?.length ?? 0) > 0 && (
-            <button
-              type="button"
-              onClick={() => void findFastest()}
-              disabled={benchRunning}
-              title={t(
-                "Measures no drafter and each drafter on this PC (Chat unloads meanwhile) and keeps the fastest.",
-              )}
-              className="rf-btn-secondary min-h-8 px-2 py-1 text-xs cursor-pointer disabled:opacity-60"
-            >
-              {benchRunning ? t("Measuring...") : t("Find fastest")}
-            </button>
-          )}
+          <button
+            type="button"
+            aria-expanded={setupOpen}
+            aria-label={t("Chat setup")}
+            title={t("Chat setup")}
+            onClick={() => setSetupOpen((open) => !open)}
+            className="rf-btn-secondary size-8 flex sm:hidden items-center justify-center cursor-pointer"
+          >
+            <ChevronDown className={`w-4 h-4 ${setupOpen ? "rotate-180" : ""}`} />
+          </button>
+          {/* On a phone the rest opens with the button, so the conversation has room. */}
+          <div className={setupOpen ? "contents" : "hidden sm:contents"}>
           {(selectedModelItem?.drafters?.length ?? 0) > 0 && (
             <RfSelect
               size="sm"
@@ -1361,7 +1369,7 @@ export const ChatPage: React.FC = () => {
               options={[
                 {
                   value: "Auto",
-                  label: t("Drafter: Auto ({name})", { name: selectedModelItem?.drafter ?? "-" }),
+                  label: t("Drafter: Auto ({name})", { name: selectedModelItem?.drafter ?? t("none") }),
                 },
                 { value: "None", label: t("No drafter") },
                 ...(selectedModelItem?.drafters ?? []).map((name) => ({
@@ -1386,6 +1394,19 @@ export const ChatPage: React.FC = () => {
               ]}
               className="max-w-[11rem] min-w-[8rem]"
             />
+          )}
+          {(selectedModelItem?.drafters?.length ?? 0) > 0 && (
+            <button
+              type="button"
+              onClick={() => void findFastest()}
+              disabled={benchRunning}
+              title={t(
+                "Measures no drafter and each drafter on this PC (Chat unloads meanwhile) and keeps the fastest.",
+              )}
+              className="rf-btn-secondary min-h-8 px-2 py-1 text-xs cursor-pointer disabled:opacity-60"
+            >
+              {benchRunning ? t("Measuring...") : t("Find fastest")}
+            </button>
           )}
 
           {showProjector && (
@@ -1536,6 +1557,7 @@ export const ChatPage: React.FC = () => {
               {t("Review")}
             </button>
           </div>
+          </div>
         </div>
 
         {bootstrap &&
@@ -1568,6 +1590,8 @@ export const ChatPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span
             className={`px-2 py-1 rounded border text-[0.6875rem] max-w-[13.125rem] truncate ${
+              activeModel || streaming || setupOpen ? "" : "hidden sm:block"
+            } ${
               activeModel
                 ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
                 : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)]"
@@ -1702,7 +1726,7 @@ export const ChatPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setSamplingOpen((v) => !v)}
-            className={`px-2.5 py-1.5 rounded flex items-center gap-1 cursor-pointer ${
+            className={`px-2.5 py-1.5 rounded items-center gap-1 cursor-pointer ${setupOpen ? "flex" : "hidden sm:flex"} ${
               samplingOpen
                 ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
                 : "rf-btn-secondary"
@@ -1715,7 +1739,7 @@ export const ChatPage: React.FC = () => {
             onClick={handleUnloadModel}
             disabled={modelBusy || !activeModel}
             title={activeModel ? undefined : t("No chat model is loaded")}
-            className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className={`rf-btn-secondary px-2.5 py-1.5 items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${setupOpen ? "flex" : "hidden sm:flex"}`}
           >
             <Power className="w-3.5 h-3.5" />
             <span>{t("Unload")}</span>
@@ -2099,7 +2123,8 @@ export const ChatPage: React.FC = () => {
             style={{ height: composerHeight }}
             className="w-full bg-transparent px-3 pt-2.5 pb-1 text-sm resize-none outline-none"
           />
-          <div className="flex items-center gap-1.5 px-2 pb-2">
+          <div className="flex items-end gap-1.5 px-2 pb-2">
+            <div className="flex flex-1 min-w-0 flex-wrap items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={handleAttachLatestImage}
@@ -2231,7 +2256,7 @@ export const ChatPage: React.FC = () => {
                 {t("Stop reading")}
               </button>
             )}
-            <span className="flex-1" />
+            </div>
             {streaming ? (
               <button
                 onClick={() => apiFetch("/api/v1/chat/stop", { method: "POST" })}

@@ -15,6 +15,7 @@ import time
 
 LIBRARY_FILE = "model-library.json"
 QUARANTINE_DIR = "model-quarantine"
+STARTED = time.time()
 
 # Which installed model families run an adapter or part made for a base model
 # (Civitai's base names and training metadata). Pony, Illustrious and NoobAI are
@@ -107,6 +108,26 @@ def last_result(manager):
         return json.loads(_library_path(manager).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+def outdated(manager, result):
+    """Whether files changed, or the app started, since the last scan: a new version
+    can know a model the old scan didn't. Folder times only, so it costs nothing."""
+    if not result:
+        return True
+    scanned = result.get("scanned") or 0
+    if scanned < STARTED:
+        return True
+    for row in _roots(manager):
+        if row["setting"] == "cache":
+            continue
+        for folder, _folders, _files in os.walk(row["path"]):
+            try:
+                if os.stat(folder).st_mtime > scanned:
+                    return True
+            except OSError:
+                continue
+    return False
 
 
 def start_scan(manager, *, hash_files=True, refresh=None):

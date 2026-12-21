@@ -1,6 +1,7 @@
 """Settings > Model Library: links, statuses, and the reversible cleanup."""
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -198,6 +199,22 @@ class CleanupTests(unittest.TestCase):
         self.free.write_bytes(b"x" * 99)
         preview = library.preview_cleanup(self.manager, [str(self.free)])
         self.assertIn("scan again", preview["rows"][0]["blocked"][0])
+
+
+class OutdatedTests(unittest.TestCase):
+    def test_a_new_file_or_a_new_start_asks_for_a_scan(self):
+        folder = Path(tempfile.mkdtemp())
+        os.utime(folder, (1000, 1000))
+        roots = [{"setting": "loras", "path": str(folder)}]
+        with (
+            patch.object(library, "_roots", return_value=roots),
+            patch.object(library, "STARTED", 1500),
+        ):
+            self.assertTrue(library.outdated(None, None))
+            self.assertTrue(library.outdated(None, {"scanned": 1400}))
+            self.assertFalse(library.outdated(None, {"scanned": 2000}))
+            (folder / "new.safetensors").write_bytes(b"x")
+            self.assertTrue(library.outdated(None, {"scanned": 2000}))
 
 
 class ScanControlTests(unittest.TestCase):

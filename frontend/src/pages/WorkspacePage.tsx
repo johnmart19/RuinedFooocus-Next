@@ -113,6 +113,18 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     ensureCheckpoint(availableModels, draft.checkpoint);
   }, [availableModels, draft.checkpoint, workspace, audioEngine]);
 
+  // Audio opens on the engine that has models, when only the other one does. Once per
+  // visit: a click on the empty engine stays there.
+  const engineChecked = useRef(false);
+  useEffect(() => {
+    if (workspace !== "audio" || !bootstrap || engineChecked.current) return;
+    engineChecked.current = true;
+    const other = audioEngine === "audiocpp" ? "comfyui" : "audiocpp";
+    const has = (engine: typeof audioEngine) =>
+      filterCheckpointsForWorkspace(bootstrap.checkpoints, workspace, engine).length > 0;
+    if (!has(audioEngine) && has(other)) setAudioEngine(other);
+  }, [workspace, bootstrap, audioEngine, setAudioEngine]);
+
   // Consume pending Replay / Model selection handed via store
   const handleReplay = useEffectEvent((replay: Record<string, unknown>) => {
     const ckpt =

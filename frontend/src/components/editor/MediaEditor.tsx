@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { sourceRoleFor } from "@/lib/mediaSourceRole";
+import { firstMediaWorkflow, sourceRoleFor } from "@/lib/mediaSourceRole";
 import { TimedResult, type TimedDetails } from "@/components/media/TimedResult";
 import { OptionGroups } from "@/components/templates/OptionGroups";
 import { PlayWhileGenerating, StreamingStatus } from "@/components/media/StreamPlayback";
@@ -239,8 +239,8 @@ export function MediaEditor({
     if (workflows.some((w) => w.template === template)) return template;
     // "Texture" on a mesh opens here with a texturing workflow, until another is picked.
     const preferred = source?.intent === "texture" ? textureWorkflow(workflows) : undefined;
-    return (preferred ?? workflows[0]).template;
-  }, [workflows, template, source?.intent]);
+    return (preferred ?? firstMediaWorkflow(workflows, effectiveKind) ?? workflows[0]).template;
+  }, [workflows, template, source?.intent, effectiveKind]);
 
   const running = job !== null && (job.status === "queued" || job.status === "running");
   const poll = useEffectEvent(async (id: string) => {

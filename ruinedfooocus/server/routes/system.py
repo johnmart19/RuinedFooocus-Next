@@ -3,6 +3,7 @@
 import os
 import platform
 import shutil
+import threading
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request
 
@@ -16,6 +17,9 @@ from ruinedfooocus.server.schemas import (
 from ruinedfooocus.server.ws import ws_manager
 
 router = APIRouter(prefix="/api/v1", tags=["system"])
+
+# Set once a window has its first page: the start's background scans wait for it.
+first_page = threading.Event()
 # This backend run: job numbers start again with each run, so a page that kept a
 # chat across a restart knows its job cards are from an earlier run.
 SERVER_RUN = os.urandom(8).hex()
@@ -282,6 +286,7 @@ def get_bootstrap(request: Request):
         vision_model_installed = None
 
     init_img = asset_path("init_image.png")
+    first_page.set()
     return {
         "chat_models_installed": chat_models_installed,
         "vision_model_installed": vision_model_installed,

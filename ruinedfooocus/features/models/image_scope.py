@@ -21,7 +21,9 @@ _RETIRED_FAMILIES = frozenset(
 )
 # RF's names for video models found by tensor signature (``unsupported_tensor_family``):
 # the file's ComfyUI class decides (``runs_media``) once the detector is loaded.
-_VIDEO_LABELS = frozenset({"Wan Video", "Wan 2.2 5B", "Hunyuan Video", "LTXV 2.3", "LTXV 2.5"})
+_VIDEO_LABELS = frozenset(
+    {"Wan Video", "Wan 2.2 5B", "RelayVSR", "Hunyuan Video", "LTXV 2.3", "LTXV 2.5"}
+)
 _RETIRED_IDS = ("video/", "audio/", "music/", "speech/", "3d/", "mesh/", "splat/")
 _RETIRED_OPERATIONS = frozenset(
     ("video", "audio", "music", "speech", "3d", "mesh", "splat", "text-to-video", "image-to-video")
@@ -220,6 +222,9 @@ def unsupported_tensor_family(tensors):
             return tensors.get(prefix + key, {}).get("shape", [])
 
         if has("head.modulation") and has("patch_embedding.weight"):
+            # The RelayVSR upscaler is a Wan 2.2 5B with an input for the small video.
+            if any(name.startswith(prefix + "lq_proj_in.") for name in tensors):
+                return "RelayVSR"
             return "Wan 2.2 5B" if shape("head.head.weight")[:1] == [192] else "Wan Video"
         if has("txt_in.individual_token_refiner.blocks.0.norm1.weight"):
             projection = shape("img_in.proj.weight")

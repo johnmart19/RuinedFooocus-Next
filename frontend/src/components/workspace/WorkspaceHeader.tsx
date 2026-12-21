@@ -1,3 +1,4 @@
+import { familyLabel } from "@/lib/familyLabel";
 import React from "react";
 import { Box, Film, Image as ImageIcon, Info, Music, X } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
@@ -56,7 +57,7 @@ export const WorkspaceHeader: React.FC<{
           <h1 className="text-sm font-semibold truncate">{t(meta.title)}</h1>
           {family && family !== "Unknown" && !caps.isConfigStale && task === "generate" && (
             <span className="text-[0.6875rem] px-2 py-0.5 rounded-full bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium truncate">
-              {family}
+              {familyLabel(family)}
             </span>
           )}
         </div>

@@ -313,8 +313,8 @@ shows which models use it and which installed models it runs on. Files that
 Autodetect imported show where they came from, as the download's site only,
 never a link. Files kept in Autodetect show why they stay.
 
-- **Scan again** reads the folders again, so files added or removed while RF
-  runs are found. A scan only reads; it never moves anything. Stop keeps the
+- Opening the page scans by itself when model folders changed or RF was restarted
+  since the last scan. **Scan again** reads the folders at any time. A scan only reads; it never moves anything. Stop keeps the
   last finished scan. The result is stored in the cache folder as
   `model-library.json`.
 - **Statuses:** Ready; Shared (more than one model loads it by name); Missing

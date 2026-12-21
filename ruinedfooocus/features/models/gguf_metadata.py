@@ -8,6 +8,7 @@ import struct
 MAX_METADATA_BYTES = 16 * 1024**2
 MAX_HEADER_BYTES = 128 * 1024**2
 MAX_FIELDS = 100_000
+SKIP_BLOCK = 1024**2
 _SCALARS = {
     0: "B",
     1: "b",
@@ -59,6 +60,20 @@ class _HeaderStream:
         self.position += size
         self.stream.seek(self.position)
 
+    def skip_strings(self, count):
+        """Pass over ``count`` strings a block at a time: a vocabulary has 100-260
+        thousand, and one seek each made the first page after a start take 10 seconds."""
+        length = struct.Struct(self.order + "Q").unpack_from
+        while count:
+            block = self.stream.read(min(SKIP_BLOCK, self.limit - self.position))
+            offset, last = 0, len(block) - 8
+            while count and offset <= last:
+                offset += 8 + length(block, offset)[0]
+                count -= 1
+            if not offset:
+                raise ValueError("Truncated GGUF metadata")
+            self.skip(offset)
+
     def integer(self, kind):
         return struct.unpack(self.order + kind, self.take(struct.calcsize(kind)))[0]
 
@@ -84,8 +99,7 @@ class _HeaderStream:
             if count > 1_000_000:
                 raise ValueError("GGUF metadata array is too large")
             if element == 8:
-                for _ in range(count):
-                    self.skip(self.integer("Q"))
+                self.skip_strings(count)
             elif element in _SCALARS:
                 self.skip(struct.calcsize(_SCALARS[element]) * count)
             else:
@@ -158,8 +172,7 @@ def read_scalar_numbers(path, names):
                     result[key] = reader.integer(_SCALARS[element])
                     reader.skip(size * (count - 1))
                 elif element == 8:
-                    for _ in range(count):
-                        reader.skip(reader.integer("Q"))
+                    reader.skip_strings(count)
                 elif element not in _SCALARS:
                     raise ValueError("Unsupported GGUF array element type")
             else:
@@ -188,8 +201,7 @@ def read_numeric_values(path, names):
                     code = _SCALARS[element]
                     result[key] = [reader.integer(code) for _ in range(count)]
                 elif element == 8:
-                    for _ in range(count):
-                        reader.skip(reader.integer("Q"))
+                    reader.skip_strings(count)
                 else:
                     raise ValueError("Unsupported GGUF array element type")
             else:

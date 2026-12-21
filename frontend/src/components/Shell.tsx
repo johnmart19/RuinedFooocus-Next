@@ -271,7 +271,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
           onDoubleClick={() => setNav(!navWide, navWidth)}
           className="hidden md:block absolute top-0 -right-1 bottom-0 w-2 cursor-col-resize z-30 hover:bg-[var(--rf-accent)]/30"
         />
-        <div className="flex items-center justify-center nav-wide:justify-start gap-2.5 nav-wide:px-1.5">
+        <div className="hidden sm:flex items-center justify-center nav-wide:justify-start gap-2.5 nav-wide:px-1.5">
           <img
             src="/logo.png"
             alt="RuinedFooocus"
@@ -296,7 +296,8 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
           </div>
         </div>
 
-        <nav className="flex md:flex-col gap-1 overflow-x-auto md:overflow-visible flex-1 md:mt-4">
+        {/* On a phone only the open page shows its label, so all eight pages fit. */}
+        <nav className="flex md:flex-col justify-between sm:justify-start gap-0.5 sm:gap-1 overflow-x-auto md:overflow-visible flex-1 md:mt-4">
           <div className="hidden nav-wide:block px-3 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
             {t("Workspaces")}
           </div>
@@ -310,7 +311,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 aria-label={t(item.label)}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setTab(item.id)}
-                className={`flex items-center justify-center nav-wide:justify-start gap-2.5 px-2.5 nav-wide:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                className={`flex items-center justify-center nav-wide:justify-start gap-1.5 sm:gap-2.5 px-2 sm:px-2.5 nav-wide:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                   active
                     ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
                     : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)]"
@@ -326,7 +327,9 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                     />
                   )}
                 </span>
-                <span className="md:hidden nav-wide:inline">{t(item.label)}</span>
+                <span className={`${active ? "" : "hidden"} md:hidden nav-wide:inline`}>
+                      {t(item.label)}
+                    </span>
               </button>
             );
           })}
@@ -347,14 +350,16 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                     aria-label={t(item.label)}
                     aria-current={active ? "page" : undefined}
                     onClick={() => setTab(item.id)}
-                    className={`flex items-center justify-center nav-wide:justify-start gap-2.5 px-2.5 nav-wide:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`flex items-center justify-center nav-wide:justify-start gap-1.5 sm:gap-2.5 px-2 sm:px-2.5 nav-wide:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
                       active
                         ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
                         : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)]"
                     }`}
                   >
                     <Icon className="w-4 h-4 shrink-0" />
-                    <span className="md:hidden nav-wide:inline">{t(item.label)}</span>
+                    <span className={`${active ? "" : "hidden"} md:hidden nav-wide:inline`}>
+                      {t(item.label)}
+                    </span>
                   </button>
                 );
               })}

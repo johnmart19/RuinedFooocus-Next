@@ -4,6 +4,8 @@ import asyncio
 from contextlib import asynccontextmanager
 import json
 import os
+import threading
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -26,6 +28,9 @@ from ruinedfooocus.server.routes import (
     system,
 )
 from ruinedfooocus.server.ws import ws_manager
+
+# How long the start's background scans wait for a window to open.
+FIRST_PAGE_WAIT = 20
 
 
 def _default_args():
@@ -263,20 +268,21 @@ def run_server(args=None):
     worker.start_worker()
     generation._ensure_ws_listener()
     shared.models.update_all_models()
-    if not shared.models.offline:
-        shared.models.start_metadata_updates()
-    shared.models.start_inbox_sorting()
-    if shared.shared_cache.get("browser") is not None:
-        import threading
 
-        threading.Thread(
-            target=lambda: shared.shared_cache["browser"].update_images(only_if_uninitialized=True),
-            name="rf-gallery-initial-scan",
-            daemon=True,
-        ).start()
+    def scan_in_background():
+        # Artwork lookups, inbox sorting and the gallery scan read every model and
+        # output. Together with the first page they made it take 10 seconds or more, so
+        # they start once it is up (or after a while, when no window opens).
+        if system.first_page.wait(FIRST_PAGE_WAIT):
+            time.sleep(2)
+        if not shared.models.offline:
+            shared.models.start_metadata_updates()
+        shared.models.start_inbox_sorting()
+        if shared.shared_cache.get("browser") is not None:
+            shared.shared_cache["browser"].update_images(only_if_uninitialized=True)
+
+    threading.Thread(target=scan_in_background, name="rf-startup-scans", daemon=True).start()
     if shared.settings.default_settings.get("preload_image_model", False):
-        import threading
-
         threading.Thread(
             target=worker.preload_startup_model, name="rf-preload-model", daemon=True
         ).start()
