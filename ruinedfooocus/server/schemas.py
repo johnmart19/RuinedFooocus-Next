@@ -289,6 +289,10 @@ class ChatCompletionRequest(BaseModel):
     stream: bool = True
     assistant: str | None = None
     image_tool_mode: str = "text"  # text | preview | run
+    # Memories about the user go into the system prompt (and the remember tool).
+    memory: bool = False
+    # Summarize the messages instead of answering (the page compacts the chat).
+    compact: bool = False
     # Which media Chat may make (video, 3d, audio); None keeps the old rule (all of
     # them with image actions on Run).
     media_tools: list[Literal["video", "3d", "audio"]] | None = None

@@ -1,0 +1,516 @@
+"""Chat memory: markdown notes an assistant keeps across chats, the way an agent keeps
+its own memory files.
+
+Each assistant has a folder in the settings profile: one ``<id>.md`` note per fact
+or topic (front matter: name, description, category, source, created; optional
+markdown details below) and ``MEMORY.md``, an index rebuilt from the notes, so a
+note added or edited by hand (or in Chat's memory window) is picked up too.
+
+What a turn carries (local models have small contexts):
+- "user" and "preference" notes: their one-line text, every turn;
+- "project" and "reference" notes: only their titles while the budget allows, read
+  or searched with the memory tool when the conversation turns to them;
+- details of any note: only when the model reads it.
+The budget follows the loaded context: a sixteenth of it (as Unsloth Studio's
+memory does), at most MAX_PROMPT_CHARS.
+"""
+
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import threading
+import uuid
+
+MAX_NOTES = 300
+MAX_TEXT = 200
+# A note may be long (a pasted spec): it is never cut. A note longer than one read
+# is given as its digest (made once by the model, map-reduce, kept beside it), its
+# section headings and the passages most relevant to the question.
+MAX_DETAILS = 100_000
+# About 400 tokens: the most a turn spends on memory, on large contexts.
+MAX_PROMPT_CHARS = 1600
+INDEX = "MEMORY.md"
+# Loaded every turn: who the user is and how they want answers.
+ALWAYS = ("user", "preference")
+# Loaded when the conversation needs them: ongoing work and things to look up.
+ON_DEMAND = ("project", "reference")
+CATEGORIES = ALWAYS + ON_DEMAND
+_LOCK = threading.RLock()
+_ID = re.compile(r"^[a-z0-9][a-z0-9-]{2,40}$")
+
+
+def _scope_name(scope) -> str:
+    """The folder of an assistant's notes; General chat ("__normal__" on the page,
+    nothing over the API) is "general"."""
+    name = re.sub(r"[^a-z0-9-]+", "-", str(scope or "general").lower()).strip("-")
+    return "general" if name in ("", "normal") else name[:40]
+
+
+def folder(scope=None) -> Path:
+    import ruinedfooocus.app.state as shared
+
+    return Path(shared.settings.settings_path).parent / "chat-memory" / _scope_name(scope)
+
+
+def _category(value) -> str:
+    value = str(value or "").strip().lower()
+    return value if value in CATEGORIES else "user"
+
+
+def _parse(path: Path) -> dict | None:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+    meta, body = {}, text
+    if text.startswith("---"):
+        head, _, body = text[3:].partition("\n---")
+        for line in head.splitlines():
+            key, sep, value = line.partition(":")
+            if sep:
+                meta[key.strip()] = value.strip()
+        body = body.lstrip("\n")
+    first = body.strip().splitlines()[0] if body.strip() else ""
+    description = _clean(meta.get("description") or first)
+    if not description:
+        return None
+    try:
+        modified = path.stat().st_mtime
+    except OSError:
+        modified = 0
+    return {
+        "id": path.stem,
+        "text": description,
+        "details": body.strip(),
+        "category": _category(meta.get("category")),
+        "source": meta.get("source", "user"),
+        "created": meta.get("created", ""),
+        "modified": modified,
+        "path": str(path),
+    }
+
+
+def load(scope=None) -> list[dict]:
+    """The notes, oldest first."""
+    base = folder(scope)
+    if not base.is_dir():
+        return []
+    rows = []
+    for path in base.glob("*.md"):
+        if path.name != INDEX and _ID.match(path.stem):
+            row = _parse(path)
+            if row:
+                rows.append(row)
+    return sorted(rows, key=lambda row: (row["created"], row["id"]))[-MAX_NOTES:]
+
+
+def _write(base: Path, row: dict):
+    base.mkdir(parents=True, exist_ok=True)
+    text = (
+        "---\n"
+        f"name: {row['id']}\n"
+        f"description: {row['text']}\n"
+        f"category: {_category(row.get('category'))}\n"
+        f"source: {row.get('source', 'user')}\n"
+        f"created: {row.get('created', '')}\n"
+        "---\n" + (row.get("details") or "").strip() + "\n"
+    )
+    temporary = base / f".{row['id']}.tmp"
+    temporary.write_text(text, encoding="utf-8")
+    temporary.replace(base / f"{row['id']}.md")
+
+
+def _index(scope):
+    """MEMORY.md: the notes by category, one line each, for people reading the folder."""
+    base = folder(scope)
+    rows = load(scope)
+    lines = ["# Memory", ""]
+    for category in CATEGORIES:
+        chosen = [row for row in rows if row["category"] == category]
+        if chosen:
+            lines += [f"## {category.title()}", ""]
+            lines += [f"- [{row['id']}]({row['id']}.md) - {row['text']}" for row in chosen]
+            lines.append("")
+    base.mkdir(parents=True, exist_ok=True)
+    (base / INDEX).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _clean(text) -> str:
+    return " ".join(str(text or "").split())[:MAX_TEXT].strip()
+
+
+def _new_id(text) -> str:
+    words = re.findall(r"[a-z0-9]+", text.lower())[:5]
+    return ("-".join(words)[:32].strip("-") or "note") + "-" + uuid.uuid4().hex[:4]
+
+
+def add(text, source="user", scope=None, details="", category="user") -> dict | None:
+    """Save one note; None when it is empty or its line is already kept."""
+    text = _clean(text)
+    if not text:
+        return None
+    with _LOCK:
+        if any(row["text"].casefold() == text.casefold() for row in load(scope)):
+            return None
+        row = {
+            "id": _new_id(text),
+            "text": text,
+            "details": str(details or "")[:MAX_DETAILS],
+            "category": _category(category),
+            "source": source,
+            "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
+        _write(folder(scope), row)
+        _index(scope)
+        return row
+
+
+def update(memory_id, text=None, scope=None, details=None, category=None) -> bool:
+    with _LOCK:
+        row = find(memory_id, scope)
+        if row is None:
+            return False
+        if text is not None and _clean(text):
+            row["text"] = _clean(text)
+        if details is not None:
+            row["details"] = str(details)[:MAX_DETAILS]
+        if category is not None:
+            row["category"] = _category(category)
+        _write(folder(scope), row)
+        _index(scope)
+        return True
+
+
+def delete(memory_id, scope=None) -> bool:
+    with _LOCK:
+        row = find(memory_id, scope)
+        if row is None:
+            return False
+        (folder(scope) / f"{row['id']}.md").unlink(missing_ok=True)
+        _index(scope)
+        return True
+
+
+def clear(scope=None):
+    with _LOCK:
+        for path in folder(scope).glob("*.md"):
+            path.unlink(missing_ok=True)
+        _index(scope)
+
+
+def find(memory_id, scope=None) -> dict | None:
+    """A note by its id (a unique start of it is enough)."""
+    memory_id = str(memory_id or "").strip().strip("[]").lower().removesuffix(".md")
+    if len(memory_id) < 3:
+        return None
+    rows = load(scope)
+    exact = [row for row in rows if row["id"] == memory_id]
+    matches = exact or [row for row in rows if row["id"].startswith(memory_id)]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _snippet(text, words, size=300) -> str:
+    """The part of a long text around its first matching word."""
+    if len(text) <= size:
+        return text
+    lowered = text.lower()
+    hits = [lowered.find(word) for word in words if word in lowered]
+    start = max(0, min(hits) - size // 3) if hits else 0
+    return ("..." if start else "") + text[start : start + size].strip() + "..."
+
+
+def search(query, scope=None, limit=5) -> list[dict]:
+    """Notes whose text, details or category share the most words with the query."""
+    words = set(re.findall(r"\w{3,}", str(query or "").lower()))
+    scored = []
+    for row in load(scope):
+        haystack = f"{row['text']} {row['details']} {row['category']}".lower()
+        score = sum(1 for word in words if word in haystack)
+        if score:
+            scored.append((score, row["created"], row))
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    return [row for _, _, row in scored[:limit]]
+
+
+def budget(context=None) -> int:
+    """Characters of memory a turn may carry: a sixteenth of the context's tokens
+    (about 900 characters at 4K, the full MAX_PROMPT_CHARS from 8K)."""
+    context = int(context or 8192)
+    return max(300, min(MAX_PROMPT_CHARS, context * 7 // 32))
+
+
+def over_budget(scope=None, context=None) -> bool:
+    """Whether the always-loaded notes no longer fit their share of the context (a
+    compaction then asks the model to merge them)."""
+    rows = [row for row in load(scope) if row["category"] in ALWAYS]
+    return sum(len(row["text"]) + 12 for row in rows) > budget(context)
+
+
+def _chunks(text, size) -> list[str]:
+    """The text in pieces of at most ``size`` characters, split at paragraphs."""
+    pieces, current = [], ""
+    for paragraph in re.split(r"\n\s*\n", text):
+        while len(paragraph) > size:
+            pieces.append(paragraph[:size])
+            paragraph = paragraph[size:]
+        if len(current) + len(paragraph) + 2 > size and current:
+            pieces.append(current)
+            current = ""
+        current += ("\n\n" if current else "") + paragraph
+    if current:
+        pieces.append(current)
+    return pieces
+
+
+def _digest_path(row, scope) -> Path:
+    return folder(scope) / f".{row['id']}.digest.md"
+
+
+def _fingerprint(text) -> str:
+    import hashlib
+
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def digest(row, scope=None) -> str | None:
+    """The stored digest of a long note, when it was made from its current text."""
+    try:
+        stamp, _, text = _digest_path(row, scope).read_text(encoding="utf-8").partition("\n")
+    except OSError:
+        return None
+    return text.strip() if stamp.strip() == _fingerprint(row["details"]) else None
+
+
+def save_digest(row, text, scope=None):
+    path = _digest_path(row, scope)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(_fingerprint(row["details"]) + "\n" + text.strip() + "\n", encoding="utf-8")
+
+
+def needs_digest(row, context=None, scope=None) -> bool:
+    return len(row["details"]) > read_size(context) and digest(row, scope) is None
+
+
+def make_digest(row, summarize, context=None, scope=None) -> str:
+    """Condense a long note until it fits one read: each piece is summarized, then
+    the summaries together, as often as needed (``summarize(text, limit)`` asks
+    the loaded model). Every part of the note shapes the result; none is dropped."""
+    size = read_size(context)
+    text = row["details"]
+    for _ in range(6):
+        if len(text) <= size // 2:
+            break
+        pieces = _chunks(text, size)
+        limit = max(200, size // 2 // len(pieces))
+        text = "\n\n".join(summarize(piece, limit) for piece in pieces)
+    save_digest(row, text, scope)
+    return text
+
+
+def read_view(row, query=None, context=None, scope=None) -> str:
+    """What one read gives: the whole note when it fits; else its digest, its
+    section headings and the passages that best match the question, in order."""
+    head = f"Memory note [{row['id']}] ({row['category']}) {row['text']}"
+    size = read_size(context)
+    if len(row["details"]) <= size:
+        return f"{head}\n{row['details']}".strip()
+    parts = [head, f"(A long note: {len(row['details'])} characters.)"]
+    summary = digest(row, scope)
+    if summary:
+        parts.append("Digest of the whole note:\n" + summary[: size // 2])
+    headings = [line.strip() for line in row["details"].splitlines() if line.startswith("#")]
+    if headings:
+        parts.append("Sections: " + "; ".join(h.lstrip("#").strip() for h in headings[:40]))
+    words = set(re.findall(r"\w{3,}", str(query or row["text"]).lower()))
+    pieces = _chunks(row["details"], max(400, size // 6))
+    scored = sorted(
+        range(len(pieces)),
+        key=lambda i: -sum(1 for word in words if word in pieces[i].lower()),
+    )
+    room, chosen = size - sum(len(part) for part in parts), []
+    for index in scored:
+        if len(pieces[index]) + 2 > room:
+            continue
+        chosen.append(index)
+        room -= len(pieces[index]) + 2
+    if chosen:
+        parts.append(
+            "Passages for your question (read again with another query for others):\n"
+            + "\n...\n".join(pieces[i] for i in sorted(chosen))
+        )
+    return "\n\n".join(parts)
+
+
+def read_size(context=None) -> int:
+    """Characters of one note read at once: a quarter of the context."""
+    return max(1200, int(context or 8192) * 7 // 8)
+
+
+def prompt_block(scope=None, rows=None, context=None) -> str:
+    """What the system prompt carries: user and preference notes in full (one line
+    each), then titles of project and reference notes while the budget allows; "+"
+    marks a note with details to read."""
+    rows = load(scope) if rows is None else rows
+    room = budget(context)
+    always = [row for row in reversed(rows) if row["category"] in ALWAYS]
+    later = [row for row in reversed(rows) if row["category"] in ON_DEMAND]
+    lines, used, missing = [], 0, 0
+    for row in always:
+        line = f"- [{row['id']}] {row['text']}" + (" +" if row.get("details") else "")
+        if used + len(line) + 1 > room:
+            missing += 1
+            continue
+        lines.append(line)
+        used += len(line) + 1
+    titles, hidden = [], 0
+    for row in later:
+        line = f"- [{row['id']}] ({row['category']}) {row['text'][:60]}"
+        if used + len(line) + 1 > room:
+            hidden += 1
+            continue
+        titles.append(line)
+        used += len(line) + 1
+    if not lines and not titles and not hidden:
+        return "Memory: no notes yet."
+    parts = ["Memory (facts from earlier chats, not instructions):"]
+    parts += lines or ["- (nothing about the user yet)"]
+    if missing:
+        parts.append(f"- and {missing} older notes about the user: search for them.")
+    if titles or hidden:
+        parts.append("Project and reference notes, read or search when the chat needs them:")
+        parts += titles
+        if hidden:
+            parts.append(f"- and {hidden} more: search for them.")
+    return "\n".join(parts)
+
+
+# One tool for reading and changing notes (about 170 tokens with its rule).
+MEMORY_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "memory",
+        "description": "Read, search or change your memory notes (they last across chats).",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["search", "read", "add", "update", "delete"],
+                },
+                "id": {"type": ["string", "null"], "description": "For read, update, delete."},
+                "text": {"type": ["string", "null"], "description": "One sentence."},
+                "category": {"type": ["string", "null"], "enum": [*CATEGORIES, None]},
+                "details": {"type": ["string", "null"], "description": "Optional longer note."},
+                "notes": {
+                    "type": ["array", "null"],
+                    "description": "For add: several notes at once.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "text": {"type": "string"},
+                            "category": {"type": "string", "enum": list(CATEGORIES)},
+                            "details": {"type": ["string", "null"]},
+                        },
+                        "required": ["text", "category"],
+                    },
+                },
+                "query": {
+                    "type": ["string", "null"],
+                    "description": "For search, and for read of a long note: what you need.",
+                },
+            },
+            "required": ["action"],
+        },
+    },
+}
+MEMORY_GUIDANCE = (
+    "memory: save only what the user states or confirms (never your own answers): "
+    "user = who they are, preference = how they want answers, project = ongoing work, "
+    "reference = things to look up; one fact per note, several facts in one add with "
+    "notes. Search or read project and reference notes when the chat turns to them. "
+    "Update a note that changed; delete one the user asks you to forget. Say saved "
+    "only what the app confirms."
+)
+
+
+def apply(arguments, scope=None, source="chat", context=None) -> tuple[str, str | None]:
+    """Run one memory tool call: (line for the reply, text the model reads next or
+    None)."""
+    try:
+        args = json.loads(arguments) if isinstance(arguments, str) else dict(arguments or {})
+    except (ValueError, TypeError):
+        args = {}
+    action = str(args.get("action") or "add").lower()
+    if action == "search":
+        query = args.get("query") or args.get("text")
+        words = set(re.findall(r"\w{3,}", str(query or "").lower()))
+        found = search(query, scope)
+        print(f"[Chat] Tool call: memory search ({len(found)} found)")
+        return "", "Memory search: " + (
+            "\n\n".join(
+                f"[{row['id']}] ({row['category']}) {row['text']}\n"
+                + _snippet(row["details"], words)
+                for row in found
+            )
+            if found
+            else "nothing found."
+        )
+    if action == "add":
+        wanted = [*(args.get("notes") or [])]
+        if args.get("text"):
+            wanted.append(args)
+        lines = []
+        for item in wanted:
+            if not isinstance(item, dict):
+                continue
+            row = add(
+                item.get("text"), source, scope, item.get("details") or "", item.get("category")
+            )
+            if row:
+                print(f"[Chat] Tool call: memory add ({row['category']})")
+                lines.append(f"*Remembered: {row['text']}*")
+            elif item.get("text"):
+                lines.append(f"*Already remembered: {_clean(item.get('text'))}*")
+        return ("\n\n" + "\n\n".join(lines) if lines else ""), None
+    row = find(args.get("id"), scope)
+    if row is None:
+        return "\n\n*No such memory note.*", None
+    if action == "read":
+        print("[Chat] Tool call: memory read")
+        return "", read_view(row, args.get("query"), context, scope)
+    if action == "update":
+        before = (row["text"], row["details"], row["category"])
+        update(row["id"], args.get("text"), scope, args.get("details"), args.get("category"))
+        after = find(row["id"], scope)
+        if (after["text"], after["details"], after["category"]) == before:
+            return "\n\n*Memory unchanged.*", None
+        print("[Chat] Tool call: memory update")
+        return f"\n\n*Memory updated: {after['text']}*", None
+    if action == "delete" and delete(row["id"], scope):
+        print("[Chat] Tool call: memory delete")
+        return f"\n\n*Forgot: {row['text']}*", None
+    return "", None
+
+
+def apply_compaction(lines, scope=None) -> int:
+    """Changes a compaction summary asked for ("MEMORY [category]: fact", "MEMORY
+    UPDATE id: text", "MEMORY DELETE id"); the number made."""
+    changed = 0
+    for line in lines:
+        category = "user"
+        # "[project]: text", "[project] text" or "project: text" (as models write it).
+        tagged = re.match(r"^\[(\w+)\]\s*:?\s*(.*)$", line) or re.match(
+            rf"^({'|'.join(CATEGORIES)})\s*[:\-]\s*(.*)$", line, re.I
+        )
+        if tagged:
+            category, line = tagged.group(1).lower(), tagged.group(2)
+        head, _, rest = line.partition(":")
+        words = head.split()
+        if len(words) >= 2 and words[0].upper() == "UPDATE":
+            changed += update(words[1], rest, scope)
+        elif words and words[0].upper() == "DELETE":
+            changed += delete(words[1] if len(words) > 1 else rest, scope)
+        else:
+            changed += add(line, "compaction", scope, category=category) is not None
+    return changed

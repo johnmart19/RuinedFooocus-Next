@@ -821,3 +821,11 @@ class Server:
 
     def handle_chat_completions(self, data, callback=None):
         return self._request("/v1/chat/completions", data, callback)
+
+    def count_tokens(self, text):
+        """Tokens ``text`` takes in this model (llama-server's own tokenizer)."""
+        response = self.session.post(
+            self.url + "/tokenize", json={"content": str(text)}, timeout=(5, 30)
+        )
+        response.raise_for_status()
+        return len(response.json().get("tokens") or ())

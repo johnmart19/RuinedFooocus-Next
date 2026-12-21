@@ -560,6 +560,8 @@ def chat(payload, selected):
 
     payload = copy.deepcopy(payload)
     uploads = payload.pop("rf_attachments", None)
+    # The system prompt's parts (Chat's page): the context meter counts them.
+    context_parts = payload.pop("rf_context_parts", None)
     grounded = uploads is not None
     attachments = None
     if grounded:
@@ -648,8 +650,15 @@ def chat(payload, selected):
             if type(data.get("max_tokens")) is int and data["max_tokens"] > 0:
                 values["llm_n_predict"] = data["max_tokens"]
             sources = add_references(data["messages"], ranked, values)
-            return chat_completion(pipeline.llm, data, job, model_id, attachment_sources=sources)
-        return chat_completion(pipeline.llm, data, job, model_id)
+            return chat_completion(
+                pipeline.llm,
+                data,
+                job,
+                model_id,
+                attachment_sources=sources,
+                context_parts=context_parts,
+            )
+        return chat_completion(pipeline.llm, data, job, model_id, context_parts=context_parts)
 
     def prepare(job):
         nonlocal candidates
@@ -696,7 +705,7 @@ def _without_chat_tools(chunk):
     return dict(chunk, choices=choices)
 
 
-def chat_completion(llm, data, job, model_id, *, attachment_sources=None):
+def chat_completion(llm, data, job, model_id, *, attachment_sources=None, context_parts=None):
     """Keep cancellation checks active even when the client wants one JSON reply."""
     streaming = data.get("stream", False)
     request = dict(data, stream=True)
@@ -720,6 +729,26 @@ def chat_completion(llm, data, job, model_id, *, attachment_sources=None):
                 event["rf_attachment_sources"] = attachment_sources
                 sent_sources = True
             job.emit(event)
+            if context_parts is not None and isinstance(chunk.get("timings"), dict):
+                # Chat's context meter: the last chunk carries llama.cpp's counts.
+                from ruinedfooocus.features.chat import context_usage
+
+                timings = chunk["timings"]
+                try:
+                    job.emit(
+                        {
+                            "context": context_usage.usage(
+                                llm,
+                                int(timings.get("prompt_n") or 0)
+                                + int(timings.get("cache_n") or 0),
+                                timings.get("cache_n"),
+                                context_parts,
+                                reply=timings.get("predicted_n"),
+                            )
+                        }
+                    )
+                except Exception as error:  # The meter never breaks a reply.
+                    print(f"[Chat] Context meter: {error}")
             return
         for key in ("id", "created", "system_fingerprint", "usage", "service_tier"):
             if chunk.get(key) is not None:

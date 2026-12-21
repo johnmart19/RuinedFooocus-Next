@@ -113,6 +113,44 @@ Chat's model list shows the drafter in use, or "built-in (MTP)". To check a
 model: load it, then open the backend console; the llama-server line shows the
 flags above.
 
+## Context, compaction and memory
+
+**Context meter.** Each turn reports its prompt as llama.cpp counted it, split by
+the loaded model's own tokenizer into system prompt, memories, summary, tools and
+messages (`features/chat/context_usage.py`; both chat paths send a `context`
+event). Chat's Context button shows it, the free room and the cached share.
+
+**Compaction.** At `llm_chat_compact_at` percent of the loaded context (default
+75; 0 = off, which keeps the old rule of sending only `llm_chat_history`
+messages) the page asks the backend to summarize every message before the latest
+exchange (`compact: true` runs on the Chat worker). The summary replaces them as
+one `summary` message and goes into the system prompt, since several templates
+refuse system messages mid-chat. It runs after a reply that crossed the point, or
+before a long message would; "Compact now" runs it by hand. The request is sized
+to the context (works from 4K: transcript cut to fit, reply a sixth of it).
+
+**Memory** (Memory button; per assistant; per settings profile under
+`chat-memory/<assistant>/`). Notes are markdown files with front matter (`name`,
+`description`, `category`, `source`, `created`) and optional details, plus a
+`MEMORY.md` index rebuilt from them, so a hand-edited note is picked up.
+
+- `user` and `preference` notes go into every turn (one line each); `project`
+  and `reference` notes only as titles, read or searched when needed. The block
+  is a sixteenth of the context at most (`memories.budget`).
+- The model uses one `memory` tool: search, read, add (several notes at once),
+  update, delete. A call continues the turn (`MEMORY_STEPS` = 4, then the tool is
+  withdrawn so the turn answers); the turn is told exactly what was saved.
+- A note longer than one read (a quarter of the context) gets a digest made once
+  by the model (map-reduce over its pieces, kept as `.<id>.digest.md`, remade when
+  the note changes). A read then gives the digest, the section headings and the
+  passages matching the question, never a fragment that loses the rest.
+- Compaction also keeps memory current (`MEMORY [category]: fact`, `MEMORY
+UPDATE id: text`, `MEMORY DELETE id`) and merges notes when the always-loaded
+  ones exceed their budget.
+- Thinking: a request's own choice (summary, digest, review) replaces the saved
+  one. llama-server passes `enable_thinking=true` by default, so off is
+  `enable_thinking=false` where a template has it (Qwen4 refuses effort "off").
+
 ## Voice chat
 
 Chat shows a microphone, a speaker, a voice-conversation button and a voice

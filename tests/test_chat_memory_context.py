@@ -1,0 +1,243 @@
+"""Chat memories (read, add, update, delete; on compaction too) and the context meter."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from ruinedfooocus.features.chat import context_usage, memories
+
+
+class MemoryTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        patcher = patch.object(
+            memories,
+            "folder",
+            side_effect=lambda scope=None: self.root / memories._scope_name(scope),
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_notes_are_markdown_files_with_an_index(self):
+        row = memories.add("Name is Ivan", details="Prefers Ukrainian.")
+        note = (self.root / "general" / f"{row['id']}.md").read_text(encoding="utf-8")
+        self.assertIn("description: Name is Ivan", note)
+        self.assertIn("Prefers Ukrainian.", note)
+        index = (self.root / "general" / "MEMORY.md").read_text(encoding="utf-8")
+        self.assertIn(f"[{row['id']}]({row['id']}.md) - Name is Ivan", index)
+        # The prompt carries the index line only; "+" says details can be read.
+        self.assertIn(f"- [{row['id']}] Name is Ivan +", memories.prompt_block())
+        self.assertIn("## User", index)
+        self.assertNotIn("Ukrainian", memories.prompt_block())
+
+    def test_a_note_written_by_hand_is_read(self):
+        (self.root / "general").mkdir(parents=True)
+        (self.root / "general" / "hand-note.md").write_text(
+            "---\ndescription: Works on RuinedFooocus\n---\nDetails.\n", encoding="utf-8"
+        )
+        self.assertEqual(memories.find("hand-note")["text"], "Works on RuinedFooocus")
+
+    def test_the_model_reads_adds_updates_and_deletes_by_id(self):
+        shown, note = memories.apply(
+            {"action": "add", "text": "Likes foxes", "details": "Red ones."}
+        )
+        self.assertIn("Remembered", shown)
+        self.assertIsNone(note)
+        self.assertIn("Already", memories.apply({"action": "add", "text": "likes foxes"})[0])
+        row = memories.load()[0]
+        shown, note = memories.apply(json.dumps({"action": "read", "id": row["id"]}))
+        self.assertEqual(shown, "")
+        self.assertIn("Red ones.", note)
+        self.assertIn("Red ones.", memories.apply({"action": "search", "query": "foxes"})[1])
+        self.assertIn(
+            "updated",
+            memories.apply({"action": "update", "id": f"[{row['id']}]", "text": "Likes cats"})[0],
+        )
+        self.assertEqual(memories.load()[0]["text"], "Likes cats")
+        self.assertIn("Forgot", memories.apply({"action": "delete", "id": row["id"]})[0])
+        self.assertEqual(memories.load(), [])
+        self.assertIn("No such", memories.apply({"action": "delete", "id": "zzzz"})[0])
+
+    def test_each_assistant_keeps_its_own_notes(self):
+        memories.add("Shared fact", scope="Coder")
+        self.assertEqual(memories.load(), [])
+        self.assertEqual(len(memories.load("Coder")), 1)
+
+    def test_compaction_adds_updates_and_deletes(self):
+        keep = memories.add("Likes anime")
+        old = memories.add("Uses SDXL")
+        changed = memories.apply_compaction(
+            ["Lives in Kyiv", f"UPDATE {old['id']}: Uses Anima now", f"DELETE {keep['id']}"]
+        )
+        self.assertEqual(changed, 3)
+        self.assertEqual(
+            sorted(row["text"] for row in memories.load()), ["Lives in Kyiv", "Uses Anima now"]
+        )
+
+    def test_project_notes_load_only_as_titles_and_are_searched(self):
+        memories.add("Name is Ivan", category="user")
+        memories.add("Prefers short answers", category="preference")
+        project = memories.add(
+            "Builds RuinedFooocus", category="project", details="Tauri app, ComfyUI backend."
+        )
+        block = memories.prompt_block()
+        self.assertIn("Name is Ivan", block)
+        self.assertIn(f"[{project['id']}] (project) Builds RuinedFooocus", block)
+        self.assertNotIn("Tauri app", block)
+        found = memories.apply({"action": "search", "query": "comfyui backend"})[1]
+        self.assertIn("Tauri app", found)
+
+    def test_several_notes_in_one_add_and_unchanged_updates_say_so(self):
+        shown, _ = memories.apply(
+            {
+                "action": "add",
+                "notes": [
+                    {"text": "Name is Ivan", "category": "user"},
+                    {"text": "Prefers short answers", "category": "preference"},
+                    {"text": "Builds RuinedFooocus", "category": "project"},
+                ],
+            }
+        )
+        self.assertEqual(shown.count("Remembered"), 3)
+        row = memories.find(memories.load()[0]["id"])
+        self.assertIn(
+            "unchanged",
+            memories.apply({"action": "update", "id": row["id"], "text": row["text"]})[0],
+        )
+
+    def test_a_long_note_is_read_as_digest_headings_and_matching_passages(self):
+        sections = [f"## Part {i}\n" + (f"topic{i} " * 300) for i in range(12)]
+        row = memories.add("Big spec", category="reference", details="\n\n".join(sections))
+        row = memories.find(row["id"])
+        self.assertTrue(memories.needs_digest(row, 4096))
+        calls = []
+
+        def summarize(piece, limit):
+            calls.append(len(piece))
+            return piece.split("\n")[0] + " summary"
+
+        memories.make_digest(row, summarize, 4096)
+        self.assertGreater(len(calls), 1)  # Every piece was condensed.
+        self.assertFalse(memories.needs_digest(row, 4096))
+        view = memories.read_view(row, "topic7", 4096)
+        self.assertIn("Digest of the whole note", view)
+        self.assertIn("Part 0 summary", view)
+        self.assertIn("Sections: Part 0", view)
+        self.assertIn("topic7", view)
+        self.assertLessEqual(len(view), memories.read_size(4096) + 400)
+        # A changed note needs a new digest.
+        memories.update(row["id"], details=row["details"] + " more")
+        self.assertTrue(memories.needs_digest(memories.find(row["id"]), 4096))
+
+    def test_an_overfull_memory_asks_compaction_to_merge(self):
+        for index in range(40):
+            memories.add(f"user fact {index} " + "z" * 60)
+        self.assertTrue(memories.over_budget(context=4096))
+        request = context_usage.compaction_request([], "", 4096, True, "", consolidate=True)
+        self.assertIn("merge related", request["messages"][1]["content"])
+
+    def test_a_small_context_gets_a_smaller_memory_budget(self):
+        for index in range(30):
+            memories.add(f"project fact {index} " + "y" * 60, category="project")
+        small = memories.prompt_block(context=4096)
+        large = memories.prompt_block(context=32768)
+        self.assertLess(len(small), len(large))
+        self.assertLessEqual(len(small), memories.budget(4096) + 200)
+        self.assertIn("more: search for them", small)
+
+    def test_compaction_files_notes_by_category(self):
+        memories.apply_compaction(
+            ["[project]: Ships version 2 in May", "Likes cats", "preference: Answers in Ukrainian"]
+        )
+        categories = {row["text"]: row["category"] for row in memories.load()}
+        self.assertEqual(
+            categories,
+            {
+                "Ships version 2 in May": "project",
+                "Likes cats": "user",
+                "Answers in Ukrainian": "preference",
+            },
+        )
+        # General chat is one folder, from the page or the API.
+        self.assertEqual(memories._scope_name("__normal__"), memories._scope_name(None))
+
+    def test_the_index_keeps_the_newest_within_its_budget(self):
+        for index in range(40):
+            row = memories.add(f"fact number {index} " + "x" * 80)
+            note = self.root / "general" / f"{row['id']}.md"
+            note.write_text(
+                note.read_text(encoding="utf-8").replace("created: ", f"created: {index:03d}"),
+                encoding="utf-8",
+            )
+        block = memories.prompt_block()
+        self.assertLessEqual(len(block), memories.MAX_PROMPT_CHARS + 80)
+        self.assertIn("fact number 39", block)
+        self.assertNotIn("fact number 0 ", block)
+
+
+class ContextTests(unittest.TestCase):
+    def test_usage_counts_parts_and_leaves_the_rest_to_messages(self):
+        client = SimpleNamespace(
+            count_tokens=lambda text: len(text.split()),
+            runtime_snapshot={"effective": {"context": 4096}},
+        )
+        report = context_usage.usage(
+            client, 1000, 900, {"system": "a b c", "memories": "d e", "summary": ""}, reply=100
+        )
+        self.assertEqual(report["context"], 4096)
+        self.assertEqual(report["parts"], {"system": 3, "memories": 2, "messages": 995})
+        self.assertEqual(report["free"], 2996)
+
+    def test_compaction_parses_memory_lines_and_strips_thinking(self):
+        summary, found = context_usage.parse_compaction(
+            "<think>x</think>They talked about foxes.\nMEMORY: Likes foxes\n"
+            "MEMORY UPDATE ab12cd: Lives in Lviv\nMEMORY DELETE ef34gh"
+        )
+        self.assertEqual(summary, "They talked about foxes.")
+        self.assertEqual(found, ["Likes foxes", "UPDATE ab12cd: Lives in Lviv", "DELETE ef34gh"])
+
+    def test_a_lone_closing_think_tag_is_dropped(self):
+        summary, _ = context_usage.parse_compaction("reasoning here</think>The summary.")
+        self.assertEqual(summary, "The summary.")
+
+    def test_a_4k_context_request_fits(self):
+        history = [
+            {"role": "user", "content": "word " * 4000},
+            {"role": "assistant", "content": "ok"},
+        ]
+        request = context_usage.compaction_request(
+            history, "", 4096, True, "- [ab12cd] Likes foxes"
+        )
+        text = request["messages"][1]["content"]
+        self.assertLess(len(text) / context_usage.CHARS_PER_TOKEN + request["max_tokens"], 4096)
+        self.assertIn("[ab12cd]", text)
+        self.assertIn("MEMORY UPDATE", text)
+
+    def test_the_summary_and_memories_go_into_one_system_prompt(self):
+        from ruinedfooocus.server.routes import chat
+
+        payload = SimpleNamespace(memory=True, assistant=None)
+        with patch.object(memories, "prompt_block", return_value="MEM"):
+            messages, parts = chat._with_memory_and_summary(
+                [
+                    {"role": "system", "content": "Be kind."},
+                    {"role": "assistant", "content": "Earlier: foxes.", "summary": True},
+                    {"role": "user", "content": "hi"},
+                ],
+                payload,
+            )
+        self.assertEqual([m["role"] for m in messages], ["system", "user"])
+        self.assertIn("Be kind.", messages[0]["content"])
+        self.assertIn("MEM", messages[0]["content"])
+        self.assertIn("Earlier: foxes.", messages[0]["content"])
+        self.assertEqual(parts["summary"], "Earlier: foxes.")
+        self.assertNotIn("summary", messages[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

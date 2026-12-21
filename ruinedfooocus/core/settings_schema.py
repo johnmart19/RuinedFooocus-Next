@@ -72,6 +72,9 @@ INTEGER_RANGES = {
     "llm_n_gpu_layers": (-1, None),
     "llm_batch_size": (0, 16384),
     "llm_chat_history": (0, None),
+    # Chat compacts older messages into a summary at this share of the context, in
+    # percent; 0 keeps the old rule (only the last llm_chat_history messages).
+    "llm_chat_compact_at": (0, 95),
     "llm_hp_max_tokens": (1, None),
     "startup_port": (1, 65535),
 }

@@ -1,0 +1,157 @@
+"""How much of the loaded model's context a chat turn uses, and compaction.
+
+Local models run with 4K to 128K contexts. Each turn reports its prompt in parts
+(system, memories, summary, tools, messages) counted with the model's own tokenizer,
+so the page can show the meter and compact the conversation before it overflows.
+"""
+
+import json
+import re
+
+# Characters per token when no model is loaded to count with.
+CHARS_PER_TOKEN = 3.5
+# "MEMORY: fact", "MEMORY UPDATE ab12cd: text", "MEMORY DELETE ab12cd".
+MEMORY_LINE = re.compile(r"^\s*MEMORY\b[ \t]*(.+)$", re.M | re.I)
+
+
+def _client(llm):
+    """The llama-server client behind a profiled client."""
+    return getattr(llm, "client", None) or llm
+
+
+def count_tokens(llm, text) -> int:
+    text = str(text or "")
+    if not text:
+        return 0
+    try:
+        return int(_client(llm).count_tokens(text))
+    except Exception:
+        return int(len(text) / CHARS_PER_TOKEN) + 1
+
+
+def context_size(llm) -> int | None:
+    snapshot = getattr(_client(llm), "runtime_snapshot", None) or {}
+    try:
+        return int((snapshot.get("effective") or {}).get("context")) or None
+    except (TypeError, ValueError):
+        return None
+
+
+def usage(llm, total, cached=0, parts=None, reply=0) -> dict:
+    """The turn's prompt in parts. ``total`` is llama.cpp's own prompt count; the
+    conversation is what the other parts leave of it."""
+    counted = {name: count_tokens(llm, text) for name, text in (parts or {}).items() if text}
+    known = sum(counted.values())
+    total = int(total or 0) or known
+    context = context_size(llm)
+    result = {
+        "context": context,
+        "prompt": total,
+        "cached": int(cached or 0),
+        "reply": int(reply or 0),
+        "parts": {**counted, "messages": max(0, total - known)},
+    }
+    if context:
+        result["free"] = max(0, context - total - int(reply or 0))
+    return result
+
+
+def transcript(history, limit_chars) -> str:
+    """The conversation as text for the summary; the newest part when it is longer
+    than the model can read at once."""
+    lines = []
+    for message in history:
+        content = message.get("content")
+        if isinstance(content, list):
+            content = " ".join(part.get("text", "") for part in content if isinstance(part, dict))
+        content = re.sub(r"<think>.*?</think>", "", str(content or ""), flags=re.S)
+        content = re.sub(r"!\[[^\]]*\]\([^)]*\)", "[image]", content)
+        content = re.sub(r"\[\[rf-job:-?\d+\]\]", "[media job]", content).strip()
+        if content:
+            lines.append(f"{message.get('role', 'user').upper()}: {content}")
+    text = "\n\n".join(lines)
+    return text if len(text) <= limit_chars else "...\n" + text[-limit_chars:]
+
+
+def compaction_request(
+    history, previous_summary, context, memory_on, memories="", consolidate=False
+) -> dict:
+    """The request that summarizes a conversation within the loaded context."""
+    context = context or 8192
+    reply = max(256, min(1200, context // 6))
+    budget = int((context - reply - 400) * CHARS_PER_TOKEN * 0.85)
+    asked = (
+        "Summarize the conversation above so it can continue without it. Keep the "
+        "user's goals and requests, decisions, facts, names, numbers, preferences, "
+        "what was made (images, files) and its prompts, and anything still open. Plain "
+        f"text, at most {reply * 3 // 5} words, no preamble."
+    )
+    if memory_on:
+        asked += (
+            " Then keep memory current, one line each, only for lasting facts the user "
+            "stated about themselves or their work (never your answers, and never what "
+            "they asked for in this chat, such as a story or a picture); write no MEMORY "
+            "line when there is none: 'MEMORY [category]: <new fact>' with "
+            "category user (who they are), preference (how they want answers), project "
+            "(ongoing work) or reference (things to look up); 'MEMORY UPDATE <id>: "
+            "<corrected text>' for a listed one that changed; 'MEMORY DELETE <id>' for "
+            "one the user asked to forget. No line for what is listed and still true."
+        )
+        if consolidate:
+            # The notes loaded every turn no longer fit their share of the context.
+            asked += (
+                " Memory is over its budget: also merge related user and preference "
+                "notes into fewer, shorter ones (MEMORY UPDATE one, MEMORY DELETE the "
+                "rest) without losing a fact."
+            )
+        if memories:
+            asked += "\n\n" + memories
+    earlier = (
+        f"Summary of the conversation before this part:\n{previous_summary}\n\n"
+        if previous_summary
+        else ""
+    )
+    return {
+        "messages": [
+            {"role": "system", "content": "You write concise, faithful conversation summaries."},
+            {
+                "role": "user",
+                "content": earlier + transcript(history, budget) + "\n\n---\n" + asked,
+            },
+        ],
+        "max_tokens": reply,
+        "temperature": 0.3,
+    }
+
+
+def parse_compaction(text) -> tuple[str, list[str]]:
+    """(summary, memory lines) from the summary reply."""
+    text = strip_thinking(text)
+    found = [line.strip().lstrip(":").strip() for line in MEMORY_LINE.findall(text)]
+    found = [line for line in found if line]
+    summary = MEMORY_LINE.sub("", text).strip()
+    return summary, found
+
+
+def strip_thinking(text) -> str:
+    """The answer without its thinking: a <think> block, or everything before a lone
+    </think> (templates that open the block in the prompt, as Qwen's do)."""
+    text = re.sub(r"<think>.*?</think>", "", str(text or ""), flags=re.S)
+    return text.rsplit("</think>", 1)[-1].strip()
+
+
+def system_prompt(base, memories="", summary="") -> str:
+    """The system prompt with memories and the summary of earlier messages: one
+    system message, since several templates refuse a system message mid-chat."""
+    parts = [str(base or "").strip()]
+    if memories:
+        parts.append(memories)
+    if summary:
+        parts.append(
+            "Summary of the earlier conversation (older messages were compacted):\n" + summary
+        )
+    return "\n\n".join(part for part in parts if part)
+
+
+def dumps(value) -> str:
+    return json.dumps(value, ensure_ascii=False)

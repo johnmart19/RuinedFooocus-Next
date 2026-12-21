@@ -7,7 +7,7 @@ from pathlib import Path
 import queue
 import threading
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
@@ -532,6 +532,46 @@ def _caption_image_fallback(image_path: Path, engine: str) -> str:
     return (text or "").strip()
 
 
+def _loaded_context():
+    """The resident chat model's context size, else the configured one."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.app.resource_lifecycle import service_pipeline
+    from ruinedfooocus.features.chat import context_usage
+
+    owner = service_pipeline("chat")
+    size = context_usage.context_size(owner.llm) if owner is not None and owner.llm else None
+    return size or int(shared.settings.default_settings.get("llm_n_ctx") or 0) or None
+
+
+def _with_memory_and_summary(messages, payload):
+    """Messages with one system prompt holding the assistant's instructions, the
+    memories (memory on) and the summary of compacted messages; and those parts as
+    text, for the context meter."""
+    from ruinedfooocus.features.chat import context_usage, memories
+
+    summary = ""
+    kept = []
+    for message in messages:
+        if message.get("summary"):
+            summary = str(message.get("content") or "")  # The newest summary wins.
+        else:
+            kept.append({k: v for k, v in message.items() if k != "summary"})
+    base = next((m.get("content", "") for m in kept if m.get("role") == "system"), "")
+    # Always-loaded notes and titles of the rest, within a share of the loaded
+    # context; the rule for the memory tool comes with the tool.
+    remembered = (
+        memories.prompt_block(payload.assistant, context=_loaded_context())
+        if payload.memory
+        else ""
+    )
+    system = context_usage.system_prompt(base, remembered, summary)
+    kept = [m for m in kept if m.get("role") != "system"]
+    if system:
+        kept.insert(0, {"role": "system", "content": system})
+    parts = {"system": base, "memories": remembered, "summary": summary}
+    return kept, parts
+
+
 def _start_chat(payload, owner, request):
     """Resolve the model, read attached files and submit the chat (blocking work)."""
     import ruinedfooocus.app.api_runtime as api_runtime
@@ -555,6 +595,7 @@ def _start_chat(payload, owner, request):
         sys_prompt = info.get("system", "").strip()
         if sys_prompt and not any(m.get("role") == "system" for m in messages):
             messages.insert(0, {"role": "system", "content": sys_prompt})
+    messages, context_parts = _with_memory_and_summary(messages, payload)
 
     image_paths = []
     for img_path in payload.images or ():
@@ -586,6 +627,10 @@ def _start_chat(payload, owner, request):
             or bool(payload.media_tools)
             or bool(payload.update_create_prompt)
             or (bool(image_paths) and strategy == "vlm")
+            # Compaction runs on the Chat worker, which loads the model as for a turn;
+            # with memory on, the worker offers the memory tool.
+            or payload.compact
+            or payload.memory
         )
     )
 
@@ -629,6 +674,7 @@ def _start_chat(payload, owner, request):
             image_paths=image_paths,
             vision_strategy=strategy,
             vision_reviewer=reviewer_target,
+            context_parts=context_parts,
         )
 
     req_body = {
@@ -671,6 +717,7 @@ def _start_chat(payload, owner, request):
         req_body["rf_attachments"] = inline_attachments
 
     try:
+        req_body["rf_context_parts"] = context_parts
         return api_runtime.chat(req_body, selected)
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
@@ -722,6 +769,67 @@ async def chat_completions(payload: ChatCompletionRequest, request: Request):
                 _ACTIVE_CHAT_JOBS.pop(owner, None)
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
+
+
+@router.get("/memories", dependencies=[Depends(require_owner_mode)])
+def list_memories(assistant: str | None = None):
+    """An assistant's memory notes, and the folder they are kept in."""
+    from ruinedfooocus.features.chat import memories
+
+    return {
+        "memories": memories.load(assistant),
+        "folder": str(memories.folder(assistant)),
+        "categories": list(memories.CATEGORIES),
+        "always": list(memories.ALWAYS),
+    }
+
+
+@router.post("/memories", dependencies=[Depends(require_owner_mode)])
+def add_memory(payload: dict = Body(...)):
+    from ruinedfooocus.features.chat import memories
+
+    row = memories.add(
+        payload.get("text"),
+        "user",
+        payload.get("assistant"),
+        payload.get("details") or "",
+        payload.get("category") or "user",
+    )
+    if row is None:
+        raise HTTPException(400, "Write a memory that is not saved yet.")
+    return row
+
+
+@router.put("/memories/{memory_id}", dependencies=[Depends(require_owner_mode)])
+def edit_memory(memory_id: str, payload: dict = Body(...)):
+    from ruinedfooocus.features.chat import memories
+
+    if not memories.update(
+        memory_id,
+        payload.get("text"),
+        payload.get("assistant"),
+        payload.get("details"),
+        payload.get("category"),
+    ):
+        raise HTTPException(404, "No such memory.")
+    return {"updated": True}
+
+
+@router.delete("/memories/{memory_id}", dependencies=[Depends(require_owner_mode)])
+def delete_memory(memory_id: str, assistant: str | None = None):
+    from ruinedfooocus.features.chat import memories
+
+    if not memories.delete(memory_id, assistant):
+        raise HTTPException(404, "No such memory.")
+    return {"deleted": True}
+
+
+@router.delete("/memories", dependencies=[Depends(require_owner_mode)])
+def clear_memories(assistant: str | None = None):
+    from ruinedfooocus.features.chat import memories
+
+    memories.clear(assistant)
+    return {"cleared": True}
 
 
 @router.post("/stop", dependencies=[Depends(require_owner_mode)])
@@ -817,6 +925,7 @@ def _image_chat_stream(
     image_paths: list[Path] | None = None,
     vision_strategy: str = "native",
     vision_reviewer: str | None = None,
+    context_parts: dict | None = None,
 ):
     """Chat that may run an image action or external vision review: the worker's
     chat loop with image tools and reviewer preparation.
@@ -833,23 +942,34 @@ def _image_chat_stream(
     history = [m for m in messages if m.get("role") in ("user", "assistant")]
     # Chat may start jobs when images (Run or Draft only) or any other media are on;
     # the image tools themselves follow image_tool_mode.
-    enable_generation = payload.image_tool_mode in ("preview", "run") or bool(payload.media_tools)
+    enable_generation = not payload.compact and (
+        payload.image_tool_mode in ("preview", "run") or bool(payload.media_tools)
+    )
     detail = payload.image_detail if payload.image_detail in ("standard", "high") else "standard"
     gen_data = {
         "task_type": "llama",
         "model": str(selected["path"] if isinstance(selected, dict) else selected),
         "system": system,
         "history": history,
-        "image_tool_intent": payload.image_tool_mode,
+        # Context meter and compaction: the system prompt's parts, memory on, and
+        # whether this request summarizes instead of answering.
+        "context_parts": context_parts or {},
+        "memory_enabled": bool(payload.memory),
+        # Each assistant keeps its own memory notes.
+        "memory_scope": payload.assistant,
+        "compact": bool(payload.compact),
+        "image_tool_intent": "text" if payload.compact else payload.image_tool_mode,
         "force_image": bool(payload.force_image),
         "image_detail": detail,
         "enable_image_generation": enable_generation,
-        "update_create_prompt": bool(payload.update_create_prompt),
+        "update_create_prompt": bool(payload.update_create_prompt) and not payload.compact,
         "image_settings": _create_image_settings(shared),
         # Media tools (video, 3D, audio) start jobs: the media chosen in Chat, or all
         # of them with image actions on Run.
         "media_tools": (
-            list(payload.media_tools)
+            []
+            if payload.compact
+            else list(payload.media_tools)
             if payload.media_tools is not None
             else (["video", "3d", "audio"] if payload.image_tool_mode == "run" else [])
         ),
@@ -958,6 +1078,8 @@ def _image_chat_stream(
                 yield f"data: {json.dumps({'prompt_proposal': proposal})}\n\n"
             elif flag == "image_tool_result":
                 yield f"data: {json.dumps({'image_tool_result': product})}\n\n"
+            elif flag == "context_usage":
+                yield f"data: {json.dumps({'context': product})}\n\n"
             elif flag == "results":
                 if isinstance(product, dict) and product.get("error"):
                     yield f"data: {json.dumps({'error': str(product['error'])})}\n\n"

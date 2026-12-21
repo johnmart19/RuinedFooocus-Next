@@ -141,6 +141,10 @@ def run_llama(system_file, prompt, *, instruction=None, check_cancelled=None, pr
         llama.unload()
 
 
+# Memory tool calls in one turn before it must answer (each one runs the turn again).
+MEMORY_STEPS = 4
+
+
 class pipeline:
     pipeline_type = ["llama"]
 
@@ -227,6 +231,151 @@ class pipeline:
         if not self.llm or not signatures or not files_unchanged(signatures):
             capability.update(available=False, binding=None, vision=False)
         return capability
+
+    def _report_context(self, gen_data, timings, tool_prompt="", tools=None):
+        """The context meter for this turn: llama.cpp's prompt count in parts."""
+        from ruinedfooocus.features.chat import context_usage
+
+        timings = timings or {}
+        parts = dict(gen_data.get("context_parts") or {})
+        parts["tools"] = (tool_prompt or "") + (json.dumps(tools) if tools else "")
+        try:
+            report = context_usage.usage(
+                self.llm,
+                int(timings.get("prompt_n") or 0) + int(timings.get("cache_n") or 0),
+                timings.get("cache_n"),
+                parts,
+                reply=timings.get("predicted_n"),
+            )
+        except Exception as error:  # The meter never breaks a reply.
+            print(f"[Chat] Context meter: {error}")
+            return
+        worker.add_result(gen_data["task_id"], "context_usage", report)
+
+    def _memory_step(self, gen_data, text, arguments):
+        """Run one memory tool call, then continue the turn: the model may make more
+        changes (several notes) or read a note, and then answers. After MEMORY_STEPS
+        the tool is withdrawn, so the turn always ends in an answer."""
+        from ruinedfooocus.features.chat import context_usage, memories
+
+        scope = gen_data.get("memory_scope")
+        context = context_usage.context_size(self.llm)
+        self._digest_if_needed(arguments, scope, context, gen_data)
+        shown, note = memories.apply(arguments, scope, context=context)
+        steps = int(gen_data.get("_memory_steps", 0)) + 1
+        parts = dict(gen_data.get("context_parts") or {})
+        old, new = (
+            parts.get("memories", ""),
+            memories.prompt_block(scope, context=context_usage.context_size(self.llm)),
+        )
+        system = gen_data.get("system") or ""
+        system = system.replace(old, new) if old and old in system else system
+        parts["memories"] = new
+        done = "; ".join(
+            line.strip().strip("*") for line in shown.strip().split("\n\n") if line.strip()
+        )
+        follow = {
+            **gen_data,
+            "context_parts": parts,
+            "_memory_steps": steps,
+            "_memory_tool_off": steps >= MEMORY_STEPS,
+            "system": system
+            + (f"\n\n{note}" if note else "")
+            + (
+                f"\n\nSaved this turn (only these): {done}. Make another memory change "
+                "only if one is still needed; otherwise answer the user."
+                if done
+                else ""
+            ),
+        }
+        return self.process(follow) + shown
+
+    def _digest_if_needed(self, arguments, scope, context, gen_data):
+        """Before a long note is read, its digest is made once with this model."""
+        from ruinedfooocus.features.chat import memories
+        from ruinedfooocus.features.chat.model_profiles import least_thinking
+
+        try:
+            args = json.loads(arguments) if isinstance(arguments, str) else dict(arguments or {})
+        except (ValueError, TypeError):
+            return
+        if str(args.get("action") or "").lower() != "read":
+            return
+        row = memories.find(args.get("id"), scope)
+        if row is None or not memories.needs_digest(row, context, scope):
+            return
+        kwargs = least_thinking(getattr(self.llm, "reasoning_capability", None))
+
+        def summarize(piece, limit):
+            worker.check_interrupt(gen_data)
+            reply = self.llm.handle_chat_completions(
+                {
+                    "stream": False,
+                    "messages": [
+                        {"role": "system", "content": "You condense notes faithfully."},
+                        {
+                            "role": "user",
+                            "content": piece
+                            + f"\n\n---\nCondense the text above to at most {limit} "
+                            "characters. Keep facts, names, numbers, decisions and section "
+                            "names. No preamble.",
+                        },
+                    ],
+                    "max_tokens": max(64, limit // 3 + 32),
+                    "temperature": 0.2,
+                    "chat_template_kwargs": kwargs,
+                }
+            )
+            text = ((reply.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+            from ruinedfooocus.features.chat.context_usage import strip_thinking
+
+            return strip_thinking(text)[: limit * 2]
+
+        print(f"[Chat] Memory: making the digest of {row['id']} ({len(row['details'])} chars)")
+        memories.make_digest(row, summarize, context, scope)
+
+    def _compact(self, gen_data, history):
+        """Summarize the conversation (the page replaces older messages with it);
+        with memory on, lasting facts it names are saved as memories."""
+        from ruinedfooocus.features.chat import context_usage, memories
+        from ruinedfooocus.features.chat.model_profiles import least_thinking
+
+        parts = gen_data.get("context_parts") or {}
+        request = context_usage.compaction_request(
+            history,
+            parts.get("summary", ""),
+            context_usage.context_size(self.llm),
+            bool(gen_data.get("memory_enabled")),
+            # The current index, so it updates or deletes rather than duplicates.
+            memories.prompt_block(
+                gen_data.get("memory_scope"), context=context_usage.context_size(self.llm)
+            )
+            if gen_data.get("memory_enabled")
+            else "",
+            consolidate=bool(gen_data.get("memory_enabled"))
+            and memories.over_budget(
+                gen_data.get("memory_scope"), context_usage.context_size(self.llm)
+            ),
+        )
+        request["chat_template_kwargs"] = least_thinking(
+            getattr(self.llm, "reasoning_capability", None)
+        )
+        worker.check_interrupt(gen_data)
+        reply = self.llm.handle_chat_completions({**request, "stream": False})
+        text = ((reply.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+        summary, found = context_usage.parse_compaction(text)
+        if not summary:
+            raise RuntimeError("The model wrote no summary; the chat was not compacted.")
+        changed = (
+            memories.apply_compaction(found, gen_data.get("memory_scope"))
+            if gen_data.get("memory_enabled")
+            else 0
+        )
+        print(
+            f"[Chat] Compacted {len(history)} messages into {len(summary)} characters; "
+            f"{changed} memory changes"
+        )
+        return summary
 
     def unload(self):
         if isinstance(self.llm, (NativeServer, ProfiledChatClient)):
@@ -1144,6 +1293,8 @@ class pipeline:
         system_prompt = gen_data["system"]
 
         h = gen_data["history"]
+        if gen_data.get("compact"):
+            return self._compact(gen_data, h)
         attachments = gen_data.get("_chat_attachments")
         ranked_passages = ()
         if attachments is not None:
@@ -1222,6 +1373,16 @@ class pipeline:
             if extra:
                 tools = [*(tools or []), *extra]
                 tool_prompt += "\n" + media_tools.GUIDANCE
+        if (
+            gen_data.get("memory_enabled")
+            and not gen_data.get("_memory_tool_off")
+            and attachments is None
+            and self.image_tool_capability().get("available") is True
+        ):
+            from ruinedfooocus.features.chat import memories
+
+            tools = [*(tools or []), memories.MEMORY_TOOL]
+            tool_prompt += "\n" + memories.MEMORY_GUIDANCE
         forced_tool = (
             "edit_image"
             if reference is not None
@@ -1254,6 +1415,10 @@ class pipeline:
         # Zero disables older history, but must still send the current message.
         configured_history = settings.default_settings.get("llm_chat_history")
         history_len = max(1, int(7 if configured_history is None else configured_history))
+        if int(settings.default_settings.get("llm_chat_compact_at", 75) or 0) > 0:
+            # The page compacts older messages into a summary before the context
+            # fills: every message it sends is kept, none silently dropped.
+            history_len = len(h)
         history_len = -min(history_len, len(h))
         # The window counts messages; start it on a user message so roles still
         # alternate after the system prompt, as many chat templates require.
@@ -1365,6 +1530,8 @@ class pipeline:
             def callback(chunk):
                 # Stop must end the reply on every kind of turn, not only one with files.
                 worker.check_interrupt(gen_data)
+                if isinstance(chunk.get("timings"), dict):
+                    result["timings"] = chunk["timings"]
                 if attachments is not None:
                     check_attachments()
                 if len(chunk.get("choices", [])) == 0:
@@ -1439,8 +1606,11 @@ class pipeline:
             elif not result["text"].strip() and not tool_calls.seen:
                 result["text"] = "[The model returned no answer. Try rephrasing your message.]"
             text = response_text()
+            self._report_context(gen_data, result.get("timings"), tool_prompt, tools)
 
             media_call = tool_calls.call["function"]["name"]
+            if tool_calls.seen and not tool_calls.error and media_call == "memory":
+                return self._memory_step(gen_data, text, tool_calls.call["function"]["arguments"])
             if tool_calls.seen and not tool_calls.error and tools:
                 from ruinedfooocus.features.chat import media_tools
 

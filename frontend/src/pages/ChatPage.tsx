@@ -41,6 +41,9 @@ import { useResultActions } from "@/hooks/useResultActions";
 import { startRecording, speechParts, type Recording } from "@/lib/voice";
 import { VoiceSettings } from "@/components/chat/VoiceSettings";
 import { loadVoicePrefs, type VoicePrefs, type VoiceStatus } from "@/lib/voicePrefs";
+import { ContextMeter } from "@/components/chat/ContextMeter";
+import { MemoryPanel } from "@/components/chat/MemoryPanel";
+import { needsCompaction, splitForCompaction, type ContextUsage } from "@/lib/chatContext";
 import {
   chatJobIds,
   chatTitle,
@@ -70,6 +73,8 @@ interface ChatMsg {
   promptProposal?: { prompt: string };
   /** Why this reply stopped or never started; shown in the reply, not sent back. */
   failed?: string;
+  /** The compacted older messages: sent as part of the system prompt. */
+  summary?: boolean;
 }
 
 interface VisionReviewerOption {
@@ -329,6 +334,32 @@ export const ChatPage: React.FC = () => {
     () => loadChats<ChatMsg>().find((chat) => chat.id === currentChatId())?.messages ?? [],
   );
   const [historyOpen, setHistoryOpen] = useState(false);
+  // What the last turn used of the model's context (kept with the chat).
+  const [contextUsage, setContextUsage] = useState<ContextUsage | null>(
+    () =>
+      (
+        loadChats<ChatMsg>().find((chat) => chat.id === currentChatId()) as
+          (SavedChat<ChatMsg> & { usage?: ContextUsage }) | undefined
+      )?.usage ?? null,
+  );
+  const [compacting, setCompacting] = useState(false);
+  // The reply handler (defined first) reaches compactNow through this.
+  const compactRef = useRef<((list: ChatMsg[]) => Promise<ChatMsg[]>) | null>(null);
+  const [memoryOn, setMemoryOn] = useState(() => localStorage.getItem("rf.chat.memory") !== "off");
+  const [memoryTick, setMemoryTick] = useState(0);
+  const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
+  const compactAt = Number(bootstrap?.defaults?.llm_chat_compact_at ?? 75);
+  const setCompactAt = async (value: number) => {
+    try {
+      await apiFetch("/api/v1/settings", {
+        method: "PUT",
+        body: JSON.stringify({ values: { llm_chat_compact_at: value } }),
+      });
+      await refreshBootstrap();
+    } catch (error) {
+      pushToast("error", error instanceof Error ? error.message : t("Failed"));
+    }
+  };
   const historyRef = useRef<HTMLDivElement | null>(null);
   // Recent chats closes on a click outside it or Escape.
   useEffect(() => {
@@ -369,10 +400,11 @@ export const ChatPage: React.FC = () => {
         updated: Date.now(),
         run: serverRun,
         messages,
-      });
+        usage: contextUsage,
+      } as SavedChat<ChatMsg>);
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [chatId, messages, serverRun]);
+  }, [chatId, messages, serverRun, contextUsage]);
   const [input, setInput] = useState("");
   // The message box height: dragged on its top edge, remembered between visits.
   const [composerHeight, setComposerHeight] = useState(() => {
@@ -729,8 +761,13 @@ export const ChatPage: React.FC = () => {
           messages: historyForApi
             // A reply that failed before any words is not part of the conversation.
             .filter((m) => !(m.failed && !m.content))
-            .map((m) => ({ role: m.role, content: m.content })),
+            .map((m) => ({
+              role: m.role,
+              content: m.content,
+              ...(m.summary ? { summary: true } : {}),
+            })),
           assistant: selectedAssistant,
+          memory: memoryOn,
           image_tool_mode: imageToolMode,
           media_tools: mediaTools,
           vision: visionOn,
@@ -770,6 +807,7 @@ export const ChatPage: React.FC = () => {
       let accumulatedReasoning = "";
       let sources: AttachmentSourceRef[] | undefined;
       let promptProposal: { prompt: string } | undefined;
+      let latestUsage: ContextUsage | null = null;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -789,6 +827,11 @@ export const ChatPage: React.FC = () => {
             }
             if (Array.isArray(parsed.rf_attachment_sources)) {
               sources = parsed.rf_attachment_sources;
+            }
+            if (parsed.context && typeof parsed.context.prompt === "number") {
+              latestUsage = parsed.context as ContextUsage;
+              setContextUsage(latestUsage);
+              continue;
             }
             if (parsed.prompt_proposal && typeof parsed.prompt_proposal.prompt === "string") {
               promptProposal = { prompt: parsed.prompt_proposal.prompt };
@@ -830,6 +873,11 @@ export const ChatPage: React.FC = () => {
         }
       }
       refreshModels();
+      if (memoryOn) setMemoryTick((n) => n + 1);
+      if (needsCompaction(latestUsage, compactAt, "", maxTokens)) {
+        // Compact while the chat is idle, so the next message starts with room.
+        window.setTimeout(() => void compactRef.current?.(messagesRef.current), 0);
+      }
       if (voiceStatus?.tts && (readAloud || voiceModeRef.current)) {
         void speakReply(accumulated);
       } else if (voiceModeRef.current) {
@@ -1068,6 +1116,7 @@ export const ChatPage: React.FC = () => {
     for (const id of chatJobIds(shown)) reviewedJobsRef.current.add(id);
     setChatId(chat.id);
     setMessages(shown);
+    setContextUsage((chat as SavedChat<ChatMsg> & { usage?: ContextUsage }).usage ?? null);
     setAttachedImages([]);
     setAttachedDocs([]);
     setHistoryOpen(false);
@@ -1111,6 +1160,83 @@ export const ChatPage: React.FC = () => {
     if (finishedJob) reviewMediaJob(finishedJob);
   }, [finishedJob]);
 
+  // Older messages become one summary the model keeps reading (the latest exchange
+  // stays as written); with memory on, the model also updates memories from them.
+  const compactNow = async (list: ChatMsg[]): Promise<ChatMsg[]> => {
+    const { older, kept } = splitForCompaction(list);
+    if (!older.length || compacting) return list;
+    setCompacting(true);
+    try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      const token = getSessionToken();
+      if (token) headers["X-RF-Token"] = token;
+      const resp = await fetch(`${getApiBaseUrl()}/api/v1/chat/completions`, {
+        method: "POST",
+        headers,
+        credentials: "include",
+        body: JSON.stringify({
+          model: selectedModel || undefined,
+          messages: older
+            .filter((m) => !(m.failed && !m.content))
+            .map((m) => ({
+              role: m.role,
+              content: m.content,
+              ...(m.summary ? { summary: true } : {}),
+            })),
+          assistant: selectedAssistant,
+          memory: memoryOn,
+          compact: true,
+          stream: true,
+        }),
+      });
+      if (!resp.ok || !resp.body) throw new Error(`Compaction failed (${resp.status})`);
+      const text = await resp.text();
+      let summary = "";
+      for (const line of text.split("\n")) {
+        const data = line.trim().startsWith("data:") ? line.trim().slice(5).trim() : "";
+        if (!data || data === "[DONE]") continue;
+        try {
+          const parsed = JSON.parse(data);
+          if (parsed.error) throw new Error(String(parsed.error));
+          const final = parsed?.result?.choices?.[0]?.message?.content;
+          if (parsed.done && typeof final === "string") summary = final;
+        } catch (error) {
+          if (error instanceof Error && !(error instanceof SyntaxError)) throw error;
+        }
+      }
+      summary =
+        summary
+          .replace(/<think>[\s\S]*?<\/think>/g, "")
+          .split("</think>")
+          .pop()
+          ?.trim() ?? "";
+      if (!summary) throw new Error(t("The model wrote no summary; the chat was not compacted."));
+      const next: ChatMsg[] = [{ role: "assistant", content: summary, summary: true }, ...kept];
+      setMessages(next);
+      // The meter is measured again with the next turn; until then the summary's size.
+      setContextUsage((usage) =>
+        usage ? { ...usage, prompt: Math.ceil(summary.length / 3.5), reply: 0, cached: 0 } : usage,
+      );
+      if (memoryOn) setMemoryTick((n) => n + 1);
+      pushToast("info", t("Older messages were compacted into a summary."));
+      return next;
+    } catch (error) {
+      pushToast(
+        "error",
+        t("Could not compact the chat: {reason}", {
+          reason: error instanceof Error ? error.message : String(error),
+        }),
+      );
+      return list;
+    } finally {
+      setCompacting(false);
+    }
+  };
+
+  useEffect(() => {
+    compactRef.current = compactNow;
+  });
+
   const handleSend = async (spoken?: string) => {
     const text = (spoken ?? input).trim();
     if (!text || streaming) return;
@@ -1123,11 +1249,14 @@ export const ChatPage: React.FC = () => {
       content: text,
       ...(imgs.length ? { images: imgs } : {}),
     };
-    const nextHistory = [...messages, userMsg];
     if (spoken === undefined) setInput("");
     setAttachedImages([]);
     setAttachedDocs([]);
-    await streamCompletion(nextHistory, imgs, docs);
+    // A long message (or a context near its limit) is sent after a compaction.
+    const base = needsCompaction(contextUsage, compactAt, text, maxTokens)
+      ? await compactNow(messages)
+      : messages;
+    await streamCompletion([...base, userMsg], imgs, docs);
   };
 
   const handleRegenerate = async () => {
@@ -1466,6 +1595,7 @@ export const ChatPage: React.FC = () => {
               // The finished chat stays in Recent chats.
               setChatId(newChatId());
               setMessages([]);
+              setContextUsage(null);
               setAttachedImages([]);
               setAttachedDocs([]);
             }}
@@ -1541,6 +1671,23 @@ export const ChatPage: React.FC = () => {
               </div>
             )}
           </div>
+          <ContextMeter
+            usage={contextUsage}
+            threshold={compactAt}
+            onThreshold={(value) => void setCompactAt(value)}
+            onCompact={() => void compactNow(messages)}
+            compacting={compacting}
+            canCompact={!streaming && splitForCompaction(messages).older.length > 0}
+          />
+          <MemoryPanel
+            enabled={memoryOn}
+            onEnabled={(value) => {
+              setMemoryOn(value);
+              localStorage.setItem("rf.chat.memory", value ? "on" : "off");
+            }}
+            refreshTick={memoryTick}
+            assistant={selectedAssistant}
+          />
           <button
             type="button"
             onClick={() => setSamplingOpen((v) => !v)}
@@ -1730,133 +1877,146 @@ export const ChatPage: React.FC = () => {
             <div>{t("Chat locally with your installed GGUF models (llama.cpp).")}</div>
           </div>
         )}
-        {messages.map((m, idx) => (
-          <div
-            key={idx}
-            className={`flex gap-3 max-w-3xl 2xl:max-w-5xl group ${m.role === "user" ? "ml-auto flex-row-reverse" : ""}`}
-          >
-            <div className="w-8 h-8 rounded-lg rf-panel flex items-center justify-center shrink-0">
-              {m.role === "user" ? (
-                <User className="w-4 h-4" />
-              ) : (
-                <Bot className="w-4 h-4 text-[var(--rf-accent)]" />
-              )}
-            </div>
-            <div className="space-y-1 min-w-0">
-              <div
-                className={`rounded-xl px-4 py-2.5 text-sm break-words ${
-                  m.role === "user"
-                    ? "whitespace-pre-wrap bg-[var(--rf-accent-soft)] border border-[var(--rf-accent)]/30"
-                    : "rf-panel"
-                }`}
-              >
-                {m.role === "user" && m.images && m.images.length > 0 && (
-                  <div className="flex flex-wrap gap-2 mb-2">
-                    {m.images.map((imgPath) => (
-                      <img
-                        key={imgPath}
-                        src={mediaUrl(imgPath)}
-                        alt=""
-                        onClick={() => handleOpenImageInEditor(imgPath)}
-                        className="w-20 h-20 object-cover rounded-lg border border-[var(--rf-border)] cursor-pointer"
-                      />
+        {messages.map((m, idx) =>
+          m.summary ? (
+            <details
+              key={idx}
+              className="max-w-3xl 2xl:max-w-5xl mx-auto rounded-lg border border-dashed border-[var(--rf-border)] px-3 py-2 text-xs text-[var(--rf-text-muted)]"
+            >
+              <summary className="cursor-pointer select-none font-medium">
+                {t("Earlier messages, compacted into a summary")}
+              </summary>
+              <div className="mt-2 whitespace-pre-wrap leading-relaxed">{m.content}</div>
+            </details>
+          ) : (
+            <div
+              key={idx}
+              className={`flex gap-3 max-w-3xl 2xl:max-w-5xl group ${m.role === "user" ? "ml-auto flex-row-reverse" : ""}`}
+            >
+              <div className="w-8 h-8 rounded-lg rf-panel flex items-center justify-center shrink-0">
+                {m.role === "user" ? (
+                  <User className="w-4 h-4" />
+                ) : (
+                  <Bot className="w-4 h-4 text-[var(--rf-accent)]" />
+                )}
+              </div>
+              <div className="space-y-1 min-w-0">
+                <div
+                  className={`rounded-xl px-4 py-2.5 text-sm break-words ${
+                    m.role === "user"
+                      ? "whitespace-pre-wrap bg-[var(--rf-accent-soft)] border border-[var(--rf-accent)]/30"
+                      : "rf-panel"
+                  }`}
+                >
+                  {m.role === "user" && m.images && m.images.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mb-2">
+                      {m.images.map((imgPath) => (
+                        <img
+                          key={imgPath}
+                          src={mediaUrl(imgPath)}
+                          alt=""
+                          onClick={() => handleOpenImageInEditor(imgPath)}
+                          className="w-20 h-20 object-cover rounded-lg border border-[var(--rf-border)] cursor-pointer"
+                        />
+                      ))}
+                    </div>
+                  )}
+                  {m.content || m.reasoning
+                    ? m.role === "assistant"
+                      ? renderMessageContent(
+                          m.content,
+                          m.reasoning,
+                          handleOpenImageInEditor,
+                          t("Thinking process"),
+                          idx === messages.length - 1 ? setFinishedJob : undefined,
+                        )
+                      : m.content
+                    : streaming &&
+                      idx === messages.length - 1 && (
+                        <span className="inline-flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          {/* Before the first words: loading another model, or thinking. */}
+                          {selectedModel &&
+                          activeName !== (selectedModel.split(/[\\/]/).pop() || "")
+                            ? `${t("Loading")} ${selectedModel.split(/[\\/]/).pop()}...`
+                            : t("Thinking...")}
+                        </span>
+                      )}
+                  {m.failed && (
+                    <div
+                      role="alert"
+                      className={`text-xs text-[var(--rf-danger)] whitespace-pre-wrap ${m.content ? "mt-2" : ""}`}
+                    >
+                      {m.content
+                        ? t("The reply stopped: {reason}", { reason: m.failed })
+                        : t("No reply: {reason}", { reason: m.failed })}
+                    </div>
+                  )}
+                  {m.promptProposal && (
+                    <div className="mt-2 pt-2 border-t border-[var(--rf-border)] flex items-center justify-between gap-2 text-xs">
+                      <span className="truncate text-[var(--rf-text-muted)]">
+                        {m.promptProposal.prompt}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => replayInCreate({ prompt: m.promptProposal!.prompt })}
+                        className="rf-btn-secondary px-2.5 py-1 flex items-center gap-1 shrink-0 cursor-pointer"
+                      >
+                        <Wand2 className="w-3 h-3" />
+                        <span>{t("Apply prompt to Images")}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+                {m.sources && m.sources.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {m.sources.map((src, sIdx) => (
+                      <span
+                        key={sIdx}
+                        className="px-2 py-0.5 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)]"
+                      >
+                        [{src.id || sIdx + 1}] {src.name}
+                        {src.page ? ` p.${src.page}` : ""}
+                      </span>
                     ))}
                   </div>
                 )}
-                {m.content || m.reasoning
-                  ? m.role === "assistant"
-                    ? renderMessageContent(
-                        m.content,
-                        m.reasoning,
-                        handleOpenImageInEditor,
-                        t("Thinking process"),
-                        idx === messages.length - 1 ? setFinishedJob : undefined,
-                      )
-                    : m.content
-                  : streaming &&
-                    idx === messages.length - 1 && (
-                      <span className="inline-flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        {/* Before the first words: loading another model, or thinking. */}
-                        {selectedModel && activeName !== (selectedModel.split(/[\\/]/).pop() || "")
-                          ? `${t("Loading")} ${selectedModel.split(/[\\/]/).pop()}...`
-                          : t("Thinking...")}
-                      </span>
-                    )}
-                {m.failed && (
-                  <div
-                    role="alert"
-                    className={`text-xs text-[var(--rf-danger)] whitespace-pre-wrap ${m.content ? "mt-2" : ""}`}
-                  >
-                    {m.content
-                      ? t("The reply stopped: {reason}", { reason: m.failed })
-                      : t("No reply: {reason}", { reason: m.failed })}
-                  </div>
-                )}
-                {m.promptProposal && (
-                  <div className="mt-2 pt-2 border-t border-[var(--rf-border)] flex items-center justify-between gap-2 text-xs">
-                    <span className="truncate text-[var(--rf-text-muted)]">
-                      {m.promptProposal.prompt}
-                    </span>
+                {m.content && !streaming && (
+                  <div className="flex items-center gap-2 text-[0.6875rem] text-[var(--rf-text-dim)] opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
                       type="button"
-                      onClick={() => replayInCreate({ prompt: m.promptProposal!.prompt })}
-                      className="rf-btn-secondary px-2.5 py-1 flex items-center gap-1 shrink-0 cursor-pointer"
+                      onClick={() => void actions.copy(m.content, "Copied message")}
+                      className="inline-flex items-center gap-1 hover:text-[var(--rf-text)] cursor-pointer"
                     >
-                      <Wand2 className="w-3 h-3" />
-                      <span>{t("Apply prompt to Images")}</span>
+                      <Copy className="w-3 h-3" />
+                      <span>{t("Copy")}</span>
                     </button>
+                    {m.role === "assistant" && voiceStatus?.tts && (
+                      <button
+                        type="button"
+                        onClick={() => void speakReply(m.content)}
+                        className="inline-flex items-center gap-1 hover:text-[var(--rf-text)] cursor-pointer"
+                      >
+                        <Volume2 className="w-3 h-3" />
+                        <span>{t("Read aloud")}</span>
+                      </button>
+                    )}
+                    {m.role === "assistant" && idx === messages.length - 1 && (
+                      <button
+                        type="button"
+                        onClick={handleRegenerate}
+                        className="inline-flex items-center gap-1 hover:text-[var(--rf-text)] cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>{t("Regenerate")}</span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
-              {m.sources && m.sources.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 text-[0.6875rem] text-[var(--rf-text-dim)]">
-                  {m.sources.map((src, sIdx) => (
-                    <span
-                      key={sIdx}
-                      className="px-2 py-0.5 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)]"
-                    >
-                      [{src.id || sIdx + 1}] {src.name}
-                      {src.page ? ` p.${src.page}` : ""}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {m.content && !streaming && (
-                <div className="flex items-center gap-2 text-[0.6875rem] text-[var(--rf-text-dim)] opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button
-                    type="button"
-                    onClick={() => void actions.copy(m.content, "Copied message")}
-                    className="inline-flex items-center gap-1 hover:text-[var(--rf-text)] cursor-pointer"
-                  >
-                    <Copy className="w-3 h-3" />
-                    <span>{t("Copy")}</span>
-                  </button>
-                  {m.role === "assistant" && voiceStatus?.tts && (
-                    <button
-                      type="button"
-                      onClick={() => void speakReply(m.content)}
-                      className="inline-flex items-center gap-1 hover:text-[var(--rf-text)] cursor-pointer"
-                    >
-                      <Volume2 className="w-3 h-3" />
-                      <span>{t("Read aloud")}</span>
-                    </button>
-                  )}
-                  {m.role === "assistant" && idx === messages.length - 1 && (
-                    <button
-                      type="button"
-                      onClick={handleRegenerate}
-                      className="inline-flex items-center gap-1 hover:text-[var(--rf-text)] cursor-pointer"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>{t("Regenerate")}</span>
-                    </button>
-                  )}
-                </div>
-              )}
             </div>
-          </div>
-        ))}
+          ),
+        )}
         <div ref={threadEndRef} />
       </div>
 
