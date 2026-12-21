@@ -817,7 +817,10 @@ class pipeline:
                     )
                 if self.vision_projector:
                     source = gen_data.get("_tool_source_path")
-                    detail = gen_data.get("image_detail", "standard")
+                    # The review only judges the result against the request: low
+                    # detail (512 px) unless the user asked for high, so a
+                    # before/after pair costs about 700 vision tokens, not 2,600.
+                    detail = "high" if gen_data.get("image_detail") == "high" else "low"
                     if request.name == "edit_image" and source and Path(source).is_file():
                         # An edit is judged against its source: only what was asked may
                         # change. Seeing the result alone, a style-reference "edit" that
@@ -1549,10 +1552,34 @@ class pipeline:
                             if improved and round_index < rounds:
                                 import dataclasses
 
+                                arguments = {**request.arguments, "prompt": improved}
+                                context = request.context
+                                source = gen_data.get("_tool_source_path")
+                                if request.source_id is not None and source:
+                                    # The first edit became the Editor session's current
+                                    # image: the retry edits the original again, in a
+                                    # fresh session (the old revision was refused).
+                                    from ruinedfooocus.server.routes.chat import (
+                                        _editor_context,
+                                    )
+
+                                    fresh = _editor_context(Path(source), request.owner)
+                                    context = dataclasses.replace(
+                                        context,
+                                        session_id=fresh["session_id"],
+                                        revision=fresh["revision"],
+                                        source_id=fresh["source_id"],
+                                    )
+                                    arguments["source_id"] = fresh["source_id"]
                                 again = dataclasses.replace(
                                     request,
                                     call_id=f"{request.call_id}-r{round_index + 1}",
-                                    arguments={**request.arguments, "prompt": improved},
+                                    arguments=arguments,
+                                    context=context,
+                                    # The chat model reloaded around the image job: the
+                                    # next call belongs to the model loaded now (the old
+                                    # binding failed every retry as "model changed").
+                                    runtime_binding=self.image_tool_capability().get("binding"),
                                 )
                                 shown = (
                                     answer + "\n\n" + f"Trying again ({round_index + 1}/{rounds})."
@@ -1583,6 +1610,7 @@ class pipeline:
                                     request,
                                     call_id=f"{request.call_id}-v{variation + 1}",
                                     variation=variation + 1,
+                                    runtime_binding=self.image_tool_capability().get("binding"),
                                 )
                                 shown = answer + "\n\n" + f"Image {variation + 2} of {count}."
                                 worker.add_result(

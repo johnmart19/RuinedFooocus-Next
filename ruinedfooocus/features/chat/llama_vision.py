@@ -149,8 +149,8 @@ def projector_path(settings, model=None, progress=None):
 
 
 def image_content(image_path, *, detail="standard", lossless=False):
-    if detail not in ("standard", "high"):
-        raise ValueError("Choose standard or high image detail.")
+    if detail not in ("low", "standard", "high"):
+        raise ValueError("Choose low, standard or high image detail.")
     source_context = (
         nullcontext(image_path) if isinstance(image_path, Image.Image) else Image.open(image_path)
     )
@@ -160,7 +160,9 @@ def image_content(image_path, *, detail="standard", lossless=False):
         # Match the existing API review input budget. The Chat upload and Editor
         # paths already use the smaller still-image budget before decoding.
         check_image_size(source, 64 * 1024 * 1024)
-        limit = 2048 if detail == "high" else 1024
+        # Low (512 px, a quarter of the vision tokens) is for Chat's own reviews:
+        # whether an edit changed what was asked needs no fine detail.
+        limit = {"high": 2048, "standard": 1024, "low": 512}[detail]
         longest = max(source.size)
         if longest > limit:
             size = tuple(max(1, round(side * limit / longest)) for side in source.size)

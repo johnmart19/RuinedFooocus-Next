@@ -18,21 +18,15 @@ PICTURES = ("attached", "latest")
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 
 GUIDANCE = (
-    "Media tools: generate_video, generate_3d and generate_audio start a job in the "
-    "app and show it in the chat as it runs. Call one only when the current request "
-    "asks for that medium. A request to say, speak, voice, narrate or read something "
-    "aloud, or for a spoken dialogue, conversation, podcast, song or sound, asks for "
-    "audio: call generate_audio rather than writing the script as text. Pick a model from the tool's list by what it is for; for "
-    "speech, one whose language matches the text (a Japanese model speaks only "
-    "Japanese). By what it needs: a model "
-    "that needs a picture takes the user's attached picture ('attached') or the latest "
-    "generated image ('latest'); one that needs a prompt takes your concise "
-    "description of the requested result. For speech, the prompt is the exact text to "
-    "speak. For a conversation between several people, pick a model whose entry gives a "
-    "dialogue format, write the text in exactly that format, and give one preset voice "
-    "per speaker in 'speakers', in the order the text tags them (without voices the "
-    "speakers sound alike or lines repeat). Do not claim the result is ready: the app "
-    "shows it when the job finishes."
+    "Media tools: generate_video, generate_3d and generate_audio start a job the chat "
+    "shows as it runs. Call one only when the current request asks for that medium; a "
+    "request to say, voice, narrate or read aloud, or for dialogue, a podcast, song or "
+    "sound, asks for audio, not text. Pick the model by what it is for; for speech, "
+    "one whose language matches the text. A model that needs a picture takes "
+    "'attached' or 'latest'; otherwise give a concise description, or for speech the "
+    "exact words. For several speakers use a model with a dialogue format, write "
+    "that format and give one preset voice per speaker in 'speakers', in order. Do "
+    "not say the result is ready: the app shows it."
 )
 # Kokoro voice ids name language and gender: af_heart is American English, female.
 VOICE_CODE = (

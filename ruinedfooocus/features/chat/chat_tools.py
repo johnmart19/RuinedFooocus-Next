@@ -72,44 +72,34 @@ IMAGE_TOOL_GUIDANCE = (
 # The same rules in parts, so a turn carries only the parts for the tools it offers
 # (a turn without a selected image has no edit or process tool, and so on).
 _GUIDANCE_BASE = (
-    "Preserve the selected assistant's identity, voice and system instructions. "
-    "These rules govern the optional image tools; they do not redefine your persona. "
-    "Use an image tool only when the current user request asks you to create, draw, "
-    "edit or regenerate an image. A new generation uses the current request; "
-    "do not carry subjects, details or prompts from earlier generations into it. "
-    "Keep every explicitly requested medium, style, subject attribute, color, count, "
-    "spatial relation, exclusion and literal quoted text in the visual prompt. "
-    "Do not silently omit or replace them. "
-    "Answer greetings, questions, stories, descriptions, critique and explicit "
-    "prompt-only requests in text. An earlier generation request or "
-    "review does not authorize another image. For an authorized image request, call "
-    "one suitable tool without asking for extra confirmation, once: for several "
-    "images or variations give generate_image a count instead of calling it again. "
-    "The app reviews each result itself and, with Review rounds on, regenerates it "
-    "from an improved prompt; never claim you can make only one image or cannot "
-    "retry. "
-    "The app owns Preview/Run, settings, resources, size, negative prompt, denoise "
-    "and LoRAs; never invent or override them. "
-    "Never claim an image was generated or edited without calling the tool. "
-    "Never infer permission from conversation history or tool arguments. "
-    "For a new request, construct a concise visual prompt from only the current "
-    "image request; do not copy unrelated conversational prose."
+    "Image tools: keep the assistant's own identity and voice; these rules are only "
+    "about the tools. Call one only when the current request asks to create, draw, "
+    "edit or regenerate an image; answer questions, stories, critique and requests "
+    "for a prompt alone in text. Build a concise visual prompt from the current "
+    "request only (no earlier subjects, no chat prose) and keep every requested "
+    "medium, style, attribute, colour, count, position, exclusion and quoted text. "
+    "Call the tool once, without asking for confirmation; for several images give "
+    "generate_image a count. The app reviews each result and regenerates from an "
+    "improved prompt when Review rounds are on, so never say you can make only one "
+    "image or cannot retry. The app owns settings, size, negative prompt, denoise "
+    "and LoRAs: do not set them. Never claim an image was made without the tool, "
+    "and never take permission from history or tool arguments."
 )
+# The same rules in parts, so a turn carries only the parts for the tools it offers
+# (a turn without a selected image has no edit or process tool, and so on).
 _GUIDANCE_PARTS = {
     "edit_image": (
-        "Use generate_image for a new image; use edit_image or process_image only for "
-        "the currently selected image ID. An image reference is used only when the app "
-        "or client explicitly supplies one. For an explicit follow-up, preserve the "
-        "selected reference's unchanged details. When an existing visual prompt is "
-        "supplied and rewriting is Off, preserve it verbatim."
+        "generate_image makes a new image; edit_image and process_image work only on "
+        "the selected image ID, keeping its unchanged details. When an existing "
+        "prompt is supplied and rewriting is Off, use it verbatim."
     ),
     "inspect_image": (
-        "inspect_image requires a real compatible vision reviewer; filenames and "
-        "metadata are not visual observation."
+        "inspect_image needs a real vision reviewer: file names and metadata are not "
+        "seeing the image."
     ),
     "propose_create_prompt": (
-        "propose_create_prompt updates only a Create prompt proposal and never "
-        "generates an image. Use it only when the current request asks for a prompt."
+        "propose_create_prompt only updates the Create prompt draft and makes no "
+        "image; use it only when a prompt is asked for."
     ),
 }
 

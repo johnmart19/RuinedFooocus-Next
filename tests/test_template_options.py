@@ -504,7 +504,9 @@ class EditTemplateTests(unittest.TestCase):
                 bound, _ = ct.compose("t", "m.safetensors", staged)
             self.assertFalse((Path(directory) / names[0]).exists())
         self.assertEqual(bound["20"]["inputs"]["image"], names[0])
-        self.assertEqual(bound["21"]["inputs"]["image"], "example2.png")
+        # A spare image input repeats the last image given, never the template's
+        # sample file (absent on a user's PC).
+        self.assertEqual(bound["21"]["inputs"]["image"], names[0])
         self.assertEqual(bound["5"]["inputs"], {"width": 1024, "height": 1024})
         self.assertEqual(bound["6"]["inputs"]["text"], "make it blue")
 
