@@ -163,3 +163,18 @@ class ClosestChoiceTests(unittest.TestCase):
         self.assertEqual(_closest_choice(2, ["1", "2", "3"]), "2")
         self.assertEqual(_closest_choice("other", models), "other")
         self.assertIs(_closest_choice(True, ["1"]), True)
+
+
+class ThinkingOverrideTests(unittest.TestCase):
+    def test_a_requests_own_thinking_choice_replaces_the_saved_one(self):
+        template = TemplateReasoningTests.BOTH
+        client = model_profiles.ProfiledChatClient(
+            object(),
+            None,
+            {"llm_chat_reasoning_mode": "On"},
+            template=template,
+            initialized=True,
+            resources=(("m", 1),),
+        )
+        state = client.reasoning_state({"chat_template_kwargs": {"reasoning_effort": "off"}})
+        self.assertEqual(state["template_kwargs"], {"reasoning_effort": "off"})

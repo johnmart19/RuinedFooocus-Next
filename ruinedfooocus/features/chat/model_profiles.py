@@ -263,6 +263,7 @@ def _template_variables(template):
     )
 
 
+THINKING_KEYS = ("enable_thinking", "reasoning_effort")
 EFFORT_ORDER = ("minimal", "low", "medium", "high", "xhigh", "max")
 
 
@@ -304,8 +305,11 @@ def template_reasoning_choices(template):
     """
 
     def render(**kwargs):
+        # llama-server passes enable_thinking=true unless a request sets it, so a
+        # choice is tested as the server renders it (Qwen4 refuses effort "off"
+        # beside it: its Off is enable_thinking=false).
         try:
-            return _render_template(template, **kwargs)
+            return _render_template(template, **{"enable_thinking": True, **kwargs})
         except Exception:
             return None
 
@@ -939,6 +943,10 @@ class ProfiledChatClient:
         if override is not None:
             if not isinstance(override, Mapping):
                 raise ValueError("chat_template_kwargs must be a JSON object.")
+            if any(key in override for key in THINKING_KEYS):
+                # A request's own thinking choice (a review, a summary) replaces the
+                # saved one: Qwen4 refuses enable_thinking=true beside effort "off".
+                kwargs = {key: value for key, value in kwargs.items() if key not in THINKING_KEYS}
             kwargs.update(override)
         if kwargs:
             status = "Template request: " + ", ".join(
