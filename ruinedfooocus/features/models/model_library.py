@@ -186,13 +186,25 @@ def _template_parts(path):
     from ruinedfooocus.features.generation import comfy_templates
     from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
 
+    from ruinedfooocus.backends.comfy import template_classes
+
     try:
-        template = comfy_templates.template_for(Path(path))
-        files = (catalogue.required_files(template) or []) if template else []
+        # Its main template, its edit template and the template that ships the file:
+        # Qwen Image Edit's 4-step LoRA is loaded only by its edit template.
+        templates = {
+            comfy_templates.template_for(Path(path)),
+            comfy_templates.edit_template_for(Path(path)),
+            template_classes.template_for_file(Path(path).name),
+        } - {None}
+        names = []
+        for template in sorted(templates):
+            for item in catalogue.required_files(template) or []:
+                if item["name"] not in names:
+                    names.append(item["name"])
         missing = comfy_templates.companion_files(Path(path))
     except Exception:
         return [], []
-    return [item["name"] for item in files], missing
+    return names, missing
 
 
 def scan(manager, *, hash_files=True, refresh=None):

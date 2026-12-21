@@ -3746,6 +3746,15 @@ def compose(template_id, model_path, data, loras=(), components=None):
                         "_rf_model", key, widget, chosen, label="model"
                     )
     if model is None:
+        from ruinedfooocus.backends.comfy import template_classes
+
+        own = template_classes.template_for_file(Path(str(model_path)).name)
+        if own and "Image Edit" in ((template_index().get(own) or {}).get("tags") or ()):
+            # An edit-only file (Qwen Image Edit) has no text-to-image workflow.
+            raise ValueError(
+                f"{Path(str(model_path)).name} edits pictures: give it one (Editor, Chat "
+                "or an image prompt), or pick another model for text to image"
+            )
         raise ValueError("the template has no model input")
     components = components or {}
     folder = MODEL_LOADERS[flow.prompt[model.node]["class_type"]]
