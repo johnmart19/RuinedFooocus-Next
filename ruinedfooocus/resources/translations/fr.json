@@ -4066,5 +4066,7 @@
   "library.clear_selection": "Effacer la sélection",
   "library.reason_choose_in_components": "Pas la pièce par défaut d'un modèle installé ; choisissez-la pour l'un d'eux dans Composants",
   "library.download_missing_confirm": "Télécharger {size} de pièces manquantes pour {name} ?",
-  "library.download_missing_size": "Télécharger les pièces manquantes ({size})"
+  "library.download_missing_size": "Télécharger les pièces manquantes ({size})",
+  "chat.tools_too_small": "Texte seul : trop petit pour les outils d'image",
+  "chat.tools_too_small_hint": "Les modèles de moins de 1,5 milliard de poids appellent mal les outils d'image. Chargez un modèle de chat plus grand pour créer ou retoucher des images depuis le chat."
 }

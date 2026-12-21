@@ -383,6 +383,38 @@ def controlled_reasoning_kwargs(capability, values):
     return {} if effort == "Auto" else {"reasoning_effort": effort.lower()}
 
 
+# Below this, a model reads the tool instructions as a script: MiniCPM-V 1B called
+# the image tool for "why is the sky blue?" and wrote unusable calls for real image
+# requests, while LFM3 1.7B and larger chose correctly. Its tool prompt also costs
+# more than such a model's whole answer.
+MIN_TOOL_PARAMETERS = 1_500_000_000
+
+
+@lru_cache(maxsize=64)
+def _parameter_count(path, signature):
+    from ruinedfooocus.features.models.gguf_metadata import read_gguf_header
+
+    try:
+        header, _architecture = read_gguf_header(path)
+        return sum(
+            math.prod(tensor["shape"]) for name, tensor in header.items() if name != "__metadata__"
+        )
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
+def model_parameters(path):
+    """Total weights in a GGUF file (its first part for a split model), or None."""
+    from ruinedfooocus.features.models.model_identity import file_signature
+
+    if not path:
+        return None
+    try:
+        return _parameter_count(str(Path(path).resolve()), tuple(file_signature(path)))
+    except (OSError, ValueError, TypeError, KeyError):
+        return None
+
+
 def initialized_image_tools(
     artifact,
     values,
@@ -392,6 +424,7 @@ def initialized_image_tools(
     resources=(),
     vision=False,
     initialized_runtime=None,
+    parameters=None,
 ):
     """Bind tool transport to a loaded runtime, exact template and file identities.
 
@@ -408,6 +441,16 @@ def initialized_image_tools(
     }
     if not initialized or not resources or not isinstance(template, str) or not template:
         return result
+    if parameters and parameters < MIN_TOOL_PARAMETERS:
+        return {
+            **result,
+            "too_small": True,
+            "reason": (
+                f"Too small for image tools ({parameters / 1e9:.1f}B weights): models under "
+                f"{MIN_TOOL_PARAMETERS / 1e9:.1f}B call them unreliably. Chat still answers "
+                "in text; use a larger model to make or edit pictures from Chat."
+            ),
+        }
     if artifact is None or not artifact.get("artifact", {}).get("sha256"):
         # A model RF has no profile for: its own chat template decides.
         return _template_image_tools(result, values, template, resources, vision)
@@ -586,6 +629,7 @@ class ProfiledChatClient:
         resources=(),
         vision=False,
         initialized_runtime=None,
+        parameters=None,
     ):
         self.client = client
         self.profile = profile_for(artifact) if settings.get("llm_use_model_defaults", True) else {}
@@ -618,6 +662,7 @@ class ProfiledChatClient:
             resources=resources,
             vision=vision,
             initialized_runtime=initialized_runtime,
+            parameters=parameters,
         )
         self.reasoning_settings = deepcopy(
             {

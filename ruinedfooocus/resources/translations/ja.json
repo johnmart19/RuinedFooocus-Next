@@ -4066,5 +4066,7 @@
   "library.clear_selection": "選択を解除",
   "library.reason_choose_in_components": "インストール済みモデルの既定パーツではありません。コンポーネントでモデルに割り当ててください",
   "library.download_missing_confirm": "{name} の不足パーツ {size} をダウンロードしますか？",
-  "library.download_missing_size": "不足パーツをダウンロード（{size}）"
+  "library.download_missing_size": "不足パーツをダウンロード（{size}）",
+  "chat.tools_too_small": "テキストのみ: 画像ツールには小さすぎます",
+  "chat.tools_too_small_hint": "15 億パラメーター未満のモデルは画像ツールを正しく呼び出せません。チャットで画像を作成・編集するには、より大きなチャットモデルを読み込んでください。"
 }

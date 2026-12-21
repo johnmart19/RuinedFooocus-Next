@@ -4066,5 +4066,7 @@
   "library.clear_selection": "Selectie wissen",
   "library.reason_choose_in_components": "Geen standaardonderdeel van een geïnstalleerd model; kies het voor een model bij Componenten",
   "library.download_missing_confirm": "{size} aan ontbrekende onderdelen voor {name} downloaden?",
-  "library.download_missing_size": "Ontbrekende onderdelen downloaden ({size})"
+  "library.download_missing_size": "Ontbrekende onderdelen downloaden ({size})",
+  "chat.tools_too_small": "Alleen tekst: te klein voor beeldhulpmiddelen",
+  "chat.tools_too_small_hint": "Modellen onder 1,5 miljard gewichten roepen beeldhulpmiddelen onbetrouwbaar aan. Laad een groter chatmodel om vanuit de chat afbeeldingen te maken of te bewerken."
 }

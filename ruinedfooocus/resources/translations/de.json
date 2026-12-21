@@ -4066,5 +4066,7 @@
   "library.clear_selection": "Auswahl aufheben",
   "library.reason_choose_in_components": "Kein Standardteil eines installierten Modells; in Komponenten für eines auswählen",
   "library.download_missing_confirm": "{size} fehlende Teile für {name} herunterladen?",
-  "library.download_missing_size": "Fehlende Teile herunterladen ({size})"
+  "library.download_missing_size": "Fehlende Teile herunterladen ({size})",
+  "chat.tools_too_small": "Nur Text: zu klein für Bildwerkzeuge",
+  "chat.tools_too_small_hint": "Modelle unter 1,5 Mrd. Gewichten rufen Bildwerkzeuge unzuverlässig auf. Lade ein größeres Chatmodell, um im Chat Bilder zu erstellen oder zu bearbeiten."
 }

@@ -4066,5 +4066,7 @@
   "library.clear_selection": "Wyczyść zaznaczenie",
   "library.reason_choose_in_components": "Nie jest domyślną częścią żadnego zainstalowanego modelu; wybierz go dla modelu w Komponentach",
   "library.download_missing_confirm": "Pobrać {size} brakujących części dla {name}?",
-  "library.download_missing_size": "Pobierz brakujące części ({size})"
+  "library.download_missing_size": "Pobierz brakujące części ({size})",
+  "chat.tools_too_small": "Tylko tekst: za mały na narzędzia obrazów",
+  "chat.tools_too_small_hint": "Modele poniżej 1,5 mld wag wywołują narzędzia obrazów zawodnie. Wczytaj większy model czatu, aby tworzyć lub edytować obrazy z czatu."
 }

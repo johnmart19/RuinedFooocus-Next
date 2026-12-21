@@ -4066,5 +4066,7 @@
   "library.clear_selection": "Limpar seleção",
   "library.reason_choose_in_components": "Não é a peça padrão de um modelo instalado; escolha-a para um em Componentes",
   "library.download_missing_confirm": "Baixar {size} de peças que faltam para {name}?",
-  "library.download_missing_size": "Baixar peças que faltam ({size})"
+  "library.download_missing_size": "Baixar peças que faltam ({size})",
+  "chat.tools_too_small": "Só texto: pequeno demais para as ferramentas de imagem",
+  "chat.tools_too_small_hint": "Modelos com menos de 1,5 bilhão de pesos chamam as ferramentas de imagem de forma pouco confiável. Carregue um modelo de chat maior para criar ou editar imagens pelo chat."
 }

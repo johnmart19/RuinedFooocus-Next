@@ -4066,5 +4066,7 @@
   "library.clear_selection": "清除選取",
   "library.reason_choose_in_components": "不是任何已安裝模型的預設部件；可在「元件」中為模型選取它",
   "library.download_missing_confirm": "為 {name} 下載 {size} 的缺少部件？",
-  "library.download_missing_size": "下載缺少部件（{size}）"
+  "library.download_missing_size": "下載缺少部件（{size}）",
+  "chat.tools_too_small": "僅文字：模型太小，無法使用影像工具",
+  "chat.tools_too_small_hint": "參數少於 15 億的模型無法可靠地呼叫影像工具。要在聊天中產生或編輯圖片，請載入更大的聊天模型。"
 }

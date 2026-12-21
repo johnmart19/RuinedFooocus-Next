@@ -7,6 +7,7 @@ from ruinedfooocus.features.chat.llama_models import DEFAULT_MODEL, resolve_mode
 from ruinedfooocus.features.chat.model_profiles import (
     ProfiledChatClient,
     embedded_reasoning_template,
+    model_parameters,
     chat_load_profile,
     configure_embedded_profile,
 )
@@ -592,6 +593,7 @@ class pipeline:
                 resources=source_signatures + template_signatures,
                 vision=bool(projector),
                 initialized_runtime=initialized_runtime,
+                parameters=model_parameters(llm_path),
             )
         except Exception:
             if isinstance(client, NativeServer):
@@ -1197,7 +1199,9 @@ class pipeline:
                     + _prompt_rule(tool_context)
                 )
                 if tools
-                else ""
+                # Without this, a model told nothing may claim it made the picture.
+                else "\nThis chat model cannot make or edit pictures here. If asked for one, "
+                "say so in one sentence and suggest loading a larger chat model."
             )
         else:
             tools = None

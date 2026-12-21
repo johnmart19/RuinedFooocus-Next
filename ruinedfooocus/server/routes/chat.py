@@ -242,6 +242,7 @@ def get_chat_models():
         "selected_projector": projector_setting(shared.settings.default_settings),
         "drafter_choices": dict(shared.settings.default_settings.get("llm_drafter_choice") or {}),
         "active_model": runtime.get("active_model"),
+        "image_tools_too_small": bool(runtime.get("image_tools_too_small")),
         "runtime_snapshot": runtime.get("runtime_snapshot"),
         "load_state": runtime.get("load_state"),
         "vision_projector": str(vision_projector) if vision_projector else None,

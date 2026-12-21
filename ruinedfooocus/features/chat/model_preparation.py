@@ -90,10 +90,13 @@ def initialized_runtime_status():
         return {"active_model": None, "runtime_snapshot": None, "load_state": None}
     status = owner.runtime_status()
     paths = getattr(owner, "loaded_paths", ())
+    tools = owner.image_tool_capability() if hasattr(owner, "image_tool_capability") else {}
     return {
         "active_model": str(paths[0]) if paths else None,
         "runtime_snapshot": status["initialized"],
         "load_state": status["load"],
+        # Chat says so beside the model name: a 1B model does not say it cannot draw.
+        "image_tools_too_small": bool(tools.get("too_small")),
     }
 
 

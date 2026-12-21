@@ -4066,5 +4066,7 @@
   "library.clear_selection": "Borrar selección",
   "library.reason_choose_in_components": "No es la pieza predeterminada de ningún modelo instalado; elígela para uno en Componentes",
   "library.download_missing_confirm": "¿Descargar {size} de piezas que faltan para {name}?",
-  "library.download_missing_size": "Descargar piezas que faltan ({size})"
+  "library.download_missing_size": "Descargar piezas que faltan ({size})",
+  "chat.tools_too_small": "Solo texto: demasiado pequeño para las herramientas de imagen",
+  "chat.tools_too_small_hint": "Los modelos de menos de 1,5 mil millones de pesos usan mal las herramientas de imagen. Carga un modelo de chat más grande para crear o editar imágenes desde el chat."
 }

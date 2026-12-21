@@ -4066,5 +4066,7 @@
   "library.clear_selection": "Clear selection",
   "library.reason_choose_in_components": "Not the default part of an installed model; pick it for one in Components",
   "library.download_missing_confirm": "Download {size} of missing parts for {name}?",
-  "library.download_missing_size": "Download missing parts ({size})"
+  "library.download_missing_size": "Download missing parts ({size})",
+  "chat.tools_too_small": "Text only: too small for image tools",
+  "chat.tools_too_small_hint": "Models under 1.5B weights call image tools unreliably. Load a larger chat model to make or edit pictures from Chat."
 }

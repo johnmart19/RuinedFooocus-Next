@@ -4066,5 +4066,7 @@
   "library.clear_selection": "Rensa markering",
   "library.reason_choose_in_components": "Inte standarddelen för någon installerad modell; välj den för en modell i Komponenter",
   "library.download_missing_confirm": "Ladda ned {size} saknade delar för {name}?",
-  "library.download_missing_size": "Ladda ned saknade delar ({size})"
+  "library.download_missing_size": "Ladda ned saknade delar ({size})",
+  "chat.tools_too_small": "Endast text: för liten för bildverktyg",
+  "chat.tools_too_small_hint": "Modeller under 1,5 miljarder vikter anropar bildverktyg opålitligt. Läs in en större chattmodell för att skapa eller redigera bilder från chatten."
 }

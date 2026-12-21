@@ -92,6 +92,7 @@ interface ChatModelsResponse {
   selected: string;
   selected_projector?: string;
   active_model: string | null;
+  image_tools_too_small?: boolean;
   runtime_snapshot?: Record<string, unknown> | null;
   load_state?: Record<string, unknown> | null;
   vision_projector: string | null;
@@ -206,6 +207,7 @@ export const ChatPage: React.FC = () => {
   // Per model, saved in Settings (llm_drafter_choice); applies on the next load.
   const [drafterChoices, setDrafterChoices] = useState<Record<string, string>>({});
   const [activeModel, setActiveModel] = useState<string | null>(null);
+  const [toolsTooSmall, setToolsTooSmall] = useState(false);
   // A model loaded from elsewhere (another tab, the API, MCP) becomes the picker's
   // choice too, so the picker and the loaded-model chip agree.
   const activeName = activeModel ? activeModel.split(/[\\/]/).pop() || "" : "";
@@ -353,6 +355,7 @@ export const ChatPage: React.FC = () => {
       setCatalogue(res.catalogue || []);
       setProjectors(res.projectors || []);
       setActiveModel(res.active_model || null);
+      setToolsTooSmall(Boolean(res.image_tools_too_small));
       setActiveProjector(res.vision_projector || null);
       setModelHasVision(Boolean(res.model_has_vision));
       setVisionReviewers(res.vision_reviewers || []);
@@ -1366,6 +1369,16 @@ export const ChatPage: React.FC = () => {
                   : t("llama.cpp ({backend}) · Loading the model...", { backend: llamaBackend })
                 : t("llama.cpp ({backend}) · Idle", { backend: llamaBackend })}
           </span>
+          {activeModel && toolsTooSmall && (
+            <span
+              className="text-[0.6875rem] text-[var(--rf-text-muted)]"
+              title={t(
+                "Models under 1.5B weights call image tools unreliably. Load a larger chat model to make or edit pictures from Chat."
+              )}
+            >
+              {t("Text only: too small for image tools")}
+            </span>
+          )}
           {Boolean(moeCache?.enabled) && (
             <span className="px-2 py-1 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-[0.6875rem] text-[var(--rf-text-muted)]">
               MoE Cache

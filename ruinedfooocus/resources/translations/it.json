@@ -4066,5 +4066,7 @@
   "library.clear_selection": "Annulla selezione",
   "library.reason_choose_in_components": "Non è la parte predefinita di un modello installato; sceglila per uno in Componenti",
   "library.download_missing_confirm": "Scaricare {size} di parti mancanti per {name}?",
-  "library.download_missing_size": "Scarica le parti mancanti ({size})"
+  "library.download_missing_size": "Scarica le parti mancanti ({size})",
+  "chat.tools_too_small": "Solo testo: troppo piccolo per gli strumenti immagine",
+  "chat.tools_too_small_hint": "I modelli sotto 1,5 miliardi di pesi usano male gli strumenti immagine. Carica un modello di chat più grande per creare o modificare immagini dalla chat."
 }

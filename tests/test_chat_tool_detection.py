@@ -12,7 +12,7 @@ TOOL_TEMPLATE = (
 PLAIN_TEMPLATE = "{% for m in messages %}{{ m.role }}: {{ m.content }}{% endfor %}"
 
 
-def _detect(template, values=None, artifact=None):
+def _detect(template, values=None, artifact=None, parameters=None):
     return model_profiles.initialized_image_tools(
         artifact,
         values or {},
@@ -20,6 +20,7 @@ def _detect(template, values=None, artifact=None):
         initialized=True,
         resources=(("model.gguf", 1, 2),),
         vision=False,
+        parameters=parameters,
     )
 
 
@@ -28,6 +29,33 @@ class TemplateToolTests(unittest.TestCase):
         found = _detect(TOOL_TEMPLATE)
         self.assertTrue(found["available"])
         self.assertTrue(found["binding"])
+
+    def test_a_model_under_the_size_floor_gets_no_tools(self):
+        found = _detect(TOOL_TEMPLATE, parameters=1_010_000_000)
+        self.assertFalse(found["available"])
+        self.assertIn("Too small", found["reason"])
+        self.assertTrue(_detect(TOOL_TEMPLATE, parameters=1_730_000_000)["available"])
+        # An unreadable size never takes tools away.
+        self.assertTrue(_detect(TOOL_TEMPLATE, parameters=None)["available"])
+
+    def test_the_parameter_count_comes_from_the_gguf_header(self):
+        import tempfile
+        from pathlib import Path
+
+        import numpy
+        from gguf import GGUFWriter
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "tiny.gguf"
+            writer = GGUFWriter(str(path), "llama")
+            writer.add_tensor("a.weight", numpy.zeros((4, 8), dtype=numpy.float32))
+            writer.add_tensor("b.weight", numpy.zeros((3,), dtype=numpy.float32))
+            writer.write_header_to_file()
+            writer.write_kv_data_to_file()
+            writer.write_tensors_to_file()
+            writer.close()
+            self.assertEqual(model_profiles.model_parameters(path), 35)
+        self.assertIsNone(model_profiles.model_parameters(""))
 
     def test_a_template_without_tool_calls_gets_none(self):
         found = _detect(PLAIN_TEMPLATE)
