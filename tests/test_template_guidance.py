@@ -204,7 +204,8 @@ class TemplateCapabilitiesTests(unittest.TestCase):
         self.assertTrue(moss["moss_edit"])
         self.assertTrue(moss["moss_slg"])
         self.assertTrue(moss["sampling_shift"])
-        self.assertFalse(native_edit_supported("MOSSImage", moss_format="Disabled"))
+        # ComfyUI's MOSS-Image edit template edits by instruction (its edit LoRA).
+        self.assertTrue(native_edit_supported("MOSSImage", moss_format="Disabled"))
         self.assertTrue(native_edit_supported("MOSSImage", moss_format="Moss-Image-Edit"))
 
         for cls in ("QwenImage", "QwenImage21", "Flux2", "Ideogram46", "Krea2"):

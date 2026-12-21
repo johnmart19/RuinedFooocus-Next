@@ -136,7 +136,11 @@ def native_edit_supported(family, name="", moss_format="Disabled"):
     family = family or ""
     canonical = ALIASES.get(family, family)
     if canonical == "MOSSImage":
-        return moss_format != "Disabled"
+        # ComfyUI's MOSS-Image edit template (its edit LoRA and TextEncodeMOSSImageEdit)
+        # edits by instruction; the format setting is for RF's own older edit path.
+        return moss_format != "Disabled" or comfy_templates.class_supports_native_edit(
+            canonical
+        )
     if "kontext" in f"{name} {family}".lower():
         return True
     return comfy_templates.class_supports_native_edit(canonical)

@@ -271,18 +271,27 @@ def image_models(limit=16):
 
 
 def edit_models():
-    """[(file name, family)] of installed image models that edit by instruction
-    (Krea 2, Kontext, Qwen Edit...); others only redraw an image lightly (img2img)."""
+    """[(file name, family and edit kind)] of installed image models that edit an
+    image natively, true instruction editors (an Image Edit template: MOSS, Qwen
+    Edit, FLUX.2 Klein...) before style-reference ones (Krea 2 redraws the prompt in
+    the source's style). Other models only redraw an image lightly (img2img)."""
+    from ruinedfooocus.features.generation import comfy_templates
     from ruinedfooocus.features.models.image_components import native_edit_supported
 
     found = []
     for name, family in image_models(limit=64):
         try:
-            if native_edit_supported(family, name):
-                found.append((name, family))
+            if not native_edit_supported(family, name):
+                continue
+            template = comfy_templates.edit_template_for(name)
+            tags = (comfy_templates.template_index().get(template) or {}).get("tags") or ()
         except Exception:
             continue
-    return found[:16]
+        instruction = "Image Edit" in tags or template is None
+        kind = "instruction edit" if instruction else "style reference: redraws, keeps style"
+        found.append((not instruction, name, f"{family}, {kind}"))
+    found.sort(key=lambda row: row[0])
+    return [(name, label) for _, name, label in found[:16]]
 
 
 def _schema(name, description, properties, required):
