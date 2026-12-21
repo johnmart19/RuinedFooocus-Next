@@ -4033,5 +4033,7 @@
   "chat.voice_read_off": "Czytaj odpowiedzi na głos ({model})",
   "chat.voice_mode_on": "Rozmowa głosowa włączona: mów, zrób pauzę, aby wysłać, odpowiedź zostanie odczytana. Kliknij, aby zakończyć.",
   "chat.voice_mode_off": "Rozpocznij rozmowę głosową (bez użycia rąk)",
-  "chat.voice_stop_reading": "Zatrzymaj czytanie"
+  "chat.voice_stop_reading": "Zatrzymaj czytanie",
+  "chat.media_review_request": "Sprawdź ten wynik {kind} (załączono obrazy) względem mojej prośby. Pierwsza linia MATCH, jeśli pasuje, w przeciwnym razie FIX: i co zmienić, a potem zrób to ponownie z poprawką.",
+  "chat.media_review_failed": "Nie udało się sprawdzić wyniku: {reason}"
 }

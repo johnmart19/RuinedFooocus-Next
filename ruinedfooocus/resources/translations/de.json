@@ -4033,5 +4033,7 @@
   "chat.voice_read_off": "Antworten vorlesen ({model})",
   "chat.voice_mode_on": "Sprachgespräch an: sprechen, zum Senden kurz pausieren, die Antwort wird vorgelesen. Zum Beenden klicken.",
   "chat.voice_mode_off": "Sprachgespräch starten (freihändig)",
-  "chat.voice_stop_reading": "Vorlesen beenden"
+  "chat.voice_stop_reading": "Vorlesen beenden",
+  "chat.media_review_request": "Prüfe dieses {kind}-Ergebnis (Bilder davon sind angehängt) anhand meiner Anfrage. Erste Zeile MATCH, wenn es passt, sonst FIX: und was zu ändern ist, dann erstelle es mit der Korrektur neu.",
+  "chat.media_review_failed": "Das Ergebnis konnte nicht geprüft werden: {reason}"
 }

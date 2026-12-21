@@ -4033,5 +4033,7 @@
   "chat.voice_read_off": "답변을 소리 내어 읽기 ({model})",
   "chat.voice_mode_on": "음성 대화 켜짐: 말한 뒤 잠시 멈추면 전송되고 답변을 소리 내어 읽습니다. 클릭하면 종료.",
   "chat.voice_mode_off": "음성 대화 시작 (핸즈프리)",
-  "chat.voice_stop_reading": "읽기 중지"
+  "chat.voice_stop_reading": "읽기 중지",
+  "chat.media_review_request": "이 {kind} 결과(이미지 첨부)를 내 요청과 비교해 확인해 주세요. 맞으면 첫 줄에 MATCH, 아니면 FIX: 와 바꿀 점을 쓰고 수정해서 다시 만들어 주세요.",
+  "chat.media_review_failed": "결과를 확인할 수 없습니다: {reason}"
 }

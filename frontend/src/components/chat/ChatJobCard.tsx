@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Loader2 } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import type { GenerationJob } from "@/api/types";
@@ -19,13 +19,20 @@ const DONE = new Set(["completed", "failed", "cancelled"]);
 export function ChatJobCard({
   jobId,
   onOpenEditor,
+  onDone,
 }: {
   jobId: number;
   onOpenEditor: (pathOrUrl: string) => void;
+  /** Called once when the job completed (Chat reviews the result). */
+  onDone?: (job: GenerationJob) => void;
 }) {
   const { t } = useI18n();
   const [job, setJob] = useState<GenerationJob | null>(null);
   const [missing, setMissing] = useState(false);
+  const onDoneRef = useRef(onDone);
+  useEffect(() => {
+    onDoneRef.current = onDone;
+  }, [onDone]);
 
   useEffect(() => {
     let alive = true;
@@ -36,6 +43,7 @@ export function ChatJobCard({
         if (!alive) return;
         setJob(next);
         if (!DONE.has(next.status)) timer = window.setTimeout(poll, 1500);
+        else if (next.status === "completed") onDoneRef.current?.(next);
       } catch {
         if (alive) setMissing(true);
       }

@@ -4033,5 +4033,7 @@
   "chat.voice_read_off": "Antwoorden voorlezen ({model})",
   "chat.voice_mode_on": "Spraakgesprek aan: spreek, pauzeer om te verzenden, het antwoord wordt voorgelezen. Klik om te stoppen.",
   "chat.voice_mode_off": "Spraakgesprek starten (handsfree)",
-  "chat.voice_stop_reading": "Stoppen met voorlezen"
+  "chat.voice_stop_reading": "Stoppen met voorlezen",
+  "chat.media_review_request": "Controleer dit {kind}-resultaat (afbeeldingen bijgevoegd) tegen mijn verzoek. Eerste regel MATCH als het klopt, anders FIX: en wat er moet veranderen, en maak het opnieuw met de correctie.",
+  "chat.media_review_failed": "Kon het resultaat niet controleren: {reason}"
 }

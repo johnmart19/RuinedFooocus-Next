@@ -4033,5 +4033,7 @@
   "chat.voice_read_off": "Ler as respostas em voz alta ({model})",
   "chat.voice_mode_on": "Conversa por voz ativada: fale, faça uma pausa para enviar e a resposta é lida em voz alta. Clique para encerrar.",
   "chat.voice_mode_off": "Iniciar uma conversa por voz (mãos livres)",
-  "chat.voice_stop_reading": "Parar a leitura"
+  "chat.voice_stop_reading": "Parar a leitura",
+  "chat.media_review_request": "Confira este resultado de {kind} (imagens anexadas) em relação ao meu pedido. Primeira linha MATCH se servir; senão, FIX: e o que mudar, e faça de novo com a correção.",
+  "chat.media_review_failed": "Não foi possível conferir o resultado: {reason}"
 }

@@ -4033,5 +4033,7 @@
   "chat.voice_read_off": "Läs upp svaren ({model})",
   "chat.voice_mode_on": "Röstsamtal på: tala, pausa för att skicka, svaret läses upp. Klicka för att avsluta.",
   "chat.voice_mode_off": "Starta ett röstsamtal (handsfree)",
-  "chat.voice_stop_reading": "Sluta läsa upp"
+  "chat.voice_stop_reading": "Sluta läsa upp",
+  "chat.media_review_request": "Kontrollera detta {kind}-resultat (bilder bifogade) mot min begäran. Första raden MATCH om det stämmer, annars FIX: och vad som ska ändras, och gör om det med rättelsen.",
+  "chat.media_review_failed": "Kunde inte kontrollera resultatet: {reason}"
 }

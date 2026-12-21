@@ -4033,5 +4033,7 @@
   "chat.voice_read_off": "朗读回复（{model}）",
   "chat.voice_mode_on": "语音对话已开启：说话，停顿即发送，回复会被朗读。点击结束。",
   "chat.voice_mode_off": "开始语音对话（免提）",
-  "chat.voice_stop_reading": "停止朗读"
+  "chat.voice_stop_reading": "停止朗读",
+  "chat.media_review_request": "请对照我的请求检查这个{kind}结果（已附图片）。如果符合，第一行写 MATCH；否则写 FIX: 和需要修改的地方，然后按修正重新生成。",
+  "chat.media_review_failed": "无法检查结果：{reason}"
 }

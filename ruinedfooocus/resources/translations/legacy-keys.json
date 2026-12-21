@@ -4027,5 +4027,7 @@
   "Read replies aloud ({model})": "chat.voice_read_off",
   "Voice conversation on: speak, pause to send, the reply is read aloud. Click to end.": "chat.voice_mode_on",
   "Start a voice conversation (hands-free)": "chat.voice_mode_off",
-  "Stop reading": "chat.voice_stop_reading"
+  "Stop reading": "chat.voice_stop_reading",
+  "Check this {kind} result (pictures of it are attached) against my request. First line MATCH if it fits, otherwise FIX: and what to change, then make it again with the fix.": "chat.media_review_request",
+  "Could not review the result: {reason}": "chat.media_review_failed"
 }

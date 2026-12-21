@@ -4033,5 +4033,7 @@
   "chat.voice_read_off": "返信を読み上げる（{model}）",
   "chat.voice_mode_on": "音声会話オン: 話して、少し間を置くと送信され、返信が読み上げられます。クリックで終了。",
   "chat.voice_mode_off": "音声会話を始める（ハンズフリー）",
-  "chat.voice_stop_reading": "読み上げを停止"
+  "chat.voice_stop_reading": "読み上げを停止",
+  "chat.media_review_request": "この{kind}の結果（画像を添付）を私の依頼と照らし合わせて確認してください。合っていれば1行目に MATCH、そうでなければ FIX: と変更点を書き、修正して作り直してください。",
+  "chat.media_review_failed": "結果を確認できませんでした: {reason}"
 }

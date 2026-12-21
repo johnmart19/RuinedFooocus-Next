@@ -4033,5 +4033,7 @@
   "chat.voice_read_off": "朗讀回覆（{model}）",
   "chat.voice_mode_on": "語音對話已開啟：說話，停頓即送出，回覆會被朗讀。點擊結束。",
   "chat.voice_mode_off": "開始語音對話（免持）",
-  "chat.voice_stop_reading": "停止朗讀"
+  "chat.voice_stop_reading": "停止朗讀",
+  "chat.media_review_request": "請對照我的請求檢查這個{kind}結果（已附圖片）。如果符合，第一行寫 MATCH；否則寫 FIX: 和需要修改的地方，然後依修正重新產生。",
+  "chat.media_review_failed": "無法檢查結果：{reason}"
 }

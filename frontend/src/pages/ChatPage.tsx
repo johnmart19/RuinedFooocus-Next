@@ -27,7 +27,7 @@ import {
   AudioLines,
 } from "lucide-react";
 import { apiFetch, getApiBaseUrl, getSessionToken, mediaUrl, uploadMedia } from "@/api/client";
-import type { AssistantItem, ChatModelItem, GalleryItem } from "@/api/types";
+import type { AssistantItem, ChatModelItem, GalleryItem, GenerationJob } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { ChatMarkdown } from "@/components/chat/ChatMarkdown";
 import { ChatJobCard } from "@/components/chat/ChatJobCard";
@@ -109,6 +109,7 @@ const renderMessageContent = (
   reasoning: string | undefined,
   onOpenEditor: (pathOrUrl: string) => void,
   thinkingLabel: string,
+  onJobDone?: (job: GenerationJob) => void,
 ): React.ReactNode => {
   // Split <think>...</think> reasoning sections (also handles unclosed streaming <think>)
   const segments: Array<{ kind: "text" | "think"; body: string }> = [];
@@ -156,7 +157,12 @@ const renderMessageContent = (
       <React.Fragment key={idx}>
         {parts.map((part, i) =>
           i % 2 === 1 ? (
-            <ChatJobCard key={i} jobId={Number(part)} onOpenEditor={onOpenEditor} />
+            <ChatJobCard
+              key={i}
+              jobId={Number(part)}
+              onOpenEditor={onOpenEditor}
+              onDone={onJobDone}
+            />
           ) : part.trim() ? (
             <ChatMarkdown key={i} text={part} onOpenEditor={onOpenEditor} />
           ) : null,
@@ -962,10 +968,60 @@ export const ChatPage: React.FC = () => {
     }
   };
 
+  // After a video or 3D job Chat started finishes, the chat model looks at a
+  // picture of it (three frames, four views) and says whether it fits; on a FIX it
+  // may make it again. At most MEDIA_REVIEWS per message the user sent.
+  const MEDIA_REVIEWS = 2;
+  const messagesRef = useRef(messages);
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+  const mediaReviewsRef = useRef(0);
+  const reviewedJobsRef = useRef(new Set<number>());
+  const [finishedJob, setFinishedJob] = useState<GenerationJob | null>(null);
+  const reviewMediaJob = useEffectEvent((job: GenerationJob) => {
+    if (!reviewOn || reviewedJobsRef.current.has(job.job_id)) return;
+    reviewedJobsRef.current.add(job.job_id);
+    const file = job.images.find((item) =>
+      /\.(glb|gltf|mp4|webm|mov|mkv)$/i.test(item.filename || item.path),
+    );
+    if (!file || mediaReviewsRef.current >= MEDIA_REVIEWS) return;
+    mediaReviewsRef.current += 1;
+    const kind = /\.(glb|gltf)$/i.test(file.filename || file.path) ? t("3D") : t("Video");
+    void (async () => {
+      try {
+        const preview = await apiFetch<{ path: string }>("/api/v1/chat/media-preview", {
+          method: "POST",
+          body: JSON.stringify({ path: file.path }),
+        });
+        const review: ChatMsg = {
+          role: "user",
+          content: t(
+            "Check this {kind} result (pictures of it are attached) against my request. First line MATCH if it fits, otherwise FIX: and what to change, then make it again with the fix.",
+            { kind },
+          ),
+          images: [preview.path],
+        };
+        await streamCompletion([...messagesRef.current, review], [preview.path], []);
+      } catch (error) {
+        pushToast(
+          "error",
+          t("Could not review the result: {reason}", {
+            reason: error instanceof Error ? error.message : String(error),
+          }),
+        );
+      }
+    })();
+  });
+  useEffect(() => {
+    if (finishedJob) reviewMediaJob(finishedJob);
+  }, [finishedJob]);
+
   const handleSend = async (spoken?: string) => {
     const text = (spoken ?? input).trim();
     if (!text || streaming) return;
     stopSpeaking();
+    mediaReviewsRef.current = 0;
     const imgs = [...attachedImages];
     const docs = [...attachedDocs];
     const userMsg: ChatMsg = {
@@ -1541,6 +1597,7 @@ export const ChatPage: React.FC = () => {
                         m.reasoning,
                         handleOpenImageInEditor,
                         t("Thinking process"),
+                        idx === messages.length - 1 ? setFinishedJob : undefined,
                       )
                     : m.content
                   : streaming &&

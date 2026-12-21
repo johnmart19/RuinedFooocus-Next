@@ -99,6 +99,16 @@ not a pixel-preserving edit; its 1 MP output is resampled to the source frame.
 The review of an edit sees the picture before and after, so unasked changes
 count as a mismatch.
 
+Video and 3D results are reviewed after their job finishes (the job waits behind
+the chat turn, so the turn cannot wait for it). With Review on, the page asks
+`POST /api/v1/chat/media-preview` for a picture of the result and sends it in a
+visible "Check this result" turn: three frames of a video (10%, 50%, 90%) or four
+views of a glTF/GLB model (front, right, back, above), drawn on the CPU from its
+triangles, vertex colours and base-colour texture (an untextured shape in clay
+grey; 1.2 s for Hunyuan3D's 319k triangles). The model answers MATCH or FIX and
+may make it again; at most two such reviews follow one message you send. Review
+pictures go to `cache/uploads/chat-reviews` and never open as an Editor source.
+
 Chat's model list shows the drafter in use, or "built-in (MTP)". To check a
 model: load it, then open the backend console; the llama-server line shows the
 flags above.

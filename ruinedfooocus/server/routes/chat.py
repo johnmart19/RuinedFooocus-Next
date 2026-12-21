@@ -868,11 +868,13 @@ def _image_chat_stream(
         elif vision_strategy == "vlm" and vision_reviewer:
             gen_data["vision_enabled"] = True
             gen_data["vision_model"] = vision_reviewer
-    if payload.image_tool_mode in ("preview", "run"):
+    reviewing = bool(image_paths) and "chat-reviews" in Path(image_paths[0]).parts
+    if payload.image_tool_mode in ("preview", "run") and not reviewing:
         # Edit, upscale, remove background and inspect act on a selected Editor
         # image: the attached picture or the latest one Chat made here. Without it
         # Chat could only make new images (an "edit" of an attached picture became a
-        # text-to-image run).
+        # text-to-image run). A review picture of a video or 3D result (media-preview)
+        # is only looked at: the model answers, or remakes the result with its tool.
         source = _conversation_image(history, image_paths, shared.path_manager)
         if source is not None:
             try:
@@ -1147,3 +1149,25 @@ async def speak_voice(payload: VoiceSpeakRequest):
         media_type="audio/wav",
         headers={"X-RF-Voice": json.dumps(facts), "Cache-Control": "no-store"},
     )
+
+
+class MediaPreviewRequest(BaseModel):
+    path: str
+
+
+@router.post("/media-preview", dependencies=[Depends(require_owner_mode)])
+async def media_preview(payload: MediaPreviewRequest):
+    """A picture of a video (three frames) or 3D model (four views) Chat made, for
+    the chat model to review after the job finished."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.chat import media_review
+    from ruinedfooocus.integrations.media_paths import media_file_url, upload_folder
+
+    source = _resolve_allowed_file(payload.path)
+    # Beside attached pictures, so the review turn may attach it like one.
+    folder = Path(upload_folder(shared.path_manager)) / "chat-reviews"
+    try:
+        picture = await asyncio.to_thread(media_review.preview, source, folder)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    return {"path": str(picture), "url": media_file_url(picture)}

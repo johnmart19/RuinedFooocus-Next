@@ -4033,5 +4033,7 @@
   "chat.voice_read_off": "Yanıtları sesli oku ({model})",
   "chat.voice_mode_on": "Sesli konuşma açık: konuşun, göndermek için duraklayın, yanıt sesli okunur. Bitirmek için tıklayın.",
   "chat.voice_mode_off": "Sesli konuşma başlat (eller serbest)",
-  "chat.voice_stop_reading": "Okumayı durdur"
+  "chat.voice_stop_reading": "Okumayı durdur",
+  "chat.media_review_request": "Bu {kind} sonucunu (görselleri ekli) isteğime göre kontrol et. Uyuyorsa ilk satır MATCH, uymuyorsa FIX: ve neyin değişeceği; sonra düzeltmeyle yeniden yap.",
+  "chat.media_review_failed": "Sonuç kontrol edilemedi: {reason}"
 }
