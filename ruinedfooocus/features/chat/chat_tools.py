@@ -63,8 +63,8 @@ _GUIDANCE_PARTS = {
 }
 
 
-def image_tool_guidance(names) -> str:
-    """The image-tool rules for the tools this turn offers."""
+def image_tool_guidance(names, picture=False) -> str:
+    """The image-tool rules for the tools this turn offers; ``picture``: the chat has one."""
     names = set(names)
     parts = [_GUIDANCE_BASE]
     if names & {"edit_image", "process_image"}:
@@ -72,11 +72,11 @@ def image_tool_guidance(names) -> str:
     for name in ("inspect_image", "propose_create_prompt"):
         if name in names:
             parts.append(_GUIDANCE_PARTS[name])
-    if "inspect_image" not in names:
+    if picture and "inspect_image" not in names:
         # Without vision gpt-oss described a fox's "tail curled around its paws".
         parts.append(
-            "You cannot see images: asked what one shows, say so and give only the "
-            "prompt it was made from."
+            "You cannot see images. Asked what one shows, reply in one sentence that you "
+            "cannot see it and quote the prompt it was made from."
         )
     return " ".join(parts)
 

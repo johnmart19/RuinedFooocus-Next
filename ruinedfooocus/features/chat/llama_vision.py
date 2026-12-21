@@ -415,7 +415,8 @@ def requested_vision(model, settings, requested):
     projector = projector_setting(settings)
     if projector == "None":
         return False
-    return projector != "Auto" or model_has_vision(model)
+    # A projector saved for another chat model does not make this one see.
+    return (projector != "Auto" and projector_fits(projector, model)) or model_has_vision(model)
 
 
 def attach_image_feedback(chat, history):

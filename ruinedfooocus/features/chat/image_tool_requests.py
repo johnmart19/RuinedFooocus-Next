@@ -271,11 +271,16 @@ def image_models(limit=16):
     return found[:limit]
 
 
+# Chat models know "SDXL", not that these draw anime: gpt-oss used Anima for a photo.
+ANIME_FAMILIES = ("anima", "illustrious", "noobai", "pony", "animagine")
+
+
 def model_choice(name, family):
     """How a model is offered to the chat model: its name and family in one short
     value ("WAI-Illustrious-17 (SDXL)"), instead of the file name in an enum plus
     the same list again with families in a description (about 400 tokens for 16)."""
-    return f"{Path(name).stem} ({family})"
+    anime = any(word in f"{name} {family}".casefold() for word in ANIME_FAMILIES)
+    return f"{Path(name).stem} ({family}{', anime' if anime else ''})"
 
 
 def chosen_model(value, models):
@@ -373,6 +378,40 @@ _PROMPT = {"type": "string", "minLength": 1, "maxLength": MAX_PROMPT_CHARS}
 MAX_IMAGE_COUNT = 4
 
 
+_PICTURE = (
+    r"picture|image|photo|drawing|картин|изображен|рисун|фото|зображен|малюн|bild|foto|imagen|"
+    r"dessin|immagine|obraz|zdjęci|imagem|afbeelding|resim|画像|写真|사진|그림|图|圖|照片"
+)
+_LOOK = re.compile(
+    r"^\W*(?:please\s+)?(?:look|describe|what|who|where|how many|is|are|does|do you see|can you see|"
+    r"tell me what|посмотри|опиши|что|кто|где|сколько|подивись|що|хто|де|скільки|schau|beschreib|was|"
+    r"wer|wo|mira|qué|quién|regarde|décris|qui|guarda|descrivi|cosa|chi|spójrz|opisz|co|kto|olha|"
+    r"descreva|o que|kijk|beschrijf|wat|wie|titta|beskriv|vad|bak|ne|kim)\b",
+    re.I,
+)
+_MAKE = re.compile(
+    r"\b(?:draw|paint|make|create|generate|render|edit|change|add|remove|turn|again|another|more)\b|ещё|еще|снова|"
+    r"ще раз|нарису|рисуй|создай|"
+    r"сделай|сгенерир|измени|добав|убери|намалю|малюй|створи|зроби|згенеру|зміни|додай|прибери|"
+    r"zeichne|male|erstell|dibuja|crea|dessine|disegna|narysuj|stwórz|desenh|crie|teken|maak|rita|"
+    r"skapa|çiz|描いて|作って|그려|만들어|画|畫|生成",
+    re.I,
+)
+
+
+def asks_about_picture(message) -> bool:
+    """A question about the picture in the chat, not a request to make or change one."""
+    text = str(message or "")
+    return bool(_LOOK.search(text) and re.search(_PICTURE, text, re.I) and not _MAKE.search(text))
+
+
+def asks_for_media(message) -> bool:
+    text = str(message or "")
+    return bool(
+        _MAKE.search(text) or re.search(_PICTURE + r"|video|видео|відео|song|3d", text, re.I)
+    )
+
+
 _SEVERAL = re.compile(
     r"^\s*(?:two|three|four|2|3|4)\s+(?:different\s+|separate\s+)?"
     r"(?:photos?|images?|pictures?|shots?|versions?|variations?)\s*"
@@ -436,7 +475,9 @@ def image_tool_schemas(context, capability):
         generate["function"]["parameters"]["properties"]["model"] = {
             "type": "string",
             "enum": [model_choice(name, family) for name, family in models],
-            "description": "Only when the user names a model or an art style; else omit (Create's model).",
+            "description": "The one that fits the style asked for (no anime model for a photo); "
+            "omit when Create's own fits: "
+            + str(Path(str(context.settings.get("base_model_name") or "")).stem),
         }
     generate["function"]["parameters"]["properties"]["count"] = {
         "type": "string",

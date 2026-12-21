@@ -490,7 +490,9 @@ export const ImageInspector: React.FC<{
                 value={draft.checkpoint}
                 onChange={onSelectCheckpoint}
                 searchable
-                placeholder={bootstrap ? t("No image models installed") : t("Loading...")}
+                placeholder={
+                  !bootstrap || models.length ? t("Loading...") : t("No image models installed")
+                }
                 options={
                   models.length === 0
                     ? [

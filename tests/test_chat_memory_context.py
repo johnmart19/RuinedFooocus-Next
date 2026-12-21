@@ -297,8 +297,8 @@ class SmallModelTests(unittest.TestCase):
             "Запам'ятай мене",
             "記住我的名字",
         ):
-            self.assertTrue(memories.asks_to_change(text), text)
-        self.assertFalse(memories.asks_to_change("Why is the sky blue?"))
+            self.assertIsNotNone(memories.change_request(text), text)
+        self.assertIsNone(memories.change_request("Why is the sky blue?"))
 
 
 class LoopTests(unittest.TestCase):
@@ -347,11 +347,48 @@ class LooseMemoryIdTests(unittest.TestCase):
         self.assertIn("already forgotten", line)
         self.assertEqual(len(memories.load()), 1)
 
-    def test_recall_questions_do_not_force_a_change(self):
-        self.assertFalse(memories.asks_to_change("What do you remember about me?"))
-        self.assertFalse(memories.asks_to_change("Do you still remember my name?"))
-        self.assertTrue(memories.asks_to_change("Please remember that I like foxes."))
-        self.assertTrue(memories.asks_to_change("Forget that I like anime."))
+    def test_what_a_message_asks_of_memory(self):
+        for text in (
+            "What do you remember about me?",
+            "Do you still remember my name?",
+            "I can't remember the name of that film",
+            "Remember when we drew a fox?",
+            "Forget it.",
+            "Remove the hat from the picture",
+            "Что ты обо мне помнишь?",
+        ):
+            self.assertIsNone(memories.change_request(text), text)
+        for text, kind in (
+            ("Please remember that I like foxes.", "remember"),
+            ("Don't forget my name is Ivan", "remember"),
+            ("Не забудь, меня зовут Иван", "remember"),
+            ("Vergiss nicht, ich heiße Ivan", "remember"),
+            ("Forget that I like anime.", "forget"),
+            ("Draw a fox and forget that I like anime", "forget"),
+            ("Забудь, что я люблю аниме", "forget"),
+            ("Delete the note about anime", "forget"),
+        ):
+            self.assertEqual(memories.change_request(text)[0], kind, text)
+
+    def test_different_matching_notes_are_kept_and_named(self):
+        memories.add("Likes anime music")
+        memories.add("Builds an anime game", category="project")
+        line, _ = memories.apply({"action": "forget", "query": "anime"})
+        self.assertIn("Several notes match", line)
+        self.assertEqual(len(memories.load()), 2)
+
+    def test_a_forget_in_another_language_gets_the_notes_to_pick_from(self):
+        row = memories.add("Likes cozy anime")
+        line, note = memories.apply({"action": "forget", "query": "аниме"})
+        self.assertIn("Nothing like that", line)
+        self.assertIn(row["id"], note)
+        self.assertIn("Forgot", memories.apply({"action": "forget", "id": row["id"]})[0])
+
+    def test_only_the_same_fact_is_a_duplicate(self):
+        memories.add("Prefers cozy anime art")
+        self.assertIsNone(memories.add("likes the cozy anime art"))
+        for text in ("Never likes cozy anime art", "Uses port 7889", "Uses port 7890"):
+            self.assertIsNotNone(memories.add(text), text)
 
     def test_category_labels_and_bare_category_names(self):
         memories.apply({"action": "add", "text": "user: Ivan", "category": "user"})
@@ -390,3 +427,34 @@ class LooseMemoryIdTests(unittest.TestCase):
         )
         self.assertIn("Forgot", line)
         self.assertEqual([row["text"] for row in memories.load()], ["Name: Ivan."])
+
+    def test_the_app_changes_memory_for_a_model_without_the_tool(self):
+        memories.change_from_request("Please remember: my name is Ivan and I like cozy anime art.")
+        self.assertEqual(len(memories.load()), 2)
+        memories.change_from_request("Don't forget my name is Ivan")
+        self.assertEqual(len(memories.load()), 2)
+        self.assertIn("Forgot", memories.change_from_request("Forget that I like anime."))
+        self.assertEqual(
+            [row["text"] for row in memories.load()], ['The user said: "my name is Ivan"']
+        )
+
+
+class PictureQuestionTests(unittest.TestCase):
+    def test_questions_look_and_edits_do_not(self):
+        from ruinedfooocus.features.chat.image_tool_requests import asks_about_picture
+
+        for text in (
+            "Look at the picture: what is the fox doing?",
+            "What is in the image?",
+            "Что на картинке?",
+            "Опиши фото",
+        ):
+            self.assertTrue(asks_about_picture(text), text)
+        for text in (
+            "Put a hat on the fox in the picture",
+            "Make the picture brighter",
+            "Draw a red fox, photo.",
+            "What do you remember about me?",
+            "Нарисуй картинку с лисой",
+        ):
+            self.assertFalse(asks_about_picture(text), text)

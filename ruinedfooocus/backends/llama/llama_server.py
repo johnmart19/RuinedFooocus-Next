@@ -717,6 +717,17 @@ class Server:
         )
         return [*extra, "--n-cpu-moe", str(layers)]
 
+    @staticmethod
+    def _image_room():
+        """(VRAM to leave for one of Chat's image jobs, the context to keep)."""
+        try:
+            from ruinedfooocus.app.api_runtime import image_room
+
+            return image_room()
+        except Exception as error:
+            print(f"Chat context: no room kept for images ({type(error).__name__}: {error})")
+            return 0, 0
+
     def _auto_context(self, model, settings, gpu, extra):
         """Context window 0 is Auto: the largest that fits the free VRAM (context_fit),
         never llama.cpp's -c 0, which asks for the whole trained context (1M tokens)."""
@@ -743,6 +754,7 @@ class Server:
             except Exception:
                 free = None
             kv_type = settings.get("llm_kv_cache_type", "Auto")
+            image_bytes, keep_context = self._image_room()
             context, facts = auto_context(
                 model,
                 free_bytes=free,
@@ -750,6 +762,8 @@ class Server:
                 - getattr(self, "cpu_expert_bytes", 0),
                 kv_type="f16" if kv_type == "Auto" else kv_type,
                 margin_mb=int(settings.get("llm_vram_margin_mb", 768)),
+                image_bytes=image_bytes,
+                keep_context=keep_context,
             )
             context = context or 8192
         self.auto_context = {"context": context, **facts}

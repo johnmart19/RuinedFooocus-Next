@@ -73,6 +73,20 @@ class RuntimeReleaseTests(unittest.TestCase):
             lifecycle._release_service("image")
         self.assertEqual(self.audio.stopped, 1)
 
+    def test_an_image_job_unloads_chat_unless_it_is_kept(self):
+        state = {"pipeline": self.chat}
+        with (
+            patch.object(lifecycle, "_release_native"),
+            patch.object(lifecycle, "_RESIDENT", None),
+            lifecycle.service_scope("chat", state, item=_item()),
+        ):
+            with lifecycle.keep_loaded("chat"):
+                with lifecycle.service_scope("image", state, item=_item()):
+                    self.assertEqual(self.chat.unloads, 0)
+            self.assertIs(state["pipeline"], self.chat)
+            with lifecycle.service_scope("image", state, item=_item()):
+                self.assertEqual(self.chat.unloads, 1)
+
     def test_free_gpu_memory_releases_every_runtime(self):
         self.assertEqual(lifecycle.release_all(), ["chat", "audio.cpp", "comfy"])
         self.assertEqual((self.chat.unloads, self.audio.stopped), (1, 1))

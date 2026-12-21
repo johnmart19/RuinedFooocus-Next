@@ -18,6 +18,10 @@ from pathlib import Path
 # per 32 values).
 _BYTES = {"f16": 2.0, "q8_0": 34 / 32, "q4_0": 18 / 32}
 MIN_CONTEXT = 4096
+# Room for an image job is left only while at least this much context remains (more for
+# a longer chat): a model too big to sit beside one (Qwen4, 19.5 GB) unloads for
+# images as before. gpt-oss (11.5 GB) keeps 13-16K on a 24 GB card.
+IMAGE_ROOM_MIN_CONTEXT = 8192
 RESERVE = 0.5 * 1024**3  # llama.cpp's working buffers beside weights and cache.
 STEP = 1024
 MIB = 1024**2
@@ -86,10 +90,13 @@ def kv_shape(path):
     return growing, fixed, value["context_length"] or 0
 
 
-def auto_context(model, *, free_bytes, weight_bytes, kv_type="f16", margin_mb=768):
+def auto_context(
+    model, *, free_bytes, weight_bytes, kv_type="f16", margin_mb=768, image_bytes=0, keep_context=0
+):
     """The largest context (a multiple of 1024, at least 4096, at most the model's
     trained one) whose KV cache fits ``free_bytes`` after the weights, llama.cpp's
-    working buffers and the margin. Returns (context, facts for the log)."""
+    working buffers and the margin, and ``image_bytes`` for an image job when that
+    still leaves IMAGE_ROOM_MIN_CONTEXT and ``keep_context``. Returns (context, facts for the log)."""
     shape = kv_shape(model)
     if shape is None or free_bytes is None:
         return None, {"reason": "unknown model layout or free VRAM"}
@@ -101,6 +108,12 @@ def auto_context(model, *, free_bytes, weight_bytes, kv_type="f16", margin_mb=76
     # GiB left 1.5 GB unused after loading, so 0.5 GiB; the margin covers the rest.
     reserve = int(RESERVE) + int(margin_mb * MIB)
     room = free_bytes - weight_bytes - reserve - fixed * per_value
+    image_room = 0
+    if image_bytes and per_token > 0:
+        wanted = max(IMAGE_ROOM_MIN_CONTEXT, keep_context)
+        wanted = min(wanted, trained or wanted)
+        if room - image_bytes >= wanted * per_token:
+            image_room, room = image_bytes, room - image_bytes
     if per_token <= 0:
         context = trained or MIN_CONTEXT
     else:
@@ -114,6 +127,8 @@ def auto_context(model, *, free_bytes, weight_bytes, kv_type="f16", margin_mb=76
         "free_mib": round(free_bytes / MIB),
         "weights_mib": round(weight_bytes / MIB),
         "reserve_mib": round(reserve / MIB),
+        "image_room_mib": round(image_room / MIB),
+        "image_room_wanted_mib": round((image_bytes or 0) / MIB),
     }
 
 

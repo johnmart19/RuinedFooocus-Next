@@ -485,10 +485,17 @@ def _available_vision_reviewers(models_map: dict, path_manager) -> list[dict]:
 
 
 def _local_vlm_with_projector(models_map: dict, path_manager) -> str | None:
-    """Return an installed Vision GGUF whose matching mmproj is also on disk."""
+    """An installed Vision GGUF whose matching mmproj is also on disk: the quickest to
+    load that still sees well. SmolVLM 256M called a photo of a fox a painting, so
+    models under half a billion weights come last."""
     from ruinedfooocus.features.chat import llama_vision
+    from ruinedfooocus.features.chat.model_profiles import model_parameters
 
-    for _name, path in sorted(models_map.items(), key=lambda item: item[0].casefold()):
+    def rank(item):
+        weights = model_parameters(item[1]) or float("inf")
+        return weights < 500_000_000, weights, item[0].casefold()
+
+    for _name, path in sorted(models_map.items(), key=rank):
         entry = llama_vision.vision_entry(path_manager, path)
         mmproj = entry.get("mmproj")
         if not mmproj:
@@ -532,6 +539,26 @@ def _resolve_vision_strategy(
     return ("captioner", "florence")
 
 
+def _inspect_reviewer(payload, model) -> str | None:
+    """The vision model that looks at a picture for a chat model that cannot: the one
+    chosen in Chat, else an installed one. None when the model sees itself
+    or no vision model is installed."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.chat.llama_models import local_models
+
+    try:
+        strategy, target = _resolve_vision_strategy(
+            str(model),
+            shared.settings.default_settings,
+            payload.vision_reviewer,
+            local_models(),
+            shared.path_manager,
+        )
+    except HTTPException:
+        return None
+    return target if strategy == "vlm" and target else None
+
+
 def _caption_image_fallback(image_path: Path, engine: str) -> str:
     from PIL import Image, ImageOps
     from ruinedfooocus.features.image_processing import interrogate, transparency
@@ -545,7 +572,7 @@ def _caption_image_fallback(image_path: Path, engine: str) -> str:
 
 _APP_MEMORY_LINES = re.compile(
     r"^\*(?:Remembered|Already remembered|Forgot|Memory updated|Memory unchanged|"
-    r"Nothing like that is remembered|No such memory note)[^\n]*\*[ \t]*$\n?",
+    r"Nothing like that is remembered|No such memory note|Several notes match|Kept)[^\n]*\*[ \t]*$\n?",
     re.M,
 )
 
@@ -1026,6 +1053,11 @@ def _image_chat_stream(
                 gen_data["_tool_source_path"] = str(source)
             except (OSError, ValueError) as error:
                 print(f"[Chat] The image cannot be edited here: {error}")
+            reviewer = _inspect_reviewer(payload, gen_data["model"])
+            if reviewer:
+                # A chat model that cannot see asks this one what the picture shows
+                # (LFM3 otherwise described a picture it never saw).
+                gen_data["inspect_reviewer"] = reviewer
     if payload.max_tokens:
         gen_data["max_tokens"] = payload.max_tokens
     if payload.reasoning_effort:

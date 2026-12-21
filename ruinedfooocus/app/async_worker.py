@@ -504,7 +504,10 @@ def image_handoff(gen_data, chat, original_model, original_vision, *, keep_loade
     """Inline compact handoff; retain conversation/settings, never double-queue.
     With keep_loaded the chat model stays in VRAM beside the image job (it fits)."""
     if keep_loaded:
-        with chat_stage(gen_data):
+        # Without keep_loaded the image job's own scope released the chat model.
+        from ruinedfooocus.app.resource_lifecycle import keep_loaded as keep_service
+
+        with chat_stage(gen_data), keep_service("chat"):
             yield
         return
     with chat_stage(gen_data):

@@ -150,6 +150,46 @@ UPDATE id: text`, `MEMORY DELETE id`) and merges notes when the always-loaded
 - Thinking: a request's own choice (summary, digest, review) replaces the saved
   one. llama-server passes `enable_thinking=true` by default, so off is
   `enable_thinking=false` where a template has it (Qwen4 refuses effort "off").
+- `memories.change_request` reads what a message asks, in the app's languages:
+  "remember" (also "don't forget"), "forget", or nothing ("what do you remember?",
+  "I can't remember the name").
+  - Models of 4B weights and up must then call the tool.
+  - Below that (`SMALL_MODEL`), or without the tool, the app makes the change itself
+    in the user's words. A required call only keeps llama.cpp from ending the reply
+    before it, so LFM3 1.7B wrote prose until the token limit.
+- Loose calls are understood: `forget>`, a shortened id, an id in `query`, a category
+  written into the text. A forget that matches several different notes keeps them and
+  names them. One that matches none (the note is in another language) gives the model
+  the notes with ids to pick from.
+- Only the same fact is a duplicate (filler words aside); a negation or a number makes
+  a new note.
+- The lines under a reply ("_Remembered: …_", "_Forgot: …_") come from the app,
+  so they show what really changed. They are removed from what the model reads
+  next. A call that changed nothing shows nothing when the message did not ask
+  for a change.
+
+**Replies.** Chat's Max tokens applies on the tool path too; a reply that starts
+repeating itself (an emoji run, the same passage three times) stops where the
+loop began (`context_usage.loop_start`). A chat longer than the context (an API
+client that does not compact) drops its oldest exchange and retries.
+
+**Pictures and models that cannot see.** A projector saved for one chat model is used
+for another only if its name fits (`llama_vision.projector_fits`), else Auto. For a
+chat model without vision, `inspect_image` lends a vision model: the one chosen in
+Chat, else the lightest installed one of at least half a billion weights (SmolVLM
+256M sees too poorly). The chat model is loaded back and answers from the
+description, folded below its reply. For small models the app starts the look itself
+when the message asks about the picture. Without any vision model, the model is told
+to say it cannot see.
+
+**Image jobs beside the chat model.** An image job runs in the `image` service, which
+releases the resident service first. `resource_lifecycle.keep_loaded("chat")` keeps the
+chat model when `_chat_fits_beside` finds room: the job's files x 1.05 + 1 GiB,
+measured with both in VRAM. After Chat's first image, Auto context leaves that room at
+the next load if 8K of context, and twice what the chat holds, still fit (gpt-oss 20B
+on 24 GB: 30K). Larger models (Qwen4, Muse, Inkling) unload for images and load back
+once. The console says "stays loaded" or "unloads meanwhile", `image_room_mib`, and
+what changed when a model is reloaded.
 
 ## Voice chat
 

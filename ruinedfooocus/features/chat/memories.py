@@ -145,26 +145,51 @@ def _new_id(text) -> str:
     return ("-".join(words)[:32].strip("-") or "note") + "-" + uuid.uuid4().hex[:4]
 
 
-# Words that ask to remember or forget, in the app's languages: a turn that says one
-# must call the memory tool (a 1.7B model replied "Updated" and changed nothing).
-# "What do you remember about me?" asks to read memory, not to change it.
-RECALL = re.compile(
-    r"\b(what|do|did|does)\b[^.!?]{0,30}\b(you|u)\b[^.!?]{0,20}\bremember\b|"
-    r"что ты (обо мне )?помнишь|що ти (про мене )?пам.?ятаєш|was weißt du",
-    re.I,
+# What a message asks of memory, in the app's languages. "Don't forget" means remember,
+# so those come first. A trigger counts only where a request starts (a sentence, a
+# clause, after "please" or "and"): "I can't remember the name" asks for nothing.
+_KEEP = (
+    r"(?:don'?t|do not|never) forget|remember(?!\s+(?:when|how|the time)\b)|memori[sz]e|keep in mind|"
+    r"не забудь(?:те)?|не забывай(?:те)?|не забувай(?:те)?|запомни(?:те)?|помни(?:те)?|"
+    r"запам.?ятай(?:те)?|пам.?ятай(?:те)?|vergiss nicht|merke? dir|erinnere dich|"
+    r"no (?:te )?olvides|recuerda|n.oublie pas|souviens-toi|retiens|non dimenticare|ricorda(?:ti)?|"
+    r"nie zapom(?:nij|inaj)|zapamiętaj|não (?:se )?esqueça|lembre(?:-se)?|vergeet niet|onthoud|"
+    r"glöm inte|kom ihåg|unutma|hatırla"
 )
-ASKS = re.compile(
-    r"\b(remember|memori[sz]e|forget|don'?t forget)\b|запомни|забудь|помни|запам.?ятай|"
-    r"пам.?ятай|\bmerk(e|en)?\b|vergiss|erinnere|recuerda|olvida|souviens|retiens|oublie|"
-    r"ricorda|dimentica|zapamiętaj|zapomnij|lembre|esqueça|onthoud|vergeet|kom ihåg|glöm|"
-    r"hatırla|unut|覚えて|忘れて|기억해|잊어|记住|忘记|記住|忘記",
-    re.I,
+_DROP = (
+    r"forget|(?:delete|remove|erase)(?=[^.!?]*\b(?:note|memory|memories)\b)|забудь(?:те)?|vergiss|"
+    r"olvida|oublie|dimentica|zapomnij|esqueça|vergeet|glöm|unut"
 )
+_LEAD = (
+    r"(?:^|[.!?;:,\n]\s*|\b(?:and|also|then|please|can you|could you|will you|и|а|та|і|также|також|"
+    r"пожалуйста|будь ласка|und|bitte|y|por favor|et|e|i|proszę|en|och|ve|lütfen)\s+)"
+)
+# Japanese, Korean and Chinese put the verb anywhere.
+_KEEP_CJK = r"忘れないで|覚えて|잊지\s?마|기억해|(?:别|別|不要)忘|记住|記住"
+_DROP_CJK = r"忘れて|잊어|忘记|忘記"
+_REQUESTS = (
+    ("remember", re.compile(rf"{_LEAD}(?:{_KEEP})\b(?P<rest>.*)|(?:{_KEEP_CJK})", re.I | re.S)),
+    ("forget", re.compile(rf"{_LEAD}(?:{_DROP})\b(?P<rest>.*)|(?:{_DROP_CJK})", re.I | re.S)),
+)
+# "Forget it" and "remember?" name nothing to change.
+_NOTHING = re.compile(r"\W*(?:(?:about )?(?:it|that))?\W*", re.I)
 
 
-def asks_to_change(message) -> bool:
-    text = str(message or "")
-    return bool(ASKS.search(text)) and not RECALL.search(text)
+def change_request(message) -> tuple[str, str] | None:
+    """("remember" or "forget", what) when a message asks to change memory, else None."""
+    text = str(message or "").strip()
+    for kind, pattern in _REQUESTS:
+        found = pattern.search(text)
+        if found is None:
+            continue
+        rest = found.group("rest")
+        if rest is None:
+            return kind, text
+        if _NOTHING.fullmatch(rest):
+            return None
+        rest = re.split(r"(?<=[.!?])\s+|\n", rest.strip(" :,-\t"), maxsplit=1)[0]
+        return kind, rest
+    return None
 
 
 _LABELS = (
@@ -203,12 +228,18 @@ def _words(text) -> set[str]:
     return set(re.findall(r"\w+", str(text or "").lower()))
 
 
+# Words that carry no fact: "Prefers cozy anime art" and "likes the cozy anime art" are
+# one note. Never a negation or a number, so a changed fact is always saved: a doubled
+# note is harmless, a lost one is not.
+_FILLER = set(
+    "a an the is are s user users their his her likes like prefers prefer loves love "
+    "enjoys enjoy really said says".split()
+)
+
+
 def _same_fact(old, new) -> bool:
-    """The same fact reworded: "Name: Ivan." and "Name: Ivan", or one word apart."""
     a, b = _words(old), _words(new)
-    if not a or not b:
-        return False
-    return a == b or len(a & b) / len(a | b) >= 0.8
+    return bool(a and b) and (a - _FILLER or a) == (b - _FILLER or b)
 
 
 def add(text, source="user", scope=None, details="", category="user") -> dict | None:
@@ -305,22 +336,46 @@ def search(query, scope=None, limit=5) -> list[dict]:
     return [row for _, _, row in scored[:limit]]
 
 
-def _clear_match(query, scope=None) -> list[dict]:
-    """The one note whose own line holds most of the words asked to forget; nothing
-    when it is unclear (a vague second call once deleted an unrelated note)."""
-    words = set(re.findall(r"\w{3,}", str(query or "").lower()))
-    if not words:
-        return []
-    scored = sorted(
-        ((len(words & _words(row["text"])) / len(words), row) for row in load(scope)),
-        key=lambda item: item[0],
-        reverse=True,
-    )
-    if not scored or scored[0][0] < 0.6:
-        return []
-    if len(scored) > 1 and scored[1][0] == scored[0][0]:
-        return []  # Two notes match as well: not clear which one is meant.
-    return [scored[0][1]]
+def _matches(query, scope=None) -> list[dict]:
+    """The notes that hold most of the words, best first and only the best: several
+    when they match equally well."""
+    words = {w for w in re.findall(r"\w{3,}", str(query or "").lower()) if w not in _STOP}
+    scored = [(len(words & _words(row["text"])) / len(words), row) for row in load(scope) if words]
+    best = max((score for score, _ in scored), default=0)
+    return [row for score, row in scored if score == best] if best >= 0.6 else []
+
+
+def _forget(found, scope=None) -> str:
+    """Forget what a request matched; the line for the reply. Different notes that match
+    equally well are kept and named: a deleted note does not come back."""
+    if not found:
+        return "\n\n*Nothing like that is remembered now (already forgotten or never saved).*"
+    if any(not _same_fact(found[0]["text"], row["text"]) for row in found[1:]):
+        names = "; ".join(row["text"] for row in found[:5])
+        return f"\n\n*Several notes match, none forgotten: {names}. Say which one.*"
+    gone = [row for row in found if delete(row["id"], scope)]
+    return "".join(f"\n\n*Forgot: {row['text']}*" for row in gone)
+
+
+def change_from_request(request, scope=None) -> str:
+    """Make the change a message asks for without the model: it has no memory tool (too
+    small for tools), or its call named no note. The lines for the reply, or ""."""
+    kind, what = change_request(request) or (None, "")
+    if kind == "forget":
+        print("[Chat] Memory: forget by the message's own words")
+        return _forget(_matches(what, scope), scope)
+    lines = []
+    if kind == "remember":
+        what = re.sub(r"^(?:that|что|що|dass|que|che|że|dat|att)\b[\s,]*", "", what, flags=re.I)
+        # One note per fact, in the user's words: forgetting one keeps the other.
+        for fact in re.split(
+            r",?\s+(?:and|и|і|та)\s+(?=(?:I|my|я|мне|меня|мой|мені|мене|мій)\b)", what
+        ):
+            row = add(f'The user said: "{fact.strip().rstrip(".")}"', "chat", scope)
+            if row:
+                print("[Chat] Memory: saved from the message")
+                lines.append(f"\n\n*Remembered: {row['text']}*")
+    return "".join(lines)
 
 
 def budget(context=None) -> int:
@@ -541,8 +596,8 @@ def _loose_note(args, scope=None):
         if len(starts) == 1:
             return starts[0]
     words = " ".join(str(value) for value in (wanted.replace("-", " "), args.get("query")) if value)
-    found = _clear_match(words, scope) if words.strip() else []
-    return found[0] if found else None
+    found = _matches(words, scope)
+    return found[0] if len(found) == 1 else None
 
 
 _STOP = {
@@ -562,6 +617,12 @@ _STOP = {
     "memory",
     "like",
     "likes",
+    "что",
+    "що",
+    "мне",
+    "мені",
+    "меня",
+    "мене",
 }
 
 
@@ -607,13 +668,24 @@ def apply(
             else "nothing found."
         )
     if action == "add":
-        wanted = [*(args.get("notes") or [])]
+        notes = args.get("notes") or []
+        wanted = [*(notes if isinstance(notes, list) else [notes])]
         if args.get("text"):
             wanted.append(args)
         lines = []
         for item in wanted:
+            if isinstance(item, str):
+                item = {"text": item}  # Notes as plain strings.
             if not isinstance(item, dict):
                 continue
+            if not item.get("text"):
+                # Other names models give the text.
+                text = next(
+                    (item[key] for key in ("content", "note", "fact", "value") if item.get(key)),
+                    None,
+                )
+                if text:
+                    item = {**item, "text": text}
             if (
                 str(item.get("text") or "").strip().casefold() in CATEGORIES
                 and item.get("details")
@@ -638,24 +710,30 @@ def apply(
                     lines.append(f"*Remembered: {row['text']}*")
                 elif text:
                     lines.append(f"*Already remembered: {_clean(text)}*")
+        if not lines:
+            shape = {k: type(v).__name__ for k, v in args.items()}
+            print(f"[Chat] Tool call: memory add (nothing saved; arguments {shape})")
         return ("\n\n" + "\n\n".join(lines) if lines else ""), None
     if action == "forget":
         # Small models need no id: the note that best matches the words goes.
         # By id when it names one (LFM3 passes the id), else by its words.
         # LFM3 also put the id in query.
         by_id = find(args.get("id"), scope) or find(args.get("query"), scope)
-        found = [by_id] if by_id else _clear_match(args.get("query") or args.get("text"), scope)
-        if not found:
-            return (
-                "\n\n*Nothing like that is remembered now (already forgotten or never saved).*",
-                None,
-            )
-        if _unasked(found[0], request):
+        found = [by_id] if by_id else _matches(args.get("query") or args.get("text"), scope)
+        if found and _unasked(found[0], request):
             print("[Chat] Tool call: memory forget (refused: not what was asked)")
             return f"\n\n*Kept: {found[0]['text']} (not what you asked to forget)*", None
-        delete(found[0]["id"], scope)
         print("[Chat] Tool call: memory forget")
-        return f"\n\n*Forgot: {found[0]['text']}*", None
+        rows = load(scope)
+        if found or not rows:
+            return _forget(found, scope), None
+        # The note may say it in another language (Inkling saved "likes cozy anime" for a
+        # Russian request): the model, not word matching, can tell which one is meant.
+        listed = "\n".join(f"[{row['id']}] {row['text']}" for row in rows[:20])
+        return _forget(found, scope), (
+            f"No note has those words. The saved notes:\n{listed}\nIf one means what the user "
+            "asked to forget, call forget with its id. If none does, say nothing like that is saved."
+        )
     row = find(args.get("id"), scope) or _loose_note(args, scope)
     if row is None:
         print(f"[Chat] Tool call: memory {action} (no such note)")

@@ -599,6 +599,20 @@ def _release_service(service):
         release_except()
 
 
+# Services a nested job must not release: their models were found to fit beside it.
+_KEPT = ContextVar("rf_kept_services", default=frozenset())
+
+
+@contextmanager
+def keep_loaded(service):
+    """Jobs started inside leave this service's models in VRAM."""
+    token = _KEPT.set(_KEPT.get() | {service})
+    try:
+        yield
+    finally:
+        _KEPT.reset(token)
+
+
 @contextmanager
 def service_scope(service, state, *, item=None):
     """Actual callers share one conservative compute domain, including nested stages.
@@ -617,7 +631,8 @@ def service_scope(service, state, *, item=None):
             from ruinedfooocus.features.image_processing.auxiliary_resources import release_except
 
             release_except("rembg" if service == "rembg" else None)
-            _release_service(_RESIDENT)
+            if _RESIDENT not in _KEPT.get():
+                _release_service(_RESIDENT)
         _RESIDENT = service
         state["pipeline"] = _PIPELINES.get(service)
         token = _SERVICE.set(service)

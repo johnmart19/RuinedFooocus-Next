@@ -25,8 +25,10 @@ from ruinedfooocus.features.chat.llama_vision import (
     requested_vision,
 )
 from ruinedfooocus.features.chat.chat_tools import image_tool_guidance
+from ruinedfooocus.features.chat.image_tool_requests import asks_about_picture, asks_for_media
 from ruinedfooocus.core.util import TimeIt
 from pathlib import Path
+import ruinedfooocus.app.state as shared
 from ruinedfooocus.app.state import settings
 import json
 import ruinedfooocus.app.async_worker as worker
@@ -139,6 +141,13 @@ def run_llama(system_file, prompt, *, instruction=None, check_cancelled=None, pr
         return prompt
     finally:
         llama.unload()
+
+
+# Below this many weights the app acts on a clear request itself (remember, forget, look
+# at the picture). A required tool call only keeps llama.cpp from ending the reply
+# before it: LFM3 1.7B wrote its answer first, then rambled to the token limit. Larger
+# models (gpt-oss, Gemma 4, Muse, Inkling, Qwen4) call their tools well.
+SMALL_MODEL = 4_000_000_000
 
 
 class _RunawayReply(Exception):
@@ -256,6 +265,8 @@ class pipeline:
         except Exception as error:  # The meter never breaks a reply.
             print(f"[Chat] Context meter: {error}")
             return
+        # Auto context leaves room for images only beside a chat this long (see _image_room).
+        shared.state["_chat_tokens"] = report["prompt"] + report["reply"]
         worker.add_result(gen_data["task_id"], "context_usage", report)
 
     def _memory_step(self, gen_data, text, arguments):
@@ -267,39 +278,39 @@ class pipeline:
         scope = gen_data.get("memory_scope")
         context = context_usage.context_size(self.llm)
         self._digest_if_needed(arguments, scope, context, gen_data)
-        shown, note = memories.apply(
-            arguments, scope, context=context, request=self._user_message(gen_data)
-        )
+        request = self._user_message(gen_data)
+        kind = (memories.change_request(request) or (None,))[0]
+        shown, note = memories.apply(arguments, scope, context=context, request=request)
+        if (
+            kind == "forget"
+            and not any(word in shown for word in CHANGE_WORDS)
+            and not gen_data.get("_memory_changes")
+        ):
+            # The model's call named no note (LFM3, one time in three).
+            shown = memories.change_from_request(request, scope) or shown
         steps = int(gen_data.get("_memory_steps", 0)) + 1
-        parts = dict(gen_data.get("context_parts") or {})
-        fresh = {
-            row["id"]
-            for row in memories.load(scope)
-            if any(row["text"] in line for line in shown.split("\n\n"))
-        }
-        old, new = (
-            parts.get("memories", ""),
-            memories.prompt_block(scope, context=context_usage.context_size(self.llm), fresh=fresh),
-        )
-        system = gen_data.get("system") or ""
-        system = system.replace(old, new) if old and old in system else system
-        parts["memories"] = new
+        system, parts = self._with_current_memories(gen_data, shown)
+        searched = isinstance(note, str) and note.startswith("Memory search:")
+        searches = int(gen_data.get("_memory_searches", 0)) + bool(searched)
         lines = [line.strip().strip("*") for line in shown.strip().split("\n\n") if line.strip()]
         changed = [line for line in lines if line.startswith(CHANGE_WORDS)]
         nothing = [line for line in lines if not line.startswith(CHANGE_WORDS)]
-        if not changed and not self._asked_to_change(gen_data):
+        if not changed and not kind:
             # A question ("what do you remember?") that the model answered with a
             # call: its "Already remembered" or "Nothing like that" lines are noise,
             # and gpt-oss read the latter as "no notes about you".
             nothing, shown = [], ""
         made = [*gen_data.get("_memory_changes", []), *changed]
+        if made and nothing:
+            # Its request is done and it tried again: no hint to pick another note.
+            note = None
         if made:
             told = (
-                f"\n\nMemory changes you made in this turn, saved just now (not before): "
-                f"{'; '.join(made)}. Make another change only if the user asked for one that "
-                "is not done; otherwise answer the user and mention the change in a few words."
+                "\n\nYour memory calls for the user's latest message are done: "
+                f"{'; '.join(made)}. Now answer the user and mention this in a few words; call "
+                "memory again only for something else the message asked."
             )
-        elif nothing:
+        elif nothing and not note:
             told = (
                 f"\n\nThe memory tool made no change: {'; '.join(nothing)}. That is normal, not "
                 "a failure (you can save and forget notes); tell the user in a few words."
@@ -311,34 +322,32 @@ class pipeline:
             "context_parts": parts,
             "_memory_steps": steps,
             "_memory_changes": made,
+            # What is left is a short confirmation: Inkling thought 400 tokens about it.
+            "reasoning_level": gen_data.get("reasoning_level") or ("low" if made else None),
             # A call that changed nothing and read nothing ends the tool's use: the model
             # searched four times after "Already remembered" before answering.
-            "_memory_tool_off": steps >= MEMORY_STEPS or (not changed and note is None),
-            # "Forget that I like anime": LFM3's next step drew a picture.
-            "_memory_only": self._asked_to_change(gen_data)
-            and not re.search(
-                r"\b(draw|image|picture|photo|paint|render|generate|video|song|3d)\b",
-                self._user_message(gen_data),
-                re.I,
+            # Nor does searching again: Muse searched four times (80 s) for a note already
+            # forgotten. Before saving, a model may well search and find nothing.
+            "_memory_searches": searches,
+            "_memory_tool_off": steps >= (2 if kind == "forget" and not made else MEMORY_STEPS)
+            or (not changed and note is None)
+            or (
+                searched
+                and kind != "remember"
+                and (searches > 1 or note.endswith(": nothing found."))
             ),
             "system": system + (f"\n\n{note}" if note else "") + told,
         }
         answer = self.process(follow)
         if not isinstance(answer, str):
-            # The turn went on to an image job (LFM3 forgot a note, then drew): the
-            # memory lines follow the job's own reply when it resumes.
-            from dataclasses import replace
-
-            from ruinedfooocus.features.chat.image_tool_requests import ImageToolContinuation
-
-            if isinstance(answer, ImageToolContinuation) and shown and changed:
-                resume = answer.resume
-                return replace(answer, resume=lambda result: resume(result) + shown)
-            return answer
+            return self._with_lines(answer, shown if changed else "")
         # A step that changed nothing is not shown beside one that did ("Forgot: X"
         # then "Nothing like that is remembered" read as if it had failed).
         if not changed and (made or any(word in answer for word in CHANGE_WORDS)):
             return answer
+        if made:
+            # "Already remembered: Ivan" beside "Remembered: Ivan" read as a contradiction.
+            shown = re.sub(r"\n\n\*Already remembered:[^\n]*\*", "", shown)
         return answer + shown
 
     @staticmethod
@@ -350,30 +359,56 @@ class pipeline:
             content = " ".join(p.get("text", "") for p in content if isinstance(p, dict))
         return str(content or "")
 
-    @classmethod
-    def _asked_to_change(cls, gen_data):
-        from ruinedfooocus.features.chat import memories
-
-        return memories.asks_to_change(cls._user_message(gen_data))
-
     @staticmethod
-    def _must_use_memory(gen_data, history, tools):
+    def _with_lines(answer, shown):
+        """A reply followed by the app's memory lines; when the turn went on to an image
+        job, they follow that job's own reply."""
+        if isinstance(answer, str):
+            return answer + shown
+        from dataclasses import replace
+
+        from ruinedfooocus.features.chat.image_tool_requests import ImageToolContinuation
+
+        if not shown or not isinstance(answer, ImageToolContinuation):
+            return answer
+        resume = answer.resume
+        return replace(answer, resume=lambda result: resume(result) + shown)
+
+    def _with_current_memories(self, gen_data, shown):
+        """(system prompt, context parts) with the notes as they are after a change;
+        those just saved are marked, so the model does not say "already saved"."""
+        from ruinedfooocus.features.chat import context_usage, memories
+
+        scope = gen_data.get("memory_scope")
+        parts = dict(gen_data.get("context_parts") or {})
+        fresh = {row["id"] for row in memories.load(scope) if f": {row['text']}*" in shown}
+        old = parts.get("memories", "")
+        new = memories.prompt_block(
+            scope, context=context_usage.context_size(self.llm), fresh=fresh
+        )
+        system = gen_data.get("system") or ""
+        parts["memories"] = new
+        if old and old in system:
+            return system.replace(old, new), parts
+        return f"{system}\n\n{new}".strip(), parts
+
+    def _small_model(self):
+        from ruinedfooocus.features.chat.model_profiles import model_parameters
+
+        weights = model_parameters(next(iter(self.loaded_paths or ()), None))
+        return bool(weights) and weights < SMALL_MODEL
+
+    @classmethod
+    def _must_use_memory(cls, gen_data, tools):
         """The first step of a turn whose message asks to remember or forget must call
         the memory tool: small models otherwise say "saved" and change nothing."""
         from ruinedfooocus.features.chat import memories
 
-        if gen_data.get("_memory_steps") or not any(
-            tool["function"]["name"] == "memory" for tool in tools or []
-        ):
-            return False
-        last = next((m for m in reversed(history) if m.get("role") == "user"), {})
-        content = last.get("content")
-        if isinstance(content, list):
-            content = " ".join(p.get("text", "") for p in content if isinstance(p, dict))
-        required = bool(memories.asks_to_change(content))
-        if required:
-            print("[Chat] The message asks to change memory: the memory tool is required.")
-        return required
+        return (
+            not gen_data.get("_memory_steps")
+            and any(tool["function"]["name"] == "memory" for tool in tools or [])
+            and memories.change_request(cls._user_message(gen_data)) is not None
+        )
 
     def _digest_if_needed(self, arguments, scope, context, gen_data):
         """Before a long note is read, its digest is made once with this model."""
@@ -1044,7 +1079,11 @@ class pipeline:
                 # The image handoff restored it with its projector for this review
                 # (see _review_vision); load it only when that did not happen. Not
                 # the turn's prepared request: a text-only turn prepared none.
-                if self.llm is None or not self.vision_projector:
+                # Only a model that can see: Inkling was loaded "with vision", the
+                # review skipped, then loaded again without it (3 loads per image).
+                if (self.llm is None or not self.vision_projector) and requested_vision(
+                    original_model, settings.default_settings, True
+                ):
                     self.load_base_model(
                         original_model,
                         vision=True,
@@ -1121,7 +1160,7 @@ class pipeline:
             return "", None
         return review_verdict(reply["text"])
 
-    def _answer_from_observation(self, chat, observation, gen_data):
+    def _answer_from_observation(self, chat, observation, gen_data, without=""):
         """The chat model's own answer to the user's question about a picture, from
         what the vision model saw (the reply showed that raw text before); the
         observation stays available, folded."""
@@ -1135,7 +1174,9 @@ class pipeline:
         )
         messages = copy_module.deepcopy(chat)
         if messages and messages[0].get("role") == "system":
-            messages[0]["content"] = f"{messages[0].get('content') or ''}\n\n{note}"
+            # Without the tool rules: LFM3 wrote another <tool_call> into its answer.
+            system = str(messages[0].get("content") or "").replace(without or "\0", "")
+            messages[0]["content"] = f"{system}\n\n{note}"
         else:
             messages.insert(0, {"role": "system", "content": note})
         folded = (
@@ -1322,6 +1363,18 @@ class pipeline:
                 values=prepared.settings if prepared is not None else None,
             )
         ):
+            if self.llm is not None and isinstance(self.model_settings, tuple):
+                wanted = self.current_model_settings(
+                    gen_data.get("model"),
+                    vision=needs_vision,
+                    values=prepared.settings if prepared is not None else None,
+                )
+                changed = [
+                    f"{old!r:.60} -> {new!r:.60}"
+                    for old, new in zip(self.model_settings, wanted, strict=False)
+                    if old != new
+                ]
+                print(f"[Chat] Reloading the chat model: {'; '.join(changed) or 'source changed'}")
 
             def download_progress(received, total, speed):
                 worker.add_result(gen_data["task_id"], "download", (received, total, speed))
@@ -1466,7 +1519,10 @@ class pipeline:
             tool_prompt = (
                 (
                     "\n"
-                    + image_tool_guidance(tool["function"]["name"] for tool in tools)
+                    + image_tool_guidance(
+                        (tool["function"]["name"] for tool in tools),
+                        picture=getattr(tool_context, "source_id", None) is not None,
+                    )
                     + " Do not name the tool in replies."
                     + _prompt_rule(tool_context)
                 )
@@ -1503,8 +1559,46 @@ class pipeline:
 
             tools = [*(tools or []), memories.MEMORY_TOOL]
             tool_prompt += "\n" + memories.MEMORY_GUIDANCE
-        if gen_data.get("_memory_only") and tools:
-            tools = [tool for tool in tools if tool["function"]["name"] == "memory"] or None
+        small = self._small_model()
+        request = self._user_message(gen_data)
+        if small and gen_data.get("_memory_steps") and not asks_for_media(request):
+            # Answering after a memory change: LFM3 drew a picture after "forget".
+            tools, tool_prompt = None, ""
+        if small and len(request.split()) <= 2 and not asks_for_media(request):
+            # LFM3 answered "Hi." and "Say bye." with a picture.
+            tools = [t for t in tools or [] if t["function"]["name"] == "memory"] or None
+        if (
+            gen_data.get("memory_enabled")
+            and not gen_data.get("_memory_steps")
+            and attachments is None
+            and (small or not any(t["function"]["name"] == "memory" for t in tools or []))
+        ):
+            from ruinedfooocus.features.chat import memories
+
+            shown = memories.change_from_request(request, gen_data.get("memory_scope"))
+            if shown:
+                made = [line.strip().strip("*") for line in shown.strip().split("\n\n")]
+                system, parts = self._with_current_memories(gen_data, shown)
+                answer = self.process(
+                    {
+                        **gen_data,
+                        "context_parts": parts,
+                        "_memory_steps": MEMORY_STEPS,
+                        "_memory_tool_off": True,
+                        "_memory_changes": made,
+                        "system": f"{system}\n\nThe app has just handled this message's memory "
+                        f"request: {'; '.join(made)}. Tell the user in a few words.",
+                    }
+                )
+                return self._with_lines(answer, shown)
+        look = (
+            small
+            and not force_image
+            and reference is None
+            and not gen_data.get("_memory_steps")
+            and any(tool["function"]["name"] == "inspect_image" for tool in tools or [])
+            and asks_about_picture(request)
+        )
         forced_tool = (
             "edit_image"
             if reference is not None
@@ -1715,7 +1809,7 @@ class pipeline:
                             {"type": "function", "function": {"name": forced_tool}}
                             if force_image
                             else {"type": "function", "function": {"name": "memory"}}
-                            if self._must_use_memory(gen_data, h, tools)
+                            if not small and self._must_use_memory(gen_data, tools)
                             else "auto"
                         ),
                         "parallel_tool_calls": False,
@@ -1727,7 +1821,18 @@ class pipeline:
             if isinstance(gen_data.get("max_tokens"), int) and gen_data["max_tokens"] > 0:
                 # Chat's Max tokens: without it a step ran to 3,147 tokens.
                 request_body["max_tokens"] = gen_data["max_tokens"]
-            for _attempt in range(4):
+            if look:
+                arguments = {"source_id": tool_context.source_id, "question": request}
+                call = {
+                    "index": 0,
+                    "id": "call_look",
+                    "type": "function",
+                    "function": {"name": "inspect_image", "arguments": json.dumps(arguments)},
+                }
+                callback(
+                    {"choices": [{"delta": {"tool_calls": [call]}, "finish_reason": "tool_calls"}]}
+                )
+            for _attempt in range(0 if look else 4):
                 try:
                     self.llm.handle_chat_completions(request_body, callback)
                     break
@@ -1757,7 +1862,8 @@ class pipeline:
             elif not result["text"].strip() and not tool_calls.seen:
                 result["text"] = "[The model returned no answer. Try rephrasing your message.]"
             text = response_text()
-            self._report_context(gen_data, result.get("timings"), tool_prompt, tools)
+            if not look:
+                self._report_context(gen_data, result.get("timings"), tool_prompt, tools)
 
             media_call = tool_calls.call["function"]["name"]
             if tool_calls.seen and not tool_calls.error and media_call == "memory":
@@ -1849,9 +1955,11 @@ class pipeline:
                                     raise RuntimeError(
                                         "The vision reviewer returned no observation."
                                     )
-                                return text + self._answer_from_observation(
-                                    chat, observation, gen_data
-                                )
+                                # Only the answer from the look: the text before the call
+                                # was a guess or "I'll inspect the image" (LFM3, Muse).
+                                return self._answer_from_observation(
+                                    chat, observation, gen_data, without=tool_prompt
+                                ).lstrip()
 
                             from ruinedfooocus.features.chat.llama_vision import remember_image
 
@@ -1951,7 +2059,13 @@ class pipeline:
                     # The image handoff restores the model afterwards: with its
                     # projector when a review follows, so the review need not load
                     # it a second time.
-                    if gen_data.get("review_results", True) and request.name != "process_image":
+                    if (
+                        gen_data.get("review_results", True)
+                        and request.name != "process_image"
+                        # A model that cannot see skips the review: coming back "with
+                        # vision" only loaded it twice (Inkling: 7 loads in 8 turns).
+                        and requested_vision(original_model, settings.default_settings, True)
+                    ):
                         # The review loads the model with vision (the projector picked
                         # in Chat, or its paired one) when it has none: come back with
                         # it now instead. A name check missed Qwen4's split files and

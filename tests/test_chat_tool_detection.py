@@ -147,8 +147,8 @@ class ModelChoiceTests(unittest.TestCase):
         from ruinedfooocus.features.chat import image_tool_requests as requests
 
         models = [("WAI-Illustrious-17.safetensors", "SDXL"), ("anima.safetensors", "Anima")]
-        self.assertEqual(requests.model_choice(*models[0]), "WAI-Illustrious-17 (SDXL)")
-        self.assertEqual(requests.chosen_model("anima (Anima)", models), "anima.safetensors")
+        self.assertEqual(requests.model_choice(*models[0]), "WAI-Illustrious-17 (SDXL, anime)")
+        self.assertEqual(requests.chosen_model("anima (Anima, anime)", models), "anima.safetensors")
         self.assertEqual(requests.chosen_model("anima.safetensors", models), "anima.safetensors")
         self.assertIsNone(requests.chosen_model("other (SDXL)", models))
 

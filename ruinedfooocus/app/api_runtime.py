@@ -2349,7 +2349,8 @@ def capture_image_tool_context(gen_data, *, owner=None, pipeline=None):
         edit_operations=edits,
         process_operations=processes,
         inspect_available=bool(
-            pipeline is not None and getattr(pipeline, "vision_projector", None)
+            pipeline is not None
+            and (getattr(pipeline, "vision_projector", None) or gen_data.get("inspect_reviewer"))
         ),
         grounded=bool(gen_data.get("_chat_attachments")),
         permissions=permissions,
@@ -2770,6 +2771,24 @@ def _image_job_bytes(request, data):
     return total
 
 
+def _beside_bytes(need):
+    """VRAM an image job wants beside a loaded chat model. Measured on an RX 7900 XTX with
+    both in memory: a 5.2 GiB job peaked at 5.4 GB, a 3.6 GiB one at 3.3 GB."""
+    return int(need * 1.05) + GIB
+
+
+def image_room():
+    """(VRAM to leave beside the chat model for Chat's next image job, the context that
+    must remain): sized from the last one by _chat_fits_beside's rule. Nothing until
+    Chat has made an image, and never at the cost of the conversation: twice what the
+    chat holds must still fit."""
+    import ruinedfooocus.app.state as shared
+
+    need = shared.state.get("_image_job_bytes")
+    keep = 2 * int(shared.state.get("_chat_tokens") or 0)
+    return (_beside_bytes(need) if need else 0), keep
+
+
 def _chat_fits_beside(request, data, pipeline):
     """True when the image job fits the free VRAM with the chat model still loaded:
     no unload and reload (16-20 s each way for Qwen4-35B) for an upscale or a
@@ -2788,7 +2807,12 @@ def _chat_fits_beside(request, data, pipeline):
         return False
     free = vram.get("free")
     small = request.name == "process_image" and request.arguments.get("operation") == "upscale"
-    keep = free is not None and free >= int(need * 1.15) + (GIB // 4 if small else 2 * GIB)
+    if request.name in ("generate_image", "edit_image"):
+        import ruinedfooocus.app.state as shared
+
+        shared.state["_image_job_bytes"] = need  # Auto context leaves this much next load.
+    wanted = int(need * 1.15) + GIB // 4 if small else _beside_bytes(need)
+    keep = free is not None and free >= wanted
     print(
         f"[Chat] Image job needs about {need / GIB:.1f} GiB, {free / GIB if free else 0:.1f} "
         f"GiB free: the chat model {'stays loaded' if keep else 'unloads meanwhile'}."
@@ -2823,8 +2847,30 @@ def execute_chat_image_tool(request, *, gen_data, pipeline, prepared, check_canc
         )
         editor_source_record(context, owner=item.owner)
 
-        if not prepared.original_vision:
+        reviewer = gen_data.get("inspect_reviewer")
+        if not prepared.original_vision and not reviewer:
             raise ValueError("Image inspection requires an initialized compatible vision model.")
+        if not prepared.original_vision:
+            # The chat model cannot see: the vision model looks, then the chat model
+            # is loaded back (as for a review).
+            with worker.chat_stage(gen_data):
+                print(f"[Chat] {Path(reviewer).name} looks at the picture for this model.")
+                text = pipeline.inspect_image(
+                    review_messages(prepared.inspection_path, request.arguments["question"], ""),
+                    reviewer,
+                    prepared.original_model,
+                    gen_data,
+                )
+            check()
+            _check_image_tool_runtime(request, pipeline)
+            editor_source_record(context, owner=item.owner)
+            return dict(
+                status="completed",
+                call_id=request.call_id,
+                images=[],
+                text=text,
+                execution={"kind": "inspection", "runtime": None, "vision": True},
+            )
         with worker.chat_stage(gen_data):
             chat_prepared = getattr(pipeline, "_prepared_request", None)
             values = getattr(chat_prepared, "settings", None)
