@@ -4064,5 +4064,7 @@
   "library.select_unsupported": "选择不受支持的（{count}）",
   "library.select_shown": "选择显示的（{count}）",
   "library.clear_selection": "清除选择",
-  "library.reason_choose_in_components": "不是任何已安装模型的默认部件；可在“组件”中为模型选择它"
+  "library.reason_choose_in_components": "不是任何已安装模型的默认部件；可在“组件”中为模型选择它",
+  "library.download_missing_confirm": "为 {name} 下载 {size} 的缺失部件？",
+  "library.download_missing_size": "下载缺失部件（{size}）"
 }

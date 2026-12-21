@@ -4064,5 +4064,7 @@
   "library.select_unsupported": "非対応を選択（{count}）",
   "library.select_shown": "表示中を選択（{count}）",
   "library.clear_selection": "選択を解除",
-  "library.reason_choose_in_components": "インストール済みモデルの既定パーツではありません。コンポーネントでモデルに割り当ててください"
+  "library.reason_choose_in_components": "インストール済みモデルの既定パーツではありません。コンポーネントでモデルに割り当ててください",
+  "library.download_missing_confirm": "{name} の不足パーツ {size} をダウンロードしますか？",
+  "library.download_missing_size": "不足パーツをダウンロード（{size}）"
 }

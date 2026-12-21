@@ -4064,5 +4064,7 @@
   "library.select_unsupported": "Niet-ondersteunde selecteren ({count})",
   "library.select_shown": "Getoonde selecteren ({count})",
   "library.clear_selection": "Selectie wissen",
-  "library.reason_choose_in_components": "Geen standaardonderdeel van een geïnstalleerd model; kies het voor een model bij Componenten"
+  "library.reason_choose_in_components": "Geen standaardonderdeel van een geïnstalleerd model; kies het voor een model bij Componenten",
+  "library.download_missing_confirm": "{size} aan ontbrekende onderdelen voor {name} downloaden?",
+  "library.download_missing_size": "Ontbrekende onderdelen downloaden ({size})"
 }

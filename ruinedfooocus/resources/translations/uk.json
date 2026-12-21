@@ -4064,5 +4064,7 @@
   "library.select_unsupported": "Вибрати непідтримувані ({count})",
   "library.select_shown": "Вибрати показані ({count})",
   "library.clear_selection": "Зняти вибір",
-  "library.reason_choose_in_components": "Не стандартна частина жодної встановленої моделі; виберіть її для моделі в «Компонентах»"
+  "library.reason_choose_in_components": "Не стандартна частина жодної встановленої моделі; виберіть її для моделі в «Компонентах»",
+  "library.download_missing_confirm": "Завантажити відсутні частини для {name} ({size})?",
+  "library.download_missing_size": "Завантажити відсутні частини ({size})"
 }

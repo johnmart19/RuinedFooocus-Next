@@ -4064,5 +4064,7 @@
   "library.select_unsupported": "Selecionar não suportados ({count})",
   "library.select_shown": "Selecionar os exibidos ({count})",
   "library.clear_selection": "Limpar seleção",
-  "library.reason_choose_in_components": "Não é a peça padrão de um modelo instalado; escolha-a para um em Componentes"
+  "library.reason_choose_in_components": "Não é a peça padrão de um modelo instalado; escolha-a para um em Componentes",
+  "library.download_missing_confirm": "Baixar {size} de peças que faltam para {name}?",
+  "library.download_missing_size": "Baixar peças que faltam ({size})"
 }

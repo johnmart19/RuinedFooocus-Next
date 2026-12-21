@@ -4064,5 +4064,7 @@
   "library.select_unsupported": "Seleziona non supportati ({count})",
   "library.select_shown": "Seleziona quelli mostrati ({count})",
   "library.clear_selection": "Annulla selezione",
-  "library.reason_choose_in_components": "Non è la parte predefinita di un modello installato; sceglila per uno in Componenti"
+  "library.reason_choose_in_components": "Non è la parte predefinita di un modello installato; sceglila per uno in Componenti",
+  "library.download_missing_confirm": "Scaricare {size} di parti mancanti per {name}?",
+  "library.download_missing_size": "Scarica le parti mancanti ({size})"
 }

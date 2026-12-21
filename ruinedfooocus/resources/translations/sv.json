@@ -4064,5 +4064,7 @@
   "library.select_unsupported": "Markera de som inte stöds ({count})",
   "library.select_shown": "Markera visade ({count})",
   "library.clear_selection": "Rensa markering",
-  "library.reason_choose_in_components": "Inte standarddelen för någon installerad modell; välj den för en modell i Komponenter"
+  "library.reason_choose_in_components": "Inte standarddelen för någon installerad modell; välj den för en modell i Komponenter",
+  "library.download_missing_confirm": "Ladda ned {size} saknade delar för {name}?",
+  "library.download_missing_size": "Ladda ned saknade delar ({size})"
 }

@@ -4064,5 +4064,7 @@
   "library.select_unsupported": "Select unsupported ({count})",
   "library.select_shown": "Select shown ({count})",
   "library.clear_selection": "Clear selection",
-  "library.reason_choose_in_components": "Not the default part of an installed model; pick it for one in Components"
+  "library.reason_choose_in_components": "Not the default part of an installed model; pick it for one in Components",
+  "library.download_missing_confirm": "Download {size} of missing parts for {name}?",
+  "library.download_missing_size": "Download missing parts ({size})"
 }

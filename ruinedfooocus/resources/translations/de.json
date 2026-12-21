@@ -4064,5 +4064,7 @@
   "library.select_unsupported": "Nicht unterstützte auswählen ({count})",
   "library.select_shown": "Angezeigte auswählen ({count})",
   "library.clear_selection": "Auswahl aufheben",
-  "library.reason_choose_in_components": "Kein Standardteil eines installierten Modells; in Komponenten für eines auswählen"
+  "library.reason_choose_in_components": "Kein Standardteil eines installierten Modells; in Komponenten für eines auswählen",
+  "library.download_missing_confirm": "{size} fehlende Teile für {name} herunterladen?",
+  "library.download_missing_size": "Fehlende Teile herunterladen ({size})"
 }

@@ -4064,5 +4064,7 @@
   "library.select_unsupported": "Sélectionner les non pris en charge ({count})",
   "library.select_shown": "Sélectionner les affichés ({count})",
   "library.clear_selection": "Effacer la sélection",
-  "library.reason_choose_in_components": "Pas la pièce par défaut d'un modèle installé ; choisissez-la pour l'un d'eux dans Composants"
+  "library.reason_choose_in_components": "Pas la pièce par défaut d'un modèle installé ; choisissez-la pour l'un d'eux dans Composants",
+  "library.download_missing_confirm": "Télécharger {size} de pièces manquantes pour {name} ?",
+  "library.download_missing_size": "Télécharger les pièces manquantes ({size})"
 }

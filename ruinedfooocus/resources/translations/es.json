@@ -4064,5 +4064,7 @@
   "library.select_unsupported": "Seleccionar no compatibles ({count})",
   "library.select_shown": "Seleccionar los mostrados ({count})",
   "library.clear_selection": "Borrar selección",
-  "library.reason_choose_in_components": "No es la pieza predeterminada de ningún modelo instalado; elígela para uno en Componentes"
+  "library.reason_choose_in_components": "No es la pieza predeterminada de ningún modelo instalado; elígela para uno en Componentes",
+  "library.download_missing_confirm": "¿Descargar {size} de piezas que faltan para {name}?",
+  "library.download_missing_size": "Descargar piezas que faltan ({size})"
 }

@@ -200,6 +200,19 @@ export const ModelLibrary: React.FC = () => {
     setSelected((prev) => ({ ...prev, ...Object.fromEntries(paths.map((path) => [path, true])) }));
 
   const downloadMissing = async (item: LibraryItem) => {
+    // A model's parts can be large (MiniMax H3: about 46 GB): ask first above 10 GB.
+    const total = item.missing.reduce((sum, part) => sum + (part.bytes || 0), 0);
+    if (
+      total > 10 * 1024 ** 3 &&
+      !window.confirm(
+        t("Download {size} of missing parts for {name}?", {
+          size: formatSize(total),
+          name: item.name,
+        }),
+      )
+    ) {
+      return;
+    }
     try {
       const result = await apiFetch<{ started: string[] }>(
         `/api/v1/models/checkpoints/${encodeURIComponent(item.name)}/components/download`,
@@ -527,7 +540,13 @@ export const ModelLibrary: React.FC = () => {
                               onClick={() => void downloadMissing(item)}
                               className="text-[var(--rf-accent)] hover:underline cursor-pointer"
                             >
-                              {t("Download missing parts")}
+                              {item.missing.some((part) => part.bytes)
+                                ? t("Download missing parts ({size})", {
+                                    size: formatSize(
+                                      item.missing.reduce((sum, part) => sum + (part.bytes || 0), 0),
+                                    ),
+                                  })
+                                : t("Download missing parts")}
                             </button>
                           </dd>
                         </>

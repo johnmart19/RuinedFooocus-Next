@@ -4064,5 +4064,7 @@
   "library.select_unsupported": "Desteklenmeyenleri seç ({count})",
   "library.select_shown": "Gösterilenleri seç ({count})",
   "library.clear_selection": "Seçimi temizle",
-  "library.reason_choose_in_components": "Yüklü bir modelin varsayılan parçası değil; Bileşenler'de bir model için seçin"
+  "library.reason_choose_in_components": "Yüklü bir modelin varsayılan parçası değil; Bileşenler'de bir model için seçin",
+  "library.download_missing_confirm": "{name} için eksik parçaları ({size}) indirmek istiyor musunuz?",
+  "library.download_missing_size": "Eksik parçaları indir ({size})"
 }
