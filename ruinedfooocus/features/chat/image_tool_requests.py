@@ -10,6 +10,7 @@ from copy import deepcopy
 from dataclasses import dataclass, replace
 import json
 import re
+from pathlib import Path
 from threading import RLock
 from types import MappingProxyType
 from uuid import uuid4
@@ -270,6 +271,38 @@ def image_models(limit=16):
     return found[:limit]
 
 
+def model_choice(name, family):
+    """How a model is offered to the chat model: its name and family in one short
+    value ("WAI-Illustrious-17 (SDXL)"), instead of the file name in an enum plus
+    the same list again with families in a description (about 400 tokens for 16)."""
+    return f"{Path(name).stem} ({family})"
+
+
+def chosen_model(value, models):
+    """The file name a model choice stands for, or None."""
+    for name, family in models:
+        if value in (model_choice(name, family), name):
+            return name
+    return None
+
+
+def _edit_only(name):
+    """A file whose only workflow edits a picture (Qwen Image Edit): no text to image."""
+    try:
+        from ruinedfooocus.backends.comfy import template_classes
+        from ruinedfooocus.features.generation.comfy_templates import template_index
+
+        own = template_classes.template_for_file(name)
+        return bool(own) and "Image Edit" in ((template_index().get(own) or {}).get("tags") or ())
+    except Exception:
+        return False
+
+
+def generation_models():
+    """The installed models generate_image may pick: not the edit-only ones."""
+    return [(name, family) for name, family in image_models() if not _edit_only(name)]
+
+
 def edit_models():
     """[(file name, family and edit kind)] of installed image models that edit an
     image natively, true instruction editors (an Image Edit template: MOSS, Qwen
@@ -348,7 +381,7 @@ def image_tool_schemas(context, capability):
         tools.append(
             _schema(
                 "propose_create_prompt",
-                "Propose one bounded visual prompt for Create without running image generation. Use only for a current request to write or update a prompt. The app owns publication and preserves later draft edits.",
+                "Draft Create's prompt without making an image.",
                 {"prompt": dict(_PROMPT)},
                 ["prompt"],
             )
@@ -356,22 +389,19 @@ def image_tool_schemas(context, capability):
     if context.intent == "text" or (policy is not None and not policy.enable_image_generation):
         return tools
     generate = deepcopy(IMAGE_TOOL)
-    models = image_models()
+    models = generation_models()
     if len(models) > 1:
         # Optional, so a model that leaves it out still calls the tool: the one
         # selected in Create is used then.
         generate["function"]["parameters"]["properties"]["model"] = {
             "type": "string",
-            "enum": [name for name, _ in models],
-            "description": "Optional image model, chosen by the style asked for (photo, "
-            "anime, illustration...); leave out to use the one selected in Create. "
-            "Installed: " + "; ".join(f"{name} ({family})" for name, family in models),
+            "enum": [model_choice(name, family) for name, family in models],
+            "description": "Optional: by the style asked for; omit for Create's model.",
         }
     generate["function"]["parameters"]["properties"]["count"] = {
         "type": "string",
         "enum": [str(n) for n in range(1, MAX_IMAGE_COUNT + 1)],
-        "description": "Optional: how many different images to make for this request "
-        "(the user asks for several, variations or options); leave out for one.",
+        "description": "Optional: several different images; omit for one.",
     }
     tools.append(generate)
     if context.source_id is None:
@@ -395,14 +425,13 @@ def image_tool_schemas(context, capability):
             # when that edits by instruction, else the first one listed here.
             properties["model"] = {
                 "type": "string",
-                "enum": [name for name, _ in editors],
-                "description": "Optional model for operation edit: one that edits by "
-                "instruction. Installed: " + "; ".join(f"{n} ({f})" for n, f in editors),
+                "enum": [model_choice(name, family) for name, family in editors],
+                "description": "Optional, for operation edit.",
             }
         tools.append(
             _schema(
                 "edit_image",
-                "Edit the currently selected owned image, preserving captured settings and unchanged details. Supply the mask ID for inpaint and null for other edits.",
+                "Edit the selected image, keeping what was not asked. mask_id for inpaint, else null.",
                 properties,
                 required,
             )
@@ -411,7 +440,7 @@ def image_tool_schemas(context, capability):
         tools.append(
             _schema(
                 "process_image",
-                "Apply one selected image utility without diffusion or a rewritten prompt.",
+                "Apply an image utility to the selected image.",
                 {
                     "source_id": source,
                     "operation": {"type": "string", "enum": list(context.process_operations)},
@@ -423,7 +452,7 @@ def image_tool_schemas(context, capability):
         tools.append(
             _schema(
                 "inspect_image",
-                "Ask the selected initialized compatible vision reviewer about actual pixels. Metadata is not vision.",
+                "Ask the vision reviewer about the selected image.",
                 {
                     "source_id": source,
                     "question": dict(_PROMPT),
@@ -476,8 +505,12 @@ def validate_image_tool_call(call, context, capability, *, finish_reason="tool_c
         or set(schema["required"]) - set(arguments)
     ):
         raise ImageToolValidationError("Unexpected or missing image tool fields.")
-    for key, value in arguments.items():
+    for key, value in list(arguments.items()):
         field = schema["properties"][key]
+        if key in ("count", "model") and "enum" in field and value not in field["enum"]:
+            # Small slips in optional choices are fixed, not refused: a count of 2 as a
+            # number, or a model named without its family (HauhauCS Gemma did both).
+            value = arguments[key] = _closest_choice(value, field["enum"])
         nullable_mask = key == "mask_id" and value is None and None in field.get("enum", ())
         if (not isinstance(value, str) and not nullable_mask) or (
             "enum" in field and value not in field["enum"]
@@ -518,6 +551,19 @@ def validate_image_tool_call(call, context, capability, *, finish_reason="tool_c
         if policy.prompt_target == "supplied" and not policy.rewrite_image_prompt:
             arguments["prompt"] = policy.original_prompt
     return ImageToolRequest(call_id, name, _freeze(arguments), context, capability.get("binding"))
+
+
+def _closest_choice(value, choices):
+    """The listed choice a near miss means, else the value unchanged (then refused)."""
+    text = str(value).strip().casefold() if isinstance(value, (str, int)) else None
+    if text is None or isinstance(value, bool):
+        return value
+    for choice in choices:
+        name = str(choice).casefold()
+        stem = name.rsplit(" (", 1)[0]
+        if text in (name, stem) or Path(text).stem == stem:
+            return choice
+    return value
 
 
 def check_tool_permissions(request):

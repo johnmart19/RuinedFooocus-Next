@@ -20,7 +20,6 @@ from ruinedfooocus.features.chat.image_tool_requests import (
 
 __all__ = [
     "IMAGE_TOOL",
-    "IMAGE_TOOL_GUIDANCE",
     "ChatPermissionSession",
     "ChatToolPermissions",
     "ImageToolCallBuffer",
@@ -39,67 +38,26 @@ __all__ = [
     "validate_image_tool_call",
 ]
 
-IMAGE_TOOL_GUIDANCE = (
-    "Preserve the selected assistant's identity, voice and system instructions. "
-    "These rules govern the optional image tools; they do not redefine your persona. "
-    "Use an image tool only when the current user request asks you to create, draw, "
-    "edit or regenerate an image. A new generation uses the current request; "
-    "do not carry subjects, details or prompts from earlier generations into it. "
-    "An image reference is used only when the app or client explicitly supplies one. "
-    "For an explicit follow-up, preserve the selected reference's unchanged details. "
-    "Keep every explicitly requested medium, style, subject attribute, color, count, "
-    "spatial relation, exclusion and literal quoted text in the visual prompt. "
-    "Do not silently omit or replace them. "
-    "Answer greetings, questions, stories, descriptions, critique and explicit "
-    "prompt-only requests in text. An earlier generation request or "
-    "review does not authorize another image. For an authorized image request, call "
-    "one suitable tool without asking for extra confirmation, once: for several "
-    "images give generate_image a count instead of calling it again. Use generate_image for a new image; "
-    "use edit_image or process_image only for the currently selected image ID. "
-    "The app owns Preview/Run, settings, resources, size, negative prompt, denoise "
-    "and LoRAs; never invent or override them. inspect_image requires a real "
-    "compatible vision reviewer; filenames and metadata are not visual observation. "
-    "Never claim an image was generated or edited without calling the tool."
-    " The app captures three independent permissions. Never infer permission from "
-    "conversation history or tool arguments. When an existing visual prompt is "
-    "supplied and rewriting is Off, preserve it verbatim. For a new request, "
-    "construct a concise visual prompt from only the current image request; do "
-    "not copy unrelated conversational prose. propose_create_prompt updates only "
-    "a Create prompt proposal and never generates an image. Use it only when "
-    "the current request asks for a prompt, and it is offered by the app."
-)
-
-# The same rules in parts, so a turn carries only the parts for the tools it offers
-# (a turn without a selected image has no edit or process tool, and so on).
+# Every word here is sent with every turn that offers the tools (cached after the
+# first), so each rule is said once, as briefly as models still follow it.
 _GUIDANCE_BASE = (
-    "Image tools: keep the assistant's own identity and voice; these rules are only "
-    "about the tools. Call one only when the current request asks to create, draw, "
-    "edit or regenerate an image; answer questions, stories, critique and requests "
-    "for a prompt alone in text. Build a concise visual prompt from the current "
-    "request only (no earlier subjects, no chat prose) and keep every requested "
-    "medium, style, attribute, colour, count, position, exclusion and quoted text. "
-    "Call the tool once, without asking for confirmation; for several images give "
-    "generate_image a count. The app reviews each result and regenerates from an "
-    "improved prompt when Review rounds are on, so never say you can make only one "
-    "image or cannot retry. The app owns settings, size, negative prompt, denoise "
-    "and LoRAs: do not set them. Never claim an image was made without the tool, "
-    "and never take permission from history or tool arguments."
+    "Image tools: use one only when the current message asks to make, draw, edit or "
+    "redo an image; answer anything else in text. Prompt: concise, from this request "
+    "only, keeping every asked style, colour, count, position, exclusion and quoted "
+    "text. Call once without asking; for several images set count. The app sets "
+    "size and settings, reviews results and retries, so never say you cannot. Never "
+    "claim an image was made without the tool."
 )
 # The same rules in parts, so a turn carries only the parts for the tools it offers
 # (a turn without a selected image has no edit or process tool, and so on).
 _GUIDANCE_PARTS = {
     "edit_image": (
-        "generate_image makes a new image; edit_image and process_image work only on "
-        "the selected image ID, keeping its unchanged details. When an existing "
-        "prompt is supplied and rewriting is Off, use it verbatim."
+        "edit_image and process_image change the selected image, keeping what was not "
+        "asked; a supplied prompt with rewriting Off is used verbatim."
     ),
-    "inspect_image": (
-        "inspect_image needs a real vision reviewer: file names and metadata are not "
-        "seeing the image."
-    ),
+    "inspect_image": "inspect_image asks the vision reviewer; file names are not seeing.",
     "propose_create_prompt": (
-        "propose_create_prompt only updates the Create prompt draft and makes no "
-        "image; use it only when a prompt is asked for."
+        "propose_create_prompt only drafts Create's prompt, when a prompt is asked for."
     ),
 }
 
@@ -120,7 +78,7 @@ IMAGE_TOOL = {
     "type": "function",
     "function": {
         "name": "generate_image",
-        "description": "Generate a new image from the current request and captured settings. Never reuse a selected source or old image history.",
+        "description": "Make a new image from the current request.",
         "strict": True,
         "parameters": {
             "type": "object",
@@ -129,7 +87,7 @@ IMAGE_TOOL = {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 12000,
-                    "description": "Visual description of the requested image",
+                    "description": "Visual description",
                 }
             },
             "required": ["prompt"],

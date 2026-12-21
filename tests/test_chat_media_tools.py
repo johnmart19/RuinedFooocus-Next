@@ -251,3 +251,16 @@ class LanguageMatchTests(unittest.TestCase):
         self.assertEqual(media_tools._match_language("en", ["English", "Japanese"]), "English")
         self.assertEqual(media_tools._match_language("japanese", ["en-us", "ja"]), "ja")
         self.assertIsNone(media_tools._match_language("Klingon", ["en", "ja"]))
+
+
+class SpeechLanguageTests(unittest.TestCase):
+    def test_a_voice_that_speaks_the_language_replaces_one_that_does_not(self):
+        kokoro = {"value": "k", "kind": "tts", "language": {"choices": ["en", "ja"]}}
+        supertonic = {"value": "s", "kind": "tts", "language": {"choices": ["en", "uk"]}}
+        models = [kokoro, supertonic]
+        self.assertIs(media_tools._speaks(kokoro, models, {"language": "uk"}), supertonic)
+        self.assertIs(media_tools._speaks(kokoro, models, {"language": "en"}), kokoro)
+        # Chosen voices belong to the model picked.
+        self.assertIs(
+            media_tools._speaks(kokoro, models, {"language": "uk", "speakers": ["af"]}), kokoro
+        )

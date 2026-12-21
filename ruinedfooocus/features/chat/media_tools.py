@@ -18,15 +18,11 @@ PICTURES = ("attached", "latest")
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 
 GUIDANCE = (
-    "Media tools: generate_video, generate_3d and generate_audio start a job the chat "
-    "shows as it runs. Call one only when the current request asks for that medium; a "
-    "request to say, voice, narrate or read aloud, or for dialogue, a podcast, song or "
-    "sound, asks for audio, not text. Pick the model by what it is for; for speech, "
-    "one whose language matches the text. A model that needs a picture takes "
-    "'attached' or 'latest'; otherwise give a concise description, or for speech the "
-    "exact words. For several speakers use a model with a dialogue format, write "
-    "that format and give one preset voice per speaker in 'speakers', in order. Do "
-    "not say the result is ready: the app shows it."
+    "Media tools: use one only when the current message asks for that medium (to "
+    "say, narrate or read aloud, a song, podcast or sound is audio). Pick the model "
+    "by what it is for; for speech one whose language matches the text, given as "
+    "the exact words. Several speakers: a dialogue model in its format, one preset "
+    "voice per speaker in order. The app shows the job and result."
 )
 # Kokoro voice ids name language and gender: af_heart is American English, female.
 VOICE_CODE = (
@@ -94,7 +90,7 @@ def installed(media):
                         else None,
                         "value": PREFIX
                         + (entry["package_id"] if entry["task"] == "tts" else entry["id"]),
-                        "label": f"{entry['name']} ({entry.get('task_label') or entry['task']}, audio.cpp)",
+                        "label": f"{entry['name']} ({entry.get('task_label') or entry['task']})",
                         "kind": entry["task"],
                         "needs": [],
                         "accepts": [],
@@ -224,7 +220,7 @@ def _template_about(template_id):
         return ""
 
 
-def _brief(text, limit=100):
+def _brief(text, limit=60):
     """A blurb's first sentence, at most ``limit`` characters: what the model is for."""
     text = " ".join(str(text or "").split())
     first = re.split(r"(?<=[.!?])\s", text, maxsplit=1)[0]
@@ -262,11 +258,7 @@ def _describe(model):
         needs.append("needs a picture")
     elif "image" in model["accepts"]:
         needs.append("can use a picture")
-    if model["from_prompt"]:
-        needs.append("takes a prompt")
     about = " ".join(str(model.get("about") or "").split())
-    if len(about) > 160:
-        about = about[:157].rstrip() + "..."
     return (
         f"{model['value']}: {model['label']}"
         + (f" ({', '.join(needs)})" if needs else "")
@@ -277,14 +269,10 @@ def _describe(model):
 def _models_description(models):
     described = _described(models)
     rest = len(models) - len(described)
-    return (
-        "Installed models: "
-        + "; ".join(_describe(m) for m in described)
-        + (
-            f". {rest} more are installed: choose one of them only when the user names it."
-            if rest
-            else ""
-        )
+    return "; ".join(_describe(m) for m in described) + (
+        f". {rest} more are installed: choose one of them only when the user names it."
+        if rest
+        else ""
     )
 
 
@@ -299,17 +287,20 @@ def schemas(media_allowed=None):
             continue
         pictures = any("image" in m["needs"] or "image" in m["accepts"] for m in models)
         properties = {
-            "model": {
-                "type": "string",
-                "enum": [m["value"] for m in models],
-                "description": _models_description(models),
-            },
+            "model": {"type": "string", "enum": [m["value"] for m in models]},
             "prompt": {
                 "type": "string",
                 "maxLength": 12000,
-                "description": "What to make (for speech: the exact words). Empty for a model that only takes a picture.",
+                "description": "The exact words to say, or what to make."
+                if media == "audio"
+                else "What to make.",
             },
         }
+        if len(models) > 1:
+            properties["model"]["description"] = _models_description(models)
+        elif "image" in models[0]["needs"]:
+            # One installed model needs no description (nothing to choose), only this.
+            properties["model"]["description"] = "It needs a picture."
         presets = sorted({p for m in models for p in (m.get("speakers") or {}).get("presets", [])})
         if presets:
             properties["speakers"] = {
@@ -328,21 +319,20 @@ def schemas(media_allowed=None):
         if any(m.get("language") for m in models):
             properties["language"] = {
                 "type": ["string", "null"],
-                "description": "Speech models that list Languages: the language of the text, "
-                "as a name or a code (English or en); null for the model's default.",
+                "description": "Language of the text (en, ru...); null for the default.",
             }
         if pictures:
             properties["picture"] = {
                 "type": ["string", "null"],
                 "enum": [*PICTURES, None],
-                "description": "attached: the picture attached to the user's message; latest: the latest generated image; null: none.",
+                "description": "attached, latest (generated) or null.",
             }
         tools.append(
             {
                 "type": "function",
                 "function": {
                     "name": name,
-                    "description": f"Start making {WHAT[media]} with an installed model; the app shows the job and its result.",
+                    "description": f"Make {WHAT[media]}.",
                     "strict": True,
                     "parameters": {
                         "type": "object",
@@ -388,6 +378,29 @@ class MediaToolError(ValueError):
     """A media tool call that cannot start; the message is shown in the chat."""
 
 
+def _speaks(model, models, args):
+    """Another installed speech model of the same kind when the one picked does not
+    speak the asked language (gpt-oss picked Kokoro for Ukrainian, which Supertonic
+    speaks): fixed here instead of adding rules to every turn's prompt."""
+    language = str(args.get("language") or "").strip()
+    choices = (model.get("language") or {}).get("choices")
+    if not language or not choices or _match_language(language, choices) is not None:
+        return model
+    if args.get("speakers") or model.get("voice_option"):
+        return model  # Voices and designs belong to the model picked.
+    for other in models:
+        others = (other.get("language") or {}).get("choices")
+        if (
+            other is not model
+            and other.get("kind") == model.get("kind")
+            and not other.get("voice_option")
+            and others
+            and _match_language(language, others) is not None
+        ):
+            return other
+    return model
+
+
 def start(name, arguments, *, attached=(), owner=None, latest=True):
     """Validate one media tool call and queue its job; returns the job id. With
     latest=False (MCP and other outside callers) a picture is only one they sent,
@@ -416,6 +429,7 @@ def start(name, arguments, *, attached=(), owner=None, latest=True):
             f"{args.get('model')!r} is not an installed {media} model; installed: "
             f"{', '.join(sorted(models))}."
         )
+    model = _speaks(model, models.values(), args)
     prompt = str(args.get("prompt") or "").strip()[:12000]
     picture = None
     if args.get("picture") in PICTURES or "image" in model["needs"]:

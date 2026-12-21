@@ -1196,7 +1196,7 @@ class pipeline:
                 (
                     "\n"
                     + image_tool_guidance(tool["function"]["name"] for tool in tools)
-                    + " The app displays the image; do not name the internal tool in your reply."
+                    + " Do not name the tool in replies."
                     + _prompt_rule(tool_context)
                 )
                 if tools
@@ -1447,6 +1447,7 @@ class pipeline:
                 if media_call in media_tools.MEDIA_TOOLS and any(
                     tool["function"]["name"] == media_call for tool in tools
                 ):
+                    _print_tool_call(media_call, tool_calls.call["function"]["arguments"])
                     try:
                         # A newer turn or a revoked permission stops it here.
                         media_permissions = gen_data.get("_chat_tool_permissions")
@@ -1478,6 +1479,7 @@ class pipeline:
                     request = tool_calls.finish(
                         tool_context, tool_capability, result["finish_reason"]
                     )
+                    _print_tool_call(request.name, request.arguments)
                     worker.check_interrupt(gen_data)
                     if request.name == "propose_create_prompt":
                         from ruinedfooocus.features.chat.image_tool_requests import (
@@ -1653,6 +1655,10 @@ class pipeline:
                         bool(self.vision_projector),
                     )
                 except ImageToolValidationError as error:
+                    _print_tool_call(
+                        f"{tool_calls.call.get('function', {}).get('name')} (rejected: {error})",
+                        tool_calls.call.get("function", {}).get("arguments"),
+                    )
                     terminal = image_tool_error(
                         tool_calls.call.get("id"),
                         tool_calls.call.get("function", {}).get("name"),
@@ -1685,6 +1691,21 @@ def review_verdict(reply):
                 improved,
             )
     return "\n\n" + text, None
+
+
+def _print_tool_call(name, arguments):
+    """What the chat model asked for, in the console: never the prompt (private)."""
+    if isinstance(arguments, str):
+        try:
+            arguments = json.loads(arguments)
+        except ValueError:
+            arguments = {}
+    shown = {
+        key: value
+        for key, value in (arguments or {}).items()
+        if key in ("model", "count", "operation", "language", "picture", "speakers")
+    }
+    print(f"[Chat] Tool call: {name} {json.dumps(shown, ensure_ascii=False)}")
 
 
 def _prompt_rule(tool_context):

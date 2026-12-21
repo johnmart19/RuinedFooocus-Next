@@ -2209,7 +2209,7 @@ def _image_operation(
 
 def image_tool_messages(payload):
     """Give API chat the same explicit image-tool guidance as the local chatbot."""
-    from ruinedfooocus.features.chat.chat_tools import IMAGE_TOOL_GUIDANCE
+    from ruinedfooocus.features.chat.chat_tools import image_tool_guidance
 
     messages = copy.deepcopy(payload["messages"])
     names = [
@@ -2223,9 +2223,8 @@ def image_tool_messages(payload):
     ):
         return messages
     guide = (
-        IMAGE_TOOL_GUIDANCE + " "
-        "Pass any requested resolution in size as WIDTHxHEIGHT; otherwise keep defaults. "
-        "Do not generate for prompt-only or review-only requests. Display the returned image URL in Markdown."
+        image_tool_guidance(names) + " Pass a requested resolution in size as "
+        "WIDTHxHEIGHT. Show the returned image URL in Markdown."
     )
     for message in messages:
         if message.get("role") == "system" and isinstance(message.get("content"), str):
@@ -2333,10 +2332,11 @@ def _edit_model(request, data):
     Create's when it edits by instruction, else the first installed one that does.
     Create's Anima only redrew the picture at 0.25 denoise ("make the duck blue"
     left it yellow)."""
-    from ruinedfooocus.features.chat.image_tool_requests import edit_models
+    from ruinedfooocus.features.chat.image_tool_requests import chosen_model, edit_models
 
-    editors = dict(edit_models())
-    named = request.arguments.get("model")
+    listed = edit_models()
+    editors = dict(listed)
+    named = chosen_model(request.arguments.get("model"), listed)
     if named in editors:
         return named
     current = data.get("base_model_name")
@@ -2351,8 +2351,10 @@ def _tool_image_data(request, gen_data, *, owner):
     from ruinedfooocus.features.models.effective_image_plan import get_effective_image_plan
 
     data = request.context.image_settings()
+    from ruinedfooocus.features.chat.image_tool_requests import chosen_model, image_models
+
     chosen = (
-        request.arguments.get("model")
+        chosen_model(request.arguments.get("model"), image_models(limit=64))
         if request.name == "generate_image"
         else _edit_model(request, data)
         if request.name == "edit_image" and request.arguments.get("operation") == "edit"

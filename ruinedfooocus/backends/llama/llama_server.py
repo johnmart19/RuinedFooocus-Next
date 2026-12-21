@@ -243,6 +243,20 @@ def exit_reason(log_path):
     return None
 
 
+def _print_usage(timings):
+    """One console line per request: what the prompt cost (and what the cache saved)."""
+    if not isinstance(timings, dict) or "prompt_n" not in timings:
+        return
+    cached = int(timings.get("cache_n") or 0)
+    prompt = int(timings.get("prompt_n") or 0) + cached
+    print(
+        f"[llama.cpp] Prompt {prompt} tokens ({cached} reused, {prompt - cached} read in "
+        f"{(timings.get('prompt_ms') or 0) / 1000:.1f} s), reply "
+        f"{int(timings.get('predicted_n') or 0)} tokens at "
+        f"{timings.get('predicted_per_second') or 0:.0f}/s"
+    )
+
+
 class Server:
     def __init__(
         self,
@@ -786,7 +800,9 @@ class Server:
                     return self._request(endpoint, retry, callback)
                 raise RuntimeError(f"llama-server: {response.status_code}: {response.text[:1000]}")
             if callback is None:
-                return response.json()
+                result = response.json()
+                _print_usage(result.get("timings"))
+                return result
             for line in response.iter_lines():
                 if line.startswith(b"data: "):
                     payload = line[6:]
@@ -795,6 +811,12 @@ class Server:
                     chunk = json.loads(payload)
                     if "error" in chunk:
                         raise RuntimeError(str(chunk["error"]))
+                    _print_usage(
+                        chunk.get("timings")
+                        if chunk.get("choices", [{}])[0:1]
+                        and chunk["choices"][0].get("finish_reason")
+                        else None
+                    )
                     callback(chunk)
 
     def handle_chat_completions(self, data, callback=None):
