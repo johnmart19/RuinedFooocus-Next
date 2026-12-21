@@ -54,7 +54,6 @@ KOKORO_VOICES = {
     "z": ("zf_xiaobei", "zm_yunxi"),
 }
 SUPERTONIC_VOICES = ("F1", "M1")
-GPU_MARGIN = 1024**3
 MAX_SPEAK_CHARS = 1200
 PAUSE_SECONDS = 0.15
 _LOCK = threading.Lock()
@@ -164,23 +163,84 @@ def status():
     }
 
 
+# The voice models a conversation uses: when last, the largest one's VRAM, and how many
+# stay loaded together.
+_USED = {"at": None, "bytes": 0, "keep": VOICE_MODELS}
+KEEP_ROOM_SECONDS = 600
+SPARE = 128 * 1024**2
+
+
+def _needs():
+    """(VRAM for speech recognition and a voice together, for the larger alone).
+    Working, MOSS and Supertonic took 2.3 GB (estimated 2.34), MOSS alone 1.85 (1.55)."""
+    from ruinedfooocus.backends.audiocpp import models
+
+    sizes = []
+    for task, order in (("asr", RECOMMENDED_ASR), ("tts", RECOMMENDED_TTS)):
+        ids = [entry["package_id"] for entry in _installed(task)]
+        best = next((pid for pid in order if pid in ids), ids[0] if ids else None)
+        sizes.append((models.vram_estimate(best) or 0) if best else 0)
+    largest = max(*sizes, _USED["bytes"])
+    return max(sum(sizes), largest) + SPARE, int(largest * 1.2) + SPARE
+
+
 def _backend(package_id):
-    """ "cpu" when the free VRAM cannot hold the model with a margin, else None (the
-    server's own GPU backend: Vulkan, ROCm or CUDA)."""
+    """Where the voice models run, from the VRAM free now: None is the server's own GPU
+    backend (Vulkan, ROCm or CUDA), both models loaded or, when only one fits,
+    taking turns (``_USED["keep"]``); "cpu" when not even one fits."""
     from ruinedfooocus.app import resource_monitor
     from ruinedfooocus.backends.audiocpp import models, server
 
     if server.backend() == "cpu":
         return "cpu"
-    estimate = models.vram_estimate(package_id) or 0
+    _USED.update(
+        at=time.monotonic(), bytes=max(_USED["bytes"], models.vram_estimate(package_id) or 0)
+    )
+    both, one = _needs()
+
+    def loaded_together():
+        try:
+            vram = resource_monitor.sample().get("vram") or {}
+        except Exception:
+            return 0
+        if vram.get("free") is None:
+            return 0
+        # audio.cpp's own server memory is reused when it already runs on the GPU.
+        free = vram["free"] + vram.get("rf_by_role", {}).get("audio", 0)
+        return VOICE_MODELS if free >= both else 1 if free >= one else 0
+
+    keep = loaded_together() or (_free_chat() and loaded_together())
+    _USED["keep"] = keep or VOICE_MODELS
+    if keep == 1 and server._SERVER.get("keep_loaded", 1) > 1 and server.running():
+        server.stop()  # It would keep both loaded, more than fits now.
+    return None if keep else "cpu"
+
+
+def room_bytes():
+    """(VRAM Auto context leaves for both voice models, for one at a time) while a voice
+    conversation is on; (0, 0) when voice was not used lately."""
+    if _USED["at"] is None or time.monotonic() - _USED["at"] > KEEP_ROOM_SECONDS:
+        return 0, 0
+    return _needs()
+
+
+def _free_chat():
+    """Unload an idle chat model whose Auto context took the voice models' room; the next
+    message loads it with that room. Once: not when it was already loaded with it."""
+    from ruinedfooocus.app import resource_lifecycle as lifecycle
+
+    chat = lifecycle.service_pipeline("chat")
+    llm = getattr(chat, "llm", None)
+    facts = getattr(getattr(llm, "client", None) or llm, "auto_context", None)
+    if not facts or facts.get("voice_room_wanted_mib"):
+        return False
     try:
-        vram = resource_monitor.sample().get("vram") or {}
-    except Exception:
-        return "cpu"
-    free = vram.get("free")
-    # audio.cpp's own server memory is reused when it already runs on the GPU.
-    free = None if free is None else free + vram.get("rf_by_role", {}).get("audio", 0)
-    return None if free is not None and free >= estimate + GPU_MARGIN else "cpu"
+        freed = lifecycle.release_idle_chat()
+    except lifecycle.ComputeBusy:
+        return False
+    if freed:
+        print("[Chat] Voice: the chat model loads again with room for the voice models.")
+    return freed
 
 
 def _pick_asr(choice, language):
@@ -243,7 +303,9 @@ def transcribe(path, language=None, fallback=None, model=None):
                 # MOSS takes no language: it reads it from the speech.
                 request["options"] = {"language": named}
             started = time.monotonic()
-            result = server.run_task(entry["id"], request, backend=chosen, keep_loaded=VOICE_MODELS)
+            result = server.run_task(
+                entry["id"], request, backend=chosen, keep_loaded=_USED["keep"]
+            )
             return {
                 "text": clean_transcript(result.get("text")),
                 "language": named or "auto",
@@ -524,12 +586,12 @@ def speak(text, language=None, *, model=None, voice=None):
                 options=options,
                 language=request_language,
                 backend=backend,
-                keep_loaded=VOICE_MODELS,
+                keep_loaded=_USED["keep"],
             )
         else:
             options["language"] = request_language
             wav = server.speech(
-                entry["id"], chunk, options=options, backend=backend, keep_loaded=VOICE_MODELS
+                entry["id"], chunk, options=options, backend=backend, keep_loaded=_USED["keep"]
             )
         return wav, {
             "model": entry["name"],

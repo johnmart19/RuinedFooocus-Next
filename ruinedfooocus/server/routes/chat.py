@@ -684,6 +684,13 @@ def _start_chat(payload, owner, request):
         )
     )
 
+    if image_paths and "chat-reviews" in image_paths[0].parts:
+        from ruinedfooocus.features.chat.media_review import note
+
+        about = note(image_paths[0])
+        last = next((m for m in reversed(messages) if m.get("role") == "user"), None)
+        if about and last is not None and isinstance(last.get("content"), str):
+            last["content"] += f"\n(About the attached picture, not part of the request: {about})"
     if image_paths:
         if strategy == "captioner":
             observations = []

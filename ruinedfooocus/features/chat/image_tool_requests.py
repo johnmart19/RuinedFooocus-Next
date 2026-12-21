@@ -390,7 +390,9 @@ _LOOK = re.compile(
     re.I,
 )
 _MAKE = re.compile(
-    r"\b(?:draw|paint|make|create|generate|render|edit|change|add|remove|turn|again|another|more)\b|ещё|еще|снова|"
+    r"\b(?:draw|paint|make|create|generate|render|edit|change|add|remove|turn|again|another|more|show|sketch|"
+    r"illustrate|design|upscale|enlarge|brighter|darker|bigger|smaller|background|style)\b|покажи|фон|"
+    r"стил|ярче|темнее|больше|яскрав|темніш|більш|ещё|еще|снова|"
     r"ще раз|нарису|рисуй|создай|"
     r"сделай|сгенерир|измени|добав|убери|намалю|малюй|створи|зроби|згенеру|зміни|додай|прибери|"
     r"zeichne|male|erstell|dibuja|crea|dessine|disegna|narysuj|stwórz|desenh|crie|teken|maak|rita|"

@@ -439,6 +439,18 @@ class LooseMemoryIdTests(unittest.TestCase):
         )
 
 
+class SavedProjectorTests(unittest.TestCase):
+    def test_a_choice_for_another_model_counts_as_auto(self):
+        from ruinedfooocus.features.chat import llama_vision
+
+        qwen = "mmproj-Qwen4-35B-A3B-F16.gguf"
+        with patch.object(llama_vision, "_known_projectors", return_value={qwen}):
+            chosen = {"llama_mmproj": qwen}
+            self.assertEqual(llama_vision.projector_setting(chosen), qwen)
+            self.assertEqual(llama_vision.projector_setting(chosen, "Qwen4-35B-A3B-Q3.gguf"), qwen)
+            self.assertEqual(llama_vision.projector_setting(chosen, "MiniCPM-V-1B.gguf"), "Auto")
+
+
 class PictureQuestionTests(unittest.TestCase):
     def test_questions_look_and_edits_do_not(self):
         from ruinedfooocus.features.chat.image_tool_requests import asks_about_picture

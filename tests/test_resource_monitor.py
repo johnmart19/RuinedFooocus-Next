@@ -49,6 +49,41 @@ class ReleaseReasonTests(unittest.TestCase):
         self.assertIsNone(release_reason(unknown, 10, 15))
 
 
+class LinuxGpuTests(unittest.TestCase):
+    def test_the_driver_gives_free_memory_without_windows_counters(self):
+        import sys
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from ruinedfooocus.app import resource_monitor as monitor
+
+        cuda = SimpleNamespace(is_available=lambda: True, mem_get_info=lambda: (3 * GIB, 12 * GIB))
+        with (
+            patch.object(sys, "platform", "linux"),
+            patch.dict(sys.modules, {"torch": SimpleNamespace(cuda=cuda)}),
+            patch.object(monitor, "_process_vram", return_value={7: 6 * GIB}),
+        ):
+            vram = monitor._vram({1: "app", 7: "chat"})
+        self.assertEqual((vram["free"], vram["total"]), (3 * GIB, 12 * GIB))
+        self.assertEqual(vram["rf_by_role"], {"chat": 6 * GIB})
+        self.assertEqual(vram["others"], 3 * GIB)
+
+    def test_nvidia_smi_rows_are_summed_per_process(self):
+        import shutil
+        import subprocess
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from ruinedfooocus.app import resource_monitor as monitor
+
+        rows = SimpleNamespace(stdout="7, 1024\n7, 512\n9, [N/A]\n")
+        with (
+            patch.object(shutil, "which", return_value="nvidia-smi"),
+            patch.object(subprocess, "run", return_value=rows),
+        ):
+            self.assertEqual(monitor._process_vram([7]), {7: 1536 * 1024**2})
+
+
 class IntegratedGpuTests(unittest.TestCase):
     """An Iris Xe keeps its work in shared memory: dedicated counters read ~0."""
 

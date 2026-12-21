@@ -72,6 +72,21 @@ class MediaToolTests(unittest.TestCase):
                     {"model": "pixal3d.safetensors", "prompt": "", "picture": "attached"},
                 )
 
+    def test_a_3d_request_without_a_picture_carries_a_prompt_to_draw_one(self):
+        # latest=False: never the newest picture from elsewhere (a chair for a dragon).
+        with mock.patch.object(media_tools, "latest_image", return_value="chair.png"):
+            with self.assertRaises(media_tools.NeedsPicture) as caught:
+                media_tools.start(
+                    "generate_3d",
+                    {"model": "pixal3d.safetensors", "prompt": "a dragon", "picture": "latest"},
+                    latest=False,
+                )
+        self.assertIn("a dragon, the whole subject", caught.exception.prompt)
+
+    def test_media_without_a_model_are_named(self):
+        self.assertEqual(media_tools.missing(["video", "3d"]), "")
+        self.assertIn("audio", media_tools.missing(["3d", "audio"]))
+
     def test_call_queues_a_chat_job_with_the_attached_picture(self):
         picture = Path(tempfile.mkdtemp()) / "girl.png"
         picture.write_bytes(b"png")

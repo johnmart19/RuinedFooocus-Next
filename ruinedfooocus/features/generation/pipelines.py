@@ -163,8 +163,10 @@ def _update(gen_data):
 
     from ruinedfooocus.features.generation import audiocpp_pipeline
 
-    if not gen_data.get(audiocpp_pipeline.MODEL_KEY):
-        # audio.cpp keeps its model in VRAM; other GPU work gets it back.
+    if not gen_data.get(audiocpp_pipeline.MODEL_KEY) and gen_data.get("task_type") != "llama":
+        # audio.cpp keeps its model in VRAM; other GPU work gets it back. Not a chat
+        # turn: a voice conversation loaded its models again for every sentence. Loading
+        # a chat model frees them itself.
         from ruinedfooocus.backends.audiocpp import server as audiocpp_server
 
         audiocpp_server.stop()

@@ -695,26 +695,39 @@ def _release_image_models():
     return True
 
 
-def release_all() -> list[str]:
-    """Free GPU memory of every runtime: the chat model (llama.cpp), audio.cpp,
-    ComfyUI's models and auxiliary models. Refused (ComputeBusy) while a job holds
-    or waits for the compute domain: a running or paused job keeps its models.
-    Returns the names of what was released."""
-    import gc
-
-    global _RESIDENT
+@contextmanager
+def _idle_compute():
+    """Hold the compute domain while nothing uses it. ComputeBusy while a job holds or
+    waits for it: a running or paused job keeps its models."""
     with admission.condition:
         if admission.held.get("compute:shared") is not None or admission.waiters:
             raise ComputeBusy("A job is running; free GPU memory when it finishes.")
     item = WorkItem(
         JobIdentity(0, uuid.uuid4().hex, ("internal", "release-all")), threading.Event()
     )
-    released = []
 
     def refuse():  # A job took the domain between the check and the lease.
         raise ComputeBusy("A job is running; free GPU memory when it finishes.")
 
     with admission.lease(item, ("compute:shared",), on_wait=refuse):
+        yield
+
+
+def release_idle_chat() -> bool:
+    """Unload the chat model when no job runs; the next message loads it again."""
+    with _idle_compute():
+        return release_chat_runtime()
+
+
+def release_all() -> list[str]:
+    """Free GPU memory of every runtime: the chat model (llama.cpp), audio.cpp,
+    ComfyUI's models and auxiliary models. Refused (ComputeBusy) while a job runs.
+    Returns the names of what was released."""
+    import gc
+
+    global _RESIDENT
+    released = []
+    with _idle_compute():
         audio = sys.modules.get("ruinedfooocus.backends.audiocpp.server")
         if audio is not None and audio.running() and audio.busy():
             raise ComputeBusy("audio.cpp is in use; free GPU memory when it finishes.")

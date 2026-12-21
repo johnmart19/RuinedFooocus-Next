@@ -191,7 +191,25 @@ on 24 GB: 30K). Larger models (Qwen4, Muse, Inkling) unload for images and load 
 once. The console says "stays loaded" or "unloads meanwhile", `image_room_mib`, and
 what changed when a model is reloaded.
 
+**Any card.** Nothing is sized for one GPU: context, room for images or voice, and what
+stays loaded follow the free VRAM at that moment (`resource_monitor.sample`: Windows'
+GPU counters; on Linux the driver's free memory, with nvidia-smi or the kernel's
+per-process counters). To try a smaller card, hold VRAM in another process that keeps
+using it; Windows moves idle memory to RAM.
+
+**Video and 3D from Chat.** A 3D model that needs a picture uses this chat's. Without
+one, Chat draws the subject on a plain background first and builds the model from it.
+The review picture carries a note for the reviewer (`media_review.note`), such as "shapes
+only, no textures". Media switched on without a model that makes them are named to the
+chat model, so it says so.
+
 ## Voice chat
+
+**On the GPU beside chat.** `voice._backend` picks from the free VRAM: recognition and
+voice both loaded (2.3 GB, about 0.5 s each), one at a time (1-2 s each), else the CPU
+(about 10 s to recognise a sentence). While voice is in use, and 10 minutes after, Auto
+context leaves that room when 8K still fits; a chat model already filling the card is
+loaded again once. Chat turns keep the voice server running.
 
 Chat shows a microphone, a speaker, a voice-conversation button and a voice
 panel (sliders icon) once audio.cpp is installed (Models → Audio). The panel's

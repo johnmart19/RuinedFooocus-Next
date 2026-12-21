@@ -53,6 +53,8 @@ def installed(media):
             if is_image_utility(shared.models.get_models_by_path("checkpoints", name, fetch=False)):
                 continue
             settings = media_settings(path) or {}
+            if set(settings.get("needs") or ()) - {"image"}:
+                continue  # A video upscaler: Chat has no video to give it.
             about = _brief(_template_about(template_for(path)))
         except Exception:
             continue
@@ -276,6 +278,17 @@ def _models_description(models):
     )
 
 
+def missing(media_allowed):
+    """What to tell the model about media switched on without a model that makes them."""
+    gone = [WHAT[m].split(":")[0] for m in WHAT if m in media_allowed and not installed(m)]
+    if not gone:
+        return ""
+    return (
+        f"No installed model can make {' or '.join(gone)}: asked for one, say so and point to "
+        "the Models page."
+    )
+
+
 def schemas(media_allowed=None):
     """One tool per medium that has an installed model (only ``media_allowed``)."""
     tools = []
@@ -378,6 +391,12 @@ class MediaToolError(ValueError):
     """A media tool call that cannot start; the message is shown in the chat."""
 
 
+class NeedsPicture(MediaToolError):
+    """The model works from a picture and there is none; ``prompt`` draws a fitting one."""
+
+    prompt = ""
+
+
 def _speaks(model, models, args):
     """Another installed speech model of the same kind when the one picked does not
     speak the asked language (gpt-oss picked Kokoro for Ukrainian, which Supertonic
@@ -445,11 +464,18 @@ def start(name, arguments, *, attached=(), owner=None, latest=True):
                 None,
             )
         if picture is None and "image" in model["needs"]:
-            raise MediaToolError(
-                "This model needs a picture: attach one or generate an image first."
-                if latest
-                else "This model needs a picture: send one as image_base64."
+            error = NeedsPicture(
+                "This model needs a picture: attach one or make one in this chat first "
+                "(over the API: image_base64)."
             )
+            if prompt:
+                error.prompt = (
+                    f"{prompt}, the whole subject in view, centered, isolated on a plain "
+                    "white background, no ground, no shadow"
+                    if media == "3d"
+                    else prompt
+                )
+            raise error
     if not prompt and not picture:
         raise MediaToolError("Describe what to make, or give the model a picture.")
 

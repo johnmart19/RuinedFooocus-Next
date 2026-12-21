@@ -105,13 +105,16 @@ def attach_image(chat, image, *, detail="standard"):
             return
 
 
-def projector_setting(settings):
+def projector_setting(settings, model=None):
+    """The projector chosen in Chat: Auto, None or a file. With ``model``, a file named
+    for another model counts as Auto: the choice is saved once for all chat models, and
+    Qwen4's stopped the borrowed MiniCPM-V from starting."""
     value = settings.get("llama_mmproj") or "Auto"
     if not isinstance(value, str):
         raise ValueError("Choose Auto, None or a matching projector path.")
     value = value.strip() or "Auto"
     if value in ("Auto", "None") or Path(value).is_file() or value in _known_projectors():
-        return value
+        return value if value in ("Auto", "None") or projector_fits(value, model) else "Auto"
     # A chat model's name was saved here by an older menu: pick its projector.
     return "Auto"
 
@@ -148,13 +151,9 @@ def projector_fits(projector, model):
 
 
 def projector_path(settings, model=None, progress=None):
-    value = projector_setting(settings)
+    value = projector_setting(settings, model)
     if value == "None":
         return None
-    if value != "Auto" and not projector_fits(value, model):
-        # Chosen for another chat model: this one gets its own, as with Auto.
-        print(f"[Chat] {Path(value).name} is for another model: using Auto for this one.")
-        value = "Auto"
     if value == "Auto":
         if model is None:
             return None
@@ -412,11 +411,10 @@ def requested_vision(model, settings, requested):
     """Only explicit image input or persistent vision intent can load a projector."""
     if not requested:
         return False
-    projector = projector_setting(settings)
+    projector = projector_setting(settings, model)
     if projector == "None":
         return False
-    # A projector saved for another chat model does not make this one see.
-    return (projector != "Auto" and projector_fits(projector, model)) or model_has_vision(model)
+    return projector != "Auto" or model_has_vision(model)
 
 
 def attach_image_feedback(chat, history):

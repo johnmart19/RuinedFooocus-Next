@@ -82,8 +82,89 @@ def _ram(roles):
     }
 
 
+def _process_vram(pids):
+    """{pid: VRAM bytes} on Linux: nvidia-smi, else the kernel's per-process counters
+    (AMD's KFD for ROCm, the DRM file info of amdgpu, xe and i915 for Vulkan)."""
+    import re
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    used = {}
+    if shutil.which("nvidia-smi"):
+        query = ["nvidia-smi", "--query-compute-apps=pid,used_memory"]
+        try:
+            rows = subprocess.run(
+                [*query, "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=5
+            ).stdout
+        except (OSError, subprocess.SubprocessError):
+            rows = ""
+        for pid, mib in re.findall(r"^\s*(\d+)\s*,\s*(\d+)", rows, re.M):
+            used[int(pid)] = used.get(int(pid), 0) + int(mib) * 1024**2
+    for pid in pids:
+        if pid in used:
+            continue
+        clients = {}
+        try:
+            for info in Path(f"/proc/{pid}/fdinfo").iterdir():
+                text = info.read_text(errors="ignore")
+                client = re.search(r"^drm-client-id:\s*(\d+)", text, re.M)
+                sizes = re.findall(
+                    r"^drm-(?:memory|resident)-vram\d*:\s*(\d+)\s*(KiB|MiB)?", text, re.M
+                )
+                if client and sizes:
+                    clients[client.group(1)] = max(
+                        int(n) * {"KiB": 1024, "MiB": 1024**2}.get(unit, 1) for n, unit in sizes
+                    )
+        except OSError:
+            pass
+        rocm = 0
+        for file in Path(f"/sys/class/kfd/kfd/proc/{pid}").glob("vram_*"):
+            try:
+                rocm += int(file.read_text())
+            except (OSError, ValueError):
+                pass
+        if clients or rocm:
+            used[pid] = max(sum(clients.values()), rocm)
+    return used
+
+
+def _device_vram(roles):
+    """The GPU's memory where Windows' counters do not exist: the driver's own free and
+    total (CUDA, ROCm, Intel XPU)."""
+    torch = sys.modules.get("torch")
+    try:
+        if torch is not None and torch.cuda.is_available():
+            free, total = torch.cuda.mem_get_info()
+        elif torch is not None and getattr(torch, "xpu", None) and torch.xpu.is_available():
+            free, total = torch.xpu.mem_get_info()
+        else:
+            return None
+        used = _process_vram(roles)
+    except Exception:
+        return None
+    by_role = {}
+    for pid, role in roles.items():
+        if used.get(pid):
+            by_role[role] = by_role.get(role, 0) + used[pid]
+    rf = sum(by_role.values())
+    return {
+        "total": int(total),
+        "rf": rf,
+        "rf_by_role": by_role,
+        "others": max(0, int(total) - int(free) - rf),
+        "free": int(free),
+        "shared": False,
+    }
+
+
 def _vram(roles):
     from ruinedfooocus.backends.comfy import vram_budget
+
+    if sys.platform != "win32":
+        measured = _device_vram(roles)
+        if measured is not None:
+            return measured
 
     try:
         items = vram_budget._counter_items()

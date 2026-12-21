@@ -1,4 +1,5 @@
 from ruinedfooocus.packaging.backend_preferences import force_cpu_for_auxiliary
+import dataclasses
 import re
 import gc
 from concurrent.futures import CancelledError
@@ -686,7 +687,7 @@ class pipeline:
                 if vision
                 and (
                     annotation is not None
-                    or projector_setting(load_settings) not in ("Auto", "None")
+                    or projector_setting(load_settings, llm_path) not in ("Auto", "None")
                 )
                 else None
             )
@@ -697,7 +698,11 @@ class pipeline:
         discovered_pair = (
             projector is not None and read_sidecar(llm_path).get("mmproj") == Path(projector).name
         )
-        if projector and projector_setting(load_settings) == "Auto" and not discovered_pair:
+        if (
+            projector
+            and projector_setting(load_settings, llm_path) == "Auto"
+            and not discovered_pair
+        ):
             paired = verified_local_artifact(projector, path_manager.DOWNLOADABLE_FILES)
             if (
                 paired is None
@@ -1549,6 +1554,8 @@ class pipeline:
             if extra:
                 tools = [*(tools or []), *extra]
                 tool_prompt += "\n" + media_tools.GUIDANCE
+            if isinstance(chosen, (list, tuple)) and (lacking := media_tools.missing(chosen)):
+                tool_prompt += "\n" + lacking
         if (
             gen_data.get("memory_enabled")
             and not gen_data.get("_memory_tool_off")
@@ -1564,8 +1571,8 @@ class pipeline:
         if small and gen_data.get("_memory_steps") and not asks_for_media(request):
             # Answering after a memory change: LFM3 drew a picture after "forget".
             tools, tool_prompt = None, ""
-        if small and len(request.split()) <= 2 and not asks_for_media(request):
-            # LFM3 answered "Hi." and "Say bye." with a picture.
+        if small and not force_image and reference is None and not asks_for_media(request):
+            # LFM3 answered "Hi." and "Say hi to me." with a picture.
             tools = [t for t in tools or [] if t["function"]["name"] == "memory"] or None
         if (
             gen_data.get("memory_enabled")
@@ -1866,6 +1873,7 @@ class pipeline:
                 self._report_context(gen_data, result.get("timings"), tool_prompt, tools)
 
             media_call = tool_calls.call["function"]["name"]
+            media_after = None
             if tool_calls.seen and not tool_calls.error and media_call == "memory":
                 return self._memory_step(gen_data, text, tool_calls.call["function"]["arguments"])
             if tool_calls.seen and not tool_calls.error and tools:
@@ -1887,12 +1895,40 @@ class pipeline:
                         job_id = media_tools.start(
                             media_call,
                             tool_calls.call["function"]["arguments"],
-                            attached=gen_data.get("chat_image_paths") or (),
+                            # Only this chat's picture: "a small dragon" was built from the
+                            # newest picture on disk, a chair.
+                            attached=gen_data.get("chat_image_paths")
+                            or [p for p in (gen_data.get("_tool_source_path"),) if p],
                             owner=gen_data.get("_chat_owner"),
+                            latest=False,
                         )
+                        return text + "\n\n" + media_tools.marker(job_id)
+                    except media_tools.NeedsPicture as needed:
+                        if not needed.prompt or not any(
+                            tool["function"]["name"] == "generate_image" for tool in tools
+                        ):
+                            return text + "\n\nCould not start the job: " + str(needed)
+                        # "Make a 3D model of a small dragon", with no picture in this
+                        # chat: draw the dragon, then build the model from it.
+                        print("[Chat] The model needs a picture: drawing it first.")
+                        media_after = (media_call, tool_calls.call["function"]["arguments"])
+                        tool_calls = ImageToolCallBuffer()
+                        tool_calls.add(
+                            [
+                                {
+                                    "index": 0,
+                                    "id": "call_picture",
+                                    "type": "function",
+                                    "function": {
+                                        "name": "generate_image",
+                                        "arguments": json.dumps({"prompt": needed.prompt}),
+                                    },
+                                }
+                            ]
+                        )
+                        result["finish_reason"] = "tool_calls"
                     except Exception as error:
                         return text + "\n\nCould not start the job: " + str(error)
-                    return text + "\n\n" + media_tools.marker(job_id)
             if tool_calls.seen or tool_calls.error:
                 try:
                     if not tools:
@@ -2006,8 +2042,6 @@ class pipeline:
                             answer += review
                             rounds = int(settings.default_settings.get("llm_review_rounds", 2))
                             if improved and round_index < rounds:
-                                import dataclasses
-
                                 arguments = {**request.arguments, "prompt": improved}
                                 context = request.context
                                 source = gen_data.get("_tool_source_path")
@@ -2056,6 +2090,31 @@ class pipeline:
 
                         return resume
 
+                    def then_media(resume):
+                        """The job that was waiting for this picture starts after it."""
+                        if media_after is None:
+                            return resume
+
+                        def run(service_result):
+                            answer = resume(service_result)
+                            if isinstance(answer, ImageToolContinuation):  # Another try.
+                                return dataclasses.replace(answer, resume=then_media(answer.resume))
+                            files = service_result.get("images")
+                            if service_result.get("status") != "completed" or not files:
+                                return answer
+                            try:
+                                job_id = media_tools.start(
+                                    *media_after,
+                                    attached=[str(files[0])],
+                                    owner=gen_data.get("_chat_owner"),
+                                    latest=False,
+                                )
+                            except Exception as error:
+                                return f"{answer}\n\nCould not start the job: {error}"
+                            return f"{answer}\n\n{media_tools.marker(job_id)}"
+
+                        return run
+
                     # The image handoff restores the model afterwards: with its
                     # projector when a review follows, so the review need not load
                     # it a second time.
@@ -2074,7 +2133,7 @@ class pipeline:
                     return ImageToolContinuation(
                         request,
                         self,
-                        make_resume(request, text, 0),
+                        then_media(make_resume(request, text, 0)),
                         original_model,
                         bool(self.vision_projector),
                     )

@@ -14,21 +14,62 @@ VIEW = 384  # Pixels per side of one view or frame.
 MAX_SAMPLES = 3_000_000
 
 
+def note(picture):
+    """What a reviewer should know about a preview picture ("" for other pictures)."""
+    from PIL import Image
+
+    try:
+        with Image.open(picture) as image:
+            return str(image.info.get("rf-note") or "")[:400]
+    except OSError:
+        return ""
+
+
+def _textured(path):
+    from ruinedfooocus.core import mesh_export
+
+    document = mesh_export.read(path)
+    return any(
+        primitive.colors is not None
+        or (
+            primitive.material is not None
+            and primitive.material < len(document.materials)
+            and document.materials[primitive.material].base_image is not None
+        )
+        for primitive in document.primitives
+    )
+
+
 def preview(path, folder):
     """The PNG picture of ``path`` saved in ``folder``; ValueError when the file is
     neither a video nor a glTF/GLB model."""
+    from PIL.PngImagePlugin import PngInfo
+
     path = Path(path)
     suffix = path.suffix.lower()
     if suffix in VIDEO_SUFFIXES:
         image = video_strip(path)
+        about = "An automatic preview of the finished video: three moments, left to right."
     elif suffix in MESH_SUFFIXES:
         image = mesh_views(path)
+        about = (
+            "An automatic preview: the one finished 3D model seen from the front, right, back "
+            "and top."
+        )
+        if not _textured(path):
+            # Qwen4 called the grey clay a fault and built the same chair again.
+            about += (
+                " The 3D model used makes shapes only, without colours or textures: grey is "
+                "correct, judge the shape."
+            )
     else:
         raise ValueError("Only a video or a glTF/GLB 3D model can be shown for review.")
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     out = folder / f"{path.stem}-review.png"
-    image.save(out)
+    facts = PngInfo()
+    facts.add_text("rf-note", about)
+    image.save(out, pnginfo=facts)
     return out
 
 

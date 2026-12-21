@@ -3,7 +3,9 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+from ruinedfooocus.backends.llama import context_fit
 from ruinedfooocus.backends.llama.context_fit import MIN_CONTEXT, auto_context, kv_shape
 
 GIB = 1024**3
@@ -89,6 +91,31 @@ class ContextFitTests(unittest.TestCase):
         # No room: the smallest useful window, never 0 (llama.cpp's "whole model").
         self.assertEqual(auto_context(model, free_bytes=GIB, weight_bytes=16 * GIB)[0], MIN_CONTEXT)
 
+    def test_room_for_images_and_voice_follows_the_card(self):
+        def fit(card, weights, **room):
+            with patch.object(context_fit, "kv_shape", return_value=(10240, 0, 131072)):
+                return auto_context(
+                    "m", free_bytes=int(card * GIB), weight_bytes=int(weights * GIB), **room
+                )
+
+        image, voice = int(6.5 * GIB), (int(2.4 * GIB), int(1.9 * GIB))
+        for card in (4, 6, 8, 12, 16, 24, 32, 48):
+            for weights in (1, 4, 11, 18):
+                plain, _ = fit(card, weights)
+                for room in ({"image_bytes": image}, {"voice_bytes": voice}):
+                    context, facts = fit(card, weights, **room)
+                    kept = facts["image_room_mib"] + facts["voice_room_mib"]
+                    with self.subTest(card=card, weights=weights, room=room):
+                        self.assertLessEqual(context, plain)  # Never past what fits.
+                        # Room is taken only while a useful context remains.
+                        self.assertTrue(context >= 8192 if kept else context == plain)
+        self.assertGreater(fit(24, 11, image_bytes=image)[1]["image_room_mib"], 0)
+        self.assertEqual(fit(12, 11, image_bytes=image)[1]["image_room_mib"], 0)
+        # A long chat keeps its context: the image job unloads the model instead.
+        self.assertGreater(fit(20, 11, image_bytes=image)[1]["image_room_mib"], 0)
+        long = fit(20, 11, image_bytes=image, keep_context=120000)[1]
+        self.assertEqual(long["image_room_mib"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
@@ -97,8 +124,6 @@ if __name__ == "__main__":
 class ExpertOffloadTests(unittest.TestCase):
     def test_the_first_layers_experts_cover_the_deficit(self):
         from unittest import mock
-
-        from ruinedfooocus.backends.llama import context_fit
 
         layers = {0: 400, 1: 400, 2: 400, 3: 400}
         with mock.patch.object(context_fit, "expert_bytes_by_layer", return_value=layers):

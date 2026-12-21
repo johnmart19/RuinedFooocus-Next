@@ -728,6 +728,17 @@ class Server:
             print(f"Chat context: no room kept for images ({type(error).__name__}: {error})")
             return 0, 0
 
+    @staticmethod
+    def _voice_room():
+        """VRAM to leave for the voice models (both, or one) while a conversation is on."""
+        try:
+            from ruinedfooocus.features.chat.voice import room_bytes
+
+            return room_bytes()
+        except Exception as error:
+            print(f"Chat context: no room kept for voice ({type(error).__name__}: {error})")
+            return ()
+
     def _auto_context(self, model, settings, gpu, extra):
         """Context window 0 is Auto: the largest that fits the free VRAM (context_fit),
         never llama.cpp's -c 0, which asks for the whole trained context (1M tokens)."""
@@ -764,6 +775,7 @@ class Server:
                 margin_mb=int(settings.get("llm_vram_margin_mb", 768)),
                 image_bytes=image_bytes,
                 keep_context=keep_context,
+                voice_bytes=self._voice_room(),
             )
             context = context or 8192
         self.auto_context = {"context": context, **facts}

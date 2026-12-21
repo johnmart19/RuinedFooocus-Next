@@ -108,20 +108,32 @@ class VoiceChoiceTests(unittest.TestCase):
                 chosen = voice._pick_asr("whisper_large_v3_turbo_q8_0", None)
                 self.assertEqual(chosen, (installed[0], "cpu"))
 
-    def test_the_cpu_is_used_when_the_chat_model_fills_the_gpu(self):
+    def test_the_free_vram_decides_where_and_how_the_voice_models_run(self):
         from ruinedfooocus.app import resource_monitor
         from ruinedfooocus.backends.audiocpp import models, server
 
-        def sample(free):
-            return {"vram": {"free": free, "rf_by_role": {"chat": 20 * 1024**3}}}
-
-        for free, expected in ((1 * 1024**3, "cpu"), (8 * 1024**3, None)):
+        gib = 1024**3
+        installed = {"asr": [{"package_id": "asr"}], "tts": [{"package_id": "tts"}]}
+        sizes = {"asr": int(1.5 * gib), "tts": int(0.8 * gib)}
+        # Free VRAM in GiB -> (backend, models loaded together).
+        for free, expected in (
+            (8, (None, 3)),
+            (2.2, (None, 1)),
+            (1, ("cpu", 3)),
+            (None, ("cpu", 3)),
+        ):
+            sample = {"vram": {"free": free and int(free * gib), "rf_by_role": {}}}
             with (
+                self.subTest(free=free),
+                patch.dict(voice._USED, {"at": None, "bytes": 0, "keep": 3}),
+                patch.object(voice, "_installed", side_effect=installed.get),
                 patch.object(server, "backend", return_value="vulkan"),
-                patch.object(models, "vram_estimate", return_value=1400 * 1024**2),
-                patch.object(resource_monitor, "sample", return_value=sample(free)),
+                patch.object(models, "vram_estimate", side_effect=sizes.get),
+                patch.object(resource_monitor, "sample", return_value=sample),
             ):
-                self.assertEqual(voice._backend("whisper"), expected)
+                self.assertEqual(voice.room_bytes(), (0, 0))  # Voice not used yet.
+                self.assertEqual((voice._backend("asr"), voice._USED["keep"]), expected)
+                self.assertGreater(voice.room_bytes()[0], int(2.3 * gib))
 
 
 if __name__ == "__main__":

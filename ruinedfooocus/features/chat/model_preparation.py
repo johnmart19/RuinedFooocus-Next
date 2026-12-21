@@ -194,7 +194,7 @@ def capture_model(model, values, manager, *, vision=False, local=None):
     if vision:
         from ruinedfooocus.features.chat.llama_vision import projector_setting, vision_entry
 
-        selected = projector_setting(values)
+        selected = projector_setting(values, weight.destination)
         if selected == "Auto":
             selected = vision_entry(manager, weight.destination).get("mmproj")
         if selected and selected != "None":

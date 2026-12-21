@@ -23,6 +23,7 @@ MIN_CONTEXT = 4096
 # images as before. gpt-oss (11.5 GB) keeps 13-16K on a 24 GB card.
 IMAGE_ROOM_MIN_CONTEXT = 8192
 RESERVE = 0.5 * 1024**3  # llama.cpp's working buffers beside weights and cache.
+VOICE_RESERVE = 0.5 * 1024**3  # What a loaded chat model really took beyond both.
 STEP = 1024
 MIB = 1024**2
 
@@ -91,7 +92,15 @@ def kv_shape(path):
 
 
 def auto_context(
-    model, *, free_bytes, weight_bytes, kv_type="f16", margin_mb=768, image_bytes=0, keep_context=0
+    model,
+    *,
+    free_bytes,
+    weight_bytes,
+    kv_type="f16",
+    margin_mb=768,
+    image_bytes=0,
+    keep_context=0,
+    voice_bytes=(),
 ):
     """The largest context (a multiple of 1024, at least 4096, at most the model's
     trained one) whose KV cache fits ``free_bytes`` after the weights, llama.cpp's
@@ -114,6 +123,18 @@ def auto_context(
         wanted = min(wanted, trained or wanted)
         if room - image_bytes >= wanted * per_token:
             image_room, room = image_bytes, room - image_bytes
+    voice_room = 0
+    if any(voice_bytes) and per_token > 0 and not image_room:
+        # Both voice models, else one at a time. They are checked against the free VRAM
+        # again before they load, so most of the reserve counts for them: speech is then
+        # recognised on the GPU (0.5 s) beside Qwen4, not on the CPU (10 s).
+        slack = max(0, reserve - VOICE_RESERVE)
+        wanted = min(max(IMAGE_ROOM_MIN_CONTEXT, keep_context), trained or 1 << 40)
+        for size in voice_bytes:
+            left = min(room, room + slack - size)
+            if left >= wanted * per_token:
+                voice_room, room = size, left
+                break
     if per_token <= 0:
         context = trained or MIN_CONTEXT
     else:
@@ -129,6 +150,8 @@ def auto_context(
         "reserve_mib": round(reserve / MIB),
         "image_room_mib": round(image_room / MIB),
         "image_room_wanted_mib": round((image_bytes or 0) / MIB),
+        "voice_room_mib": round(voice_room / MIB),
+        "voice_room_wanted_mib": round(max(voice_bytes, default=0) / MIB),
     }
 
 
