@@ -4021,5 +4021,17 @@
   "chat_speed.review_only": "Nur prüfen",
   "chat_speed.one_more_try": "1 weiterer Versuch",
   "chat_speed.more_tries": "{count} weitere Versuche",
-  "chat.drafter_depth": "{name}, {count} Token pro Schritt"
+  "chat.drafter_depth": "{name}, {count} Token pro Schritt",
+  "chat.voice_read_failed": "Antwort konnte nicht vorgelesen werden: {reason}",
+  "chat.voice_mic_unavailable": "Das Mikrofon ist nicht verfügbar: {reason}",
+  "chat.voice_nothing_heard": "Es wurde nichts gehört.",
+  "chat.voice_transcribe_failed": "Die Aufnahme konnte nicht in Text umgewandelt werden: {reason}",
+  "chat.voice_read_aloud": "Vorlesen",
+  "chat.voice_stop_record": "Beenden und die Aufnahme in Text umwandeln",
+  "chat.voice_speak_message": "Nachricht sprechen ({model})",
+  "chat.voice_read_on": "Antworten werden vorgelesen ({model}); zum Beenden klicken",
+  "chat.voice_read_off": "Antworten vorlesen ({model})",
+  "chat.voice_mode_on": "Sprachgespräch an: sprechen, zum Senden kurz pausieren, die Antwort wird vorgelesen. Zum Beenden klicken.",
+  "chat.voice_mode_off": "Sprachgespräch starten (freihändig)",
+  "chat.voice_stop_reading": "Vorlesen beenden"
 }

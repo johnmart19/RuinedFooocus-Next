@@ -4021,5 +4021,17 @@
   "chat_speed.review_only": "Лише перевірка",
   "chat_speed.one_more_try": "Ще 1 спроба",
   "chat_speed.more_tries": "Ще спроб: {count}",
-  "chat.drafter_depth": "{name}, {count} токен(ів) за крок"
+  "chat.drafter_depth": "{name}, {count} токен(ів) за крок",
+  "chat.voice_read_failed": "Не вдалося прочитати відповідь уголос: {reason}",
+  "chat.voice_mic_unavailable": "Мікрофон недоступний: {reason}",
+  "chat.voice_nothing_heard": "Нічого не почуто.",
+  "chat.voice_transcribe_failed": "Не вдалося розпізнати запис: {reason}",
+  "chat.voice_read_aloud": "Прочитати вголос",
+  "chat.voice_stop_record": "Зупинити й перетворити запис на текст",
+  "chat.voice_speak_message": "Продиктувати повідомлення ({model})",
+  "chat.voice_read_on": "Відповіді читаються вголос ({model}); натисніть, щоб вимкнути",
+  "chat.voice_read_off": "Читати відповіді вголос ({model})",
+  "chat.voice_mode_on": "Голосову розмову ввімкнено: говоріть, зробіть паузу, щоб надіслати, відповідь прочитається вголос. Натисніть, щоб завершити.",
+  "chat.voice_mode_off": "Почати голосову розмову (без рук)",
+  "chat.voice_stop_reading": "Зупинити читання"
 }

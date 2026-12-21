@@ -4021,5 +4021,17 @@
   "chat_speed.review_only": "Solo revisar",
   "chat_speed.one_more_try": "1 intento más",
   "chat_speed.more_tries": "{count} intentos más",
-  "chat.drafter_depth": "{name}, {count} tokens por paso"
+  "chat.drafter_depth": "{name}, {count} tokens por paso",
+  "chat.voice_read_failed": "No se pudo leer la respuesta en voz alta: {reason}",
+  "chat.voice_mic_unavailable": "El micrófono no está disponible: {reason}",
+  "chat.voice_nothing_heard": "No se oyó nada.",
+  "chat.voice_transcribe_failed": "No se pudo transcribir la grabación: {reason}",
+  "chat.voice_read_aloud": "Leer en voz alta",
+  "chat.voice_stop_record": "Detener y convertir la grabación en texto",
+  "chat.voice_speak_message": "Di tu mensaje ({model})",
+  "chat.voice_read_on": "Las respuestas se leen en voz alta ({model}); haz clic para dejar de hacerlo",
+  "chat.voice_read_off": "Leer las respuestas en voz alta ({model})",
+  "chat.voice_mode_on": "Conversación por voz activada: habla, haz una pausa para enviar y la respuesta se lee en voz alta. Haz clic para terminar.",
+  "chat.voice_mode_off": "Iniciar una conversación por voz (manos libres)",
+  "chat.voice_stop_reading": "Dejar de leer"
 }

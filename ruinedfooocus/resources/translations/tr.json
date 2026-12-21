@@ -4021,5 +4021,17 @@
   "chat_speed.review_only": "Yalnızca incele",
   "chat_speed.one_more_try": "1 deneme daha",
   "chat_speed.more_tries": "{count} deneme daha",
-  "chat.drafter_depth": "{name}, adım başına {count} token"
+  "chat.drafter_depth": "{name}, adım başına {count} token",
+  "chat.voice_read_failed": "Yanıt sesli okunamadı: {reason}",
+  "chat.voice_mic_unavailable": "Mikrofon kullanılamıyor: {reason}",
+  "chat.voice_nothing_heard": "Hiçbir şey duyulmadı.",
+  "chat.voice_transcribe_failed": "Kayıt yazıya dökülemedi: {reason}",
+  "chat.voice_read_aloud": "Sesli oku",
+  "chat.voice_stop_record": "Durdur ve kaydı metne dönüştür",
+  "chat.voice_speak_message": "Mesajınızı söyleyin ({model})",
+  "chat.voice_read_on": "Yanıtlar sesli okunuyor ({model}); durdurmak için tıklayın",
+  "chat.voice_read_off": "Yanıtları sesli oku ({model})",
+  "chat.voice_mode_on": "Sesli konuşma açık: konuşun, göndermek için duraklayın, yanıt sesli okunur. Bitirmek için tıklayın.",
+  "chat.voice_mode_off": "Sesli konuşma başlat (eller serbest)",
+  "chat.voice_stop_reading": "Okumayı durdur"
 }

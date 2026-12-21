@@ -4021,5 +4021,17 @@
   "chat_speed.review_only": "검토만",
   "chat_speed.one_more_try": "1번 더 시도",
   "chat_speed.more_tries": "{count}번 더 시도",
-  "chat.drafter_depth": "{name}, 단계당 {count}토큰"
+  "chat.drafter_depth": "{name}, 단계당 {count}토큰",
+  "chat.voice_read_failed": "답변을 소리 내어 읽을 수 없습니다: {reason}",
+  "chat.voice_mic_unavailable": "마이크를 사용할 수 없습니다: {reason}",
+  "chat.voice_nothing_heard": "아무 소리도 들리지 않았습니다.",
+  "chat.voice_transcribe_failed": "녹음을 텍스트로 바꿀 수 없습니다: {reason}",
+  "chat.voice_read_aloud": "소리 내어 읽기",
+  "chat.voice_stop_record": "중지하고 녹음을 텍스트로 변환",
+  "chat.voice_speak_message": "메시지를 말하기 ({model})",
+  "chat.voice_read_on": "답변을 소리 내어 읽습니다 ({model}). 클릭하면 중지",
+  "chat.voice_read_off": "답변을 소리 내어 읽기 ({model})",
+  "chat.voice_mode_on": "음성 대화 켜짐: 말한 뒤 잠시 멈추면 전송되고 답변을 소리 내어 읽습니다. 클릭하면 종료.",
+  "chat.voice_mode_off": "음성 대화 시작 (핸즈프리)",
+  "chat.voice_stop_reading": "읽기 중지"
 }

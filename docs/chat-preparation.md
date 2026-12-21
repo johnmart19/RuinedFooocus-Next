@@ -103,6 +103,30 @@ Chat's model list shows the drafter in use, or "built-in (MTP)". To check a
 model: load it, then open the backend console; the llama-server line shows the
 flags above.
 
+## Voice chat
+
+Chat shows three voice buttons once audio.cpp and two of its models are
+installed (Models → Audio): a speech recognition model (Whisper large-v3-turbo
+Q8_0, 891 MB, is preferred) and a text-to-speech model (Kokoro 82M Q8_0, 181 MB,
+with a voice for each of its languages).
+
+- **Microphone:** click to record, click again: the words go into the message box.
+- **Speaker:** reads each reply aloud, sentence group by sentence group (the next
+  part is made while one plays). Code, images, the image prompt above a picture and
+  job markers are skipped. Each reply also has **Read aloud**.
+- **Voice conversation:** hands-free. A pause of about 1.3 s sends what was said;
+  the reply is read aloud, then Chat listens again. Click it again to end.
+
+The models run on the GPU when the free VRAM holds them with 1 GB to spare,
+otherwise on the CPU, so they never push the chat model into shared memory. On
+an RX 7900 XTX: a short sentence took 1.3-1.9 s to transcribe and 0.9-2.1 s to
+speak on the GPU, 11.6 s and 2.7-3.7 s on the CPU (Qwen4 leaves no room for
+Whisper beside it). Kokoro's voice follows the reply's script (Japanese,
+Chinese), else the app's language when Kokoro has it, else American English.
+Routes: `GET /api/v1/chat/voice`, `POST /api/v1/chat/voice/transcribe` (the body
+is the audio file), `POST /api/v1/chat/voice/speak` (`{text, language}`, returns
+WAV). A running audio.cpp job makes them wait with 409 rather than stop it.
+
 ## Local text attachments
 
 In the owner WebUI Chat, choose **Attach text files** below the message field.

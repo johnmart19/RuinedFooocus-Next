@@ -1084,3 +1084,66 @@ def discover_chat_download(payload: DiscoverDownloadRequest):
     folder = shared.path_manager.get_model_download_folder(folder_key)
     model_discovery.write_sidecar(Path(folder) / first, payload.repo, files["revision"], projector)
     return {"started": len(started), "model": first, "projector": projector}
+
+
+# Voice chat: the microphone fills the message box, replies may be read aloud.
+MAX_VOICE_BYTES = 25 * 1024 * 1024  # About 13 minutes of 16 kHz mono WAV.
+
+
+@router.get("/voice", dependencies=[Depends(require_owner_mode)])
+def get_voice_status():
+    from ruinedfooocus.features.chat import voice
+
+    return voice.status()
+
+
+@router.post("/voice/transcribe", dependencies=[Depends(require_owner_mode)])
+async def transcribe_voice(request: Request, language: str | None = None):
+    """Text of a recorded clip (the request body is the audio file itself)."""
+    import tempfile
+    import uuid
+
+    from ruinedfooocus.features.chat import voice
+
+    body = await request.body()
+    if not body:
+        raise HTTPException(400, "No audio was recorded.")
+    if len(body) > MAX_VOICE_BYTES:
+        raise HTTPException(413, "The recording is too long.")
+    folder = Path(tempfile.gettempdir()) / "rf-voice"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"clip-{uuid.uuid4().hex}.wav"
+    path.write_bytes(body)
+    try:
+        return await asyncio.to_thread(voice.transcribe, path, language)
+    except voice.VoiceUnavailable as error:
+        raise HTTPException(409, str(error)) from error
+    except (RuntimeError, ValueError) as error:
+        raise HTTPException(422, str(error)) from error
+    finally:
+        path.unlink(missing_ok=True)
+
+
+class VoiceSpeakRequest(BaseModel):
+    text: str
+    language: str | None = None
+
+
+@router.post("/voice/speak", dependencies=[Depends(require_owner_mode)])
+async def speak_voice(payload: VoiceSpeakRequest):
+    """WAV of a reply part read aloud by the installed text-to-speech model."""
+    from fastapi.responses import Response
+
+    from ruinedfooocus.features.chat import voice
+
+    try:
+        wav, facts = await asyncio.to_thread(voice.speak, payload.text, payload.language)
+    except voice.VoiceUnavailable as error:
+        raise HTTPException(409, str(error)) from error
+    except (RuntimeError, ValueError) as error:
+        raise HTTPException(422, str(error)) from error
+    return Response(
+        wav,
+        media_type="audio/wav",
+        headers={"X-RF-Voice": json.dumps(facts), "Cache-Control": "no-store"},
+    )

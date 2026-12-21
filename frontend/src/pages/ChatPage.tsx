@@ -20,6 +20,11 @@ import {
   Sparkles,
   FolderOpen,
   Wand2,
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX,
+  AudioLines,
 } from "lucide-react";
 import { apiFetch, getApiBaseUrl, getSessionToken, mediaUrl, uploadMedia } from "@/api/client";
 import type { AssistantItem, ChatModelItem, GalleryItem } from "@/api/types";
@@ -31,6 +36,12 @@ import { useAppStore } from "@/stores/useAppStore";
 import { filterCheckpointsForWorkspace } from "@/lib/workspaceCapabilities";
 import { downloadLabel } from "@/lib/toolDownloads";
 import { useResultActions } from "@/hooks/useResultActions";
+import {
+  startRecording,
+  speechLanguage,
+  speechParts,
+  type Recording,
+} from "@/lib/voice";
 
 interface AttachmentSourceRef {
   id?: string;
@@ -157,6 +168,26 @@ const renderMessageContent = (
 
 export const ChatPage: React.FC = () => {
   const { t } = useI18n();
+  const locale = useAppStore((s) => s.locale);
+  // Voice chat: the microphone fills the message box (audio.cpp speech recognition);
+  // replies may be read aloud (audio.cpp text to speech); voice mode does both
+  // hands-free, listening again after each spoken reply.
+  const [voiceStatus, setVoiceStatus] = useState<{
+    asr: string | null;
+    tts: string | null;
+    tts_languages: string[];
+    hint: string | null;
+  } | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const [micLevel, setMicLevel] = useState(0);
+  const [readAloud, setReadAloud] = useState(() => localStorage.getItem("rf_chat_read_aloud") === "1");
+  const [voiceMode, setVoiceMode] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const recordingRef = useRef<Recording | null>(null);
+  const speechRunRef = useRef(0);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const voiceModeRef = useRef(false);
   const pushToast = useAppStore((s) => s.pushToast);
   const actions = useResultActions();
   const bootstrap = useAppStore((s) => s.bootstrap);
@@ -732,6 +763,11 @@ export const ChatPage: React.FC = () => {
         }
       }
       refreshModels();
+      if (voiceStatus?.tts && (readAloud || voiceModeRef.current)) {
+        void speakReply(accumulated);
+      } else if (voiceModeRef.current) {
+        void startListening();
+      }
     } catch (err) {
       const reason = err instanceof Error ? err.message : t("Chat request failed.");
       // The reply says why it stopped, so no empty bubble is left behind.
@@ -747,17 +783,198 @@ export const ChatPage: React.FC = () => {
     }
   };
 
-  const handleSend = async () => {
-    if (!input.trim() || streaming) return;
+  useEffect(() => {
+    apiFetch<{
+      asr: string | null;
+      tts: string | null;
+      tts_languages: string[];
+      hint: string | null;
+    }>("/api/v1/chat/voice")
+      .then(setVoiceStatus)
+      .catch(() => setVoiceStatus(null));
+  }, []);
+
+  const voiceHeaders = (type: string) => {
+    const headers: Record<string, string> = { "Content-Type": type };
+    const token = getSessionToken();
+    if (token) headers["X-RF-Token"] = token;
+    return headers;
+  };
+
+  const errorDetail = async (resp: Response) => {
+    try {
+      const body = await resp.json();
+      return String(body?.detail || resp.status);
+    } catch {
+      return String(resp.status);
+    }
+  };
+
+  const stopSpeaking = () => {
+    speechRunRef.current += 1;
+    const audio = audioRef.current;
+    audioRef.current = null;
+    if (audio) {
+      audio.pause();
+      audio.dispatchEvent(new Event("ended"));
+    }
+    setSpeaking(false);
+  };
+
+  const fetchSpeech = async (text: string, language: string) => {
+    const resp = await fetch(`${getApiBaseUrl()}/api/v1/chat/voice/speak`, {
+      method: "POST",
+      headers: voiceHeaders("application/json"),
+      credentials: "include",
+      body: JSON.stringify({ text, language }),
+    });
+    if (!resp.ok) throw new Error(await errorDetail(resp));
+    return URL.createObjectURL(await resp.blob());
+  };
+
+  // Reads a reply aloud part by part: the next part is made while one plays.
+  const speakReply = async (text: string) => {
+    stopSpeaking();
+    const run = speechRunRef.current;
+    const words = text
+      .replace(/<think>[\s\S]*?<\/think>/g, " ")
+      .replace(/```[\s\S]*?```/g, " ")
+      // The prompt shown in italics above an image is not read: the picture is.
+      .replace(/\*[^*\n]+\*\s*(?=\n\s*!\[)/g, " ")
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+      .replace(/\[\[rf-job:\d+\]\]/g, " ");
+    const parts = speechParts(words);
+    if (!parts.length) {
+      if (voiceModeRef.current) void startListening();
+      return;
+    }
+    const language = speechLanguage(words, locale, voiceStatus?.tts_languages ?? []);
+    setSpeaking(true);
+    try {
+      let next = fetchSpeech(parts[0], language);
+      for (let index = 0; index < parts.length; index++) {
+        const url = await next;
+        if (run !== speechRunRef.current) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        if (index + 1 < parts.length) next = fetchSpeech(parts[index + 1], language);
+        await new Promise<void>((resolve) => {
+          const audio = new Audio(url);
+          audioRef.current = audio;
+          audio.addEventListener("ended", () => resolve(), { once: true });
+          audio.addEventListener("error", () => resolve(), { once: true });
+          audio.play().catch(() => resolve());
+        });
+        URL.revokeObjectURL(url);
+        if (run !== speechRunRef.current) return;
+      }
+    } catch (error) {
+      pushToast(
+        "error",
+        t("Could not read the reply aloud: {reason}", {
+          reason: error instanceof Error ? error.message : String(error),
+        }),
+      );
+    } finally {
+      if (run === speechRunRef.current) {
+        setSpeaking(false);
+        audioRef.current = null;
+        if (voiceModeRef.current) void startListening();
+      }
+    }
+  };
+
+  const startListening = async () => {
+    if (recordingRef.current) return;
+    stopSpeaking();
+    try {
+      recordingRef.current = await startRecording({
+        onLevel: setMicLevel,
+        // Voice mode sends after a pause; the microphone button waits for a click.
+        silenceMs: voiceModeRef.current ? 1300 : undefined,
+        onSilence: () => void finishListening(),
+        maxMs: 120000,
+      });
+      setRecording(true);
+    } catch (error) {
+      voiceModeRef.current = false;
+      setVoiceMode(false);
+      pushToast(
+        "error",
+        t("The microphone is not available: {reason}", {
+          reason: error instanceof Error ? error.message : String(error),
+        }),
+      );
+    }
+  };
+
+  const finishListening = async () => {
+    const rec = recordingRef.current;
+    if (!rec) return;
+    recordingRef.current = null;
+    setRecording(false);
+    setMicLevel(0);
+    const clip = await rec.stop();
+    setTranscribing(true);
+    try {
+      const resp = await fetch(`${getApiBaseUrl()}/api/v1/chat/voice/transcribe`, {
+        method: "POST",
+        headers: voiceHeaders("audio/wav"),
+        credentials: "include",
+        body: clip,
+      });
+      if (!resp.ok) throw new Error(await errorDetail(resp));
+      const heard = String((await resp.json())?.text || "").trim();
+      if (!heard) {
+        if (voiceModeRef.current) void startListening();
+        else pushToast("info", t("Nothing was heard."));
+        return;
+      }
+      if (voiceModeRef.current) await handleSend(heard);
+      else setInput((prev) => (prev.trim() ? `${prev.trimEnd()} ${heard}` : heard));
+    } catch (error) {
+      voiceModeRef.current = false;
+      setVoiceMode(false);
+      pushToast(
+        "error",
+        t("Could not transcribe the recording: {reason}", {
+          reason: error instanceof Error ? error.message : String(error),
+        }),
+      );
+    } finally {
+      setTranscribing(false);
+    }
+  };
+
+  const toggleVoiceMode = () => {
+    const next = !voiceModeRef.current;
+    voiceModeRef.current = next;
+    setVoiceMode(next);
+    if (next) {
+      void startListening();
+    } else {
+      recordingRef.current?.cancel();
+      recordingRef.current = null;
+      setRecording(false);
+      setMicLevel(0);
+      stopSpeaking();
+    }
+  };
+
+  const handleSend = async (spoken?: string) => {
+    const text = (spoken ?? input).trim();
+    if (!text || streaming) return;
+    stopSpeaking();
     const imgs = [...attachedImages];
     const docs = [...attachedDocs];
     const userMsg: ChatMsg = {
       role: "user",
-      content: input.trim(),
+      content: text,
       ...(imgs.length ? { images: imgs } : {}),
     };
     const nextHistory = [...messages, userMsg];
-    setInput("");
+    if (spoken === undefined) setInput("");
     setAttachedImages([]);
     setAttachedDocs([]);
     await streamCompletion(nextHistory, imgs, docs);
@@ -1385,6 +1602,16 @@ export const ChatPage: React.FC = () => {
                     <Copy className="w-3 h-3" />
                     <span>{t("Copy")}</span>
                   </button>
+                  {m.role === "assistant" && voiceStatus?.tts && (
+                    <button
+                      type="button"
+                      onClick={() => void speakReply(m.content)}
+                      className="inline-flex items-center gap-1 hover:text-[var(--rf-text)] cursor-pointer"
+                    >
+                      <Volume2 className="w-3 h-3" />
+                      <span>{t("Read aloud")}</span>
+                    </button>
+                  )}
                   {m.role === "assistant" && idx === messages.length - 1 && (
                     <button
                       type="button"
@@ -1507,6 +1734,73 @@ export const ChatPage: React.FC = () => {
                 }}
               />
             </label>
+            {voiceStatus?.asr && (
+              <button
+                type="button"
+                onClick={() => (recording ? void finishListening() : void startListening())}
+                disabled={transcribing || voiceMode}
+                aria-pressed={recording}
+                className={`p-2 rounded-lg cursor-pointer ${recording ? "bg-[var(--rf-danger)] text-white" : "rf-btn-secondary"}`}
+                style={recording ? { boxShadow: `0 0 0 ${2 + micLevel * 6}px rgba(239,68,68,0.35)` } : undefined}
+                title={
+                  recording
+                    ? t("Stop and turn the recording into text")
+                    : t("Speak your message ({model})", { model: voiceStatus.asr })
+                }
+              >
+                {transcribing ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : recording ? (
+                  <MicOff className="w-4 h-4" />
+                ) : (
+                  <Mic className="w-4 h-4" />
+                )}
+              </button>
+            )}
+            {voiceStatus?.tts && (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !readAloud;
+                  setReadAloud(next);
+                  localStorage.setItem("rf_chat_read_aloud", next ? "1" : "0");
+                  if (!next) stopSpeaking();
+                }}
+                aria-pressed={readAloud}
+                className={`p-2 rounded-lg cursor-pointer ${readAloud ? "rf-btn-primary" : "rf-btn-secondary"}`}
+                title={
+                  readAloud
+                    ? t("Replies are read aloud ({model}); click to stop", { model: voiceStatus.tts })
+                    : t("Read replies aloud ({model})", { model: voiceStatus.tts })
+                }
+              >
+                {readAloud ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              </button>
+            )}
+            {voiceStatus?.asr && voiceStatus?.tts && (
+              <button
+                type="button"
+                onClick={toggleVoiceMode}
+                aria-pressed={voiceMode}
+                className={`p-2 rounded-lg cursor-pointer ${voiceMode ? "rf-btn-primary" : "rf-btn-secondary"}`}
+                title={
+                  voiceMode
+                    ? t("Voice conversation on: speak, pause to send, the reply is read aloud. Click to end.")
+                    : t("Start a voice conversation (hands-free)")
+                }
+              >
+                <AudioLines className="w-4 h-4" />
+              </button>
+            )}
+            {speaking && (
+              <button
+                type="button"
+                onClick={stopSpeaking}
+                className="rf-btn-secondary px-2 py-1 text-xs cursor-pointer"
+              >
+                {t("Stop reading")}
+              </button>
+            )}
             <span className="flex-1" />
             {streaming ? (
               <button
@@ -1519,7 +1813,7 @@ export const ChatPage: React.FC = () => {
               </button>
             ) : (
               <button
-                onClick={handleSend}
+                onClick={() => void handleSend()}
                 disabled={!input.trim()}
                 aria-label={t("Send")}
                 title={t("Send")}

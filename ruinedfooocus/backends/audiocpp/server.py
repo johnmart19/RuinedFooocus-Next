@@ -757,16 +757,17 @@ def watch_progress(on_event):
             thread.join()
 
 
-def ensure_running(model_ref: str | None = None) -> int:
+def ensure_running(model_ref: str | None = None, *, backend: str | None = None) -> int:
     """The port of a server that serves every installed model, on the backend
-    ``model_ref`` needs (backend_for)."""
+    ``model_ref`` needs (backend_for), or on ``backend`` ("cpu" for Chat's voice
+    when the chat model fills the GPU)."""
     server = runtime.server_path()
     if server is None:
         raise RuntimeError("Install audio.cpp in Models → Audio first.")
     entries = models.installed_models(models.ALL_TASKS)
     if not entries:
         raise RuntimeError("Install an audio.cpp model in Models → Audio first.")
-    chosen = backend_for(model_ref)
+    chosen = backend or backend_for(model_ref)
     if chosen == "hip":
         # audio.cpp's ROCm build, installed beside the Vulkan one when first needed.
         server = runtime.rocm_server() or runtime.install_rocm()
@@ -868,9 +869,10 @@ def speech(
     voice=None,
     language=None,
     cancelled=None,
+    backend=None,
 ) -> bytes:
     """WAV bytes for ``text`` spoken by an installed text-to-speech model."""
-    port = ensure_running(model_id)
+    port = ensure_running(model_id, backend=backend)
     server_id, _ = resolve_server_id(model_id)
     body = {"model": server_id, "input": text}
     if options:
@@ -921,9 +923,9 @@ def stream_task(model_id: str, request: dict, on_audio, cancelled=lambda: False)
     raise RuntimeError("audio.cpp's stream ended without a result.")
 
 
-def run_task(model_id: str, request: dict, cancelled=None) -> dict:
+def run_task(model_id: str, request: dict, cancelled=None, *, backend=None) -> dict:
     """Run any task on ``POST /v1/tasks/run`` and return its result dict."""
-    port = ensure_running(model_id)
+    port = ensure_running(model_id, backend=backend)
     server_id, _ = resolve_server_id(model_id)
     body = {"model": server_id, "request": request}
     response = _post(f"http://127.0.0.1:{port}/v1/tasks/run", body, cancelled)

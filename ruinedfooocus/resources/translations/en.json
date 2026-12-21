@@ -4021,5 +4021,17 @@
   "chat_speed.review_only": "Review only",
   "chat_speed.one_more_try": "1 more try",
   "chat_speed.more_tries": "{count} more tries",
-  "chat.drafter_depth": "{name}, {count} tokens per step"
+  "chat.drafter_depth": "{name}, {count} tokens per step",
+  "chat.voice_read_failed": "Could not read the reply aloud: {reason}",
+  "chat.voice_mic_unavailable": "The microphone is not available: {reason}",
+  "chat.voice_nothing_heard": "Nothing was heard.",
+  "chat.voice_transcribe_failed": "Could not transcribe the recording: {reason}",
+  "chat.voice_read_aloud": "Read aloud",
+  "chat.voice_stop_record": "Stop and turn the recording into text",
+  "chat.voice_speak_message": "Speak your message ({model})",
+  "chat.voice_read_on": "Replies are read aloud ({model}); click to stop",
+  "chat.voice_read_off": "Read replies aloud ({model})",
+  "chat.voice_mode_on": "Voice conversation on: speak, pause to send, the reply is read aloud. Click to end.",
+  "chat.voice_mode_off": "Start a voice conversation (hands-free)",
+  "chat.voice_stop_reading": "Stop reading"
 }

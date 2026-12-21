@@ -4021,5 +4021,17 @@
   "chat_speed.review_only": "Только проверка",
   "chat_speed.one_more_try": "Ещё 1 попытка",
   "chat_speed.more_tries": "Ещё попыток: {count}",
-  "chat.drafter_depth": "{name}, {count} токен(ов) за шаг"
+  "chat.drafter_depth": "{name}, {count} токен(ов) за шаг",
+  "chat.voice_read_failed": "Не удалось прочитать ответ вслух: {reason}",
+  "chat.voice_mic_unavailable": "Микрофон недоступен: {reason}",
+  "chat.voice_nothing_heard": "Ничего не слышно.",
+  "chat.voice_transcribe_failed": "Не удалось распознать запись: {reason}",
+  "chat.voice_read_aloud": "Прочитать вслух",
+  "chat.voice_stop_record": "Остановить и превратить запись в текст",
+  "chat.voice_speak_message": "Продиктовать сообщение ({model})",
+  "chat.voice_read_on": "Ответы читаются вслух ({model}); нажмите, чтобы выключить",
+  "chat.voice_read_off": "Читать ответы вслух ({model})",
+  "chat.voice_mode_on": "Голосовой разговор включён: говорите, сделайте паузу для отправки, ответ прочитается вслух. Нажмите, чтобы завершить.",
+  "chat.voice_mode_off": "Начать голосовой разговор (без рук)",
+  "chat.voice_stop_reading": "Остановить чтение"
 }

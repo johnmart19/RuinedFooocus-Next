@@ -4021,5 +4021,17 @@
   "chat_speed.review_only": "仅审查",
   "chat_speed.one_more_try": "再试 1 次",
   "chat_speed.more_tries": "再试 {count} 次",
-  "chat.drafter_depth": "{name}，每步 {count} 个词元"
+  "chat.drafter_depth": "{name}，每步 {count} 个词元",
+  "chat.voice_read_failed": "无法朗读回复：{reason}",
+  "chat.voice_mic_unavailable": "麦克风不可用：{reason}",
+  "chat.voice_nothing_heard": "没有听到任何声音。",
+  "chat.voice_transcribe_failed": "无法转写录音：{reason}",
+  "chat.voice_read_aloud": "朗读",
+  "chat.voice_stop_record": "停止并将录音转为文字",
+  "chat.voice_speak_message": "说出你的消息（{model}）",
+  "chat.voice_read_on": "回复会被朗读（{model}）；点击停止",
+  "chat.voice_read_off": "朗读回复（{model}）",
+  "chat.voice_mode_on": "语音对话已开启：说话，停顿即发送，回复会被朗读。点击结束。",
+  "chat.voice_mode_off": "开始语音对话（免提）",
+  "chat.voice_stop_reading": "停止朗读"
 }

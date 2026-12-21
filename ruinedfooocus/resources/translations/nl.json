@@ -4021,5 +4021,17 @@
   "chat_speed.review_only": "Alleen beoordelen",
   "chat_speed.one_more_try": "1 extra poging",
   "chat_speed.more_tries": "{count} extra pogingen",
-  "chat.drafter_depth": "{name}, {count} tokens per stap"
+  "chat.drafter_depth": "{name}, {count} tokens per stap",
+  "chat.voice_read_failed": "Kon het antwoord niet voorlezen: {reason}",
+  "chat.voice_mic_unavailable": "De microfoon is niet beschikbaar: {reason}",
+  "chat.voice_nothing_heard": "Er werd niets gehoord.",
+  "chat.voice_transcribe_failed": "Kon de opname niet uitschrijven: {reason}",
+  "chat.voice_read_aloud": "Voorlezen",
+  "chat.voice_stop_record": "Stoppen en de opname omzetten in tekst",
+  "chat.voice_speak_message": "Spreek je bericht in ({model})",
+  "chat.voice_read_on": "Antwoorden worden voorgelezen ({model}); klik om te stoppen",
+  "chat.voice_read_off": "Antwoorden voorlezen ({model})",
+  "chat.voice_mode_on": "Spraakgesprek aan: spreek, pauzeer om te verzenden, het antwoord wordt voorgelezen. Klik om te stoppen.",
+  "chat.voice_mode_off": "Spraakgesprek starten (handsfree)",
+  "chat.voice_stop_reading": "Stoppen met voorlezen"
 }

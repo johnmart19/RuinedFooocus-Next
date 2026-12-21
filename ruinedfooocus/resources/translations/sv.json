@@ -4021,5 +4021,17 @@
   "chat_speed.review_only": "Bara granska",
   "chat_speed.one_more_try": "1 försök till",
   "chat_speed.more_tries": "{count} försök till",
-  "chat.drafter_depth": "{name}, {count} token per steg"
+  "chat.drafter_depth": "{name}, {count} token per steg",
+  "chat.voice_read_failed": "Kunde inte läsa upp svaret: {reason}",
+  "chat.voice_mic_unavailable": "Mikrofonen är inte tillgänglig: {reason}",
+  "chat.voice_nothing_heard": "Inget hördes.",
+  "chat.voice_transcribe_failed": "Kunde inte skriva ut inspelningen: {reason}",
+  "chat.voice_read_aloud": "Läs upp",
+  "chat.voice_stop_record": "Stoppa och gör om inspelningen till text",
+  "chat.voice_speak_message": "Säg ditt meddelande ({model})",
+  "chat.voice_read_on": "Svaren läses upp ({model}); klicka för att sluta",
+  "chat.voice_read_off": "Läs upp svaren ({model})",
+  "chat.voice_mode_on": "Röstsamtal på: tala, pausa för att skicka, svaret läses upp. Klicka för att avsluta.",
+  "chat.voice_mode_off": "Starta ett röstsamtal (handsfree)",
+  "chat.voice_stop_reading": "Sluta läsa upp"
 }
