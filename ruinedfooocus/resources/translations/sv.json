@@ -4075,5 +4075,8 @@
   "library.find_model_for_it": "Hitta en modell för den",
   "library.find_compatible_hf": "Hitta en kompatibel modell (Hugging Face)",
   "library.find_compatible_civitai": "Hitta en kompatibel modell (Civitai)",
-  "cache.kept_note": "Visas inte: {size} som appen använder (modellbilder, pågående nedladdningar, körmiljöer, uppladdningar). Ta bort modeller i Modellbiblioteket och stoppa nedladdningar under Nedladdningar."
+  "cache.kept_note": "Visas inte: {size} som appen använder (modellbilder, pågående nedladdningar, körmiljöer, uppladdningar). Ta bort modeller i Modellbiblioteket och stoppa nedladdningar under Nedladdningar.",
+  "chat.recent_chats": "Senaste chattar",
+  "chat.no_saved_chats": "Inga sparade chattar ännu.",
+  "chat.delete_named": "Ta bort {name}"
 }

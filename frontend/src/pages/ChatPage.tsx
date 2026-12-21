@@ -26,6 +26,7 @@ import {
   VolumeX,
   AudioLines,
   Settings2,
+  History,
 } from "lucide-react";
 import { apiFetch, getApiBaseUrl, getSessionToken, mediaUrl, uploadMedia } from "@/api/client";
 import type { AssistantItem, ChatModelItem, GalleryItem, GenerationJob } from "@/api/types";
@@ -40,6 +41,17 @@ import { useResultActions } from "@/hooks/useResultActions";
 import { startRecording, speechParts, type Recording } from "@/lib/voice";
 import { VoiceSettings } from "@/components/chat/VoiceSettings";
 import { loadVoicePrefs, type VoicePrefs, type VoiceStatus } from "@/lib/voicePrefs";
+import {
+  chatJobIds,
+  chatTitle,
+  currentChatId,
+  deleteChat,
+  forgetEarlierJobs,
+  loadChats,
+  newChatId,
+  saveChat,
+  type SavedChat,
+} from "@/lib/chatHistory";
 
 interface AttachmentSourceRef {
   id?: string;
@@ -151,7 +163,7 @@ const renderMessageContent = (
     }
 
     // A media tool's job ([[rf-job:12]]) shows live, then as its player or viewer.
-    const parts = seg.body.split(/\[\[rf-job:(\d+)\]\]/);
+    const parts = seg.body.split(/\[\[rf-job:(-?\d+)\]\]/);
     return (
       <React.Fragment key={idx}>
         {parts.map((part, i) =>
@@ -183,7 +195,9 @@ export const ChatPage: React.FC = () => {
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
-  const [readAloud, setReadAloud] = useState(() => localStorage.getItem("rf_chat_read_aloud") === "1");
+  const [readAloud, setReadAloud] = useState(
+    () => localStorage.getItem("rf_chat_read_aloud") === "1",
+  );
   const [voiceMode, setVoiceMode] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const recordingRef = useRef<Recording | null>(null);
@@ -309,7 +323,56 @@ export const ChatPage: React.FC = () => {
   const [editAvatarData, setEditAvatarData] = useState<string | null>(null);
   const [savingAssistant, setSavingAssistant] = useState(false);
 
-  const [messages, setMessages] = useState<ChatMsg[]>([]);
+  // The open conversation, kept in the browser and restored after a reload.
+  const [chatId, setChatId] = useState(() => currentChatId() || newChatId());
+  const [messages, setMessages] = useState<ChatMsg[]>(
+    () => loadChats<ChatMsg>().find((chat) => chat.id === currentChatId())?.messages ?? [],
+  );
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const historyRef = useRef<HTMLDivElement | null>(null);
+  // Recent chats closes on a click outside it or Escape.
+  useEffect(() => {
+    if (!historyOpen) return;
+    const close = (event: Event) => {
+      if (
+        event instanceof KeyboardEvent
+          ? event.key === "Escape"
+          : !historyRef.current?.contains(event.target as Node)
+      )
+        setHistoryOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [historyOpen]);
+  const [savedChats, setSavedChats] = useState<SavedChat<ChatMsg>[]>([]);
+  const serverRun = bootstrap?.server_run;
+  const savedRun = useRef(loadChats().find((chat) => chat.id === currentChatId())?.run);
+  // Job numbers restart with the backend: a chat saved in an earlier run must not show
+  // (or review again) whatever job now has its number.
+  useEffect(() => {
+    if (!serverRun) return;
+    if (savedRun.current && savedRun.current !== serverRun) {
+      // oxlint-disable-next-line react/set-state-in-effect -- once, when the backend run is known
+      setMessages((current) => forgetEarlierJobs(current));
+    }
+    savedRun.current = serverRun;
+  }, [serverRun]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      saveChat<ChatMsg>({
+        id: chatId,
+        title: chatTitle(messages),
+        updated: Date.now(),
+        run: serverRun,
+        messages,
+      });
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [chatId, messages, serverRun]);
   const [input, setInput] = useState("");
   // The message box height: dragged on its top edge, remembered between visits.
   const [composerHeight, setComposerHeight] = useState(() => {
@@ -996,7 +1059,19 @@ export const ChatPage: React.FC = () => {
     messagesRef.current = messages;
   }, [messages]);
   const mediaReviewsRef = useRef(0);
-  const reviewedJobsRef = useRef(new Set<number>());
+  // Jobs in a restored chat were reviewed when they finished: never again.
+  const [restoredJobs] = useState(() => new Set<number>(chatJobIds(messages)));
+  const reviewedJobsRef = useRef(restoredJobs);
+  const openChat = (chat: SavedChat<ChatMsg>) => {
+    const shown =
+      chat.run && chat.run !== serverRun ? forgetEarlierJobs(chat.messages) : chat.messages;
+    for (const id of chatJobIds(shown)) reviewedJobsRef.current.add(id);
+    setChatId(chat.id);
+    setMessages(shown);
+    setAttachedImages([]);
+    setAttachedDocs([]);
+    setHistoryOpen(false);
+  };
   const [finishedJob, setFinishedJob] = useState<GenerationJob | null>(null);
   const reviewMediaJob = useEffectEvent((job: GenerationJob) => {
     if (!reviewOn || reviewedJobsRef.current.has(job.job_id)) return;
@@ -1373,7 +1448,7 @@ export const ChatPage: React.FC = () => {
             <span
               className="text-[0.6875rem] text-[var(--rf-text-muted)]"
               title={t(
-                "Models under 1.5B weights call image tools unreliably. Load a larger chat model to make or edit pictures from Chat."
+                "Models under 1.5B weights call image tools unreliably. Load a larger chat model to make or edit pictures from Chat.",
               )}
             >
               {t("Text only: too small for image tools")}
@@ -1386,17 +1461,86 @@ export const ChatPage: React.FC = () => {
           )}
           <button
             type="button"
+            disabled={streaming}
             onClick={() => {
+              // The finished chat stays in Recent chats.
+              setChatId(newChatId());
               setMessages([]);
               setAttachedImages([]);
               setAttachedDocs([]);
             }}
-            className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
+            className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer disabled:opacity-50"
             title={t("New chat")}
           >
             <MessageSquarePlus className="w-3.5 h-3.5" />
             <span>{t("New chat")}</span>
           </button>
+          <div className="relative" ref={historyRef}>
+            <button
+              type="button"
+              disabled={streaming}
+              aria-expanded={historyOpen}
+              onClick={() => {
+                setSavedChats(loadChats<ChatMsg>());
+                setHistoryOpen((open) => !open);
+              }}
+              className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+              title={t("Recent chats")}
+            >
+              <History className="w-3.5 h-3.5" />
+              <span>{t("Recent chats")}</span>
+            </button>
+            {historyOpen && (
+              <div
+                role="menu"
+                className="absolute z-30 mt-1 w-80 max-h-96 overflow-y-auto rf-panel rounded-lg p-1 shadow-lg"
+              >
+                {savedChats.length === 0 ? (
+                  <p className="px-2 py-1.5 text-[var(--rf-text-muted)]">
+                    {t("No saved chats yet.")}
+                  </p>
+                ) : (
+                  savedChats.map((chat) => (
+                    <div
+                      key={chat.id}
+                      className={`flex items-center gap-1 rounded ${
+                        chat.id === chatId
+                          ? "bg-[var(--rf-accent-soft)]"
+                          : "hover:bg-[var(--rf-bg-input)]"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => openChat(chat)}
+                        className="flex-1 min-w-0 text-left px-2 py-1.5 cursor-pointer"
+                      >
+                        <div className="truncate">{chat.title || t("New chat")}</div>
+                        <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+                          {new Date(chat.updated).toLocaleString()}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={t("Delete {name}", { name: chat.title || t("New chat") })}
+                        onClick={() => {
+                          deleteChat(chat.id);
+                          setSavedChats(loadChats<ChatMsg>());
+                          if (chat.id === chatId) {
+                            setChatId(newChatId());
+                            setMessages([]);
+                          }
+                        }}
+                        className="p-1.5 text-[var(--rf-text-dim)] hover:text-[var(--rf-danger)] cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => setSamplingOpen((v) => !v)}
@@ -1837,7 +1981,11 @@ export const ChatPage: React.FC = () => {
                 disabled={transcribing || voiceMode}
                 aria-pressed={recording}
                 className={`p-2 rounded-lg cursor-pointer ${recording ? "bg-[var(--rf-danger)] text-white" : "rf-btn-secondary"}`}
-                style={recording ? { boxShadow: `0 0 0 ${2 + micLevel * 6}px rgba(239,68,68,0.35)` } : undefined}
+                style={
+                  recording
+                    ? { boxShadow: `0 0 0 ${2 + micLevel * 6}px rgba(239,68,68,0.35)` }
+                    : undefined
+                }
                 title={
                   recording
                     ? t("Stop and turn the recording into text")
@@ -1866,7 +2014,9 @@ export const ChatPage: React.FC = () => {
                 className={`p-2 rounded-lg cursor-pointer ${readAloud ? "rf-btn-primary" : "rf-btn-secondary"}`}
                 title={
                   readAloud
-                    ? t("Replies are read aloud ({model}); click to stop", { model: voiceStatus.tts })
+                    ? t("Replies are read aloud ({model}); click to stop", {
+                        model: voiceStatus.tts,
+                      })
                     : t("Read replies aloud ({model})", { model: voiceStatus.tts })
                 }
               >
@@ -1881,7 +2031,9 @@ export const ChatPage: React.FC = () => {
                 className={`p-2 rounded-lg cursor-pointer ${voiceMode ? "rf-btn-primary" : "rf-btn-secondary"}`}
                 title={
                   voiceMode
-                    ? t("Voice conversation on: speak, pause to send, the reply is read aloud. Click to end.")
+                    ? t(
+                        "Voice conversation on: speak, pause to send, the reply is read aloud. Click to end.",
+                      )
                     : t("Start a voice conversation (hands-free)")
                 }
               >

@@ -4075,5 +4075,8 @@
   "library.find_model_for_it": "Bunun için model bul",
   "library.find_compatible_hf": "Uyumlu model bul (Hugging Face)",
   "library.find_compatible_civitai": "Uyumlu model bul (Civitai)",
-  "cache.kept_note": "Listelenmeyen: uygulamanın kullandığı {size} (model görselleri, süren indirmeler, çalışma ortamları, yüklemeler). Modelleri Model Kitaplığı'ndan kaldırın, indirmeleri İndirmeler'den durdurun."
+  "cache.kept_note": "Listelenmeyen: uygulamanın kullandığı {size} (model görselleri, süren indirmeler, çalışma ortamları, yüklemeler). Modelleri Model Kitaplığı'ndan kaldırın, indirmeleri İndirmeler'den durdurun.",
+  "chat.recent_chats": "Son sohbetler",
+  "chat.no_saved_chats": "Henüz kayıtlı sohbet yok.",
+  "chat.delete_named": "{name} sil"
 }

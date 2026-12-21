@@ -4075,5 +4075,8 @@
   "library.find_model_for_it": "查找适用的模型",
   "library.find_compatible_hf": "查找兼容模型 (Hugging Face)",
   "library.find_compatible_civitai": "查找兼容模型 (Civitai)",
-  "cache.kept_note": "未列出：应用正在使用的 {size}（模型图片、进行中的下载、运行时、上传文件）。在模型库中移除模型，在“下载”中停止下载。"
+  "cache.kept_note": "未列出：应用正在使用的 {size}（模型图片、进行中的下载、运行时、上传文件）。在模型库中移除模型，在“下载”中停止下载。",
+  "chat.recent_chats": "最近的聊天",
+  "chat.no_saved_chats": "还没有保存的聊天。",
+  "chat.delete_named": "删除 {name}"
 }

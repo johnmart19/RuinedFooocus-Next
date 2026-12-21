@@ -4075,5 +4075,8 @@
   "library.find_model_for_it": "Zoek er een model voor",
   "library.find_compatible_hf": "Zoek een compatibel model (Hugging Face)",
   "library.find_compatible_civitai": "Zoek een compatibel model (Civitai)",
-  "cache.kept_note": "Niet vermeld: {size} die de app in gebruik heeft (modelafbeeldingen, lopende downloads, runtimes, uploads). Verwijder modellen in de Modelbibliotheek en stop downloads bij Downloads."
+  "cache.kept_note": "Niet vermeld: {size} die de app in gebruik heeft (modelafbeeldingen, lopende downloads, runtimes, uploads). Verwijder modellen in de Modelbibliotheek en stop downloads bij Downloads.",
+  "chat.recent_chats": "Recente chats",
+  "chat.no_saved_chats": "Nog geen opgeslagen chats.",
+  "chat.delete_named": "{name} verwijderen"
 }

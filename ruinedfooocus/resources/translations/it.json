@@ -4075,5 +4075,8 @@
   "library.find_model_for_it": "Trova un modello adatto",
   "library.find_compatible_hf": "Trova un modello compatibile (Hugging Face)",
   "library.find_compatible_civitai": "Trova un modello compatibile (Civitai)",
-  "cache.kept_note": "Non elencati: {size} che l'app usa (immagini dei modelli, download attivi, runtime, caricamenti). Rimuovi i modelli nella Libreria modelli e ferma i download in Download."
+  "cache.kept_note": "Non elencati: {size} che l'app usa (immagini dei modelli, download attivi, runtime, caricamenti). Rimuovi i modelli nella Libreria modelli e ferma i download in Download.",
+  "chat.recent_chats": "Chat recenti",
+  "chat.no_saved_chats": "Nessuna chat salvata.",
+  "chat.delete_named": "Elimina {name}"
 }

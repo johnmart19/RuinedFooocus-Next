@@ -4075,5 +4075,8 @@
   "library.find_model_for_it": "対応するモデルを探す",
   "library.find_compatible_hf": "互換モデルを探す (Hugging Face)",
   "library.find_compatible_civitai": "互換モデルを探す (Civitai)",
-  "cache.kept_note": "一覧外: アプリが使用中の {size}（モデル画像、進行中のダウンロード、ランタイム、アップロード）。モデルはモデルライブラリで削除し、ダウンロードは「ダウンロード」で停止してください。"
+  "cache.kept_note": "一覧外: アプリが使用中の {size}（モデル画像、進行中のダウンロード、ランタイム、アップロード）。モデルはモデルライブラリで削除し、ダウンロードは「ダウンロード」で停止してください。",
+  "chat.recent_chats": "最近のチャット",
+  "chat.no_saved_chats": "保存されたチャットはまだありません。",
+  "chat.delete_named": "{name} を削除"
 }

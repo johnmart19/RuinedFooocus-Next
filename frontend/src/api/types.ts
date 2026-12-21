@@ -49,6 +49,8 @@ export interface ChoiceOption {
 
 export interface BootstrapPayload {
   health: HealthInfo;
+  /** This backend run (job numbers restart with each run). */
+  server_run?: string;
   locale: LocaleCatalogue;
   default_image_url: string | null;
   defaults: Record<string, unknown>;

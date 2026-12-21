@@ -38,6 +38,11 @@ export function ChatJobCard({
     let alive = true;
     let timer = 0;
     const poll = async () => {
+      // -1: a job of an earlier backend run (a restored chat): nothing to ask for.
+      if (jobId < 0) {
+        setMissing(true);
+        return;
+      }
       try {
         const next = await apiFetch<GenerationJob>(`/api/v1/generation/jobs/${jobId}`);
         if (!alive) return;

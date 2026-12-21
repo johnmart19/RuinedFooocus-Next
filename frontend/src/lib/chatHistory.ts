@@ -1,0 +1,82 @@
+/** Chat conversations kept in the browser (the desktop app's webview keeps them too),
+ * so a reload, a tab switch or "New chat" no longer loses them. */
+
+const KEY = "rf.chat.history";
+const CURRENT = "rf.chat.current";
+export const MAX_CHATS = 30;
+
+export interface SavedChat<M> {
+  id: string;
+  title: string;
+  updated: number;
+  /** The backend run the chat was last saved in: job numbers restart with each run. */
+  run?: string;
+  messages: M[];
+}
+
+export function loadChats<M>(): SavedChat<M>[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "[]");
+    return Array.isArray(saved) ? saved.filter((chat) => chat && Array.isArray(chat.messages)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function write<M>(chats: SavedChat<M>[]) {
+  // Newest first; when the browser's storage is full the oldest chats go first.
+  let kept = chats.slice(0, MAX_CHATS);
+  while (kept.length) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(kept));
+      return;
+    } catch {
+      kept = kept.slice(0, -1);
+    }
+  }
+  localStorage.removeItem(KEY);
+}
+
+export function saveChat<M>(chat: SavedChat<M>) {
+  const others = loadChats<M>().filter((item) => item.id !== chat.id);
+  write(chat.messages.length ? [chat, ...others] : others);
+  localStorage.setItem(CURRENT, chat.id);
+}
+
+export function deleteChat(id: string) {
+  write(loadChats().filter((item) => item.id !== id));
+  if (localStorage.getItem(CURRENT) === id) localStorage.removeItem(CURRENT);
+}
+
+export function currentChatId(): string | null {
+  return localStorage.getItem(CURRENT);
+}
+
+export function newChatId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** The first thing the user asked, as the chat's name in Recent chats. */
+export function chatTitle(messages: Array<{ role: string; content: string }>): string {
+  const first = messages.find((message) => message.role === "user")?.content || "";
+  const line = first.replace(/\s+/g, " ").trim();
+  return line.length > 60 ? `${line.slice(0, 57)}...` : line;
+}
+
+const JOB = /\[\[rf-job:(-?\d+)\]\]/g;
+
+/** Job numbers in a chat's replies. */
+export function chatJobIds(messages: Array<{ content: string }>): number[] {
+  return messages.flatMap((message) =>
+    [...message.content.matchAll(JOB)].map((match) => Number(match[1])),
+  );
+}
+
+/** A chat saved in an earlier backend run: its job cards would show whatever job
+ * now has that number, so they say the job is no longer available instead. */
+export function forgetEarlierJobs<M extends { content: string }>(messages: M[]): M[] {
+  return messages.map((message) => ({
+    ...message,
+    content: message.content.replace(JOB, "[[rf-job:-1]]"),
+  }));
+}

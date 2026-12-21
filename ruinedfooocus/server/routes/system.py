@@ -16,6 +16,9 @@ from ruinedfooocus.server.schemas import (
 from ruinedfooocus.server.ws import ws_manager
 
 router = APIRouter(prefix="/api/v1", tags=["system"])
+# This backend run: job numbers start again with each run, so a page that kept a
+# chat across a restart knows its job cards are from an earlier run.
+SERVER_RUN = os.urandom(8).hex()
 
 
 def _safe_comfy_revision():
@@ -284,6 +287,7 @@ def get_bootstrap(request: Request):
         "vision_model_installed": vision_model_installed,
         "upscaler_downloads": upscaler_downloads,
         "health": health,
+        "server_run": SERVER_RUN,
         "locale": catalogue().export_catalogue(locale),
         "default_image_url": media_file_url(init_img) if init_img.is_file() else None,
         "defaults": defaults if not guest else {},

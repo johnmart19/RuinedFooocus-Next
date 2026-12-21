@@ -4075,5 +4075,8 @@
   "library.find_model_for_it": "맞는 모델 찾기",
   "library.find_compatible_hf": "호환 모델 찾기 (Hugging Face)",
   "library.find_compatible_civitai": "호환 모델 찾기 (Civitai)",
-  "cache.kept_note": "목록에 없음: 앱이 사용 중인 {size}(모델 이미지, 진행 중인 다운로드, 런타임, 업로드). 모델은 모델 라이브러리에서 제거하고 다운로드는 다운로드에서 중지하세요."
+  "cache.kept_note": "목록에 없음: 앱이 사용 중인 {size}(모델 이미지, 진행 중인 다운로드, 런타임, 업로드). 모델은 모델 라이브러리에서 제거하고 다운로드는 다운로드에서 중지하세요.",
+  "chat.recent_chats": "최근 채팅",
+  "chat.no_saved_chats": "저장된 채팅이 아직 없습니다.",
+  "chat.delete_named": "{name} 삭제"
 }

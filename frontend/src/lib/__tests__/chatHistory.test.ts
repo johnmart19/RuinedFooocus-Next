@@ -1,0 +1,76 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+// The module keeps chats in localStorage: a small in-memory one, with a size limit.
+const store = new Map<string, string>();
+let limit = Infinity;
+globalThis.localStorage = {
+  getItem: (key: string) => store.get(key) ?? null,
+  setItem: (key: string, value: string) => {
+    if (value.length > limit) throw new Error("QuotaExceededError");
+    store.set(key, value);
+  },
+  removeItem: (key: string) => void store.delete(key),
+} as unknown as Storage;
+
+const history = await import("../chatHistory.ts");
+const message = (role: string, content: string) => ({ role, content });
+
+test("a chat is saved, listed newest first, reopened and deleted", () => {
+  store.clear();
+  history.saveChat({ id: "a", title: "first", updated: 1, messages: [message("user", "hi")] });
+  history.saveChat({ id: "b", title: "second", updated: 2, messages: [message("user", "yo")] });
+  assert.deepEqual(
+    history.loadChats().map((chat) => chat.id),
+    ["b", "a"],
+  );
+  assert.equal(history.currentChatId(), "b");
+  history.deleteChat("b");
+  assert.equal(history.currentChatId(), null);
+  assert.deepEqual(
+    history.loadChats().map((chat) => chat.id),
+    ["a"],
+  );
+});
+
+test("an empty chat is not listed", () => {
+  store.clear();
+  history.saveChat({ id: "a", title: "", updated: 1, messages: [] });
+  assert.deepEqual(history.loadChats(), []);
+});
+
+test("when storage is full the oldest chats go first", () => {
+  store.clear();
+  limit = Infinity;
+  for (let i = 0; i < 5; i += 1) {
+    history.saveChat({
+      id: `c${i}`,
+      title: "",
+      updated: i,
+      messages: [message("user", "x".repeat(50))],
+    });
+  }
+  limit = 250;
+  history.saveChat({ id: "new", title: "", updated: 9, messages: [message("user", "y")] });
+  const ids = history.loadChats().map((chat) => chat.id);
+  assert.equal(ids[0], "new");
+  assert.ok(ids.length < 6);
+  limit = Infinity;
+});
+
+test("jobs of an earlier backend run are no longer shown, and are known for review", () => {
+  const saved = [message("assistant", "Here: [[rf-job:12]] and [[rf-job:3]]")];
+  assert.deepEqual(history.chatJobIds(saved), [12, 3]);
+  assert.equal(
+    history.forgetEarlierJobs(saved)[0].content,
+    "Here: [[rf-job:-1]] and [[rf-job:-1]]",
+  );
+});
+
+test("the title is the first request, shortened", () => {
+  assert.equal(
+    history.chatTitle([message("assistant", "x"), message("user", "  draw\n a fox ")]),
+    "draw a fox",
+  );
+  assert.equal(history.chatTitle([message("user", "z".repeat(80))]).length, 60);
+});
