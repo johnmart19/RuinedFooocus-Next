@@ -290,6 +290,22 @@ class pipeline:
         }
         return self.process(follow) + shown
 
+    @staticmethod
+    def _must_use_memory(gen_data, history, tools):
+        """The first step of a turn whose message asks to remember or forget must call
+        the memory tool: small models otherwise say "saved" and change nothing."""
+        from ruinedfooocus.features.chat import memories
+
+        if gen_data.get("_memory_steps") or not any(
+            tool["function"]["name"] == "memory" for tool in tools or []
+        ):
+            return False
+        last = next((m for m in reversed(history) if m.get("role") == "user"), {})
+        content = last.get("content")
+        if isinstance(content, list):
+            content = " ".join(p.get("text", "") for p in content if isinstance(p, dict))
+        return memories.asks_to_change(content)
+
     def _digest_if_needed(self, arguments, scope, context, gen_data):
         """Before a long note is read, its digest is made once with this model."""
         from ruinedfooocus.features.chat import memories
@@ -1586,6 +1602,8 @@ class pipeline:
                             "tool_choice": (
                                 {"type": "function", "function": {"name": forced_tool}}
                                 if force_image
+                                else {"type": "function", "function": {"name": "memory"}}
+                                if self._must_use_memory(gen_data, h, tools)
                                 else "auto"
                             ),
                             "parallel_tool_calls": False,

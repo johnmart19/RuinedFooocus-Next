@@ -79,6 +79,20 @@ class MemoryTests(unittest.TestCase):
             sorted(row["text"] for row in memories.load()), ["Lives in Kyiv", "Uses Anima now"]
         )
 
+    def test_reworded_duplicates_are_not_saved_and_forget_needs_no_id(self):
+        memories.add("Name: Ivan.")
+        self.assertIsNone(memories.add("name: ivan"))
+        memories.add("Prefers short answers", category="preference")
+        memories.add("RuinedFooocus development guide", category="reference")
+        shown, _ = memories.apply({"action": "forget", "query": "short answers"})
+        self.assertIn("Forgot: Prefers short answers", shown)
+        # A vague second call deletes nothing.
+        self.assertIn("Nothing", memories.apply({"action": "forget", "query": "answers guide"})[0])
+        memories.delete(memories.find("ruinedfooocus-development")["id"])
+        self.assertEqual([row["text"] for row in memories.load()], ["Name: Ivan."])
+        row = memories.load()[0]
+        self.assertIn("Forgot", memories.apply({"action": "forget", "id": row["id"]})[0])
+
     def test_project_notes_load_only_as_titles_and_are_searched(self):
         memories.add("Name is Ivan", category="user")
         memories.add("Prefers short answers", category="preference")
@@ -241,3 +255,36 @@ class ContextTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SmallModelTests(unittest.TestCase):
+    def test_a_bundled_note_becomes_one_note_per_fact(self):
+        facts = memories.split_facts(
+            "Name: Ivan. Preference: short answers. Building RuinedFooocus, a Tauri app.", "user"
+        )
+        self.assertEqual([category for _, category in facts], ["user", "preference", "project"])
+        self.assertEqual(memories.split_facts("Name is Ivan.", "user"), [("Name is Ivan.", "user")])
+        self.assertEqual(
+            memories.split_facts("Name: Ivan Preference: short answers", "user"),
+            [("Name: Ivan.", "user"), ("Preference: short answers", "preference")],
+        )
+        self.assertEqual(
+            memories.split_facts("Name: Ivan. Preference: short", "user")[0],
+            ("Name: Ivan.", "user"),
+        )
+        self.assertEqual(
+            memories.split_facts("Project: RuinedFooocus app", "user"),
+            [("Project: RuinedFooocus app", "project")],
+        )
+
+    def test_asking_to_remember_or_forget_is_recognized_in_several_languages(self):
+        for text in (
+            "Please remember this",
+            "Forget that I like cats",
+            "Запомни: я Ваня",
+            "Забудь это",
+            "Запам'ятай мене",
+            "記住我的名字",
+        ):
+            self.assertTrue(memories.asks_to_change(text), text)
+        self.assertFalse(memories.asks_to_change("Why is the sky blue?"))

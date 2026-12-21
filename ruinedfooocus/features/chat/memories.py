@@ -145,13 +145,72 @@ def _new_id(text) -> str:
     return ("-".join(words)[:32].strip("-") or "note") + "-" + uuid.uuid4().hex[:4]
 
 
+# Words that ask to remember or forget, in the app's languages: a turn that says one
+# must call the memory tool (a 1.7B model replied "Updated" and changed nothing).
+ASKS = re.compile(
+    r"\b(remember|memori[sz]e|forget|don'?t forget)\b|запомни|забудь|помни|запам.?ятай|"
+    r"пам.?ятай|\bmerk(e|en)?\b|vergiss|erinnere|recuerda|olvida|souviens|retiens|oublie|"
+    r"ricorda|dimentica|zapamiętaj|zapomnij|lembre|esqueça|onthoud|vergeet|kom ihåg|glöm|"
+    r"hatırla|unut|覚えて|忘れて|기억해|잊어|记住|忘记|記住|忘記",
+    re.I,
+)
+
+
+def asks_to_change(message) -> bool:
+    return bool(ASKS.search(str(message or "")))
+
+
+_LABELS = (
+    (re.compile(r"^(preference|prefers?|likes?|wants?)\b[:\s]*", re.I), "preference"),
+    (re.compile(r"^(project|building|builds|working on|works on)\b[:\s]*", re.I), "project"),
+)
+
+
+def split_facts(text, category="user") -> list[tuple[str, str]]:
+    """A note that bundles facts ("Name: Ivan. Preference: short answers. Building
+    X." or the same without full stops) as one note per fact, each in the category
+    its label names; a single labelled fact gets its label's category too."""
+    text = _clean(text)
+    # A label starts a new fact even without a full stop before it.
+    text = re.sub(
+        r"(?<![.!?;])\s+(?=(?:name|preference|prefers|project|building|likes)\s*:)",
+        ". ",
+        text,
+        flags=re.I,
+    )
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?;])\s+", text) if s.strip()]
+    if len(sentences) < 2 or any(len(s.split()) < 2 for s in sentences):
+        sentences = [text]
+    facts = []
+    for sentence in sentences:
+        chosen = category
+        for pattern, name in _LABELS:
+            if pattern.match(sentence):
+                chosen = name
+                break
+        facts.append((sentence, chosen))
+    return facts
+
+
+def _words(text) -> set[str]:
+    return set(re.findall(r"\w+", str(text or "").lower()))
+
+
+def _same_fact(old, new) -> bool:
+    """The same fact reworded: "Name: Ivan." and "Name: Ivan", or one word apart."""
+    a, b = _words(old), _words(new)
+    if not a or not b:
+        return False
+    return a == b or len(a & b) / len(a | b) >= 0.8
+
+
 def add(text, source="user", scope=None, details="", category="user") -> dict | None:
     """Save one note; None when it is empty or its line is already kept."""
     text = _clean(text)
     if not text:
         return None
     with _LOCK:
-        if any(row["text"].casefold() == text.casefold() for row in load(scope)):
+        if any(_same_fact(row["text"], text) for row in load(scope)):
             return None
         row = {
             "id": _new_id(text),
@@ -231,6 +290,24 @@ def search(query, scope=None, limit=5) -> list[dict]:
             scored.append((score, row["created"], row))
     scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
     return [row for _, _, row in scored[:limit]]
+
+
+def _clear_match(query, scope=None) -> list[dict]:
+    """The one note whose own line holds most of the words asked to forget; nothing
+    when it is unclear (a vague second call once deleted an unrelated note)."""
+    words = set(re.findall(r"\w{3,}", str(query or "").lower()))
+    if not words:
+        return []
+    scored = sorted(
+        ((len(words & _words(row["text"])) / len(words), row) for row in load(scope)),
+        key=lambda item: item[0],
+        reverse=True,
+    )
+    if not scored or scored[0][0] < 0.6:
+        return []
+    if len(scored) > 1 and scored[1][0] == scored[0][0]:
+        return []  # Two notes match as well: not clear which one is meant.
+    return [scored[0][1]]
 
 
 def budget(context=None) -> int:
@@ -396,7 +473,7 @@ MEMORY_TOOL = {
             "properties": {
                 "action": {
                     "type": "string",
-                    "enum": ["search", "read", "add", "update", "delete"],
+                    "enum": ["search", "read", "add", "update", "delete", "forget"],
                 },
                 "id": {"type": ["string", "null"], "description": "For read, update, delete."},
                 "text": {"type": ["string", "null"], "description": "One sentence."},
@@ -429,7 +506,7 @@ MEMORY_GUIDANCE = (
     "user = who they are, preference = how they want answers, project = ongoing work, "
     "reference = things to look up; one fact per note, several facts in one add with "
     "notes. Search or read project and reference notes when the chat turns to them. "
-    "Update a note that changed; delete one the user asks you to forget. Say saved "
+    "Update a note that changed. To forget, call forget with its words (never update). Say saved "
     "only what the app confirms."
 )
 
@@ -464,15 +541,29 @@ def apply(arguments, scope=None, source="chat", context=None) -> tuple[str, str 
         for item in wanted:
             if not isinstance(item, dict):
                 continue
-            row = add(
-                item.get("text"), source, scope, item.get("details") or "", item.get("category")
+            facts = (
+                [(item.get("text"), item.get("category"))]
+                if item.get("details")
+                else split_facts(item.get("text"), _category(item.get("category")))
             )
-            if row:
-                print(f"[Chat] Tool call: memory add ({row['category']})")
-                lines.append(f"*Remembered: {row['text']}*")
-            elif item.get("text"):
-                lines.append(f"*Already remembered: {_clean(item.get('text'))}*")
+            for text, category in facts:
+                row = add(text, source, scope, item.get("details") or "", category)
+                if row:
+                    print(f"[Chat] Tool call: memory add ({row['category']})")
+                    lines.append(f"*Remembered: {row['text']}*")
+                elif text:
+                    lines.append(f"*Already remembered: {_clean(text)}*")
         return ("\n\n" + "\n\n".join(lines) if lines else ""), None
+    if action == "forget":
+        # Small models need no id: the note that best matches the words goes.
+        # By id when it names one (LFM3 passes the id), else by its words.
+        by_id = find(args.get("id"), scope)
+        found = [by_id] if by_id else _clear_match(args.get("query") or args.get("text"), scope)
+        if not found:
+            return "\n\n*Nothing like that is remembered.*", None
+        delete(found[0]["id"], scope)
+        print("[Chat] Tool call: memory forget")
+        return f"\n\n*Forgot: {found[0]['text']}*", None
     row = find(args.get("id"), scope)
     if row is None:
         return "\n\n*No such memory note.*", None
