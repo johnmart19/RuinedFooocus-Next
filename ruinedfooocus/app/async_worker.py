@@ -500,8 +500,13 @@ def chat_operation(function):
 
 
 @contextmanager
-def image_handoff(gen_data, chat, original_model, original_vision):
-    """Inline compact handoff; retain conversation/settings, never double-queue."""
+def image_handoff(gen_data, chat, original_model, original_vision, *, keep_loaded=False):
+    """Inline compact handoff; retain conversation/settings, never double-queue.
+    With keep_loaded the chat model stays in VRAM beside the image job (it fits)."""
+    if keep_loaded:
+        with chat_stage(gen_data):
+            yield
+        return
     with chat_stage(gen_data):
         item = current_job()
         prepared = gen_data.get("_chat_preparation") or getattr(chat, "_prepared_request", None)

@@ -2400,9 +2400,13 @@ def _tool_image_data(request, gen_data, *, owner):
         "_image_composition_capture",
     ):
         data.pop(key, None)
+    from ruinedfooocus.features.generation.comfy_templates import FAST_OPTIONS_KEY
+
     data.update(
         task_type="tool_call",
         _bound_image_tool=True,
+        # Chat runs a template's own few-step switch (Lightning, Turbo) when it has one.
+        **{FAST_OPTIONS_KEY: True},
         prompt=request.arguments.get("prompt", ""),
         image_number=1,
         generate_forever=False,
@@ -2685,6 +2689,62 @@ def prepare_chat_image_tool(request, *, gen_data, pipeline, check_cancelled=None
     return PreparedImageTool(request, data, original, vision)
 
 
+GIB = 1024**3
+
+
+def _image_job_bytes(request, data):
+    """About how much VRAM an image tool job's models take: a small utility model
+    for upscale or background removal, else the model file and its parts (text
+    encoders, VAE) as captured for the job. None when unknown."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models.effective_image_plan import COMPONENTS_KEY
+
+    if request.name == "process_image" and request.arguments.get("operation") in (
+        "upscale",
+        "remove_background",
+    ):
+        return int(1.5 * GIB)
+    total = 0
+    try:
+        models = data.get("_image_capture_models") or shared.models
+        checkpoint = models.get_file("checkpoints", data.get("base_model_name"))
+        total += Path(checkpoint).stat().st_size
+    except (OSError, TypeError, AttributeError):
+        return None
+    for component in data.get(COMPONENTS_KEY) or ():
+        if getattr(component, "active", True) and not getattr(component, "embedded", False):
+            try:
+                total += Path(component.path).stat().st_size
+            except (OSError, TypeError):
+                pass
+    return total
+
+
+def _chat_fits_beside(request, data, pipeline):
+    """True when the image job fits the free VRAM with the chat model still loaded:
+    no unload and reload (16-20 s each way for Qwen4-35B) for an upscale or a
+    small model. ComfyUI counts the chat server as another program's VRAM, so a
+    wrong guess costs speed (it streams weights), never a spill."""
+    from ruinedfooocus.app import resource_monitor
+
+    if getattr(pipeline, "llm", None) is None:
+        return False
+    need = _image_job_bytes(request, data)
+    if need is None:
+        return False
+    try:
+        vram = resource_monitor.sample().get("vram") or {}
+    except Exception:
+        return False
+    free = vram.get("free")
+    keep = free is not None and free >= int(need * 1.15) + 2 * GIB
+    print(
+        f"[Chat] Image job needs about {need / GIB:.1f} GiB, {free / GIB if free else 0:.1f} "
+        f"GiB free: the chat model {'stays loaded' if keep else 'unloads meanwhile'}."
+    )
+    return keep
+
+
 def execute_chat_image_tool(request, *, gen_data, pipeline, prepared, check_cancelled=None):
     """Run a prepared action inline on the same serial owned worker job."""
     from ruinedfooocus.app import async_worker as worker
@@ -2742,7 +2802,11 @@ def execute_chat_image_tool(request, *, gen_data, pipeline, prepared, check_canc
         )
     _validate_image_operation(prepared.data)
     with worker.image_handoff(
-        gen_data, pipeline, prepared.original_model, prepared.original_vision
+        gen_data,
+        pipeline,
+        prepared.original_model,
+        prepared.original_vision,
+        keep_loaded=_chat_fits_beside(request, prepared.data, pipeline),
     ):
         # Errors reach the tool result with their own message, not a generic one.
         outputs = worker._process(dict(prepared.data, _job=item, task_id=None, _raise_errors=True))

@@ -3301,6 +3301,33 @@ def legacy_options(data):
     return result
 
 
+# Set by Chat's image tools: a template's own speed switch is turned on (Qwen Image
+# Edit's 4-step Lightning LoRA: 201 s -> about 45 s on an RX 7900 XTX) unless the
+# user chose that option themselves.
+FAST_OPTIONS_KEY = "_fast_template_options"
+_FAST_SWITCH = re.compile(r"(?i)\b(\d+\s*-?\s*steps?|lightning|turbo|hyper|lcm|fast)\b")
+
+
+def fast_options(template_id, chosen=None):
+    """{option name: True} for the template's on/off speed switches (a few-step
+    LoRA or turbo mode) the user has not set."""
+    chosen = {_option_key(key) for key in (chosen or {})}
+    found = {}
+    for option in options(template_id):
+        if option.get("kind") != "BOOLEAN" or option.get("default") is True:
+            continue
+        label = f"{option.get('name', '')} {option.get('label', '')}"
+        if not _FAST_SWITCH.search(label):
+            continue
+        if (
+            _option_key(option.get("name", "")) in chosen
+            or _option_key(option.get("label", "")) in chosen
+        ):
+            continue
+        found[option["name"]] = True
+    return found
+
+
 def _option_key(text):
     """Option names or labels as API clients write them: case and parentheses ignored."""
     return re.sub(r"\s*\(.*?\)", "", str(text)).strip().lower()
@@ -3799,6 +3826,8 @@ def compose(template_id, model_path, data, loras=(), components=None):
         # Choices are kept per template, so each mode applies its own.
         chosen = chosen.get(template_id) or {}
     chosen = {**legacy_options(data), **chosen}
+    if data.get(FAST_OPTIONS_KEY):
+        chosen = {**fast_options(template_id, chosen), **chosen}
     advanced = _chosen_options(template_id, chosen, values)
     prompt = json.loads(json.dumps(flow.prompt))
     _limit_node_batches(prompt, advanced)

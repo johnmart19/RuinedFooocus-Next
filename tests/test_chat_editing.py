@@ -82,5 +82,26 @@ class ChatUpscalerTests(unittest.TestCase):
             self.assertIsNone(automatic_upscale.chat_upscaler(None))
 
 
+class ChatStaysLoadedTests(unittest.TestCase):
+    def test_a_small_job_keeps_the_chat_model_and_a_big_one_unloads_it(self):
+        from ruinedfooocus.app import api_runtime, resource_monitor
+
+        pipeline = SimpleNamespace(llm=object())
+        upscale = SimpleNamespace(name="process_image", arguments={"operation": "upscale"})
+        edit = SimpleNamespace(name="edit_image", arguments={"operation": "edit"})
+
+        def free(gib):
+            return {"vram": {"free": int(gib * 1024**3)}}
+
+        with patch.object(resource_monitor, "sample", return_value=free(6)):
+            self.assertTrue(api_runtime._chat_fits_beside(upscale, {}, pipeline))
+            with patch.object(api_runtime, "_image_job_bytes", return_value=20 * 1024**3):
+                self.assertFalse(api_runtime._chat_fits_beside(edit, {}, pipeline))
+        with patch.object(resource_monitor, "sample", return_value=free(1.2)):
+            self.assertFalse(api_runtime._chat_fits_beside(upscale, {}, pipeline))
+        # No chat model loaded: nothing to keep.
+        self.assertFalse(api_runtime._chat_fits_beside(upscale, {}, SimpleNamespace(llm=None)))
+
+
 if __name__ == "__main__":
     unittest.main()
