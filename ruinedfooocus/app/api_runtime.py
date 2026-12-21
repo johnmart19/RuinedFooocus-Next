@@ -2384,6 +2384,7 @@ def _tool_image_data(request, gen_data, *, owner):
         chosen_model,
         image_models,
         image_tool_count,
+        single_image_prompt,
     )
 
     chosen = (
@@ -2449,7 +2450,9 @@ def _tool_image_data(request, gen_data, *, owner):
         _bound_image_tool=True,
         # Chat runs a template's own few-step switch (Lightning, Turbo) when it has one.
         **{FAST_OPTIONS_KEY: True},
-        prompt=request.arguments.get("prompt", ""),
+        prompt=single_image_prompt(request.arguments.get("prompt", ""), image_tool_count(request))
+        if request.name == "generate_image"
+        else request.arguments.get("prompt", ""),
         # Several images asked for are one job: the chat model unloads and reloads
         # once (Qwen4: 18 s each way), not once per image.
         image_number=image_tool_count(request) if request.name == "generate_image" else 1,

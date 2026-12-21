@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import json
+import re
 from pathlib import Path
 import queue
 import threading
@@ -542,6 +543,13 @@ def _caption_image_fallback(image_path: Path, engine: str) -> str:
     return (text or "").strip()
 
 
+_APP_MEMORY_LINES = re.compile(
+    r"^\*(?:Remembered|Already remembered|Forgot|Memory updated|Memory unchanged|"
+    r"Nothing like that is remembered|No such memory note)[^\n]*\*[ \t]*$\n?",
+    re.M,
+)
+
+
 def _loaded_context():
     """The resident chat model's context size, else the configured one."""
     import ruinedfooocus.app.state as shared
@@ -565,7 +573,12 @@ def _with_memory_and_summary(messages, payload):
         if message.get("summary"):
             summary = str(message.get("content") or "")  # The newest summary wins.
         else:
-            kept.append({k: v for k, v in message.items() if k != "summary"})
+            message = {k: v for k, v in message.items() if k != "summary"}
+            if message.get("role") == "assistant" and isinstance(message.get("content"), str):
+                # The app's memory lines are for the user: a model that read them
+                # copied them into its next reply, over and over.
+                message["content"] = _APP_MEMORY_LINES.sub("", message["content"]).rstrip()
+            kept.append(message)
     base = next((m.get("content", "") for m in kept if m.get("role") == "system"), "")
     # Always-loaded notes and titles of the rest, within a share of the loaded
     # context; the rule for the memory tool comes with the tool.

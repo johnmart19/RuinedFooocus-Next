@@ -189,7 +189,7 @@ class MemoryTests(unittest.TestCase):
                 encoding="utf-8",
             )
         block = memories.prompt_block()
-        self.assertLessEqual(len(block), memories.MAX_PROMPT_CHARS + 80)
+        self.assertLessEqual(len(block), memories.MAX_PROMPT_CHARS + 200)  # With its header.
         self.assertIn("fact number 39", block)
         self.assertNotIn("fact number 0 ", block)
 
@@ -250,6 +250,17 @@ class ContextTests(unittest.TestCase):
         self.assertIn("MEM", messages[0]["content"])
         self.assertIn("Earlier: foxes.", messages[0]["content"])
         self.assertEqual(parts["summary"], "Earlier: foxes.")
+        cleaned, _ = chat._with_memory_and_summary(
+            [
+                {"role": "user", "content": "remember me"},
+                {
+                    "role": "assistant",
+                    "content": "Saved.\n\n*Remembered: Name is Ivan.*\n\n*Already remembered: x*",
+                },
+            ],
+            SimpleNamespace(memory=False, assistant=None),
+        )
+        self.assertEqual(cleaned[-1]["content"], "Saved.")
         self.assertNotIn("summary", messages[1])
 
 
@@ -288,3 +299,22 @@ class SmallModelTests(unittest.TestCase):
         ):
             self.assertTrue(memories.asks_to_change(text), text)
         self.assertFalse(memories.asks_to_change("Why is the sky blue?"))
+
+
+class LoopTests(unittest.TestCase):
+    def test_a_looping_reply_is_cut_where_it_began(self):
+        emoji = (
+            "Good news, Ivan. "
+            + "🦞🤝💕🧿✨🌻🌈🤍🐊👅💀🔥💉💜🖤👻🦴🕷🍄🩸🫀🫦🔥🤤🪬🔮🫂🎀🧸🦋🪼🐍🧪💊💊🖤🦴💀🎀👀🧠"
+        )
+        self.assertEqual(emoji[: context_usage.loop_start(emoji)].strip(), "Good news, Ivan.")
+        repeated = "Hello there. " + "I am going to stop now and say it again! " * 4
+        self.assertEqual(
+            repeated[: context_usage.loop_start(repeated)].strip(),
+            "Hello there. I am going to stop now and say it again!",
+        )
+
+    def test_ordinary_replies_are_not_cut(self):
+        table = "| a | b |\n|---|---|\n" + "".join(f"| row {k} | value {k} |\n" for k in range(30))
+        self.assertIsNone(context_usage.loop_start(table))
+        self.assertIsNone(context_usage.loop_start("A normal reply, with code x = [a, b]. " * 2))

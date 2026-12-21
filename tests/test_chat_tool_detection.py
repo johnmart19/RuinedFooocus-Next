@@ -240,3 +240,16 @@ class LeanToolTests(unittest.TestCase):
         self.assertNotIn("model", lean[0]["function"]["parameters"]["properties"])
         self.assertIn("model", tools[0]["function"]["parameters"]["properties"])
         self.assertIs(context_usage.lean_tools(tools, 32768), tools)
+
+
+class SeveralImagesTests(unittest.TestCase):
+    def test_each_image_prompt_describes_one_image(self):
+        from ruinedfooocus.features.chat.image_tool_requests import single_image_prompt
+
+        self.assertEqual(
+            single_image_prompt("two photos of a red fox in snow", 2), "a red fox in snow"
+        )
+        self.assertEqual(single_image_prompt("2 different images: a cat", 2), "a cat")
+        # One image, or a count inside the picture, stays as written.
+        self.assertEqual(single_image_prompt("two photos of a fox", 1), "two photos of a fox")
+        self.assertEqual(single_image_prompt("three cats on a sofa", 3), "three cats on a sofa")

@@ -44,7 +44,8 @@ _GUIDANCE_BASE = (
     "Image tools: use one only when the current message asks to make, draw, edit or "
     "redo an image; answer anything else in text. Prompt: concise, from this request "
     "only, keeping every asked style, colour, count, position, exclusion and quoted "
-    "text. Call once without asking; for several images set count. The app sets "
+    "text. Call once without asking; for several images set count and describe one "
+    'image in the prompt (never "two photos"). The app sets '
     "size and settings, reviews results and retries, so never say you cannot. Never "
     "claim an image was made without the tool."
 )

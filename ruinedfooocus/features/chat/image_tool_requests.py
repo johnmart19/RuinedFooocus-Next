@@ -373,6 +373,22 @@ _PROMPT = {"type": "string", "minLength": 1, "maxLength": MAX_PROMPT_CHARS}
 MAX_IMAGE_COUNT = 4
 
 
+_SEVERAL = re.compile(
+    r"^\s*(?:two|three|four|2|3|4)\s+(?:different\s+|separate\s+)?"
+    r"(?:photos?|images?|pictures?|shots?|versions?|variations?)\s*(?:of\s+)?[:,]?\s*",
+    re.I,
+)
+
+
+def single_image_prompt(prompt, count):
+    """The prompt for each of several images: without a leading "two photos of"
+    (Qwen4 wrote it beside count=2, and each picture showed two foxes)."""
+    if count <= 1:
+        return prompt
+    trimmed = _SEVERAL.sub("", prompt or "", count=1)
+    return trimmed if trimmed.strip() else prompt
+
+
 def image_tool_count(request):
     """How many images a generate_image call asked for (1 to MAX_IMAGE_COUNT)."""
     try:

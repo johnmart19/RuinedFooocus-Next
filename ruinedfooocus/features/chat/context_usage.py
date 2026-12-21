@@ -176,3 +176,32 @@ def lean_tools(tools, context):
             if isinstance(required, list) and "model" in required:
                 required.remove("model")
     return lean
+
+
+_SYMBOL_RUN = re.compile(r"[^\w\s.,;:!?'\"()\[\]-]{40,}")
+
+
+def loop_start(text, window=1500, piece=60, times=3):
+    """Where a reply began looping, or None: a long run of emoji or symbols, or the
+    same passage of ``piece`` characters coming back ``times`` times at the end."""
+    run = _SYMBOL_RUN.search(text[-window:])
+    if run:
+        return len(text) - min(window, len(text)) + run.start()
+    if len(text) < piece * 2:
+        return None
+    tail = text[-piece:]
+    recent = text[-window:]
+    found, at = [], recent.find(tail)
+    while at != -1:  # Overlapping matches count: a loop is often shorter than piece.
+        found.append(at)
+        at = recent.find(tail, at + 1)
+    if len(found) < times:
+        return None
+    # The repeat's period, and where the repeating began: keep exactly one copy.
+    period = found[-1] - found[-2]
+    start = len(text) - 1 - period
+    while start >= 0 and text[start] == text[start + period]:
+        start -= 1
+    cut = start + 1 + period
+    end = max(text.rfind(mark, 0, cut + 2) for mark in (". ", "! ", "? ", ".\n", "!\n", "?\n"))
+    return end + 1 if end > 0 and cut - end < 300 else cut

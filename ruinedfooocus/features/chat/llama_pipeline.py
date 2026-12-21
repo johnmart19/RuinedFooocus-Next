@@ -141,8 +141,14 @@ def run_llama(system_file, prompt, *, instruction=None, check_cancelled=None, pr
         llama.unload()
 
 
+class _RunawayReply(Exception):
+    """Raised inside the stream when a reply loops."""
+
+
 # Memory tool calls in one turn before it must answer (each one runs the turn again).
 MEMORY_STEPS = 4
+# How the memory tool's lines that report a real change begin.
+CHANGE_WORDS = ("Remembered:", "Forgot:", "Memory updated:")
 
 
 class pipeline:
@@ -264,31 +270,51 @@ class pipeline:
         shown, note = memories.apply(arguments, scope, context=context)
         steps = int(gen_data.get("_memory_steps", 0)) + 1
         parts = dict(gen_data.get("context_parts") or {})
+        fresh = {
+            row["id"]
+            for row in memories.load(scope)
+            if any(row["text"] in line for line in shown.split("\n\n"))
+        }
         old, new = (
             parts.get("memories", ""),
-            memories.prompt_block(scope, context=context_usage.context_size(self.llm)),
+            memories.prompt_block(scope, context=context_usage.context_size(self.llm), fresh=fresh),
         )
         system = gen_data.get("system") or ""
         system = system.replace(old, new) if old and old in system else system
         parts["memories"] = new
-        done = "; ".join(
-            line.strip().strip("*") for line in shown.strip().split("\n\n") if line.strip()
-        )
+        lines = [line.strip().strip("*") for line in shown.strip().split("\n\n") if line.strip()]
+        changed = [line for line in lines if line.startswith(CHANGE_WORDS)]
+        nothing = [line for line in lines if not line.startswith(CHANGE_WORDS)]
+        made = [*gen_data.get("_memory_changes", []), *changed]
+        if made:
+            told = (
+                f"\n\nMemory changes you made in this turn, saved just now (not before): "
+                f"{'; '.join(made)}. Make another change only if the user asked for one that "
+                "is not done; otherwise answer the user and mention the change in a few words."
+            )
+        elif nothing:
+            told = (
+                f"\n\nThe memory tool made no change: {'; '.join(nothing)}. That is normal, not "
+                "a failure (you can save and forget notes); tell the user in a few words."
+            )
+        else:
+            told = ""
         follow = {
             **gen_data,
             "context_parts": parts,
             "_memory_steps": steps,
-            "_memory_tool_off": steps >= MEMORY_STEPS,
-            "system": system
-            + (f"\n\n{note}" if note else "")
-            + (
-                f"\n\nSaved this turn (only these): {done}. Make another memory change "
-                "only if one is still needed; otherwise answer the user."
-                if done
-                else ""
-            ),
+            "_memory_changes": made,
+            # A call that changed nothing and read nothing ends the tool's use: the model
+            # searched four times after "Already remembered" before answering.
+            "_memory_tool_off": steps >= MEMORY_STEPS or (not changed and note is None),
+            "system": system + (f"\n\n{note}" if note else "") + told,
         }
-        return self.process(follow) + shown
+        answer = self.process(follow)
+        # A step that changed nothing is not shown beside one that did ("Forgot: X"
+        # then "Nothing like that is remembered" read as if it had failed).
+        if not changed and (made or any(word in answer for word in CHANGE_WORDS)):
+            return answer
+        return answer + shown
 
     @staticmethod
     def _must_use_memory(gen_data, history, tools):
@@ -1052,6 +1078,37 @@ class pipeline:
             return "", None
         return review_verdict(reply["text"])
 
+    def _answer_from_observation(self, chat, observation, gen_data):
+        """The chat model's own answer to the user's question about a picture, from
+        what the vision model saw (the reply showed that raw text before); the
+        observation stays available, folded."""
+        import copy as copy_module
+
+        from ruinedfooocus.features.chat.context_usage import strip_thinking
+
+        note = (
+            "What the vision model sees in the picture (you cannot see it yourself; "
+            "answer the user's question from this, briefly):\n" + observation
+        )
+        messages = copy_module.deepcopy(chat)
+        if messages and messages[0].get("role") == "system":
+            messages[0]["content"] = f"{messages[0].get('content') or ''}\n\n{note}"
+        else:
+            messages.insert(0, {"role": "system", "content": note})
+        folded = (
+            "\n\n<details><summary>What the vision model saw</summary>\n\n"
+            + observation
+            + "\n\n</details>"
+        )
+        try:
+            answer = strip_thinking(
+                self.complete_text(messages, lambda: worker.check_interrupt(gen_data))
+            )
+        except Exception as error:  # The observation is still the answer.
+            print(f"[Chat] Answer from the picture failed: {error}")
+            return "\n\n**Vision model feedback:**\n\n" + observation
+        return "\n\n" + answer + folded
+
     def complete_text(self, messages, check_cancelled=None):
         parts = []
 
@@ -1573,6 +1630,13 @@ class pipeline:
 
                 result["reasoning"] += delta.get("reasoning_content") or ""
                 result["text"] += delta.get("content") or ""
+                if delta.get("content"):
+                    from ruinedfooocus.features.chat.context_usage import loop_start
+
+                    cut = loop_start(result["text"])
+                    if cut is not None:
+                        result["text"] = result["text"][:cut].rstrip()
+                        raise _RunawayReply()
                 if delta.get("reasoning_content") or delta.get("content"):
                     worker.add_result(
                         gen_data["task_id"],
@@ -1595,29 +1659,49 @@ class pipeline:
                 worker.add_result(
                     gen_data["task_id"], "sampling", self.llm.sampling_state(reasoning_request)
                 )
-            self.llm.handle_chat_completions(
-                {
-                    **reasoning_request,
-                    "stream": True,
-                    "messages": chat,
-                    **(
-                        {
-                            "tools": tools,
-                            "tool_choice": (
-                                {"type": "function", "function": {"name": forced_tool}}
-                                if force_image
-                                else {"type": "function", "function": {"name": "memory"}}
-                                if self._must_use_memory(gen_data, h, tools)
-                                else "auto"
-                            ),
-                            "parallel_tool_calls": False,
-                        }
-                        if tools
-                        else {}
-                    ),
-                },
-                callback,
-            )
+            request_body = {
+                **reasoning_request,
+                "stream": True,
+                "messages": chat,
+                **(
+                    {
+                        "tools": tools,
+                        "tool_choice": (
+                            {"type": "function", "function": {"name": forced_tool}}
+                            if force_image
+                            else {"type": "function", "function": {"name": "memory"}}
+                            if self._must_use_memory(gen_data, h, tools)
+                            else "auto"
+                        ),
+                        "parallel_tool_calls": False,
+                    }
+                    if tools
+                    else {}
+                ),
+            }
+            if isinstance(gen_data.get("max_tokens"), int) and gen_data["max_tokens"] > 0:
+                # Chat's Max tokens: without it a step ran to 3,147 tokens.
+                request_body["max_tokens"] = gen_data["max_tokens"]
+            for _attempt in range(4):
+                try:
+                    self.llm.handle_chat_completions(request_body, callback)
+                    break
+                except _RunawayReply:
+                    # The reply began repeating itself (an emoji loop to the token
+                    # limit): it stops there, kept up to the loop.
+                    print("[Chat] The reply started repeating itself: stopped it there.")
+                    result["finish_reason"] = "stop"
+                    break
+                except RuntimeError as error:
+                    # A chat longer than the context (an API client that does not
+                    # compact): the oldest exchange goes and the turn tries again.
+                    older = [i for i, m in enumerate(chat) if m.get("role") != "system"]
+                    if "exceed_context_size" not in str(error) or len(older) <= 2:
+                        raise
+                    drop = older[:2]
+                    chat = [m for i, m in enumerate(chat) if i not in drop]
+                    request_body["messages"] = chat
+                    print("[Chat] Too long for the context: dropped the oldest exchange.")
             if attachments is not None:
                 check_attachments()
 
@@ -1720,7 +1804,9 @@ class pipeline:
                                     raise RuntimeError(
                                         "The vision reviewer returned no observation."
                                     )
-                                return text + "\n\n**Vision model feedback:**\n\n" + observation
+                                return text + self._answer_from_observation(
+                                    chat, observation, gen_data
+                                )
 
                             from ruinedfooocus.features.chat.llama_vision import remember_image
 
