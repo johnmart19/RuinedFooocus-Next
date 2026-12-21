@@ -147,6 +147,12 @@ def _new_id(text) -> str:
 
 # Words that ask to remember or forget, in the app's languages: a turn that says one
 # must call the memory tool (a 1.7B model replied "Updated" and changed nothing).
+# "What do you remember about me?" asks to read memory, not to change it.
+RECALL = re.compile(
+    r"\b(what|do|did|does)\b[^.!?]{0,30}\b(you|u)\b[^.!?]{0,20}\bremember\b|"
+    r"что ты (обо мне )?помнишь|що ти (про мене )?пам.?ятаєш|was weißt du",
+    re.I,
+)
 ASKS = re.compile(
     r"\b(remember|memori[sz]e|forget|don'?t forget)\b|запомни|забудь|помни|запам.?ятай|"
     r"пам.?ятай|\bmerk(e|en)?\b|vergiss|erinnere|recuerda|olvida|souviens|retiens|oublie|"
@@ -157,7 +163,8 @@ ASKS = re.compile(
 
 
 def asks_to_change(message) -> bool:
-    return bool(ASKS.search(str(message or "")))
+    text = str(message or "")
+    return bool(ASKS.search(text)) and not RECALL.search(text)
 
 
 _LABELS = (
@@ -205,9 +212,15 @@ def _same_fact(old, new) -> bool:
 
 
 def add(text, source="user", scope=None, details="", category="user") -> dict | None:
-    """Save one note; None when it is empty or its line is already kept."""
+    """Save one note; None when it is empty, only a category's name, or its line is
+    already kept. A category written into the text ("user: Ivan", from gpt-oss)
+    becomes the note's category."""
     text = _clean(text)
-    if not text:
+    # gpt-oss writes "user: Ivan", "user = Ivan", "user Ivan", "preference cozy art".
+    label = re.match(r"^(user|preference|project|reference)\s*(?:[:=]\s*|\s+)(?=\S)", text, re.I)
+    if label:
+        category, text = label.group(1).lower(), text[label.end() :].strip()
+    if not text or text.casefold().strip(".:") in CATEGORIES:
         return None
     with _LOCK:
         if any(_same_fact(row["text"], text) for row in load(scope)):
@@ -518,14 +531,67 @@ MEMORY_GUIDANCE = (
 )
 
 
-def apply(arguments, scope=None, source="chat", context=None) -> tuple[str, str | None]:
+def _loose_note(args, scope=None):
+    """The note a small model meant by an id it shortened or made up ("name-ivan",
+    "cozy-anime-art"): the one note whose id starts with it, else the one whose words
+    clearly match the id's words or the text it gave. None when unclear."""
+    wanted = str(args.get("id") or "").strip().strip("[]").casefold()
+    if wanted:
+        starts = [row for row in load(scope) if row["id"].casefold().startswith(wanted)]
+        if len(starts) == 1:
+            return starts[0]
+    words = " ".join(str(value) for value in (wanted.replace("-", " "), args.get("query")) if value)
+    found = _clear_match(words, scope) if words.strip() else []
+    return found[0] if found else None
+
+
+_STOP = {
+    "that",
+    "this",
+    "the",
+    "and",
+    "about",
+    "forget",
+    "remember",
+    "delete",
+    "remove",
+    "please",
+    "you",
+    "your",
+    "note",
+    "memory",
+    "like",
+    "likes",
+}
+
+
+def _unasked(row, request) -> bool:
+    """A delete the user did not ask for: "Forget that I like anime" and LFM3's second
+    call deleted "Name: Ivan" too. Only for Latin-script requests (a Russian request
+    may name an English note) and never for "forget everything"."""
+    if not request or re.search(r"[^\x00-\x7f]", request):
+        return False
+    if re.search(r"\b(all|everything|every)\b", request, re.I):
+        return False
+    asked = {w for w in re.findall(r"[a-z0-9]{3,}", request.lower()) if w not in _STOP}
+    noted = {w for w in re.findall(r"[a-z0-9]{3,}", row["text"].lower()) if w not in _STOP}
+    return bool(asked) and not asked & noted
+
+
+def apply(
+    arguments, scope=None, source="chat", context=None, request=None
+) -> tuple[str, str | None]:
     """Run one memory tool call: (line for the reply, text the model reads next or
     None)."""
     try:
         args = json.loads(arguments) if isinstance(arguments, str) else dict(arguments or {})
     except (ValueError, TypeError):
         args = {}
-    action = str(args.get("action") or "add").lower()
+    # LFM3 sent "forget>" and "forget\"likes cozy...": the leading action word counts.
+    known = re.match(
+        r"\W*(search|add|read|update|delete|forget)", str(args.get("action") or "add").lower()
+    )
+    action = known.group(1) if known else str(args.get("action") or "add").lower()
     if action == "search":
         query = args.get("query") or args.get("text")
         words = set(re.findall(r"\w{3,}", str(query or "").lower()))
@@ -548,6 +614,18 @@ def apply(arguments, scope=None, source="chat", context=None) -> tuple[str, str 
         for item in wanted:
             if not isinstance(item, dict):
                 continue
+            if (
+                str(item.get("text") or "").strip().casefold() in CATEGORIES
+                and item.get("details")
+                and len(str(item["details"])) <= 200
+            ):
+                # Only the category as the text and the fact in details (gpt-oss).
+                item = {
+                    **item,
+                    "text": item["details"],
+                    "details": "",
+                    "category": item.get("category") or str(item["text"]).strip().lower(),
+                }
             facts = (
                 [(item.get("text"), item.get("category"))]
                 if item.get("details")
@@ -564,18 +642,28 @@ def apply(arguments, scope=None, source="chat", context=None) -> tuple[str, str 
     if action == "forget":
         # Small models need no id: the note that best matches the words goes.
         # By id when it names one (LFM3 passes the id), else by its words.
-        by_id = find(args.get("id"), scope)
+        # LFM3 also put the id in query.
+        by_id = find(args.get("id"), scope) or find(args.get("query"), scope)
         found = [by_id] if by_id else _clear_match(args.get("query") or args.get("text"), scope)
         if not found:
             return (
                 "\n\n*Nothing like that is remembered now (already forgotten or never saved).*",
                 None,
             )
+        if _unasked(found[0], request):
+            print("[Chat] Tool call: memory forget (refused: not what was asked)")
+            return f"\n\n*Kept: {found[0]['text']} (not what you asked to forget)*", None
         delete(found[0]["id"], scope)
         print("[Chat] Tool call: memory forget")
         return f"\n\n*Forgot: {found[0]['text']}*", None
-    row = find(args.get("id"), scope)
+    row = find(args.get("id"), scope) or _loose_note(args, scope)
     if row is None:
+        print(f"[Chat] Tool call: memory {action} (no such note)")
+        if action == "delete":
+            return (
+                "\n\n*Nothing like that is remembered now (already forgotten or never saved).*",
+                None,
+            )
         return "\n\n*No such memory note.*", None
     if action == "read":
         print("[Chat] Tool call: memory read")
@@ -588,6 +676,9 @@ def apply(arguments, scope=None, source="chat", context=None) -> tuple[str, str 
             return "\n\n*Memory unchanged.*", None
         print("[Chat] Tool call: memory update")
         return f"\n\n*Memory updated: {after['text']}*", None
+    if action == "delete" and _unasked(row, request):
+        print("[Chat] Tool call: memory delete (refused: not what was asked)")
+        return f"\n\n*Kept: {row['text']} (not what you asked to forget)*", None
     if action == "delete" and delete(row["id"], scope):
         print("[Chat] Tool call: memory delete")
         return f"\n\n*Forgot: {row['text']}*", None

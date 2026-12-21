@@ -125,10 +125,36 @@ def _known_projectors():
         return set()
 
 
+def projector_fits(projector, model):
+    """Whether a chosen projector can belong to a model: one named for another model
+    ("mmproj-Qwen4-35B-A3B-F16" for LFM3) does not. llama.cpp loads such a pair when
+    the widths happen to match, and the model then makes up what it "sees" (LFM3
+    described a maths function when asked about a fox). A generic name, or one the
+    model's own name contains (a fine-tune, an abliterated build), fits."""
+    if not model:
+        return True
+    from ruinedfooocus.features.chat.draft_models import base_name
+
+    named = _projector_core(Path(str(projector)).stem)
+    if not named:
+        return True
+    stem = Path(str(model)).stem.casefold()
+    core = Path(str(projector)).stem.casefold().removeprefix("mmproj").lstrip("-_.")
+    return (
+        named in stem
+        or stem.startswith(core)
+        or named == base_name(Path(str(model)).name).casefold()
+    )
+
+
 def projector_path(settings, model=None, progress=None):
     value = projector_setting(settings)
     if value == "None":
         return None
+    if value != "Auto" and not projector_fits(value, model):
+        # Chosen for another chat model: this one gets its own, as with Auto.
+        print(f"[Chat] {Path(value).name} is for another model: using Auto for this one.")
+        value = "Auto"
     if value == "Auto":
         if model is None:
             return None

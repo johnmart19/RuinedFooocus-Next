@@ -72,6 +72,12 @@ def image_tool_guidance(names) -> str:
     for name in ("inspect_image", "propose_create_prompt"):
         if name in names:
             parts.append(_GUIDANCE_PARTS[name])
+    if "inspect_image" not in names:
+        # Without vision gpt-oss described a fox's "tail curled around its paws".
+        parts.append(
+            "You cannot see images: asked what one shows, say so and give only the "
+            "prompt it was made from."
+        )
     return " ".join(parts)
 
 

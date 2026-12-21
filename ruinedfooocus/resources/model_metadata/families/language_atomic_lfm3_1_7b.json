@@ -19,9 +19,17 @@
         ]
       },
       "publisher_settings": {
-        "recommendations": [],
-        "source_url": "https://huggingface.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF/blob/3ad712542eb9de349dbd28f2739b69c925cdec7d/README.md",
-        "scope": "The pinned Atomic card has no sampling directives and its GGUF has no sampling.* fields. Do not inherit the base LiquidAI generation config as an Atomic recommendation; runtime defaults and explicit user/request overrides apply."
+        "recommendations": [
+          {
+            "task": "general/chat/tools/agents/coding",
+            "temperature": 0.1,
+            "top_k": 50,
+            "repeat_penalty": 1.1,
+            "source": "LiquidAI/LFM3-1.7B generation_config and card (the checkpoint this build modifies)"
+          }
+        ],
+        "source_url": "https://huggingface.co/LiquidAI/LFM3-1.7B",
+        "scope": "The pinned Atomic card has no sampling directives and its GGUF has no sampling.* fields, so LiquidAI's chat recommendation for the checkpoint it modifies applies. On the runtime defaults (temperature 0.8, no repetition penalty) this 1.7B build rambled to the token limit in Chat; user and request overrides still apply."
       },
       "capabilities": {
         "input_modalities": ["text"],

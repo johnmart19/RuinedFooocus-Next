@@ -375,7 +375,8 @@ MAX_IMAGE_COUNT = 4
 
 _SEVERAL = re.compile(
     r"^\s*(?:two|three|four|2|3|4)\s+(?:different\s+|separate\s+)?"
-    r"(?:photos?|images?|pictures?|shots?|versions?|variations?)\s*(?:of\s+)?[:,]?\s*",
+    r"(?:photos?|images?|pictures?|shots?|versions?|variations?)\s*"
+    r"(?:of\s+|showing\s+|depicting\s+|with\s+)?[:,]?\s*",
     re.I,
 )
 
@@ -435,7 +436,7 @@ def image_tool_schemas(context, capability):
         generate["function"]["parameters"]["properties"]["model"] = {
             "type": "string",
             "enum": [model_choice(name, family) for name, family in models],
-            "description": "Optional: by the style asked for; omit for Create's model.",
+            "description": "Only when the user names a model or an art style; else omit (Create's model).",
         }
     generate["function"]["parameters"]["properties"]["count"] = {
         "type": "string",

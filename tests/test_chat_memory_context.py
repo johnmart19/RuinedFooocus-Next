@@ -61,7 +61,7 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(memories.load()[0]["text"], "Likes cats")
         self.assertIn("Forgot", memories.apply({"action": "delete", "id": row["id"]})[0])
         self.assertEqual(memories.load(), [])
-        self.assertIn("No such", memories.apply({"action": "delete", "id": "zzzz"})[0])
+        self.assertIn("already forgotten", memories.apply({"action": "delete", "id": "zzzz"})[0])
 
     def test_each_assistant_keeps_its_own_notes(self):
         memories.add("Shared fact", scope="Coder")
@@ -318,3 +318,75 @@ class LoopTests(unittest.TestCase):
         table = "| a | b |\n|---|---|\n" + "".join(f"| row {k} | value {k} |\n" for k in range(30))
         self.assertIsNone(context_usage.loop_start(table))
         self.assertIsNone(context_usage.loop_start("A normal reply, with code x = [a, b]. " * 2))
+
+
+class ProjectorFitTests(unittest.TestCase):
+    def test_a_projector_named_for_another_model_is_not_used(self):
+        from ruinedfooocus.features.chat.llama_vision import projector_fits
+
+        qwen = "mmproj-Qwen4-35B-A3B-F16.gguf"
+        self.assertFalse(projector_fits(qwen, "LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf"))
+        self.assertTrue(projector_fits(qwen, "Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf"))
+        self.assertTrue(projector_fits("mmproj-F16.gguf", "LFM3-1.7B.gguf"))
+        self.assertTrue(
+            projector_fits(
+                "mmproj-Qwen3.8-27B-F16.gguf", "Huihui-Qwen3.8-27B-abliterated-Q4_K_M.gguf"
+            )
+        )
+
+
+class LooseMemoryIdTests(unittest.TestCase):
+    setUp = MemoryTests.setUp
+
+    def test_a_made_up_id_deletes_the_note_it_clearly_means(self):
+        memories.apply({"action": "add", "text": "Name: Ivan. Preference: likes cozy anime art"})
+        line, _ = memories.apply({"action": "delete", "id": "cozy-anime-art"})
+        self.assertIn("Forgot", line)
+        self.assertEqual([row["text"] for row in memories.load()], ["Name: Ivan."])
+        line, _ = memories.apply({"action": "delete", "id": "cozy-anime-art"})
+        self.assertIn("already forgotten", line)
+        self.assertEqual(len(memories.load()), 1)
+
+    def test_recall_questions_do_not_force_a_change(self):
+        self.assertFalse(memories.asks_to_change("What do you remember about me?"))
+        self.assertFalse(memories.asks_to_change("Do you still remember my name?"))
+        self.assertTrue(memories.asks_to_change("Please remember that I like foxes."))
+        self.assertTrue(memories.asks_to_change("Forget that I like anime."))
+
+    def test_category_labels_and_bare_category_names(self):
+        memories.apply({"action": "add", "text": "user: Ivan", "category": "user"})
+        memories.apply({"action": "add", "text": "preference: cozy anime art"})
+        memories.apply({"action": "add", "notes": [{"text": "user"}, {"text": "preference"}]})
+        memories.apply({"action": "add", "notes": [{"text": "project = RuinedFooocus"}]})
+        memories.apply({"action": "add", "notes": [{"text": "reference", "details": "docs/x.md"}]})
+        memories.apply({"action": "add", "notes": [{"text": "user Ivan"}]})
+        rows = {row["text"]: row["category"] for row in memories.load()}
+        self.assertEqual(
+            rows,
+            {
+                "Ivan": "user",
+                "cozy anime art": "preference",
+                "RuinedFooocus": "project",
+                "docs/x.md": "reference",
+            },
+        )
+
+    def test_a_delete_the_user_did_not_ask_for_is_refused(self):
+        memories.apply({"action": "add", "text": "Name: Ivan. Preference: likes cozy anime art"})
+        request = "Forget that I like anime."
+        ivan = next(row for row in memories.load() if "Ivan" in row["text"])
+        memories.apply({"action": "forget", "query": "anime"}, request=request)
+        line, _ = memories.apply({"action": "delete", "id": ivan["id"]}, request=request)
+        self.assertIn("Kept", line)
+        self.assertEqual([row["text"] for row in memories.load()], ["Name: Ivan."])
+        memories.apply({"action": "delete", "id": ivan["id"]}, request="Forget everything.")
+        self.assertEqual(memories.load(), [])
+
+    def test_stray_action_characters_and_an_id_in_query(self):
+        memories.apply({"action": "add", "text": "Name: Ivan. Preference: likes cozy anime art"})
+        anime = next(row for row in memories.load() if "anime" in row["text"])
+        line, _ = memories.apply(
+            {"action": "forget>", "query": anime["id"]}, request="Forget that I like anime."
+        )
+        self.assertIn("Forgot", line)
+        self.assertEqual([row["text"] for row in memories.load()], ["Name: Ivan."])

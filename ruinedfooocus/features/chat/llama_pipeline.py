@@ -267,7 +267,9 @@ class pipeline:
         scope = gen_data.get("memory_scope")
         context = context_usage.context_size(self.llm)
         self._digest_if_needed(arguments, scope, context, gen_data)
-        shown, note = memories.apply(arguments, scope, context=context)
+        shown, note = memories.apply(
+            arguments, scope, context=context, request=self._user_message(gen_data)
+        )
         steps = int(gen_data.get("_memory_steps", 0)) + 1
         parts = dict(gen_data.get("context_parts") or {})
         fresh = {
@@ -285,6 +287,11 @@ class pipeline:
         lines = [line.strip().strip("*") for line in shown.strip().split("\n\n") if line.strip()]
         changed = [line for line in lines if line.startswith(CHANGE_WORDS)]
         nothing = [line for line in lines if not line.startswith(CHANGE_WORDS)]
+        if not changed and not self._asked_to_change(gen_data):
+            # A question ("what do you remember?") that the model answered with a
+            # call: its "Already remembered" or "Nothing like that" lines are noise,
+            # and gpt-oss read the latter as "no notes about you".
+            nothing, shown = [], ""
         made = [*gen_data.get("_memory_changes", []), *changed]
         if made:
             told = (
@@ -307,14 +314,47 @@ class pipeline:
             # A call that changed nothing and read nothing ends the tool's use: the model
             # searched four times after "Already remembered" before answering.
             "_memory_tool_off": steps >= MEMORY_STEPS or (not changed and note is None),
+            # "Forget that I like anime": LFM3's next step drew a picture.
+            "_memory_only": self._asked_to_change(gen_data)
+            and not re.search(
+                r"\b(draw|image|picture|photo|paint|render|generate|video|song|3d)\b",
+                self._user_message(gen_data),
+                re.I,
+            ),
             "system": system + (f"\n\n{note}" if note else "") + told,
         }
         answer = self.process(follow)
+        if not isinstance(answer, str):
+            # The turn went on to an image job (LFM3 forgot a note, then drew): the
+            # memory lines follow the job's own reply when it resumes.
+            from dataclasses import replace
+
+            from ruinedfooocus.features.chat.image_tool_requests import ImageToolContinuation
+
+            if isinstance(answer, ImageToolContinuation) and shown and changed:
+                resume = answer.resume
+                return replace(answer, resume=lambda result: resume(result) + shown)
+            return answer
         # A step that changed nothing is not shown beside one that did ("Forgot: X"
         # then "Nothing like that is remembered" read as if it had failed).
         if not changed and (made or any(word in answer for word in CHANGE_WORDS)):
             return answer
         return answer + shown
+
+    @staticmethod
+    def _user_message(gen_data):
+        history = gen_data.get("history") or []
+        last = next((m for m in reversed(history) if m.get("role") == "user"), {})
+        content = last.get("content")
+        if isinstance(content, list):
+            content = " ".join(p.get("text", "") for p in content if isinstance(p, dict))
+        return str(content or "")
+
+    @classmethod
+    def _asked_to_change(cls, gen_data):
+        from ruinedfooocus.features.chat import memories
+
+        return memories.asks_to_change(cls._user_message(gen_data))
 
     @staticmethod
     def _must_use_memory(gen_data, history, tools):
@@ -330,7 +370,10 @@ class pipeline:
         content = last.get("content")
         if isinstance(content, list):
             content = " ".join(p.get("text", "") for p in content if isinstance(p, dict))
-        return memories.asks_to_change(content)
+        required = bool(memories.asks_to_change(content))
+        if required:
+            print("[Chat] The message asks to change memory: the memory tool is required.")
+        return required
 
     def _digest_if_needed(self, arguments, scope, context, gen_data):
         """Before a long note is read, its digest is made once with this model."""
@@ -1460,6 +1503,8 @@ class pipeline:
 
             tools = [*(tools or []), memories.MEMORY_TOOL]
             tool_prompt += "\n" + memories.MEMORY_GUIDANCE
+        if gen_data.get("_memory_only") and tools:
+            tools = [tool for tool in tools if tool["function"]["name"] == "memory"] or None
         forced_tool = (
             "edit_image"
             if reference is not None
@@ -1814,6 +1859,14 @@ class pipeline:
                             if not isinstance(files, (tuple, list)) or not files:
                                 raise RuntimeError("The image action produced no completed image.")
                             prompt = request.arguments.get("prompt", "")
+                            if request.name == "generate_image":
+                                from ruinedfooocus.features.chat.image_tool_requests import (
+                                    image_tool_count,
+                                    single_image_prompt,
+                                )
+
+                                # The caption shows the prompt each picture was made from.
+                                prompt = single_image_prompt(prompt, image_tool_count(request))
                             answer = text
                             from ruinedfooocus.integrations.media_paths import media_file_url
 
