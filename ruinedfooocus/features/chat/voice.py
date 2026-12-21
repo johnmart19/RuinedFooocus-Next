@@ -1,36 +1,57 @@
-"""Voice chat: speech to text for the message box and spoken replies.
+"""Voice chat: speech to text for the message box and spoken replies, in any of the
+app's languages and in several at once ("сделай картинку with neon lights, і
+додай дощу").
 
-Both run on audio.cpp with installed models (Models → Audio): a speech recognition
-model (Whisper large-v3-turbo first) and a text-to-speech model (Kokoro first, which
-has a voice for each of its languages). They run on the GPU when the free VRAM holds
-them beside the chat model, else on the CPU: Qwen4 alone fills about 20 of 24 GB,
-and a voice model must not push it into shared memory.
+Both run on audio.cpp with installed models (Models → Audio, or the voice panel's
+pickers). Speech recognition: a model that finds the language itself (MOSS
+Transcribe Diarize) is preferred; audio.cpp's Whisper needs the language named and
+silently translated other speech into English without one. Spoken replies: the
+reply is split into runs of one language, each read by an installed voice model
+that speaks it (Supertonic: 31 languages, Kokoro: Chinese and Japanese too), and
+the parts are joined into one clip. Everything runs on the GPU (audio.cpp's
+Vulkan, ROCm or CUDA build) when the free VRAM holds the model beside the chat
+model, else on the CPU, where a light recognition model is preferred.
 """
 
 import re
 import tempfile
 import threading
 import time
+import wave
 from pathlib import Path
 
-# The models voice chat prefers when installed, best first.
-ASR_PREFERENCE = ("whisper_large_v3_turbo", "thewhisper_large_v3_turbo", "crisperwhisper")
-TTS_PREFERENCE = ("kokoro_82m", "pocket_tts", "kitten_tts", "moss_tts_nano")
-# A Kokoro voice for each of its languages (the first letter names the accent).
+# Offered in the pickers when not installed, best first.
+RECOMMENDED_ASR = ("moss_transcribe_diarize_q8_0", "whisper_large_v3_turbo_q8_0")
+RECOMMENDED_TTS = ("supertonic_3_f16", "kokoro_82m_q8_0")
+# Recognition families that find the spoken language themselves (mixed speech too).
+# SenseVoice-Small (audio.cpp port) is not one: English came out right, Russian as
+# English-sounding nonsense on GPU and CPU, with or without the language named.
+AUTO_LANGUAGE_ASR = {"moss_transcribe_diarize", "qwen3_asr", "vibevoice_asr"}
+# Small enough to recognise speech quickly on a CPU; used there for the languages
+# they list. None of them recognises the app's languages well yet, so on a CPU Auto
+# usually keeps MOSS (correct, about 10 s for an 8 s clip on a desktop CPU).
+LIGHT_ASR = {"moonshine_asr", "citrinet_asr", "kroko_asr"}
+# Voice models tried for a language, best first, when Auto chooses.
+TTS_ORDER = ("supertonic", "kokoro_tts")
+# The app's languages as the speech models name them.
+APP_LANGUAGES = (
+    "en", "de", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "ru", "sv", "tr", "uk", "zh",
+)  # fmt: skip
 KOKORO_VOICES = {
-    "a": "af_heart",
-    "b": "bf_emma",
-    "e": "ef_dora",
-    "f": "ff_siwis",
-    "h": "hf_alpha",
-    "i": "if_sara",
-    "j": "jf_alpha",
-    "p": "pf_dora",
-    "z": "zf_xiaobei",
+    "a": ("af_heart", "am_michael"),
+    "b": ("bf_emma", "bm_george"),
+    "e": ("ef_dora", "em_alex"),
+    "f": ("ff_siwis", "ff_siwis"),
+    "h": ("hf_alpha", "hm_omega"),
+    "i": ("if_sara", "im_nicola"),
+    "j": ("jf_alpha", "jm_kumo"),
+    "p": ("pf_dora", "pm_alex"),
+    "z": ("zf_xiaobei", "zm_yunxi"),
 }
-# Head room beside a voice model's own estimate before it may use the GPU.
+SUPERTONIC_VOICES = ("F1", "M1")
 GPU_MARGIN = 1024**3
 MAX_SPEAK_CHARS = 1200
+PAUSE_SECONDS = 0.15
 _LOCK = threading.Lock()
 
 
@@ -38,48 +59,114 @@ class VoiceUnavailable(RuntimeError):
     """No model or runtime for this part of voice chat; the message says what to do."""
 
 
-def _pick(task, preference):
+def _base(code):
+    return str(code or "").lower().replace("_", "-").split("-")[0]
+
+
+def _speaks(entry, language):
+    """Whether a model lists ``language``: by its own list (SenseVoice lists "auto"
+    beside the languages it has), or any for "600+ languages" style entries."""
+    names = [str(item).lower() for item in entry.get("languages") or []]
+    base = _base(language)
+    if any("languages" in name for name in names):
+        return True
+    codes = [name for name in names if name not in ("auto", "nospeech")]
+    return any(_base(name) == base for name in codes) if codes else "auto" in names
+
+
+def _voices(package_id):
+    """The model's own voice ids (its voice_id / voice option), or []."""
+    from ruinedfooocus.backends.audiocpp import models
+
+    spec, _ = models.find_package(package_id)
+    for option in ((spec or {}).get("options") or {}).get("request") or []:
+        if option.get("name") in ("voice_id", "voice") and option.get("values"):
+            return [str(value) for value in option["values"]]
+    return []
+
+
+def _installed(task):
     from ruinedfooocus.backends.audiocpp import models
 
     try:
-        entries = models.installed_models((task,))
+        return [e for e in models.installed_models((task,)) if e["task"] == task]
     except Exception:
-        return None
-    entries = [e for e in entries if e["task"] == task]
-    for prefix in preference:
-        for entry in entries:
-            if entry["package_id"].startswith(prefix):
-                return entry
-    return entries[0] if entries else None
+        return []
+
+
+def catalogue():
+    """{"asr": [...], "tts": [...]}: installed models first, then recommended ones to
+    download, each with what the pickers show (languages, size, VRAM, voices)."""
+    from ruinedfooocus.backends.audiocpp import models
+
+    rows = {"asr": [], "tts": []}
+    try:
+        families = models.catalogue()
+    except Exception:
+        families = []
+    for family in families:
+        for package in family["packages"]:
+            for task in ("asr", "tts"):
+                if task not in (package.get("tasks") or ()):
+                    continue
+                recommended = RECOMMENDED_ASR if task == "asr" else RECOMMENDED_TTS
+                if not package.get("installed") and package["id"] not in recommended:
+                    continue
+                languages = family.get("languages") or []
+                rows[task].append(
+                    {
+                        "id": package["id"],
+                        "name": package.get("name") or package["id"],
+                        "family": family["family"],
+                        "description": family.get("description") or "",
+                        "languages": languages,
+                        "app_languages": [
+                            code
+                            for code in APP_LANGUAGES
+                            if _speaks({"languages": languages}, code)
+                        ],
+                        "installed": bool(package.get("installed")),
+                        "size_bytes": package.get("total_bytes") or 0,
+                        "vram_bytes": package.get("vram_bytes") or 0,
+                        "auto_language": family["family"] in AUTO_LANGUAGE_ASR,
+                        "light": family["family"] in LIGHT_ASR,
+                        "voices": _voices(package["id"]) if task == "tts" else [],
+                    }
+                )
+    for task, order in (("asr", RECOMMENDED_ASR), ("tts", RECOMMENDED_TTS)):
+        rank = {pid: i for i, pid in enumerate(order)}
+        rows[task].sort(key=lambda r: (not r["installed"], rank.get(r["id"], 99), r["name"]))
+    return rows
 
 
 def status():
-    """What voice chat can do now: {"asr": name or None, "tts": name or None, ...}."""
+    """What voice chat can do now, and the models the pickers offer."""
     from ruinedfooocus.backends.audiocpp import runtime
 
     installed = runtime.server_path() is not None
-    asr = _pick("asr", ASR_PREFERENCE) if installed else None
-    tts = _pick("tts", TTS_PREFERENCE) if installed else None
+    asr = _installed("asr") if installed else []
+    tts = _installed("tts") if installed else []
     return {
         "runtime": installed,
-        "asr": asr and asr["name"],
-        "tts": tts and tts["name"],
-        "tts_languages": (tts or {}).get("languages") or [],
+        "asr": asr[0]["name"] if asr else None,
+        "tts": tts[0]["name"] if tts else None,
+        "languages": list(APP_LANGUAGES),
+        "models": catalogue() if installed else {"asr": [], "tts": []},
         "hint": None
         if asr and tts
         else "Install a speech recognition model and a text-to-speech model in "
-        "Models → Audio (Whisper large-v3-turbo and Kokoro 82M are small and work well).",
+        "Models → Audio, or pick one in the voice panel to download it.",
     }
 
 
 def _backend(package_id):
     """ "cpu" when the free VRAM cannot hold the model with a margin, else None (the
-    server's own GPU backend)."""
+    server's own GPU backend: Vulkan, ROCm or CUDA)."""
     from ruinedfooocus.app import resource_monitor
     from ruinedfooocus.backends.audiocpp import models, server
 
     if server.backend() == "cpu":
-        return None
+        return "cpu"
     estimate = models.vram_estimate(package_id) or 0
     try:
         vram = resource_monitor.sample().get("vram") or {}
@@ -89,6 +176,35 @@ def _backend(package_id):
     # audio.cpp's own server memory is reused when it already runs on the GPU.
     free = None if free is None else free + vram.get("rf_by_role", {}).get("audio", 0)
     return None if free is not None and free >= estimate + GPU_MARGIN else "cpu"
+
+
+def _pick_asr(choice, language):
+    """(entry, backend) for recognition: the chosen model, else Auto: on the GPU a
+    model that finds the language itself, then Whisper; on the CPU a light one."""
+    entries = _installed("asr")
+    if not entries:
+        raise VoiceUnavailable(status()["hint"])
+    chosen = next((e for e in entries if e["package_id"] == choice), None)
+    if chosen is not None:
+        return chosen, _backend(chosen["package_id"])
+    rank = {pid: i for i, pid in enumerate(RECOMMENDED_ASR)}
+    entries.sort(key=lambda e: rank.get(e["package_id"], 99))
+    usable = [e for e in entries if language is None or _speaks(e, language)] or entries
+    best = usable[0]
+    backend = _backend(best["package_id"])
+    if backend == "cpu" and language is not None:
+        # Only for a named language it has: with Auto the speech may be any language.
+        light = next((e for e in usable if e["family"] in LIGHT_ASR), None)
+        if light is not None:
+            return light, _backend(light["package_id"])
+    return best, backend
+
+
+def clean_transcript(text):
+    """Words only: MOSS marks times and speakers ("[0.00][S01] Hi.[1.56]")."""
+    text = re.sub(r"\[\d+(?:\.\d+)?\]|\[S\d+\]", " ", str(text or ""))
+    text = re.sub(r"<\|[^|>]*\|>", " ", text)  # SenseVoice's language/emotion tags.
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def _run(work):
@@ -102,28 +218,30 @@ def _run(work):
         return work()
 
 
-def transcribe(path, language=None):
-    """{"text", "language", "seconds", "backend"} for a recorded clip (any format
-    PyAV reads; the browser sends WAV)."""
+def transcribe(path, language=None, fallback=None, model=None):
+    """{"text", "seconds", "backend", "model", "language"} for a recorded clip.
+    ``language``: the main language, or "auto"/None to find it (mixed speech too);
+    ``fallback``: the app's language, named to a model that cannot find it."""
     from ruinedfooocus.backends.audiocpp import server
 
-    entry = _pick("asr", ASR_PREFERENCE)
-    if entry is None:
-        raise VoiceUnavailable(status()["hint"])
-    chosen = _backend(entry["package_id"])
+    language = None if language in (None, "", "auto", "Auto") else _base(language)
+    entry, chosen = _pick_asr(model, language)
     cache = Path(tempfile.gettempdir()) / "rf-voice"
+    finds_language = entry["family"] in AUTO_LANGUAGE_ASR
+    named = language or (None if finds_language else _base(fallback) or "en")
 
     def work():
         wav, created = server.to_wav(Path(path), cache, rate=16000, mono=True)
         try:
             request = {"audio": str(wav.resolve())}
-            if language:
-                request["options"] = {"language": language}
+            if named and entry["family"] != "moss_transcribe_diarize":
+                # MOSS takes no language: it reads it from the speech.
+                request["options"] = {"language": named}
             started = time.monotonic()
             result = server.run_task(entry["id"], request, backend=chosen)
             return {
-                "text": str(result.get("text") or "").strip(),
-                "language": result.get("language"),
+                "text": clean_transcript(result.get("text")),
+                "language": named or "auto",
                 "seconds": round(time.monotonic() - started, 2),
                 "backend": chosen or server.backend(),
                 "model": entry["name"],
@@ -136,8 +254,8 @@ def transcribe(path, language=None):
 
 
 def speakable(text):
-    """The words of a reply to read aloud: no thinking, code, images, links' targets,
-    job markers or Markdown symbols."""
+    """The words of a reply to read aloud: no thinking, code, images, the prompt
+    above an image, links' targets, job markers or Markdown symbols."""
     text = re.sub(r"<think>.*?</think>", " ", str(text or ""), flags=re.S)
     text = re.sub(r"```.*?```", " ", text, flags=re.S)
     # The prompt shown in italics above an image is not read: the picture is.
@@ -151,47 +269,279 @@ def speakable(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
-def _language(entry, language):
-    """(language, voice) for the TTS model: Kokoro gets a voice of the language."""
+# Latin-script languages by their letters and most common words.
+_LATIN_MARKS = {
+    "de": "ßäöü",
+    "es": "ñ¿¡",
+    "fr": "çèêëàâîïôœù",
+    "pl": "łąęśżźćń",
+    "pt": "ãõç",
+    "sv": "åäö",
+    "tr": "ğşıİ",
+    "it": "àèìòù",
+}
+_LATIN_WORDS = {
+    "en": "the and is are you to of in it with for this that on what please make an at "
+    "add then can be my your from by",
+    "de": "der die das und ist nicht ich du mit ein eine bitte mach auf zu",
+    "es": "el la los las y es que de por favor un una con para en haz",
+    "fr": "le la les et est que de des un une avec pour vous fais dans",
+    "it": "il lo la gli le e è che di per favore un una con fai nel",
+    "nl": "de het een en is niet ik je met maak alsjeblieft van op",
+    "pl": "i w z na nie jest to się proszę zrób jak co",
+    "pt": "o a os as e é que de um uma com por favor faça para em",
+    "sv": "och är att det en ett med för inte jag du gör snälla på",
+    "tr": "ve bir bu da de ile için lütfen yap ne değil",
+}
+# Common words that tell Russian from Ukrainian when no letter does.
+_CYRILLIC_WORDS = {
+    "ru": set(
+        "и мне меня это как что сделай сделать пожалуйста привет да нет он она они мы "
+        "вы ты я его её был была будет можно нужно очень ещё еще тоже только где когда "
+        "почему картинку фото добавь".split()
+    ),
+    "uk": set(
+        "і й мені мене це як що зроби зробити будь ласка привіт так ні він вона вони ми "
+        "ви ти його її був була буде можна потрібно дуже ще теж тільки де коли чому "
+        "картинку фото додай".split()
+    ),
+}
+_RUNS = re.compile(
+    r"(?P<cyr>[\u0400-\u04ff]+)|(?P<kana>[\u3040-\u30ff]+)|(?P<han>[\u4e00-\u9fff]+)"
+    r"|(?P<hangul>[\uac00-\ud7af]+)|(?P<latin>[A-Za-z\u00c0-\u024f]+)"
+)
+
+
+def _latin_language(words, main):
+    text = " ".join(words).lower()
+    scores = {code: 2 * sum(text.count(m) for m in marks) for code, marks in _LATIN_MARKS.items()}
+    tokens = re.findall(r"[a-z\u00c0-\u024f']+", text)
+    for code, common in _LATIN_WORDS.items():
+        listed = set(common.split())
+        scores[code] = scores.get(code, 0) + sum(token in listed for token in tokens)
+    top = max(scores.values())
+    if top > 0:
+        # A tie goes to the main language, then English, then the first listed.
+        tied = [code for code, score in scores.items() if score == top]
+        return main if main in tied else "en" if "en" in tied else tied[0]
+    # Words with no clue (a name, "prompt"): the main language when it is written in
+    # Latin letters, else English (an English word inside Russian or Japanese).
+    return main if main in _LATIN_WORDS else "en"
+
+
+def language_runs(text, main="en"):
+    """[(language, text)] of a reply: per sentence, runs of one script, Latin runs
+    told apart by letters and common words, Cyrillic Ukrainian by і ї є ґ.
+    Punctuation, digits and spaces stay with the run they follow."""
+    main = _base(main) or "en"
+    # A Cyrillic sentence with no letter of its own ("Привет!") takes the language
+    # the rest of the text shows, else the main one.
+    lower = text.lower()
+    russian, ukrainian = bool(re.search(r"[ыэъё]", lower)), bool(re.search(r"[іїєґ]", lower))
+    cyrillic = "ru" if russian and not ukrainian else "uk" if ukrainian and not russian else None
+    runs = []
+    for sentence in re.findall(r"[^.!?。！？]+[.!?。！？]*\s*", text) or [text]:
+        for code, chunk in _sentence_runs(sentence, main, cyrillic):
+            if runs and runs[-1][0] == code:
+                runs[-1] = (code, runs[-1][1] + " " + chunk)
+            else:
+                runs.append((code, chunk))
+    return runs
+
+
+def _sentence_runs(text, main, cyrillic=None):
+    pieces = []  # [kind, words, text]
+    last = 0
+    for match in _RUNS.finditer(text):
+        kind = match.lastgroup
+        between = text[last : match.start()]
+        if pieces and pieces[-1][0] == kind:
+            pieces[-1][1].append(match.group())
+            pieces[-1][2] += between + match.group()
+        else:
+            if pieces:
+                pieces[-1][2] += between
+            elif between.strip():
+                pieces.append(["other", [], between])
+            pieces.append([kind, [match.group()], match.group()])
+        last = match.end()
+    if pieces:
+        pieces[-1][2] += text[last:]
+    elif text.strip():
+        pieces.append(["other", [], text])
+    has_kana = bool(re.search(r"[\u3040-\u30ff]", text))
+    runs = []
+    for kind, words, chunk in pieces:
+        if kind == "cyr":
+            joined = "".join(words).lower()
+            tokens = [word.lower() for word in words]
+            russian = sum(t in _CYRILLIC_WORDS["ru"] for t in tokens)
+            ukrainian = sum(t in _CYRILLIC_WORDS["uk"] for t in tokens)
+            if re.search(r"[іїєґ]", joined):
+                code = "uk"
+            elif re.search(r"[ыэъё]", joined):
+                code = "ru"
+            elif russian != ukrainian:
+                code = "ru" if russian > ukrainian else "uk"
+            else:
+                code = cyrillic or (main if main in ("uk", "ru") else "ru")
+        elif kind == "kana" or (kind == "han" and has_kana):
+            code = "ja"
+        elif kind == "han":
+            code = "zh"
+        elif kind == "hangul":
+            code = "ko"
+        elif kind == "latin":
+            code = _latin_language(words, main)
+        else:
+            code = main
+        if runs and runs[-1][0] == code:
+            runs[-1] = (code, runs[-1][1] + chunk)
+        else:
+            runs.append((code, chunk))
+    return [(code, chunk.strip()) for code, chunk in runs if chunk.strip()]
+
+
+def _tts_models(language, choice):
+    """The installed voice models that speak ``language``, best first: the chosen one,
+    then TTS_ORDER, then the rest. A later one reads it when an earlier one fails
+    (Kokoro's GGUF here has no Japanese dictionary)."""
+    rank = {family: i for i, family in enumerate(TTS_ORDER)}
+    entries = [e for e in _installed("tts") if _speaks(e, language)]
+    entries.sort(key=lambda e: (e["package_id"] != choice, rank.get(e["family"], 99)))
+    return entries
+
+
+def _tts_for(language, choice):
+    """The installed voice model to read ``language`` first, or None."""
+    found = _tts_models(language, choice)
+    return found[0] if found else None
+
+
+def _voice_for(entry, language, voice):
+    """(language code the model takes, voice id or None). ``voice`` is "female",
+    "male" or one of the model's own voice ids."""
     from ruinedfooocus.backends.audiocpp import models
 
-    code = str(language or "en").lower()
-    if entry["family"] != "kokoro_tts":
-        return code, None
-    letter = models.KOKORO_LANG_LETTERS.get(code) or models.KOKORO_LANG_LETTERS.get(
-        code.split("-")[0]
-    )
-    if letter is None:
-        return "en-us", KOKORO_VOICES["a"]
-    names = [k for k, v in models.KOKORO_LANG_LETTERS.items() if v == letter]
-    return (code if code in names else names[0]), KOKORO_VOICES[letter]
+    gender = 1 if voice == "male" else 0
+    own = voice if voice not in (None, "", "female", "male", "auto", "Auto") else None
+    code = _base(language)
+    if entry["family"] == "kokoro_tts":
+        letter = models.KOKORO_LANG_LETTERS.get(code, "a")
+        names = [k for k, v in models.KOKORO_LANG_LETTERS.items() if v == letter]
+        chosen = own if own and own[:1] == letter else KOKORO_VOICES[letter][gender]
+        return (code if code in names else names[0]), chosen
+    voices = _voices(entry["package_id"])
+    if own and own in voices:
+        return code, own
+    if entry["family"] == "supertonic":
+        return code, SUPERTONIC_VOICES[gender]
+    return code, None
 
 
-def speak(text, language=None):
-    """(WAV bytes, facts) of ``text`` read aloud; at most MAX_SPEAK_CHARS per call
-    (the page sends a reply sentence group by sentence group)."""
+def _trim(pcm, rate, level=0.01, keep=0.04):
+    """16-bit PCM without the silence a voice model puts before and after a part
+    (Supertonic: about 0.6 s each side, 1.4 s between two languages)."""
+    import numpy as np
+
+    samples = np.frombuffer(pcm, dtype=np.int16)
+    if not len(samples):
+        return pcm
+    loud = np.flatnonzero(np.abs(samples.astype(np.float32)) / 32768 > level)
+    if not len(loud):
+        return pcm
+    margin = int(rate * keep)
+    start, end = max(0, loud[0] - margin), min(len(samples), loud[-1] + margin + 1)
+    return samples[start:end].tobytes()
+
+
+def _join(parts, rate=24000):
+    """One WAV of several, resampled to one rate with a short pause between them."""
+    from ruinedfooocus.backends.audiocpp import server
+
+    cache = Path(tempfile.gettempdir()) / "rf-voice"
+    cache.mkdir(parents=True, exist_ok=True)
+    frames = []
+    silence = b"\x00\x00" * int(rate * PAUSE_SECONDS)
+    token = f"{threading.get_ident()}-{time.monotonic_ns()}"
+    for index, data in enumerate(parts):
+        raw = cache / f"part-{token}-{index}.wav"
+        raw.write_bytes(data)
+        wav, created = server.to_wav(raw, cache, rate=rate, mono=True)
+        with wave.open(str(wav)) as clip:
+            frames.append(_trim(clip.readframes(clip.getnframes()), rate))
+        raw.unlink(missing_ok=True)
+        if created:
+            wav.unlink(missing_ok=True)
+    out = cache / f"joined-{token}.wav"
+    with wave.open(str(out), "wb") as clip:
+        clip.setnchannels(1)
+        clip.setsampwidth(2)
+        clip.setframerate(rate)
+        clip.writeframes(silence.join(frames))
+    data = out.read_bytes()
+    out.unlink(missing_ok=True)
+    return data
+
+
+def speak(text, language=None, *, model=None, voice=None):
+    """(WAV bytes, facts) of ``text`` read aloud, each language run by a model that
+    speaks it. ``language`` is the main language (for words with no clue of theirs);
+    ``model`` a chosen voice model; ``voice`` "female", "male" or a voice id."""
     from ruinedfooocus.backends.audiocpp import server
 
     words = speakable(text)[:MAX_SPEAK_CHARS]
     if not words:
         raise ValueError("Nothing to read aloud.")
-    entry = _pick("tts", TTS_PREFERENCE)
-    if entry is None:
+    if not _installed("tts"):
         raise VoiceUnavailable(status()["hint"])
-    chosen = _backend(entry["package_id"])
-    code, voice = _language(entry, language)
+    main = None if language in (None, "", "auto", "Auto") else _base(language)
+    plan = []
+    for code, chunk in language_runs(words, main or "en"):
+        if not _tts_models(code, model):
+            if not _tts_models("en", model):
+                raise VoiceUnavailable(f"No installed voice model speaks {code}.")
+            code = "en"  # No voice for this language: read rather than skip it.
+        if plan and plan[-1][0] == code:
+            plan[-1][1] += " " + chunk
+        else:
+            plan.append([code, chunk])
+
+    def say(entry, code, chunk):
+        request_language, voice_id = _voice_for(entry, code, voice)
+        options = {"voice_id": voice_id} if voice_id else {}
+        backend = _backend(entry["package_id"])
+        if entry["family"] == "supertonic":
+            # Supertonic reads the language beside the text, not as an option.
+            wav = server.speech(
+                entry["id"], chunk, options=options, language=request_language, backend=backend
+            )
+        else:
+            options["language"] = request_language
+            wav = server.speech(entry["id"], chunk, options=options, backend=backend)
+        return wav, {
+            "model": entry["name"],
+            "language": request_language,
+            "voice": voice_id,
+            "backend": backend or server.backend(),
+        }
 
     def work():
         started = time.monotonic()
-        options = {"language": code}
-        if voice:
-            options["voice_id"] = voice
-        wav = server.speech(entry["id"], words, options=options, backend=chosen)
-        return wav, {
-            "seconds": round(time.monotonic() - started, 2),
-            "backend": chosen or server.backend(),
-            "model": entry["name"],
-            "voice": voice,
-        }
+        parts, used = [], []
+        for code, chunk in plan:
+            error = None
+            for entry in _tts_models(code, model):
+                try:
+                    wav, facts = say(entry, code, chunk)
+                    break
+                except RuntimeError as failed:
+                    error = failed
+            else:
+                raise error or VoiceUnavailable(f"No installed voice model speaks {code}.")
+            parts.append(wav)
+            used.append(facts)
+        data = parts[0] if len(parts) == 1 else _join(parts)
+        return data, {"seconds": round(time.monotonic() - started, 2), "parts": used}
 
     return _run(work)

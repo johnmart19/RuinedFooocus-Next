@@ -25,6 +25,7 @@ import {
   Volume2,
   VolumeX,
   AudioLines,
+  Settings2,
 } from "lucide-react";
 import { apiFetch, getApiBaseUrl, getSessionToken, mediaUrl, uploadMedia } from "@/api/client";
 import type { AssistantItem, ChatModelItem, GalleryItem, GenerationJob } from "@/api/types";
@@ -36,12 +37,9 @@ import { useAppStore } from "@/stores/useAppStore";
 import { filterCheckpointsForWorkspace } from "@/lib/workspaceCapabilities";
 import { downloadLabel } from "@/lib/toolDownloads";
 import { useResultActions } from "@/hooks/useResultActions";
-import {
-  startRecording,
-  speechLanguage,
-  speechParts,
-  type Recording,
-} from "@/lib/voice";
+import { startRecording, speechParts, type Recording } from "@/lib/voice";
+import { VoiceSettings } from "@/components/chat/VoiceSettings";
+import { loadVoicePrefs, type VoicePrefs, type VoiceStatus } from "@/lib/voicePrefs";
 
 interface AttachmentSourceRef {
   id?: string;
@@ -178,12 +176,9 @@ export const ChatPage: React.FC = () => {
   // Voice chat: the microphone fills the message box (audio.cpp speech recognition);
   // replies may be read aloud (audio.cpp text to speech); voice mode does both
   // hands-free, listening again after each spoken reply.
-  const [voiceStatus, setVoiceStatus] = useState<{
-    asr: string | null;
-    tts: string | null;
-    tts_languages: string[];
-    hint: string | null;
-  } | null>(null);
+  const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
+  const [voicePrefs, setVoicePrefs] = useState<VoicePrefs>(loadVoicePrefs);
+  const [voicePanel, setVoicePanel] = useState(false);
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
@@ -789,16 +784,27 @@ export const ChatPage: React.FC = () => {
     }
   };
 
+  const refreshVoice = async () => {
+    const fresh = await apiFetch<VoiceStatus>("/api/v1/chat/voice").catch(() => null);
+    setVoiceStatus(fresh);
+    return fresh;
+  };
   useEffect(() => {
-    apiFetch<{
-      asr: string | null;
-      tts: string | null;
-      tts_languages: string[];
-      hint: string | null;
-    }>("/api/v1/chat/voice")
-      .then(setVoiceStatus)
-      .catch(() => setVoiceStatus(null));
+    let alive = true;
+    apiFetch<VoiceStatus>("/api/v1/chat/voice")
+      .then((fresh) => alive && setVoiceStatus(fresh))
+      .catch(() => alive && setVoiceStatus(null));
+    return () => {
+      alive = false;
+    };
   }, []);
+  const changeVoicePrefs = (next: VoicePrefs) => {
+    setVoicePrefs(next);
+    localStorage.setItem("rf_chat_voice", JSON.stringify(next));
+  };
+  // The main language of speech: the chosen one, else the app's.
+  const mainLanguage = () =>
+    voicePrefs.language === "auto" ? locale.split("-")[0].toLowerCase() : voicePrefs.language;
 
   const voiceHeaders = (type: string) => {
     const headers: Record<string, string> = { "Content-Type": type };
@@ -827,12 +833,18 @@ export const ChatPage: React.FC = () => {
     setSpeaking(false);
   };
 
-  const fetchSpeech = async (text: string, language: string) => {
+  const fetchSpeech = async (text: string) => {
     const resp = await fetch(`${getApiBaseUrl()}/api/v1/chat/voice/speak`, {
       method: "POST",
       headers: voiceHeaders("application/json"),
       credentials: "include",
-      body: JSON.stringify({ text, language }),
+      // Each language of the text is read by a voice model that speaks it.
+      body: JSON.stringify({
+        text,
+        language: mainLanguage(),
+        model: voicePrefs.tts === "Auto" ? null : voicePrefs.tts,
+        voice: voicePrefs.voice,
+      }),
     });
     if (!resp.ok) throw new Error(await errorDetail(resp));
     return URL.createObjectURL(await resp.blob());
@@ -854,17 +866,16 @@ export const ChatPage: React.FC = () => {
       if (voiceModeRef.current) void startListening();
       return;
     }
-    const language = speechLanguage(words, locale, voiceStatus?.tts_languages ?? []);
     setSpeaking(true);
     try {
-      let next = fetchSpeech(parts[0], language);
+      let next = fetchSpeech(parts[0]);
       for (let index = 0; index < parts.length; index++) {
         const url = await next;
         if (run !== speechRunRef.current) {
           URL.revokeObjectURL(url);
           return;
         }
-        if (index + 1 < parts.length) next = fetchSpeech(parts[index + 1], language);
+        if (index + 1 < parts.length) next = fetchSpeech(parts[index + 1]);
         await new Promise<void>((resolve) => {
           const audio = new Audio(url);
           audioRef.current = audio;
@@ -924,7 +935,12 @@ export const ChatPage: React.FC = () => {
     const clip = await rec.stop();
     setTranscribing(true);
     try {
-      const resp = await fetch(`${getApiBaseUrl()}/api/v1/chat/voice/transcribe`, {
+      const query = new URLSearchParams({
+        language: voicePrefs.language,
+        fallback: locale.split("-")[0].toLowerCase(),
+        ...(voicePrefs.asr === "Auto" ? {} : { model: voicePrefs.asr }),
+      });
+      const resp = await fetch(`${getApiBaseUrl()}/api/v1/chat/voice/transcribe?${query}`, {
         method: "POST",
         headers: voiceHeaders("audio/wav"),
         credentials: "include",
@@ -1722,6 +1738,16 @@ export const ChatPage: React.FC = () => {
             ))}
           </div>
         )}
+        {voicePanel && voiceStatus && (
+          <div className="rf-input rounded-xl p-3">
+            <VoiceSettings
+              status={voiceStatus}
+              prefs={voicePrefs}
+              onChange={changeVoicePrefs}
+              onRefresh={refreshVoice}
+            />
+          </div>
+        )}
         {/* One panel: the message on top, attachments left and Send right below it.
             Its top edge drags to set the message height. */}
         <div className="relative rf-input rounded-xl p-0 flex flex-col">
@@ -1847,6 +1873,17 @@ export const ChatPage: React.FC = () => {
                 }
               >
                 <AudioLines className="w-4 h-4" />
+              </button>
+            )}
+            {voiceStatus?.runtime && (
+              <button
+                type="button"
+                onClick={() => setVoicePanel((open) => !open)}
+                aria-pressed={voicePanel}
+                className={`p-2 rounded-lg cursor-pointer ${voicePanel ? "rf-btn-primary" : "rf-btn-secondary"}`}
+                title={t("Voice settings: models, language and voice")}
+              >
+                <Settings2 className="w-4 h-4" />
               </button>
             )}
             {speaking && (

@@ -1100,8 +1100,15 @@ def get_voice_status():
 
 
 @router.post("/voice/transcribe", dependencies=[Depends(require_owner_mode)])
-async def transcribe_voice(request: Request, language: str | None = None):
-    """Text of a recorded clip (the request body is the audio file itself)."""
+async def transcribe_voice(
+    request: Request,
+    language: str | None = None,
+    fallback: str | None = None,
+    model: str | None = None,
+):
+    """Text of a recorded clip (the request body is the audio file itself).
+    language: the main language or "auto" (found from the speech, mixed too);
+    fallback: the app's language; model: a chosen recognition model, else Auto."""
     import tempfile
     import uuid
 
@@ -1117,7 +1124,7 @@ async def transcribe_voice(request: Request, language: str | None = None):
     path = folder / f"clip-{uuid.uuid4().hex}.wav"
     path.write_bytes(body)
     try:
-        return await asyncio.to_thread(voice.transcribe, path, language)
+        return await asyncio.to_thread(voice.transcribe, path, language, fallback, model)
     except voice.VoiceUnavailable as error:
         raise HTTPException(409, str(error)) from error
     except (RuntimeError, ValueError) as error:
@@ -1128,7 +1135,9 @@ async def transcribe_voice(request: Request, language: str | None = None):
 
 class VoiceSpeakRequest(BaseModel):
     text: str
-    language: str | None = None
+    language: str | None = None  # Main language for words with no clue of their own.
+    model: str | None = None  # A chosen voice model, else the best for each language.
+    voice: str | None = None  # "female", "male" or one of the model's voice ids.
 
 
 @router.post("/voice/speak", dependencies=[Depends(require_owner_mode)])
@@ -1139,7 +1148,13 @@ async def speak_voice(payload: VoiceSpeakRequest):
     from ruinedfooocus.features.chat import voice
 
     try:
-        wav, facts = await asyncio.to_thread(voice.speak, payload.text, payload.language)
+        wav, facts = await asyncio.to_thread(
+            voice.speak,
+            payload.text,
+            payload.language,
+            model=payload.model,
+            voice=payload.voice,
+        )
     except voice.VoiceUnavailable as error:
         raise HTTPException(409, str(error)) from error
     except (RuntimeError, ValueError) as error:

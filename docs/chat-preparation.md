@@ -115,27 +115,47 @@ flags above.
 
 ## Voice chat
 
-Chat shows three voice buttons once audio.cpp and two of its models are
-installed (Models → Audio): a speech recognition model (Whisper large-v3-turbo
-Q8_0, 891 MB, is preferred) and a text-to-speech model (Kokoro 82M Q8_0, 181 MB,
-with a voice for each of its languages).
+Chat shows a microphone, a speaker, a voice-conversation button and a voice
+panel (sliders icon) once audio.cpp is installed (Models → Audio). The panel's
+pickers list the installed speech models and recommended ones to download, each
+with what it does, its languages, size and VRAM; picking one that is not
+installed downloads it and selects it.
 
 - **Microphone:** click to record, click again: the words go into the message box.
-- **Speaker:** reads each reply aloud, sentence group by sentence group (the next
-  part is made while one plays). Code, images, the image prompt above a picture and
-  job markers are skipped. Each reply also has **Read aloud**.
+- **Speaker:** reads each reply aloud, part by part (the next part is made while
+  one plays). Code, images, the image prompt above a picture and job markers are
+  skipped. Each reply also has **Read aloud**.
 - **Voice conversation:** hands-free. A pause of about 1.3 s sends what was said;
   the reply is read aloud, then Chat listens again. Click it again to end.
 
-The models run on the GPU when the free VRAM holds them with 1 GB to spare,
-otherwise on the CPU, so they never push the chat model into shared memory. On
-an RX 7900 XTX: a short sentence took 1.3-1.9 s to transcribe and 0.9-2.1 s to
-speak on the GPU, 11.6 s and 2.7-3.7 s on the CPU (Qwen4 leaves no room for
-Whisper beside it). Kokoro's voice follows the reply's script (Japanese,
-Chinese), else the app's language when Kokoro has it, else American English.
-Routes: `GET /api/v1/chat/voice`, `POST /api/v1/chat/voice/transcribe` (the body
-is the audio file), `POST /api/v1/chat/voice/speak` (`{text, language}`, returns
-WAV). A running audio.cpp job makes them wait with 409 rather than stop it.
+**Languages.** Spoken language **Auto** takes any language and several in one
+message ("Сделай мне картинку with neon lights, і додай дощу"). Recognition Auto
+prefers MOSS Transcribe Diarize (1.1 GB, finds the language itself, 50+
+languages). audio.cpp's Whisper needs the language named: without one it treated
+all speech as English and translated it, so RF names the chosen main language,
+else the app's. A reply is split into runs of one language: by script (Cyrillic,
+kana, Han, Hangul, Latin), Ukrainian by і ї є ґ and common words (мені/мне),
+Latin languages by their letters and common words, sentence by sentence. Each run
+is read by an installed voice model that speaks it: Supertonic 3 (298 MB, 31
+languages, 14 of the app's, voices F1-F5 and M1-M5) first, Kokoro for Chinese.
+If a model fails on a part, the next one that lists the language reads it
+(Kokoro's GGUF here lacks Japanese). Voice **Female**/**Male** picks a voice of
+each language; a named voice is that model's own. Parts are joined into one clip
+without the silence each model pads them with.
+
+**Where it runs.** On the GPU (audio.cpp's Vulkan build here; ROCm or CUDA
+builds where installed) when the free VRAM holds the model with 1 GB to spare,
+else on the CPU, so the chat model is never pushed to shared memory. RX 7900 XTX,
+warm: MOSS 0.5 s for an 8 s mixed clip, Supertonic 0.2 s per sentence; CPU:
+10 s and 1.1 s. A light recognition model is used on a CPU only for a main
+language it lists. SenseVoice-Small (audio.cpp port) is not used by Auto: English
+came out right, Russian as nonsense on GPU and CPU.
+
+Routes: `GET /api/v1/chat/voice` (status and the models the pickers offer),
+`POST /api/v1/chat/voice/transcribe?language=&fallback=&model=` (the body is the
+audio file), `POST /api/v1/chat/voice/speak` (`{text, language, model, voice}`,
+returns WAV and an `X-RF-Voice` header naming each part's model, language, voice
+and backend). A running audio.cpp job makes them wait with 409 rather than stop it.
 
 ## Local text attachments
 

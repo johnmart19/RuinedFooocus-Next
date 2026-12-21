@@ -1,4 +1,5 @@
-"""Voice chat: what is read aloud, in which voice, and where the models run."""
+"""Voice chat: what is read aloud, in which languages and voices, and where the
+models run."""
 
 import unittest
 from unittest.mock import patch
@@ -17,16 +18,95 @@ class SpeakableTests(unittest.TestCase):
         shown = "Here it is.\n*photo of a red fox, golden hour*\n\n![Image](/x.png)\nReview: ok."
         self.assertEqual(voice.speakable(shown), "Here it is. Review: ok.")
 
+    def test_recognised_text_has_no_times_or_speaker_marks(self):
+        moss = "[0.00][S01] Сделай мне картинку.[1.56][2.52][S01] With neon lights.[5.10]"
+        self.assertEqual(voice.clean_transcript(moss), "Сделай мне картинку. With neon lights.")
+        self.assertEqual(voice.clean_transcript("<|ru|><|NEUTRAL|>привет"), "привет")
+
+
+class LanguageRunTests(unittest.TestCase):
+    def test_a_mixed_message_is_read_in_each_of_its_languages(self):
+        runs = voice.language_runs(
+            "Сделай мне картинку with a cyberpunk city at night, і додай трохи дощу.", "ru"
+        )
+        self.assertEqual([code for code, _ in runs], ["ru", "en", "uk"])
+        latin = voice.language_runs(
+            "Mach bitte ein Foto. Then add rain. Zrób proszę zdjęcie. Fais une photo du chat."
+        )
+        self.assertEqual([code for code, _ in latin], ["de", "en", "pl", "fr"])
+        self.assertEqual(
+            [code for code, _ in voice.language_runs("東京の夜景を作って、with neon lights。")],
+            ["ja", "en"],
+        )
+        self.assertEqual(voice.language_runs("请画一只猫")[0][0], "zh")
+        self.assertEqual(voice.language_runs("안녕하세요")[0][0], "ko")
+
+    def test_cyrillic_without_its_own_letters_follows_the_text_then_the_main_language(self):
+        self.assertEqual(voice.language_runs("Привет! Это просто тест.", "uk"), [
+            ("ru", "Привет! Это просто тест.")
+        ])  # fmt: skip
+        self.assertEqual(voice.language_runs("Привіт! Дякую.", "ru")[0][0], "uk")
+        self.assertEqual(voice.language_runs("Привет", "uk")[0][0], "ru")  # Russian word.
+        self.assertEqual(voice.language_runs("Мама", "uk")[0][0], "uk")  # Both: main.
+        # An English word with no clue inside Russian is read as English.
+        self.assertEqual(voice.language_runs("Сделай prompt", "ru")[1][0], "en")
+
+
+class JoinTests(unittest.TestCase):
+    def test_a_part_loses_its_padding_but_keeps_a_short_margin(self):
+        import numpy as np
+
+        pcm = np.zeros(24000, dtype=np.int16)
+        pcm[6000:12000] = 8000
+        trimmed = np.frombuffer(voice._trim(pcm.tobytes(), 24000), dtype=np.int16)
+        self.assertEqual(len(trimmed), 6000 + 2 * 960)  # 40 ms each side at 24 kHz.
+        silent = np.zeros(100, dtype=np.int16).tobytes()
+        self.assertEqual(voice._trim(silent, 24000), silent)
+
 
 class VoiceChoiceTests(unittest.TestCase):
-    def test_kokoro_gets_a_voice_of_the_language(self):
-        kokoro = {"family": "kokoro_tts"}
-        self.assertEqual(voice._language(kokoro, "fr"), ("fr", "ff_siwis"))
-        self.assertEqual(voice._language(kokoro, "en-gb"), ("en-gb", "bf_emma"))
-        self.assertEqual(voice._language(kokoro, "pt-br"), ("pt-br", "pf_dora"))
-        # A language Kokoro lacks is read in American English, not refused.
-        self.assertEqual(voice._language(kokoro, "de"), ("en-us", "af_heart"))
-        self.assertEqual(voice._language({"family": "pocket_tts"}, "fr"), ("fr", None))
+    def test_a_voice_of_the_language_and_gender(self):
+        kokoro = {"family": "kokoro_tts", "package_id": "kokoro_82m_q8_0"}
+        supertonic = {"family": "supertonic", "package_id": "supertonic_3_f16"}
+        with patch.object(voice, "_voices", return_value=["F1", "F2", "M1", "M2"]):
+            self.assertEqual(voice._voice_for(kokoro, "fr", "female"), ("fr", "ff_siwis"))
+            self.assertEqual(voice._voice_for(kokoro, "zh", "male"), ("zh", "zm_yunxi"))
+            self.assertEqual(voice._voice_for(supertonic, "uk", "male"), ("uk", "M1"))
+            self.assertEqual(voice._voice_for(supertonic, "ru", "F2"), ("ru", "F2"))
+
+    def test_each_language_goes_to_a_model_that_speaks_it(self):
+        installed = [
+            {"package_id": "kokoro_82m_q8_0", "family": "kokoro_tts", "languages": ["en-us", "zh"]},
+            {"package_id": "supertonic_3_f16", "family": "supertonic", "languages": ["en", "uk"]},
+        ]
+        with patch.object(voice, "_installed", side_effect=lambda task: list(installed)):
+            self.assertEqual(voice._tts_for("uk", "Auto")["family"], "supertonic")
+            self.assertEqual(voice._tts_for("zh", "supertonic_3_f16")["family"], "kokoro_tts")
+            self.assertEqual(voice._tts_for("en", "kokoro_82m_q8_0")["family"], "kokoro_tts")
+            self.assertIsNone(voice._tts_for("ko", "Auto"))
+
+    def test_recognition_prefers_a_model_that_finds_the_language_and_a_light_one_on_cpu(self):
+        installed = [
+            {"package_id": "whisper_large_v3_turbo_q8_0", "family": "crisperwhisper", "languages": ["en", "ru"]},
+            {"package_id": "moss_transcribe_diarize_q8_0", "family": "moss_transcribe_diarize", "languages": ["auto"]},
+            {"package_id": "moonshine_streaming_small_q8_0", "family": "moonshine_asr", "languages": ["en"]},
+        ]  # fmt: skip
+        with patch.object(voice, "_installed", side_effect=lambda task: list(installed)):
+            with patch.object(voice, "_backend", return_value=None):
+                self.assertEqual(
+                    voice._pick_asr("Auto", None)[0]["family"], "moss_transcribe_diarize"
+                )
+            with patch.object(voice, "_backend", return_value="cpu"):
+                # A light model only for a language it has.
+                self.assertEqual(voice._pick_asr("Auto", "en")[0]["family"], "moonshine_asr")
+                self.assertEqual(
+                    voice._pick_asr("Auto", "ru")[0]["family"], "moss_transcribe_diarize"
+                )
+                self.assertEqual(
+                    voice._pick_asr("Auto", None)[0]["family"], "moss_transcribe_diarize"
+                )
+                chosen = voice._pick_asr("whisper_large_v3_turbo_q8_0", None)
+                self.assertEqual(chosen, (installed[0], "cpu"))
 
     def test_the_cpu_is_used_when_the_chat_model_fills_the_gpu(self):
         from ruinedfooocus.app import resource_monitor
@@ -35,30 +115,13 @@ class VoiceChoiceTests(unittest.TestCase):
         def sample(free):
             return {"vram": {"free": free, "rf_by_role": {"chat": 20 * 1024**3}}}
 
-        with (
-            patch.object(server, "backend", return_value="vulkan"),
-            patch.object(models, "vram_estimate", return_value=1400 * 1024**2),
-            patch.object(resource_monitor, "sample", return_value=sample(1 * 1024**3)),
-        ):
-            self.assertEqual(voice._backend("whisper"), "cpu")
-        with (
-            patch.object(server, "backend", return_value="vulkan"),
-            patch.object(models, "vram_estimate", return_value=1400 * 1024**2),
-            patch.object(resource_monitor, "sample", return_value=sample(8 * 1024**3)),
-        ):
-            self.assertIsNone(voice._backend("whisper"))
-
-
-class PreferenceTests(unittest.TestCase):
-    def test_whisper_turbo_and_kokoro_come_first(self):
-        from ruinedfooocus.backends.audiocpp import models
-
-        rows = [
-            {"task": "asr", "package_id": "moonshine_streaming_tiny_q8_0", "name": "Moonshine"},
-            {"task": "asr", "package_id": "whisper_large_v3_turbo_q8_0", "name": "Whisper"},
-        ]
-        with patch.object(models, "installed_models", return_value=rows):
-            self.assertEqual(voice._pick("asr", voice.ASR_PREFERENCE)["name"], "Whisper")
+        for free, expected in ((1 * 1024**3, "cpu"), (8 * 1024**3, None)):
+            with (
+                patch.object(server, "backend", return_value="vulkan"),
+                patch.object(models, "vram_estimate", return_value=1400 * 1024**2),
+                patch.object(resource_monitor, "sample", return_value=sample(free)),
+            ):
+                self.assertEqual(voice._backend("whisper"), expected)
 
 
 if __name__ == "__main__":

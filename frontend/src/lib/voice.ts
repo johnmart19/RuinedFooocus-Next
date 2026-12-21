@@ -128,17 +128,3 @@ export function speechParts(text: string, limit = 280): string[] {
   if (current) parts.push(current);
   return parts;
 }
-
-/** The language to read a reply in: Japanese or Chinese by their script, else the
- * app's language when the voice model has it, else English. */
-export function speechLanguage(text: string, appLanguage: string, available: string[]): string {
-  if (/[\u3040-\u30ff]/.test(text)) return "ja";
-  if (/[\u4e00-\u9fff]/.test(text)) return "zh";
-  const code = appLanguage.toLowerCase();
-  const base = code.split("-")[0];
-  const match = available.find((item) => {
-    const lower = item.toLowerCase();
-    return lower === code || lower.split("-")[0] === base;
-  });
-  return match ? base === "en" ? match : base : "en";
-}
