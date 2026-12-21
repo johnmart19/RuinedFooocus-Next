@@ -3963,7 +3963,6 @@
   "library.reason_not_model": "Non è un file di modello (ignorato da Autodetect)",
   "library.reason_read_failed": "Impossibile leggere il file: {error}",
   "library.reason_needs_family": "Nessun modello {family} installato lo esegue",
-  "library.reason_choose_in_components": "Nessun modello installato lo carica per nome; sceglilo in Componenti",
   "library.blocked_not_scanned": "Non presente nell'ultima analisi: prima analizza di nuovo",
   "library.blocked_missing": "Il file non c'è",
   "library.blocked_changed": "Il file è cambiato dopo l'analisi: prima analizza di nuovo",
@@ -4060,5 +4059,10 @@
   "downloads.parallel_note": "Gli altri attendono in coda. Vale per il prossimo download che parte.",
   "downloads.speed_limit": "Limite di velocità (MB/s, tutti i download insieme)",
   "downloads.capped": "Limitato a {speed} MB/s; si applica subito ai download in corso.",
-  "downloads.uncapped": "0: senza limite, veloce quanto la connessione consente."
+  "downloads.uncapped": "0: senza limite, veloce quanto la connessione consente.",
+  "library.select_unsupported_hint": "Seleziona tutti i file segnati come Non supportato o Non è un modello",
+  "library.select_unsupported": "Seleziona non supportati ({count})",
+  "library.select_shown": "Seleziona quelli mostrati ({count})",
+  "library.clear_selection": "Annulla selezione",
+  "library.reason_choose_in_components": "Non è la parte predefinita di un modello installato; sceglila per uno in Componenti"
 }

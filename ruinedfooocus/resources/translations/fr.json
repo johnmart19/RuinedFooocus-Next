@@ -3963,7 +3963,6 @@
   "library.reason_not_model": "Pas un fichier de modèle (ignoré par Autodetect)",
   "library.reason_read_failed": "Impossible de lire le fichier : {error}",
   "library.reason_needs_family": "Aucun modèle {family} installé ne l'exécute",
-  "library.reason_choose_in_components": "Aucun modèle installé ne le charge par son nom ; choisissez-le dans Composants",
   "library.blocked_not_scanned": "Absent de la dernière analyse : analysez d'abord à nouveau",
   "library.blocked_missing": "Le fichier n'est plus là",
   "library.blocked_changed": "Le fichier a changé depuis l'analyse : analysez d'abord à nouveau",
@@ -4060,5 +4059,10 @@
   "downloads.parallel_note": "Les autres attendent dans la file. S'applique au prochain téléchargement qui démarre.",
   "downloads.speed_limit": "Limite de vitesse (Mo/s, tous les téléchargements ensemble)",
   "downloads.capped": "Limité à {speed} Mo/s ; s'applique immédiatement aux téléchargements en cours.",
-  "downloads.uncapped": "0 : sans limite, aussi vite que la connexion le permet."
+  "downloads.uncapped": "0 : sans limite, aussi vite que la connexion le permet.",
+  "library.select_unsupported_hint": "Sélectionner tous les fichiers marqués Non pris en charge ou Pas un modèle",
+  "library.select_unsupported": "Sélectionner les non pris en charge ({count})",
+  "library.select_shown": "Sélectionner les affichés ({count})",
+  "library.clear_selection": "Effacer la sélection",
+  "library.reason_choose_in_components": "Pas la pièce par défaut d'un modèle installé ; choisissez-la pour l'un d'eux dans Composants"
 }

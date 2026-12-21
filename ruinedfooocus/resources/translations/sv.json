@@ -3963,7 +3963,6 @@
   "library.reason_not_model": "Inte en modellfil (Autodetect ignorerar den)",
   "library.reason_read_failed": "Filen kunde inte läsas: {error}",
   "library.reason_needs_family": "Ingen installerad {family}-modell kör den",
-  "library.reason_choose_in_components": "Ingen installerad modell läser in den efter namn; välj den under Komponenter",
   "library.blocked_not_scanned": "Inte med i senaste skanningen: skanna igen först",
   "library.blocked_missing": "Filen finns inte",
   "library.blocked_changed": "Filen har ändrats sedan skanningen: skanna igen först",
@@ -4060,5 +4059,10 @@
   "downloads.parallel_note": "Fler väntar i kön. Gäller nästa nedladdning som startar.",
   "downloads.speed_limit": "Hastighetsgräns (MB/s, alla nedladdningar tillsammans)",
   "downloads.capped": "Begränsat till {speed} MB/s; gäller direkt för pågående nedladdningar.",
-  "downloads.uncapped": "0: obegränsat, så snabbt som anslutningen tillåter."
+  "downloads.uncapped": "0: obegränsat, så snabbt som anslutningen tillåter.",
+  "library.select_unsupported_hint": "Markera alla filer märkta Stöds inte eller Inte en modell",
+  "library.select_unsupported": "Markera de som inte stöds ({count})",
+  "library.select_shown": "Markera visade ({count})",
+  "library.clear_selection": "Rensa markering",
+  "library.reason_choose_in_components": "Inte standarddelen för någon installerad modell; välj den för en modell i Komponenter"
 }

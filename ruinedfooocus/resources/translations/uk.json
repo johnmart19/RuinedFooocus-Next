@@ -3963,7 +3963,6 @@
   "library.reason_not_model": "Не файл моделі (Autodetect його пропускає)",
   "library.reason_read_failed": "Не вдалося прочитати файл: {error}",
   "library.reason_needs_family": "Немає встановленої моделі {family}, яка його запускає",
-  "library.reason_choose_in_components": "Жодна встановлена модель не завантажує його за назвою; виберіть його в розділі «Компоненти»",
   "library.blocked_not_scanned": "Немає в останній перевірці: спершу перевірте знову",
   "library.blocked_missing": "Файлу немає",
   "library.blocked_changed": "Файл змінився після перевірки: спершу перевірте знову",
@@ -4060,5 +4059,10 @@
   "downloads.parallel_note": "Решта чекає в черзі. Застосовується до наступного завантаження.",
   "downloads.speed_limit": "Обмеження швидкості (МБ/с, усі завантаження разом)",
   "downloads.capped": "Обмежено {speed} МБ/с; одразу діє й на поточні завантаження.",
-  "downloads.uncapped": "0: без обмеження, так швидко, як дозволяє з'єднання."
+  "downloads.uncapped": "0: без обмеження, так швидко, як дозволяє з'єднання.",
+  "library.select_unsupported_hint": "Вибрати всі файли з позначкою «Не підтримується» або «Не модель»",
+  "library.select_unsupported": "Вибрати непідтримувані ({count})",
+  "library.select_shown": "Вибрати показані ({count})",
+  "library.clear_selection": "Зняти вибір",
+  "library.reason_choose_in_components": "Не стандартна частина жодної встановленої моделі; виберіть її для моделі в «Компонентах»"
 }

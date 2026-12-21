@@ -3963,7 +3963,6 @@
   "library.reason_not_model": "To nie plik modelu (Autodetect go pomija)",
   "library.reason_read_failed": "Nie udało się odczytać pliku: {error}",
   "library.reason_needs_family": "Żaden zainstalowany model {family} go nie uruchamia",
-  "library.reason_choose_in_components": "Żaden zainstalowany model nie wczytuje go po nazwie; wybierz go w Komponentach",
   "library.blocked_not_scanned": "Brak w ostatnim skanowaniu: najpierw przeskanuj ponownie",
   "library.blocked_missing": "Pliku nie ma",
   "library.blocked_changed": "Plik zmienił się od skanowania: najpierw przeskanuj ponownie",
@@ -4060,5 +4059,10 @@
   "downloads.parallel_note": "Pozostałe czekają w kolejce. Dotyczy następnego rozpoczynanego pobierania.",
   "downloads.speed_limit": "Limit prędkości (MB/s, wszystkie pobierania razem)",
   "downloads.capped": "Ograniczone do {speed} MB/s; od razu dotyczy trwających pobierań.",
-  "downloads.uncapped": "0: bez limitu, tak szybko, jak pozwala łącze."
+  "downloads.uncapped": "0: bez limitu, tak szybko, jak pozwala łącze.",
+  "library.select_unsupported_hint": "Zaznacz wszystkie pliki oznaczone jako Nieobsługiwany lub To nie model",
+  "library.select_unsupported": "Zaznacz nieobsługiwane ({count})",
+  "library.select_shown": "Zaznacz widoczne ({count})",
+  "library.clear_selection": "Wyczyść zaznaczenie",
+  "library.reason_choose_in_components": "Nie jest domyślną częścią żadnego zainstalowanego modelu; wybierz go dla modelu w Komponentach"
 }

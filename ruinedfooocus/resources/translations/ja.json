@@ -3963,7 +3963,6 @@
   "library.reason_not_model": "モデルファイルではありません（Autodetect は無視します）",
   "library.reason_read_failed": "ファイルを読み込めませんでした：{error}",
   "library.reason_needs_family": "これを実行できる {family} モデルがインストールされていません",
-  "library.reason_choose_in_components": "名前で読み込むインストール済みモデルはありません。コンポーネントで選んでください",
   "library.blocked_not_scanned": "前回のスキャンにありません：先に再スキャンしてください",
   "library.blocked_missing": "ファイルがありません",
   "library.blocked_changed": "スキャン後にファイルが変更されました：先に再スキャンしてください",
@@ -4060,5 +4059,10 @@
   "downloads.parallel_note": "それ以上はキューで待機します。次に始まるダウンロードから適用されます。",
   "downloads.speed_limit": "速度制限（MB/s、全ダウンロード合計）",
   "downloads.capped": "{speed} MB/s に制限。実行中のダウンロードにもすぐ適用されます。",
-  "downloads.uncapped": "0: 無制限、回線の許す限り高速。"
+  "downloads.uncapped": "0: 無制限、回線の許す限り高速。",
+  "library.select_unsupported_hint": "「非対応」または「モデルではない」のファイルをすべて選択",
+  "library.select_unsupported": "非対応を選択（{count}）",
+  "library.select_shown": "表示中を選択（{count}）",
+  "library.clear_selection": "選択を解除",
+  "library.reason_choose_in_components": "インストール済みモデルの既定パーツではありません。コンポーネントでモデルに割り当ててください"
 }

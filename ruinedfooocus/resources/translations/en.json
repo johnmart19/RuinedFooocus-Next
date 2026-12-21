@@ -3963,7 +3963,6 @@
   "library.reason_not_model": "Not a model file (ignored by Autodetect)",
   "library.reason_read_failed": "Could not read the file: {error}",
   "library.reason_needs_family": "No installed {family} model runs it",
-  "library.reason_choose_in_components": "No installed model loads it by name; choose it in Components",
   "library.blocked_not_scanned": "Not in the last scan: scan again first",
   "library.blocked_missing": "The file is not there",
   "library.blocked_changed": "The file changed since the scan: scan again first",
@@ -4060,5 +4059,10 @@
   "downloads.parallel_note": "More wait in the queue. Applies to the next download that starts.",
   "downloads.speed_limit": "Speed limit (MB/s, all downloads together)",
   "downloads.capped": "Capped at {speed} MB/s; applies to running downloads at once.",
-  "downloads.uncapped": "0: uncapped, as fast as the connection allows."
+  "downloads.uncapped": "0: uncapped, as fast as the connection allows.",
+  "library.select_unsupported_hint": "Select every file marked Unsupported or Not a model",
+  "library.select_unsupported": "Select unsupported ({count})",
+  "library.select_shown": "Select shown ({count})",
+  "library.clear_selection": "Clear selection",
+  "library.reason_choose_in_components": "Not the default part of an installed model; pick it for one in Components"
 }

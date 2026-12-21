@@ -194,6 +194,10 @@ export const ModelLibrary: React.FC = () => {
     );
   }, [items, filter, query]);
   const chosen = Object.keys(selected).filter((path) => selected[path]);
+  // One click selects what a cleanup usually takes: files RF cannot use.
+  const removable = items.filter((item) => ["unsupported", "not_model"].includes(item.status));
+  const selectPaths = (paths: string[]) =>
+    setSelected((prev) => ({ ...prev, ...Object.fromEntries(paths.map((path) => [path, true])) }));
 
   const downloadMissing = async (item: LibraryItem) => {
     try {
@@ -374,6 +378,33 @@ export const ModelLibrary: React.FC = () => {
                 className="rf-input w-full pl-7 pr-2 py-1"
               />
             </div>
+            {removable.length > 0 && (
+              <button
+                type="button"
+                onClick={() => selectPaths(removable.map((item) => item.path))}
+                title={t("Select every file marked Unsupported or Not a model")}
+                className="rf-btn-secondary px-3 py-1"
+              >
+                {t("Select unsupported ({count})", { count: removable.length })}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={!shown.length}
+              onClick={() => selectPaths(shown.map((item) => item.path))}
+              className="rf-btn-secondary px-3 py-1 disabled:opacity-50"
+            >
+              {t("Select shown ({count})", { count: shown.length })}
+            </button>
+            {chosen.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelected({})}
+                className="rf-btn-secondary px-3 py-1"
+              >
+                {t("Clear selection")}
+              </button>
+            )}
             <button
               type="button"
               disabled={!chosen.length || busy}

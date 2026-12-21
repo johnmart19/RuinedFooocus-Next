@@ -3963,7 +3963,6 @@
   "library.reason_not_model": "Geen modelbestand (genegeerd door Autodetect)",
   "library.reason_read_failed": "Het bestand kon niet worden gelezen: {error}",
   "library.reason_needs_family": "Geen geïnstalleerd {family}-model gebruikt het",
-  "library.reason_choose_in_components": "Geen geïnstalleerd model laadt het op naam; kies het bij Onderdelen",
   "library.blocked_not_scanned": "Niet in de laatste scan: scan eerst opnieuw",
   "library.blocked_missing": "Het bestand is er niet",
   "library.blocked_changed": "Het bestand is sinds de scan gewijzigd: scan eerst opnieuw",
@@ -4060,5 +4059,10 @@
   "downloads.parallel_note": "De rest wacht in de wachtrij. Geldt voor de volgende download die start.",
   "downloads.speed_limit": "Snelheidslimiet (MB/s, alle downloads samen)",
   "downloads.capped": "Begrensd tot {speed} MB/s; geldt direct voor lopende downloads.",
-  "downloads.uncapped": "0: onbeperkt, zo snel als de verbinding toelaat."
+  "downloads.uncapped": "0: onbeperkt, zo snel als de verbinding toelaat.",
+  "library.select_unsupported_hint": "Alle bestanden met Niet ondersteund of Geen model selecteren",
+  "library.select_unsupported": "Niet-ondersteunde selecteren ({count})",
+  "library.select_shown": "Getoonde selecteren ({count})",
+  "library.clear_selection": "Selectie wissen",
+  "library.reason_choose_in_components": "Geen standaardonderdeel van een geïnstalleerd model; kies het voor een model bij Componenten"
 }

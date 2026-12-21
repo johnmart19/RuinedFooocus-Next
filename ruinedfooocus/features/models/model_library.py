@@ -351,7 +351,10 @@ def _link(items):
             )
         elif item["kind"] in PART_KINDS:
             item["status"] = "ready"
-            item["reasons"].append("No installed model loads it by name; choose it in Components")
+            # Usable, just not any installed model's default part: say how to use it.
+            item["reasons"].append(
+                "Not the default part of an installed model; pick it for one in Components"
+            )
     hashes = defaultdict(list)
     for item in items:
         if item.get("sha256"):

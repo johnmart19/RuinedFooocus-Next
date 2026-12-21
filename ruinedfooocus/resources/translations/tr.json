@@ -3963,7 +3963,6 @@
   "library.reason_not_model": "Model dosyası değil (Autodetect yok sayar)",
   "library.reason_read_failed": "Dosya okunamadı: {error}",
   "library.reason_needs_family": "Onu çalıştıran kurulu bir {family} modeli yok",
-  "library.reason_choose_in_components": "Hiçbir kurulu model onu adıyla yüklemiyor; Bileşenler'den seçin",
   "library.blocked_not_scanned": "Son taramada yok: önce yeniden tarayın",
   "library.blocked_missing": "Dosya orada değil",
   "library.blocked_changed": "Dosya taramadan sonra değişti: önce yeniden tarayın",
@@ -4060,5 +4059,10 @@
   "downloads.parallel_note": "Fazlası kuyrukta bekler. Başlayan bir sonraki indirmeye uygulanır.",
   "downloads.speed_limit": "Hız sınırı (MB/sn, tüm indirmeler birlikte)",
   "downloads.capped": "{speed} MB/sn ile sınırlı; devam eden indirmelere hemen uygulanır.",
-  "downloads.uncapped": "0: sınırsız, bağlantının izin verdiği kadar hızlı."
+  "downloads.uncapped": "0: sınırsız, bağlantının izin verdiği kadar hızlı.",
+  "library.select_unsupported_hint": "Desteklenmiyor veya Model değil olarak işaretli tüm dosyaları seç",
+  "library.select_unsupported": "Desteklenmeyenleri seç ({count})",
+  "library.select_shown": "Gösterilenleri seç ({count})",
+  "library.clear_selection": "Seçimi temizle",
+  "library.reason_choose_in_components": "Yüklü bir modelin varsayılan parçası değil; Bileşenler'de bir model için seçin"
 }

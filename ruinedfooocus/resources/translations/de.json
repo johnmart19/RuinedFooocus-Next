@@ -3963,7 +3963,6 @@
   "library.reason_not_model": "Keine Modelldatei (von Autodetect ignoriert)",
   "library.reason_read_failed": "Die Datei konnte nicht gelesen werden: {error}",
   "library.reason_needs_family": "Kein installiertes {family}-Modell führt sie aus",
-  "library.reason_choose_in_components": "Kein installiertes Modell lädt sie über den Namen; wähle sie unter Komponenten",
   "library.blocked_not_scanned": "Nicht im letzten Scan: zuerst erneut scannen",
   "library.blocked_missing": "Die Datei ist nicht vorhanden",
   "library.blocked_changed": "Die Datei hat sich seit dem Scan geändert: zuerst erneut scannen",
@@ -4060,5 +4059,10 @@
   "downloads.parallel_note": "Weitere warten in der Warteschlange. Gilt für den nächsten startenden Download.",
   "downloads.speed_limit": "Geschwindigkeitsgrenze (MB/s, alle Downloads zusammen)",
   "downloads.capped": "Auf {speed} MB/s begrenzt; gilt sofort auch für laufende Downloads.",
-  "downloads.uncapped": "0: unbegrenzt, so schnell die Verbindung erlaubt."
+  "downloads.uncapped": "0: unbegrenzt, so schnell die Verbindung erlaubt.",
+  "library.select_unsupported_hint": "Alle Dateien mit „Nicht unterstützt“ oder „Kein Modell“ auswählen",
+  "library.select_unsupported": "Nicht unterstützte auswählen ({count})",
+  "library.select_shown": "Angezeigte auswählen ({count})",
+  "library.clear_selection": "Auswahl aufheben",
+  "library.reason_choose_in_components": "Kein Standardteil eines installierten Modells; in Komponenten für eines auswählen"
 }

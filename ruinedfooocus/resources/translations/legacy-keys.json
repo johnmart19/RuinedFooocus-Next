@@ -4054,5 +4054,10 @@
   "More wait in the queue. Applies to the next download that starts.": "downloads.parallel_note",
   "Speed limit (MB/s, all downloads together)": "downloads.speed_limit",
   "Capped at {speed} MB/s; applies to running downloads at once.": "downloads.capped",
-  "0: uncapped, as fast as the connection allows.": "downloads.uncapped"
+  "0: uncapped, as fast as the connection allows.": "downloads.uncapped",
+  "Select every file marked Unsupported or Not a model": "library.select_unsupported_hint",
+  "Select unsupported ({count})": "library.select_unsupported",
+  "Select shown ({count})": "library.select_shown",
+  "Clear selection": "library.clear_selection",
+  "Not the default part of an installed model; pick it for one in Components": "library.reason_choose_in_components"
 }

@@ -3963,7 +3963,6 @@
   "library.reason_not_model": "不是模型文件（Autodetect 会忽略）",
   "library.reason_read_failed": "无法读取文件：{error}",
   "library.reason_needs_family": "没有已安装的 {family} 模型可以运行它",
-  "library.reason_choose_in_components": "没有已安装的模型按名称加载它；请在“组件”中选择",
   "library.blocked_not_scanned": "不在上次扫描中：请先重新扫描",
   "library.blocked_missing": "文件不存在",
   "library.blocked_changed": "扫描后文件已更改：请先重新扫描",
@@ -4060,5 +4059,10 @@
   "downloads.parallel_note": "其余的在队列中等待。对下一个开始的下载生效。",
   "downloads.speed_limit": "速度限制（MB/s，所有下载合计）",
   "downloads.capped": "限制为 {speed} MB/s；立即作用于正在进行的下载。",
-  "downloads.uncapped": "0：不限速，按连接允许的最快速度。"
+  "downloads.uncapped": "0：不限速，按连接允许的最快速度。",
+  "library.select_unsupported_hint": "选择所有标记为“不受支持”或“不是模型”的文件",
+  "library.select_unsupported": "选择不受支持的（{count}）",
+  "library.select_shown": "选择显示的（{count}）",
+  "library.clear_selection": "清除选择",
+  "library.reason_choose_in_components": "不是任何已安装模型的默认部件；可在“组件”中为模型选择它"
 }

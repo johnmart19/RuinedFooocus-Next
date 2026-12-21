@@ -3963,7 +3963,6 @@
   "library.reason_not_model": "Не файл модели (Autodetect его пропускает)",
   "library.reason_read_failed": "Не удалось прочитать файл: {error}",
   "library.reason_needs_family": "Нет установленной модели {family}, которая его запускает",
-  "library.reason_choose_in_components": "Ни одна установленная модель не загружает его по имени; выберите его в разделе «Компоненты»",
   "library.blocked_not_scanned": "Нет в последней проверке: сначала проверьте снова",
   "library.blocked_missing": "Файла нет",
   "library.blocked_changed": "Файл изменился после проверки: сначала проверьте снова",
@@ -4060,5 +4059,10 @@
   "downloads.parallel_note": "Остальные ждут в очереди. Применяется к следующей начинающейся загрузке.",
   "downloads.speed_limit": "Ограничение скорости (МБ/с, все загрузки вместе)",
   "downloads.capped": "Ограничено {speed} МБ/с; сразу действует и на идущие загрузки.",
-  "downloads.uncapped": "0: без ограничения, так быстро, как позволяет соединение."
+  "downloads.uncapped": "0: без ограничения, так быстро, как позволяет соединение.",
+  "library.select_unsupported_hint": "Выбрать все файлы с пометкой «Не поддерживается» или «Не модель»",
+  "library.select_unsupported": "Выбрать неподдерживаемые ({count})",
+  "library.select_shown": "Выбрать показанные ({count})",
+  "library.clear_selection": "Снять выделение",
+  "library.reason_choose_in_components": "Не стандартная часть ни одной установленной модели; выберите её для модели в «Компонентах»"
 }
