@@ -429,7 +429,12 @@ export const ChatPage: React.FC = () => {
         error?: string | null;
         result?: {
           best: string;
-          results: Array<{ label: string; tokens_per_second?: number; failed?: boolean }>;
+          results: Array<{
+            choice: string;
+            label: string;
+            tokens_per_second?: number;
+            failed?: boolean;
+          }>;
         } | null;
       };
       let state: Bench = { running: true };
@@ -446,7 +451,11 @@ export const ChatPage: React.FC = () => {
           row.failed ? `${row.label}: -` : `${row.label}: ${row.tokens_per_second} tok/s`,
         )
         .join(", ");
-      const best = state.result.best === "None" ? t("No drafter") : state.result.best;
+      const best =
+        state.result.best === "None"
+          ? t("No drafter")
+          : (state.result.results.find((row) => row.choice === state.result!.best)?.label ??
+            state.result.best);
       pushToast("success", t("Fastest: {best} ({summary})", { best, summary }));
       setDrafterChoices((prev) => ({ ...prev, [selectedModelItem.name]: state.result!.best }));
       await refreshModels();
@@ -852,6 +861,21 @@ export const ChatPage: React.FC = () => {
                   value: name,
                   label: name === "Built-in" ? t("Built-in MTP") : name,
                 })),
+                // Find fastest may save a drafter with the depth that won ("Built-in@3").
+                ...(drafterChoice.includes("@")
+                  ? [
+                      {
+                        value: drafterChoice,
+                        label: t("{name}, {count} tokens per step", {
+                          name:
+                            drafterChoice.split("@")[0] === "Built-in"
+                              ? t("Built-in MTP")
+                              : drafterChoice.split("@")[0],
+                          count: drafterChoice.split("@")[1],
+                        }),
+                      },
+                    ]
+                  : []),
               ]}
               className="max-w-[11rem] min-w-[8rem]"
             />

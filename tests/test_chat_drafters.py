@@ -45,6 +45,33 @@ class DrafterTests(unittest.TestCase):
         self.gguf(f"dflash-{model.name}", "llama")
         self.assertEqual(self.arguments(model), [])
 
+    def test_a_fine_tune_without_a_base_model_entry_pairs_by_name_and_size(self):
+        # HauhauCS's abliterated Gemma names only basename "gemma-4" and size "26B-A4B".
+        tuned = self.gguf(
+            "Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced-Q4_K_M.gguf",
+            "gemma4",
+            general__name="Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced",
+            general__basename="gemma-4",
+            general__size_label="26B-A4B",
+        )
+        drafter = self.gguf("gemma4-26b-a4b-it-dflash-Q8_0.gguf", "dflash")
+        self.gguf("gemma4-e4b-it-dflash-Q8_0.gguf", "dflash")  # Another size: not it.
+        self.assertEqual(draft_models.drafters_for(tuned), [(drafter.resolve(), "draft-dflash")])
+
+    def test_auto_skips_a_separate_drafter_on_a_moe_model(self):
+        model = self.gguf("gpt-oss-20b-MXFP4.gguf", "gptoss", gptoss__expert_count=32)
+        drafter = self.gguf("gpt-oss-20b-DFlash.gguf", "dflash")
+        self.assertEqual(self.arguments(model), [])
+        # Picked by hand (or by Find fastest) it still runs.
+        chosen = self.arguments(model, llm_drafter_choice={model.name: drafter.name})
+        self.assertEqual(chosen[1], "draft-dflash")
+
+    def test_a_saved_depth_is_used(self):
+        model = self.gguf("Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf", "muse-glimmer")
+        drafter = self.gguf(f"dflash-{model.name}", "dflash")
+        arguments = self.arguments(model, llm_drafter_choice={model.name: f"{drafter.name}@5"})
+        self.assertEqual(arguments[arguments.index("--spec-draft-n-max") + 1], "5")
+
     def test_no_drafter_no_arguments(self):
         model = self.gguf("Lonely-Q4_K_M.gguf", "llama")
         self.assertEqual(self.arguments(model), [])
@@ -427,3 +454,14 @@ class LoadFailureTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DrafterDepthChoiceTests(unittest.TestCase):
+    def test_a_saved_depth_overrides_the_vendor_default(self):
+        from ruinedfooocus.features.chat.draft_models import split_choice
+
+        self.assertEqual(split_choice("Built-in@3"), ("Built-in", 3))
+        self.assertEqual(split_choice("dflash-x.gguf"), ("dflash-x.gguf", None))
+        self.assertEqual(split_choice("Auto"), ("Auto", None))
+        self.assertEqual(split_choice("x.gguf@abc"), ("x.gguf", None))
+        self.assertEqual(split_choice(None), ("Auto", None))

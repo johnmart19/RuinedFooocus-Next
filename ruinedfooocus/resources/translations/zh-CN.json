@@ -4020,5 +4020,6 @@
   "chat_speed.review_rounds": "审查轮数",
   "chat_speed.review_only": "仅审查",
   "chat_speed.one_more_try": "再试 1 次",
-  "chat_speed.more_tries": "再试 {count} 次"
+  "chat_speed.more_tries": "再试 {count} 次",
+  "chat.drafter_depth": "{name}，每步 {count} 个词元"
 }

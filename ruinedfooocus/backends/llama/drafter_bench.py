@@ -101,7 +101,8 @@ def _measure(executable, environment, arguments, check):
 
 def options(model, settings, gpu, backend):
     """[(choice, label, llama-server arguments)]: no drafter, the model's MTP head,
-    and each drafter, with the depths Settings give this GPU vendor."""
+    and each drafter, at the depth Settings give this GPU vendor and one deeper (MTP
+    at 3 beat 2 by 19% on the dense Qwen3.8-27B; on MoE Gemma 4 they tied)."""
     from ruinedfooocus.features.chat.draft_models import (
         built_in_mtp,
         drafter_arguments,
@@ -116,9 +117,22 @@ def options(model, settings, gpu, backend):
     for choice in choices:
         chosen = {**plain, "llm_drafter_choice": {Path(model).name: choice}}
         arguments = drafter_arguments(model, gpu=gpu, backend=backend, settings=chosen)
-        if arguments:
-            label = "Built-in MTP" if choice == "Built-in" else choice
-            found.append((choice, label, arguments))
+        if not arguments:
+            continue
+        label = "Built-in MTP" if choice == "Built-in" else choice
+        found.append((choice, label, arguments))
+        flag = "--spec-draft-n-max"
+        if flag in arguments:
+            deeper = int(arguments[arguments.index(flag) + 1]) + 1
+            variant = f"{choice}@{deeper}"
+            chosen = {**plain, "llm_drafter_choice": {Path(model).name: variant}}
+            found.append(
+                (
+                    variant,
+                    f"{label}, {deeper} tokens",
+                    drafter_arguments(model, gpu=gpu, backend=backend, settings=chosen),
+                )
+            )
     return found
 
 

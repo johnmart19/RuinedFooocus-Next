@@ -4020,5 +4020,6 @@
   "chat_speed.review_rounds": "Tours de vérification",
   "chat_speed.review_only": "Vérifier seulement",
   "chat_speed.one_more_try": "1 essai de plus",
-  "chat_speed.more_tries": "{count} essais de plus"
+  "chat_speed.more_tries": "{count} essais de plus",
+  "chat.drafter_depth": "{name}, {count} jetons par étape"
 }

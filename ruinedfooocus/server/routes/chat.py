@@ -101,11 +101,12 @@ def _drafters(path, settings):
         drafter_choice,
         drafter_for,
         drafters_for,
+        split_choice,
     )
 
     try:
         names = [found.name for found, _ in drafters_for(path)]
-        choice = drafter_choice(settings, path)
+        choice = split_choice(drafter_choice(settings, path))[0]
         if built_in_mtp(path) and choice in ("Auto", "Built-in"):
             return "built-in (MTP)", ["Built-in", *names]
         found = drafter_for(path, choice=choice if choice != "Built-in" else None)

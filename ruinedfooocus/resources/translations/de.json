@@ -4020,5 +4020,6 @@
   "chat_speed.review_rounds": "Prüfrunden",
   "chat_speed.review_only": "Nur prüfen",
   "chat_speed.one_more_try": "1 weiterer Versuch",
-  "chat_speed.more_tries": "{count} weitere Versuche"
+  "chat_speed.more_tries": "{count} weitere Versuche",
+  "chat.drafter_depth": "{name}, {count} Token pro Schritt"
 }

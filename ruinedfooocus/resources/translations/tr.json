@@ -4020,5 +4020,6 @@
   "chat_speed.review_rounds": "İnceleme turları",
   "chat_speed.review_only": "Yalnızca incele",
   "chat_speed.one_more_try": "1 deneme daha",
-  "chat_speed.more_tries": "{count} deneme daha"
+  "chat_speed.more_tries": "{count} deneme daha",
+  "chat.drafter_depth": "{name}, adım başına {count} token"
 }

@@ -37,7 +37,28 @@ RF reads the model file's header before loading and adds what it needs:
   `block_size − 1` on CUDA (15 for Muse Glimmer 1.5's block of 16). On an RX
   7900 XTX with Vulkan, Muse with its drafter generated 98 tokens/s drafting 3,
   80 drafting 4 or 7, 61 drafting 15 and 47 without a drafter. Its header must
-  be a drafter architecture; a name alone is not enough.
+  be a drafter architecture; a name alone is not enough. A fine-tune (an
+  abliterated or uncensored model) pairs with the drafters of the model it was
+  made from: by its header's base model, or its name cut after the size
+  (`Gemma4-26B-A4B-QAT-Uncensored-…` fits `gemma-4-26B-A4B-it` drafters).
+- **Separate MTP head:** an `mtp-*` GGUF with an `*-assistant` architecture
+  (Gemma 4) runs as `--model-draft` with `draft-mtp`, 2 tokens per step.
+- **Auto on a MoE model** uses only an MTP head. Measured on an RX 7900 XTX
+  (Vulkan, temperature 0, tokens/s for code / an image prompt / a review):
+
+  | Model                          | None            | MTP head, 2                                         | Separate drafter, 3                            |
+  | ------------------------------ | --------------- | --------------------------------------------------- | ---------------------------------------------- |
+  | Gemma 4 26B-A4B (MoE)          | 144 / 144 / 139 | 221 / 168 / 176                                     | DFlash 220 / 125 / 125, EAGLE3 205 / 121 / 146 |
+  | Gemma 4 abliterated (HauhauCS) | 159 / 159 / 152 | own head 252 / 191 / 199; base head 182 / 167 / 160 | DFlash 219 / 121 / 151                         |
+  | gpt-oss-20b (MoE)              | 199 / 200 / 194 | none                                                | DFlash 220 / 156 / 163                         |
+  | Inkling-2-Mini (MoE)           | 77 / 77 / 76    | none                                                | DSpark 106 / 70 / 68                           |
+  | Qwen3.8-27B (dense)            | 42 / 42 / 42    | built-in 85 / 63 / 53 (at 3: 101 / 62 / 77)         | DFlash2 110 / 73 / 63                          |
+
+  A separate drafter speeds up code but slows prose on fast MoE models, so it
+  runs there only when picked or chosen by Find fastest. Outputs at temperature 0
+  can differ in a word with drafting (batched verification); the answers stay
+  equivalent. A fine-tune's own MTP head beat the base model's on it.
+
 - **Lookup table in RAM:** a model with an n-gram lookup table
   (`<arch>.ple.layers`, Qwen4's "engram", about 11.5 GB in the second split
   part) loads with `-ot per_layer_token_embd=CPU`, so only the core weights
@@ -52,7 +73,8 @@ left free, Speculative decoding (Auto/Off), n-gram reuse, Review rounds (0-3 ext
 image attempts when Review finds a mismatch) and the guessed-token depth per GPU
 vendor (AMD, NVIDIA, Intel, Apple, CPU; the row of this PC is marked). Chat's
 **Drafter** picker chooses per model; **Find fastest** measures no drafter and
-each drafter on this PC and keeps the winner. Before loading, Chat frees
+each drafter on this PC, at the vendor's depth and one deeper, and keeps the
+winner (shown as "…, 3 tokens per step" when the deeper one won). Before loading, Chat frees
 ComfyUI's cached image models when the chat model would not fit beside them.
 If a MoE model still does not fit at the smallest Auto context (another program
 holds VRAM), the experts of its first layers stay in RAM (`--n-cpu-moe`, logged

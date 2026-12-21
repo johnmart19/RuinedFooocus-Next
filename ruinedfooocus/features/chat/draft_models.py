@@ -105,13 +105,27 @@ def _normal(text):
     return re.sub(r"[^a-z0-9.]", "", text.casefold())
 
 
+def _up_to_size(text):
+    """A name cut after its size ("Gemma4-26B-A4B-QAT-Uncensored-HauhauCS" ->
+    "Gemma4-26B-A4B"): an abliterated or other fine-tune of the same model keeps the
+    base model's tokenizer and layout, so its drafters still work (Find fastest
+    measures how well)."""
+    match = re.match(r"(?i)^(.*?\d+(?:\.\d+)?b(?:[-_ ]?a\d+(?:\.\d+)?b)?)(?=$|[-_ .])", text)
+    return match.group(1) if match else None
+
+
 def _model_names(path):
-    """Names a model answers to: its own and, for a fine-tune, its base model's."""
+    """Names a model answers to: its own, cut after its size, and for a fine-tune
+    its base model's (header: base model, or base name plus size label)."""
     strings = _strings(path)
-    names = {_normal(base_name(Path(path).name))}
+    own = base_name(Path(path).name)
+    texts = [own, _up_to_size(own)]
     for key in ("general.name", "general.basename", "general.base_model.0.name"):
         if strings.get(key):
-            names.add(_normal(strings[key]))
+            texts += [strings[key], _up_to_size(strings[key])]
+    if strings.get("general.basename") and strings.get("general.size_label"):
+        texts.append(f"{strings['general.basename']}-{strings['general.size_label']}")
+    names = {_normal(text) for text in texts if text}
     return {name for name in names if len(name) >= 4}
 
 
@@ -164,7 +178,20 @@ def drafter_for(model, folders=(), choice=None):
     found = drafters_for(model, folders)
     if choice and choice != "Auto":
         found = [item for item in found if item[0].name == choice] or found
+    elif is_moe(model):
+        # Auto on a MoE model: only an MTP head. A separate drafter sped up code but
+        # slowed the prose Chat mostly writes (prompts, reviews) on every MoE model
+        # measured (RX 7900 XTX, depth 3): gpt-oss-20b DFlash 156-163 vs 194-200
+        # tok/s, Inkling-2-Mini DSpark 68-70 vs 76-77, Gemma 4 26B-A4B DFlash and
+        # EAGLE3 121-146 vs 139-144. On dense models it pays: Qwen3.8-27B DFlash2
+        # 63-110 vs 42, Muse Glimmer DFlash 98 vs 47. Find fastest measures it anyway.
+        found = [item for item in found if item[1] == MTP_SPEC]
     return found[0] if found else None
+
+
+def is_moe(model):
+    """True for a mixture-of-experts model (its header counts experts)."""
+    return _model_numbers(model, "expert_count").get("expert_count", 0) > 1
 
 
 def _model_numbers(path, *suffixes):
@@ -202,6 +229,13 @@ def built_in_mtp(model):
     return _model_numbers(model, "nextn_predict_layers").get("nextn_predict_layers", 0) > 0
 
 
+def split_choice(choice):
+    """("Built-in", 3) from "Built-in@3": Find fastest saves the depth that won with
+    the drafter; (choice, None) without one."""
+    name, _, depth = str(choice or "Auto").partition("@")
+    return name, int(depth) if depth.isdigit() and 0 < int(depth) <= 32 else None
+
+
 def drafter_choice(settings, model):
     """The user's drafter for this model in Settings: a file name, "None" or "Auto"."""
     choices = (settings or {}).get("llm_drafter_choice")
@@ -237,12 +271,12 @@ def drafter_arguments(model, *, gpu, folders=(), backend=None, settings=None):
     depths = profile(settings, runtime_vendor(backend) if gpu else "cpu")
     ngram = ngram_arguments(settings)
     kinds, arguments = [], []
-    choice = drafter_choice(settings, model)
+    choice, depth = split_choice(drafter_choice(settings, model))
     if built_in_mtp(model) and choice in ("Auto", "Built-in"):
         # A separate drafter of the same model (Unsloth's DFlash for Qwen4) is slower
         # than the built-in head: 190-196 against 93-140 tok/s, RX 7900 XTX.
         kinds.append(MTP_SPEC)
-        arguments += ["--spec-draft-n-max", str(depths["mtp"])]
+        arguments += ["--spec-draft-n-max", str(depth or depths["mtp"])]
     else:
         found = drafter_for(model, folders, None if choice == "Built-in" else choice)
         if found is not None:
@@ -254,6 +288,8 @@ def drafter_arguments(model, *, gpu, folders=(), backend=None, settings=None):
                 block = _model_numbers(path, "block_size").get("block_size")
                 limit = block - 1 if block and block > 1 else DRAFT_TOKENS
                 tokens = min(depths["drafter"] or DRAFT_TOKENS, limit)
+            if depth:
+                tokens = depth
             kinds.append(kind)
             arguments += [
                 "--model-draft",

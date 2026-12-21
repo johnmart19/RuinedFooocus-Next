@@ -4020,5 +4020,6 @@
   "chat_speed.review_rounds": "검토 횟수",
   "chat_speed.review_only": "검토만",
   "chat_speed.one_more_try": "1번 더 시도",
-  "chat_speed.more_tries": "{count}번 더 시도"
+  "chat_speed.more_tries": "{count}번 더 시도",
+  "chat.drafter_depth": "{name}, 단계당 {count}토큰"
 }

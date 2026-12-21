@@ -4020,5 +4020,6 @@
   "chat_speed.review_rounds": "レビューの回数",
   "chat_speed.review_only": "確認のみ",
   "chat_speed.one_more_try": "もう 1 回試す",
-  "chat_speed.more_tries": "もう {count} 回試す"
+  "chat_speed.more_tries": "もう {count} 回試す",
+  "chat.drafter_depth": "{name}、1ステップ {count} トークン"
 }

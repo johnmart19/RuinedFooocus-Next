@@ -4014,5 +4014,6 @@
   "Review rounds": "chat_speed.review_rounds",
   "Review only": "chat_speed.review_only",
   "1 more try": "chat_speed.one_more_try",
-  "{count} more tries": "chat_speed.more_tries"
+  "{count} more tries": "chat_speed.more_tries",
+  "{name}, {count} tokens per step": "chat.drafter_depth"
 }
