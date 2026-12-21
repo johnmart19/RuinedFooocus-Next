@@ -85,6 +85,20 @@ The image tool may pick any installed image model by style (its recipe is used)
 and make up to four images for one request (`count`); each is reviewed, and a
 mismatch is regenerated from the review's improved prompt up to Review rounds.
 
+With Image on Run, Chat works on the picture of its conversation: one attached
+to the message, else the latest image it showed (from RF's outputs only). It
+opens that picture as an Editor session, so the model may also call
+`edit_image` (by instruction), `process_image` (upscale, remove background,
+restore) and `inspect_image`. Upscale uses Create's upscaler, else the first
+installed one, at that upscaler's own factor (a 1024 px image becomes 2048 px).
+An instruction edit uses a model that edits natively (Krea 2, Kontext, Qwen
+Edit): the one the chat model names, Create's when it can, else the first
+installed. Other models only redraw a picture lightly (img2img at 0.25). Krea 2's
+edit is ComfyUI's style-reference workflow: a new image in the source's style,
+not a pixel-preserving edit; its 1 MP output is resampled to the source frame.
+The review of an edit sees the picture before and after, so unasked changes
+count as a mismatch.
+
 Chat's model list shows the drafter in use, or "built-in (MTP)". To check a
 model: load it, then open the backend console; the llama-server line shows the
 flags above.

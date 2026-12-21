@@ -224,3 +224,23 @@ def scale_for(selection):
 
 def model_for(selection):
     return resolve(selection)[0]
+
+
+def chat_upscaler(selection=None):
+    """The upscaler Chat's upscale tool uses: Create's, else the first installed
+    upscale model of the presets (or any installed one). None when none is installed:
+    Chat then offers no upscale."""
+    if selection and (ALIASES.get(selection, selection)) != "Off":
+        return selection
+    manager = getattr(sys.modules.get("ruinedfooocus.app.state"), "path_manager", None)
+    installed = set(getattr(manager, "upscaler_filenames", ()) or ())
+    for label, (name, _scale) in PRESETS.items():
+        if name in installed:
+            return label
+    for name in sorted(installed):
+        try:
+            resolve(name)
+        except ValueError:
+            continue
+        return name
+    return None

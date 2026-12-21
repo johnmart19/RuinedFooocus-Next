@@ -270,6 +270,21 @@ def image_models(limit=16):
     return found[:limit]
 
 
+def edit_models():
+    """[(file name, family)] of installed image models that edit by instruction
+    (Krea 2, Kontext, Qwen Edit...); others only redraw an image lightly (img2img)."""
+    from ruinedfooocus.features.models.image_components import native_edit_supported
+
+    found = []
+    for name, family in image_models(limit=64):
+        try:
+            if native_edit_supported(family, name):
+                found.append((name, family))
+        except Exception:
+            continue
+    return found[:16]
+
+
 def _schema(name, description, properties, required):
     return {
         "type": "function",
@@ -364,12 +379,23 @@ def image_tool_schemas(context, capability):
         }
         if context.mask_id:
             properties["mask_id"] = {"type": ["string", "null"], "enum": [context.mask_id, None]}
+        required = list(properties)
+        editors = edit_models()
+        if editors:
+            # Optional, like generate_image's: without it an edit uses Create's model
+            # when that edits by instruction, else the first one listed here.
+            properties["model"] = {
+                "type": "string",
+                "enum": [name for name, _ in editors],
+                "description": "Optional model for operation edit: one that edits by "
+                "instruction. Installed: " + "; ".join(f"{n} ({f})" for n, f in editors),
+            }
         tools.append(
             _schema(
                 "edit_image",
                 "Edit the currently selected owned image, preserving captured settings and unchanged details. Supply the mask ID for inpaint and null for other edits.",
                 properties,
-                list(properties),
+                required,
             )
         )
     if context.process_operations:

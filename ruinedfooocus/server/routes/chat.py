@@ -766,6 +766,46 @@ def _create_image_settings(shared, checkpoint=None):
     )
 
 
+def _conversation_image(history, image_paths, manager):
+    """The picture Chat's image tools work on: one attached to this message, else the
+    latest image Chat showed in this conversation (only from RF's outputs)."""
+    import re
+    from urllib.parse import parse_qs, urlparse
+
+    from ruinedfooocus.features.chat.llama_vision import _generated_images
+
+    if image_paths:
+        return Path(image_paths[0])
+    outputs = Path(manager.model_paths["temp_outputs_path"]).resolve()
+    for message in reversed(history):
+        content = message.get("content")
+        if message.get("role") != "assistant" or not isinstance(content, str):
+            continue
+        for url in reversed(re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", content)):
+            path = _generated_images.get(url)
+            if path is None:
+                found = parse_qs(urlparse(url).query).get("path")
+                path = Path(found[0]).resolve() if found else None
+            if path is not None and path.is_relative_to(outputs) and path.is_file():
+                return path
+    return None
+
+
+def _editor_context(path, owner):
+    """An Editor session on ``path``, so Chat may edit, upscale or inspect it."""
+    from ruinedfooocus.features.gallery.editor_session import default_store
+    from ruinedfooocus.features.gallery.image_metadata import read_metadata
+
+    snapshot = default_store().start(
+        str(path), provenance=read_metadata(str(path)) or {}, owner=owner
+    )
+    return {
+        "session_id": snapshot.session_id,
+        "revision": snapshot.revision,
+        "source_id": snapshot.current.artifact_id,
+    }
+
+
 def _image_chat_stream(
     payload,
     messages,
@@ -828,6 +868,18 @@ def _image_chat_stream(
         elif vision_strategy == "vlm" and vision_reviewer:
             gen_data["vision_enabled"] = True
             gen_data["vision_model"] = vision_reviewer
+    if payload.image_tool_mode in ("preview", "run"):
+        # Edit, upscale, remove background and inspect act on a selected Editor
+        # image: the attached picture or the latest one Chat made here. Without it
+        # Chat could only make new images (an "edit" of an attached picture became a
+        # text-to-image run).
+        source = _conversation_image(history, image_paths, shared.path_manager)
+        if source is not None:
+            try:
+                gen_data["editor_context"] = _editor_context(source, owner)
+                gen_data["_tool_source_path"] = str(source)
+            except (OSError, ValueError) as error:
+                print(f"[Chat] The image cannot be edited here: {error}")
     if payload.max_tokens:
         gen_data["max_tokens"] = payload.max_tokens
     if payload.reasoning_effort:

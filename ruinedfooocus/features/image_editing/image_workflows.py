@@ -544,12 +544,39 @@ def execution_metadata(step, result_size, *, actual=None):
     return result
 
 
+def _fit_edit_frame(step, result):
+    """A prompt edit keeps its source's frame. A ComfyUI edit template may choose its
+    own output size (Krea 2's style-reference edit makes about 1 MP from a 2048 px
+    source): such a result is resampled to the frame when the aspect matches; any
+    other size stays as made and the frame check refuses it."""
+    from PIL import Image
+    import numpy as np
+
+    if step.action != "prompt-edit":
+        return result
+    target = (step.parameters["target_width"], step.parameters["target_height"])
+    image = result if isinstance(result, Image.Image) else None
+    if image is None:
+        array = np.asarray(result)
+        if array.ndim != 3 or array.dtype != np.uint8:
+            return result
+        size = (array.shape[1], array.shape[0])
+    else:
+        size = image.size
+    if size == target or abs(size[0] / size[1] - target[0] / target[1]) > 0.02:
+        return result
+    resized = (image or Image.fromarray(array)).resize(target, Image.Resampling.LANCZOS)
+    print(f"[Editor] Edit output {size[0]}x{size[1]} resampled to its frame {target}")
+    return resized if image is not None else np.asarray(resized)
+
+
 def finish_pixels(step, store, result, *, owner):
     """Retain source alpha for an unchanged edit frame before ordinary file output."""
     from PIL import Image
     import numpy as np
 
     store.validate(step.ticket, owner=owner)
+    result = _fit_edit_frame(step, result)
     if isinstance(result, Image.Image):
         result_size = result.size
         has_alpha = "A" in result.getbands() or "transparency" in result.info

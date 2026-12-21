@@ -2300,7 +2300,11 @@ def capture_image_tool_context(gen_data, *, owner=None, pipeline=None):
             edits += ("inpaint",) if context.get("mask_id") else ()
             if record.current.frame.alpha == "none":
                 edits += ("outpaint",)
-        if values.get("automatic_upscale") not in (None, "", "Off"):
+        from ruinedfooocus.features.generation.automatic_upscale import chat_upscaler
+
+        # Create's upscaler, else an installed one: "upscale it" works with Create's
+        # automatic upscale Off.
+        if chat_upscaler(values.get("automatic_upscale")):
             processes += ("upscale",)
         if values.get("rembg_native_model"):
             processes += ("remove_background",)
@@ -2324,13 +2328,36 @@ def capture_image_tool_context(gen_data, *, owner=None, pipeline=None):
     )
 
 
+def _edit_model(request, data):
+    """The model for Chat's instruction edit: the one the chat model named, else
+    Create's when it edits by instruction, else the first installed one that does.
+    Create's Anima only redrew the picture at 0.25 denoise ("make the duck blue"
+    left it yellow)."""
+    from ruinedfooocus.features.chat.image_tool_requests import edit_models
+
+    editors = dict(edit_models())
+    named = request.arguments.get("model")
+    if named in editors:
+        return named
+    current = data.get("base_model_name")
+    if current in editors or not editors:
+        return None
+    return next(iter(editors))
+
+
 def _tool_image_data(request, gen_data, *, owner):
     """Translate one validated action to the existing image request fields."""
     from ruinedfooocus.app import state as shared
     from ruinedfooocus.features.models.effective_image_plan import get_effective_image_plan
 
     data = request.context.image_settings()
-    chosen = request.arguments.get("model") if request.name == "generate_image" else None
+    chosen = (
+        request.arguments.get("model")
+        if request.name == "generate_image"
+        else _edit_model(request, data)
+        if request.name == "edit_image" and request.arguments.get("operation") == "edit"
+        else None
+    )
     if chosen and chosen != data.get("base_model_name"):
         # Chat picked another installed model by style: its own recipe and size, not
         # the steps and CFG captured for Create's model.
@@ -2464,15 +2491,37 @@ def _tool_image_data(request, gen_data, *, owner):
     elif request.name == "process_image":
         data.update(prompt="", negative="", loras=[], style_selection=[])
         if operation == "upscale":
-            from ruinedfooocus.features.generation.automatic_upscale import model_for
+            from ruinedfooocus.features.generation.automatic_upscale import (
+                chat_upscaler,
+                model_for,
+            )
 
-            name = model_for(data.get("automatic_upscale"))
+            selection = chat_upscaler(data.get("automatic_upscale"))
+            name = model_for(selection) if selection else None
             if not name:
                 raise ValueError("Select an upscaler and exact target before using this tool.")
+            from ruinedfooocus.features.generation.automatic_upscale import scale_for
+
+            # The picture enlarged by the upscaler's own factor, as the Editor does:
+            # Create's target size (1024 px) would shrink it back.
+            source = data.get("main_view") or data.get("input_image")
+            scale = scale_for(selection)
+            data.pop("_image_size_plan", None)
             data.update(
                 controlnet={"type": "upscale", "upscaler": name},
+                automatic_upscale=selection,
                 automatic_upscale_target="Input image only",
+                size_mode="target",
+                resolution_auto=False,
             )
+            if source is not None:
+                data.update(
+                    width=source.width * scale,
+                    height=source.height * scale,
+                    custom_width=source.width * scale,
+                    custom_height=source.height * scale,
+                    aspect_ratios_selection="Custom...",
+                )
         elif operation == "remove_background":
             data["controlnet"] = {"type": "rembg", "force": bool(data.get("rembg_force", False))}
         elif operation == "restore":

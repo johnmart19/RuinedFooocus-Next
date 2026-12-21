@@ -816,10 +816,24 @@ class pipeline:
                         check_cancelled=check,
                     )
                 if self.vision_projector:
-                    messages.append({"role": "user", "content": note})
-                    attach_image(
-                        messages, files[0], detail=gen_data.get("image_detail", "standard")
-                    )
+                    source = gen_data.get("_tool_source_path")
+                    detail = gen_data.get("image_detail", "standard")
+                    if request.name == "edit_image" and source and Path(source).is_file():
+                        # An edit is judged against its source: only what was asked may
+                        # change. Seeing the result alone, a style-reference "edit" that
+                        # dropped the mug and half-recoloured the duck passed as MATCH.
+                        messages.append(
+                            {
+                                "role": "user",
+                                "content": note + " The first picture is the image before "
+                                "the edit, the second the result. Anything changed that was "
+                                "not asked for, or an asked change only partly made, is a FIX.",
+                            }
+                        )
+                        attach_image(messages, source, detail=detail)
+                    else:
+                        messages.append({"role": "user", "content": note})
+                    attach_image(messages, files[0], detail=detail)
                 elif not reviewer:
                     # It cannot see and no Vision model is set: nothing to review with.
                     print(
@@ -1517,7 +1531,9 @@ class pipeline:
                                 url = media_file_url(file)
                                 # "Previous generated image" resolves only what this registers.
                                 remember_image(url, file, prompt)
-                                answer += f"\n*{prompt}*\n\n![Image]({url})\n"
+                                # An upscale or background removal has no prompt.
+                                caption = f"\n*{prompt}*\n" if prompt.strip() else "\n"
+                                answer += f"{caption}\n![Image]({url})\n"
                             # The Chat model looks at what it made and says whether it fits;
                             # with rounds left, its improved prompt runs again (Review rounds).
                             review, improved = self._review_tool_result(
@@ -1589,13 +1605,11 @@ class pipeline:
                     # projector when a review follows, so the review need not load
                     # it a second time.
                     if gen_data.get("review_results", True):
-                        from ruinedfooocus.features.chat.llama_vision import model_has_vision
-
-                        # Loaded with a projector now (Load with one chosen): come back
-                        # with it, else the review loads the model a second time.
-                        gen_data["_review_vision"] = model_has_vision(original_model) or bool(
-                            self.vision_projector
-                        )
+                        # The review loads the model with vision (the projector picked
+                        # in Chat, or its paired one) when it has none: come back with
+                        # it now instead. A name check missed Qwen4's split files and
+                        # the model loaded twice (19 s each).
+                        gen_data["_review_vision"] = True
                     return ImageToolContinuation(
                         request,
                         self,
