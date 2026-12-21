@@ -22,7 +22,7 @@ class EditTemplateChoiceTests(unittest.TestCase):
             },
         }  # fmt: skip
         with (
-            patch.object(c, "_resolve", side_effect=lambda m: Path(m)),
+            patch.object(c, "_resolve", side_effect=Path),
             patch.object(c, "native_class", return_value="Flux2"),
             patch.object(template_classes, "templates_for", return_value=list(index)),
             patch.object(c, "template_index", return_value=index),
