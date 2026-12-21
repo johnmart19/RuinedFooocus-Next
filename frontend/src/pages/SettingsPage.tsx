@@ -1742,73 +1742,87 @@ export const SettingsPage: React.FC = () => {
               {cacheStats && (
                 <div className="rounded-lg border border-[var(--rf-border)] overflow-hidden">
                   <div className="divide-y divide-[var(--rf-border)]">
-                    {cacheStats.categories.map((cat) => (
-                      <div
-                        key={cat.id}
-                        className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-[var(--rf-bg-sidebar)]"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="font-medium">{t(cat.label)}</div>
-                          <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
-                            {t(cat.reason)}
+                    {/* Only what can be cleared: rows the app must keep (artwork, active
+                        downloads, runtimes, uploads) had a "Retained" label and no action. */}
+                    {cacheStats.categories
+                      .filter((cat) => !cat.protected)
+                      .map((cat) => (
+                        <div
+                          key={cat.id}
+                          className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-[var(--rf-bg-sidebar)]"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="font-medium">{t(cat.label)}</div>
+                            <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+                              {t(cat.reason)}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span className="font-mono text-[0.6875rem] text-[var(--rf-text-muted)]">
+                              {t(cat.files === 1 ? "1 file · {size}" : "{count} files · {size}", {
+                                count: cat.files,
+                                size: cat.bytes ? formatSize(cat.bytes) : "0 B",
+                              })}
+                            </span>
+                            {!cat.protected ? (
+                              <button
+                                type="button"
+                                disabled={cacheBusy || cat.files === 0}
+                                onClick={async () => {
+                                  try {
+                                    const result = await apiFetch<{
+                                      removed: number;
+                                      skipped: number;
+                                      errors: string[];
+                                    }>("/api/v1/maintenance/clean-cache", {
+                                      method: "POST",
+                                      body: JSON.stringify({ category: cat.id }),
+                                    });
+                                    await loadCacheStats();
+                                    if (result.errors.length) pushToast("error", result.errors[0]);
+                                    else if (result.skipped || !result.removed) {
+                                      pushToast(
+                                        "info",
+                                        t("{removed} cleared, {skipped} kept", {
+                                          removed: result.removed,
+                                          skipped: result.skipped,
+                                        }),
+                                      );
+                                    } else
+                                      pushToast(
+                                        "success",
+                                        t("Cleared: {name}", { name: t(cat.label) }),
+                                      );
+                                  } catch (err) {
+                                    pushToast(
+                                      "error",
+                                      err instanceof Error ? err.message : t("Failed"),
+                                    );
+                                  }
+                                }}
+                                className="rf-btn-secondary px-2.5 py-1 text-[0.6875rem] cursor-pointer"
+                              >
+                                {t("Clear")}
+                              </button>
+                            ) : null}
                           </div>
                         </div>
-                        <div className="flex items-center gap-3 shrink-0">
-                          <span className="font-mono text-[0.6875rem] text-[var(--rf-text-muted)]">
-                            {t(cat.files === 1 ? "1 file · {size}" : "{count} files · {size}", {
-                              count: cat.files,
-                              size: cat.bytes ? formatSize(cat.bytes) : "0 B",
-                            })}
-                          </span>
-                          {!cat.protected ? (
-                            <button
-                              type="button"
-                              disabled={cacheBusy || cat.files === 0}
-                              onClick={async () => {
-                                try {
-                                  const result = await apiFetch<{
-                                    removed: number;
-                                    skipped: number;
-                                    errors: string[];
-                                  }>("/api/v1/maintenance/clean-cache", {
-                                    method: "POST",
-                                    body: JSON.stringify({ category: cat.id }),
-                                  });
-                                  await loadCacheStats();
-                                  if (result.errors.length) pushToast("error", result.errors[0]);
-                                  else if (result.skipped || !result.removed) {
-                                    pushToast(
-                                      "info",
-                                      t("{removed} cleared, {skipped} kept", {
-                                        removed: result.removed,
-                                        skipped: result.skipped,
-                                      }),
-                                    );
-                                  } else
-                                    pushToast(
-                                      "success",
-                                      t("Cleared: {name}", { name: t(cat.label) }),
-                                    );
-                                } catch (err) {
-                                  pushToast(
-                                    "error",
-                                    err instanceof Error ? err.message : t("Failed"),
-                                  );
-                                }
-                              }}
-                              className="rf-btn-secondary px-2.5 py-1 text-[0.6875rem] cursor-pointer"
-                            >
-                              {t("Clear")}
-                            </button>
-                          ) : (
-                            <span className="text-[0.625rem] text-[var(--rf-text-dim)]">
-                              {t("Retained")}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
+                      ))}
                   </div>
+                  {cacheStats.categories.some((cat) => cat.protected && cat.bytes) && (
+                    <p className="px-3 py-2 text-[0.625rem] text-[var(--rf-text-dim)] border-t border-[var(--rf-border)]">
+                      {t(
+                        "Not listed: {size} the app keeps in use (model artwork, active downloads, runtimes, uploads). Remove models in Model Library and stop downloads in Downloads.",
+                        {
+                          size: formatSize(
+                            cacheStats.categories
+                              .filter((cat) => cat.protected)
+                              .reduce((sum, cat) => sum + (cat.bytes || 0), 0),
+                          ),
+                        },
+                      )}
+                    </p>
+                  )}
                 </div>
               )}
 

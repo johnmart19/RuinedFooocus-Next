@@ -310,6 +310,24 @@ def _check_sha256(path, sha256, cancelled):
         raise OSError("The downloaded file does not match its published SHA-256.")
 
 
+def _finished_download(staging, size, sha256, cancelled):
+    """A file this staging folder already finished before the app stopped (between
+    the download and its move into the models folder): reused once its SHA-256
+    matches, instead of downloading it again (27 GB were downloaded twice and the
+    first copy stayed behind). Any other finished file here is stale and removed."""
+    found = None
+    for path in sorted(staging.glob("hub-http-*.complete"), key=lambda p: p.stat().st_mtime):
+        if found is None and path.stat().st_size == size:
+            try:
+                _check_sha256(path, sha256, cancelled)  # Removes it when it does not match.
+                found = path
+                continue
+            except OSError:
+                continue
+        path.unlink(missing_ok=True)
+    return found
+
+
 def _download_verified_http(url, revision, size, sha256, staging, progress, cancelled):
     from ruinedfooocus.core.preparation import _check_cancelled
 
@@ -323,6 +341,9 @@ def _download_verified_http(url, revision, size, sha256, staging, progress, canc
     # Multiple RF processes can share a data root. The stable partial has one writer.
     with FileLock(staging / "hub-http.lock", timeout=0):
         _check_cancelled(cancelled)
+        finished = _finished_download(staging, size, sha256, cancelled)
+        if finished is not None:
+            return finished
         with client.stream(
             "HEAD", url, headers=headers, timeout=_HTTP_TIMEOUT, follow_redirects=False
         ) as response:

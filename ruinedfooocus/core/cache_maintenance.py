@@ -292,10 +292,23 @@ def _files(paths, limit=MAX_ENTRIES):
 
 def maintenance_categories(manager=None):
     rows = []
-    for category in _categories(manager):
+    categories = _categories(manager)
+    # Leftover download bytes are listed (and cleared) once, under their own row;
+    # the downloads row counts only what active and queued downloads still use.
+    clearable = {
+        canonical_path_key(path)
+        for category in categories
+        if category.id == "retained-download-parts"
+        for path in _retained_parts(category.paths[0])
+    }
+    for category in categories:
         files = total = 0
         if category.id == "retained-download-parts":
             paths = _retained_parts(category.paths[0])
+        elif category.id == "pending":
+            paths = (
+                path for path in _files(category.paths) if canonical_path_key(path) not in clearable
+            )
         elif category.id == "catalogue-previews":
             paths = _publisher_previews(category.paths)
         elif category.id == "logs":
@@ -385,6 +398,11 @@ def _retained_parts(directory):
             continue
         for name in RETAINED_PART_FILES:
             path = staging / name
+            if path.is_file() and not _linked(path):
+                yield path
+        # Finished downloads that never reached the models folder (the app stopped
+        # in between); an active job's folder is skipped by idle_staging.
+        for path in staging.glob("hub-http-*.complete"):
             if path.is_file() and not _linked(path):
                 yield path
         # huggingface_hub's partial files (resumable Hugging Face downloads).
