@@ -154,14 +154,16 @@ def _gpu_memory() -> int | None:
         return None
 
 
-def _config(port, entries, chosen=None):
+def _config(port, entries, chosen=None, keep_loaded=1):
     return {
         "host": "127.0.0.1",
         "port": port,
         "backend": chosen or backend(),
         "device": 0,
         "lazy_load": True,
-        "max_loaded_models": 1,
+        # One model at a time, except for Chat's voice: its speech recognizer and its
+        # voice (small models) stay loaded together instead of swapping each turn.
+        "max_loaded_models": max(1, int(keep_loaded)),
         # Models that can play while they generate are also registered in
         # streaming mode, under their id plus STREAM (loaded only when used).
         "models": [_entry(entry) for entry in entries]
@@ -757,10 +759,13 @@ def watch_progress(on_event):
             thread.join()
 
 
-def ensure_running(model_ref: str | None = None, *, backend: str | None = None) -> int:
+def ensure_running(
+    model_ref: str | None = None, *, backend: str | None = None, keep_loaded: int = 1
+) -> int:
     """The port of a server that serves every installed model, on the backend
     ``model_ref`` needs (backend_for), or on ``backend`` ("cpu" for Chat's voice
-    when the chat model fills the GPU)."""
+    when the chat model fills the GPU). ``keep_loaded`` models stay loaded at once;
+    a running server that keeps at least as many is reused (no restart)."""
     server = runtime.server_path()
     if server is None:
         raise RuntimeError("Install audio.cpp in Models → Audio first.")
@@ -780,7 +785,11 @@ def ensure_running(model_ref: str | None = None, *, backend: str | None = None) 
         ],
         sort_keys=True,
     )
-    if running() and _SERVER["signature"] == signature:
+    if (
+        running()
+        and _SERVER["signature"] == signature
+        and _SERVER.get("keep_loaded", 1) >= keep_loaded
+    ):
         return _SERVER["port"]
     stop()
     _stop_leftover()
@@ -788,7 +797,9 @@ def ensure_running(model_ref: str | None = None, *, backend: str | None = None) 
         port = _free_port()
         cache = _cache()
         config = cache / "server.json"
-        config.write_text(json.dumps(_config(port, entries, chosen), indent=2), encoding="utf-8")
+        config.write_text(
+            json.dumps(_config(port, entries, chosen, keep_loaded), indent=2), encoding="utf-8"
+        )
         command = [str(server), "--config", str(config), "--log"]
         if _has_load_progress(server):
             command.extend(("--load-progress", "1"))
@@ -808,7 +819,14 @@ def ensure_running(model_ref: str | None = None, *, backend: str | None = None) 
         except OSError:
             log.close()
             raise
-        _SERVER.update(process=process, port=port, signature=signature, log=log, job=job)
+        _SERVER.update(
+            process=process,
+            port=port,
+            signature=signature,
+            log=log,
+            job=job,
+            keep_loaded=keep_loaded,
+        )
         (cache / "server.pid").write_text(str(process.pid), encoding="utf-8")
     deadline = time.monotonic() + START_SECONDS
     while time.monotonic() < deadline:
@@ -870,9 +888,10 @@ def speech(
     language=None,
     cancelled=None,
     backend=None,
+    keep_loaded=1,
 ) -> bytes:
     """WAV bytes for ``text`` spoken by an installed text-to-speech model."""
-    port = ensure_running(model_id, backend=backend)
+    port = ensure_running(model_id, backend=backend, keep_loaded=keep_loaded)
     server_id, _ = resolve_server_id(model_id)
     body = {"model": server_id, "input": text}
     if options:
@@ -923,9 +942,9 @@ def stream_task(model_id: str, request: dict, on_audio, cancelled=lambda: False)
     raise RuntimeError("audio.cpp's stream ended without a result.")
 
 
-def run_task(model_id: str, request: dict, cancelled=None, *, backend=None) -> dict:
+def run_task(model_id: str, request: dict, cancelled=None, *, backend=None, keep_loaded=1) -> dict:
     """Run any task on ``POST /v1/tasks/run`` and return its result dict."""
-    port = ensure_running(model_id, backend=backend)
+    port = ensure_running(model_id, backend=backend, keep_loaded=keep_loaded)
     server_id, _ = resolve_server_id(model_id)
     body = {"model": server_id, "request": request}
     response = _post(f"http://127.0.0.1:{port}/v1/tasks/run", body, cancelled)

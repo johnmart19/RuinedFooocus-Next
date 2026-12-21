@@ -26,6 +26,11 @@ RECOMMENDED_TTS = ("supertonic_3_f16", "kokoro_82m_q8_0")
 # Recognition families that find the spoken language themselves (mixed speech too).
 # SenseVoice-Small (audio.cpp port) is not one: English came out right, Russian as
 # English-sounding nonsense on GPU and CPU, with or without the language named.
+# Speech recognition plus up to two voices (a mixed-language reply can use Kokoro
+# and Supertonic) stay loaded together: with one at a time audio.cpp unloaded the
+# recognizer to speak and reloaded it for the next turn. They are small models.
+VOICE_MODELS = 3
+
 AUTO_LANGUAGE_ASR = {"moss_transcribe_diarize", "qwen3_asr", "vibevoice_asr"}
 # Small enough to recognise speech quickly on a CPU; used there for the languages
 # they list. None of them recognises the app's languages well yet, so on a CPU Auto
@@ -238,7 +243,7 @@ def transcribe(path, language=None, fallback=None, model=None):
                 # MOSS takes no language: it reads it from the speech.
                 request["options"] = {"language": named}
             started = time.monotonic()
-            result = server.run_task(entry["id"], request, backend=chosen)
+            result = server.run_task(entry["id"], request, backend=chosen, keep_loaded=VOICE_MODELS)
             return {
                 "text": clean_transcript(result.get("text")),
                 "language": named or "auto",
@@ -514,11 +519,18 @@ def speak(text, language=None, *, model=None, voice=None):
         if entry["family"] == "supertonic":
             # Supertonic reads the language beside the text, not as an option.
             wav = server.speech(
-                entry["id"], chunk, options=options, language=request_language, backend=backend
+                entry["id"],
+                chunk,
+                options=options,
+                language=request_language,
+                backend=backend,
+                keep_loaded=VOICE_MODELS,
             )
         else:
             options["language"] = request_language
-            wav = server.speech(entry["id"], chunk, options=options, backend=backend)
+            wav = server.speech(
+                entry["id"], chunk, options=options, backend=backend, keep_loaded=VOICE_MODELS
+            )
         return wav, {
             "model": entry["name"],
             "language": request_language,
