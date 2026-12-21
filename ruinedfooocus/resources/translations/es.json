@@ -3954,7 +3954,7 @@
   "library.missing_drive": "Carpetas en una unidad no conectada",
   "library.status_shared": "Compartido",
   "library.status_needs_base": "Necesita un modelo base",
-  "library.status_duplicate": "Posible duplicado",
+  "library.status_duplicate": "Duplicado",
   "library.status_review": "Revisar",
   "library.status_unsupported": "No compatible",
   "library.status_downloading": "Aún descargando",
@@ -4129,5 +4129,13 @@
   "media.turbo_offer": "Este modelo tiene un complemento de velocidad que crea vídeos varias veces más rápido.",
   "media.turbo_download": "Descargar el complemento de velocidad ({size})",
   "chat.drafter_none": "ninguno",
-  "chat.setup": "Configuración del chat"
+  "chat.setup": "Configuración del chat",
+  "library.kind_projector": "Proyector de visión",
+  "library.kind_latent_upscaler": "Ampliador latente",
+  "library.kind_detection": "Modelo de detección",
+  "library.reason_shadowed": "No se usa: RF carga la copia de {folder}",
+  "library.reason_part_missing": "Falta una parte de este modelo dividido",
+  "library.reason_chat_file": "El chat no puede usar este archivo por sí solo",
+  "library.reason_no_chat_model": "Ningún modelo de chat instalado lo usa",
+  "library.reason_patch_unused": "Ningún flujo de trabajo de los modelos instalados lo usa"
 }

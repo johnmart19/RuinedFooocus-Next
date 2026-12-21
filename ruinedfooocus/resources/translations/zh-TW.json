@@ -3954,7 +3954,7 @@
   "library.missing_drive": "位於未連接磁碟機上的資料夾",
   "library.status_shared": "共用",
   "library.status_needs_base": "需要基礎模型",
-  "library.status_duplicate": "可能重複",
+  "library.status_duplicate": "重複",
   "library.status_review": "需要檢查",
   "library.status_unsupported": "不支援",
   "library.status_downloading": "仍在下載",
@@ -4129,5 +4129,13 @@
   "media.turbo_offer": "此模型有一個加速附加元件，可將影片生成速度提高數倍。",
   "media.turbo_download": "下載加速附加元件 ({size})",
   "chat.drafter_none": "無",
-  "chat.setup": "聊天設定"
+  "chat.setup": "聊天設定",
+  "library.kind_projector": "視覺投影器",
+  "library.kind_latent_upscaler": "潛空間放大器",
+  "library.kind_detection": "偵測模型",
+  "library.reason_shadowed": "未使用：RF 載入的是 {folder} 中的副本",
+  "library.reason_part_missing": "此分割模型缺少一部分",
+  "library.reason_chat_file": "聊天無法單獨使用此檔案",
+  "library.reason_no_chat_model": "沒有已安裝的聊天模型使用它",
+  "library.reason_patch_unused": "已安裝模型的工作流程均未使用它"
 }

@@ -415,6 +415,16 @@ def list_installed_models(
     if guest and kind not in ("all", *GUEST_KINDS):
         return {"items": [], "total": 0}
     items = installed_items(kind, q, media)
+    # A LoRA Civitai doesn't know: the family the last Model Library scan read from it.
+    if any(item["kind"] == "loras" and not item["family"] for item in items):
+        import ruinedfooocus.app.state as shared
+        from ruinedfooocus.features.models.model_library import last_result
+
+        scanned = (last_result(shared.path_manager) or {}).get("items", ())
+        families = {row["path"]: row.get("family") for row in scanned}
+        for item in items:
+            if item["kind"] == "loras" and not item["family"]:
+                item["family"] = families.get(item["path"])
     if guest:
         items = [{**item, "path": item["name"]} for item in items if item["kind"] in GUEST_KINDS]
     return {"items": items, "total": len(items)}
@@ -425,7 +435,10 @@ def installed_items(kind="all", q="", media="all"):
     size and path (also read by Settings > Model Library)."""
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.chat.llama_models import local_models as local_chat_models
-    from ruinedfooocus.features.models.selection import model_label
+    from ruinedfooocus.features.chat.gguf_metadata import chat_family
+    from ruinedfooocus.features.chat.gguf_split import part_names
+    from ruinedfooocus.features.models.library_files import audio_models, whole_model
+    from ruinedfooocus.features.models.selection import clean_trigger_words, model_label
 
     query = q.strip().casefold()
     items = []
@@ -477,7 +490,7 @@ def installed_items(kind="all", q="", media="all"):
                         cache_root=cache_root,
                     )
                     or default_url,
-                    "trigger_words": meta.get("trainedWords") or [],
+                    "trigger_words": clean_trigger_words(meta.get("trainedWords")),
                     "civitai_name": meta.get("model", {}).get("name")
                     if isinstance(meta.get("model"), dict)
                     else None,
@@ -528,21 +541,31 @@ def installed_items(kind="all", q="", media="all"):
                 continue
             p = Path(chat_path)
             try:
-                size_bytes = p.stat().st_size if p.is_file() else None
+                size = whole_model(p, [p.with_name(part) for part in part_names(p)[1:]])
             except OSError:
-                size_bytes = None
+                size = {"size_bytes": None}
             items.append(
                 {
                     "kind": "chat",
                     "name": name,
                     "display_name": name,
-                    "family": "GGUF",
+                    "family": chat_family(p),
                     "path": str(p),
-                    "size_bytes": size_bytes,
+                    **size,
                     "preview_url": default_url,
                     "trigger_words": [],
                 }
             )
+
+    if kind in ("all", "audio_cpp"):
+        try:
+            items += [
+                row
+                for row in audio_models()
+                if not query or query in f"{row['name']} {row['display_name']}".casefold()
+            ]
+        except Exception as error:  # A broken package must not empty the page.
+            print(f"Could not list the audio models: {error}")
 
     from ruinedfooocus.features.models.model_media import file_media, template_file_media
 
@@ -552,8 +575,8 @@ def installed_items(kind="all", q="", media="all"):
         by_template = {}
     for item in items:
         item["media"] = (
-            "chat"
-            if item["kind"] == "chat"
+            {"chat": "chat", "audio_cpp": "audio"}[item["kind"]]
+            if item["kind"] in ("chat", "audio_cpp")
             else file_media(item["path"], family=item.get("family"), template_files=by_template)
         )
     if media and media != "all":

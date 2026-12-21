@@ -307,7 +307,9 @@ documented folders. Use a model's own destination when you already know it.
 
 ## Model Library
 
-Settings → Model Library lists every model file RF can see. Each file shows
+Settings → Model Library lists every model file in the model folders, with audio.cpp
+models, chat drafters and vision projectors, helper models, and copies RF never loads
+because another file has the same name (`library_files.py`). Each file shows
 where it is, what kind of model it is, its family, size and SHA-256. It also
 shows which models use it and which installed models it runs on. Files that
 Autodetect imported show where they came from, as the download's site only,
@@ -318,8 +320,8 @@ never a link. Files kept in Autodetect show why they stay.
   last finished scan. The result is stored in the cache folder as
   `model-library.json`.
 - **Statuses:** Ready; Shared (more than one model loads it by name); Missing
-  parts (a model's template needs a file that isn't installed); Possible
-  duplicate (same SHA-256 as another file); Needs a base model (no installed
+  parts (a model's template needs a file that isn't installed); Duplicate
+  (same SHA-256 as another file); Needs a base model (no installed
   model of that family); Unsupported (Autodetect can't place it, or it is made
   for a family RF has no workflow for, such as SD 1.5); Needs review.
 - **Missing parts** names a compatible file that is already installed, when

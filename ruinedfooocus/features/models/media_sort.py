@@ -4,9 +4,9 @@ load from either place; this only tidies the folders, and only when asked.
 """
 
 import os
-import shutil
 from pathlib import Path
 
+from ruinedfooocus.core.file_moves import move as file_move
 from ruinedfooocus.core.model_folders import (
     MEDIA,
     NOT_BY_MEDIA,
@@ -235,7 +235,7 @@ def run(manager, *, family_of=None) -> dict:
             if move["folder"]:
                 if target.exists():
                     target.rmdir()  # Empty: plan() checked.
-            shutil.move(str(source), str(target))
+            file_move(source, target)
             moved.append(move)
         except OSError as error:
             failed.append(dict(move, error=str(error)))

@@ -10,7 +10,11 @@ test("families read as people write them", () => {
 });
 
 test("names already written for people stay as they are", () => {
-  for (const name of ["Wan 2.2 5B", "SDXL 1.0", "SDXL", "Anima", "Illustrious"])
+  for (const name of ["Wan 2.2 5B", "SDXL", "Anima", "Illustrious"])
     assert.equal(familyLabel(name), name);
   assert.equal(familyLabel(null), "");
+});
+
+test("Civitai's SDXL 1.0 is the same family as SDXL", () => {
+  assert.equal(familyLabel("SDXL 1.0"), familyLabel("SDXL"));
 });

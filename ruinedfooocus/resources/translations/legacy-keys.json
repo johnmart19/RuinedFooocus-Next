@@ -3949,7 +3949,7 @@
   "Folders on a drive that is not connected": "library.missing_drive",
   "Shared": "library.status_shared",
   "Needs a base model": "library.status_needs_base",
-  "Possible duplicate": "library.status_duplicate",
+  "Duplicate": "library.status_duplicate",
   "Needs review": "library.status_review",
   "Unsupported": "library.status_unsupported",
   "Still downloading": "library.status_downloading",
@@ -4123,5 +4123,13 @@
   "This model has a speed add-on that makes videos several times faster.": "media.turbo_offer",
   "Download the speed add-on ({size})": "media.turbo_download",
   "none": "chat.drafter_none",
-  "Chat setup": "chat.setup"
+  "Chat setup": "chat.setup",
+  "Vision projector": "library.kind_projector",
+  "Latent upscaler": "library.kind_latent_upscaler",
+  "Detection model": "library.kind_detection",
+  "Not used: RF loads the copy in {folder}": "library.reason_shadowed",
+  "A part of this split model is missing": "library.reason_part_missing",
+  "Chat can't use this file on its own": "library.reason_chat_file",
+  "No installed chat model uses it": "library.reason_no_chat_model",
+  "No installed model's workflow uses it": "library.reason_patch_unused"
 }

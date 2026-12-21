@@ -77,7 +77,7 @@ const STATUSES: Array<[string, string, string]> = [
   ["shared", "Shared", "text-sky-400"],
   ["missing_parts", "Missing parts", "text-amber-400"],
   ["needs_base", "Needs a base model", "text-amber-400"],
-  ["duplicate", "Possible duplicate", "text-amber-400"],
+  ["duplicate", "Duplicate", "text-amber-400"],
   ["review", "Needs review", "text-[var(--rf-danger)]"],
   ["unsupported", "Unsupported", "text-[var(--rf-text-dim)]"],
   ["downloading", "Still downloading", "text-[var(--rf-text-dim)]"],
@@ -95,6 +95,15 @@ const KIND_LABELS: Record<string, string> = {
   model_patches: "Model patch",
   clip_vision: "CLIP vision",
   chat: "Chat model",
+  drafter: "Drafter",
+  projector: "Vision projector",
+  audio_cpp: "Audio.cpp model",
+  background_removal: "Background removal",
+  audio_encoders: "Audio encoder",
+  frame_interpolation: "Frame interpolation",
+  latent_upscalers: "Latent upscaler",
+  detection: "Detection model",
+  geometry_estimation: "Geometry estimation",
   autodetect: "In Autodetect",
 };
 
@@ -102,6 +111,7 @@ const statusOf = (key: string) => STATUSES.find(([id]) => id === key);
 
 // Backend reasons with a value inside: matched here, translated as templates.
 const REASON_TEMPLATES: Array<[RegExp, string]> = [
+  [/^Not used: RF loads the copy in (?<folder>.+)$/, "Not used: RF loads the copy in {folder}"],
   [/^No installed (?<family>.+) model runs it$/, "No installed {family} model runs it"],
   [/^Used by (?<names>.+)$/, "Used by {names}"],
   [/^Its model is missing parts: (?<names>.+)$/, "Its model is missing parts: {names}"],

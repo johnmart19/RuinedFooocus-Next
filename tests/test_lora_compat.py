@@ -43,6 +43,18 @@ class LoraFitTests(unittest.TestCase):
         )
         self.assertEqual(lora_compat.fit(self.model, lora), lora_compat.FITS)
 
+    def test_a_map_without_the_weights_comfyui_loads_later_does_not_refuse(self):
+        lora = _write(
+            self.tmp / "kohya.safetensors",
+            [f"lora_unet_blocks_{i}_attn_qkv.lora_down.weight" for i in range(4)],
+        )
+        anima = _write(
+            self.tmp / "anima.safetensors", [f"net.blocks.{i}.attn.qkv.weight" for i in range(4)]
+        )
+        with patch.object(lora_compat, "_key_map", return_value=frozenset({"add_embedding"})):
+            self.assertEqual(lora_compat.fit(self.model, lora), lora_compat.FITS)
+            self.assertEqual(lora_compat.fit(anima, lora), lora_compat.FITS)
+
     def test_a_lora_for_other_layers_does_not(self):
         lora = _write(
             self.tmp / "other.safetensors",

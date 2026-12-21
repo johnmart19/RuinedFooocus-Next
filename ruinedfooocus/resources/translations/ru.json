@@ -3954,7 +3954,7 @@
   "library.missing_drive": "Папки на неподключённом диске",
   "library.status_shared": "Общий",
   "library.status_needs_base": "Нужна базовая модель",
-  "library.status_duplicate": "Возможный дубликат",
+  "library.status_duplicate": "Дубликат",
   "library.status_review": "Требует проверки",
   "library.status_unsupported": "Не поддерживается",
   "library.status_downloading": "Ещё скачивается",
@@ -4129,5 +4129,13 @@
   "media.turbo_offer": "Для этой модели есть дополнение, которое ускоряет создание видео в несколько раз.",
   "media.turbo_download": "Скачать ускоряющее дополнение ({size})",
   "chat.drafter_none": "нет",
-  "chat.setup": "Настройка чата"
+  "chat.setup": "Настройка чата",
+  "library.kind_projector": "Визуальный проектор",
+  "library.kind_latent_upscaler": "Латентный апскейлер",
+  "library.kind_detection": "Модель обнаружения",
+  "library.reason_shadowed": "Не используется: RF загружает копию из {folder}",
+  "library.reason_part_missing": "Не хватает части этой разделённой модели",
+  "library.reason_chat_file": "Чат не может использовать этот файл отдельно",
+  "library.reason_no_chat_model": "Ни одна установленная модель чата его не использует",
+  "library.reason_patch_unused": "Ни один рабочий процесс установленных моделей его не использует"
 }

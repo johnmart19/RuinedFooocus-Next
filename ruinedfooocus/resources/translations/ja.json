@@ -3954,7 +3954,7 @@
   "library.missing_drive": "接続されていないドライブ上のフォルダー",
   "library.status_shared": "共有",
   "library.status_needs_base": "ベースモデルが必要",
-  "library.status_duplicate": "重複の可能性",
+  "library.status_duplicate": "重複",
   "library.status_review": "要確認",
   "library.status_unsupported": "非対応",
   "library.status_downloading": "ダウンロード中",
@@ -4129,5 +4129,13 @@
   "media.turbo_offer": "このモデルには、動画を数倍速く作れる高速化アドオンがあります。",
   "media.turbo_download": "高速化アドオンをダウンロード ({size})",
   "chat.drafter_none": "なし",
-  "chat.setup": "チャットの設定"
+  "chat.setup": "チャットの設定",
+  "library.kind_projector": "ビジョンプロジェクター",
+  "library.kind_latent_upscaler": "潜在アップスケーラー",
+  "library.kind_detection": "検出モデル",
+  "library.reason_shadowed": "未使用: RFは {folder} のコピーを読み込みます",
+  "library.reason_part_missing": "この分割モデルの一部が見つかりません",
+  "library.reason_chat_file": "チャットはこのファイルを単独では使えません",
+  "library.reason_no_chat_model": "これを使うチャットモデルはインストールされていません",
+  "library.reason_patch_unused": "インストール済みモデルのワークフローでは使われていません"
 }

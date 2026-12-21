@@ -169,6 +169,8 @@ const KIND_LABELS: Record<string, string> = {
   hypernetworks: "Hypernetwork",
   audio_encoders: "Audio encoder",
   llm: "Chat model",
+  chat: "Chat model",
+  audio_cpp: "Audio.cpp model",
 };
 
 export const ModelsPage: React.FC = () => {
@@ -361,6 +363,8 @@ export const ModelsPage: React.FC = () => {
 
   // A new media tab starts on all of its types and its first download source.
   const chooseMedia = (next: ModelMedia) => {
+    // The last tab's models must not stand under this one while its own load.
+    if (next !== media) setInstalled([]);
     setMedia(next);
     setKind(next === "chat" ? "chat" : "all");
     setDownloadSource(MEDIA_SOURCES[next][0]);

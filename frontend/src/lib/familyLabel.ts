@@ -48,6 +48,7 @@ const NAMES: Record<string, string> = {
   SD15: "SD 1.5",
   SD20: "SD 2.0",
   SD3: "SD 3",
+  "SDXL 1.0": "SDXL",
   SDXLRefiner: "SDXL Refiner",
   SeedVR2: "SeedVR2",
   SenseNovaU15: "SenseNova U1.5",

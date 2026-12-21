@@ -125,6 +125,7 @@ def get_locale_catalogue(locale: str):
 def get_bootstrap(request: Request):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.translation_manager import catalogue, request_locale
+    from ruinedfooocus.features.models.embedding_browser import is_prompt_embedding
     from ruinedfooocus.features.models.selection import (
         checkpoint_choices,
     )
@@ -137,7 +138,11 @@ def get_bootstrap(request: Request):
 
     checkpoints = list(shared.models.get_names("checkpoints"))
     loras = list(shared.models.get_names("loras"))
-    embeddings = list(shared.models.get_names("embeddings"))
+    embeddings = [
+        name
+        for name in shared.models.get_names("embeddings")
+        if is_prompt_embedding(shared.models.get_file("embeddings", name) or name)
+    ]
     try:
         from ruinedfooocus.features.generation.automatic_upscale import choices as upscale_choices
 

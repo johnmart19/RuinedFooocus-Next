@@ -1,11 +1,12 @@
 """Whether a LoRA fits a model, read from the files with ComfyUI's own LoRA key map.
 
 A LoRA fits a model when its layers are that model's layers. ComfyUI's
-``model_lora_keys_unet`` names every layer a LoRA can patch; the model is built on
-PyTorch's meta device from the checkpoint's header, so no weights are read. Where
-ComfyUI cannot build the model from the header (some quantized files), the
-checkpoint's own tensor names are compared instead, and where a LoRA only patches a
-text encoder, the base model it declares (Civitai, or its training metadata) decides.
+``model_lora_keys_unet`` names every layer a LoRA can patch, in every trainer's
+spelling; the model is built on PyTorch's meta device from the checkpoint's header, so
+no weights are read. That map alone is not enough: with dynamic VRAM, and for quantized
+files, ComfyUI creates a layer's weight only when it loads, and the map then misses it.
+So the checkpoint's own layer names count too. Where a LoRA only patches a text encoder,
+the base model it declares (Civitai, or its training metadata) decides.
 """
 
 import functools
@@ -28,6 +29,7 @@ _PREFIXES = (
     "diffusion_model.",
     "transformer.",
     "lora_unet_",
+    "net.",
 )
 
 
@@ -140,11 +142,9 @@ def fit(checkpoint_path, lora_path, *, checkpoint_class=None, lora_metadata=None
                 keys = _key_map(signature)
             except ImportError:
                 keys = None  # Outside the app ComfyUI is not importable: layer names.
-            if keys is not None:
-                share = sum(1 for name in unet if name in keys) / len(unet)
-            else:
-                layers = _layer_names(signature)
-                share = sum(1 for name in unet if _strip(name) in layers) / len(unet)
+            layers = _layer_names(signature)
+            found = sum(1 for name in unet if name in (keys or ()) or _strip(name) in layers)
+            share = found / len(unet)
             return FITS if share >= THRESHOLD else NO
         except Exception:
             pass

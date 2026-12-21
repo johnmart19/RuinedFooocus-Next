@@ -3954,7 +3954,7 @@
   "library.missing_drive": "位于未连接驱动器上的文件夹",
   "library.status_shared": "共享",
   "library.status_needs_base": "需要基础模型",
-  "library.status_duplicate": "可能重复",
+  "library.status_duplicate": "重复",
   "library.status_review": "需要检查",
   "library.status_unsupported": "不支持",
   "library.status_downloading": "仍在下载",
@@ -4129,5 +4129,13 @@
   "media.turbo_offer": "此模型有一个加速插件，可将视频生成速度提高数倍。",
   "media.turbo_download": "下载加速插件 ({size})",
   "chat.drafter_none": "无",
-  "chat.setup": "聊天设置"
+  "chat.setup": "聊天设置",
+  "library.kind_projector": "视觉投影器",
+  "library.kind_latent_upscaler": "潜空间放大器",
+  "library.kind_detection": "检测模型",
+  "library.reason_shadowed": "未使用：RF 加载的是 {folder} 中的副本",
+  "library.reason_part_missing": "此拆分模型缺少一部分",
+  "library.reason_chat_file": "聊天无法单独使用此文件",
+  "library.reason_no_chat_model": "没有已安装的聊天模型使用它",
+  "library.reason_patch_unused": "已安装模型的工作流均未使用它"
 }

@@ -25,6 +25,19 @@ class Embedding:
         return "embedding:" + self.name
 
 
+def is_prompt_embedding(path):
+    """Whether a file can be used in a prompt. A workflow's fixed text input ("Marigold
+    v2 depth conditioning") sits in the same folder, but holds a finished conditioning."""
+    if Path(path).suffix.lower() != ".safetensors":
+        return True
+    from ruinedfooocus.features.models.model_identity import cached_safetensors_header
+
+    try:
+        return set(cached_safetensors_header(Path(path))) - {"__metadata__"} != {"conditioning"}
+    except Exception:
+        return True
+
+
 def _safe_name(name):
     # Native SDTokenizer splits embedding names at whitespace; prompt syntax is
     # parsed before lookup. Never transform a filename into a different file.

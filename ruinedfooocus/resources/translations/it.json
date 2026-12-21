@@ -3954,7 +3954,7 @@
   "library.missing_drive": "Cartelle su un'unità non collegata",
   "library.status_shared": "Condiviso",
   "library.status_needs_base": "Serve un modello base",
-  "library.status_duplicate": "Possibile duplicato",
+  "library.status_duplicate": "Duplicato",
   "library.status_review": "Da verificare",
   "library.status_unsupported": "Non supportato",
   "library.status_downloading": "Download in corso",
@@ -4129,5 +4129,13 @@
   "media.turbo_offer": "Questo modello ha un componente di velocità che crea i video molte volte più in fretta.",
   "media.turbo_download": "Scarica il componente di velocità ({size})",
   "chat.drafter_none": "nessuno",
-  "chat.setup": "Configurazione della chat"
+  "chat.setup": "Configurazione della chat",
+  "library.kind_projector": "Proiettore visivo",
+  "library.kind_latent_upscaler": "Upscaler latente",
+  "library.kind_detection": "Modello di rilevamento",
+  "library.reason_shadowed": "Non usato: RF carica la copia in {folder}",
+  "library.reason_part_missing": "Manca una parte di questo modello diviso",
+  "library.reason_chat_file": "La chat non può usare questo file da solo",
+  "library.reason_no_chat_model": "Nessun modello di chat installato lo usa",
+  "library.reason_patch_unused": "Nessun workflow dei modelli installati lo usa"
 }

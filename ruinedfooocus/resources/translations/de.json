@@ -3954,7 +3954,7 @@
   "library.missing_drive": "Ordner auf einem nicht verbundenen Laufwerk",
   "library.status_shared": "Geteilt",
   "library.status_needs_base": "Braucht ein Basismodell",
-  "library.status_duplicate": "Mögliches Duplikat",
+  "library.status_duplicate": "Duplikat",
   "library.status_review": "Prüfen",
   "library.status_unsupported": "Nicht unterstützt",
   "library.status_downloading": "Lädt noch herunter",
@@ -4129,5 +4129,13 @@
   "media.turbo_offer": "Für dieses Modell gibt es ein Tempo-Add-on, das Videos um ein Mehrfaches schneller macht.",
   "media.turbo_download": "Tempo-Add-on herunterladen ({size})",
   "chat.drafter_none": "keiner",
-  "chat.setup": "Chat-Einrichtung"
+  "chat.setup": "Chat-Einrichtung",
+  "library.kind_projector": "Vision-Projektor",
+  "library.kind_latent_upscaler": "Latent-Upscaler",
+  "library.kind_detection": "Erkennungsmodell",
+  "library.reason_shadowed": "Nicht verwendet: RF lädt die Kopie in {folder}",
+  "library.reason_part_missing": "Ein Teil dieses geteilten Modells fehlt",
+  "library.reason_chat_file": "Der Chat kann diese Datei nicht allein verwenden",
+  "library.reason_no_chat_model": "Kein installiertes Chat-Modell verwendet sie",
+  "library.reason_patch_unused": "Kein Workflow eines installierten Modells verwendet ihn"
 }

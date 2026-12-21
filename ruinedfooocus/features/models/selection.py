@@ -126,3 +126,10 @@ def selected_checkpoint(records, index, caption):
     if selected["caption"] != caption:
         raise ValueError("The model list changed. Select the checkpoint again.")
     return selected["name"]
+
+
+def clean_trigger_words(words):
+    """A LoRA's trigger words as Civitai lists them, without the stray spaces and
+    commas authors leave around them (" hanfu, long sleeves", "D-ART Style, ")."""
+    cleaned = (" ".join(str(word).split()).strip(" ,") for word in words or ())
+    return list(dict.fromkeys(word for word in cleaned if word))

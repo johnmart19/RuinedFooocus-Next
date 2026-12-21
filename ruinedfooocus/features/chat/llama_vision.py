@@ -142,7 +142,7 @@ def projector_fits(projector, model):
     if not named:
         return True
     stem = Path(str(model)).stem.casefold()
-    core = Path(str(projector)).stem.casefold().removeprefix("mmproj").lstrip("-_.")
+    core = _after_mmproj(Path(str(projector)).stem)
     return (
         named in stem
         or stem.startswith(core)
@@ -304,12 +304,20 @@ def vision_entry(path_manager, model):
     ) or path_manager.DOWNLOADABLE_FILES.get("vision/" + name, {})
 
 
+def _after_mmproj(stem):
+    """The part of a projector's name that names its model: publishers put their own
+    before "mmproj" ("SmolVLM2-...-GGUF-mmproj-SmolVLM2-...-Q8_0") and an input size
+    last ("...-f16-16x")."""
+    core = stem.casefold().rpartition("mmproj")[2].lstrip("-_.")
+    return re.sub(r"[-_.]\d+x$", "", core)
+
+
 def _projector_core(stem):
     """What a projector's name says about its model: "mmproj-Qwen4-35B-A3B-F16" ->
     "qwen4-35b-a3b"; a generic "mmproj-F16" says nothing ("")."""
     from ruinedfooocus.features.chat.draft_models import base_name
 
-    core = stem.casefold().removeprefix("mmproj").lstrip("-_.")
+    core = _after_mmproj(stem)
     # A leading separator lets a name that is only a precision ("f16") drop whole.
     return base_name("-" + core + ".gguf").lstrip("-_.").casefold() if core else ""
 
@@ -357,10 +365,9 @@ def local_projector(path_manager, model_name, model_path=None):
         except OSError:
             continue
         for path in files:
-            lowered = path.stem.casefold()
-            if not lowered.startswith("mmproj"):
+            if "mmproj" not in path.stem.casefold():
                 continue
-            core = lowered.removeprefix("mmproj").lstrip("-_.")
+            core = _after_mmproj(path.stem)
             named = _projector_core(path.stem)
             if not named:
                 generic.append(path)

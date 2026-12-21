@@ -3954,7 +3954,7 @@
   "library.missing_drive": "Mappen op een niet-verbonden schijf",
   "library.status_shared": "Gedeeld",
   "library.status_needs_base": "Heeft een basismodel nodig",
-  "library.status_duplicate": "Mogelijk duplicaat",
+  "library.status_duplicate": "Duplicaat",
   "library.status_review": "Controleren",
   "library.status_unsupported": "Niet ondersteund",
   "library.status_downloading": "Wordt nog gedownload",
@@ -4129,5 +4129,13 @@
   "media.turbo_offer": "Dit model heeft een snelheidsuitbreiding die video's meerdere keren sneller maakt.",
   "media.turbo_download": "Snelheidsuitbreiding downloaden ({size})",
   "chat.drafter_none": "geen",
-  "chat.setup": "Chatinstellingen"
+  "chat.setup": "Chatinstellingen",
+  "library.kind_projector": "Vision-projector",
+  "library.kind_latent_upscaler": "Latente upscaler",
+  "library.kind_detection": "Detectiemodel",
+  "library.reason_shadowed": "Niet gebruikt: RF laadt de kopie in {folder}",
+  "library.reason_part_missing": "Een deel van dit gesplitste model ontbreekt",
+  "library.reason_chat_file": "Chat kan dit bestand niet los gebruiken",
+  "library.reason_no_chat_model": "Geen geïnstalleerd chatmodel gebruikt het",
+  "library.reason_patch_unused": "Geen workflow van een geïnstalleerd model gebruikt het"
 }

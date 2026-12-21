@@ -3954,7 +3954,7 @@
   "library.missing_drive": "Foldery na niepodłączonym dysku",
   "library.status_shared": "Współdzielony",
   "library.status_needs_base": "Wymaga modelu bazowego",
-  "library.status_duplicate": "Możliwy duplikat",
+  "library.status_duplicate": "Duplikat",
   "library.status_review": "Do sprawdzenia",
   "library.status_unsupported": "Nieobsługiwany",
   "library.status_downloading": "Wciąż się pobiera",
@@ -4129,5 +4129,13 @@
   "media.turbo_offer": "Ten model ma dodatek przyspieszający, dzięki któremu filmy powstają kilka razy szybciej.",
   "media.turbo_download": "Pobierz dodatek przyspieszający ({size})",
   "chat.drafter_none": "brak",
-  "chat.setup": "Konfiguracja czatu"
+  "chat.setup": "Konfiguracja czatu",
+  "library.kind_projector": "Projektor wizyjny",
+  "library.kind_latent_upscaler": "Upscaler latentny",
+  "library.kind_detection": "Model detekcji",
+  "library.reason_shadowed": "Nieużywany: RF wczytuje kopię z {folder}",
+  "library.reason_part_missing": "Brakuje części tego podzielonego modelu",
+  "library.reason_chat_file": "Czat nie może użyć tego pliku samodzielnie",
+  "library.reason_no_chat_model": "Żaden zainstalowany model czatu go nie używa",
+  "library.reason_patch_unused": "Żaden workflow zainstalowanych modeli go nie używa"
 }

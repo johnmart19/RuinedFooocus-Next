@@ -775,8 +775,9 @@ class Models:
         return False
 
     def get_keywords(self, model):
-        keywords = model.get("trainedWords", [""])
-        return keywords
+        from ruinedfooocus.features.models.selection import clean_trigger_words
+
+        return clean_trigger_words(model.get("trainedWords")) or [""]
 
     def get_model_base(self, model):
         return (model or {}).get("baseModel", "Unknown")

@@ -13,6 +13,8 @@ from pathlib import Path
 import threading
 import time
 
+from ruinedfooocus.core.file_moves import move as file_move
+
 LIBRARY_FILE = "model-library.json"
 QUARANTINE_DIR = "model-quarantine"
 STARTED = time.time()
@@ -49,6 +51,8 @@ TRAINING_BASES = (
     ("krea2", "Krea2"),
     ("moss_image", "MOSSImage"),
 )
+# Models made from another family: LoRAs are published for the original.
+BUILT_ON = {"RelayVSR": "Wan 2.2 5B"}
 ADAPTER_KINDS = ("loras", "embeddings", "hypernetworks")
 PART_KINDS = ("vae", "text_encoders", "clip_vision", "model_patches", "controlnets")
 
@@ -223,6 +227,14 @@ def _template_parts(path):
                 if item["name"] not in names:
                     names.append(item["name"])
         missing = comfy_templates.companion_files(Path(path))
+        # Every other workflow the pages offer for it uses its parts too (Anima's
+        # inpainting patch); those are optional, so they are never missing.
+        workflows = [row[0] for row in comfy_templates.model_workflows(Path(path))]
+        workflows.append(comfy_templates.inpaint_template_for(Path(path)))
+        for template in filter(None, workflows):
+            for item in catalogue.required_files(template) or []:
+                if item["name"] not in names:
+                    names.append(item["name"])
     except Exception:
         return [], []
     return names, missing
@@ -231,6 +243,7 @@ def _template_parts(path):
 def scan(manager, *, hash_files=True, refresh=None):
     """{"items": [...], "summary": {...}, "roots": [...]} for every model file."""
     from ruinedfooocus.features.models.model_identity import cached_file_sha256
+    from ruinedfooocus.features.models import library_files
     from ruinedfooocus.features.models.model_inbox import read_journal, referrer_domain
     from ruinedfooocus.server.routes.models import installed_items
 
@@ -266,6 +279,7 @@ def scan(manager, *, hash_files=True, refresh=None):
             "missing": [],
             "uses": [],
             "used_by": [],
+            **{key: entry[key] for key in ("parts", "file_bytes") if entry.get(key)},
         }
         record = journal.get(os.path.normcase(str(path)))
         if record:
@@ -307,7 +321,18 @@ def scan(manager, *, hash_files=True, refresh=None):
                 "source": referrer_domain(path),
             }
         )
+    others = library_files.unlisted(_roots(manager), items)
+    for row in others:
+        if not _progress(total, total, row["name"]):
+            return None
+        if hash_files and row.get("shadowed"):
+            try:
+                row["sha256"] = cached_file_sha256(Path(row["path"]), hash_cache).lower()
+            except Exception as error:
+                row["reasons"].append(f"Could not read the file: {error}")
+    items += others
     _link(items)
+    library_files.link_chat(items, manager.get_model_folders("vision"))
     _progress(total, total, "")
     return {
         "scanned": time.time(),
@@ -319,11 +344,15 @@ def scan(manager, *, hash_files=True, refresh=None):
 
 def _link(items):
     """Fill uses/used_by, missing parts, duplicates and each item's status."""
-    models = [item for item in items if item["kind"] == "checkpoints"]
+    from ruinedfooocus.features.generation import speed_loras
+
+    models = [i for i in items if i["kind"] == "checkpoints" and not i.get("shadowed")]
     checkpoints = tuple(models)  # `models` is reused below for one family's list.
     by_name = defaultdict(list)
     for item in items:
-        by_name[item["name"].casefold()].append(item)
+        if not item.get("shadowed"):  # A hidden copy is loaded by nothing.
+            by_name[item["name"].casefold()].append(item)
+    loras = [item["name"] for item in items if item["kind"] == "loras"]
     families = defaultdict(list)
     for model in models:
         families[lineage(model.get("family"))].append(model)
@@ -346,13 +375,16 @@ def _link(items):
         )
         if model["missing"]:
             model["status"] = "missing_parts"
+        speed = speed_loras.for_model(model["name"], loras)
+        if speed and speed["lora"]:
+            names = [*names, speed["lora"]]
         for name in names:
             for part in by_name.get(name.casefold(), ()):
                 if part is not model and part["kind"] != "checkpoints":
                     model["uses"].append(part["name"])
                     part["used_by"].append(model["name"])
     for item in items:
-        if item["kind"] in ("checkpoints", "chat", "autodetect"):
+        if item["kind"] in ("checkpoints", "chat", "autodetect") or item.get("shadowed"):
             continue
         family = lineage(item.get("family"))
         if not family and item["kind"] in ADAPTER_KINDS:
@@ -391,7 +423,9 @@ def _link(items):
             item["status"] = "ready"
             # Usable, just not any installed model's default part: say how to use it.
             item["reasons"].append(
-                "Not the default part of an installed model; pick it for one in Components"
+                "No installed model's workflow uses it"
+                if item["kind"] == "model_patches"
+                else "Not the default part of an installed model; pick it for one in Components"
             )
     hashes = defaultdict(list)
     for item in items:
@@ -401,16 +435,21 @@ def _link(items):
         if len(copies) > 1:
             for item in copies:
                 item["duplicates"] = [other["path"] for other in copies if other is not item]
-                if item["status"] in ("ready", "needs_base"):
+                # With a copy RF never loads, that one is the spare.
+                spare = item.get("shadowed") or not any(c.get("shadowed") for c in copies)
+                if spare and item["status"] in ("ready", "needs_base"):
                     item["status"] = "duplicate"
 
 
 def _layer_family(item, models):
+    """The family whose layers a LoRA patches. RelayVSR is a Wan 2.2 5B with one more
+    input: a LoRA fits both, and is Wan's."""
     from ruinedfooocus.features.models.lora_compat import layer_fit
 
     for model in models:
         if model.get("family") and layer_fit(model["path"], item["path"]):
-            return lineage(model["family"])
+            family = lineage(model["family"])
+            return BUILT_ON.get(family, family)
     return None
 
 
@@ -541,6 +580,17 @@ def preview_cleanup(manager, paths):
         return os.path.normcase(str(Path(path).resolve()))
 
     by_path = {norm(item["path"]): item for item in result["items"]}
+    # A split chat model goes with all its parts, which have no row of their own.
+    for item in result["items"]:
+        for part in item.get("parts", ()):
+            by_path[norm(part)] = {**item, "parts": [], "file_bytes": None}
+    paths = list(
+        dict.fromkeys(
+            part
+            for path in paths
+            for part in [path, *(by_path.get(norm(path)) or {}).get("parts", ())]
+        )
+    )
     chosen = {os.path.normcase(str(Path(path).resolve())) for path in paths}
     downloading = _active_destinations()
     roots = [os.path.normcase(str(root.resolve())) for root in _model_roots(manager)]
@@ -554,7 +604,10 @@ def preview_cleanup(manager, paths):
             blocked.append("Not in the last scan: scan again first")
         if not resolved.is_file():
             blocked.append("The file is not there")
-        elif item and item.get("bytes") not in (None, resolved.stat().st_size):
+        elif item and item.get("file_bytes", item.get("bytes")) not in (
+            None,
+            resolved.stat().st_size,
+        ):
             blocked.append("The file changed since the scan: scan again first")
         if not any(key.startswith(root + os.sep) for root in roots):
             blocked.append("Outside the configured model folders")
@@ -567,7 +620,7 @@ def preview_cleanup(manager, paths):
             if not any(
                 norm(i["path"]) in chosen
                 for i in result["items"]
-                if i["name"] == name and i["kind"] == "checkpoints"
+                if i["name"] == name and i["kind"] in ("checkpoints", "chat")
             )
         ]
         if other_users:
@@ -576,7 +629,7 @@ def preview_cleanup(manager, paths):
             blocked.append("Still downloading")
         # A model's own parts that nothing else uses become unused (not moved).
         orphans = []
-        if item and item["kind"] == "checkpoints":
+        if item and item["kind"] in ("checkpoints", "chat") and not item.get("shadowed"):
             for part in result["items"]:
                 if item["name"] in part.get("used_by", []) and len(part["used_by"]) == 1:
                     orphans.append(part["name"])
@@ -609,14 +662,10 @@ def quarantine(manager, paths):
         target = folder / f"{len(moved):03d}-{source.name}"
         target.parent.mkdir(parents=True, exist_ok=True)
         try:
-            os.replace(source, target)  # Same drive: instant and atomic.
+            file_move(source, target)
         except OSError as error:
-            if getattr(error, "winerror", None) != 17 and error.errno != 18:
-                row["blocked"].append(f"Could not move it: {error}")
-                continue
-            import shutil
-
-            shutil.move(str(source), str(target))  # Another drive: copy, then remove.
+            row["blocked"].append(f"Could not move it: {error}")
+            continue
         moved.append({"from": str(source), "to": str(target), "bytes": row["bytes"]})
         (folder / "manifest.json").write_text(json.dumps(moved, indent=1), encoding="utf-8")
     return {"batch": batch if moved else None, "moved": moved, "rows": preview["rows"]}
@@ -653,11 +702,10 @@ def restore(manager, batch):
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         try:
-            os.replace(source, target)
-        except OSError:
-            import shutil
-
-            shutil.move(str(source), str(target))
+            file_move(source, target)
+        except OSError as error:
+            kept.append({**row, "reason": f"Could not move it: {error}"})
+            continue
         restored.append(row)
     # A batch with nothing left in it goes: only its manifest remains, written by RF.
     if not any(entry.is_file() for entry in folder.rglob("*") if entry.name != "manifest.json"):
