@@ -4055,5 +4055,10 @@
   "voice.male": "Man",
   "voice.voice_note": "Vrouw of man kiest een stem per taal; een benoemde stem is die van het model.",
   "voice.downloading": "{name} downloaden…",
-  "chat.voice_settings": "Spraakinstellingen: modellen, taal en stem"
+  "chat.voice_settings": "Spraakinstellingen: modellen, taal en stem",
+  "downloads.parallel": "Downloads tegelijk",
+  "downloads.parallel_note": "De rest wacht in de wachtrij. Geldt voor de volgende download die start.",
+  "downloads.speed_limit": "Snelheidslimiet (MB/s, alle downloads samen)",
+  "downloads.capped": "Begrensd tot {speed} MB/s; geldt direct voor lopende downloads.",
+  "downloads.uncapped": "0: onbeperkt, zo snel als de verbinding toelaat."
 }

@@ -4055,5 +4055,10 @@
   "voice.male": "Erkek",
   "voice.voice_note": "Kadın veya erkek her dil için bir ses seçer; adlandırılmış ses o modelin kendi sesidir.",
   "voice.downloading": "{name} indiriliyor…",
-  "chat.voice_settings": "Ses ayarları: modeller, dil ve ses"
+  "chat.voice_settings": "Ses ayarları: modeller, dil ve ses",
+  "downloads.parallel": "Aynı anda indirme",
+  "downloads.parallel_note": "Fazlası kuyrukta bekler. Başlayan bir sonraki indirmeye uygulanır.",
+  "downloads.speed_limit": "Hız sınırı (MB/sn, tüm indirmeler birlikte)",
+  "downloads.capped": "{speed} MB/sn ile sınırlı; devam eden indirmelere hemen uygulanır.",
+  "downloads.uncapped": "0: sınırsız, bağlantının izin verdiği kadar hızlı."
 }

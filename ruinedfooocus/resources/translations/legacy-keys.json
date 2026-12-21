@@ -4049,5 +4049,10 @@
   "Male": "voice.male",
   "Female or male picks a voice of each language; a named voice is that model's own.": "voice.voice_note",
   "Downloading {name}…": "voice.downloading",
-  "Voice settings: models, language and voice": "chat.voice_settings"
+  "Voice settings: models, language and voice": "chat.voice_settings",
+  "Downloads at once": "downloads.parallel",
+  "More wait in the queue. Applies to the next download that starts.": "downloads.parallel_note",
+  "Speed limit (MB/s, all downloads together)": "downloads.speed_limit",
+  "Capped at {speed} MB/s; applies to running downloads at once.": "downloads.capped",
+  "0: uncapped, as fast as the connection allows.": "downloads.uncapped"
 }

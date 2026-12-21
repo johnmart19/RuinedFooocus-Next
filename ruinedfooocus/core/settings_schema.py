@@ -67,6 +67,8 @@ INTEGER_RANGES = {
     "llm_vram_margin_mb": (256, 16384),
     # Extra attempts Chat makes when its Review finds the image does not match.
     "llm_review_rounds": (0, 3),
+    # Downloads running at once (core.preparation.download_limits); more wait.
+    "download_parallel": (1, 8),
     "llm_n_gpu_layers": (-1, None),
     "llm_batch_size": (0, 16384),
     "llm_chat_history": (0, None),
@@ -74,6 +76,8 @@ INTEGER_RANGES = {
     "startup_port": (1, 65535),
 }
 FLOAT_RANGES = {
+    # All downloads together, in MB/s; 0 is uncapped.
+    "download_speed_limit_mbps": (0, 100000),
     # Free RF's models after this many idle minutes; 0 keeps them (resource_monitor).
     "unload_idle_minutes": (0, 1440),
     "krea_style_strength": (-10, 10),

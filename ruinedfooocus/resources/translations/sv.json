@@ -4055,5 +4055,10 @@
   "voice.male": "Man",
   "voice.voice_note": "Kvinna eller man väljer en röst per språk; en namngiven röst är modellens egen.",
   "voice.downloading": "Laddar ned {name}…",
-  "chat.voice_settings": "Röstinställningar: modeller, språk och röst"
+  "chat.voice_settings": "Röstinställningar: modeller, språk och röst",
+  "downloads.parallel": "Nedladdningar samtidigt",
+  "downloads.parallel_note": "Fler väntar i kön. Gäller nästa nedladdning som startar.",
+  "downloads.speed_limit": "Hastighetsgräns (MB/s, alla nedladdningar tillsammans)",
+  "downloads.capped": "Begränsat till {speed} MB/s; gäller direkt för pågående nedladdningar.",
+  "downloads.uncapped": "0: obegränsat, så snabbt som anslutningen tillåter."
 }

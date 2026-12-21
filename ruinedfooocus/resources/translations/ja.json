@@ -4055,5 +4055,10 @@
   "voice.male": "男性",
   "voice.voice_note": "女性・男性は言語ごとの声を選びます。名前付きの声はそのモデル固有の声です。",
   "voice.downloading": "{name} をダウンロード中…",
-  "chat.voice_settings": "音声設定: モデル、言語、声"
+  "chat.voice_settings": "音声設定: モデル、言語、声",
+  "downloads.parallel": "同時ダウンロード数",
+  "downloads.parallel_note": "それ以上はキューで待機します。次に始まるダウンロードから適用されます。",
+  "downloads.speed_limit": "速度制限（MB/s、全ダウンロード合計）",
+  "downloads.capped": "{speed} MB/s に制限。実行中のダウンロードにもすぐ適用されます。",
+  "downloads.uncapped": "0: 無制限、回線の許す限り高速。"
 }

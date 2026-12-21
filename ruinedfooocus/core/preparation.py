@@ -15,6 +15,7 @@ import math
 import os
 from pathlib import Path
 import re
+import sys
 import threading
 import time
 from tempfile import NamedTemporaryFile
@@ -165,8 +166,89 @@ class PreparationSubscription:
                 pass
 
 
+class DownloadLimits:
+    """How many transfers run at once and how fast they may go in all, read live from
+    Settings (Downloads): download_parallel (1-8, default 3) and
+    download_speed_limit_mbps (MB/s for all downloads together; 0 is uncapped). A
+    change applies to the next transfer and, for speed, to running ones at once."""
+
+    MAX_PARALLEL = 8
+    DEFAULT_PARALLEL = 3
+
+    def __init__(self, values=None):
+        self._values = values  # Tests pass a dict; the app reads its settings.
+        self._condition = threading.Condition()
+        self.active = 0
+        self._tokens = 0.0
+        self._last = time.monotonic()
+
+    def _settings(self):
+        if self._values is not None:
+            return self._values
+        state = sys.modules.get("ruinedfooocus.app.state")
+        return getattr(getattr(state, "settings", None), "default_settings", None) or {}
+
+    def parallel(self):
+        try:
+            value = int(self._settings().get("download_parallel", self.DEFAULT_PARALLEL))
+        except (TypeError, ValueError):
+            value = self.DEFAULT_PARALLEL
+        return max(1, min(self.MAX_PARALLEL, value))
+
+    def rate(self):
+        """The speed cap in bytes per second, 0 for none."""
+        try:
+            value = float(self._settings().get("download_speed_limit_mbps", 0) or 0)
+        except (TypeError, ValueError):
+            value = 0.0
+        return max(0.0, value) * 1024**2
+
+    @contextmanager
+    def slot(self, cancelled=None):
+        """Hold one of the parallel transfer slots while a file downloads."""
+        with self._condition:
+            while self.active >= self.parallel():
+                _check_cancelled(cancelled)
+                self._condition.wait(0.25)  # Also notices a raised limit.
+            self.active += 1
+        try:
+            yield
+        finally:
+            with self._condition:
+                self.active -= 1
+                self._condition.notify_all()
+
+    def throttle(self, size, check=None):
+        """Wait as long as ``size`` more bytes take at the cap (one shared bucket for
+        every download, with up to a second of burst). Nothing without a cap."""
+        rate = self.rate()
+        if rate <= 0:
+            return
+        with self._condition:
+            now = time.monotonic()
+            self._tokens = min(rate, self._tokens + (now - self._last) * rate)
+            self._last = now
+            self._tokens -= size
+            wait = -self._tokens / rate if self._tokens < 0 else 0.0
+        end = time.monotonic() + wait
+        while (left := end - time.monotonic()) > 0:
+            if check is not None:
+                check()
+            time.sleep(min(left, 0.2))
+
+
+download_limits = DownloadLimits()
+
+
 class PreparationService:
-    def __init__(self, max_workers=2, max_jobs=8, transport=None, *, staging_root=None):
+    def __init__(
+        self,
+        max_workers=DownloadLimits.MAX_PARALLEL,
+        max_jobs=64,
+        transport=None,
+        *,
+        staging_root=None,
+    ):
         if max_workers < 1 or max_jobs < max_workers:
             raise ValueError("Require 1 <= max_workers <= max_jobs")
         self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="prepare")
@@ -340,8 +422,8 @@ class PreparationService:
             request = job.request
             destination = request.destination
             with self.artifact_lease(destination, write=True, cancelled=job.cancelled):
-                self._report(job, 0, request.expected_size, 0)
                 if destination.exists():
+                    self._report(job, 0, request.expected_size, 0)
                     verify_file(destination, request, job.cancelled)
                 else:
                     if request.model_root is not None:
@@ -356,7 +438,12 @@ class PreparationService:
                     # long; compare both sides in the same plain form.
                     from filelock import FileLock
 
-                    with FileLock(staging / "preparation.lock", timeout=0):
+                    with (
+                        FileLock(staging / "preparation.lock", timeout=0),
+                        download_limits.slot(job.cancelled),
+                    ):
+                        # Only now does it leave the queue (Downloads at once).
+                        self._report(job, 0, request.expected_size, 0)
                         prepared = resolved_path(
                             self._transport(
                                 request,
@@ -627,6 +714,8 @@ class StallWatch:
         self.state = StallWatch._files.setdefault(self.key, {"best": 0.0, "reconnects": 0})
 
     def update(self, received):
+        if download_limits.rate():
+            return  # Capped on purpose: slow is not stuck.
         now = self.clock()
         self.samples.append((now, received))
         while len(self.samples) > 2 and now - self.samples[1][0] >= self.WINDOW:
@@ -820,6 +909,7 @@ def _transfer_file_once(request, staging, progress, cancelled):
                     if received + len(chunk) > limit:
                         raise OSError("Artifact download exceeds its size limit")
                     received += output.write(chunk)
+                    download_limits.throttle(len(chunk), check_transfer)
                     watch.update(received)
                     if now - last_update >= 0.5:
                         progress(

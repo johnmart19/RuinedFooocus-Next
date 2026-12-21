@@ -1621,6 +1621,54 @@ export const SettingsPage: React.FC = () => {
 
             {settingsData && (
               <div className="rf-panel rounded-xl p-5 space-y-3">
+                <h2 className="text-sm font-semibold">{t("Downloads")}</h2>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                      {t("Downloads at once")}
+                    </label>
+                    <RfSelect
+                      size="sm"
+                      value={String(vals.download_parallel ?? 3)}
+                      onChange={(value) =>
+                        updateSettingValues({ download_parallel: Number(value) })
+                      }
+                      options={["1", "2", "3", "4", "5", "6", "7", "8"]}
+                    />
+                    <p className="mt-1 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                      {t("More wait in the queue. Applies to the next download that starts.")}
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                      {t("Speed limit (MB/s, all downloads together)")}
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1}
+                      value={Number(vals.download_speed_limit_mbps ?? 0)}
+                      onChange={(e) =>
+                        updateSettingValues({
+                          download_speed_limit_mbps: Math.max(0, Number(e.target.value) || 0),
+                        })
+                      }
+                      className="rf-input w-full px-3 py-1.5"
+                    />
+                    <p className="mt-1 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                      {Number(vals.download_speed_limit_mbps ?? 0) > 0
+                        ? t("Capped at {speed} MB/s; applies to running downloads at once.", {
+                            speed: Number(vals.download_speed_limit_mbps),
+                          })
+                        : t("0: uncapped, as fast as the connection allows.")}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {settingsData && (
+              <div className="rf-panel rounded-xl p-5 space-y-3">
                 <h2 className="text-sm font-semibold">{t("Startup & Server Defaults")}</h2>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>

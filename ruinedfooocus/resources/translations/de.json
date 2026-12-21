@@ -4055,5 +4055,10 @@
   "voice.male": "Männlich",
   "voice.voice_note": "Weiblich oder männlich wählt eine Stimme je Sprache; eine benannte Stimme ist die des Modells.",
   "voice.downloading": "{name} wird heruntergeladen…",
-  "chat.voice_settings": "Spracheinstellungen: Modelle, Sprache und Stimme"
+  "chat.voice_settings": "Spracheinstellungen: Modelle, Sprache und Stimme",
+  "downloads.parallel": "Gleichzeitige Downloads",
+  "downloads.parallel_note": "Weitere warten in der Warteschlange. Gilt für den nächsten startenden Download.",
+  "downloads.speed_limit": "Geschwindigkeitsgrenze (MB/s, alle Downloads zusammen)",
+  "downloads.capped": "Auf {speed} MB/s begrenzt; gilt sofort auch für laufende Downloads.",
+  "downloads.uncapped": "0: unbegrenzt, so schnell die Verbindung erlaubt."
 }

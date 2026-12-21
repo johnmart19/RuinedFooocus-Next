@@ -4055,5 +4055,10 @@
   "voice.male": "男声",
   "voice.voice_note": "女声或男声为每种语言选择声音；具名声音是该模型自带的声音。",
   "voice.downloading": "正在下载 {name}…",
-  "chat.voice_settings": "语音设置：模型、语言和声音"
+  "chat.voice_settings": "语音设置：模型、语言和声音",
+  "downloads.parallel": "同时下载数",
+  "downloads.parallel_note": "其余的在队列中等待。对下一个开始的下载生效。",
+  "downloads.speed_limit": "速度限制（MB/s，所有下载合计）",
+  "downloads.capped": "限制为 {speed} MB/s；立即作用于正在进行的下载。",
+  "downloads.uncapped": "0：不限速，按连接允许的最快速度。"
 }
