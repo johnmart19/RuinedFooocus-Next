@@ -438,10 +438,11 @@ def _response_offset(response, offset, size, etag):
 
 
 def _stream_verified_response(response, part, offset, size, progress, cancelled):
-    from ruinedfooocus.core.preparation import _check_cancelled
+    from ruinedfooocus.core.preparation import StallWatch, _check_cancelled
 
     received = offset
     started = last_update = time.monotonic()
+    watch = StallWatch(part)
     if progress:
         progress(received, size, 0)
     with part.open("ab" if offset else "wb") as output:
@@ -450,6 +451,7 @@ def _stream_verified_response(response, part, offset, size, progress, cancelled)
             if received + len(chunk) > size:
                 raise OSError("Hub response exceeded the requested artifact size")
             received += output.write(chunk)
+            watch.update(received)
             now = time.monotonic()
             if progress and now - last_update >= 0.5:
                 progress(received, size, (received - offset) / (now - started))

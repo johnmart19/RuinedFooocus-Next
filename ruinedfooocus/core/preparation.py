@@ -600,6 +600,49 @@ def transient_network_error(error) -> bool:
     return False
 
 
+class SlowStream(ConnectionError):
+    """A stream that kept running far below what the link can do: dropped and resumed
+    from the bytes on disk (retry_transient), like a download manager reconnects."""
+
+
+class StallWatch:
+    """Reconnect a transfer whose connection got stuck on a slow path.
+
+    Seen with Hugging Face's CDN: one long 17 GB stream ran at 1.3 MB/s for its
+    whole life while a fresh connection to the same file, at the same offset, ran
+    at 28-34 MB/s. After 30 s of streaming, a 20 s window below 3 MB/s gets one
+    probe reconnect, and below a quarter of the best this file reached, more; at
+    most 5 per file, so a link that is just slow keeps its single connection."""
+
+    WINDOW = 20.0
+    MIN_RUN = 30.0
+    SLOW = 3 * 1024**2
+    MAX_RECONNECTS = 5
+    _files: dict = {}
+
+    def __init__(self, key, clock=time.monotonic):
+        self.key, self.clock = str(key), clock
+        self.started = clock()
+        self.samples = []
+        self.state = StallWatch._files.setdefault(self.key, {"best": 0.0, "reconnects": 0})
+
+    def update(self, received):
+        now = self.clock()
+        self.samples.append((now, received))
+        while len(self.samples) > 2 and now - self.samples[1][0] >= self.WINDOW:
+            self.samples.pop(0)
+        if now - self.started < self.MIN_RUN or now - self.samples[0][0] < self.WINDOW * 0.9:
+            return
+        first_time, first_bytes = self.samples[0]
+        rate = (received - first_bytes) / max(now - first_time, 0.001)
+        state = self.state
+        state["best"] = max(state["best"], rate)
+        slow = rate < self.SLOW and (state["reconnects"] == 0 or rate < state["best"] / 4)
+        if slow and state["reconnects"] < self.MAX_RECONNECTS:
+            state["reconnects"] += 1
+            raise SlowStream(f"connection slowed to {rate / 1024**2:.1f} MB/s; reconnecting")
+
+
 def retry_transient(
     attempt_once, cancelled, *, attempts=TRANSIENT_ATTEMPTS, sleep=time.sleep, received=None
 ):
@@ -771,11 +814,13 @@ def _transfer_file_once(request, staging, progress, cancelled):
                 # waits for the whole MiB, so on a slow link Stop took seconds and
                 # the destination stayed busy for a new request meanwhile.
                 size = min(1024 * 1024, limit + 1)
+                watch = StallWatch(temporary)
                 while chunk := response.raw.read1(size, decode_content=True):
                     now = check_transfer()
                     if received + len(chunk) > limit:
                         raise OSError("Artifact download exceeds its size limit")
                     received += output.write(chunk)
+                    watch.update(received)
                     if now - last_update >= 0.5:
                         progress(
                             received,
