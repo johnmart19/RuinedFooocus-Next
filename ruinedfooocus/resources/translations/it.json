@@ -4124,5 +4124,10 @@
   "chat.mem.no_details": "Nessun dettaglio.",
   "chat.mem.pick": "Scegli una nota da leggere o modificare. «Su di te» e «Preferenze» sono in ogni chat; Progetti e Riferimenti vengono letti quando una chat ne ha bisogno.",
   "chat.mem.all_notes": "Tutte le note",
-  "chat.ctx.summarized_above": "Da qui in poi il modello riceve un riassunto dei messaggi sopra"
+  "chat.ctx.summarized_above": "Da qui in poi il modello riceve un riassunto dei messaggi sopra",
+  "media.turbo_help": "{steps} passi invece del numero abituale, molte volte più veloce. Passi, CFG e prompt negativo non si applicano.",
+  "media.turbo_offer": "Questo modello ha un componente di velocità che crea i video molte volte più in fretta.",
+  "media.turbo_download": "Scarica il componente di velocità ({size})",
+  "chat.drafter_none": "nessuno",
+  "chat.setup": "Configurazione della chat"
 }

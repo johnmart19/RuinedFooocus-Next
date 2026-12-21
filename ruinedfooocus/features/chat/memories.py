@@ -374,7 +374,8 @@ def change_from_request(request, scope=None) -> str:
             row = add(f'The user said: "{fact.strip().rstrip(".")}"', "chat", scope)
             if row:
                 print("[Chat] Memory: saved from the message")
-                lines.append(f"\n\n*Remembered: {row['text']}*")
+                # The person reads their own words; the note keeps who said them.
+                lines.append(f"\n\n*Remembered: {fact.strip().rstrip('.')}*")
     return "".join(lines)
 
 

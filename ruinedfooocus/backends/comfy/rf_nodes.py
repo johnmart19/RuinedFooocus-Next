@@ -62,6 +62,76 @@ class RFVOIDTiledVAE:
         return (SimpleNamespace(encode=encode),)
 
 
+# A decode may use this much more than ComfyUI's estimate before it pages into system RAM.
+DECODE_MARGIN = 1.25
+
+
+def decode_piece(estimate, shape, free, compression):
+    """The largest piece of a video latent whose decoding fits in ``free`` bytes: "whole",
+    the tile size in pixels (every frame at once), or None for the small tiles that fit
+    everywhere. Each larger piece repeats less overlap: a 2-second 1280x704 Wan 2.2 clip
+    needs about half the time whole."""
+    if free is None:
+        return None
+    if estimate(shape) * DECODE_MARGIN <= free:
+        return "whole"
+    for size in (1024, 768):
+        side = size // compression
+        tile = (*shape[:-2], min(shape[-2], side), min(shape[-1], side))
+        if tile != tuple(shape) and estimate(tile) * DECODE_MARGIN <= free:
+            return size
+    return None
+
+
+class RFVideoDecode:
+    """Decode a video in the largest pieces the free GPU memory allows right now."""
+
+    CATEGORY = "RuinedFooocus/video"
+    RETURN_TYPES = ("IMAGE",)
+    FUNCTION = "decode"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        from nodes import VAEDecodeTiled
+
+        return VAEDecodeTiled.INPUT_TYPES()
+
+    def decode(self, samples, vae, **tiles):
+        from nodes import VAEDecode, VAEDecodeTiled
+
+        latent = samples["samples"]
+        piece = None
+        if latent.ndim == 5 and not latent.is_nested:
+            piece = decode_piece(
+                lambda shape: vae.memory_used_decode(shape, vae.vae_dtype),
+                tuple(latent.shape),
+                self._free(vae, latent),
+                vae.spacial_compression_decode(),
+            )
+        if piece == "whole":
+            return VAEDecode().decode(vae, samples)
+        if piece:
+            tiles = {**tiles, "tile_size": piece, "temporal_size": 4096}
+        return VAEDecodeTiled().decode(vae, samples, **tiles)
+
+    @staticmethod
+    def _free(vae, latent):
+        """Free GPU memory once the VAE and the finished frames have their place, or None
+        when it can't be measured (or the VAE runs on the CPU)."""
+        from ruinedfooocus.app import resource_monitor
+
+        if vae.device.type == "cpu":
+            return None
+        free = (resource_monitor.sample().get("vram") or {}).get("free")
+        if free is None:
+            return None
+        scale = vae.spacial_compression_decode()
+        frames = latent.shape[2] * (vae.temporal_compression_decode() or 1)
+        # RGB at two bytes a value.
+        pixels = latent.shape[0] * frames * latent.shape[-2] * latent.shape[-1] * scale**2 * 6
+        return free - vae.patcher.model_size() - pixels
+
+
 def bound_video_vae(prompt):
     """Windows ROCm can page into shared RAM before ComfyUI sees an OOM."""
     from ruinedfooocus.backends.comfy.workflow_templates import reachable_nodes
@@ -147,10 +217,12 @@ NODE_CLASS_MAPPINGS = {
     "RFAMDFSRUpscale": RFAMDFSRUpscale,
     "RFVOIDTiledVAE": RFVOIDTiledVAE,
     "RFBlockMappedLora": RFBlockMappedLora,
+    "RFVideoDecode": RFVideoDecode,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     "RFAMDFSRUpscale": "AMD FSR upscale (RuinedFooocus)",
     "RFVOIDTiledVAE": "Tiled VOID encoder (RuinedFooocus)",
+    "RFVideoDecode": "Video decode for the free GPU memory (RuinedFooocus)",
     "RFBlockMappedLora": "LoRA for a model with more blocks (RuinedFooocus)",
 }
 

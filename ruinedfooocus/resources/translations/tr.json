@@ -4124,5 +4124,10 @@
   "chat.mem.no_details": "Ayrıntı yok.",
   "chat.mem.pick": "Okumak veya değiştirmek için bir not seçin. Hakkınızda ve Tercihler her sohbette bulunur; Projeler ve Başvurular bir sohbet ihtiyaç duyduğunda okunur.",
   "chat.mem.all_notes": "Tüm notlar",
-  "chat.ctx.summarized_above": "Buradan sonra model, yukarıdaki mesajların özetini alır"
+  "chat.ctx.summarized_above": "Buradan sonra model, yukarıdaki mesajların özetini alır",
+  "media.turbo_help": "Alışılmış sayı yerine {steps} adım, birkaç kat daha hızlı. Adımlar, CFG ve negatif istem uygulanmaz.",
+  "media.turbo_offer": "Bu modelin, videoları birkaç kat daha hızlı oluşturan bir hız eklentisi var.",
+  "media.turbo_download": "Hız eklentisini indir ({size})",
+  "chat.drafter_none": "yok",
+  "chat.setup": "Sohbet kurulumu"
 }

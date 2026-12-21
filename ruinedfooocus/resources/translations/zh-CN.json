@@ -4124,5 +4124,10 @@
   "chat.mem.no_details": "没有详情。",
   "chat.mem.pick": "选择一条笔记即可查看或修改。“关于你”和“偏好”在每次聊天中都会加载；项目和参考在聊天需要时读取。",
   "chat.mem.all_notes": "全部笔记",
-  "chat.ctx.summarized_above": "从这里开始，上面的消息以摘要形式提供给模型"
+  "chat.ctx.summarized_above": "从这里开始，上面的消息以摘要形式提供给模型",
+  "media.turbo_help": "只用 {steps} 步而不是通常的步数，速度快数倍。步数、CFG 和负面提示词不生效。",
+  "media.turbo_offer": "此模型有一个加速插件，可将视频生成速度提高数倍。",
+  "media.turbo_download": "下载加速插件 ({size})",
+  "chat.drafter_none": "无",
+  "chat.setup": "聊天设置"
 }

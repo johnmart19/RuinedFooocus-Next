@@ -4,6 +4,7 @@ import unittest
 
 import torch
 
+from ruinedfooocus.backends.comfy import comfy_compat as compat
 from ruinedfooocus.backends.comfy.comfy_compat import contiguous_strided_kv
 
 
@@ -25,6 +26,47 @@ class StridedKvTests(unittest.TestCase):
         self.assertIs(contiguous_strided_kv(key, value)[0], key)
         key, value = (t.contiguous() for t in views(38160))
         self.assertIs(contiguous_strided_kv(key, value)[0], key)
+
+
+class LongAttentionTests(unittest.TestCase):
+    """A desktop GPU draws between operations: long ones are split, exactly."""
+
+    def test_video_attention_is_split_and_images_are_not(self):
+        shape = lambda tokens, batch=1: torch.empty(batch, 24, tokens, 128, device="meta")  # noqa: E731
+        self.assertEqual(compat.attention_parts(shape(4096), shape(4096)), 1)  # 1024x1024 image
+        video = shape(27280, 2)  # 5 s at 1280x704, both guidance passes
+        self.assertEqual(compat.attention_parts(video, video), 11)
+        # A card with a third of the units gets three times as many parts.
+        self.assertEqual(compat.attention_parts(video, video, units=32), 33)
+
+    def test_the_parts_give_the_same_result(self):
+        attention = torch.nn.functional.scaled_dot_product_attention
+        q, k, v = (torch.randn(2, 3, 50, 8, dtype=torch.float64) for _ in range(3))
+        split = compat.attention_in_parts(attention, 7, q, k, v)
+        self.assertTrue(torch.allclose(split, attention(q, k, v)))
+
+
+class Conv3dTests(unittest.TestCase):
+    def test_2d_convolutions_give_the_same_result(self):
+        functional = torch.nn.functional
+        x = torch.randn(2, 4, 6, 9, 10, dtype=torch.float64)
+        for kernel, padding in (((3, 3, 3), (0, 1, 1)), ((2, 3, 1), (0, 1, 0))):
+            weight = torch.randn(5, 4, *kernel, dtype=torch.float64)
+            bias = torch.randn(5, dtype=torch.float64)
+            ours = compat.conv3d_as_2d(functional.conv2d, x, weight, bias, padding)
+            self.assertTrue(
+                torch.allclose(ours, functional.conv3d(x, weight, bias, padding=padding))
+            )
+
+    def test_only_large_plain_convolutions_are_replaced(self):
+        weight = torch.empty(256, 256, 3, 3, 3, device="meta")
+        plain = ((1, 1, 1), (0, 1, 1), (1, 1, 1), 1)
+        large = torch.empty(1, 256, 6, 352, 640, dtype=torch.bfloat16, device="meta")
+        small = torch.empty(1, 256, 3, 32, 32, dtype=torch.bfloat16, device="meta")
+        self.assertTrue(compat.unfolds_too_much(large, weight, *plain))
+        self.assertFalse(compat.unfolds_too_much(small, weight, *plain))
+        strided = ((2, 1, 1), (0, 1, 1), (1, 1, 1), 1)
+        self.assertFalse(compat.unfolds_too_much(large, weight, *strided))
 
 
 if __name__ == "__main__":

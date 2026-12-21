@@ -82,6 +82,12 @@ export function VideoPanel({
           value={length || media.length.default}
           min={media.length.min ?? 1}
           max={media.length.max ?? 2000}
+          // Twice the length the model is made for: beyond it clips fall apart.
+          sliderMax={
+            (media.length.min ?? 1) +
+            Math.round((2 * media.length.default) / (media.length.step || 1)) *
+              (media.length.step || 1)
+          }
           step={media.length.step ?? 1}
           defaultValue={media.length.default}
           onChange={onLength}
@@ -95,6 +101,7 @@ export function VideoPanel({
           value={frameRate || media.frame_rate.default}
           min={media.frame_rate.min ?? 1}
           max={media.frame_rate.max ?? 240}
+          sliderMax={60}
           step={media.frame_rate.step ?? 1}
           defaultValue={media.frame_rate.default}
           onChange={onFrameRate}

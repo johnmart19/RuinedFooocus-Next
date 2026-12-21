@@ -528,6 +528,97 @@ def contiguous_strided_kv(key, value):
     return key, value
 
 
+# One attention call on an RX 7900 XTX (96 compute units) handles about 8.5e12 products
+# a second; a part of this size takes it about 50 ms.
+ATTENTION_PART = 4.2e11
+FULL_UNITS = 96
+
+
+def attention_parts(query, key, units=FULL_UNITS):
+    """In how many parts to run one attention call, so that a GPU which also draws the
+    desktop gets to draw in between: 720p video attention is one operation of 0.3-0.6 s
+    (longer on smaller cards), and Windows froze for as long."""
+    products = query.shape[0] * query.shape[1] * query.shape[2] * key.shape[2] * query.shape[3]
+    share = ATTENTION_PART * max(1, units) / FULL_UNITS
+    return max(1, min(query.shape[2], round(products / share)))
+
+
+def attention_in_parts(attention, parts, query, key, value, *args, **kwargs):
+    """The same result as one call: every query row is computed on its own."""
+    import torch
+
+    return torch.cat([attention(q, key, value, *args, **kwargs) for q in query.chunk(parts, 2)], 2)
+
+
+# A 3D convolution unfolded into more than this is computed as 2D ones instead.
+CONV3D_WORKSPACE = 1024**3
+
+
+def conv3d_as_2d(conv2d, x, weight, bias, padding):
+    """A 3D convolution without time padding or stride, as one 2D convolution per time
+    step of the kernel, added up: the same result with a fraction of the memory."""
+    _batch, channels, frames, height, width = x.shape
+    steps = weight.shape[2]
+    frames -= steps - 1
+    # A 2D convolution unfolds too: as many frames at a time as stay in the workspace.
+    pixels = weight.shape[3] * weight.shape[4] * height * width
+    group = max(1, CONV3D_WORKSPACE // (channels * pixels * x.element_size() * x.shape[0]))
+    total = None
+    for step in range(steps):
+        for start in range(0, frames, group):
+            count = min(group, frames - start)
+            part = x[:, :, step + start : step + start + count].transpose(1, 2).flatten(0, 1)
+            part = conv2d(part, weight[:, :, step], None, 1, tuple(padding[1:]))
+            part = part.unflatten(0, (x.shape[0], count)).transpose(1, 2)
+            if total is None:
+                total = part.new_zeros(*part.shape[:2], frames, *part.shape[3:])
+            total[:, :, start : start + count] += part
+    return total if bias is None else total + bias.reshape(1, -1, 1, 1, 1)
+
+
+def unfolds_too_much(x, weight, stride, padding, dilation, groups):
+    """A plain spatio-temporal convolution whose unfolded input passes CONV3D_WORKSPACE."""
+    plain = (
+        x.ndim == 5
+        and weight.shape[2] > 1
+        and groups == 1
+        and all(value == 1 for value in (*stride, *dilation))
+        and padding[0] == 0
+    )
+    if not plain:
+        return False
+    frames = x.shape[2] - weight.shape[2] + 1
+    kernel = weight.shape[2] * weight.shape[3] * weight.shape[4]
+    pixels = frames * x.shape[3] * x.shape[4]
+    return frames > 0 and x.shape[1] * kernel * pixels * x.element_size() > CONV3D_WORKSPACE
+
+
+def configure_rocm_conv3d():
+    """Decode video in one piece on AMD: PyTorch unfolds a 3D convolution there. Wan 2.2's
+    decoder asked for 11.6-23.2 GB at 1280x704 and fell back to small tiles; as 2D
+    convolutions the whole clip takes 11.7 GB."""
+    import torch
+    import torch.nn.functional as functional
+
+    if not torch.version.hip or getattr(functional.conv3d, "_rf_rocm", False):
+        return False
+    original = functional.conv3d
+
+    def triple(value):
+        return tuple(value) if isinstance(value, tuple | list) else (value,) * 3
+
+    def conv3d(input, weight, bias=None, stride=1, padding=0, dilation=1, groups=1):
+        if input.is_cuda and not isinstance(padding, str):
+            shape = triple(stride), triple(padding), triple(dilation), groups
+            if unfolds_too_much(input, weight, *shape):
+                return conv3d_as_2d(functional.conv2d, input, weight, bias, shape[1])
+        return original(input, weight, bias, stride, padding, dilation, groups)
+
+    conv3d._rf_rocm = True
+    functional.conv3d = conv3d
+    return True
+
+
 def configure_rocm_attention():
     """ROCm fixes around Torch's SDPA, for every caller (ComfyUI models, encoders).
 
@@ -559,9 +650,25 @@ def configure_rocm_attention():
         arch = getattr(torch.cuda.get_device_properties(device), "gcnArchName", "")
         return not arch or arch.startswith("gfx11")
 
+    @lru_cache(maxsize=32)
+    def compute_units(device):
+        properties = torch.cuda.get_device_properties(device)
+        return int(getattr(properties, "multi_processor_count", 0) or FULL_UNITS)
+
     def scaled_dot_product_attention(query, key, value, *args, **kwargs):
         if query.is_cuda:
             key, value = contiguous_strided_kv(key, value)
+            # Masks can depend on the query row, so only unmasked calls are split.
+            if (
+                query.ndim == 4
+                and key.ndim == 4
+                and not args
+                and not (kwargs.get("attn_mask") is not None or kwargs.get("is_causal"))
+            ):
+                units = compute_units(query.device)
+                parts = attention_parts(query, key, units)
+                if parts > 1 and query.shape[-1] <= 256:
+                    return attention_in_parts(original, parts, query, key, value, **kwargs)
         if query.shape[-1] > 256 and query.is_cuda and needs_math(query.device):
             with sdpa_kernel(SDPBackend.MATH):
                 return original(query, key, value, *args, **kwargs)
@@ -594,6 +701,7 @@ def configure_torch_compatibility():
     import typing
 
     configure_rocm_attention()
+    configure_rocm_conv3d()
     if not (2, 4) <= tuple(int(v) for v in torch.__version__.split(".")[:2]) <= (2, 6):
         return
     # Torch 2.4–2.6 understand typing.List but not list[T] in custom-op schemas.

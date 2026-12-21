@@ -1219,7 +1219,9 @@ class pipeline:
             raise RuntimeError("The model returned no review text.")
         return text
 
-    def inspect_image(self, messages, reviewer, original, gen_data):
+    def inspect_image(self, messages, reviewer, original, gen_data, restore=True):
+        """What the vision model says about a picture; ``original`` is loaded back after,
+        unless the caller loads it next (``restore=False``)."""
         original_vision = bool(self.vision_projector)
         runtime_failed = False
 
@@ -1251,7 +1253,7 @@ class pipeline:
             # The reviewer is a temporary helper, never the conversation owner.
             if cancelled or runtime_failed:
                 self.unload()  # The next chat turn loads the model again.
-            elif (
+            elif restore and (
                 reviewer != original
                 or self.llm is None
                 or bool(self.vision_projector) != original_vision
@@ -1348,6 +1350,30 @@ class pipeline:
             needs_vision,
             prepared.settings if prepared is not None else None,
         )
+        borrows_vision = bool(
+            reference is not None and vision_enabled and gen_data.get("_review_preparation")
+        )
+
+        def look(messages, **options):
+            return self.inspect_image(
+                review_messages(
+                    reference,
+                    request_text(messages),
+                    reference_prompt,
+                    (gen_data.get("system") or "") if gen_data.get("vision_include_system") else "",
+                    detail=gen_data.get("image_detail", "standard"),
+                ),
+                gen_data["vision_model"],
+                original_model,
+                gen_data,
+                **options,
+            )
+
+        observation = None
+        if borrows_vision and self.llm is None and not needs_vision:
+            # Nothing is loaded (a 3D job just ran): look first, then load the chat model
+            # once instead of before and after.
+            observation = look(gen_data["history"], restore=False)
         source_changed = False
         if gen_data.get("load_only") and prepared is not None:
             from ruinedfooocus.features.chat.sampling_sources import (
@@ -1717,21 +1743,11 @@ class pipeline:
 
         if reference is not None and self.vision_projector:
             attach_image(chat, reference, detail=gen_data.get("image_detail", "standard"))
-        elif reference is not None and vision_enabled and gen_data.get("_review_preparation"):
+        elif borrows_vision:
             # This model cannot see. The Vision model chosen in Chat looks at the image
             # and its observations go to this turn; the Chat model is then restored.
-            observation = self.inspect_image(
-                review_messages(
-                    reference,
-                    request_text(chat),
-                    reference_prompt,
-                    system_prompt if gen_data.get("vision_include_system") else "",
-                    detail=gen_data.get("image_detail", "standard"),
-                ),
-                gen_data["vision_model"],
-                original_model,
-                gen_data,
-            )
+            if observation is None:
+                observation = look(chat)
             attach_reviewer_observation(chat, observation)
 
         print("Thinking...")

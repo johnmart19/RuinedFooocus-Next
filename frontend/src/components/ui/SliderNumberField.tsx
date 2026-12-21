@@ -9,6 +9,9 @@ export const SliderNumberField: React.FC<{
   value: number;
   min?: number | null;
   max?: number | null;
+  /** Where the slider ends when the values people use are far below max; the number
+   * box still takes up to max. */
+  sliderMax?: number;
   step?: number | null;
   defaultValue?: number;
   unit?: string;
@@ -21,6 +24,7 @@ export const SliderNumberField: React.FC<{
   value,
   min,
   max,
+  sliderMax,
   step,
   defaultValue,
   unit,
@@ -37,6 +41,8 @@ export const SliderNumberField: React.FC<{
     Number.isFinite(max) &&
     max > min &&
     max - min <= MAX_SLIDER_SPAN;
+
+  const sliderEnd = hasBoundedRange ? Math.max(Math.min(sliderMax ?? max, max), min + 1) : 0;
 
   const isModified = defaultValue !== undefined && Number.isFinite(value) && value !== defaultValue;
 
@@ -87,7 +93,7 @@ export const SliderNumberField: React.FC<{
           type="range"
           aria-label={label}
           min={min!}
-          max={max!}
+          max={Math.max(sliderEnd, Number.isFinite(value) ? Math.min(value, max!) : 0)}
           step={step ?? (Number.isInteger(min) && Number.isInteger(max) ? 1 : 0.01)}
           value={Math.min(max!, Math.max(min!, Number.isFinite(value) ? value : min!))}
           onChange={(e) => onChange(Number(e.target.value))}

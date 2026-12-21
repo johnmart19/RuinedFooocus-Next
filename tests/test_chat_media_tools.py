@@ -83,6 +83,35 @@ class MediaToolTests(unittest.TestCase):
                 )
         self.assertIn("a dragon, the whole subject", caught.exception.prompt)
 
+    def test_seconds_become_frames_the_model_accepts(self):
+        clip = media_tools._clip_length(
+            {
+                "length": {"default": 121, "min": 1, "max": 4096, "step": 4},
+                "frame_rate": {"default": 24},
+            }
+        )
+        self.assertEqual(clip["seconds"], 5.0)
+        self.assertEqual([media_tools._frames(clip, s) for s in (2, 5, 60)], [49, 121, 121])
+        self.assertIsNone(media_tools._clip_length({"length": None, "frame_rate": None}))
+
+    def test_an_installed_few_step_lora_makes_videos_fast(self):
+        import ruinedfooocus.app.state as shared
+
+        lora = "Wan22_TI2V_5B_Turbo_lora_rank_64_fp16.safetensors"
+        models = mock.Mock(get_names=mock.Mock(return_value=["style.safetensors", lora]))
+        with mock.patch.object(shared, "models", models, create=True):
+            fast = media_tools._speed("wan2.2_ti2v_5B_fp16.safetensors")
+            self.assertEqual((fast["loras"][0]["name"], fast["steps"], fast["cfg"]), (lora, 4, 1.0))
+            self.assertEqual(media_tools._speed("ltx-2.5.safetensors"), {})
+
+    def test_a_missing_speed_lora_is_offered_as_a_download(self):
+        from ruinedfooocus.features.generation import speed_loras
+
+        speed = speed_loras.for_model("video/wan2.2_ti2v_5B_fp16.safetensors", [])
+        self.assertIsNone(speed["lora"])
+        self.assertRegex(speed["download"]["filename"], "(?i)turbo")
+        self.assertIsNone(speed_loras.for_model("Wan2.2-TI2V-5B-Turbo.safetensors", []))
+
     def test_media_without_a_model_are_named(self):
         self.assertEqual(media_tools.missing(["video", "3d"]), "")
         self.assertIn("audio", media_tools.missing(["3d", "audio"]))

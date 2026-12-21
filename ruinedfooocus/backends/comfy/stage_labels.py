@@ -29,6 +29,7 @@ _KINDS = (
     ("VAEDecodeAudio", "Decoding the audio"),
     ("VAEDecodeHunyuan3D", "Building the 3D shape"),
     ("VAEDecode", "Decoding"),
+    ("RFVideoDecode", "Decoding"),
     ("ImageUpscaleWithModel", "Upscaling"),
     ("LatentUpscale", "Upscaling"),
     ("ImageScale", "Resizing"),

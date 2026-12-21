@@ -10,6 +10,8 @@ import { OptionList } from "@/components/templates/OptionList";
 import { RouteStatus } from "@/components/workspace/RouteStatus";
 import { bucketForWorkspace, useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { apiFetch } from "@/api/client";
+import { SpeedPanel } from "@/components/workspace/SpeedPanel";
 import { SamplingPanel } from "@/components/workspace/SamplingPanel";
 import { useI18n } from "@/i18n/useI18n";
 import { languageSummary } from "@/lib/languages";
@@ -233,6 +235,24 @@ export const MediaInspector: React.FC<{
             }
           />
         </div>
+      )}
+
+      {activeConfig?.speed && (
+        <SpeedPanel
+          speed={activeConfig.speed}
+          enabled={draft.turbo}
+          onChange={(turbo) => onUpdateDraft({ turbo })}
+          onInstalled={() => {
+            const query = new URLSearchParams({
+              checkpoint: draft.checkpoint,
+              workflow: draft.selectedWorkflow || "",
+              performance: draft.performancePreset || "",
+            });
+            void apiFetch<ModelConfigPayload>(`/api/v1/generation/model-config?${query}`)
+              .then(onConfigUpdated)
+              .catch(() => {});
+          }}
+        />
       )}
 
       {/* Media Inputs & Ranges (frames/fps/duration, startImage, inputVideo, inputAudio) */}

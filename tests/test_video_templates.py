@@ -172,11 +172,24 @@ class BindingTests(unittest.TestCase):
         self.assertEqual(found["frame_rate"].default, 24)
         self.assertEqual(ct.frame_rate_controls(flow.prompt), [("3", "fps")])
 
-    def test_video_decodes_in_tiles(self):
+    def test_video_decoding_looks_at_the_free_memory_first(self):
         prompt = {"d": {"class_type": "VAEDecode", "inputs": {"samples": ["s", 0]}}}
         ct._use_video_decode(prompt)
-        self.assertEqual(prompt["d"]["class_type"], "VAEDecodeTiled")
+        self.assertEqual(prompt["d"]["class_type"], "RFVideoDecode")
         self.assertEqual(prompt["d"]["inputs"]["temporal_size"], 16)
+        self.assertEqual(ct.free_before(prompt, "video"), ("d",))
+
+    def test_the_largest_piece_that_fits_is_decoded(self):
+        from ruinedfooocus.backends.comfy.rf_nodes import decode_piece
+
+        def wan(shape):  # ComfyUI's estimate for the Wan 2.2 VAE in bf16
+            return 8000 * shape[3] * shape[4] * 256 * 2
+
+        clip = (1, 48, 13, 44, 80)  # 2 seconds at 1280x704: 13.4 GiB
+        pieces = [decode_piece(wan, clip, gib * 1024**3, 16) for gib in (20, 14, 10, 5)]
+        self.assertEqual(pieces, ["whole", 1024, None, None])
+        self.assertEqual(decode_piece(wan, (1, 48, 13, 60, 80), 12 * 1024**3, 16), 768)
+        self.assertIsNone(decode_piece(wan, clip, None, 16))
 
     def test_the_model_is_freed_before_a_video_decode_only(self):
         prompt = {

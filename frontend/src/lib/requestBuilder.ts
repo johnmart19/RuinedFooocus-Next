@@ -124,6 +124,12 @@ export function buildGenerationPayload(
       if (typeof samplingVals.scheduler === "string") payload.scheduler = samplingVals.scheduler;
       if (typeof samplingVals.clip_skip === "number") payload.clip_skip = samplingVals.clip_skip;
     }
+    if (config?.speed?.lora && draft.turbo) {
+      const { lora, strength, steps, cfg } = config.speed;
+      payload.loras = [{ name: lora, strength }];
+      payload.steps = steps;
+      payload.cfg = cfg;
+    }
     if (caps.supportsSize) {
       payload.width = draft.width;
       payload.height = draft.height;

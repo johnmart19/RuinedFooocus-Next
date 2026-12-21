@@ -179,6 +179,21 @@ export interface ModelConfigPayload {
     cfg_guidance_modes?: string[];
     moss_edit_formats?: string[];
   };
+  /** A few-step LoRA known to make this model fast; lora is null until installed. */
+  speed?: {
+    lora: string | null;
+    strength: number;
+    steps: number;
+    cfg: number;
+    download: {
+      url: string;
+      filename: string;
+      path_key: string;
+      media: string;
+      sha256: string;
+      size: number;
+    } | null;
+  } | null;
   performance_choices: string[];
   selected_performance: string;
   sampling: {

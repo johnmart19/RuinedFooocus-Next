@@ -4124,5 +4124,10 @@
   "chat.mem.no_details": "詳細はありません。",
   "chat.mem.pick": "ノートを選ぶと読んだり変更したりできます。「あなたについて」と「好み」は毎回のチャットに入り、プロジェクトと参考情報は必要なときに読み込まれます。",
   "chat.mem.all_notes": "すべてのノート",
-  "chat.ctx.summarized_above": "ここから先、上のメッセージはモデルに要約として渡されます"
+  "chat.ctx.summarized_above": "ここから先、上のメッセージはモデルに要約として渡されます",
+  "media.turbo_help": "通常より少ない{steps}ステップで、数倍速くなります。ステップ数、CFG、ネガティブプロンプトは適用されません。",
+  "media.turbo_offer": "このモデルには、動画を数倍速く作れる高速化アドオンがあります。",
+  "media.turbo_download": "高速化アドオンをダウンロード ({size})",
+  "chat.drafter_none": "なし",
+  "chat.setup": "チャットの設定"
 }

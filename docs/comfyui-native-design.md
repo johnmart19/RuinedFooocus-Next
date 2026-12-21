@@ -381,11 +381,18 @@ way image models run through image templates.
   the template's own nodes; video latents (`Wan22ImageToVideoLatent`, ...) count as
   the canvas. Steps, CFG, sampler and options work as for images.
 - Hires fix and automatic upscale are skipped for video. LoRAs apply as for images.
-- Video is decoded with ComfyUI's `VAEDecodeTiled` (512 px tiles, 16 frames at a
-  time). Decoding a clip in one piece needs more than the GPU has (ComfyUI estimates
-  ~14 GB for 25 frames at 1280×704 with the Wan 2.2 VAE), and on Windows the driver
-  pages the overflow into shared memory instead of raising the out-of-memory error
-  that makes ComfyUI tile. Tiled decoding of that clip peaks at ~10.8 GB.
+- Video is decoded by `RFVideoDecode` (`rf_nodes.py`), which picks the largest piece the
+  free VRAM holds when it runs: the whole clip, 1024 or 768 px tiles, else 512 px tiles
+  with 16 frames at a time. On Windows the driver pages an overflow into shared memory
+  instead of raising the out-of-memory error that makes ComfyUI tile, so the size has to
+  be right beforehand. SeedVR2 keeps `VAEDecodeTiled`.
+- On AMD, PyTorch unfolds 3D convolutions into very large buffers.
+  `comfy_compat.configure_rocm_conv3d` computes them as sums of 2D convolutions with the
+  same result, and `configure_rocm_attention` splits long attention into parts of about
+  50 ms, so the desktop stays responsive while a job runs.
+- **Turbo.** `speed_loras.SPEED_LORAS` lists a model's speed LoRA with its steps and CFG
+  (Wan 2.2 5B: 4 steps, CFG 1). Create shows a Turbo switch, or a download button when
+  the LoRA isn't installed, and Chat uses it by itself. Add a row there for another model.
 - When a video decode node starts, the runner frees every loaded model
   (`comfy_templates.free_before`, `workflow_runner.run(free_before=...)`). The
   diffusion model is finished by then; left loaded, ComfyUI's dynamic VRAM keeps it

@@ -4124,5 +4124,10 @@
   "chat.mem.no_details": "No details.",
   "chat.mem.pick": "Pick a note to read or change it. About you and Preferences are in every chat; Projects and References are read when a chat needs them.",
   "chat.mem.all_notes": "All notes",
-  "chat.ctx.summarized_above": "The messages above are summarized for the model from here on"
+  "chat.ctx.summarized_above": "The messages above are summarized for the model from here on",
+  "media.turbo_help": "{steps} steps instead of the usual number, several times faster. Steps, CFG and the negative prompt don't apply.",
+  "media.turbo_offer": "This model has a speed add-on that makes videos several times faster.",
+  "media.turbo_download": "Download the speed add-on ({size})",
+  "chat.drafter_none": "none",
+  "chat.setup": "Chat setup"
 }

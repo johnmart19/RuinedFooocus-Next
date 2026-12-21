@@ -4214,7 +4214,8 @@ def _use_tiled_decode(prompt, values):
 # A video decoded in one piece needs more memory than most GPUs have (ComfyUI
 # estimates ~14 GB for 25 frames at 1280x704 with the Wan 2.2 VAE). ComfyUI tiles only
 # after an out-of-memory error, and the Windows driver pages into system RAM instead of
-# raising one, so RF decodes video in spatial and temporal tiles from the start.
+# raising one. RFVideoDecode therefore looks at the free memory first: the whole clip or
+# large tiles when they fit, else these.
 VIDEO_DECODE_TILES = {"tile_size": 512, "overlap": 64, "temporal_size": 16, "temporal_overlap": 4}
 
 
@@ -4228,16 +4229,25 @@ def free_before(prompt, kind):
     if kind != "video":
         return ()
     return tuple(
-        key for key, node in prompt.items() if node["class_type"] in ("VAEDecode", "VAEDecodeTiled")
+        key
+        for key, node in prompt.items()
+        if node["class_type"] in ("VAEDecode", "VAEDecodeTiled", "RFVideoDecode")
     )
 
 
+VIDEO_CODERS = {"VAEDecode": "RFVideoDecode", "VAEEncode": "VAEEncodeTiled"}
+
+
 def _use_video_decode(prompt):
-    """Tiled decoding and encoding (ComfyUI's VAEDecodeTiled and VAEEncodeTiled) for
-    every video VAE pass: a whole clip at once pages into system RAM."""
+    """Video VAE passes that stay in GPU memory: decoding in the largest pieces that fit
+    (RFVideoDecode), encoding in tiles (ComfyUI's VAEEncodeTiled). SeedVR2's decoder
+    needs far more than its estimate, so it keeps the small tiles."""
+    coders = dict(VIDEO_CODERS)
+    if any(node["class_type"] == "SeedVR2Conditioning" for node in prompt.values()):
+        coders["VAEDecode"] = "VAEDecodeTiled"
     for node in prompt.values():
-        if node["class_type"] in ("VAEDecode", "VAEEncode"):
-            node["class_type"] += "Tiled"
+        if node["class_type"] in coders:
+            node["class_type"] = coders[node["class_type"]]
             node["inputs"].update(VIDEO_DECODE_TILES)
 
 

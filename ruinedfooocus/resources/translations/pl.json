@@ -4124,5 +4124,10 @@
   "chat.mem.no_details": "Brak szczegółów.",
   "chat.mem.pick": "Wybierz notatkę, aby ją przeczytać lub zmienić. „O tobie” i „Preferencje” są w każdym czacie; Projekty i Odnośniki są czytane, gdy czat ich potrzebuje.",
   "chat.mem.all_notes": "Wszystkie notatki",
-  "chat.ctx.summarized_above": "Od tego miejsca model otrzymuje podsumowanie wiadomości powyżej"
+  "chat.ctx.summarized_above": "Od tego miejsca model otrzymuje podsumowanie wiadomości powyżej",
+  "media.turbo_help": "{steps} kroki zamiast zwykłej liczby, kilka razy szybciej. Kroki, CFG i negatywny prompt nie mają wtedy zastosowania.",
+  "media.turbo_offer": "Ten model ma dodatek przyspieszający, dzięki któremu filmy powstają kilka razy szybciej.",
+  "media.turbo_download": "Pobierz dodatek przyspieszający ({size})",
+  "chat.drafter_none": "brak",
+  "chat.setup": "Konfiguracja czatu"
 }

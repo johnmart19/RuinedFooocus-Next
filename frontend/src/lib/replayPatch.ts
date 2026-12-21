@@ -114,6 +114,9 @@ export function replayPatch(
       }
     }
     if (parsed.length > 0) patch.selectedLoras = parsed;
+    // A video made without its model's speed LoRA is repeated without it.
+    if (typeof replay.video_length === "number")
+      patch.turbo = parsed.some((lora) => /turbo/i.test(lora.name));
   }
   return patch;
 }

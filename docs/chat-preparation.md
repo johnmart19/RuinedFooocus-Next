@@ -200,7 +200,8 @@ using it; Windows moves idle memory to RAM.
 **Video and 3D from Chat.** A 3D model that needs a picture uses this chat's. Without
 one, Chat draws the subject on a plain background first and builds the model from it.
 The review picture carries a note for the reviewer (`media_review.note`), such as "shapes
-only, no textures". Media switched on without a model that makes them are named to the
+only, no textures". A video uses the model's own size and its Turbo LoRA when installed,
+and the chat model can ask for a length in seconds. Media switched on without a model that makes them are named to the
 chat model, so it says so.
 
 ## Voice chat

@@ -4124,5 +4124,10 @@
   "chat.mem.no_details": "Keine Details.",
   "chat.mem.pick": "Wähle eine Notiz zum Lesen oder Ändern. „Über dich“ und „Vorlieben“ sind in jedem Chat; Projekte und Nachschlagen werden gelesen, wenn ein Chat sie braucht.",
   "chat.mem.all_notes": "Alle Notizen",
-  "chat.ctx.summarized_above": "Die Nachrichten darüber bekommt das Modell ab hier als Zusammenfassung"
+  "chat.ctx.summarized_above": "Die Nachrichten darüber bekommt das Modell ab hier als Zusammenfassung",
+  "media.turbo_help": "{steps} Schritte statt der üblichen Anzahl, um ein Mehrfaches schneller. Schritte, CFG und der negative Prompt gelten dann nicht.",
+  "media.turbo_offer": "Für dieses Modell gibt es ein Tempo-Add-on, das Videos um ein Mehrfaches schneller macht.",
+  "media.turbo_download": "Tempo-Add-on herunterladen ({size})",
+  "chat.drafter_none": "keiner",
+  "chat.setup": "Chat-Einrichtung"
 }

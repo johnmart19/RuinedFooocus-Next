@@ -116,6 +116,8 @@ export interface WorkspaceDraft {
   savedSettings: PresetSelection | null;
   videoLength: number;
   videoFrameRate: number;
+  /** Use the model's installed few-step LoRA (config.speed). */
+  turbo: boolean;
   audioDuration: number;
   /** audio.cpp speech: play while it generates, where the model streams. */
   streamAudio: boolean;
@@ -253,6 +255,7 @@ export function createDefaultDraft(defaults?: Record<string, unknown> | null): W
     savedSettings: null,
     videoLength: 0,
     videoFrameRate: 0,
+    turbo: true,
     audioDuration: 0,
     streamAudio: true,
     startImage: null,

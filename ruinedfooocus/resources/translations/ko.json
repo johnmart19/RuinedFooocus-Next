@@ -4124,5 +4124,10 @@
   "chat.mem.no_details": "세부 정보 없음.",
   "chat.mem.pick": "노트를 선택해 읽거나 수정하세요. '나에 대해'와 '선호'는 모든 채팅에 들어가고, 프로젝트와 참고 자료는 필요할 때 읽습니다.",
   "chat.mem.all_notes": "모든 노트",
-  "chat.ctx.summarized_above": "여기부터 위의 메시지는 모델에 요약으로 전달됩니다"
+  "chat.ctx.summarized_above": "여기부터 위의 메시지는 모델에 요약으로 전달됩니다",
+  "media.turbo_help": "평소보다 적은 {steps}스텝으로 몇 배 더 빠릅니다. 스텝 수, CFG, 네거티브 프롬프트는 적용되지 않습니다.",
+  "media.turbo_offer": "이 모델에는 동영상을 몇 배 더 빠르게 만드는 속도 애드온이 있습니다.",
+  "media.turbo_download": "속도 애드온 다운로드 ({size})",
+  "chat.drafter_none": "없음",
+  "chat.setup": "채팅 설정"
 }

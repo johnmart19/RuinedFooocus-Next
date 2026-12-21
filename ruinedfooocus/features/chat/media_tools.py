@@ -32,6 +32,33 @@ VOICE_CODE = (
 )
 
 
+def _speed(model):
+    """The job fields that make a video model fast with an installed few-step LoRA."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.generation import speed_loras
+
+    return speed_loras.job_fields(model, shared.models.get_names("loras"))
+
+
+def _clip_length(settings):
+    """{"seconds", "fps", "frames": its default, min, max, step} of a video model whose
+    workflow takes a frame count at a known rate, else None."""
+    frames, rate = settings.get("length") or {}, settings.get("frame_rate") or {}
+    count, fps = frames.get("default"), rate.get("default")
+    if not (isinstance(count, int) and isinstance(fps, int | float) and count > 1 and fps > 0):
+        return None
+    return {"seconds": round(count / fps, 1), "fps": fps, "frames": frames}
+
+
+def _frames(clip, seconds):
+    """The frame count the model accepts nearest to ``seconds``, at most its default:
+    video models fall apart, or run out of memory, past the length they are made for."""
+    limits = clip["frames"]
+    low, step = int(limits.get("min") or 1), int(limits.get("step") or 1)
+    wanted = max(low, min(float(seconds) * clip["fps"], limits["default"]))
+    return low + round((wanted - low) / step) * step
+
+
 def installed(media):
     """[{value, label, needs, accepts, from_prompt}] for the installed models of media."""
     import ruinedfooocus.app.state as shared
@@ -67,6 +94,7 @@ def installed(media):
                 "from_prompt": bool(settings.get("from_prompt")),
                 "about": about,
                 "kind": media,
+                "length": _clip_length(settings) if media == "video" else None,
             }
         )
     if media == "audio":
@@ -334,6 +362,15 @@ def schemas(media_allowed=None):
                 "type": ["string", "null"],
                 "description": "Language of the text (en, ru...); null for the default.",
             }
+        clips = [m["length"]["seconds"] for m in models if m.get("length")]
+        if clips:
+            properties["seconds"] = {
+                "type": ["number", "null"],
+                "minimum": 1,
+                "maximum": max(clips),
+                "description": f"Clip length: 2 for a short one, null for the usual "
+                f"{max(clips):g}. Time to make it grows with it.",
+            }
         if pictures:
             properties["picture"] = {
                 "type": ["string", "null"],
@@ -535,6 +572,12 @@ def start(name, arguments, *, attached=(), owner=None, latest=True):
         prompt=prompt,
         origin="chat",
         comfy_template_options=options,
+        **(_speed(model["value"]) if media == "video" else {}),
+        **(
+            {"video_length": _frames(model["length"], args["seconds"])}
+            if model.get("length") and isinstance(args.get("seconds"), int | float)
+            else {}
+        ),
         **(
             {"media_image": picture}
             if picture and "image" in (model["needs"] + model["accepts"])

@@ -4124,5 +4124,10 @@
   "chat.mem.no_details": "Inga detaljer.",
   "chat.mem.pick": "Välj en anteckning för att läsa eller ändra den. Om dig och Preferenser finns i varje chatt; Projekt och Referenser läses när en chatt behöver dem.",
   "chat.mem.all_notes": "Alla anteckningar",
-  "chat.ctx.summarized_above": "Härifrån får modellen en sammanfattning av meddelandena ovan"
+  "chat.ctx.summarized_above": "Härifrån får modellen en sammanfattning av meddelandena ovan",
+  "media.turbo_help": "{steps} steg i stället för det vanliga antalet, flera gånger snabbare. Steg, CFG och den negativa prompten gäller inte.",
+  "media.turbo_offer": "Den här modellen har ett hastighetstillägg som gör videor flera gånger snabbare.",
+  "media.turbo_download": "Ladda ner hastighetstillägget ({size})",
+  "chat.drafter_none": "ingen",
+  "chat.setup": "Chattinställningar"
 }

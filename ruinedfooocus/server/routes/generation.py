@@ -281,6 +281,7 @@ def _model_config_payload(
     from ruinedfooocus.features.generation.comfy_templates import (
         media_settings as comfy_media_settings,
     )
+    from ruinedfooocus.features.generation import speed_loras
     from ruinedfooocus.features.generation.hires_fix import hires_upscaler_choices
     from ruinedfooocus.features.generation.layered import is_layered_recipe
     from ruinedfooocus.features.generation.template_options import build_model_template_payload
@@ -488,6 +489,7 @@ def _model_config_payload(
         "first_use": _first_use(shared, checkpoint) if checkpoint and ckpt_path is None else None,
         # Video models: kind, length and frame rate, whether a clip can start from an image.
         "media": comfy_media_settings(ckpt_path, workflow) if ckpt_path else None,
+        "speed": speed_loras.for_model(checkpoint, shared.models.get_names("loras")),
     }
 
 
@@ -956,6 +958,23 @@ def _check_audiocpp_job(model_ref, gen_data):
         raise HTTPException(400, " ".join(problems))
 
 
+def _video_canvas(shared, checkpoint, payload):
+    """(width, height) a video model's own workflow uses, for a job that names no size;
+    None for other models. The saved size is Create's image size: Chat's videos came out
+    1024x1024, the wrong shape and a third slower than Wan 2.2's 1280x704."""
+    from ruinedfooocus.features.generation import comfy_templates
+
+    try:
+        path = shared.models.get_file("checkpoints", checkpoint)
+        if path is None or comfy_templates.model_kind(path) != "video":
+            return None
+        template = payload.comfy_template or comfy_templates.template_for(path)
+        canvas = comfy_templates.template_canvas(template)
+    except Exception:  # No template data: the saved size, as before.
+        return None
+    return canvas[:2] if canvas else None
+
+
 def job_settings(payload: GenerationJobRequest):
     """A Create job's settings from the request and the saved defaults."""
     import ruinedfooocus.app.state as shared
@@ -983,8 +1002,15 @@ def job_settings(payload: GenerationJobRequest):
     if not checkpoint and not audio_model and not mesh_tool:
         raise HTTPException(400, "No image checkpoint is selected or installed.")
 
-    width = payload.width or defaults.get("custom_width") or 1024
-    height = payload.height or defaults.get("custom_height") or 1024
+    canvas = (
+        _video_canvas(shared, checkpoint, payload)
+        if not (payload.width or payload.height or audio_model or mesh_tool)
+        else None
+    )
+    width, height = canvas or (
+        payload.width or defaults.get("custom_width") or 1024,
+        payload.height or defaults.get("custom_height") or 1024,
+    )
     # A named size the worker knows keeps its label; anything else is the exact
     # width and height sent with it.
     resolutions = shared.resolution_settings
