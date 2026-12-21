@@ -4123,5 +4123,6 @@
   "chat.mem.saved_when": "儲存於 {when}",
   "chat.mem.no_details": "沒有詳情。",
   "chat.mem.pick": "選擇一則筆記即可查看或修改。「關於你」和「偏好」在每次聊天中都會載入；專案和參考在聊天需要時讀取。",
-  "chat.mem.all_notes": "全部筆記"
+  "chat.mem.all_notes": "全部筆記",
+  "chat.ctx.summarized_above": "從這裡開始，上面的訊息以摘要形式提供給模型"
 }

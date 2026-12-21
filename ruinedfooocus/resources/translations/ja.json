@@ -4123,5 +4123,6 @@
   "chat.mem.saved_when": "保存: {when}",
   "chat.mem.no_details": "詳細はありません。",
   "chat.mem.pick": "ノートを選ぶと読んだり変更したりできます。「あなたについて」と「好み」は毎回のチャットに入り、プロジェクトと参考情報は必要なときに読み込まれます。",
-  "chat.mem.all_notes": "すべてのノート"
+  "chat.mem.all_notes": "すべてのノート",
+  "chat.ctx.summarized_above": "ここから先、上のメッセージはモデルに要約として渡されます"
 }

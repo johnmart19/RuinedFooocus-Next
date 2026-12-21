@@ -4123,5 +4123,6 @@
   "chat.mem.saved_when": "Sparad: {when}",
   "chat.mem.no_details": "Inga detaljer.",
   "chat.mem.pick": "Välj en anteckning för att läsa eller ändra den. Om dig och Preferenser finns i varje chatt; Projekt och Referenser läses när en chatt behöver dem.",
-  "chat.mem.all_notes": "Alla anteckningar"
+  "chat.mem.all_notes": "Alla anteckningar",
+  "chat.ctx.summarized_above": "Härifrån får modellen en sammanfattning av meddelandena ovan"
 }

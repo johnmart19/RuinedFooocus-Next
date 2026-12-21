@@ -32,16 +32,23 @@ export function needsCompaction(
   maxTokens: number,
 ): boolean {
   if (!usage?.context || thresholdPercent <= 0) return false;
+  // Only the conversation can be compacted: when it is small, the system prompt and
+  // tools fill the context and summarizing would run after every reply (it did at
+  // 4K, where Qwen4's tools took 1,583 tokens).
+  const messages = (usage.parts.messages ?? 0) + usage.reply + estimateTokens(nextText);
+  if (messages < Math.max(512, usage.context * 0.15)) return false;
   const next =
     usage.prompt + usage.reply + estimateTokens(nextText) + replyReserve(usage.context, maxTokens);
   return next > (usage.context * thresholdPercent) / 100;
 }
 
 /** The messages a compaction summarizes and the ones kept word for word: the
- * latest exchange stays, unless it is all there is. */
-export function splitForCompaction<M extends { role: string; summary?: boolean }>(
-  messages: M[],
-): { older: M[]; kept: M[] } {
+ * latest exchange stays, unless it is all there is. Messages already compacted
+ * (still shown, no longer sent) are not counted. */
+export function splitForCompaction<
+  M extends { role: string; summary?: boolean; compacted?: boolean },
+>(all: M[]): { older: M[]; kept: M[] } {
+  const messages = all.filter((message) => !message.compacted);
   let start = messages.length;
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     if (messages[i].role === "user" && !messages[i].summary) {

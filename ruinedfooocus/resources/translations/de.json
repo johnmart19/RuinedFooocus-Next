@@ -4123,5 +4123,6 @@
   "chat.mem.saved_when": "Gespeichert: {when}",
   "chat.mem.no_details": "Keine Details.",
   "chat.mem.pick": "Wähle eine Notiz zum Lesen oder Ändern. „Über dich“ und „Vorlieben“ sind in jedem Chat; Projekte und Nachschlagen werden gelesen, wenn ein Chat sie braucht.",
-  "chat.mem.all_notes": "Alle Notizen"
+  "chat.mem.all_notes": "Alle Notizen",
+  "chat.ctx.summarized_above": "Die Nachrichten darüber bekommt das Modell ab hier als Zusammenfassung"
 }

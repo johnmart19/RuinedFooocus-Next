@@ -75,6 +75,8 @@ interface ChatMsg {
   failed?: string;
   /** The compacted older messages: sent as part of the system prompt. */
   summary?: boolean;
+  /** Summarized by a compaction: still shown, no longer sent to the model. */
+  compacted?: boolean;
 }
 
 interface VisionReviewerOption {
@@ -762,7 +764,7 @@ export const ChatPage: React.FC = () => {
           model: selectedModel || undefined,
           messages: historyForApi
             // A reply that failed before any words is not part of the conversation.
-            .filter((m) => !(m.failed && !m.content))
+            .filter((m) => !m.compacted && !(m.failed && !m.content))
             .map((m) => ({
               role: m.role,
               content: m.content,
@@ -1179,7 +1181,7 @@ export const ChatPage: React.FC = () => {
         body: JSON.stringify({
           model: selectedModel || undefined,
           messages: older
-            .filter((m) => !(m.failed && !m.content))
+            .filter((m) => !m.compacted && !(m.failed && !m.content))
             .map((m) => ({
               role: m.role,
               content: m.content,
@@ -1213,7 +1215,14 @@ export const ChatPage: React.FC = () => {
           .pop()
           ?.trim() ?? "";
       if (!summary) throw new Error(t("The model wrote no summary; the chat was not compacted."));
-      const next: ChatMsg[] = [{ role: "assistant", content: summary, summary: true }, ...kept];
+      // Older messages stay in the chat (you keep your pictures and replies) but are
+      // no longer sent; the summary stands in for them from here on.
+      const olderSet = new Set(older);
+      const next: ChatMsg[] = [];
+      for (const message of list) {
+        if (message === kept[0]) next.push({ role: "assistant", content: summary, summary: true });
+        next.push(olderSet.has(message) ? { ...message, compacted: true } : message);
+      }
       setMessages(next);
       // The meter is measured again with the next turn; until then the summary's size.
       setContextUsage((usage) =>
@@ -1880,20 +1889,20 @@ export const ChatPage: React.FC = () => {
           </div>
         )}
         {messages.map((m, idx) =>
-          m.summary ? (
+          m.summary && m.compacted ? null : m.summary ? (
             <details
               key={idx}
               className="max-w-3xl 2xl:max-w-5xl mx-auto rounded-lg border border-dashed border-[var(--rf-border)] px-3 py-2 text-xs text-[var(--rf-text-muted)]"
             >
               <summary className="cursor-pointer select-none font-medium">
-                {t("Earlier messages, compacted into a summary")}
+                {t("The messages above are summarized for the model from here on")}
               </summary>
               <div className="mt-2 whitespace-pre-wrap leading-relaxed">{m.content}</div>
             </details>
           ) : (
             <div
               key={idx}
-              className={`flex gap-3 max-w-3xl 2xl:max-w-5xl group ${m.role === "user" ? "ml-auto flex-row-reverse" : ""}`}
+              className={`flex gap-3 max-w-3xl 2xl:max-w-5xl group ${m.role === "user" ? "ml-auto flex-row-reverse" : ""} ${m.compacted ? "opacity-60" : ""}`}
             >
               <div className="w-8 h-8 rounded-lg rf-panel flex items-center justify-center shrink-0">
                 {m.role === "user" ? (

@@ -4123,5 +4123,6 @@
   "chat.mem.saved_when": "Salvato: {when}",
   "chat.mem.no_details": "Nessun dettaglio.",
   "chat.mem.pick": "Scegli una nota da leggere o modificare. «Su di te» e «Preferenze» sono in ogni chat; Progetti e Riferimenti vengono letti quando una chat ne ha bisogno.",
-  "chat.mem.all_notes": "Tutte le note"
+  "chat.mem.all_notes": "Tutte le note",
+  "chat.ctx.summarized_above": "Da qui in poi il modello riceve un riassunto dei messaggi sopra"
 }

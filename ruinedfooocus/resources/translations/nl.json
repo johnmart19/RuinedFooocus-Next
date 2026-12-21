@@ -4123,5 +4123,6 @@
   "chat.mem.saved_when": "Opgeslagen: {when}",
   "chat.mem.no_details": "Geen details.",
   "chat.mem.pick": "Kies een notitie om te lezen of te wijzigen. Over jou en Voorkeuren zitten in elke chat; Projecten en Naslag worden gelezen als een chat ze nodig heeft.",
-  "chat.mem.all_notes": "Alle notities"
+  "chat.mem.all_notes": "Alle notities",
+  "chat.ctx.summarized_above": "Vanaf hier krijgt het model een samenvatting van de berichten hierboven"
 }
