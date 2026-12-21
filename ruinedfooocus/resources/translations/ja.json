@@ -4068,5 +4068,12 @@
   "library.download_missing_confirm": "{name} の不足パーツ {size} をダウンロードしますか？",
   "library.download_missing_size": "不足パーツをダウンロード（{size}）",
   "chat.tools_too_small": "テキストのみ: 画像ツールには小さすぎます",
-  "chat.tools_too_small_hint": "15 億パラメーター未満のモデルは画像ツールを正しく呼び出せません。チャットで画像を作成・編集するには、より大きなチャットモデルを読み込んでください。"
+  "chat.tools_too_small_hint": "15 億パラメーター未満のモデルは画像ツールを正しく呼び出せません。チャットで画像を作成・編集するには、より大きなチャットモデルを読み込んでください。",
+  "library.remove_confirm": "{count} 個のファイル ({size}) を隔離フォルダーに移動しますか？「復元」で元に戻せます。",
+  "library.select_to_remove": "削除するファイルを選択してください",
+  "library.remove_selected": "選択を削除 ({count})",
+  "library.find_model_for_it": "対応するモデルを探す",
+  "library.find_compatible_hf": "互換モデルを探す (Hugging Face)",
+  "library.find_compatible_civitai": "互換モデルを探す (Civitai)",
+  "cache.kept_note": "一覧外: アプリが使用中の {size}（モデル画像、進行中のダウンロード、ランタイム、アップロード）。モデルはモデルライブラリで削除し、ダウンロードは「ダウンロード」で停止してください。"
 }

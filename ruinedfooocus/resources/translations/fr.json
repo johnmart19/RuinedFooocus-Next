@@ -4068,5 +4068,12 @@
   "library.download_missing_confirm": "Télécharger {size} de pièces manquantes pour {name} ?",
   "library.download_missing_size": "Télécharger les pièces manquantes ({size})",
   "chat.tools_too_small": "Texte seul : trop petit pour les outils d'image",
-  "chat.tools_too_small_hint": "Les modèles de moins de 1,5 milliard de poids appellent mal les outils d'image. Chargez un modèle de chat plus grand pour créer ou retoucher des images depuis le chat."
+  "chat.tools_too_small_hint": "Les modèles de moins de 1,5 milliard de poids appellent mal les outils d'image. Chargez un modèle de chat plus grand pour créer ou retoucher des images depuis le chat.",
+  "library.remove_confirm": "Déplacer {count} fichier(s), {size}, en quarantaine ? « Restaurer » les remet en place.",
+  "library.select_to_remove": "Sélectionnez les fichiers à retirer",
+  "library.remove_selected": "Retirer la sélection ({count})",
+  "library.find_model_for_it": "Trouver un modèle pour lui",
+  "library.find_compatible_hf": "Trouver un modèle compatible (Hugging Face)",
+  "library.find_compatible_civitai": "Trouver un modèle compatible (Civitai)",
+  "cache.kept_note": "Non listés : {size} que l'application utilise (illustrations des modèles, téléchargements en cours, environnements d'exécution, envois). Retirez des modèles dans la Bibliothèque de modèles et arrêtez les téléchargements dans Téléchargements."
 }

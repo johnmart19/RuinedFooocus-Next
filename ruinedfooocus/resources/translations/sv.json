@@ -4068,5 +4068,12 @@
   "library.download_missing_confirm": "Ladda ned {size} saknade delar för {name}?",
   "library.download_missing_size": "Ladda ned saknade delar ({size})",
   "chat.tools_too_small": "Endast text: för liten för bildverktyg",
-  "chat.tools_too_small_hint": "Modeller under 1,5 miljarder vikter anropar bildverktyg opålitligt. Läs in en större chattmodell för att skapa eller redigera bilder från chatten."
+  "chat.tools_too_small_hint": "Modeller under 1,5 miljarder vikter anropar bildverktyg opålitligt. Läs in en större chattmodell för att skapa eller redigera bilder från chatten.",
+  "library.remove_confirm": "Flytta {count} fil(er), {size}, till karantänen? Återställ lägger tillbaka dem.",
+  "library.select_to_remove": "Välj filer att ta bort",
+  "library.remove_selected": "Ta bort valda ({count})",
+  "library.find_model_for_it": "Hitta en modell för den",
+  "library.find_compatible_hf": "Hitta en kompatibel modell (Hugging Face)",
+  "library.find_compatible_civitai": "Hitta en kompatibel modell (Civitai)",
+  "cache.kept_note": "Visas inte: {size} som appen använder (modellbilder, pågående nedladdningar, körmiljöer, uppladdningar). Ta bort modeller i Modellbiblioteket och stoppa nedladdningar under Nedladdningar."
 }

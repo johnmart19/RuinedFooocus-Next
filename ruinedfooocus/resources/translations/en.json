@@ -4068,5 +4068,12 @@
   "library.download_missing_confirm": "Download {size} of missing parts for {name}?",
   "library.download_missing_size": "Download missing parts ({size})",
   "chat.tools_too_small": "Text only: too small for image tools",
-  "chat.tools_too_small_hint": "Models under 1.5B weights call image tools unreliably. Load a larger chat model to make or edit pictures from Chat."
+  "chat.tools_too_small_hint": "Models under 1.5B weights call image tools unreliably. Load a larger chat model to make or edit pictures from Chat.",
+  "library.remove_confirm": "Move {count} file(s), {size}, to the quarantine? Restore puts them back.",
+  "library.select_to_remove": "Select files to remove",
+  "library.remove_selected": "Remove selected ({count})",
+  "library.find_model_for_it": "Find a model for it",
+  "library.find_compatible_hf": "Find a compatible model (Hugging Face)",
+  "library.find_compatible_civitai": "Find a compatible model (Civitai)",
+  "cache.kept_note": "Not listed: {size} the app keeps in use (model artwork, active downloads, runtimes, uploads). Remove models in Model Library and stop downloads in Downloads."
 }

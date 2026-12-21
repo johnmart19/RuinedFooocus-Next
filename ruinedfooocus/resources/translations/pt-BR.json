@@ -4068,5 +4068,12 @@
   "library.download_missing_confirm": "Baixar {size} de peças que faltam para {name}?",
   "library.download_missing_size": "Baixar peças que faltam ({size})",
   "chat.tools_too_small": "Só texto: pequeno demais para as ferramentas de imagem",
-  "chat.tools_too_small_hint": "Modelos com menos de 1,5 bilhão de pesos chamam as ferramentas de imagem de forma pouco confiável. Carregue um modelo de chat maior para criar ou editar imagens pelo chat."
+  "chat.tools_too_small_hint": "Modelos com menos de 1,5 bilhão de pesos chamam as ferramentas de imagem de forma pouco confiável. Carregue um modelo de chat maior para criar ou editar imagens pelo chat.",
+  "library.remove_confirm": "Mover {count} arquivo(s), {size}, para a quarentena? “Restaurar” os devolve.",
+  "library.select_to_remove": "Selecione arquivos para remover",
+  "library.remove_selected": "Remover selecionados ({count})",
+  "library.find_model_for_it": "Encontrar um modelo para ele",
+  "library.find_compatible_hf": "Encontrar um modelo compatível (Hugging Face)",
+  "library.find_compatible_civitai": "Encontrar um modelo compatível (Civitai)",
+  "cache.kept_note": "Não listados: {size} que o app mantém em uso (artes dos modelos, downloads ativos, runtimes, envios). Remova modelos na Biblioteca de modelos e pare downloads em Downloads."
 }

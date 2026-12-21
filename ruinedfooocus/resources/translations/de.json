@@ -4068,5 +4068,12 @@
   "library.download_missing_confirm": "{size} fehlende Teile für {name} herunterladen?",
   "library.download_missing_size": "Fehlende Teile herunterladen ({size})",
   "chat.tools_too_small": "Nur Text: zu klein für Bildwerkzeuge",
-  "chat.tools_too_small_hint": "Modelle unter 1,5 Mrd. Gewichten rufen Bildwerkzeuge unzuverlässig auf. Lade ein größeres Chatmodell, um im Chat Bilder zu erstellen oder zu bearbeiten."
+  "chat.tools_too_small_hint": "Modelle unter 1,5 Mrd. Gewichten rufen Bildwerkzeuge unzuverlässig auf. Lade ein größeres Chatmodell, um im Chat Bilder zu erstellen oder zu bearbeiten.",
+  "library.remove_confirm": "{count} Datei(en), {size}, in die Quarantäne verschieben? „Wiederherstellen“ holt sie zurück.",
+  "library.select_to_remove": "Wähle Dateien zum Entfernen aus",
+  "library.remove_selected": "Auswahl entfernen ({count})",
+  "library.find_model_for_it": "Passendes Modell suchen",
+  "library.find_compatible_hf": "Kompatibles Modell suchen (Hugging Face)",
+  "library.find_compatible_civitai": "Kompatibles Modell suchen (Civitai)",
+  "cache.kept_note": "Nicht aufgeführt: {size}, die die App verwendet (Modellbilder, laufende Downloads, Laufzeiten, Uploads). Modelle entfernst du in der Modellbibliothek, Downloads stoppst du unter Downloads."
 }

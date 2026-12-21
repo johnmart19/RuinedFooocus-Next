@@ -57,10 +57,15 @@ export function TaskBrowser({
   query,
   media,
   refreshTick = 0,
+  family = "",
+  onClearFamily,
 }: {
   query: string;
   media?: string;
   refreshTick?: number;
+  /** Only this model family (a "Find a compatible model" link). */
+  family?: string;
+  onClearFamily?: () => void;
 }) {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
@@ -121,7 +126,10 @@ export function TaskBrowser({
   }, [task, query, artworkTick, completed, refreshTick, retry]);
 
   const gpu = data?.gpu_vram_bytes ?? null;
-  const item = data?.items.find((row) => row.template === selected) || null;
+  const rows = (data?.items || []).filter(
+    (row) => !family || row.family.toLowerCase() === family.toLowerCase(),
+  );
+  const item = rows.find((row) => row.template === selected) || null;
 
   useEffect(() => {
     if (selected && !window.matchMedia("(min-width: 64rem)").matches) {
@@ -153,6 +161,22 @@ export function TaskBrowser({
   return (
     <div className="flex min-w-0 flex-col-reverse lg:flex-row lg:items-start gap-4">
       <div className="min-w-0 flex-1 space-y-3">
+        {family && (
+          <div className="flex items-center gap-2 text-xs">
+            <span className="px-2 py-1 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]">
+              {t("For {model}", { model: family })}
+            </span>
+            {onClearFamily && (
+              <button
+                type="button"
+                onClick={onClearFamily}
+                className="rf-btn-secondary px-2 py-1 cursor-pointer"
+              >
+                {t("For any model")}
+              </button>
+            )}
+          </div>
+        )}
         {(data?.tasks?.length ?? 0) > 1 && (
           <div className="flex flex-wrap gap-1.5">
             {[{ name: "", count: null }, ...(data?.tasks || [])].map((entry) => (
@@ -190,14 +214,14 @@ export function TaskBrowser({
           <p role="status" className="p-3 text-sm text-[var(--rf-text-muted)]">
             {t("Loading...")}
           </p>
-        ) : data.items.length === 0 ? (
+        ) : rows.length === 0 ? (
           <p role="status" className="p-3 text-sm text-[var(--rf-text-muted)]">
             {t("No results")}
           </p>
         ) : null}
 
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-3">
-          {(loadError ? [] : data?.items || []).map((row) => {
+          {(loadError ? [] : rows).map((row) => {
             const ok = fits(row);
             return (
               // A panel that opens the details; its own button downloads, like Civitai's cards.

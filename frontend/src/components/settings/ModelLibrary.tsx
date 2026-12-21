@@ -57,6 +57,8 @@ interface LibraryPayload {
 }
 
 interface CleanupPreview {
+  /** The files this preview was made for (set by the page). */
+  paths?: string[];
   rows: Array<{
     path: string;
     name: string;
@@ -229,26 +231,44 @@ export const ModelLibrary: React.FC = () => {
     }
   };
 
-  const reviewCleanup = async () => {
+  // Remove: one confirm, then the files move to the quarantine (Restore puts them
+  // back). The detailed list shows only when something can't move or leaves parts.
+  const remove = async (paths: string[]) => {
     setBusy(true);
     try {
-      setPreview(
-        await apiFetch<CleanupPreview>("/api/v1/models/library/cleanup/preview", {
-          method: "POST",
-          body: JSON.stringify({ paths: chosen }),
-        }),
+      const check = await apiFetch<CleanupPreview>("/api/v1/models/library/cleanup/preview", {
+        method: "POST",
+        body: JSON.stringify({ paths }),
+      });
+      const needsLook = check.rows.some(
+        (row) => row.blocked.length > 0 || row.parts_left_unused.length > 0,
       );
+      if (needsLook) {
+        setPreview({ ...check, paths });
+        return;
+      }
+      if (
+        !window.confirm(
+          t("Move {count} file(s), {size}, to the quarantine? Restore puts them back.", {
+            count: paths.length,
+            size: formatSize(check.reclaimable_bytes),
+          }),
+        )
+      ) {
+        return;
+      }
     } finally {
       setBusy(false);
     }
+    await moveToQuarantine(paths);
   };
 
-  const moveToQuarantine = async () => {
+  const moveToQuarantine = async (paths: string[]) => {
     setBusy(true);
     try {
       const result = await apiFetch<{ moved: unknown[] }>("/api/v1/models/library/cleanup", {
         method: "POST",
-        body: JSON.stringify({ paths: chosen }),
+        body: JSON.stringify({ paths }),
       });
       pushToast(
         "success",
@@ -421,11 +441,11 @@ export const ModelLibrary: React.FC = () => {
             <button
               type="button"
               disabled={!chosen.length || busy}
-              onClick={reviewCleanup}
-              title={chosen.length ? undefined : t("Select files to review a cleanup")}
+              onClick={() => void remove(chosen)}
+              title={chosen.length ? undefined : t("Select files to remove")}
               className="rf-btn-secondary px-3 py-1 disabled:opacity-50"
             >
-              {t("Review cleanup ({count})", { count: chosen.length })}
+              {t("Remove selected ({count})", { count: chosen.length })}
             </button>
           </div>
           <ul className="divide-y divide-[var(--rf-border)]">
@@ -468,6 +488,39 @@ export const ModelLibrary: React.FC = () => {
                         {t(status?.[1] ?? item.status)}
                       </span>
                     </button>
+                    {/* The one thing to do about this file, on its row. */}
+                    <span className="shrink-0 w-44 flex justify-end">
+                      {item.status === "missing_parts" ? (
+                        <button
+                          type="button"
+                          onClick={() => void downloadMissing(item)}
+                          className="rf-btn-secondary px-2 py-0.5"
+                        >
+                          {t("Download missing parts")}
+                        </button>
+                      ) : item.status === "needs_base" ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openModels("images", true, "Tasks", {
+                              base: item.family || undefined,
+                            })
+                          }
+                          className="rf-btn-secondary px-2 py-0.5"
+                        >
+                          {t("Find a model for it")}
+                        </button>
+                      ) : item.status === "unsupported" || item.status === "not_model" ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void remove([item.path])}
+                          className="rf-btn-secondary px-2 py-0.5 disabled:opacity-50"
+                        >
+                          {t("Remove")}
+                        </button>
+                      ) : null}
+                    </span>
                   </div>
                   {expanded && (
                     <dl className="mt-1.5 ml-8 grid grid-cols-[9rem_1fr] gap-x-3 gap-y-1 text-[0.6875rem]">
@@ -543,7 +596,10 @@ export const ModelLibrary: React.FC = () => {
                               {item.missing.some((part) => part.bytes)
                                 ? t("Download missing parts ({size})", {
                                     size: formatSize(
-                                      item.missing.reduce((sum, part) => sum + (part.bytes || 0), 0),
+                                      item.missing.reduce(
+                                        (sum, part) => sum + (part.bytes || 0),
+                                        0,
+                                      ),
                                     ),
                                   })
                                 : t("Download missing parts")}
@@ -567,18 +623,25 @@ export const ModelLibrary: React.FC = () => {
                         <>
                           <dt />
                           <dd>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openModels("images", true, "Civitai", {
-                                  category: "Image models",
-                                  base: item.family || undefined,
-                                })
-                              }
-                              className="text-[var(--rf-accent)] hover:underline cursor-pointer"
-                            >
-                              {t("Find a compatible base model")}
-                            </button>
+                            {/* Hugging Face's models (Tasks) and Civitai's fine-tunes,
+                                each listing only this family. */}
+                            {(["Tasks", "Civitai"] as const).map((source) => (
+                              <button
+                                key={source}
+                                type="button"
+                                onClick={() =>
+                                  openModels("images", true, source, {
+                                    category: source === "Civitai" ? "Image models" : undefined,
+                                    base: item.family || undefined,
+                                  })
+                                }
+                                className="mr-3 text-[var(--rf-accent)] hover:underline cursor-pointer"
+                              >
+                                {source === "Tasks"
+                                  ? t("Find a compatible model (Hugging Face)")
+                                  : t("Find a compatible model (Civitai)")}
+                              </button>
+                            ))}
                           </dd>
                         </>
                       )}
@@ -632,7 +695,7 @@ export const ModelLibrary: React.FC = () => {
             <button
               type="button"
               disabled={busy || preview.reclaimable_bytes === 0}
-              onClick={moveToQuarantine}
+              onClick={() => void moveToQuarantine(preview.paths ?? chosen)}
               className="rf-btn-primary px-3 py-1.5 disabled:opacity-50"
             >
               {preview.reclaimable_bytes

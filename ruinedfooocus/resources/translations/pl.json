@@ -4068,5 +4068,12 @@
   "library.download_missing_confirm": "Pobrać {size} brakujących części dla {name}?",
   "library.download_missing_size": "Pobierz brakujące części ({size})",
   "chat.tools_too_small": "Tylko tekst: za mały na narzędzia obrazów",
-  "chat.tools_too_small_hint": "Modele poniżej 1,5 mld wag wywołują narzędzia obrazów zawodnie. Wczytaj większy model czatu, aby tworzyć lub edytować obrazy z czatu."
+  "chat.tools_too_small_hint": "Modele poniżej 1,5 mld wag wywołują narzędzia obrazów zawodnie. Wczytaj większy model czatu, aby tworzyć lub edytować obrazy z czatu.",
+  "library.remove_confirm": "Przenieść {count} plik(ów), {size}, do kwarantanny? „Przywróć” odkłada je z powrotem.",
+  "library.select_to_remove": "Zaznacz pliki do usunięcia",
+  "library.remove_selected": "Usuń zaznaczone ({count})",
+  "library.find_model_for_it": "Znajdź do niego model",
+  "library.find_compatible_hf": "Znajdź zgodny model (Hugging Face)",
+  "library.find_compatible_civitai": "Znajdź zgodny model (Civitai)",
+  "cache.kept_note": "Nie pokazano: {size}, których aplikacja używa (grafiki modeli, trwające pobierania, środowiska uruchomieniowe, przesłane pliki). Modele usuń w Bibliotece modeli, a pobierania zatrzymaj w Pobieraniach."
 }

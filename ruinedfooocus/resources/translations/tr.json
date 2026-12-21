@@ -4068,5 +4068,12 @@
   "library.download_missing_confirm": "{name} için eksik parçaları ({size}) indirmek istiyor musunuz?",
   "library.download_missing_size": "Eksik parçaları indir ({size})",
   "chat.tools_too_small": "Yalnızca metin: görsel araçları için çok küçük",
-  "chat.tools_too_small_hint": "1,5 milyardan az ağırlığa sahip modeller görsel araçlarını güvenilir biçimde çağıramaz. Sohbetten görsel oluşturmak veya düzenlemek için daha büyük bir sohbet modeli yükleyin."
+  "chat.tools_too_small_hint": "1,5 milyardan az ağırlığa sahip modeller görsel araçlarını güvenilir biçimde çağıramaz. Sohbetten görsel oluşturmak veya düzenlemek için daha büyük bir sohbet modeli yükleyin.",
+  "library.remove_confirm": "{count} dosya ({size}) karantinaya taşınsın mı? Geri Yükle onları geri koyar.",
+  "library.select_to_remove": "Kaldırılacak dosyaları seçin",
+  "library.remove_selected": "Seçilenleri kaldır ({count})",
+  "library.find_model_for_it": "Bunun için model bul",
+  "library.find_compatible_hf": "Uyumlu model bul (Hugging Face)",
+  "library.find_compatible_civitai": "Uyumlu model bul (Civitai)",
+  "cache.kept_note": "Listelenmeyen: uygulamanın kullandığı {size} (model görselleri, süren indirmeler, çalışma ortamları, yüklemeler). Modelleri Model Kitaplığı'ndan kaldırın, indirmeleri İndirmeler'den durdurun."
 }

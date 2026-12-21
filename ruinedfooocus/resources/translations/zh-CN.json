@@ -4068,5 +4068,12 @@
   "library.download_missing_confirm": "为 {name} 下载 {size} 的缺失部件？",
   "library.download_missing_size": "下载缺失部件（{size}）",
   "chat.tools_too_small": "仅文本：模型太小，无法使用图像工具",
-  "chat.tools_too_small_hint": "参数少于 15 亿的模型无法可靠地调用图像工具。要在聊天中生成或编辑图片，请加载更大的聊天模型。"
+  "chat.tools_too_small_hint": "参数少于 15 亿的模型无法可靠地调用图像工具。要在聊天中生成或编辑图片，请加载更大的聊天模型。",
+  "library.remove_confirm": "将 {count} 个文件（{size}）移到隔离区？“恢复”可放回原处。",
+  "library.select_to_remove": "选择要移除的文件",
+  "library.remove_selected": "移除所选 ({count})",
+  "library.find_model_for_it": "查找适用的模型",
+  "library.find_compatible_hf": "查找兼容模型 (Hugging Face)",
+  "library.find_compatible_civitai": "查找兼容模型 (Civitai)",
+  "cache.kept_note": "未列出：应用正在使用的 {size}（模型图片、进行中的下载、运行时、上传文件）。在模型库中移除模型，在“下载”中停止下载。"
 }

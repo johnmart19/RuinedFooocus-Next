@@ -299,6 +299,7 @@ def scan(manager, *, hash_files=True, refresh=None):
 def _link(items):
     """Fill uses/used_by, missing parts, duplicates and each item's status."""
     models = [item for item in items if item["kind"] == "checkpoints"]
+    checkpoints = tuple(models)  # `models` is reused below for one family's list.
     by_name = defaultdict(list)
     for item in items:
         by_name[item["name"].casefold()].append(item)
@@ -338,6 +339,10 @@ def _link(items):
             item["family"] = item.get("family") or family
         if item["kind"] == "hypernetworks" and not family:
             family = "SD15"  # Hypernetworks are an SD 1.x technique.
+        if not family and item["kind"] == "loras":
+            # No base named anywhere: the installed model whose layers it targets.
+            family = _layer_family(item, checkpoints)
+            item["family"] = item.get("family") or family
         models = families.get(family, ()) if family else ()
         fits = [model["name"] for model in models]
         item["compatible"] = fits
@@ -377,6 +382,15 @@ def _link(items):
                 item["duplicates"] = [other["path"] for other in copies if other is not item]
                 if item["status"] in ("ready", "needs_base"):
                     item["status"] = "duplicate"
+
+
+def _layer_family(item, models):
+    from ruinedfooocus.features.models.lora_compat import layer_fit
+
+    for model in models:
+        if model.get("family") and layer_fit(model["path"], item["path"]):
+            return lineage(model["family"])
+    return None
 
 
 def _family_retired(family):

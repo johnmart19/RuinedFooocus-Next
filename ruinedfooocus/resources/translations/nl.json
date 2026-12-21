@@ -4068,5 +4068,12 @@
   "library.download_missing_confirm": "{size} aan ontbrekende onderdelen voor {name} downloaden?",
   "library.download_missing_size": "Ontbrekende onderdelen downloaden ({size})",
   "chat.tools_too_small": "Alleen tekst: te klein voor beeldhulpmiddelen",
-  "chat.tools_too_small_hint": "Modellen onder 1,5 miljard gewichten roepen beeldhulpmiddelen onbetrouwbaar aan. Laad een groter chatmodel om vanuit de chat afbeeldingen te maken of te bewerken."
+  "chat.tools_too_small_hint": "Modellen onder 1,5 miljard gewichten roepen beeldhulpmiddelen onbetrouwbaar aan. Laad een groter chatmodel om vanuit de chat afbeeldingen te maken of te bewerken.",
+  "library.remove_confirm": "{count} bestand(en), {size}, naar de quarantaine verplaatsen? Herstellen zet ze terug.",
+  "library.select_to_remove": "Selecteer bestanden om te verwijderen",
+  "library.remove_selected": "Selectie verwijderen ({count})",
+  "library.find_model_for_it": "Zoek er een model voor",
+  "library.find_compatible_hf": "Zoek een compatibel model (Hugging Face)",
+  "library.find_compatible_civitai": "Zoek een compatibel model (Civitai)",
+  "cache.kept_note": "Niet vermeld: {size} die de app in gebruik heeft (modelafbeeldingen, lopende downloads, runtimes, uploads). Verwijder modellen in de Modelbibliotheek en stop downloads bij Downloads."
 }

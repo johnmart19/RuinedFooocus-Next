@@ -113,6 +113,20 @@ def lora_family(path, metadata=None):
     return None
 
 
+def layer_fit(checkpoint_path, lora_path):
+    """Whether a LoRA's layers are the checkpoint's own, from the two file headers
+    only (no ComfyUI import): what the Model Library uses for a LoRA that names no
+    base model, such as Qwen-Image-Edit-Lightning."""
+    try:
+        unet, _text = lora_targets(_header(lora_path))
+        if not unet:
+            return False
+        layers = _layer_names(_signature(checkpoint_path))
+    except Exception:
+        return False
+    return sum(1 for name in unet if _strip(name) in layers) / len(unet) >= THRESHOLD
+
+
 def fit(checkpoint_path, lora_path, *, checkpoint_class=None, lora_metadata=None):
     """FITS, NO or UNKNOWN for one LoRA on one checkpoint."""
     try:
@@ -122,7 +136,10 @@ def fit(checkpoint_path, lora_path, *, checkpoint_class=None, lora_metadata=None
     if unet:
         try:
             signature = _signature(checkpoint_path)
-            keys = _key_map(signature)
+            try:
+                keys = _key_map(signature)
+            except ImportError:
+                keys = None  # Outside the app ComfyUI is not importable: layer names.
             if keys is not None:
                 share = sum(1 for name in unet if name in keys) / len(unet)
             else:
