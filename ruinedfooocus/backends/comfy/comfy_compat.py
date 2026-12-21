@@ -495,6 +495,12 @@ def configure_torch_allocator(torch_platform, os_platform, launch_args=None, *, 
         # expandable_segments:True uses VMM mappings that bypass aimdo's malloc hooks.
         os.environ["PYTORCH_ALLOC_CONF"] = generated or "expandable_segments:False"
         return
+    if torch_platform.startswith("rocm") and os_platform == "Windows":
+        # The Windows HIP runtime keeps freed device memory in its own resource cache
+        # instead of returning it: after an image job RF's process held 3.8 GB that
+        # neither PyTorch (its own cache already holds what it reuses) nor ComfyUI
+        # could free, and the chat model then spilled to shared memory. 0 returns it.
+        os.environ.setdefault("GPU_MAX_RESOURCE_CACHE_SIZE", "0")
     # expandable_segments:True allocates via hipMemCreate/hipMemMap, bypassing aimdo_rocm's
     # hipMalloc hooks (and breaking ROCDXG transfers on WSL), so keep it off for ROCm.
     if "PYTORCH_CUDA_ALLOC_CONF" not in os.environ:

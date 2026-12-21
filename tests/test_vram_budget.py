@@ -108,7 +108,8 @@ class AllocatorTests(unittest.TestCase):
         keep = {
             key: value
             for key, value in os.environ.items()
-            if key not in ("PYTORCH_ALLOC_CONF", "PYTORCH_CUDA_ALLOC_CONF")
+            if key
+            not in ("PYTORCH_ALLOC_CONF", "PYTORCH_CUDA_ALLOC_CONF", "GPU_MAX_RESOURCE_CACHE_SIZE")
         }
         if extra:
             keep.update(extra)
@@ -119,6 +120,18 @@ class AllocatorTests(unittest.TestCase):
             with self._clean_env():
                 comfy_compat.configure_torch_allocator("rocm10.2", os_platform)
                 self.assertEqual(os.environ.get("PYTORCH_ALLOC_CONF"), "expandable_segments:False")
+
+    def test_windows_rocm_returns_freed_memory_to_the_driver(self):
+        # The HIP runtime's resource cache held 3.8 GB after image jobs on Windows.
+        with self._clean_env():
+            comfy_compat.configure_torch_allocator("rocm10.2", "Windows")
+            self.assertEqual(os.environ.get("GPU_MAX_RESOURCE_CACHE_SIZE"), "0")
+        with self._clean_env():
+            comfy_compat.configure_torch_allocator("rocm10.2", "Linux")
+            self.assertNotIn("GPU_MAX_RESOURCE_CACHE_SIZE", os.environ)
+        with self._clean_env({"GPU_MAX_RESOURCE_CACHE_SIZE": "512"}):
+            comfy_compat.configure_torch_allocator("rocm10.2", "Windows")
+            self.assertEqual(os.environ.get("GPU_MAX_RESOURCE_CACHE_SIZE"), "512")
 
     def test_user_alloc_conf_is_preserved(self):
         with self._clean_env({"PYTORCH_ALLOC_CONF": "max_split_size_mb:512"}):

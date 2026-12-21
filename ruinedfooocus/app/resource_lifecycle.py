@@ -543,6 +543,19 @@ def _release_native():
 
         end_native_step()
         module.unload_all_models()
+        # Dynamic VRAM (aimdo) keeps per-stream cast buffers that grow with the
+        # largest weight cast; ComfyUI's own executor drops them after each prompt,
+        # RF's runner does not. Unloaded models' VBARs are freed only once their
+        # reference cycles are collected.
+        reset = getattr(module, "reset_cast_buffers", None)
+        if callable(reset):
+            try:
+                reset()
+            except Exception as error:
+                print(f"[Resources] Could not reset ComfyUI cast buffers: {error}")
+        import gc
+
+        gc.collect()
         module.soft_empty_cache()
 
 

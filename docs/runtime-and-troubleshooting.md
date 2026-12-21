@@ -163,6 +163,13 @@ automatic-setting image cases. All passed runtime, prompt transport and geometry
 Five failed semantic quality review. Selected native comparisons reproduced SDXL/Janku
 object-count errors and a Qwen edit-preservation failure.
 
+On Windows ROCm RF starts with `GPU_MAX_RESOURCE_CACHE_SIZE=0` (unless already
+set). Otherwise the HIP runtime keeps freed device memory in its own cache: after
+a Krea2 image job RF's process held 3.8 GB that neither PyTorch nor ComfyUI could
+release, and the next chat model spilled into shared memory. To check it, run an
+image job, choose **Unload all models** (Settings), then read RF's dedicated GPU memory in Task
+Manager (Details → Dedicated GPU memory): it should fall below 1 GB.
+
 ### GTX 1060 3GB qualification
 
 One PC used driver 582.78, Windows 11 / Python 3.12.10 and Ubuntu 26.04.1
