@@ -1,0 +1,21 @@
+#!/bin/sh
+# Blocks a commit whose staged files fail Ruff (format and lint), Prettier or the
+# translation check: the same checks the Lint workflow runs on the pushed branch.
+# Turn on once per checkout: python tools/format_code.py --install-hook
+cd "$(git rev-parse --show-toplevel)" || exit 1
+for candidate in tools/format/.venv/Scripts/python.exe tools/format/.venv/bin/python \
+    venv/Scripts/python.exe venv/bin/python; do
+    if [ -x "$candidate" ]; then PY=$candidate; break; fi
+done
+PY=${PY:-python}
+"$PY" tools/format_code.py --staged || {
+    echo "pre-commit: fix the problems above (python tools/format_code.py formats), git add, commit again." >&2
+    exit 1
+}
+if git diff --cached --name-only | grep -qE '^(frontend/src/|ruinedfooocus/resources/translations/)'; then
+    "$PY" tools/check_translations.py > /dev/null || {
+        "$PY" tools/check_translations.py | tail -n 20 >&2
+        echo "pre-commit: translation check failed." >&2
+        exit 1
+    }
+fi

@@ -13,3 +13,4 @@ ruinedfooocus/resources/chat_templates/*.jinja -text
 ruinedfooocus/resources/chat_templates/LFM-LICENSE.txt -text whitespace=-blank-at-eol
 *.yml text eol=lf
 *.yaml text eol=lf
+tools/git-hooks/* text eol=lf

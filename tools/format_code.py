@@ -64,6 +64,17 @@ def tracked_files():
     return [Path(name) for name in result.stdout.decode("utf-8").split("\0") if name]
 
 
+def staged_files():
+    """Files a commit adds or changes (the pre-commit hook checks only these)."""
+    result = subprocess.run(
+        ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+    )
+    return [Path(name) for name in result.stdout.decode("utf-8").split("\0") if name]
+
+
 def python_ast(path):
     tree = ast.parse((ROOT / path).read_text(encoding="utf-8-sig"))
     # Formatters may normalize documentation indentation; executable literals
@@ -105,7 +116,7 @@ def command_batches(prefix, files, *, max_units=COMMAND_LINE_UNITS):
         yield command
 
 
-def run(check=False):
+def run(check=False, staged=False):
     local_ruff = Path(sys.executable).with_name("ruff.exe" if sys.platform == "win32" else "ruff")
     ruff = str(local_ruff) if local_ruff.is_file() else shutil.which("ruff")
     node = shutil.which("node")
@@ -114,7 +125,11 @@ def run(check=False):
         raise RuntimeError(
             "Install developer tools: pip install -r tools/format/requirements.txt; npm ci --prefix tools/format"
         )
-    files = tracked_files()
+    files = staged_files() if staged else tracked_files()
+    if staged:
+        check = True
+        # Prettier's own ignore file is applied to listed paths only with this flag.
+        files = [path for path in files if (ROOT / path).is_file()]
     python = [
         str(path)
         for path in files
@@ -139,7 +154,15 @@ def run(check=False):
     commands = [
         ([ruff, "format", *(["--check"] if check else [])], python),
         ([ruff, "check"], python),
-        ([node, str(prettier), "--check" if check else "--write"], web),
+        (
+            [
+                node,
+                str(prettier),
+                "--check" if check else "--write",
+                *(["--ignore-unknown", "--no-error-on-unmatched-pattern"] if staged else []),
+            ],
+            web,
+        ),
     ]
     failed = False
     for prefix, paths in commands:
@@ -178,8 +201,23 @@ def run(check=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument(
+        "--staged",
+        action="store_true",
+        help="Check only the files staged for commit (what the pre-commit hook runs).",
+    )
+    parser.add_argument(
+        "--install-hook",
+        action="store_true",
+        help="Make git run tools/git-hooks before each commit in this checkout.",
+    )
+    args = parser.parse_args()
+    if args.install_hook:
+        subprocess.run(["git", "config", "core.hooksPath", "tools/git-hooks"], cwd=ROOT, check=True)
+        print("Pre-commit checks on: Ruff, Prettier and translations run before each commit.")
+        return 0
     try:
-        return run(parser.parse_args().check)
+        return run(args.check, staged=args.staged)
     except (RuntimeError, subprocess.CalledProcessError) as error:
         print(error, file=sys.stderr)
         return 1

@@ -108,6 +108,13 @@ Keep each commit to one feature and end it with the single trailer
 `tools\format_code.py --check`, and in `frontend\` `npm.cmd run lint` and
 `npm.cmd run build`. Push to the `tauri` branch; never force-push.
 
+Turn on the pre-commit hook once per checkout:
+`venv\Scripts\python.exe tools\format_code.py --install-hook`. Before each commit it
+runs Ruff (format and lint) and Prettier on the staged files, and the translation check
+when UI or translation files are staged, and blocks the commit on a failure: the same
+checks the `Lint` workflow runs after the push. `tools\format_code.py --staged` runs
+it by hand. New files are checked once staged, so `git add` before formatting.
+
 ## Testing on the GPU
 
 Run a private backend with its own settings profile and drive it with an
