@@ -9,4 +9,8 @@ import os
 os.environ.setdefault("PIP_NO_WARN_SCRIPT_LOCATION", "0")
 
 os.chdir(Path(__file__).resolve().parent)
+# The Backend Console in a browser shows this output from the start (standard library only).
+from ruinedfooocus.server import console_buffer  # noqa: E402
+
+console_buffer.install()
 from ruinedfooocus.app import bootstrap  # noqa: E402,F401

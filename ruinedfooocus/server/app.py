@@ -152,6 +152,9 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
         "port": getattr(cfg, "port", None),
     }
 
+    from ruinedfooocus.server import console_buffer
+
+    console_buffer.install()
     app.include_router(create_auth_router())
     app.include_router(system.router)
     app.include_router(media.router)

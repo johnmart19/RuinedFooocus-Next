@@ -23,6 +23,7 @@ import {
   type ConsoleLevel,
   type ConsoleSource,
 } from "@/lib/consoleLogs";
+import { apiFetch } from "@/api/client";
 import { writeClipboard } from "@/lib/clipboard";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -95,6 +96,32 @@ export const BackendConsole: React.FC<{
 }> = ({ url, logs, isTauriApp, onRestart, onClear, onClose }) => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
+  const appendBackendLogs = useAppStore((s) => s.appendBackendLogs);
+  // In a browser the page cannot read the server's output: it asks for the newest
+  // lines while the console is open (the desktop app receives them as events).
+  const lastLine = useRef(-1);
+  useEffect(() => {
+    if (isTauriApp) return;
+    let stopped = false;
+    const poll = async () => {
+      try {
+        const res = await apiFetch<{ lines: string[]; last: number }>(
+          `/api/v1/console?after=${lastLine.current}`,
+        );
+        if (stopped) return;
+        lastLine.current = res.last;
+        if (res.lines.length) appendBackendLogs(res.lines);
+      } catch {
+        // The next poll tries again (a restart, a lost connection).
+      }
+    };
+    void poll();
+    const timer = window.setInterval(() => void poll(), 1500);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [isTauriApp, appendBackendLogs]);
   const [wrap, setWrap] = useState(true);
   const [expanded, setExpanded] = useState(false);
   // Its height, dragged on the top edge and remembered; the page above shrinks to fit.
@@ -556,9 +583,7 @@ export const BackendConsole: React.FC<{
             </div>
           ) : entries.length === 0 ? (
             <div className="text-[var(--rf-text-dim)] px-1 py-2">
-              {isTauriApp
-                ? t("No backend logs captured yet.")
-                : t("Logs are shown in the server terminal in browser mode.")}
+              {t("No backend logs captured yet.")}
             </div>
           ) : (
             entries.map((entry) => (

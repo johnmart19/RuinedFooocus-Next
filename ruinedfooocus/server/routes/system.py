@@ -710,6 +710,15 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
     }
 
 
+@router.get("/console", dependencies=[Depends(require_owner_mode)])
+def console_lines(after: int = Query(-1)):
+    """The backend's recent output, for the Backend Console in a browser (the desktop
+    app reads stdout itself). `after` is the `last` of the previous answer."""
+    from ruinedfooocus.server import console_buffer
+
+    return console_buffer.lines_after(after)
+
+
 @router.get("/hardware", dependencies=[Depends(require_owner_mode)])
 def get_hardware(include_unavailable: bool = Query(False)):
     return _hardware_payload(include_unavailable=include_unavailable)

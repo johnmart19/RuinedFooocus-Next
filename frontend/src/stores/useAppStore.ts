@@ -82,6 +82,8 @@ interface AppState {
   setFontScale: (scale: number) => void;
   setConsoleOpen: (open: boolean) => void;
   clearBackendLogs: () => void;
+  /** Lines read from GET /api/v1/console (browser mode). */
+  appendBackendLogs: (lines: string[]) => void;
   setLoginRequired: (required: boolean) => void;
   pushToast: (kind: ToastItem["kind"], message: string) => void;
   dismissToast: (id: string) => void;
@@ -256,6 +258,13 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setConsoleOpen: (open) => set({ consoleOpen: open }),
   clearBackendLogs: () => set((s) => ({ backend: { ...s.backend, logs: [] } })),
+  appendBackendLogs: (lines) =>
+    set((s) => ({
+      backend: {
+        ...s.backend,
+        logs: lines.reduce<string[]>((acc, line) => appendRawConsoleLog(acc, line), s.backend.logs),
+      },
+    })),
   setLoginRequired: (required) => set({ loginRequired: required }),
 
   pushToast: (kind, message) => {
