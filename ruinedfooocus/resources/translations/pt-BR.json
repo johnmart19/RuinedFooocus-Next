@@ -4122,5 +4122,6 @@
   "chat.mem.saved_by": "salvo por {who}",
   "chat.mem.saved_when": "Salvo: {when}",
   "chat.mem.no_details": "Sem detalhes.",
-  "chat.mem.pick": "Escolha uma nota para ler ou alterar. Sobre você e Preferências estão em toda conversa; Projetos e Referências são lidos quando uma conversa precisa."
+  "chat.mem.pick": "Escolha uma nota para ler ou alterar. Sobre você e Preferências estão em toda conversa; Projetos e Referências são lidos quando uma conversa precisa.",
+  "chat.mem.all_notes": "Todas as notas"
 }

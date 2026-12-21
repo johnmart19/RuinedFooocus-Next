@@ -4122,5 +4122,6 @@
   "chat.mem.saved_by": "由 {who} 保存",
   "chat.mem.saved_when": "保存于 {when}",
   "chat.mem.no_details": "没有详情。",
-  "chat.mem.pick": "选择一条笔记即可查看或修改。“关于你”和“偏好”在每次聊天中都会加载；项目和参考在聊天需要时读取。"
+  "chat.mem.pick": "选择一条笔记即可查看或修改。“关于你”和“偏好”在每次聊天中都会加载；项目和参考在聊天需要时读取。",
+  "chat.mem.all_notes": "全部笔记"
 }

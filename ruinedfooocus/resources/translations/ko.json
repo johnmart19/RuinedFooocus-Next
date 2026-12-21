@@ -4122,5 +4122,6 @@
   "chat.mem.saved_by": "{who}이(가) 저장",
   "chat.mem.saved_when": "저장: {when}",
   "chat.mem.no_details": "세부 정보 없음.",
-  "chat.mem.pick": "노트를 선택해 읽거나 수정하세요. '나에 대해'와 '선호'는 모든 채팅에 들어가고, 프로젝트와 참고 자료는 필요할 때 읽습니다."
+  "chat.mem.pick": "노트를 선택해 읽거나 수정하세요. '나에 대해'와 '선호'는 모든 채팅에 들어가고, 프로젝트와 참고 자료는 필요할 때 읽습니다.",
+  "chat.mem.all_notes": "모든 노트"
 }

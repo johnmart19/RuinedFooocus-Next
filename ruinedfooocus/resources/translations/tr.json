@@ -4122,5 +4122,6 @@
   "chat.mem.saved_by": "{who} tarafından kaydedildi",
   "chat.mem.saved_when": "Kaydedildi: {when}",
   "chat.mem.no_details": "Ayrıntı yok.",
-  "chat.mem.pick": "Okumak veya değiştirmek için bir not seçin. Hakkınızda ve Tercihler her sohbette bulunur; Projeler ve Başvurular bir sohbet ihtiyaç duyduğunda okunur."
+  "chat.mem.pick": "Okumak veya değiştirmek için bir not seçin. Hakkınızda ve Tercihler her sohbette bulunur; Projeler ve Başvurular bir sohbet ihtiyaç duyduğunda okunur.",
+  "chat.mem.all_notes": "Tüm notlar"
 }

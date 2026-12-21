@@ -4122,5 +4122,6 @@
   "chat.mem.saved_by": "zapisane przez: {who}",
   "chat.mem.saved_when": "Zapisano: {when}",
   "chat.mem.no_details": "Brak szczegółów.",
-  "chat.mem.pick": "Wybierz notatkę, aby ją przeczytać lub zmienić. „O tobie” i „Preferencje” są w każdym czacie; Projekty i Odnośniki są czytane, gdy czat ich potrzebuje."
+  "chat.mem.pick": "Wybierz notatkę, aby ją przeczytać lub zmienić. „O tobie” i „Preferencje” są w każdym czacie; Projekty i Odnośniki są czytane, gdy czat ich potrzebuje.",
+  "chat.mem.all_notes": "Wszystkie notatki"
 }

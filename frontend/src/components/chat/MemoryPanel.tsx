@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import { Brain, Plus, X } from "lucide-react";
+import { ArrowLeft, Brain, Plus, X } from "lucide-react";
 import { apiFetch } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
@@ -124,6 +124,7 @@ export function MemoryPanel({
   };
 
   const note = memories.find((row) => row.id === selected) || null;
+  const showingNote = Boolean(note || editing);
   const savedAt = (row: Memory) =>
     row.modified ? new Date(row.modified * 1000).toLocaleString() : row.created || "";
   const loading = (category: string) =>
@@ -181,7 +182,12 @@ export function MemoryPanel({
               </button>
             </div>
             <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[16rem_1fr]">
-              <div className="min-h-0 flex flex-col border-b md:border-b-0 md:border-r border-[var(--rf-border)]">
+              {/* On a phone one view at a time: the list, or the open note. */}
+              <div
+                className={`min-h-0 flex-col md:flex md:border-r border-[var(--rf-border)] ${
+                  showingNote ? "hidden" : "flex"
+                }`}
+              >
                 <div className="p-2">
                   <button
                     type="button"
@@ -231,16 +237,42 @@ export function MemoryPanel({
                     );
                   })}
                 </div>
-                <label className="flex items-center justify-between gap-2 p-3 border-t border-[var(--rf-border)]">
-                  <span>{t("Use memories in chats")}</span>
-                  <input
-                    type="checkbox"
-                    checked={enabled}
-                    onChange={(event) => onEnabled(event.target.checked)}
-                  />
-                </label>
+                <div className="p-3 border-t border-[var(--rf-border)] space-y-2">
+                  <label className="flex items-center justify-between gap-2">
+                    <span>{t("Use memories in chats")}</span>
+                    <input
+                      type="checkbox"
+                      checked={enabled}
+                      onChange={(event) => onEnabled(event.target.checked)}
+                    />
+                  </label>
+                  {memories.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => void clearAll()}
+                      className="text-[var(--rf-danger)] hover:underline cursor-pointer"
+                    >
+                      {t("Delete all memories")}
+                    </button>
+                  )}
+                </div>
               </div>
-              <div className="min-h-0 overflow-y-auto p-4 space-y-3">
+              <div
+                className={`min-h-0 overflow-y-auto p-4 space-y-3 md:block ${
+                  showingNote ? "block" : "hidden"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelected(null);
+                    setEditing(null);
+                  }}
+                  className="md:hidden flex items-center gap-1 text-[var(--rf-text-muted)] cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  {t("All notes")}
+                </button>
                 {editing ? (
                   <div className="space-y-2">
                     <input
@@ -294,7 +326,9 @@ export function MemoryPanel({
                         {loading(note.category)}
                         {note.source ? ` · ${t("saved by {who}", { who: note.source })}` : ""}
                       </div>
-                      {note.path && <div className="break-all font-mono">{note.path}</div>}
+                      {note.path && (
+                        <div className="font-mono [overflow-wrap:anywhere]">{note.path}</div>
+                      )}
                       <div>{t("Saved {when}", { when: savedAt(note) })}</div>
                     </div>
                     <div className="flex gap-2">
@@ -321,7 +355,7 @@ export function MemoryPanel({
                       </button>
                     </div>
                     {note.details ? (
-                      <div className="rounded-lg bg-[var(--rf-bg-input)] p-3 whitespace-pre-wrap leading-relaxed">
+                      <div className="rounded-lg bg-[var(--rf-bg-input)] p-3 whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]">
                         {note.details}
                       </div>
                     ) : (
@@ -334,15 +368,6 @@ export function MemoryPanel({
                       "Pick a note to read or change it. About you and Preferences are in every chat; Projects and References are read when a chat needs them.",
                     )}
                   </p>
-                )}
-                {memories.length > 0 && !editing && (
-                  <button
-                    type="button"
-                    onClick={() => void clearAll()}
-                    className="text-[var(--rf-danger)] hover:underline cursor-pointer"
-                  >
-                    {t("Delete all memories")}
-                  </button>
                 )}
               </div>
             </div>
