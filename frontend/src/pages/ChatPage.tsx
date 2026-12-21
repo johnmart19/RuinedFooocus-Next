@@ -396,7 +396,9 @@ export const ChatPage: React.FC = () => {
     const timer = window.setTimeout(() => {
       saveChat<ChatMsg>({
         id: chatId,
-        title: chatTitle(messages),
+        // A chat keeps its first title: compaction removes the first message.
+        title:
+          loadChats<ChatMsg>().find((chat) => chat.id === chatId)?.title || chatTitle(messages),
         updated: Date.now(),
         run: serverRun,
         messages,
@@ -1623,7 +1625,7 @@ export const ChatPage: React.FC = () => {
             {historyOpen && (
               <div
                 role="menu"
-                className="absolute z-30 mt-1 w-80 max-h-96 overflow-y-auto rf-panel rounded-lg p-1 shadow-lg"
+                className="fixed inset-x-4 sm:absolute sm:inset-x-auto z-30 mt-1 sm:w-80 max-h-96 overflow-y-auto rf-panel rounded-lg p-1 shadow-lg"
               >
                 {savedChats.length === 0 ? (
                   <p className="px-2 py-1.5 text-[var(--rf-text-muted)]">

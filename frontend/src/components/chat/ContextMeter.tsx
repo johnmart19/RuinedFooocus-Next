@@ -85,7 +85,7 @@ export function ContextMeter({
         )}
       </button>
       {open && (
-        <div className="absolute z-30 mt-1 w-80 rf-panel rounded-lg p-3 shadow-lg space-y-3 text-xs">
+        <div className="fixed inset-x-4 sm:absolute sm:inset-x-auto z-30 mt-1 sm:w-80 rf-panel rounded-lg p-3 shadow-lg space-y-3 text-xs">
           <div className="flex items-baseline justify-between">
             <span className="font-semibold">{t("Context")}</span>
             <span className="font-mono text-[var(--rf-text-muted)]">
