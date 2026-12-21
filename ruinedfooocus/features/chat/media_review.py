@@ -157,7 +157,9 @@ def mesh_views(path):
         bary[first] = 1 / 3  # The centroid of every triangle.
         corners_rep = corners[index]
         points = np.einsum("nk,nkd->nd", bary, corners_rep)
-        normal = np.cross(corners_rep[:, 1] - corners_rep[:, 0], corners_rep[:, 2] - corners_rep[:, 0])
+        normal = np.cross(
+            corners_rep[:, 1] - corners_rep[:, 0], corners_rep[:, 2] - corners_rep[:, 0]
+        )
         normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-12)
         triangles.append((points, normal))
         colors.append(_face_colors(document, primitive, faces[index], bary))
