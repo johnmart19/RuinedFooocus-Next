@@ -263,6 +263,162 @@ def _template_variables(template):
     )
 
 
+EFFORT_ORDER = ("minimal", "low", "medium", "high", "xhigh", "max")
+
+
+def _render_template(template, **kwargs):
+    from jinja2.ext import Extension, loopcontrols
+    from jinja2.sandbox import ImmutableSandboxedEnvironment
+
+    class _GenerationExtension(Extension):
+        tags = {"generation"}
+
+        def parse(self, parser):
+            next(parser.stream)
+            return parser.parse_statements(("name:endgeneration",), drop_needle=True)
+
+    def raise_exception(message):
+        raise ValueError(message)
+
+    environment = ImmutableSandboxedEnvironment(
+        extensions=[_GenerationExtension, loopcontrols], trim_blocks=True, lstrip_blocks=True
+    )
+    environment.globals.update(raise_exception=raise_exception, strftime_now=lambda f: "")
+    return environment.from_string(template).render(
+        messages=[{"role": "user", "content": "Hi"}],
+        add_generation_prompt=True,
+        bos_token="",
+        eos_token="",
+        **kwargs,
+    )
+
+
+@lru_cache(maxsize=32)
+def template_reasoning_choices(template):
+    """What a model's own chat template accepts for thinking, found by rendering it.
+
+    Templates differ: gpt-oss takes low/medium/high, Qwen 3.8 low/medium/xhigh,
+    Qwen4 off/low/high/xhigh, Inkling none..max, Gemma only an on/off flag. A value
+    counts when the template names it, renders with it and the prompt changes.
+    Returns {"Off": kwargs, "On": kwargs, "Low": kwargs, ...}; empty without control.
+    """
+
+    def render(**kwargs):
+        try:
+            return _render_template(template, **kwargs)
+        except Exception:
+            return None
+
+    named = {
+        value
+        for value in (*EFFORT_ORDER, "none", "off")
+        if f"'{value}'" in template or f'"{value}"' in template
+    }
+    choices = {}
+    if "reasoning_effort" in template:
+        candidates = [value for value in EFFORT_ORDER if value in named]
+        if len(candidates) < 2:
+            # Free text (gpt-oss writes "Reasoning: <effort>" and names only its
+            # default): the low/medium/high such templates are trained on.
+            candidates = ["low", "medium", "high"]
+        efforts = {value: render(reasoning_effort=value) for value in candidates}
+        efforts = {value: text for value, text in efforts.items() if text is not None}
+        if len(set(efforts.values())) > 1:
+            choices.update((value.title(), {"reasoning_effort": value}) for value in efforts)
+            on = efforts[max(efforts, key=EFFORT_ORDER.index)]
+            for off in ("none", "off"):
+                text = off in named and render(reasoning_effort=off)
+                if text and text != on:
+                    choices["Off"] = {"reasoning_effort": off}
+                    break
+    if "enable_thinking" in template:
+        on, off = render(enable_thinking=True), render(enable_thinking=False)
+        if on and off and on != off:
+            choices["On"] = {"enable_thinking": True}
+            choices.setdefault("Off", {"enable_thinking": False})
+    return choices
+
+
+def chat_reasoning(choices, level):
+    """The template kwargs for Chat's Low/Medium/High: the named effort, else the
+    nearest one the template takes; with only an on/off switch, Low is Off."""
+    level = str(level or "").lower()
+    if level not in ("low", "medium", "high"):
+        return None
+    efforts = [value for value in EFFORT_ORDER if value.title() in choices]
+    if efforts:
+        wanted = EFFORT_ORDER.index(level)
+        best = min(
+            efforts,
+            key=lambda value: (abs(EFFORT_ORDER.index(value) - wanted), -EFFORT_ORDER.index(value)),
+        )
+        return dict(choices[best.title()])
+    if level == "low" and "Off" in choices:
+        return dict(choices["Off"])
+    if level != "low" and "On" in choices:
+        return dict(choices["On"])
+    return None
+
+
+def level_kwargs(capability, level):
+    """Template kwargs for Chat's Low/Medium/High on any loaded model, or None."""
+    control = (capability or {}).get("control")
+    if control == "template":
+        return chat_reasoning(capability["choices"], level)
+    if control == "reasoning_effort":
+        choices = {effort: {"reasoning_effort": effort.lower()} for effort in capability["efforts"]}
+        if "Off" in capability["modes"]:
+            choices["Off"] = {"reasoning_effort": "none"}
+        return chat_reasoning(choices, level)
+    if control == "enable_thinking":
+        return chat_reasoning(
+            {"Off": {"enable_thinking": False}, "On": {"enable_thinking": True}}, level
+        )
+    return None
+
+
+def least_thinking(capability):
+    """The model's own off switch, else its lowest effort, else nothing. A fixed
+    enable_thinking=False + reasoning_effort=low broke Qwen4's template, which
+    rejects that pair as conflicting."""
+    capability = capability or {}
+    if capability.get("control") == "template":
+        choices = capability["choices"]
+        return dict(choices.get("Off") or chat_reasoning(choices, "low") or {})
+    if "Off" in capability.get("modes", ()):
+        return controlled_reasoning_kwargs(capability, {"mode": "Off", "effort": "Auto"})
+    return level_kwargs(capability, "low") or {}
+
+
+def _template_reasoning(result, values, template):
+    """Reasoning controls read from an unprofiled model's own chat template."""
+    if values.get("llm_runtime", "llama.cpp") == "llama.cpp":
+        flags = {
+            token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))
+        }
+        if any(
+            flag.startswith(("--chat-template", "--reasoning")) or flag in ("--no-jinja", "-rea")
+            for flag in flags
+        ):
+            return {
+                **result,
+                "reason": "Custom template or server reasoning arguments control this load.",
+            }
+    choices = template_reasoning_choices(template)
+    if not choices:
+        return {**result, "reason": "This model's chat template has no thinking control."}
+    efforts = tuple(value.title() for value in EFFORT_ORDER if value.title() in choices)
+    return {
+        **result,
+        "modes": tuple(mode for mode in ("Auto", "Off", "On") if mode == "Auto" or mode in choices)
+        + (("On",) if efforts and "On" not in choices else ()),
+        "efforts": efforts,
+        "control": "template",
+        "choices": choices,
+        "reason": "Read from the model's own chat template.",
+    }
+
+
 def initialized_reasoning(
     artifact, values, template, *, initialized=False, initialized_runtime=None
 ):
@@ -279,15 +435,12 @@ def initialized_reasoning(
         "reason": "Load a verified model to configure reasoning.",
         "template_sha256": None,
     }
-    if (
-        not initialized
-        or artifact is None
-        or not artifact.get("artifact", {}).get("sha256")
-        or not isinstance(template, str)
-        or not template
-    ):
+    if not initialized or not isinstance(template, str) or not template:
         return result
     result["template_sha256"] = hashlib.sha256(template.encode("utf-8")).hexdigest()
+    if artifact is None or not artifact.get("artifact", {}).get("sha256"):
+        # A model RF has no profile for: its own chat template decides.
+        return _template_reasoning(result, values, template)
     if values.get("llm_runtime", "llama.cpp") == "llama.cpp":
         flags = {
             token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))
@@ -376,6 +529,13 @@ def controlled_reasoning_kwargs(capability, values):
         raise ValueError("This model has no established reasoning off switch.")
     if effort != "Auto" and (effort not in capability["efforts"] or mode == "Off"):
         raise ValueError("This model/mode does not support that reasoning effort.")
+    if capability["control"] == "template":
+        choices = capability["choices"]
+        if mode == "Off":
+            return dict(choices["Off"])
+        if effort != "Auto":
+            return dict(choices[effort.title()])
+        return dict(choices.get("On", {})) if mode == "On" else {}
     if capability["control"] == "enable_thinking":
         return {} if mode == "Auto" else {"enable_thinking": mode == "On"}
     if mode == "Off":
@@ -764,6 +924,15 @@ class ProfiledChatClient:
                 # Unknown/unsupported saved preferences cannot break model startup.
                 kwargs = {}
                 status = "Saved reasoning preference is inactive: " + str(error)
+        # Chat's Low/Medium/High (and the OpenAI-style field): the nearest setting
+        # this model's template takes, never sent to llama-server as raw text.
+        level = data.get("reasoning_effort")
+        if isinstance(level, str) and level.lower() in ("low", "medium", "high"):
+            chosen = level_kwargs(self.reasoning_capability, level)
+            if chosen is None:
+                status = f"Reasoning {level}: this model has no thinking control."
+            else:
+                kwargs = chosen
         if is_lfm3(self.profile):
             kwargs.setdefault("enable_thinking", False)
         override = data.get("chat_template_kwargs", {})
@@ -787,6 +956,10 @@ class ProfiledChatClient:
         request.pop("_rf_task", None)
         template = self.reasoning_state(data)["template_kwargs"]
         request.pop("_rf_reasoning", None)
+        if isinstance(request.get("reasoning_effort"), str) and request[
+            "reasoning_effort"
+        ].lower() in ("low", "medium", "high"):
+            request.pop("reasoning_effort")
         explicit_template = request.pop("chat_template_kwargs", {})
         explicit_template = {} if explicit_template is None else explicit_template
         thinking = self.profile.get("capabilities", {}).get("thinking", {})

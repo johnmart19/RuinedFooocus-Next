@@ -864,17 +864,18 @@ class pipeline:
                         }
                     )
                 check()
-                # A short verdict: no thinking (Qwen, LFM: enable_thinking; GPT-OSS:
-                # low effort; other templates ignore both) and a bounded length.
+                # A short verdict: the model's own off switch (or lowest effort) and
+                # a bounded length.
+                from ruinedfooocus.features.chat.model_profiles import least_thinking
+
                 self.llm.handle_chat_completions(
                     {
                         "stream": True,
                         "messages": messages,
                         "max_tokens": 400,
-                        "chat_template_kwargs": {
-                            "enable_thinking": False,
-                            "reasoning_effort": "low",
-                        },
+                        "chat_template_kwargs": least_thinking(
+                            getattr(self.llm, "reasoning_capability", None)
+                        ),
                     },
                     stream,
                 )
@@ -1398,6 +1399,8 @@ class pipeline:
             reasoning_request = (
                 {"_rf_reasoning": gen_data["reasoning"]} if "reasoning" in gen_data else {}
             )
+            if gen_data.get("reasoning_level"):
+                reasoning_request["reasoning_effort"] = gen_data["reasoning_level"]
             worker.add_result(
                 gen_data["task_id"], "reasoning", self.llm.reasoning_state(reasoning_request)
             )

@@ -886,7 +886,13 @@ def _image_chat_stream(
     if payload.max_tokens:
         gen_data["max_tokens"] = payload.max_tokens
     if payload.reasoning_effort:
-        gen_data["reasoning"] = payload.reasoning_effort
+        # Low/Medium/High: mapped onto the loaded model's own thinking control.
+        gen_data["reasoning_level"] = payload.reasoning_effort
+    elif reviewing or payload.force_image:
+        # Turns the app starts (checking a video or 3D result it made, an explicit
+        # image action) need a verdict or one tool call, not a long think: Qwen 3.8
+        # and Muse default to their highest effort.
+        gen_data["reasoning_level"] = "low"
     token = _REQUEST_OWNER.set(owner)
     try:
         # Capture explicit permissions from this browser request.
