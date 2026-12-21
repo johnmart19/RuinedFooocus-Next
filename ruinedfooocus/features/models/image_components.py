@@ -261,12 +261,29 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
 
     # The model's own template: one class can cover variants with different text
     # encoders (Flux 2 dev with Mistral 24B, Klein 9B with Qwen3 8B).
+    from ruinedfooocus.backends.comfy import template_classes
+    from ruinedfooocus.features.models.resource_defaults import RESOURCE_DEFAULTS
+
     try:
-        own_template = comfy_templates.template_for(checkpoint)
+        # A template that ships this very file first (FLUX.2 Klein 9B KV's edit
+        # template), else the model's template.
+        file_template = template_classes.template_for_file(checkpoint.name)
+        own_template = file_template or comfy_templates.template_for(checkpoint)
     except Exception:  # No template data: the class's primary template.
-        own_template = None
+        file_template = own_template = None
     tpl_comp = comfy_templates.class_template_components(architecture, own_template)
-    if architecture not in IMAGE_COMPONENTS:
+    # The class's fixed parts fit its usual variant: FLUX.2 Dev's Mistral 24B. A file
+    # whose own template names other encoders (Klein 9B KV: Qwen3 8B) uses those;
+    # Dev's encoder failed there (512x15360 vs 12288x4096).
+    template_clips = {item["name"] for item in (tpl_comp or {}).get("clips") or ()}
+    fixed_clips = {
+        RESOURCE_DEFAULTS.get(key, key)
+        for key in (IMAGE_COMPONENTS.get(architecture) or {}).get("clip_names", ())
+    }
+    use_template = architecture not in IMAGE_COMPONENTS or bool(
+        file_template and template_clips and not template_clips & fixed_clips
+    )
+    if use_template:
         pixel_space = bool(tpl_comp and tpl_comp.get("pixel_space"))
         template_slots = []
         if tpl_comp:

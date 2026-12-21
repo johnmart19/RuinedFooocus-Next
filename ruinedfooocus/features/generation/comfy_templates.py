@@ -2197,6 +2197,17 @@ def edit_template_for(model, count=1):
         return None
     # An Image Edit template first; a model without one (Krea 2) edits through
     # its Style Reference template, which redraws the prompt in the source's style.
+    # A template that names this very file comes first: FLUX.2 has edit templates for
+    # Dev and Klein that need different text encoders, and the class alone picked
+    # Dev's for a Klein model (its 17 GB encoder downloaded for nothing).
+    wanted = Path(path).name.lower()
+
+    def names_file(template_id):
+        try:
+            return wanted in json.dumps(template_document(template_id)).lower()
+        except (OSError, ValueError):
+            return False
+
     for tag in ("Image Edit", "Style Reference"):
         candidates = []
         for template_id in template_classes.templates_for(model_class):
@@ -2204,10 +2215,20 @@ def edit_template_for(model, count=1):
             if tag not in (entry.get("tags") or []):
                 continue
             loaders = len(image_loaders(template_id))
-            if 1 <= loaders <= count:
-                candidates.append((-loaders, -int(entry.get("usage") or 0), template_id))
+            own = names_file(template_id)
+            # The file's own template may take more images than given (Klein KV's
+            # takes two references): the spare inputs repeat the last image.
+            if 1 <= loaders and (loaders <= count or own):
+                candidates.append(
+                    (
+                        not own,
+                        -loaders,
+                        -int(entry.get("usage") or 0),
+                        template_id,
+                    )
+                )
         if candidates:
-            return min(candidates)[2]
+            return min(candidates)[-1]
     return None
 
 
@@ -3785,7 +3806,13 @@ def compose(template_id, model_path, data, loras=(), components=None):
         # The same diffusion model, through ComfyUI-GGUF's loader.
         prompt[model.node] = {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": name}}
     _apply_values(prompt, flow, found, values, advanced)
-    for key, image in zip(image_loaders(template_id), edit_images or (), strict=False):
+    loaders = image_loaders(template_id)
+    images = list(edit_images or ())
+    if images and len(images) < len(loaders):
+        # A template for more images than given (the model file's own edit template):
+        # spare inputs get the last image, not the template's sample file.
+        images += [images[-1]] * (len(loaders) - len(images))
+    for key, image in zip(loaders, images, strict=False):
         prompt[key]["inputs"]["image"] = image
     if media_image_name:
         for node in prompt.values():

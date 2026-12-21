@@ -11,6 +11,7 @@ from pathlib import Path
 from ruinedfooocus.backends.comfy.component_selection import normalize_component_overrides
 from ruinedfooocus.core.model_formats import is_safetensors
 from ruinedfooocus.features.models.model_identity import file_signature
+from ruinedfooocus.features.models.resource_defaults import RESOURCE_DEFAULTS
 
 PROFILE_KEY = "image_component_profiles"
 REQUEST_KEY = "image_component_overrides"
@@ -160,6 +161,9 @@ def freeze_choices(checkpoint, family, values, paths, overrides=None, *, include
             if row["status"] == "Embedded in checkpoint"
             else choices.get(row["key"], values.get(row["key"]) or None)
             for row in state["rows"]
+            # A template's own parts (template_clip_0: FLUX.2 Klein KV's Qwen3 8B)
+            # are not a choosable slot.
+            if row["key"] in RESOURCE_DEFAULTS
         }
     )
     if include_inventory:
