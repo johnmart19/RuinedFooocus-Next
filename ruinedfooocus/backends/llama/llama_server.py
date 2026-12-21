@@ -311,7 +311,7 @@ class Server:
             lookup_table_arguments,
         )
 
-        extra += drafter_arguments(model, gpu=gpu, backend=self.backend)
+        extra += drafter_arguments(model, gpu=gpu, backend=self.backend, settings=settings)
         extra += lookup_table_arguments(model)
         if not gpu:
             extra += [
@@ -433,12 +433,17 @@ class Server:
                 # Native model/buffer information uses trace level, not debug.
                 log_options += ["--verbosity", "4"]
         jinja_options = [] if "--no-jinja" in existing_flags else ["--jinja"]
+        context = int(settings.get("llm_n_ctx", 8192))
+        if gpu:
+            self._make_room(model, settings, extra, context or 8192)
+        if context == 0:
+            context = self._auto_context(model, settings, gpu, extra)
         command = [
             str(executable),
             "--model",
             str(Path(model).resolve()),
             "--ctx-size",
-            str(int(settings.get("llm_n_ctx", 8192))),
+            str(context),
             "--n-predict",
             str(int(-1 if predict is None else predict)),
             "--n-gpu-layers",
@@ -607,6 +612,79 @@ class Server:
             self._cleanup()
         else:
             self.session.close()
+
+    def _make_room(self, model, settings, extra, context):
+        """Free ComfyUI's cached image models when this chat model would not fit beside
+        them. After Chat made an image, Anima's 3.8 GB stayed in VRAM and Qwen4's 19.5
+        GB went partly to shared memory (paged to RAM, much slower). They reload with
+        the next image job; a running job keeps its models (release refuses)."""
+        from ruinedfooocus.backends.llama.context_fit import gpu_weight_bytes, needed_bytes
+
+        def after(flag):
+            return extra[extra.index(flag) + 1] if flag in extra else None
+
+        try:
+            from ruinedfooocus.app import resource_monitor, resource_lifecycle
+
+            vram = resource_monitor.sample().get("vram") or {}
+            if vram.get("free") is None:
+                return
+            free = vram["free"] + vram.get("rf_by_role", {}).get("chat", 0)
+            kv_type = settings.get("llm_kv_cache_type", "Auto")
+            need = needed_bytes(
+                model,
+                gpu_weight_bytes(model, (after("--mmproj"), after("--model-draft"))),
+                context,
+                "f16" if kv_type == "Auto" else kv_type,
+                int(settings.get("llm_vram_margin_mb", 768)),
+            )
+            if free >= need:
+                return
+            if resource_lifecycle._release_image_models():
+                print(
+                    f"Chat: freed ComfyUI's image models for the chat model "
+                    f"({need / 1024**3:.1f} GiB needed, {free / 1024**3:.1f} GiB was free)"
+                )
+        except Exception as error:  # Never block a load on the estimate.
+            print(f"Chat: could not check free VRAM ({type(error).__name__}: {error})")
+
+    def _auto_context(self, model, settings, gpu, extra):
+        """Context window 0 is Auto: the largest that fits the free VRAM (context_fit),
+        never llama.cpp's -c 0, which asks for the whole trained context (1M tokens)."""
+        from ruinedfooocus.backends.llama.context_fit import (
+            MIN_CONTEXT,
+            auto_context,
+            gpu_weight_bytes,
+        )
+
+        def after(flag):
+            return extra[extra.index(flag) + 1] if flag in extra else None
+
+        if not gpu:
+            # RAM holds the cache on CPU: a generous but bounded window.
+            context, facts = 32768, {"reason": "CPU"}
+        else:
+            from ruinedfooocus.app import resource_monitor
+
+            try:
+                vram = resource_monitor.sample().get("vram") or {}
+                # This model replaces the chat model loaded now: its memory frees.
+                free = vram.get("free")
+                free = None if free is None else free + vram.get("rf_by_role", {}).get("chat", 0)
+            except Exception:
+                free = None
+            kv_type = settings.get("llm_kv_cache_type", "Auto")
+            context, facts = auto_context(
+                model,
+                free_bytes=free,
+                weight_bytes=gpu_weight_bytes(model, (after("--mmproj"), after("--model-draft"))),
+                kv_type="f16" if kv_type == "Auto" else kv_type,
+                margin_mb=int(settings.get("llm_vram_margin_mb", 768)),
+            )
+            context = context or 8192
+        self.auto_context = {"context": context, **facts}
+        print(f"Chat context: Auto, {context} tokens {facts}")
+        return max(MIN_CONTEXT, context)
 
     def _request(self, endpoint, data, callback=None):
         with self.session.post(

@@ -61,7 +61,12 @@ INTEGER_RANGES = {
     "images_per_page": (1, 1000),
     "hint_chance": (0, 100),
     "llm_n_predict": (-1, None),
+    # 0: Auto, the largest context that fits the free VRAM (context_fit.py).
     "llm_n_ctx": (0, None),
+    # VRAM Auto context leaves free, in MiB (other programs, compute spikes).
+    "llm_vram_margin_mb": (256, 16384),
+    # Extra attempts Chat makes when its Review finds the image does not match.
+    "llm_review_rounds": (0, 3),
     "llm_n_gpu_layers": (-1, None),
     "llm_batch_size": (0, 16384),
     "llm_chat_history": (0, None),
@@ -141,6 +146,8 @@ ENUM_FIELDS = {
     "llm_rewrite_reasoning_effort": ("Auto", "Low", "Medium", "High"),
     "llm_flash_attn": ("Auto", "On", "Off"),
     "llm_kv_cache_type": ("Auto", "f16", "q8_0", "q4_0"),
+    "llm_speculation": ("Auto", "Off"),
+    "llm_ngram_speculation": ("Off", "On"),
     "llm_mmap": ("Auto", "Enabled", "Disabled"),
     "rag_embedding_device": RAG_EMBEDDING_DEVICES,
     "rag_embedding_model": RAG_EMBEDDING_MODELS,
@@ -186,6 +193,17 @@ def validate_known(values):
     if any(key in result for key in FIELDS):
         validated = settings(result)
         result.update((key, validated[key]) for key in FIELDS if key in result)
+    if "llm_drafter_choice" in result:
+        choices = result["llm_drafter_choice"]
+        if not isinstance(choices, dict) or not all(
+            isinstance(key, str) and isinstance(value, str) and len(key) < 512 and len(value) < 512
+            for key, value in choices.items()
+        ):
+            raise ValueError("llm_drafter_choice: model file name -> drafter file, Auto or None.")
+    if "llm_spec_profiles" in result:
+        from ruinedfooocus.backends.llama.speculation import validate_profiles
+
+        result["llm_spec_profiles"] = validate_profiles(result["llm_spec_profiles"])
     if "image_component_profiles" in result:
         from ruinedfooocus.features.models.component_profiles import validate_profiles
 

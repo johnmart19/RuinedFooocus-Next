@@ -1,57 +1,87 @@
 """Speculative-decoding drafters that run beside a chat model in llama.cpp.
 
-A publisher ships the drafter as its own GGUF named after the model it drafts for
-(meta-models' "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf" beside
-"Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"). The file's own architecture decides it
-is a drafter and which --spec-type llama.cpp needs; a name alone does not.
+A drafter is its own small GGUF; its header decides what it is, never its name:
+- DFlash family (DFlash, DFlash-2, DSpark: all report ``dflash``): draft-dflash.
+- EAGLE3: draft-eagle3.
+- A separate MTP head (Gemma 4's ``gemma4-assistant``, Unsloth's ``mtp-*.gguf``):
+  draft-mtp with --model-draft. Qwen4 carries its MTP head inside the model.
+
+A drafter belongs to a model by file name (``dflash-<model>.gguf``, another quant
+of the same model) or by the model names in both headers: drafters name their
+target in ``general.base_model.0.name`` or ``general.name`` ("Qwen4 35B A3B",
+"gpt-oss-20b"), and a fine-tune names the model it came from the same way, so a
+base drafter also pairs with an abliterated variant.
 """
 
 import re
 from functools import lru_cache
 from pathlib import Path
 
-# GGUF architecture -> llama.cpp's --spec-type for it.
+# GGUF architecture -> llama.cpp's --spec-type for it. DFlash-2 and DSpark files
+# report "dflash" too; draft-dflash picks the right head from the drafter.
 SPEC_TYPES = {
     "dflash": "draft-dflash",
-    "dflash2": "draft-dflash2",
-    "dspark": "draft-dspark",
+    "dflash2": "draft-dflash",
+    "dspark": "draft-dflash",
     "eagle3": "draft-eagle3",
 }
-PREFIXES = tuple(f"{name}-" for name in SPEC_TYPES)
+MTP_SPEC = "draft-mtp"
+PREFIXES = tuple(f"{name}-" for name in (*SPEC_TYPES, "mtp"))
+# Auto's order when a model has several drafters. Measured on an RX 7900 XTX:
+# a model's own MTP head beat a DFlash drafter (Qwen4: 190 against 93-140 tok/s);
+# separate MTP heads, DFlash and EAGLE3: backends/llama/speculation.py.
+PREFERENCE = (MTP_SPEC, "draft-dflash", "draft-eagle3")
 DRAFT_TOKENS = 15  # The most a drafter is asked for (Muse's DFlash-2: block 16 - 1).
-# Off CUDA a short draft wins. RX 7900 XTX, Vulkan, llama.cpp b13559, Muse Glimmer
-# 1.5 with its DFlash drafter, same 600-token answer: 98 tok/s drafting 3, 80 at 4
-# and 7, 61 at 15, 47 without. Unsloth also drafts 3 on ROCm and Vulkan. CUDA keeps
-# the publisher's block_size - 1 (not measured here).
-NON_CUDA_DRAFT_TOKENS = 3
-# Built-in multi-token prediction (a NextN head inside the model): Unsloth measured
-# 2 as fastest for Qwen4 (deeper drafts were slower).
+# Built-in multi-token prediction: Unsloth measured 2 as fastest for Qwen4.
 MTP_TOKENS = 2
 # A quantization at the end of a GGUF name: Q4_K_M, UD-Q3_K_XL, IQ4_XS, Q8_0, BF16...
 _QUANT = re.compile(r"[-_.](?:UD-)?(?:I?Q\d(?:_[A-Z0-9]+)*|BF16|F16|F32|MXFP4(?:_MOE)?)$", re.I)
+_NAME_KEYS = {
+    "general.architecture",
+    "general.name",
+    "general.basename",
+    "general.base_model.0.name",
+}
 
 
-@lru_cache(maxsize=256)
-def _architecture(path, signature):
-    from ruinedfooocus.features.models.gguf_metadata import read_gguf_header
+@lru_cache(maxsize=512)
+def _header(path, signature):
+    from ruinedfooocus.features.models.gguf_metadata import read_scalar_strings
 
     try:
-        return read_gguf_header(Path(path))[1]
-    except Exception:
-        return None
+        return read_scalar_strings(path, _NAME_KEYS, max_string_bytes=1024)
+    except (OSError, ValueError):
+        return {}
 
 
-def drafter_architecture(path):
-    """The drafter architecture of a GGUF file, else None."""
+def _strings(path):
     path = Path(path)
     try:
         stat = path.stat()
     except OSError:
-        return None
+        return {}
     if path.suffix.lower() != ".gguf":
-        return None
-    architecture = _architecture(str(path), (stat.st_size, stat.st_mtime_ns))
-    return architecture if architecture in SPEC_TYPES else None
+        return {}
+    return _header(str(path), (stat.st_size, stat.st_mtime_ns))
+
+
+def spec_type(path):
+    """llama.cpp's --spec-type for a drafter GGUF, else None (not a drafter)."""
+    architecture = _strings(path).get("general.architecture", "")
+    if architecture in SPEC_TYPES:
+        return SPEC_TYPES[architecture]
+    # A separate MTP head: its own architecture ("gemma4-assistant") with NextN layers.
+    if architecture.endswith("-assistant") or (
+        Path(path).name.lower().startswith("mtp-")
+        and _model_numbers(path, "nextn_predict_layers").get("nextn_predict_layers", 0) > 0
+    ):
+        return MTP_SPEC
+    return None
+
+
+def drafter_architecture(path):
+    """The drafter architecture of a GGUF file, else None (kept for the model list)."""
+    return _strings(path).get("general.architecture") if spec_type(path) else None
 
 
 def is_drafter_name(name):
@@ -69,32 +99,72 @@ def base_name(name):
     return _QUANT.sub("", stem)
 
 
-def drafter_for(model, folders=()):
-    """(drafter path, spec type) for a chat model, or None: "<arch>-<model file>"
-    beside it or in another chat folder, whose header is that drafter type. A
-    drafter in another quantization of the same model also fits (Unsloth ships
-    "dflash-Qwen4-35B-A3B-Q8_0.gguf" for every quant of Qwen4-35B-A3B)."""
+def _normal(text):
+    """Comparable model name: "Qwen4 35B A3B" and "Qwen4-35B-A3B" are the same."""
+    text = re.sub(r"(?i)[-_ ]?(instruct|it|chat)$", "", str(text or "").strip())
+    return re.sub(r"[^a-z0-9.]", "", text.casefold())
+
+
+def _model_names(path):
+    """Names a model answers to: its own and, for a fine-tune, its base model's."""
+    strings = _strings(path)
+    names = {_normal(base_name(Path(path).name))}
+    for key in ("general.name", "general.basename", "general.base_model.0.name"):
+        if strings.get(key):
+            names.add(_normal(strings[key]))
+    return {name for name in names if len(name) >= 4}
+
+
+def _drafter_targets(path):
+    """Names of the model a drafter is made for: its file name without the drafter
+    prefix, and the target its header names."""
+    name = Path(path).name
+    prefix = next((p for p in PREFIXES if name.lower().startswith(p)), "")
+    strings = _strings(path)
+    targets = {_normal(base_name(name[len(prefix) :]))} if prefix else set()
+    for key in ("general.base_model.0.name", "general.name"):
+        if strings.get(key):
+            targets.add(_normal(strings[key]))
+    # Published names that describe the drafter ("...-it-dflash-Q8_0",
+    # "...-speculator.eagle3-Q8_0") still start with the model's name.
+    stem = re.split(r"(?i)[-_.](?:dflash2?|dspark|eagle3|speculator|mtp)\b", base_name(name))[0]
+    targets.add(_normal(stem))
+    return {target for target in targets if len(target) >= 4}
+
+
+def drafters_for(model, folders=()):
+    """Every drafter for a chat model, best first: [(path, spec type), ...]."""
     model = Path(model)
     roots = list(dict.fromkeys([model.parent, *(Path(folder) for folder in folders)]))
-    for prefix in PREFIXES:
-        for root in roots:
-            candidate = root / f"{prefix}{model.name}"
-            architecture = drafter_architecture(candidate)
-            if architecture:
-                return candidate.resolve(), SPEC_TYPES[architecture]
-    wanted = base_name(model.name).casefold()
+    names = _model_names(model)
+    found = {}
     for root in roots:
         try:
-            names = sorted(path.name for path in root.iterdir())
+            files = sorted(root.glob("*.gguf"))
         except OSError:
             continue
-        for name in names:
-            prefix = next((p for p in PREFIXES if name.lower().startswith(p)), None)
-            if prefix and base_name(name[len(prefix) :]).casefold() == wanted:
-                architecture = drafter_architecture(root / name)
-                if architecture:
-                    return (root / name).resolve(), SPEC_TYPES[architecture]
-    return None
+        for path in files:
+            if path.name == model.name:
+                continue
+            kind = spec_type(path)
+            if not kind:
+                continue
+            exact = path.name.lower().endswith("-" + model.name.lower())
+            if exact or names & _drafter_targets(path):
+                found[path.resolve()] = (0 if exact else 1, PREFERENCE.index(kind), kind)
+    ranked = sorted(found.items(), key=lambda item: (item[1][0], item[1][1], item[0].name))
+    return [(path, kind) for path, (_, _, kind) in ranked]
+
+
+def drafter_for(model, folders=(), choice=None):
+    """(drafter path, spec type) for a chat model, or None. ``choice`` is the user's
+    pick for this model: a drafter's file name, or "None" for no drafter."""
+    if choice == "None":
+        return None
+    found = drafters_for(model, folders)
+    if choice and choice != "Auto":
+        found = [item for item in found if item[0].name == choice] or found
+    return found[0] if found else None
 
 
 def _model_numbers(path, *suffixes):
@@ -127,35 +197,78 @@ def _cached_numbers(path, signature, suffixes):
 
 def built_in_mtp(model):
     """True for a model with its own multi-token prediction head (Qwen4's NextN)."""
+    if spec_type(model):  # A separate MTP head is a drafter, not a chat model.
+        return False
     return _model_numbers(model, "nextn_predict_layers").get("nextn_predict_layers", 0) > 0
 
 
-def drafter_arguments(model, *, gpu, folders=(), backend=None):
-    """llama-server arguments for speculative decoding: the model's own MTP head when
-    it has one (llama.cpp skips that head unless asked), else a matching drafter."""
-    if built_in_mtp(model):
-        # A separate drafter of the same model (Unsloth's DFlash for Qwen4) is slower
-        # than the built-in head on this llama.cpp, Unsloth measured; MTP wins.
-        return ["--spec-type", "draft-mtp", "--spec-draft-n-max", str(MTP_TOKENS)]
-    found = drafter_for(model, folders)
-    if found is None:
+def drafter_choice(settings, model):
+    """The user's drafter for this model in Settings: a file name, "None" or "Auto"."""
+    choices = (settings or {}).get("llm_drafter_choice")
+    if not isinstance(choices, dict):
+        return "Auto"
+    return choices.get(Path(str(model)).name, "Auto")
+
+
+def ngram_arguments(settings):
+    """N-gram self-speculation drafts from text already in the context: no model."""
+    if (settings or {}).get("llm_ngram_speculation") != "On":
         return []
-    path, spec_type = found
-    # A DFlash drafter predicts at most block_size - 1 tokens per step.
-    block = _model_numbers(path, "block_size").get("block_size")
-    tokens = min(DRAFT_TOKENS, block - 1) if block and block > 1 else DRAFT_TOKENS
-    if not str(backend or "").startswith("CUDA"):
-        tokens = min(tokens, NON_CUDA_DRAFT_TOKENS)
     return [
-        "--model-draft",
-        str(path),
-        "--spec-type",
-        spec_type,
-        "--spec-draft-n-max",
-        str(tokens),
-        "--spec-draft-ngl",
-        "999" if gpu else "0",
+        "--spec-ngram-mod-n-match",
+        "24",
+        "--spec-ngram-mod-n-min",
+        "48",
+        "--spec-ngram-mod-n-max",
+        "64",
     ]
+
+
+def drafter_arguments(model, *, gpu, folders=(), backend=None, settings=None):
+    """llama-server arguments for speculative decoding: the model's own MTP head when
+    it has one (llama.cpp skips that head unless asked), else its drafter (the user's
+    pick, else the best match), plus n-gram self-speculation when it is on. Depths
+    come from Settings per GPU vendor; Speculation Off turns all of it off."""
+    from ruinedfooocus.backends.llama.speculation import profile, runtime_vendor
+
+    settings = settings or {}
+    if settings.get("llm_speculation") == "Off":
+        return []
+    depths = profile(settings, runtime_vendor(backend) if gpu else "cpu")
+    ngram = ngram_arguments(settings)
+    kinds, arguments = [], []
+    choice = drafter_choice(settings, model)
+    if built_in_mtp(model) and choice in ("Auto", "Built-in"):
+        # A separate drafter of the same model (Unsloth's DFlash for Qwen4) is slower
+        # than the built-in head: 190-196 against 93-140 tok/s, RX 7900 XTX.
+        kinds.append(MTP_SPEC)
+        arguments += ["--spec-draft-n-max", str(depths["mtp"])]
+    else:
+        found = drafter_for(model, folders, None if choice == "Built-in" else choice)
+        if found is not None:
+            path, kind = found
+            if kind == MTP_SPEC:
+                tokens = depths["mtp"]
+            else:
+                # A DFlash drafter predicts at most block_size - 1 tokens per step.
+                block = _model_numbers(path, "block_size").get("block_size")
+                limit = block - 1 if block and block > 1 else DRAFT_TOKENS
+                tokens = min(depths["drafter"] or DRAFT_TOKENS, limit)
+            kinds.append(kind)
+            arguments += [
+                "--model-draft",
+                str(path),
+                "--spec-draft-n-max",
+                str(tokens),
+                "--spec-draft-ngl",
+                "999" if gpu else "0",
+            ]
+    if ngram:
+        kinds.append("ngram-mod")
+        arguments += ngram
+    if not kinds:
+        return []
+    return ["--spec-type", ",".join(kinds), *arguments]
 
 
 def lookup_table_arguments(model):

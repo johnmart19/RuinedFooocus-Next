@@ -77,6 +77,7 @@ interface CatalogueGroup {
 
 interface ChatModelsResponse {
   models: ChatModelItem[];
+  drafter_choices?: Record<string, string>;
   catalogue?: CatalogueGroup[];
   projectors: string[];
   selected: string;
@@ -170,6 +171,8 @@ export const ChatPage: React.FC = () => {
   const [projectors, setProjectors] = useState<string[]>([]);
   const [selectedModel, setSelectedModel] = useState("");
   const [selectedProjector, setSelectedProjector] = useState("Auto");
+  // Per model, saved in Settings (llm_drafter_choice); applies on the next load.
+  const [drafterChoices, setDrafterChoices] = useState<Record<string, string>>({});
   const [activeModel, setActiveModel] = useState<string | null>(null);
   // A model loaded from elsewhere (another tab, the API, MCP) becomes the picker's
   // choice too, so the picker and the loaded-model chip agree.
@@ -324,6 +327,7 @@ export const ChatPage: React.FC = () => {
       setMoeCache(res.moe_cache || null);
       if (res.xllamacpp_backend) setLlamaBackend(res.xllamacpp_backend);
       if (res.selected_projector) setSelectedProjector(res.selected_projector);
+      if (res.drafter_choices) setDrafterChoices(res.drafter_choices);
       const firstCatVal = res.catalogue?.[0]?.variants?.[0]?.value || "";
       setSelectedModel((prev) => prev || res.selected || res.models[0]?.name || firstCatVal || "");
     } catch {
@@ -390,6 +394,68 @@ export const ChatPage: React.FC = () => {
           ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium cursor-pointer"
           : "text-[var(--rf-text-muted)] line-through cursor-pointer"
     }`;
+
+  const selectedModelItem = models.find(
+    (m) => m.name === selectedModel || m.path === selectedModel,
+  );
+  const drafterChoice = (selectedModelItem && drafterChoices[selectedModelItem.name]) || "Auto";
+  const chooseDrafter = async (value: string) => {
+    if (!selectedModelItem) return;
+    const next = { ...drafterChoices, [selectedModelItem.name]: value };
+    setDrafterChoices(next);
+    try {
+      await apiFetch("/api/v1/settings", {
+        method: "PUT",
+        body: JSON.stringify({ values: { llm_drafter_choice: next } }),
+      });
+      pushToast("info", t("Drafter saved: it is used the next time this model loads."));
+    } catch (error) {
+      pushToast("error", error instanceof Error ? error.message : t("Could not save the drafter."));
+    }
+  };
+
+  const [benchRunning, setBenchRunning] = useState(false);
+  const findFastest = async () => {
+    if (!selectedModelItem) return;
+    setBenchRunning(true);
+    try {
+      await apiFetch("/api/v1/chat/drafter-benchmark", {
+        method: "POST",
+        body: JSON.stringify({ model: selectedModelItem.name }),
+      });
+      pushToast("info", t("Measuring drafters: Chat is unloaded until this ends."));
+      type Bench = {
+        running: boolean;
+        error?: string | null;
+        result?: {
+          best: string;
+          results: Array<{ label: string; tokens_per_second?: number; failed?: boolean }>;
+        } | null;
+      };
+      let state: Bench = { running: true };
+      while (state.running) {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        state = await apiFetch<Bench>("/api/v1/chat/drafter-benchmark");
+      }
+      if (state.error || !state.result) {
+        pushToast("error", state.error || t("The measurement did not finish."));
+        return;
+      }
+      const summary = state.result.results
+        .map((row) =>
+          row.failed ? `${row.label}: -` : `${row.label}: ${row.tokens_per_second} tok/s`,
+        )
+        .join(", ");
+      const best = state.result.best === "None" ? t("No drafter") : state.result.best;
+      pushToast("success", t("Fastest: {best} ({summary})", { best, summary }));
+      setDrafterChoices((prev) => ({ ...prev, [selectedModelItem.name]: state.result!.best }));
+      await refreshModels();
+    } catch (error) {
+      pushToast("error", error instanceof Error ? error.message : t("Could not measure."));
+    } finally {
+      setBenchRunning(false);
+    }
+  };
 
   const selectedIsInstalled =
     models.some((m) => m.name === selectedModel || m.path === selectedModel) ||
@@ -756,6 +822,40 @@ export const ChatPage: React.FC = () => {
             ]}
             className="max-w-[14.375rem] min-w-[11.25rem]"
           />
+
+          {(selectedModelItem?.drafters?.length ?? 0) > 0 && (
+            <button
+              type="button"
+              onClick={() => void findFastest()}
+              disabled={benchRunning}
+              title={t(
+                "Measures no drafter and each drafter on this PC (Chat unloads meanwhile) and keeps the fastest.",
+              )}
+              className="rf-btn-secondary min-h-8 px-2 py-1 text-xs cursor-pointer disabled:opacity-60"
+            >
+              {benchRunning ? t("Measuring...") : t("Find fastest")}
+            </button>
+          )}
+          {(selectedModelItem?.drafters?.length ?? 0) > 0 && (
+            <RfSelect
+              size="sm"
+              ariaLabel={t("Drafter")}
+              value={drafterChoice}
+              onChange={(val) => void chooseDrafter(val)}
+              options={[
+                {
+                  value: "Auto",
+                  label: t("Drafter: Auto ({name})", { name: selectedModelItem?.drafter ?? "-" }),
+                },
+                { value: "None", label: t("No drafter") },
+                ...(selectedModelItem?.drafters ?? []).map((name) => ({
+                  value: name,
+                  label: name === "Built-in" ? t("Built-in MTP") : name,
+                })),
+              ]}
+              className="max-w-[11rem] min-w-[8rem]"
+            />
+          )}
 
           {showProjector && (
             <RfSelect

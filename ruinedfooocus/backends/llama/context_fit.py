@@ -1,0 +1,144 @@
+"""Auto context: the largest context a chat model can hold in the free VRAM.
+
+llama.cpp's own --fit cannot size it here: it gives up when tensor overrides are
+set (Qwen4 keeps its lookup table in RAM with one), and -c 0 asks for the model's
+whole trained context (1M tokens for Qwen4 and Muse). So RF reads the model's
+header: only layers that keep a full KV cache grow with the context (recurrent
+layers keep a fixed state, sliding-window layers a fixed window), each costing
+KV heads x (key + value length) x the cache type's bytes per token.
+
+Measured check: Qwen4-35B-A3B keeps full KV in 10 of 41 layers, 2 KV heads of
+256 + 256: 20 KiB per token at f16, which matches the 160 MiB llama.cpp reports
+for 8192 tokens.
+"""
+
+from pathlib import Path
+
+# Bytes per cached value: f16, and llama.cpp's q8_0 / q4_0 blocks (34 and 18 bytes
+# per 32 values).
+_BYTES = {"f16": 2.0, "q8_0": 34 / 32, "q4_0": 18 / 32}
+MIN_CONTEXT = 4096
+RESERVE = 0.5 * 1024**3  # llama.cpp's working buffers beside weights and cache.
+STEP = 1024
+MIB = 1024**2
+
+
+def kv_shape(path):
+    """(bytes per token per byte-of-value, fixed values, trained context) from a GGUF
+    header: the KV values one token adds, and those of sliding windows (fixed)."""
+    from ruinedfooocus.features.models.gguf_metadata import (
+        read_numeric_values,
+        read_scalar_strings,
+    )
+
+    architecture = read_scalar_strings(path, {"general.architecture"}).get("general.architecture")
+    if not architecture:
+        return None
+    keys = {
+        name: f"{architecture}.{name}"
+        for name in (
+            "block_count",
+            "context_length",
+            "embedding_length",
+            "attention.head_count",
+            "attention.head_count_kv",
+            "attention.key_length",
+            "attention.value_length",
+            "attention.recurrent_layers",
+            "attention.sliding_window_pattern",
+            "attention.sliding_window",
+            "full_attention_interval",
+        )
+    }
+    found = read_numeric_values(path, keys.values())
+    value = {name: found.get(key) for name, key in keys.items()}
+    layers = value["block_count"]
+    if not layers:
+        return None
+    heads = value["attention.head_count"] or 1
+    head_dim = (value["embedding_length"] or 0) // (heads if isinstance(heads, int) else 1)
+    key_len = value["attention.key_length"] or head_dim
+    value_len = value["attention.value_length"] or head_dim
+
+    def per_layer(name, default):
+        item = value[name]
+        if isinstance(item, list):
+            return [item[i] if i < len(item) else default for i in range(layers)]
+        return [default if item is None else item] * layers
+
+    kv_heads = per_layer("attention.head_count_kv", heads if isinstance(heads, int) else 1)
+    recurrent = per_layer("attention.recurrent_layers", 0)
+    sliding = per_layer("attention.sliding_window_pattern", 0)
+    interval = value["full_attention_interval"]
+    if value["attention.recurrent_layers"] is None and interval:
+        # Hybrid models that only name the period: every interval-th layer attends.
+        recurrent = [0 if (i + 1) % interval == 0 else 1 for i in range(layers)]
+    window = value["attention.sliding_window"] or 0
+    growing = fixed = 0
+    for heads_kv, is_recurrent, is_sliding in zip(kv_heads, recurrent, sliding, strict=True):
+        if is_recurrent or not heads_kv:
+            continue
+        values = heads_kv * (key_len + value_len)
+        if is_sliding and window:
+            fixed += values * window
+        else:
+            growing += values
+    return growing, fixed, value["context_length"] or 0
+
+
+def auto_context(model, *, free_bytes, weight_bytes, kv_type="f16", margin_mb=768):
+    """The largest context (a multiple of 1024, at least 4096, at most the model's
+    trained one) whose KV cache fits ``free_bytes`` after the weights, llama.cpp's
+    working buffers and the margin. Returns (context, facts for the log)."""
+    shape = kv_shape(model)
+    if shape is None or free_bytes is None:
+        return None, {"reason": "unknown model layout or free VRAM"}
+    growing, fixed, trained = shape
+    per_value = _BYTES.get(kv_type, _BYTES["f16"])
+    per_token = growing * per_value
+    # llama.cpp's compute buffers: about 0.35 GB for Qwen4-35B-A3B with its projector
+    # on Vulkan (21.0 GB used: 19.5 GB weights, 0.9 GB projector, 0.2 GB KV). 0.75
+    # GiB left 1.5 GB unused after loading, so 0.5 GiB; the margin covers the rest.
+    reserve = int(RESERVE) + int(margin_mb * MIB)
+    room = free_bytes - weight_bytes - reserve - fixed * per_value
+    if per_token <= 0:
+        context = trained or MIN_CONTEXT
+    else:
+        context = int(room // per_token) if room > 0 else 0
+    if trained:
+        context = min(context, trained)
+    context = max(MIN_CONTEXT, context // STEP * STEP)
+    return context, {
+        "kv_bytes_per_token": round(per_token),
+        "trained_context": trained,
+        "free_mib": round(free_bytes / MIB),
+        "weights_mib": round(weight_bytes / MIB),
+        "reserve_mib": round(reserve / MIB),
+    }
+
+
+def needed_bytes(model, weight_bytes, context, kv_type="f16", margin_mb=768):
+    """VRAM a chat model needs at ``context`` tokens: weights, cache and buffers."""
+    shape = kv_shape(model)
+    per_token = shape[0] * _BYTES.get(kv_type, _BYTES["f16"]) if shape else 0
+    fixed = shape[1] * _BYTES.get(kv_type, _BYTES["f16"]) if shape else 0
+    return int(weight_bytes + per_token * context + fixed + RESERVE + margin_mb * MIB)
+
+
+def gpu_weight_bytes(model, extra=()):
+    """Bytes that go to VRAM: every split part except one holding only a lookup table
+    kept in RAM, plus the projector and drafter files."""
+    from ruinedfooocus.features.chat import gguf_split
+    from ruinedfooocus.features.chat.draft_models import lookup_table_arguments
+
+    model = Path(model)
+    parts = gguf_split.part_names(model.name)
+    if len(parts) > 1 and lookup_table_arguments(model.parent / parts[0]):
+        parts = parts[:1]
+    total = 0
+    for path in [model.parent / part for part in parts] + [Path(item) for item in extra if item]:
+        try:
+            total += path.stat().st_size
+        except OSError:
+            pass
+    return total

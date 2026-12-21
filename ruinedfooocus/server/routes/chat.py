@@ -94,16 +94,24 @@ def _add_chat_task(worker, data, kind, owner):
     return task_id
 
 
-def _drafter_name(path):
-    from ruinedfooocus.features.chat.draft_models import built_in_mtp, drafter_for
+def _drafters(path, settings):
+    """(drafter Auto uses, every drafter for the model) for Chat's Drafter picker."""
+    from ruinedfooocus.features.chat.draft_models import (
+        built_in_mtp,
+        drafter_choice,
+        drafter_for,
+        drafters_for,
+    )
 
     try:
-        if built_in_mtp(path):
-            return "built-in (MTP)"
-        found = drafter_for(path)
+        names = [found.name for found, _ in drafters_for(path)]
+        choice = drafter_choice(settings, path)
+        if built_in_mtp(path) and choice in ("Auto", "Built-in"):
+            return "built-in (MTP)", ["Built-in", *names]
+        found = drafter_for(path, choice=choice if choice != "Built-in" else None)
     except Exception:
-        return None
-    return found[0].name if found else None
+        return None, []
+    return (found[0].name if found else None), names
 
 
 @router.get("/models", dependencies=[Depends(require_owner_mode)])
@@ -159,7 +167,8 @@ def get_chat_models():
                 # For a model dropped in by hand: the installed projector named for it
                 # (picked under Projector), and the drafter that runs beside it.
                 "suggested_projector": llama_vision.local_projector(shared.path_manager, name, p),
-                "drafter": _drafter_name(p),
+                "drafter": (drafters := _drafters(p, shared.settings.default_settings))[0],
+                "drafters": drafters[1],
             }
         )
 
@@ -230,6 +239,7 @@ def get_chat_models():
         "projectors": projectors,
         "selected": selected_name,
         "selected_projector": projector_setting(shared.settings.default_settings),
+        "drafter_choices": dict(shared.settings.default_settings.get("llm_drafter_choice") or {}),
         "active_model": runtime.get("active_model"),
         "runtime_snapshot": runtime.get("runtime_snapshot"),
         "load_state": runtime.get("load_state"),
@@ -352,6 +362,52 @@ def load_chat_model(payload: ChatLoadRequest, request: Request):
     except (ValueError, RuntimeError) as error:
         raise HTTPException(400, str(error)) from error
     return {"task_id": task_id, "model": payload.model, "status": "loading"}
+
+
+class DrafterBenchRequest(BaseModel):
+    model: str
+
+
+@router.post("/drafter-benchmark", dependencies=[Depends(require_owner_mode)])
+def start_drafter_benchmark(payload: DrafterBenchRequest, request: Request):
+    """Find fastest: measure no drafter and each drafter of a model on this PC (it
+    unloads Chat while it runs, a minute or two per option); the winner is saved."""
+    from ruinedfooocus.app import async_worker as worker
+    from ruinedfooocus.backends.llama import drafter_bench
+    from ruinedfooocus.features.chat.llama_models import local_models
+
+    path = next((value for name, value in local_models().items() if name == payload.model), None)
+    if path is None:
+        raise HTTPException(404, f"{payload.model} is not installed.")
+    with drafter_bench._LOCK:
+        if drafter_bench.STATE["running"]:
+            raise HTTPException(409, "A measurement is already running.")
+        drafter_bench.STATE.update(
+            running=True, model=payload.model, done=0, total=0, result=None, error=None
+        )
+    _ensure_chat_ws_listener()
+    try:
+        task_id = _add_chat_task(
+            worker,
+            {"task_type": "llama", "drafter_bench": str(path)},
+            "load",
+            current_request_owner(request),
+        )
+    except (ValueError, RuntimeError) as error:
+        drafter_bench.STATE.update(running=False, error=str(error))
+        raise HTTPException(400, str(error)) from error
+    return {"task_id": task_id, "status": "measuring"}
+
+
+@router.get("/drafter-benchmark", dependencies=[Depends(require_owner_mode)])
+def drafter_benchmark_status():
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.backends.llama import drafter_bench
+
+    return {
+        **drafter_bench.STATE,
+        "saved": shared.settings.default_settings.get("llm_drafter_bench") or {},
+    }
 
 
 @router.post("/unload", dependencies=[Depends(require_owner_mode)])
@@ -677,14 +733,17 @@ def stop_chat(request: Request):
     return {"stopped": False}
 
 
-def _create_image_settings(shared):
-    """A Create job's settings for the default model at its recommended size."""
+def _create_image_settings(shared, checkpoint=None):
+    """A Create job's settings for the default model (or ``checkpoint``) at its
+    recommended size, with that model's own recipe (steps, CFG, sampler)."""
     from ruinedfooocus.server.routes.generation import job_settings
     from ruinedfooocus.server.routes.system import _default_checkpoint
     from ruinedfooocus.server.schemas import GenerationJobRequest
 
     defaults = dict(shared.settings.default_settings)
-    checkpoint = defaults.get("base_model_name") or _default_checkpoint(shared, defaults)
+    checkpoint = (
+        checkpoint or defaults.get("base_model_name") or _default_checkpoint(shared, defaults)
+    )
     metadata = (
         shared.models.get_models_by_path("checkpoints", checkpoint, fetch=False)
         if checkpoint

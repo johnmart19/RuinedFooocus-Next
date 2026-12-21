@@ -1860,6 +1860,11 @@ def worker():
                     task = None
 
 
+# The most extra image attempts one Chat turn may make after reviews (Settings
+# allow 0-3 Review rounds; this is the hard stop).
+MAX_REVIEW_ROUNDS = 3
+
+
 def defer_chat_image_tool(item, data, continuation):
     """Prepare a validated Chat action after its outer compute scope has exited."""
     from ruinedfooocus.app.api_runtime import prepare_chat_image_tool
@@ -1937,6 +1942,9 @@ def resume_chat_image_tool(data):
     check_interrupt(data)
     public = public_image_tool_result(result)
     item = data.get("_job") or current_job()
+    from ruinedfooocus.features.chat.chat_tools import ImageToolContinuation
+
+    again = isinstance(response, ImageToolContinuation)
     with registry.condition:
         item.check()
         if result["status"] in ("error", "cancelled"):
@@ -1945,6 +1953,15 @@ def resume_chat_image_tool(data):
         if editor is not None:
             public["editor"] = editor["snapshot"]
         add_result(data["task_id"], "image_tool_result", public)
+        if again:
+            # Review found a mismatch and Review rounds allow another try: the same
+            # job runs the improved prompt (bounded by the rounds, counted here).
+            rounds = item.state.get("image_tool_rounds", 0) + 1
+            if rounds > MAX_REVIEW_ROUNDS:
+                raise RuntimeError("Too many review rounds for one Chat turn")
+            item.state["image_tool_rounds"] = rounds
+            item.state["image_tool_dispatched"] = False
+            return response
         item.state["image_tool_terminal"] = True
         add_result(data["task_id"], "results", response)
 

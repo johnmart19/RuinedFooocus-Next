@@ -10,56 +10,90 @@ from ruinedfooocus.features.chat import draft_models
 
 
 class DrafterTests(unittest.TestCase):
+    """Real (tiny) GGUF headers: what llama.cpp and RF read from a drafter."""
+
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
-        self.model = self.root / "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
-        self.model.write_bytes(b"GGUF")
-        draft_models._architecture.cache_clear()
+
+    def gguf(self, name, architecture, **strings):
+        keys = {key.replace("__", "."): value for key, value in strings.items()}
+        return tiny_gguf(self.root / name, architecture, keys)
+
+    def arguments(self, model, **settings):
+        return draft_models.drafter_arguments(model, gpu=True, backend="ROCm", settings=settings)
 
     def test_a_drafter_named_for_the_model_runs_beside_it(self):
-        drafter = self.root / f"dflash-{self.model.name}"
-        drafter.write_bytes(b"GGUF")
-        with patch(
-            "ruinedfooocus.features.models.gguf_metadata.read_gguf_header",
-            side_effect=lambda path: ({}, "dflash" if path.name.startswith("dflash") else "x"),
-        ):
-            arguments = draft_models.drafter_arguments(self.model, gpu=True)
+        model = self.gguf("Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf", "muse-glimmer")
+        drafter = self.gguf(f"dflash-{model.name}", "dflash")
+        arguments = self.arguments(model)
         self.assertEqual(
-            arguments[:4], ["--model-draft", str(drafter.resolve()), "--spec-type", "draft-dflash"]
+            arguments[:4], ["--spec-type", "draft-dflash", "--model-draft", str(drafter.resolve())]
         )
         self.assertIn("--spec-draft-ngl", arguments)
 
     def test_a_drafter_in_another_quant_of_the_same_model_fits(self):
-        from ruinedfooocus.features.chat import draft_models
-
         self.assertEqual(
             draft_models.base_name("Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf"), "Qwen4-35B-A3B"
         )
-        self.assertEqual(draft_models.base_name("Qwen4-35B-A3B-Q8_0.gguf"), "Qwen4-35B-A3B")
-        folder = Path(tempfile.mkdtemp())
-        model = folder / "Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf"
-        drafter = folder / "dflash-Qwen4-35B-A3B-Q8_0.gguf"
-        other = folder / "dflash-Qwen4-9B-Q8_0.gguf"
-        for path in (model, drafter, other):
-            path.write_bytes(b"GGUF")
-        with patch.object(
-            draft_models,
-            "drafter_architecture",
-            side_effect=lambda path: "dflash" if Path(path).is_file() else None,
-        ):
-            found = draft_models.drafter_for(model)
-        self.assertEqual(found, (drafter.resolve(), "draft-dflash"))
+        model = self.gguf("Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002.gguf", "qwen4exp")
+        drafter = self.gguf("dflash-Qwen4-35B-A3B-Q8_0.gguf", "dflash")
+        self.gguf("dflash-Qwen4-9B-Q8_0.gguf", "dflash")
+        self.assertEqual(draft_models.drafter_for(model), (drafter.resolve(), "draft-dflash"))
 
     def test_a_file_named_like_a_drafter_but_not_one_is_ignored(self):
-        (self.root / f"dflash-{self.model.name}").write_bytes(b"GGUF")
-        with patch(
-            "ruinedfooocus.features.models.gguf_metadata.read_gguf_header",
-            return_value=({}, "llama"),
-        ):
-            self.assertEqual(draft_models.drafter_arguments(self.model, gpu=True), [])
+        model = self.gguf("Muse-Q4_K.gguf", "muse-glimmer")
+        self.gguf(f"dflash-{model.name}", "llama")
+        self.assertEqual(self.arguments(model), [])
 
     def test_no_drafter_no_arguments(self):
-        self.assertEqual(draft_models.drafter_arguments(self.model, gpu=False), [])
+        model = self.gguf("Lonely-Q4_K_M.gguf", "llama")
+        self.assertEqual(self.arguments(model), [])
+
+    def test_headers_pair_published_names_and_an_abliterated_fine_tune(self):
+        base = self.gguf(
+            "gemma-4-26B-A4B-it-UD-Q4_K_XL.gguf", "gemma4", general__name="Gemma-4-26B-A4B-It"
+        )
+        tuned = self.gguf(
+            "Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced-Q4_K_M.gguf",
+            "gemma4",
+            general__name="Gemma4 26B A4B Uncensored",
+            general__base_model__0__name="Gemma 4 26B A4B It",
+        )
+        dflash = self.gguf(
+            "gemma4-26b-a4b-it-dflash-Q8_0.gguf",
+            "dflash",
+            general__base_model__0__name="Gemma 4 26B A4B It",
+        )
+        eagle = self.gguf("gemma-4-26B-A4B-it-speculator.eagle3-Q8_0.gguf", "eagle3")
+        mtp = self.gguf("mtp-gemma-4-26B-A4B-it-Q8_0.gguf", "gemma4-assistant")
+        self.gguf("gemma4-12b-it-dflash-Q8_0.gguf", "dflash")  # Another size: no match.
+        for model in (base, tuned):
+            found = [path.name for path, _ in draft_models.drafters_for(model)]
+            self.assertEqual(found[0], mtp.name)  # Auto: the MTP head first.
+            self.assertEqual(set(found), {mtp.name, dflash.name, eagle.name})
+        arguments = self.arguments(base)
+        self.assertEqual(arguments[:2], ["--spec-type", "draft-mtp"])
+        self.assertEqual(arguments[arguments.index("--spec-draft-n-max") + 1], "2")
+        self.assertFalse(draft_models.built_in_mtp(mtp))
+
+    def test_the_users_drafter_choice_wins(self):
+        model = self.gguf("gpt-oss-20b-MXFP4.gguf", "gpt-oss", general__name="gpt-oss-20b")
+        eagle = self.gguf("eagle3-gpt-oss-20b-Q8_0.gguf", "eagle3", general__name="gpt-oss-20b")
+        dflash = self.gguf("gpt-oss-20b-DFlash.gguf", "dflash")
+        self.assertEqual(draft_models.drafter_for(model)[0], dflash.resolve())  # Preference.
+        chosen = {"llm_drafter_choice": {model.name: eagle.name}}
+        self.assertIn(str(eagle.resolve()), self.arguments(model, **chosen))
+        self.assertEqual(self.arguments(model, llm_drafter_choice={model.name: "None"}), [])
+
+    def test_ngram_self_speculation_adds_to_a_drafter_or_runs_alone(self):
+        lone = self.gguf("Lonely-Q4_K_M.gguf", "llama")
+        self.assertEqual(
+            self.arguments(lone, llm_ngram_speculation="On")[:2], ["--spec-type", "ngram-mod"]
+        )
+        model = self.gguf("Muse-Q4_K.gguf", "muse-glimmer")
+        self.gguf(f"dflash-{model.name}", "dflash")
+        arguments = self.arguments(model, llm_ngram_speculation="On")
+        self.assertEqual(arguments[:2], ["--spec-type", "draft-dflash,ngram-mod"])
 
 
 class ProjectorPairingTests(unittest.TestCase):
@@ -181,17 +215,47 @@ class SpeculativeDecodingTests(unittest.TestCase):
         )
 
     def test_a_drafter_is_asked_for_at_most_its_block_size_minus_one(self):
-        model = tiny_gguf(self.folder / "Big-Q4_K_M.gguf", "llama", {})
-        tiny_gguf(self.folder / "dflash-Big-Q8_0.gguf", "dflash", {"dflash.block_size": 8})
+        model = tiny_gguf(self.folder / "BigModel-Q4_K_M.gguf", "llama", {})
+        tiny_gguf(self.folder / "dflash-BigModel-Q8_0.gguf", "dflash", {"dflash.block_size": 8})
 
         def depth(backend):
             arguments = draft_models.drafter_arguments(model, gpu=True, backend=backend)
             return arguments[arguments.index("--spec-draft-n-max") + 1]
 
         self.assertEqual(depth("CUDA 13.5"), "7")  # The publisher's block_size - 1.
-        self.assertEqual(depth("Vulkan"), "3")  # Measured fastest off CUDA.
-        self.assertEqual(depth("ROCm"), "3")
+        self.assertEqual(depth("ROCm"), "3")  # Measured fastest on AMD.
+        self.assertEqual(depth("SYCL"), "3")
         self.assertEqual(draft_models.lookup_table_arguments(model), [])
+
+    def test_settings_set_the_depth_per_vendor_and_can_turn_speculation_off(self):
+        model = tiny_gguf(self.folder / "BigModel-Q4_K_M.gguf", "llama", {})
+        tiny_gguf(self.folder / "dflash-BigModel-Q8_0.gguf", "dflash", {"dflash.block_size": 16})
+        mtp = tiny_gguf(
+            self.folder / "Qwenlike-Q4_K_M.gguf", "qwen4exp", {"qwen4exp.nextn_predict_layers": 1}
+        )
+        custom = {"llm_spec_profiles": {"amd": {"drafter": 5, "mtp": 3}}}
+
+        def depth(path, settings):
+            arguments = draft_models.drafter_arguments(
+                path, gpu=True, backend="ROCm", settings=settings
+            )
+            return arguments[arguments.index("--spec-draft-n-max") + 1]
+
+        self.assertEqual(depth(model, custom), "5")
+        self.assertEqual(depth(mtp, custom), "3")
+        self.assertEqual(depth(model, {}), "3")
+        off = {"llm_speculation": "Off"}
+        self.assertEqual(draft_models.drafter_arguments(model, gpu=True, settings=off), [])
+        self.assertEqual(draft_models.drafter_arguments(mtp, gpu=True, settings=off), [])
+
+    def test_the_vendor_table_is_validated(self):
+        from ruinedfooocus.core.settings_schema import validate_known
+
+        ok = validate_known({"llm_spec_profiles": {"nvidia": {"drafter": 0, "mtp": 2}}})
+        self.assertEqual(ok["llm_spec_profiles"]["nvidia"]["mtp"], 2)
+        for bad in ({"martian": {}}, {"amd": {"drafter": 99}}, {"amd": {"mtp": "x"}}):
+            with self.assertRaises(ValueError):
+                validate_known({"llm_spec_profiles": bad})
 
 
 class GenericProjectorTests(unittest.TestCase):

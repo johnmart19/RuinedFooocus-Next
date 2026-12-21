@@ -251,6 +251,23 @@ class ImageToolContinuation:
     original_vision: bool
 
 
+def image_models(limit=16):
+    """[(file name, family)] of installed image models Chat may pick by style."""
+    try:
+        from ruinedfooocus.server.routes.models import installed_items
+
+        rows = installed_items(kind="checkpoints", media="images")
+    except Exception:
+        return []
+    found = []
+    for row in rows:
+        family = str(row.get("family") or "unknown")
+        if "DETR" in family.upper():  # A detector filed with the checkpoints.
+            continue
+        found.append((row["name"], family))
+    return found[:limit]
+
+
 def _schema(name, description, properties, required):
     return {
         "type": "function",
@@ -301,7 +318,19 @@ def image_tool_schemas(context, capability):
         )
     if context.intent == "text" or (policy is not None and not policy.enable_image_generation):
         return tools
-    tools.append(deepcopy(IMAGE_TOOL))
+    generate = deepcopy(IMAGE_TOOL)
+    models = image_models()
+    if len(models) > 1:
+        # Optional, so a model that leaves it out still calls the tool: the one
+        # selected in Create is used then.
+        generate["function"]["parameters"]["properties"]["model"] = {
+            "type": "string",
+            "enum": [name for name, _ in models],
+            "description": "Optional image model, chosen by the style asked for (photo, "
+            "anime, illustration...); leave out to use the one selected in Create. "
+            "Installed: " + "; ".join(f"{name} ({family})" for name, family in models),
+        }
+    tools.append(generate)
     if context.source_id is None:
         return tools
     source = {"type": "string", "enum": [context.source_id]}

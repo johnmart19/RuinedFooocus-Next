@@ -46,6 +46,16 @@ RF reads the model file's header before loading and adds what it needs:
   thinking with both `enable_thinking=false` and `reasoning_effort=low`. A
   template that refuses that pair is asked again with `enable_thinking` only.
 
+Settings → Hardware & Runtime → **Context and speed**: the context window (Auto =
+the largest that fits the free VRAM, sized from the model's KV layers), the VRAM
+left free, Speculative decoding (Auto/Off), n-gram reuse, Review rounds (0-3 extra
+image attempts when Review finds a mismatch) and the guessed-token depth per GPU
+vendor (AMD, NVIDIA, Intel, Apple, CPU; the row of this PC is marked). Chat's
+**Drafter** picker chooses per model; **Find fastest** measures no drafter and
+each drafter on this PC and keeps the winner. Before loading, Chat frees
+ComfyUI's cached image models when the chat model would not fit beside them.
+The image tool may pick any installed image model by style (its recipe is used).
+
 Chat's model list shows the drafter in use, or "built-in (MTP)". To check a
 model: load it, then open the backend console; the llama-server line shows the
 flags above.

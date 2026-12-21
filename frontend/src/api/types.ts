@@ -514,4 +514,6 @@ export interface ChatModelItem {
   suggested_projector?: string | null;
   /** The speculative-decoding drafter that runs beside this model, if installed. */
   drafter?: string | null;
+  /** Every drafter for this model ("Built-in" for its own MTP head), best first. */
+  drafters?: string[];
 }

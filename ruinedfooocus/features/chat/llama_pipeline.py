@@ -766,7 +766,7 @@ class pipeline:
 
         reviewer = gen_data.get("vision_model") if gen_data.get("vision_enabled") else None
         if not gen_data.get("review_results", True) or not files:
-            return ""
+            return "", None
 
         def check():
             worker.check_interrupt(gen_data)
@@ -786,8 +786,9 @@ class pipeline:
             )
             note = (
                 "The tool finished and the user now sees the image. Check it against the "
-                "request: in one or two sentences say whether it matches and, if not, the "
-                "one change that would fix it. Do not call a tool."
+                "request. Answer in this form, without calling a tool: first line MATCH "
+                "if it fits, otherwise FIX: followed by the complete improved image prompt "
+                "on that one line; then one or two sentences for the user on why."
             )
             reply = {"text": ""}
 
@@ -824,7 +825,7 @@ class pipeline:
                     print(
                         "[Chat] Review skipped: this model has no vision and no Vision model is set."
                     )
-                    return ""
+                    return "", None
                 else:
                     # This model cannot see: the Vision model looks, then it is restored.
                     observation = self.inspect_image(
@@ -863,9 +864,8 @@ class pipeline:
         except Exception as error:
             # The image is made; a failed look at it must not lose it.
             print(f"[Chat] Review failed: {error}")
-            return ""
-        text = re.sub(r"<think>.*?</think>", "", reply["text"], flags=re.S).strip()
-        return "\n\n" + text if text else ""
+            return "", None
+        return review_verdict(reply["text"])
 
     def complete_text(self, messages, check_cancelled=None):
         parts = []
@@ -952,6 +952,32 @@ class pipeline:
         if gen_data.get("unload"):
             self.unload()
             return {"unloaded": True}
+
+        if gen_data.get("drafter_bench"):
+            # Find fastest: the GPU is Chat's alone while each option is measured.
+            from ruinedfooocus.backends.llama import drafter_bench
+
+            self.unload()
+            state = drafter_bench.STATE
+
+            def progress(done, total, label):
+                state.update(done=done, total=total, current=label)
+
+            try:
+                outcome = drafter_bench.run(
+                    gen_data["drafter_bench"],
+                    dict(settings.default_settings),
+                    check=lambda: worker.check_interrupt(gen_data),
+                    progress=progress,
+                )
+                drafter_bench.save(settings, gen_data["drafter_bench"], outcome)
+                state.update(result=outcome, error=None)
+                return {"drafter_bench": outcome}
+            except Exception as error:
+                state.update(error=f"{type(error).__name__}: {error}")
+                raise
+            finally:
+                state.update(running=False, current=None)
 
         if gen_data.get("load_only") and gen_data.get("_selection_current") is not None:
             if not gen_data["_selection_current"]():
@@ -1437,64 +1463,99 @@ class pipeline:
                         terminal = prompt_tool_result(request)
                         worker.add_result(gen_data["task_id"], "chat_prompt_proposal", terminal)
                         return text + "\n\nCreate prompt proposal is ready."
-                    resumed = False
 
-                    def resume(service_result):
-                        nonlocal resumed
-                        if resumed:
-                            raise RuntimeError(
-                                "This image tool turn already has a terminal result."
+                    def make_resume(request, text, round_index):
+                        resumed = False
+
+                        def resume(service_result):
+                            nonlocal resumed
+                            if resumed:
+                                raise RuntimeError(
+                                    "This image tool turn already has a terminal result."
+                                )
+                            resumed = True
+                            if service_result.get("call_id", request.call_id) != request.call_id:
+                                raise RuntimeError(
+                                    "The image service returned a mismatched call ID."
+                                )
+                            status = service_result.get("status")
+                            if status == "preview":
+                                return (
+                                    text
+                                    + "\n\nImage action preview is ready. Use Run in the app to execute it."
+                                )
+                            if status in ("error", "cancelled"):
+                                message = service_result.get("error", {}).get(
+                                    "message", "Image action did not complete."
+                                )
+                                return text + "\n\nImage action " + status + ": " + message
+                            if status != "completed":
+                                raise RuntimeError("The image service returned no terminal result.")
+                            from ruinedfooocus.features.chat.image_tool_requests import (
+                                check_tool_permissions,
                             )
-                        resumed = True
-                        if service_result.get("call_id", request.call_id) != request.call_id:
-                            raise RuntimeError("The image service returned a mismatched call ID.")
-                        status = service_result.get("status")
-                        if status == "preview":
-                            return (
-                                text
-                                + "\n\nImage action preview is ready. Use Run in the app to execute it."
+
+                            check_tool_permissions(request)
+                            if request.name == "inspect_image":
+                                observation = service_result.get("text")
+                                if not isinstance(observation, str) or not observation.strip():
+                                    raise RuntimeError(
+                                        "The vision reviewer returned no observation."
+                                    )
+                                return text + "\n\n**Vision model feedback:**\n\n" + observation
+
+                            from ruinedfooocus.features.chat.llama_vision import remember_image
+
+                            files = service_result.get("images")
+                            if not isinstance(files, (tuple, list)) or not files:
+                                raise RuntimeError("The image action produced no completed image.")
+                            prompt = request.arguments.get("prompt", "")
+                            answer = text
+                            from ruinedfooocus.integrations.media_paths import media_file_url
+
+                            for file in files:
+                                url = media_file_url(file)
+                                # "Previous generated image" resolves only what this registers.
+                                remember_image(url, file, prompt)
+                                answer += f"\n*{prompt}*\n\n![Image]({url})\n"
+                            # The Chat model looks at what it made and says whether it fits;
+                            # with rounds left, its improved prompt runs again (Review rounds).
+                            review, improved = self._review_tool_result(
+                                gen_data,
+                                chat,
+                                request,
+                                files,
+                                shown=answer,
+                                original_model=original_model,
                             )
-                        if status in ("error", "cancelled"):
-                            message = service_result.get("error", {}).get(
-                                "message", "Image action did not complete."
-                            )
-                            return text + "\n\nImage action " + status + ": " + message
-                        if status != "completed":
-                            raise RuntimeError("The image service returned no terminal result.")
-                        from ruinedfooocus.features.chat.image_tool_requests import (
-                            check_tool_permissions,
-                        )
+                            answer += review
+                            rounds = int(settings.default_settings.get("llm_review_rounds", 2))
+                            if improved and round_index < rounds:
+                                import dataclasses
 
-                        check_tool_permissions(request)
-                        if request.name == "inspect_image":
-                            observation = service_result.get("text")
-                            if not isinstance(observation, str) or not observation.strip():
-                                raise RuntimeError("The vision reviewer returned no observation.")
-                            return text + "\n\n**Vision model feedback:**\n\n" + observation
+                                again = dataclasses.replace(
+                                    request,
+                                    call_id=f"{request.call_id}-r{round_index + 1}",
+                                    arguments={**request.arguments, "prompt": improved},
+                                )
+                                shown = (
+                                    answer + "\n\n" + f"Trying again ({round_index + 1}/{rounds})."
+                                )
+                                worker.add_result(
+                                    gen_data["task_id"],
+                                    "preview",
+                                    gen_data["history"] + [{"role": "assistant", "content": shown}],
+                                )
+                                return ImageToolContinuation(
+                                    again,
+                                    self,
+                                    make_resume(again, shown + "\n", round_index + 1),
+                                    original_model,
+                                    bool(self.vision_projector),
+                                )
+                            return answer
 
-                        from ruinedfooocus.features.chat.llama_vision import remember_image
-
-                        files = service_result.get("images")
-                        if not isinstance(files, (tuple, list)) or not files:
-                            raise RuntimeError("The image action produced no completed image.")
-                        prompt = request.arguments.get("prompt", "")
-                        answer = text
-                        from ruinedfooocus.integrations.media_paths import media_file_url
-
-                        for file in files:
-                            url = media_file_url(file)
-                            # "Previous generated image" resolves only what this registers.
-                            remember_image(url, file, prompt)
-                            answer += f"\n*{prompt}*\n\n![Image]({url})\n"
-                        # The Chat model looks at what it made and says whether it fits.
-                        return answer + self._review_tool_result(
-                            gen_data,
-                            chat,
-                            request,
-                            files,
-                            shown=answer,
-                            original_model=original_model,
-                        )
+                        return resume
 
                     # The image handoff restores the model afterwards: with its
                     # projector when a review follows, so the review need not load
@@ -1502,9 +1563,17 @@ class pipeline:
                     if gen_data.get("review_results", True):
                         from ruinedfooocus.features.chat.llama_vision import model_has_vision
 
-                        gen_data["_review_vision"] = model_has_vision(original_model)
+                        # Loaded with a projector now (Load with one chosen): come back
+                        # with it, else the review loads the model a second time.
+                        gen_data["_review_vision"] = model_has_vision(original_model) or bool(
+                            self.vision_projector
+                        )
                     return ImageToolContinuation(
-                        request, self, resume, original_model, bool(self.vision_projector)
+                        request,
+                        self,
+                        make_resume(request, text, 0),
+                        original_model,
+                        bool(self.vision_projector),
                     )
                 except ImageToolValidationError as error:
                     terminal = image_tool_error(
@@ -1516,6 +1585,29 @@ class pipeline:
                     text += "\n\nImage action rejected: " + str(error)
 
         return text
+
+
+def review_verdict(reply):
+    """(text for the user, improved prompt or None) from a review that answers
+    "MATCH" or "FIX: <improved prompt>" on its first line, then a reason. A reply in
+    another form is shown as it is and starts no new round."""
+    text = re.sub(r"<think>.*?</think>", "", reply or "", flags=re.S).strip()
+    if not text:
+        return "", None
+    first, _, rest = text.partition("\n")
+    first, rest = first.strip().strip("*").strip(), rest.strip()
+    upper = first.upper()
+    if upper.startswith("MATCH"):
+        return "\n\n**Review:** matches the request." + (f" {rest}" if rest else ""), None
+    if upper.startswith("FIX"):
+        improved = first[3:].lstrip(" :").strip().strip('"')
+        if len(improved) >= 8:
+            reason = f" {rest}" if rest else ""
+            return (
+                f"\n\n**Review:** needs a fix.{reason}\n\n*Improved prompt:* {improved}",
+                improved,
+            )
+    return "\n\n" + text, None
 
 
 def _prompt_rule(tool_context):

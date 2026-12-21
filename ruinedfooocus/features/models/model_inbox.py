@@ -332,8 +332,10 @@ def _local_category(path):
             raise ValueError("Invalid GGUF model header") from error
         if meta.get("general.type") == "mmproj" or architecture == "clip":
             return "vision"  # A chat model's vision projector (Chat > vision folder).
-        if architecture in DRAFT_ARCHITECTURES:
-            return "llm"  # A speculative-decoding drafter: it runs beside its chat model.
+        if architecture in DRAFT_ARCHITECTURES or (architecture or "").endswith("-assistant"):
+            # A speculative-decoding drafter (or Gemma 4's separate MTP head): it runs
+            # beside its chat model.
+            return "llm"
         if meta.get("general.type") == "adapter":
             if meta.get("adapter.type") == "lora" and any(
                 name.endswith(".lora_a") and name.removesuffix(".lora_a") + ".lora_b" in header

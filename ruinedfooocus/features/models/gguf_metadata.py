@@ -170,6 +170,36 @@ def read_scalar_numbers(path, names):
     return result
 
 
+def read_numeric_values(path, names):
+    """Selected GGUF numbers, header only: a scalar as a number, an array of numbers
+    or booleans as a list (per-layer KV heads, recurrent and sliding-window layers)."""
+    wanted = set(names)
+    result = {}
+    with open(path, "rb") as stream:
+        reader = _HeaderStream(stream, path)
+        for key, kind in reader.fields():
+            if key in wanted and kind in _SCALARS:
+                result[key] = reader.integer(_SCALARS[kind])
+            elif key in wanted and kind == 9:
+                element, count = reader.integer("I"), reader.integer("Q")
+                if count > 1_000_000:
+                    raise ValueError("GGUF metadata array is too large")
+                if element in _SCALARS:
+                    code = _SCALARS[element]
+                    result[key] = [reader.integer(code) for _ in range(count)]
+                elif element == 8:
+                    for _ in range(count):
+                        reader.skip(reader.integer("Q"))
+                else:
+                    raise ValueError("Unsupported GGUF array element type")
+            else:
+                reader.skip_value(kind)
+            if wanted.issubset(result):
+                break
+        reader.unchanged(path)
+    return result
+
+
 def _shape(value):
     if not isinstance(value, (list, tuple)) or len(value) > 8:
         raise ValueError("Invalid GGUF logical shape")

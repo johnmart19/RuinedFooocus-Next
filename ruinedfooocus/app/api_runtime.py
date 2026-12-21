@@ -2330,6 +2330,15 @@ def _tool_image_data(request, gen_data, *, owner):
     from ruinedfooocus.features.models.effective_image_plan import get_effective_image_plan
 
     data = request.context.image_settings()
+    chosen = request.arguments.get("model") if request.name == "generate_image" else None
+    if chosen and chosen != data.get("base_model_name"):
+        # Chat picked another installed model by style: its own recipe and size, not
+        # the steps and CFG captured for Create's model.
+        from ruinedfooocus.server.routes.chat import _create_image_settings
+
+        data = _create_image_settings(shared, checkpoint=chosen)
+        gen_data = {k: v for k, v in gen_data.items() if k != "_image_capture_runtime"}
+        print(f"[Chat] Image tool uses {chosen}, chosen by the chat model.")
     policy = request.context.permissions
     if (
         policy is not None

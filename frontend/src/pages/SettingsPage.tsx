@@ -1,3 +1,4 @@
+import { ChatSpeedSettings } from "@/components/settings/ChatSpeedSettings";
 import { ModelLibrary } from "@/components/settings/ModelLibrary";
 import React, { useEffect, useEffectEvent, useState } from "react";
 import {
@@ -1222,20 +1223,6 @@ export const SettingsPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
-                    {t("Context window (llm_n_ctx)")}
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={131072}
-                    step={512}
-                    value={Number(vals.llm_n_ctx ?? 8192)}
-                    onChange={(e) => updateSettingValues({ llm_n_ctx: Number(e.target.value) })}
-                    className="rf-input w-full px-2.5 py-1.5 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
                     {t("Batch size (llm_batch_size)")}
                   </label>
                   <input
@@ -1289,6 +1276,12 @@ export const SettingsPage: React.FC = () => {
                   <span>{t("Use GGUF model sampling defaults")}</span>
                 </label>
               </div>
+
+              <ChatSpeedSettings
+                vals={vals}
+                update={updateSettingValues}
+                adapters={hardwareData?.adapters ?? []}
+              />
 
               <div className="pt-2 border-t border-[var(--rf-border)] space-y-2.5">
                 <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
