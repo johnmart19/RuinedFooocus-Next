@@ -5,6 +5,7 @@ Local models run with 4K to 128K contexts. Each turn reports its prompt in parts
 so the page can show the meter and compact the conversation before it overflows.
 """
 
+import copy
 import json
 import re
 
@@ -155,3 +156,23 @@ def system_prompt(base, memories="", summary="") -> str:
 
 def dumps(value) -> str:
     return json.dumps(value, ensure_ascii=False)
+
+
+# At this context or less the image tools leave out their optional model lists (16
+# image models, 6 editors): Create's model and the quickest editor are used. At 4K
+# the tools took 1,583 tokens, two fifths of the context.
+LEAN_TOOLS_CONTEXT = 8192
+
+
+def lean_tools(tools, context):
+    if not tools or not context or context > LEAN_TOOLS_CONTEXT:
+        return tools
+    lean = copy.deepcopy(tools)
+    for tool in lean:
+        properties = tool["function"]["parameters"].get("properties", {})
+        if tool["function"]["name"] in ("generate_image", "edit_image"):
+            properties.pop("model", None)
+            required = tool["function"]["parameters"].get("required")
+            if isinstance(required, list) and "model" in required:
+                required.remove("model")
+    return lean

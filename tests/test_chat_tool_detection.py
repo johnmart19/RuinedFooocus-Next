@@ -178,3 +178,65 @@ class ThinkingOverrideTests(unittest.TestCase):
         )
         state = client.reasoning_state({"chat_template_kwargs": {"reasoning_effort": "off"}})
         self.assertEqual(state["template_kwargs"], {"reasoning_effort": "off"})
+
+
+class EditorCostTests(unittest.TestCase):
+    def test_the_quickest_editor_comes_first(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from ruinedfooocus.features.chat import image_tool_requests as requests
+
+        sizes = {
+            "boogu_image_edit.safetensors": 11.4,
+            "mage_flow_edit_turbo.safetensors": 4.2,
+            "flux-2-klein-9b-kv.safetensors": 9.8,
+            "omnigen2_fp16.safetensors": 7.9,
+        }
+        files = SimpleNamespace(
+            get_file=lambda kind, name: SimpleNamespace(
+                stat=lambda: SimpleNamespace(st_size=int(sizes[name] * 2**30))
+            )
+        )
+        with (
+            patch("ruinedfooocus.app.state.models", files, create=True),
+            patch(
+                "ruinedfooocus.features.generation.comfy_templates.fast_options",
+                return_value={},
+            ),
+        ):
+            order = sorted(sizes, key=lambda name: requests._edit_cost(name, None))
+        self.assertEqual(
+            order[:2], ["mage_flow_edit_turbo.safetensors", "flux-2-klein-9b-kv.safetensors"]
+        )
+        self.assertEqual(order[-1], "boogu_image_edit.safetensors")
+
+    def test_an_upscale_is_a_small_job(self):
+        from types import SimpleNamespace
+
+        from ruinedfooocus.app import api_runtime
+
+        request = SimpleNamespace(name="process_image", arguments={"operation": "upscale"})
+        self.assertLess(api_runtime._image_job_bytes(request, {}), 1 * 2**30)
+
+
+class LeanToolTests(unittest.TestCase):
+    def test_small_contexts_leave_out_the_model_lists(self):
+        from ruinedfooocus.features.chat import context_usage
+
+        tools = [
+            {
+                "type": "function",
+                "function": {
+                    "name": "generate_image",
+                    "parameters": {
+                        "properties": {"prompt": {}, "model": {"enum": ["a", "b"]}},
+                        "required": ["prompt"],
+                    },
+                },
+            }
+        ]
+        lean = context_usage.lean_tools(tools, 4096)
+        self.assertNotIn("model", lean[0]["function"]["parameters"]["properties"])
+        self.assertIn("model", tools[0]["function"]["parameters"]["properties"])
+        self.assertIs(context_usage.lean_tools(tools, 32768), tools)

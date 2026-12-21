@@ -97,7 +97,11 @@ class ChatStaysLoadedTests(unittest.TestCase):
             self.assertTrue(api_runtime._chat_fits_beside(upscale, {}, pipeline))
             with patch.object(api_runtime, "_image_job_bytes", return_value=20 * 1024**3):
                 self.assertFalse(api_runtime._chat_fits_beside(edit, {}, pipeline))
+        # An upscale needs about 1.1 GiB (its tiles shrink when memory is short): it
+        # runs beside Qwen4 with 1.2 GiB free, not with 0.9.
         with patch.object(resource_monitor, "sample", return_value=free(1.2)):
+            self.assertTrue(api_runtime._chat_fits_beside(upscale, {}, pipeline))
+        with patch.object(resource_monitor, "sample", return_value=free(0.9)):
             self.assertFalse(api_runtime._chat_fits_beside(upscale, {}, pipeline))
         # No chat model loaded: nothing to keep.
         self.assertFalse(api_runtime._chat_fits_beside(upscale, {}, SimpleNamespace(llm=None)))

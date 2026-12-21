@@ -196,6 +196,16 @@ def get_chat_models():
                         "category": category(value, value),
                     }
                 )
+            # An installed file listed by its path ("Local") is not listed again by its
+            # catalogue name, which read "Download" though it is on disk.
+            local_names = {
+                Path(str(v["value"])).name for v in variants if Path(str(v["value"])).is_absolute()
+            }
+            variants = [
+                v
+                for v in variants
+                if Path(str(v["value"])).is_absolute() or str(v["value"]) not in local_names
+            ]
             catalogue_groups.append(
                 {
                     "name": group_name,

@@ -2380,7 +2380,11 @@ def _tool_image_data(request, gen_data, *, owner):
     from ruinedfooocus.features.models.effective_image_plan import get_effective_image_plan
 
     data = request.context.image_settings()
-    from ruinedfooocus.features.chat.image_tool_requests import chosen_model, image_models
+    from ruinedfooocus.features.chat.image_tool_requests import (
+        chosen_model,
+        image_models,
+        image_tool_count,
+    )
 
     chosen = (
         chosen_model(request.arguments.get("model"), image_models(limit=64))
@@ -2396,7 +2400,14 @@ def _tool_image_data(request, gen_data, *, owner):
 
         data = _create_image_settings(shared, checkpoint=chosen)
         gen_data = {k: v for k, v in gen_data.items() if k != "_image_capture_runtime"}
-        print(f"[Chat] Image tool uses {chosen}, chosen by the chat model.")
+        print(
+            f"[Chat] Image tool uses {chosen}, "
+            + (
+                "chosen by the chat model."
+                if request.arguments.get("model")
+                else "the quickest installed editor."
+            )
+        )
     policy = request.context.permissions
     if (
         policy is not None
@@ -2439,7 +2450,9 @@ def _tool_image_data(request, gen_data, *, owner):
         # Chat runs a template's own few-step switch (Lightning, Turbo) when it has one.
         **{FAST_OPTIONS_KEY: True},
         prompt=request.arguments.get("prompt", ""),
-        image_number=1,
+        # Several images asked for are one job: the chat model unloads and reloads
+        # once (Qwen4: 18 s each way), not once per image.
+        image_number=image_tool_count(request) if request.name == "generate_image" else 1,
         generate_forever=False,
         silent=True,
         show_preview=False,
@@ -2730,9 +2743,12 @@ def _image_job_bytes(request, data):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.models.effective_image_plan import COMPONENTS_KEY
 
-    if request.name == "process_image" and request.arguments.get("operation") in (
-        "upscale",
-        "remove_background",
+    if request.name == "process_image" and request.arguments.get("operation") == "upscale":
+        # An upscaler weighs tens of MB and ComfyUI shrinks its tiles when memory is
+        # short: 1.5 GiB unloaded Qwen4 (18 s each way) for a 3 s upscale.
+        return int(0.75 * GIB)
+    if request.name == "process_image" and request.arguments.get("operation") == (
+        "remove_background"
     ):
         return int(1.5 * GIB)
     total = 0
@@ -2768,7 +2784,8 @@ def _chat_fits_beside(request, data, pipeline):
     except Exception:
         return False
     free = vram.get("free")
-    keep = free is not None and free >= int(need * 1.15) + 2 * GIB
+    small = request.name == "process_image" and request.arguments.get("operation") == "upscale"
+    keep = free is not None and free >= int(need * 1.15) + (GIB // 4 if small else 2 * GIB)
     print(
         f"[Chat] Image job needs about {need / GIB:.1f} GiB, {free / GIB if free else 0:.1f} "
         f"GiB free: the chat model {'stays loaded' if keep else 'unloads meanwhile'}."
@@ -2806,13 +2823,21 @@ def execute_chat_image_tool(request, *, gen_data, pipeline, prepared, check_canc
         if not prepared.original_vision:
             raise ValueError("Image inspection requires an initialized compatible vision model.")
         with worker.chat_stage(gen_data):
-            pipeline.load_base_model(
-                prepared.original_model,
-                vision=True,
-                prepared=getattr(pipeline, "_prepared_request", None),
-                load_id=f"chat-inspect-{request.call_id}",
-                check_cancelled=check,
-            )
+            chat_prepared = getattr(pipeline, "_prepared_request", None)
+            values = getattr(chat_prepared, "settings", None)
+            # Loading always restarts llama-server: only when the model with its
+            # projector is not already the one running (it was, after a review, and
+            # every look at a picture cost an 18 s reload of Qwen4).
+            if pipeline.llm is None or pipeline.model_settings != pipeline.current_model_settings(
+                prepared.original_model, vision=True, values=values
+            ):
+                pipeline.load_base_model(
+                    prepared.original_model,
+                    vision=True,
+                    prepared=chat_prepared,
+                    load_id=f"chat-inspect-{request.call_id}",
+                    check_cancelled=check,
+                )
             text = pipeline.complete_text(
                 review_messages(prepared.inspection_path, request.arguments["question"], ""),
                 check_cancelled=check,

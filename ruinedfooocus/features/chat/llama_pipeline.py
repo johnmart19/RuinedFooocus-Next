@@ -1351,7 +1351,11 @@ class pipeline:
                 from ruinedfooocus.app.api_runtime import capture_image_tool_context
 
                 tool_context = capture_image_tool_context(gen_data, pipeline=self)
-            tools = image_tool_schemas(tool_context, tool_capability)
+            from ruinedfooocus.features.chat.context_usage import context_size, lean_tools
+
+            tools = lean_tools(
+                image_tool_schemas(tool_context, tool_capability), context_size(self.llm)
+            )
             # Says in the console why a turn has no tools (the model's template, a
             # custom template, a changed file...).
             print(
@@ -1736,8 +1740,16 @@ class pipeline:
                                 answer += f"{caption}\n![Image]({url})\n"
                             # The Chat model looks at what it made and says whether it fits;
                             # with rounds left, its improved prompt runs again (Review rounds).
+                            # An upscale or background removal keeps the picture's
+                            # content: reviewing it needs the chat model's vision
+                            # back (an 18 s reload for Qwen4) and finds nothing.
+                            reviewed_data = (
+                                gen_data
+                                if request.name != "process_image"
+                                else {**gen_data, "review_results": False}
+                            )
                             review, improved = self._review_tool_result(
-                                gen_data,
+                                reviewed_data,
                                 chat,
                                 request,
                                 files,
@@ -1793,35 +1805,6 @@ class pipeline:
                                     original_model,
                                     bool(self.vision_projector),
                                 )
-                            from ruinedfooocus.features.chat.image_tool_requests import (
-                                image_tool_count,
-                            )
-
-                            count = image_tool_count(request)
-                            if request.name == "generate_image" and variation + 1 < count:
-                                # Several images asked for: the next one, from the prompt
-                                # that fit (or the last improved one) with a new seed.
-                                import dataclasses
-
-                                following = dataclasses.replace(
-                                    request,
-                                    call_id=f"{request.call_id}-v{variation + 1}",
-                                    variation=variation + 1,
-                                    runtime_binding=self.image_tool_capability().get("binding"),
-                                )
-                                shown = answer + "\n\n" + f"Image {variation + 2} of {count}."
-                                worker.add_result(
-                                    gen_data["task_id"],
-                                    "preview",
-                                    gen_data["history"] + [{"role": "assistant", "content": shown}],
-                                )
-                                return ImageToolContinuation(
-                                    following,
-                                    self,
-                                    make_resume(following, shown + "\n", 0, variation + 1),
-                                    original_model,
-                                    bool(self.vision_projector),
-                                )
                             return answer
 
                         return resume
@@ -1829,7 +1812,7 @@ class pipeline:
                     # The image handoff restores the model afterwards: with its
                     # projector when a review follows, so the review need not load
                     # it a second time.
-                    if gen_data.get("review_results", True):
+                    if gen_data.get("review_results", True) and request.name != "process_image":
                         # The review loads the model with vision (the projector picked
                         # in Chat, or its paired one) when it has none: come back with
                         # it now instead. A name check missed Qwen4's split files and

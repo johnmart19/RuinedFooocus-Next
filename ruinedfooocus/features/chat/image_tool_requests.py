@@ -322,9 +322,32 @@ def edit_models():
             continue
         instruction = "Image Edit" in tags or template is None
         kind = "instruction edit" if instruction else "style reference: redraws, keeps style"
-        found.append((not instruction, name, f"{family}, {kind}"))
+        found.append(((not instruction, _edit_cost(name, template)), name, f"{family}, {kind}"))
     found.sort(key=lambda row: row[0])
     return [(name, label) for _, name, label in found[:16]]
+
+
+FAST_EDITORS = ("turbo", "lightning", "klein", "distill", "schnell")
+
+
+def _edit_cost(name, template) -> float:
+    """A rough cost for an edit, so the default editor is the quickest: the file's
+    size, a quarter of it for a few-step model (turbo, distilled, or a template
+    with a speed switch). On an RX 7900 XTX this orders Mage-Flow Turbo (13 s),
+    Klein (23 s), Qwen Edit (30 s), MOSS (57 s), OmniGen2 (80 s), Boogu (162 s)."""
+    from ruinedfooocus.app import state as shared
+    from ruinedfooocus.features.generation import comfy_templates
+
+    try:
+        size = shared.models.get_file("checkpoints", name).stat().st_size / 2**30
+    except Exception:
+        size = 10.0
+    fast = any(word in name.lower() for word in FAST_EDITORS)
+    try:
+        fast = fast or bool(template and comfy_templates.fast_options(template))
+    except Exception:
+        pass
+    return size / 4 if fast else size
 
 
 def _schema(name, description, properties, required):
