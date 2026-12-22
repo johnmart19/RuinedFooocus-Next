@@ -105,6 +105,22 @@ class PerformanceSettings:
             from comfy.samplers import KSampler as current
         return tuple(current.SAMPLERS), tuple(current.SCHEDULERS)
 
+    def saved_for(self, defaults, model):
+        """The profile's saved performance for ``model``. Own settings (steps, guidance,
+        sampler) were set for one model; another model gets its own defaults instead:
+        30 steps saved while using SDXL turned a turbo model's picture into noise, and a
+        reused Anima setup made every FLUX.2 Klein edit run 30 steps instead of 4."""
+        selected = defaults.get("performance", self.MODEL_PERFORMANCE)
+
+        def name(value):
+            return str(value or "").replace("\\", "/").casefold()
+
+        if selected == self.CUSTOM_PERFORMANCE and name(defaults.get("performance_model")) != name(
+            model
+        ):
+            return self.MODEL_PERFORMANCE
+        return selected
+
     def apply(self, gen_data, family=None):
         result = gen_data.copy()
         result.pop("sampling_defaults_source", None)

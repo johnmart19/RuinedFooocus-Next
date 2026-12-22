@@ -29,9 +29,9 @@ class UnknownFieldTests(unittest.TestCase):
 
 class SavedPerformanceTests(unittest.TestCase):
     def _shared(self, **defaults):
-        performance = types.SimpleNamespace(
-            CUSTOM_PERFORMANCE="Own settings", MODEL_PERFORMANCE="Model Defaults"
-        )
+        from ruinedfooocus.features.models.performance import PerformanceSettings
+
+        performance = PerformanceSettings.__new__(PerformanceSettings)
         return types.SimpleNamespace(
             settings=types.SimpleNamespace(default_settings=defaults),
             performance_settings=performance,
@@ -43,6 +43,16 @@ class SavedPerformanceTests(unittest.TestCase):
         shared = self._shared(performance="Own settings", performance_model="sdxl.safetensors")
         self.assertEqual(saved_performance(shared, "sdxl.safetensors"), "Own settings")
         self.assertEqual(saved_performance(shared, "krea2_turbo.safetensors"), "Model Defaults")
+
+    def test_the_editor_and_the_api_follow_the_same_rule(self):
+        # A reused Anima setup made every FLUX.2 Klein edit run 30 steps instead of 4.
+        import inspect
+
+        from ruinedfooocus.app import api_runtime
+
+        source = inspect.getsource(api_runtime)
+        self.assertIn('performance_settings.saved_for(settings, selected["name"])', source)
+        self.assertNotIn('or settings["performance"]', source)
 
     def test_other_presets_apply_to_every_model(self):
         from ruinedfooocus.server.routes.generation import saved_performance

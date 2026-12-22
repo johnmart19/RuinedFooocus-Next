@@ -665,16 +665,8 @@ def update_model_overrides(payload: ModelOverrideRequest):
 
 
 def saved_performance(shared, checkpoint):
-    """The profile's saved performance for this model. Own settings (steps, guidance,
-    sampler) were set for one model; another model gets its own defaults instead:
-    30 steps saved while using SDXL turned a turbo model's picture into noise."""
-    defaults = shared.settings.default_settings
-    selected = defaults.get("performance", shared.performance_settings.MODEL_PERFORMANCE)
-    if selected == shared.performance_settings.CUSTOM_PERFORMANCE and (
-        defaults.get("performance_model") or ""
-    ) != (checkpoint or ""):
-        return shared.performance_settings.MODEL_PERFORMANCE
-    return selected
+    """The profile's saved performance, when it was set for this model."""
+    return shared.performance_settings.saved_for(shared.settings.default_settings, checkpoint)
 
 
 def _job_sampling(shared, payload, checkpoint, defaults):

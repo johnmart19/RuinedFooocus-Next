@@ -1849,7 +1849,7 @@ def _image_operation(
     performance = (
         payload.get("performance")
         or defaults.get("performance_selection")
-        or settings["performance"]
+        or performance_settings.saved_for(settings, selected["name"])
     )
     choices = performance_settings.choices_for_model(family, selected["name"])
     if not payload.get("performance"):
