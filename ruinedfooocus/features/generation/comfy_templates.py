@@ -2833,6 +2833,10 @@ def instruction_edit_template_for(model):
     return template if "Image Edit" in tags else None
 
 
+# A smaller picture has no detail worth keeping: the model's larger, sharper one is the result.
+DETAILED_SOURCE = 1024
+
+
 def limited_edit(data, source=None):
     """What an instruction edit may change: a painted area and how strongly, as {"mask",
     "grow", "strength"}; None when it may change everything.
@@ -2863,10 +2867,14 @@ def limited_edit(data, source=None):
     strength, keep = float(data.get("edit_strength") or 1), bool(data.get("edit_keep"))
     if not edit_request(data) or (strength == 1 and not keep):
         return None
+    sources = edit_sources(data)
+    if strength == 1 and sources and max(sources[0].size) < DETAILED_SOURCE:
+        return None
     model = _model_path(data, get_effective_image_plan(data))
     if not instruction_edit_template_for(model):
         return None
-    return {"mask": None, "grow": 0, "strength": strength, "keep": True}
+    mixed = strength < 1 or not data.get("edit_unmixed")
+    return {"mask": None, "grow": 0, "strength": strength, "keep": mixed}
 
 
 # An outpaint by instruction: the new sides are marked, and the model is told to fill them.

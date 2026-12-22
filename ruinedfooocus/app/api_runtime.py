@@ -2100,7 +2100,13 @@ def _image_operation(
     # Edits run the model's own ComfyUI edit template; Krea 2 style is the one named recipe.
     requested_recipe = payload.get("native_edit_recipe", "auto")
     data["native_edit_recipe"] = "krea2-style" if requested_recipe == "krea2-style" else "auto"
-    for key in ("krea_style_lora", "krea_style_strength", "edit_strength", "edit_keep"):
+    for key in (
+        "krea_style_lora",
+        "krea_style_strength",
+        "edit_strength",
+        "edit_keep",
+        "edit_unmixed",
+    ):
         if payload.get(key) is not None:
             data[key] = payload[key]
     data["reference_adapter"] = payload.get("reference_adapter", "none")

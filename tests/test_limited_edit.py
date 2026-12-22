@@ -102,6 +102,39 @@ class LimitedEditTests(unittest.TestCase):
         drawn[:, 200:204, 300:304] = 0.6
         self.assertIs(RFKeepDetail().keep(drawn, old, 0, 0, 1.0)[0], drawn)
 
+    def test_a_redrawn_picture_is_not_mixed_with_the_old_one(self):
+        import torch
+
+        from ruinedfooocus.backends.comfy.rf_nodes import RFKeepDetail
+
+        noise = torch.Generator().manual_seed(1)
+        old, drawn = (torch.rand((1, 25, 40, 3), generator=noise) for _ in range(2))
+        old, drawn = (x.repeat_interleave(16, 1).repeat_interleave(16, 2) for x in (old, drawn))
+        self.assertIs(RFKeepDetail().keep(drawn, old, 0, 0, 1.0)[0], drawn)
+
+    def test_a_small_picture_comes_back_as_large_as_the_model_draws_it(self):
+        data = {"edit_keep": True}
+        with (
+            patch.object(ct, "edit_request", return_value=True),
+            patch.object(ct, "_model_path", return_value="klein"),
+            patch.object(ct, "instruction_edit_template_for", return_value="edit"),
+            patch("ruinedfooocus.features.models.effective_image_plan.get_effective_image_plan"),
+        ):
+            small, large = Image.new("RGB", (448, 446)), Image.new("RGB", (1672, 941))
+            self.assertIsNone(ct.limited_edit({**data, "input_image": small}))
+            self.assertTrue(ct.limited_edit({**data, "input_image": large})["keep"])
+            text = {**data, "input_image": large, "edit_unmixed": True}
+            self.assertFalse(ct.limited_edit(text)["keep"])  # still put back at its size
+
+    def test_a_slight_change_is_the_request_itself_not_a_word_of_a_description(self):
+        from ruinedfooocus.server.routes.editor import _slight_change
+
+        self.assertTrue(_slight_change("Make the sky slightly brighter."))
+        self.assertFalse(_slight_change("Make the sky brighter."))
+        self.assertFalse(_slight_change('Change the sign a little: "OPEN"'))
+        long = "Restore this picture in a neon style with ice, snow and lightning. " * 4
+        self.assertFalse(_slight_change(long + "Shrink the scene a little."))
+
     def test_text_in_quotes_is_recognised(self):
         from ruinedfooocus.server.routes.editor import QUOTED
 

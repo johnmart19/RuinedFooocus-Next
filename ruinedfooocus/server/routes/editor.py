@@ -65,6 +65,19 @@ KEEP_REST = (
 )
 # Text to write, in quotes: one new digit is easily taken for the old one drawn again.
 QUOTED = re.compile(r"[\"“”„«»].+?[\"“”«»]", re.S)
+
+
+def _one_change(prompt):
+    """A short request for a change; a longer text describes the whole picture anew."""
+    return 0 < len(prompt.strip()) <= 200
+
+
+def _slight_change(prompt):
+    """ "Slightly", "a little" as the request itself, not one of the many words of a
+    description: "shrink the scene a little" once made a whole redraw nearly invisible."""
+    return _one_change(prompt) and not QUOTED.search(prompt) and bool(SUBTLE.search(prompt))
+
+
 # Words for a small change, and how strongly it then shows.
 SUBTLE = re.compile(
     r"\b(slight(ly)?|subtl[ey]|a (little|bit|touch)|a tiny bit|gently|немного|чуть|слегка|трохи|"
@@ -974,7 +987,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
 
         model = selected.get("path") or selected.get("name")
         if (
-            SUBTLE.search(payload.prompt)
+            _slight_change(payload.prompt)
             and comfy_templates.instruction_edit_template_for(model)
             and not comfy_templates.inpaint_template_for(model)
         ):
@@ -989,10 +1002,13 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         if by_instruction:
             # Mixed with the original: these models have no strength of their own, and do
             # not hear "slightly".
-            subtle = SUBTLE.search(payload.prompt) if payload.strength is None else None
+            keep_rest = keep_rest and _one_change(payload.prompt)
+            subtle = keep_rest and payload.strength is None and _slight_change(payload.prompt)
             api_payload["edit_strength"] = SUBTLE_STRENGTH if subtle else payload.strength or 1.0
-            api_payload["edit_keep"] = keep_rest and not QUOTED.search(payload.prompt)
-        if by_instruction and keep_rest and payload.prompt.strip():
+            api_payload["edit_keep"] = keep_rest
+            # New text shows exactly as the model drew it, at the picture's own size.
+            api_payload["edit_unmixed"] = keep_rest and bool(QUOTED.search(payload.prompt))
+        if by_instruction and keep_rest:
             api_payload["prompt"] = f"{payload.prompt.strip().rstrip('.')}. {KEEP_REST}"
         # A native edit where the model has one, otherwise image-to-image.
         from ruinedfooocus.features.models.image_components import IMG2IMG_DENOISE, edit_control

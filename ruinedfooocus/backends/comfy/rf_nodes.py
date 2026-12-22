@@ -516,7 +516,8 @@ SAME_CONTENT = 0.28
 
 
 def _new_content(old, new):
-    """Where an edit shows something else than the original, 0 to 1.
+    """Where an edit shows something else than the original, and where it surely shows the
+    same: two maps, 0 to 1, in one picture.
 
     Each patch is compared with the original around it, because edit models draw everything
     again a few pixels off. A slow change of light over the picture does not count; a new
@@ -541,15 +542,17 @@ def _new_content(old, new):
             apart = (new - moved).abs().amax(1, keepdim=True)
             apart = functional.avg_pool2d(apart, 2 * patch + 1, 1, patch)
             least = apart if least is None else torch.minimum(least, apart)
-    grow = round(9 * scale)
-    found, near = (least > SAME_CONTENT).to(new), (least > 0.1).to(new)
+    grow = max(1, round(6 * scale))
+    found, near = (least > SAME_CONTENT).to(new), (least > 0.13).to(new)
     for _ in range(max(size)):  # From a certain spot over the rest of that digit or shape.
         wider = functional.max_pool2d(found, 7, 1, 3) * near
         if torch.equal(wider, found):
             break
         found = wider
-    found = _blurred(functional.max_pool2d(found, 2 * grow + 1, 1, grow), max(0.5, 3 * scale))
-    return functional.interpolate(found, size=size, mode="bilinear") if smaller < 1 else found
+    found = _blurred(functional.max_pool2d(found, 2 * grow + 1, 1, grow), max(0.5, 1.5 * scale))
+    known = _blurred((least < 0.06).to(new), max(0.5, 1.5 * scale)) * (1 - found)
+    maps = torch.cat([found, known], 1)
+    return functional.interpolate(maps, size=size, mode="bilinear") if smaller < 1 else maps
 
 
 class RFKeepDetail:
@@ -591,10 +594,13 @@ class RFKeepDetail:
             (around(lines_old, lines_old) * around(lines_new, lines_new)).sqrt() + least
         )
         same = _blurred(((alike - 0.75) / 0.15).clamp(0, 1), 8 * scale)
-        rest = 1 - _on_the_card(_new_content, old, new)
+        found, known = _on_the_card(_new_content, old, new).split(1, 1)
+        rest = 1 - found
         if strength == 1 and rest.min() == 1 and _blurred(new - old, 40 * scale).abs().max() < 0.05:
             return (image,)  # Too small a change to recognise: never undo what was asked for.
-        same = same * rest
+        same = same.maximum(known) * rest
+        if strength == 1 and same.mean() < 0.6:
+            return (image,)  # Drawn anew: old lines would show through as ghosts.
         # New content does not count as light, or its colour would glow around it.
         light = _blurred((new - old) * rest, 12 * scale) / (_blurred(rest, 12 * scale) + 1e-3)
         change = same * light + (1 - same) * (new - old)

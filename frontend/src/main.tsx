@@ -12,6 +12,25 @@ document.addEventListener("input", (event) => {
   }
 });
 
+// In a field for whole numbers "2.5" is 2: with only the dot dropped it became 25 pictures.
+let fractionOf: EventTarget | null = null;
+document.addEventListener("beforeinput", (event) => {
+  const field = event.target;
+  if (!(field instanceof HTMLInputElement) || field.type !== "number") return;
+  if (field.step === "any" || !Number.isInteger(Number(field.step || 1))) return;
+  if (event.data && /[.,]/.test(event.data) && event.inputType === "insertText") {
+    event.preventDefault();
+    fractionOf = field;
+  } else if (fractionOf === field && event.inputType === "insertText") {
+    event.preventDefault();
+  } else {
+    fractionOf = null;
+  }
+});
+document.addEventListener("focusout", () => {
+  fractionOf = null;
+});
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />
