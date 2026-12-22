@@ -15,7 +15,15 @@ interface Selection {
   path: string;
   name: string;
   url: string;
+  mode?: number;
 }
+
+/** What a PNG can give, and its bit in the request (png_preset.py). */
+const GROUPS = [
+  [4, "Model, LoRAs and parts"],
+  [2, "Sampling"],
+  [1, "Size"],
+] as const;
 
 /** Saved settings (PNG): reuse model, sampling and size from a RuinedFooocus PNG. */
 export function SavedSettingsPanel({
@@ -88,6 +96,27 @@ export function SavedSettingsPanel({
           >
             <X className="w-3.5 h-3.5" />
           </button>
+        </div>
+      )}
+
+      {value && (
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[0.6875rem]">
+          {GROUPS.map(([bit, label]) => {
+            const mode = value.mode ?? 7;
+            return (
+              <label key={bit} className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={(mode & bit) > 0}
+                  // Without any group the PNG would do nothing: the last one stays.
+                  disabled={mode === bit}
+                  onChange={() => onChange({ ...value, mode: mode ^ bit })}
+                  className="accent-[var(--rf-accent)]"
+                />
+                <span>{t(label)}</span>
+              </label>
+            );
+          })}
         </div>
       )}
 

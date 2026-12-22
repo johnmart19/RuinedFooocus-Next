@@ -1379,7 +1379,8 @@ def submit_job(payload: GenerationJobRequest, owner) -> dict:
                 payload.preset_selection,
                 models=shared.models,
                 settings=shared.settings.default_settings,
-                preset_mode=int(shared.settings.default_settings.get("preset_mode", 7)),
+                preset_mode=payload.preset_mode
+                or int(shared.settings.default_settings.get("preset_mode", 7)),
             )
         except ValueError as error:
             raise HTTPException(400, str(error)) from error

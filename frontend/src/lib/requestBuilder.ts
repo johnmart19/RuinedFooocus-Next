@@ -252,6 +252,7 @@ export function buildGenerationPayload(
 
   if (draft.savedSettings?.path) {
     payload.preset_selection = draft.savedSettings.path;
+    payload.preset_mode = draft.savedSettings.mode ?? 7;
   }
   if (scheduledLora) {
     payload.scheduled_lora = scheduledLora;

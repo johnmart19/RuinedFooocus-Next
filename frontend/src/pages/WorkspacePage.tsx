@@ -26,6 +26,7 @@ import {
 } from "@/lib/workspaceCapabilities";
 import { EditorPage } from "@/pages/EditorPage";
 import { useAppStore } from "@/stores/useAppStore";
+import { usePromptUndo, type PromptPair } from "@/hooks/usePromptUndo";
 import { bucketForWorkspace, useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { cancelJob, setJobPaused } from "@/lib/stopJob";
 import { queueWrite } from "@/lib/pendingWrites";
@@ -52,6 +53,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
   const bucket = bucketForWorkspace(workspace, audioEngine);
   const draft = useWorkspaceStore((s) => s.drafts[bucket]);
   const updateDraft = useWorkspaceStore((s) => s.updateDraft);
+  const promptUndo = usePromptUndo(draft, bucket);
   const applyModelConfig = useWorkspaceStore((s) => s.applyModelConfig);
   const resetSection = useWorkspaceStore((s) => s.resetSection);
   const notices = useWorkspaceStore((s) => s.resetNotices[workspace]);
@@ -504,10 +506,19 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
               promptHint={activeConfig?.audiocpp?.prompt_hint}
               prompt={draft.prompt}
               negativePrompt={draft.negativePrompt}
-              onPromptChange={(prompt) => updateDraft(workspace, { prompt })}
-              onNegativePromptChange={(negativePrompt) =>
-                updateDraft(workspace, { negativePrompt })
+              onUndoPrompt={
+                promptUndo.before === null
+                  ? undefined
+                  : () => updateDraft(workspace, promptUndo.before as PromptPair)
               }
+              onPromptChange={(prompt) => {
+                promptUndo.typed({ prompt });
+                updateDraft(workspace, { prompt });
+              }}
+              onNegativePromptChange={(negativePrompt) => {
+                promptUndo.typed({ negativePrompt });
+                updateDraft(workspace, { negativePrompt });
+              }}
               validationIssues={validationIssues}
               isRunning={isRunning}
               submitting={submitting}

@@ -31,6 +31,8 @@ interface PresetSelection {
   path: string;
   name: string;
   url: string;
+  /** What to reuse, as bits: 4 model, LoRAs and parts, 2 sampling, 1 size. */
+  mode?: number;
 }
 
 interface GligenBox {

@@ -285,6 +285,16 @@ export const useWorkspaceStore = create<WorkspaceState>()(
                 ? defs.output_color_space
                 : state.drafts.images.outputColorSpace,
           };
+          if (Array.isArray(defs.style) && defs.style.length)
+            basePatch.selectedStyles = defs.style.filter((name) => typeof name === "string");
+          const loras = [1, 2, 3, 4, 5].flatMap((slot) => {
+            const name = defs[`lora_${slot}_model`];
+            const strength = Number(defs[`lora_${slot}_weight`]);
+            return typeof name === "string" && name && name !== "None"
+              ? [{ name, strength: Number.isFinite(strength) ? strength : 0.8 }]
+              : [];
+          });
+          if (loras.length) basePatch.selectedLoras = loras;
           return {
             defaultsApplied: true,
             drafts: {

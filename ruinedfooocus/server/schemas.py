@@ -37,6 +37,10 @@ class OneButtonPresetRequest(BaseModel):
     options: OneButtonRequest
 
 
+class StartupAssistantRequest(BaseModel):
+    identity: str
+
+
 class LoraSelection(BaseModel):
     name: str
     strength: float = 1.0
@@ -92,6 +96,8 @@ class GenerationJobRequest(BaseModel):
     checkpoint: str | None = None
     # Saved settings (PNG): reuse that image's model, sampling and size groups.
     preset_selection: str | None = None
+    # What the PNG gives, as bits: 4 model, LoRAs and parts, 2 sampling, 1 size.
+    preset_mode: int | None = Field(default=None, ge=1, le=7)
     width: int | None = None
     height: int | None = None
     aspect_ratio: str | None = None

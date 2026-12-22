@@ -1,5 +1,14 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
-import { AlertCircle, ArrowRight, Loader2, Pause, Play, RotateCcw, Square } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  Loader2,
+  Pause,
+  Play,
+  RotateCcw,
+  Square,
+  Undo2,
+} from "lucide-react";
 import { PastedSetupBar } from "@/components/workspace/PastedSetupBar";
 import { useI18n } from "@/i18n/useI18n";
 import { revealField } from "@/lib/revealField";
@@ -58,6 +67,8 @@ export const PromptDock: React.FC<{
   onPauseToggle?: () => void;
   /** One Button writes every image's prompt; this turns it off. */
   onStopRandomPrompt?: () => void;
+  /** A tool replaced the prompt; this brings the one before it back. */
+  onUndoPrompt?: () => void;
 }> = ({
   caps,
   audioTask,
@@ -77,6 +88,7 @@ export const PromptDock: React.FC<{
   isPaused = false,
   onPauseToggle,
   onStopRandomPrompt,
+  onUndoPrompt,
 }) => {
   const { t } = useI18n();
   const issue = validationIssues[0] || null;
@@ -136,6 +148,16 @@ export const PromptDock: React.FC<{
             rows={3}
             className="rf-input w-full px-3 py-2 text-sm leading-5 resize-none overflow-y-auto"
           />
+          {onUndoPrompt && (
+            <button
+              type="button"
+              onClick={onUndoPrompt}
+              className="self-start flex items-center gap-1 text-xs text-[var(--rf-accent)] hover:underline cursor-pointer"
+            >
+              <Undo2 aria-hidden className="w-3.5 h-3.5" />
+              {t("Undo prompt change")}
+            </button>
+          )}
           {onStopRandomPrompt && (
             <div className="flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
               <span className="min-w-0">

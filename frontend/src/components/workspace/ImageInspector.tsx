@@ -436,6 +436,16 @@ export const ImageInspector: React.FC<{
             output_format: draft.outputFormat,
             output_bit_depth: draft.outputBitDepth || undefined,
             output_color_space: draft.outputColorSpace || undefined,
+            style: draft.selectedStyles,
+            ...Object.fromEntries(
+              [0, 1, 2, 3, 4].flatMap((slot) => {
+                const lora = draft.selectedLoras[slot];
+                return [
+                  [`lora_${slot + 1}_model`, lora?.name || "None"],
+                  [`lora_${slot + 1}_weight`, lora?.strength ?? 0.5],
+                ];
+              }),
+            ),
           },
         }),
       });
