@@ -459,20 +459,47 @@ export const EditorPage: React.FC = () => {
 
   const workflowMask = action === "template" && Boolean(workflowChoice?.usesMask);
   const canAdjustMasked = action === "adjust-image" && utilityType !== "image-curves";
-  const canvasMode: CanvasMode =
-    action === "inpaint" || workflowMask || (canAdjustMasked && adjustMasked)
-      ? "mask"
-      : action === "paint"
-        ? "paint"
-        : action === "segment"
-          ? segmentBy === "boxes"
-            ? "boxes"
-            : segmentBy === "points"
-              ? "points"
-              : "view"
-          : action === "compose" && composeMasked
-            ? "mask"
-            : "view";
+  const cropsToMask = action === "image-transform" && transformOp === "crop-to-mask";
+  const sendsMask =
+    action === "inpaint" || workflowMask || cropsToMask || (canAdjustMasked && adjustMasked);
+  const marginFields = (
+    <div className="grid grid-cols-2 gap-2">
+      {(
+        [
+          ["Top", outpaintTop, setOutpaintTop],
+          ["Bottom", outpaintBottom, setOutpaintBottom],
+          ["Left", outpaintLeft, setOutpaintLeft],
+          ["Right", outpaintRight, setOutpaintRight],
+        ] as const
+      ).map(([label, value, onValue]) => (
+        <label key={label} className="space-y-1">
+          <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t(label)}</span>
+          <input
+            type="number"
+            min={0}
+            max={1024}
+            step={16}
+            value={value}
+            onChange={(e) => onValue(Number(e.target.value))}
+            className="rf-input w-full px-2 py-1"
+          />
+        </label>
+      ))}
+    </div>
+  );
+  const canvasMode: CanvasMode = sendsMask
+    ? "mask"
+    : action === "paint"
+      ? "paint"
+      : action === "segment"
+        ? segmentBy === "boxes"
+          ? "boxes"
+          : segmentBy === "points"
+            ? "points"
+            : "view"
+        : action === "compose" && composeMasked
+          ? "mask"
+          : "view";
 
   const handleRun = async () => {
     if (!snapshot || busy) return;
@@ -658,6 +685,10 @@ export const EditorPage: React.FC = () => {
         grid_padding: gridPadding,
       };
     } else if (action === "image-transform") {
+      if (cropsToMask && !maskData) {
+        pushToast("warning", t("Paint over the part to keep. The picture is cropped to it."));
+        return;
+      }
       options = {
         transform_operation: transformOp,
         transform_width: transformWidth,
@@ -740,10 +771,7 @@ export const EditorPage: React.FC = () => {
             prompt,
             negative_prompt: negativePrompt,
             checkpoint,
-            mask_data:
-              action === "inpaint" || workflowMask || (canAdjustMasked && adjustMasked)
-                ? maskData
-                : null,
+            mask_data: sendsMask ? maskData : null,
             strength,
             upscale_width: action === "upscale" && upscaleWidth > 0 ? upscaleWidth : undefined,
             upscale_height: action === "upscale" && upscaleHeight > 0 ? upscaleHeight : undefined,
@@ -1477,56 +1505,7 @@ export const EditorPage: React.FC = () => {
             <div className="font-semibold text-[var(--rf-text-muted)]">
               {t("Outpaint margins (px)")}
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="space-y-1">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Top")}</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={1024}
-                  step={16}
-                  value={outpaintTop}
-                  onChange={(e) => setOutpaintTop(Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Bottom")}</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={1024}
-                  step={16}
-                  value={outpaintBottom}
-                  onChange={(e) => setOutpaintBottom(Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Left")}</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={1024}
-                  step={16}
-                  value={outpaintLeft}
-                  onChange={(e) => setOutpaintLeft(Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Right")}</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={1024}
-                  step={16}
-                  value={outpaintRight}
-                  onChange={(e) => setOutpaintRight(Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
-                />
-              </label>
-            </div>
+            {marginFields}
             <label className="flex items-center justify-between gap-2">
               <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Feather")}</span>
               <input
@@ -2557,8 +2536,14 @@ export const EditorPage: React.FC = () => {
                 <span className="w-12 text-right font-mono">{transformAngle}°</span>
               </label>
             )}
+            {cropsToMask && (
+              <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                {t("Paint over the part to keep. The picture is cropped to it.")}
+              </p>
+            )}
             {transformOp === "pad" && (
               <div className="space-y-2">
+                {marginFields}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">

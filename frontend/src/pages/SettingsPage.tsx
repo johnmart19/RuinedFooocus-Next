@@ -1707,7 +1707,7 @@ export const SettingsPage: React.FC = () => {
                   {(
                     [
                       ["startup_offline", "Start in offline mode"],
-                      ["startup_source_updates", "Check model catalogue updates on launch"],
+                      ["startup_source_updates", "Automatically update RuinedFooocus"],
                       ["startup_skip_dependency_install", "Skip startup dependency checks"],
                     ] as const
                   ).map(([key, label]) => (
