@@ -272,9 +272,7 @@ def workspace(url):
     """The app's window: its page under the title bar Windows gives it."""
     page = asyncio.run(read_page(url, 1280, 830))
     w, h, bar = page["width"], page["height"], 32
-    head = frame(
-        w, h + bar, "The desktop app", "The desktop app with its Images workspace open"
-    ).replace(f'width="{w}" height="{h + bar}" role', 'width="100%" role')
+    head = frame(w, h + bar, "The desktop app", "The desktop app with its Images workspace open")
     window = f'<clipPath id="window"><rect width="{w}" height="{h + bar}" rx="10"/></clipPath>'
     title = f'<rect width="{w}" height="{bar}" fill="{SIDEBAR}"/>' + logo(10, 8, 16, 2)
     title += t(34, 20.5, "RuinedFooocus", 12, INK)
