@@ -168,8 +168,9 @@ def ensure_builtin_nodes():
         result = nodes.init_builtin_extra_nodes()
         if inspect.isawaitable(result):
             asyncio.run(result)
-        from ruinedfooocus.backends.comfy import rf_nodes
+        from ruinedfooocus.backends.comfy import rf_nodes, uv_raster
 
+        uv_raster.install()
         rf_nodes.register(nodes)
         rf_nodes.register_gguf(nodes)
         _nodes_ready.set()
