@@ -6687,6 +6687,7 @@ def artify_prompt(
     # clean up antivalue list:
     antilist = [s.strip().lower() for s in antilist]
 
+    subject = prompt
     # build artists list
     if artists == "wild":
         artists = "all (wild)"
@@ -6768,6 +6769,8 @@ def artify_prompt(
     ]
     artiststyleselector = ""
     artiststyleselector = random.choice(artisttypes)
+    # A chosen style is named itself: "watercolor art by ...", not another one's word.
+    named = artists in artisttypes and artists != "popular"
 
     artistlist = []
     # create artist list to use in the code, maybe based on category  or personal lists
@@ -6802,8 +6805,13 @@ def artify_prompt(
     artiststylessuffixlist = list(set(artiststylessuffixlist))
     allstylessuffixlist += artiststylessuffixlist
 
+    if not artistlist:  # A style without artists ("line drawing") is its name alone.
+        return f"{artists}, {subject}" if named else subject
+
     completeprompt = ""
-    if common_dist(insanitylevel):
+    if named:
+        completeprompt += f"{artists} "
+    elif common_dist(insanitylevel):
         completeprompt += "-artiststyle- "
     completeprompt += "art by "
     # Lets go effing artify this MF'er
@@ -6842,7 +6850,9 @@ def artify_prompt(
             completeprompt, 5, "-artist-", artistlist, "", "", artiststyleselector
         )
 
-    return completeprompt
+    # An artist without a medium, style or description leaves its place empty.
+    completeprompt = re.sub(r"-artist(?:style|medium|description)-(?:, |\s)?", "", completeprompt)
+    return completeprompt.strip(" ,")
 
 
 def replace_match(match):
