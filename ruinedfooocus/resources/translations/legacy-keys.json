@@ -4280,5 +4280,6 @@
   "The image number can be at most 64.": "desktop.the_image_number_can_be_at_most_64",
   "The prompt is in Images.": "desktop.the_prompt_is_in_images",
   "Uploaded file is empty.": "desktop.uploaded_file_is_empty",
-  "The result is smaller than your picture: this model works at its own size. Use Upscale to enlarge it.": "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si"
+  "The result is smaller than your picture: this model works at its own size. Use Upscale to enlarge it.": "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si",
+  "Writing the prompt": "desktop.writing_the_prompt"
 }

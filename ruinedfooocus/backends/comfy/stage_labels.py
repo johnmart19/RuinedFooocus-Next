@@ -23,6 +23,7 @@ _KINDS = (
     ("LoadAudio", "Reading the input"),
     ("LoadVideo", "Reading the input"),
     ("Load3D", "Reading the input"),
+    ("TextGenerate", "Writing the prompt"),
     ("TextEncode", "Encoding the prompt"),
     ("CLIPVisionEncode", "Reading the input picture"),
     ("VAEEncode", "Encoding the input"),

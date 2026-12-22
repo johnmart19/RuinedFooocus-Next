@@ -4285,5 +4285,6 @@
   "desktop.the_image_number_can_be_at_most_64": "图像数量最多为 64。",
   "desktop.the_prompt_is_in_images": "提示词已放入“图像”。",
   "desktop.uploaded_file_is_empty": "文件为空。",
-  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "结果比原图小：该模型以自己的尺寸工作。可用放大功能放大。"
+  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "结果比原图小：该模型以自己的尺寸工作。可用放大功能放大。",
+  "desktop.writing_the_prompt": "正在编写提示词"
 }

@@ -58,6 +58,24 @@ class Conv3dTests(unittest.TestCase):
                 torch.allclose(ours, functional.conv3d(x, weight, bias, padding=padding))
             )
 
+    def test_cutting_a_picture_into_patches_is_one_product(self):
+        import torch
+        import torch.nn.functional as functional
+
+        from ruinedfooocus.backends.comfy import comfy_compat as compat
+
+        x, weight, bias = torch.randn(7, 3, 2, 4, 4), torch.randn(5, 3, 2, 4, 4), torch.randn(5)
+        self.assertTrue(compat.one_step(x, weight, (0, 0, 0), (1, 1, 1), 1))
+        self.assertFalse(compat.one_step(x, weight[..., :2], (0, 0, 0), (1, 1, 1), 1))
+        self.assertFalse(compat.one_step(x, weight, (0, 1, 1), (1, 1, 1), 1))
+        self.assertTrue(
+            torch.allclose(
+                compat.conv3d_as_product(x, weight, bias),
+                functional.conv3d(x, weight, bias, stride=(2, 4, 4)),
+                atol=1e-5,
+            )
+        )
+
     def test_only_large_plain_convolutions_are_replaced(self):
         weight = torch.empty(256, 256, 3, 3, 3, device="meta")
         plain = ((1, 1, 1), (0, 1, 1), (1, 1, 1), 1)

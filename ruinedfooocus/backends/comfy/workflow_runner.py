@@ -242,9 +242,12 @@ def writes_text(prompt, node_id=None):
         node_id = context.node_id if context is not None else None
     if node_id is None:
         return False
+    class_type = str(prompt.get(str(node_id), {}).get("class_type") or "")
+    if class_type.startswith("TextGenerate"):  # Its newer version also hands on its state.
+        return True
     import nodes
 
-    node = nodes.NODE_CLASS_MAPPINGS.get(prompt.get(str(node_id), {}).get("class_type"))
+    node = nodes.NODE_CLASS_MAPPINGS.get(class_type)
     try:
         types = tuple(getattr(node, "RETURN_TYPES", None) or ())
     except Exception:

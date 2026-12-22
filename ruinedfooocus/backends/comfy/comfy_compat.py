@@ -627,6 +627,26 @@ def unfolds_too_much(x, weight, stride, padding, dilation, groups):
     return frames > 0 and x.shape[1] * kernel * pixels * x.element_size() > CONV3D_WORKSPACE
 
 
+def one_step(x, weight, padding, dilation, groups):
+    """A 3D convolution whose kernel is as large as its input: one result per item."""
+    return (
+        x.ndim == 5
+        and groups == 1
+        and x.shape[2:] == weight.shape[2:]
+        and all(value == 0 for value in padding)
+        and all(value == 1 for value in dilation)
+    )
+
+
+def conv3d_as_product(x, weight, bias):
+    """That convolution as one matrix product. Vision models (Qwen 3.5, Qwen VL) cut a
+    picture into thousands of patches this way; PyTorch computes them one by one on AMD,
+    which took minutes before MiniMax H3's prompt writer wrote its first word."""
+    import torch.nn.functional as functional
+
+    return functional.linear(x.flatten(1), weight.flatten(1), bias)[:, :, None, None, None]
+
+
 def configure_rocm_conv3d():
     """Decode video in one piece on AMD: PyTorch unfolds a 3D convolution there. Wan 2.2's
     decoder asked for 11.6-23.2 GB at 1280x704 and fell back to small tiles; as 2D
@@ -644,6 +664,8 @@ def configure_rocm_conv3d():
     def conv3d(input, weight, bias=None, stride=1, padding=0, dilation=1, groups=1):
         if input.is_cuda and not isinstance(padding, str):
             shape = triple(stride), triple(padding), triple(dilation), groups
+            if one_step(input, weight, *shape[1:]):
+                return conv3d_as_product(input, weight, bias)
             if unfolds_too_much(input, weight, *shape):
                 return conv3d_as_2d(functional.conv2d, input, weight, bias, shape[1])
         return original(input, weight, bias, stride, padding, dilation, groups)

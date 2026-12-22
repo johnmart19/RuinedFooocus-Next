@@ -13,6 +13,7 @@ GRAPH_EDIT_NODES = frozenset(
         "RFTiledModel",
         "RFFaceDetail",
         "RFMatchSides",
+        "ImageScaleToTotalPixels",
         "RFPlacedLoras",
         "LoraLoaderModelOnly",
         "VAEDecodeTiled",

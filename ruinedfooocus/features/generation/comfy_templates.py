@@ -878,6 +878,32 @@ def _use_prompt_schedule(prompt, steps=None):
                 _schedule_from(prompt, key, widget, parts)
 
 
+# What a language model needs to understand a picture. MiniMax H3's edit gave its prompt
+# writer the 16 megapixels meant for the image model: minutes before the first word.
+WRITER_MEGAPIXELS = 1.0
+
+
+def _use_small_writer_pictures(prompt):
+    """The nodes that write a prompt from a picture get it at WRITER_MEGAPIXELS."""
+    for key, node in list(prompt.items()):
+        if not node["class_type"].startswith("TextGenerate"):
+            continue
+        for name, value in node["inputs"].items():
+            if "image" not in name or not isinstance(value, list):
+                continue
+            scaled = f"rf:writer:{key}:{name}"
+            prompt[scaled] = {
+                "class_type": "ImageScaleToTotalPixels",
+                "inputs": {
+                    "image": value,
+                    "upscale_method": "area",
+                    "megapixels": WRITER_MEGAPIXELS,
+                    "resolution_steps": 1,
+                },
+            }
+            node["inputs"][name] = [scaled, 0]
+
+
 def _schedule_from(prompt, key, widget, parts):
     """Copies the way from a text widget to each text encoder it feeds."""
     paths, encoders = [[key]], []
@@ -4810,6 +4836,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
         and (data.get("automatic_upscale_target") != "Input image only")
     ):
         _use_automatic_upscale(prompt, data["automatic_upscale"])
+    _use_small_writer_pictures(prompt)
     _use_prompt_schedule(prompt, data.get("steps"))
     # Previews of intermediate images (a Canny map, a depth map) are not results.
     outputs = result_outputs(flow.prompt, flow.outputs)
@@ -6246,6 +6273,7 @@ def compose_as_is(template_id, data, *, check=True):
     _apply_values(prompt, flow, found, values, advanced)
     if safe_template_kind(template_id) == "video":
         _use_video_decode(prompt)
+    _use_small_writer_pictures(prompt)
     images = data.get(EDIT_KEY) or ([data[MEDIA_IMAGE_KEY]] if data.get(MEDIA_IMAGE_KEY) else ())
     for key, image in zip(image_loaders(template_id), images, strict=False):
         prompt[key]["inputs"]["image"] = image

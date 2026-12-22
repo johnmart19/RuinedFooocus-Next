@@ -4285,5 +4285,6 @@
   "desktop.the_image_number_can_be_at_most_64": "Görsel sayısı en fazla 64 olabilir.",
   "desktop.the_prompt_is_in_images": "İstem Görseller sayfasında.",
   "desktop.uploaded_file_is_empty": "Dosya boş.",
-  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "Sonuç, görselinizden daha küçük: bu model kendi boyutunda çalışır. Büyütmek için yükseltmeyi kullanın."
+  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "Sonuç, görselinizden daha küçük: bu model kendi boyutunda çalışır. Büyütmek için yükseltmeyi kullanın.",
+  "desktop.writing_the_prompt": "İstem yazılıyor"
 }

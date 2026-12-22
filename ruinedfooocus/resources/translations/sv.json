@@ -4285,5 +4285,6 @@
   "desktop.the_image_number_can_be_at_most_64": "Antalet bilder får vara högst 64.",
   "desktop.the_prompt_is_in_images": "Prompten finns i Bilder.",
   "desktop.uploaded_file_is_empty": "Filen är tom.",
-  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "Resultatet är mindre än din bild: modellen arbetar i sin egen storlek. Förstora det med uppskalning."
+  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "Resultatet är mindre än din bild: modellen arbetar i sin egen storlek. Förstora det med uppskalning.",
+  "desktop.writing_the_prompt": "Prompten skrivs"
 }

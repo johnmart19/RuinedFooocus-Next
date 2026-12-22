@@ -4285,5 +4285,6 @@
   "desktop.the_image_number_can_be_at_most_64": "画像の枚数は最大64です。",
   "desktop.the_prompt_is_in_images": "プロンプトを「画像」に入れました。",
   "desktop.uploaded_file_is_empty": "ファイルが空です。",
-  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "結果は元の画像より小さくなりました。このモデルは独自のサイズで動作します。アップスケールで拡大できます。"
+  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "結果は元の画像より小さくなりました。このモデルは独自のサイズで動作します。アップスケールで拡大できます。",
+  "desktop.writing_the_prompt": "プロンプトを作成中"
 }

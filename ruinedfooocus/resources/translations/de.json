@@ -4285,5 +4285,6 @@
   "desktop.the_image_number_can_be_at_most_64": "Es sind höchstens 64 Bilder möglich.",
   "desktop.the_prompt_is_in_images": "Der Prompt steht jetzt in Bilder.",
   "desktop.uploaded_file_is_empty": "Die Datei ist leer.",
-  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "Das Ergebnis ist kleiner als dein Bild: Dieses Modell arbeitet in seiner eigenen Größe. Mit Hochskalieren vergrößern."
+  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "Das Ergebnis ist kleiner als dein Bild: Dieses Modell arbeitet in seiner eigenen Größe. Mit Hochskalieren vergrößern.",
+  "desktop.writing_the_prompt": "Prompt wird geschrieben"
 }

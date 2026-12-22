@@ -84,6 +84,25 @@ class SourceGraphTests(unittest.TestCase):
         self.assertEqual((composite["destination"], composite["source"]), (["5", 0], ["3", 0]))
         self.assertEqual(prompt["rf:soft-mask"]["inputs"]["image"], ["rf:grow", 0])
 
+    def test_the_prompt_writer_gets_a_small_picture_and_the_model_the_full_one(self):
+        prompt = {
+            "1": {"class_type": "ResizeImageMaskNode", "inputs": {}},
+            "2": {"class_type": "TextGenerateV2", "inputs": {"images.image1": ["1", 0], "prompt": "x"}},
+            "3": {"class_type": "VAEEncode", "inputs": {"pixels": ["1", 0]}},
+        }  # fmt: skip
+        ct._use_small_writer_pictures(prompt)
+        scaled = prompt["2"]["inputs"]["images.image1"][0]
+        self.assertEqual(prompt[scaled]["class_type"], "ImageScaleToTotalPixels")
+        self.assertEqual(prompt[scaled]["inputs"]["image"], ["1", 0])
+        self.assertEqual(prompt["3"]["inputs"]["pixels"], ["1", 0])
+
+    def test_written_tokens_are_no_sampling_steps(self):
+        from ruinedfooocus.backends.comfy import workflow_runner
+
+        self.assertTrue(
+            workflow_runner.writes_text({"2": {"class_type": "TextGenerateV2", "inputs": {}}}, "2")
+        )
+
     def test_a_partial_repaint_starts_from_the_picture(self):
         # The strength of a masked edit was ignored by Anima models: they kept their empty canvas.
         prompt = {**copy.deepcopy(INPAINT), **copy.deepcopy({k: GRAPH[k] for k in "12"})}

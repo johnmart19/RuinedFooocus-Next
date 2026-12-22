@@ -4285,5 +4285,6 @@
   "desktop.the_image_number_can_be_at_most_64": "이미지 수는 최대 64입니다.",
   "desktop.the_prompt_is_in_images": "프롬프트를 이미지에 넣었습니다.",
   "desktop.uploaded_file_is_empty": "파일이 비어 있습니다.",
-  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "결과가 원본보다 작습니다. 이 모델은 자체 크기로 작업합니다. 업스케일로 확대하세요."
+  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "결과가 원본보다 작습니다. 이 모델은 자체 크기로 작업합니다. 업스케일로 확대하세요.",
+  "desktop.writing_the_prompt": "프롬프트 작성 중"
 }

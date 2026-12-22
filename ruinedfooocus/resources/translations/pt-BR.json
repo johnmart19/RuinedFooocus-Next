@@ -4285,5 +4285,6 @@
   "desktop.the_image_number_can_be_at_most_64": "O número de imagens pode ser no máximo 64.",
   "desktop.the_prompt_is_in_images": "O prompt está em Imagens.",
   "desktop.uploaded_file_is_empty": "O arquivo está vazio.",
-  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "O resultado é menor que a sua imagem: este modelo trabalha no próprio tamanho. Use a ampliação para aumentá-lo."
+  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "O resultado é menor que a sua imagem: este modelo trabalha no próprio tamanho. Use a ampliação para aumentá-lo.",
+  "desktop.writing_the_prompt": "Escrevendo o prompt"
 }

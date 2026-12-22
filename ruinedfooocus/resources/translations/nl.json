@@ -4285,5 +4285,6 @@
   "desktop.the_image_number_can_be_at_most_64": "Het aantal afbeeldingen mag hoogstens 64 zijn.",
   "desktop.the_prompt_is_in_images": "De prompt staat in Afbeeldingen.",
   "desktop.uploaded_file_is_empty": "Het bestand is leeg.",
-  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "Het resultaat is kleiner dan je afbeelding: dit model werkt op zijn eigen formaat. Vergroot het met Opschalen."
+  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "Het resultaat is kleiner dan je afbeelding: dit model werkt op zijn eigen formaat. Vergroot het met Opschalen.",
+  "desktop.writing_the_prompt": "Prompt wordt geschreven"
 }
