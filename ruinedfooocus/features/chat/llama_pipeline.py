@@ -144,9 +144,6 @@ def run_llama(system_file, prompt, *, instruction=None, check_cancelled=None, pr
         llama.unload()
 
 
-# The reply until its first text arrives.
-THINKING_MARK = "🤔"
-
 # Below this many weights the app acts on a clear request itself (remember, forget, look
 # at the picture). A required tool call only keeps llama.cpp from ending the reply
 # before it: LFM3 1.7B wrote its answer first, then rambled to the token limit. Larger
@@ -1320,10 +1317,13 @@ class pipeline:
                 return {"skipped": True}
 
         if not gen_data.get("load_only"):
+            from ruinedfooocus.features.chat import context_usage
+
             worker.add_result(
                 gen_data["task_id"],
                 "preview",
-                gen_data["history"] + [{"role": "assistant", "content": THINKING_MARK}],
+                gen_data["history"]
+                + [{"role": "assistant", "content": context_usage.THINKING_MARK}],
             )
 
         vision_enabled = gen_data.get("vision_enabled", False)

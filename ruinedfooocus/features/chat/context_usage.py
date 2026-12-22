@@ -11,6 +11,8 @@ import re
 
 # Characters per token when no model is loaded to count with.
 CHARS_PER_TOKEN = 3.5
+# The reply until its first text arrives.
+THINKING_MARK = "🤔"
 # "MEMORY: fact", "MEMORY UPDATE ab12cd: text", "MEMORY DELETE ab12cd".
 MEMORY_LINE = re.compile(r"^\s*MEMORY\b[ \t]*(.+)$", re.M | re.I)
 

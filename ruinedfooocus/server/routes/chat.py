@@ -1051,7 +1051,7 @@ def _image_chat_stream(
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.app.resource_lifecycle import _REQUEST_OWNER
     from ruinedfooocus.features.chat.image_tool_requests import ChatPermissionSession
-    from ruinedfooocus.features.chat.llama_pipeline import THINKING_MARK
+    from ruinedfooocus.features.chat.context_usage import THINKING_MARK
 
     system = next((m.get("content", "") for m in messages if m.get("role") == "system"), "")
     history = [m for m in messages if m.get("role") in ("user", "assistant")]
