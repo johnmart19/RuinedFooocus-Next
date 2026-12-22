@@ -330,8 +330,8 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   )}
                 </span>
                 <span className={`${active ? "" : "hidden"} md:hidden nav-wide:inline`}>
-                      {t(item.label)}
-                    </span>
+                  {t(item.label)}
+                </span>
               </button>
             );
           })}
@@ -774,7 +774,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         )}
 
         {/* Toast Stack */}
-        <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
+        <div className="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
           {toasts.map((toast) => (
             <div
               key={toast.id}

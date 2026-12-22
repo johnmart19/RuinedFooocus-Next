@@ -74,7 +74,7 @@ export function ContextMeter({
         ) : (
           <Gauge className="w-3.5 h-3.5" />
         )}
-        <span className="font-mono text-[0.6875rem]">{label}</span>
+        <span className="text-[0.6875rem] tabular-nums">{label}</span>
         {context > 0 && (
           <span className="w-10 h-1.5 rounded-full bg-[var(--rf-border)] overflow-hidden">
             <span

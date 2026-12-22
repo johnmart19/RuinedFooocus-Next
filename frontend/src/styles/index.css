@@ -109,8 +109,10 @@ html[data-theme="monochrome"] {
   box-sizing: border-box;
 }
 
-/* Sliders follow the theme's accent (a slider without the class was browser blue). */
-input[type="range"] {
+/* Sliders and boxes follow the theme's accent (without the class they were browser blue). */
+input[type="range"],
+input[type="checkbox"],
+input[type="radio"] {
   accent-color: var(--rf-accent);
 }
 

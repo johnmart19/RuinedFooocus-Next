@@ -486,7 +486,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
       ) : (
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 overflow-y-auto lg:overflow-hidden">
           {/* Left / Center Stage + Prompt Dock */}
-          <div className="flex-1 min-w-0 min-h-[24rem] lg:min-h-0 flex flex-col gap-3">
+          <div className="flex-1 min-w-0 min-h-[32rem] lg:min-h-0 flex flex-col gap-3">
             <WorkspaceStage
               caps={caps}
               draft={draft}
