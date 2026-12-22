@@ -978,6 +978,34 @@ def _video_canvas(shared, checkpoint, payload):
     return canvas[:2] if canvas else None
 
 
+def _check_names(payload, shared):
+    """Refuse a sampler, scheduler or LoRA this installation does not have, by name: an
+    unknown sampler was replaced without a word and an unknown LoRA answered a bare 500."""
+    import difflib
+
+    for lora in payload.loras:
+        if lora.name in ("", "None") or shared.models.get_file("loras", lora.name) is not None:
+            continue
+        installed = [str(name) for name in shared.models.get_names("loras")]
+        if lora.name in installed:
+            continue
+        near = difflib.get_close_matches(lora.name, installed, n=1)
+        hint = f" Did you mean {near[0]}?" if near else ""
+        raise HTTPException(400, f"The LoRA {lora.name} is not installed.{hint}")
+    try:
+        samplers, schedulers = shared.performance_settings.sampling_choices()
+    except Exception:  # ComfyUI is not importable here: its own check decides.
+        return
+    for field, value, known in (
+        ("sampler_name", payload.sampler_name, samplers),
+        ("scheduler", payload.scheduler, schedulers),
+    ):
+        if value and value not in known:
+            near = difflib.get_close_matches(value, known, n=1)
+            hint = f"Did you mean {near[0]}?" if near else f"Known: {', '.join(known)}."
+            raise HTTPException(400, f"Unknown {field} '{value}'. {hint}")
+
+
 def job_settings(payload: GenerationJobRequest):
     """A Create job's settings from the request and the saved defaults."""
     import ruinedfooocus.app.state as shared
@@ -993,6 +1021,8 @@ def job_settings(payload: GenerationJobRequest):
     from ruinedfooocus.features.generation import mesh_tools_pipeline
 
     mesh_tool = mesh_tools_pipeline.tool(checkpoint)
+    if not audio_model and not mesh_tool:
+        _check_names(payload, shared)
     if audio_model or mesh_tool:
         # An audio.cpp model or a mesh tool is not a ComfyUI checkpoint: the job
         # carries it apart.

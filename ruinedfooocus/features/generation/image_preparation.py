@@ -1255,7 +1255,7 @@ def capture_image_assets(
         ):
             raise ValueError("Choose an input image for upscaling.")
         if not name or name == "None":
-            raise ValueError("Choose an upscaler in Image tools.")
+            raise ValueError("Choose an upscale model first.")
         if fsr_version_for(name) is None:
             artifacts.append(_artifact(manager, "upscaler", "upscalers", name))
         else:

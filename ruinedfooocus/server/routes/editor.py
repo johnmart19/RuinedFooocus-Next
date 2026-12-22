@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from ruinedfooocus.server.auth import current_request_owner, require_owner_mode
 from ruinedfooocus.server.routes import generation
 from ruinedfooocus.server.schemas import (
+    EDITOR_ACTIONS,
     EditorPaintRequest,
     EditorRunRequest,
     EditorSessionCreateRequest,
@@ -54,6 +55,19 @@ def _decode_png_bytes(data_url: str) -> bytes:
         data_url.split(",", 1)[1] if "," in data_url and data_url.startswith("data:") else data_url
     )
     return base64.b64decode(raw, validate=True)
+
+
+def _session(session_id, owner):
+    """(store, snapshot) of an open Editor session; 404 or 403 with the reason otherwise."""
+    from ruinedfooocus.features.gallery.editor_session import default_store
+
+    store = default_store()
+    try:
+        return store, store.snapshot(session_id, owner=owner)
+    except ValueError as error:
+        raise HTTPException(404, str(error)) from error
+    except PermissionError as error:
+        raise HTTPException(403, str(error)) from error
 
 
 def _result_images(result):
@@ -588,25 +602,17 @@ def create_editor_session(payload: EditorSessionCreateRequest, request: Request)
 
 @router.get("/sessions/{session_id}", dependencies=[Depends(require_owner_mode)])
 def get_editor_session(session_id: str, request: Request):
-    from ruinedfooocus.features.gallery.editor_session import default_store
 
     owner = current_request_owner(request)
-    try:
-        snap = default_store().snapshot(session_id, owner=owner)
-    except ValueError as error:
-        raise HTTPException(404, str(error)) from error
-    except PermissionError as error:
-        raise HTTPException(403, str(error)) from error
+    _, snap = _session(session_id, owner)
     return _enrich_snapshot(snap)
 
 
 @router.post("/sessions/{session_id}/undo", dependencies=[Depends(require_owner_mode)])
 def editor_undo(session_id: str, request: Request):
-    from ruinedfooocus.features.gallery.editor_session import default_store
 
     owner = current_request_owner(request)
-    store = default_store()
-    snap = store.snapshot(session_id, owner=owner)
+    store, snap = _session(session_id, owner)
     updated = store.undo(session_id, snap.revision, owner=owner)
     with _WORKFLOW_LOCK:
         _WORKFLOWS.pop(session_id, None)
@@ -615,11 +621,9 @@ def editor_undo(session_id: str, request: Request):
 
 @router.post("/sessions/{session_id}/redo", dependencies=[Depends(require_owner_mode)])
 def editor_redo(session_id: str, request: Request):
-    from ruinedfooocus.features.gallery.editor_session import default_store
 
     owner = current_request_owner(request)
-    store = default_store()
-    snap = store.snapshot(session_id, owner=owner)
+    store, snap = _session(session_id, owner)
     updated = store.redo(session_id, snap.revision, owner=owner)
     with _WORKFLOW_LOCK:
         _WORKFLOWS.pop(session_id, None)
@@ -630,11 +634,10 @@ def editor_redo(session_id: str, request: Request):
 def editor_save_to_gallery(session_id: str, request: Request):
     from PIL import Image
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.gallery.editor_session import default_store
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     owner = current_request_owner(request)
-    snap = default_store().snapshot(session_id, owner=owner)
+    _, snap = _session(session_id, owner)
     outputs_dir = Path(shared.path_manager.model_paths["temp_outputs_path"]).resolve()
     outputs_dir.mkdir(parents=True, exist_ok=True)
     target = outputs_dir / f"rf-edit-{uuid.uuid4().hex[:10]}.png"
@@ -656,11 +659,9 @@ def editor_apply_paint(session_id: str, payload: EditorPaintRequest, request: Re
     from PIL import Image
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.cache_contract import configured_cache_root
-    from ruinedfooocus.features.gallery.editor_session import default_store
 
     owner = current_request_owner(request)
-    store = default_store()
-    snap = store.snapshot(session_id, owner=owner)
+    store, snap = _session(session_id, owner)
     try:
         raw = _decode_png_bytes(payload.image_data)
         with Image.open(io.BytesIO(raw)) as img:
@@ -708,11 +709,10 @@ def editor_apply_paint(session_id: str, payload: EditorPaintRequest, request: Re
 @router.post("/sessions/{session_id}/histogram", dependencies=[Depends(require_owner_mode)])
 def editor_histogram(session_id: str, request: Request):
     from PIL import Image
-    from ruinedfooocus.features.gallery.editor_session import default_store
     from ruinedfooocus.features.image_processing.image_histogram import analyze, capture
 
     owner = current_request_owner(request)
-    snap = default_store().snapshot(session_id, owner=owner)
+    _, snap = _session(session_id, owner)
     with Image.open(snap.current.path) as img:
         req = capture(img)
     return analyze(req).as_dict()
@@ -723,7 +723,6 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     import ruinedfooocus.app.api_runtime as api_runtime
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.cache_contract import configured_cache_root
-    from ruinedfooocus.features.gallery.editor_session import default_store
     from ruinedfooocus.features.image_processing import (
         depth_utilities,
         image_filters,
@@ -733,14 +732,20 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     owner = current_request_owner(request)
-    store = default_store()
-    snap = store.snapshot(session_id, owner=owner)
+    store, snap = _session(session_id, owner)
 
     mask_id = None
     if payload.mask_data:
         from PIL import Image
 
-        raw_mask = _decode_png_bytes(payload.mask_data)
+        try:
+            raw_mask = _decode_png_bytes(payload.mask_data)
+            with Image.open(io.BytesIO(raw_mask)) as readable:
+                readable.load()
+        except Exception as error:
+            raise HTTPException(
+                400, "mask_data is not a readable picture; send a PNG as base64 or a data URL."
+            ) from error
         mask_dir = configured_cache_root(shared.path_manager) / "editor-sessions"
         mask_dir.mkdir(parents=True, exist_ok=True)
         mask_path = mask_dir / f"mask-{uuid.uuid4().hex}.png"
@@ -778,6 +783,8 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
 
     compose_manual_record = None
     if action == "upscale":
+        if not payload.tool_resource:
+            raise HTTPException(400, "Choose an upscale model (tool_resource).")
         # The upscale tool reads its model from the control entry.
         api_payload["controlnet"] = {"type": "upscale", "upscaler": payload.tool_resource or ""}
     elif action == "template":
@@ -904,11 +911,16 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         # ``strength`` is what the other edits call it: it was ignored without a word.
         if opts.get("inpaint_denoise") is None and payload.strength is not None:
             opts["inpaint_denoise"] = payload.strength
+        partial = opts.get("inpaint_denoise")
+        if partial is not None and not (isinstance(partial, int | float) and 0 < partial <= 1):
+            raise HTTPException(400, "inpaint_denoise must be above 0 and at most 1.")
         for k in ("inpaint_denoise", "inpaint_mask_grow", "image_resize_mode"):
             if k in opts and opts[k] is not None:
                 api_payload[k] = opts[k]
     else:
-        raise HTTPException(400, f"Unknown Editor action: {action}")
+        raise HTTPException(
+            400, f"Unknown Editor action: {action}. Use one of: {', '.join(EDITOR_ACTIONS)}."
+        )
 
     needs_checkpoint = action in ("edit", "inpaint", "outpaint") or (
         action == "template" and not api_payload.get("as_is")

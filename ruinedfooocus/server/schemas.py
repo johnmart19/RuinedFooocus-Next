@@ -1,7 +1,7 @@
 """Pydantic v2 request and response schemas for the RuinedFooocus REST API."""
 
 from typing import Literal, Any
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class OneButtonRequest(BaseModel):
@@ -66,6 +66,10 @@ JOB_FIELD_ALIASES = {
 }
 
 
+# ComfyUI's own limit for a side; and the smallest side a model draws.
+MOST_PIXELS, LEAST_PIXELS = 16384, 64
+
+
 class GenerationJobRequest(BaseModel):
     """A generation job. Unknown fields are refused, naming the field meant, instead
     of being ignored: a misspelt model field used to run the default model."""
@@ -93,6 +97,13 @@ class GenerationJobRequest(BaseModel):
         logging.getLogger("rf.api").warning("Generation job refused: %s", message)
         raise ValueError(message)
 
+    @field_validator("width", "height")
+    @classmethod
+    def _drawable(cls, value):
+        if value and value < LEAST_PIXELS:
+            raise ValueError(f"must be at least {LEAST_PIXELS} px")
+        return value
+
     prompt: str = ""
     negative_prompt: str = ""
     checkpoint: str | None = None
@@ -100,11 +111,12 @@ class GenerationJobRequest(BaseModel):
     preset_selection: str | None = None
     # What the PNG gives, as bits: 4 model, LoRAs and parts, 2 sampling, 1 size.
     preset_mode: int | None = Field(default=None, ge=1, le=7)
-    width: int | None = None
-    height: int | None = None
+    # 0 or nothing: the saved size.
+    width: int | None = Field(default=None, ge=0, le=MOST_PIXELS)
+    height: int | None = Field(default=None, ge=0, le=MOST_PIXELS)
     aspect_ratio: str | None = None
     performance: str | None = None
-    steps: int | None = None
+    steps: int | None = Field(default=None, ge=1, le=1000)
     cfg: float | None = None
     sampler_name: str | None = None
     scheduler: str | None = None
@@ -222,13 +234,37 @@ class EditorPaintRequest(BaseModel):
     save_to_gallery: bool = True
 
 
+EDITOR_ACTIONS = (
+    "edit",
+    "inpaint",
+    "outpaint",
+    "upscale",
+    "rembg",
+    "generate-background",
+    "template",
+    "depth-map",
+    "detect",
+    "segment",
+    "restore-seedvr2",
+    "adjust-image",
+    "image-transform",
+    "image-color",
+    "image-mask",
+    "compose",
+    "image-composite",
+    "image-grid",
+)
+
+
 class EditorRunRequest(BaseModel):
-    action: str
+    # The usual actions; image filters and shaders are further ones, by their own names.
+    action: str = Field(description="One of: " + ", ".join(EDITOR_ACTIONS) + ".")
     prompt: str = ""
     negative_prompt: str = ""
     checkpoint: str | None = None
     mask_data: str | None = None
-    strength: float | None = None
+    # How much is redrawn: 1 makes it new, 0.35 keeps the picture.
+    strength: float | None = Field(default=None, gt=0, le=1)
     upscale_width: int | None = None
     upscale_height: int | None = None
     tool_resource: str | None = None

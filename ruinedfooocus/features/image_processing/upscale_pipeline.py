@@ -110,7 +110,7 @@ class pipeline:
         cn_settings = controlnet.get_settings(gen_data)
         upscaler_name = cn_settings.get("upscaler")
         if not upscaler_name or upscaler_name == "None":
-            raise ValueError("Choose an upscaler in Image tools.")
+            raise ValueError("Choose an upscale model first.")
 
         from ruinedfooocus.features.generation.automatic_upscale import fsr_version_for
 
