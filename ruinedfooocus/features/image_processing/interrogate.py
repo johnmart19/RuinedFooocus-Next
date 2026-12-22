@@ -151,6 +151,7 @@ def vlm_look(
     from ruinedfooocus.features.chat.llama_vision import image_content, local_projector
     from ruinedfooocus.features.chat.model_preparation import capture_model, prepare_chat_request
     from ruinedfooocus.features.chat.model_profiles import least_thinking
+    from ruinedfooocus.features.image_processing import auxiliary_resources
     from ruinedfooocus.features.prompting.image_to_prompt import (
         clean_prompt_output,
         resolve_vision_model,
@@ -188,6 +189,8 @@ def vlm_look(
     resident = service_pipeline("chat")
     shares_chat = current_service() == "chat"
     llama = resident if shares_chat and resident is not None else create_llama_pipeline()
+    # The tagger has named the character: its memory goes to the chat model's context.
+    auxiliary_resources.release_except()
     text = ""
     try:
         if check_cancelled:

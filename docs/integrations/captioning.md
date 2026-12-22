@@ -15,7 +15,9 @@ model folder are not automatically moved or deleted by a source update.
 
 **Anime tagger.** `anime_tagger.py` runs the PixAI tagger v0.9 ONNX export
 (`deepghs/pixai-tagger-v0.9-onnx`, revision `d8cf666`, 1.27 GB, downloaded once
-into the Hugging Face cache) with CPU onnxruntime on Windows, WSL and Linux. It
+into the Hugging Face cache) through `onnx_session.py`: on the graphics
+card (AMD, NVIDIA or Intel, `onnxruntime-ep-webgpu`) when the model and 3 GB more fit into
+free VRAM, else on the CPU, with the same result. The memory is freed before the next job. It
 returns Danbooru general tags and about 3,700 recognized characters with their
 series, using the model's own thresholds (general 0.3, character 0.85). Prompts
 start with count tags, then character and series, then appearance and scene tags.

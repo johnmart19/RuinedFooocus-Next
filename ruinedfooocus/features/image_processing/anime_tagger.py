@@ -1,9 +1,9 @@
-"""Character-aware Danbooru tagging for anime images (PixAI tagger v0.9, ONNX on CPU).
+"""Character-aware Danbooru tagging for anime images (PixAI tagger v0.9, ONNX).
 
 Anime checkpoints are trained on Danbooru tags, so a tagger that names the
 character and series ("virtuosa_(arknights)", "arknights") and the exact
 appearance tags prompts them far better than a general captioner's prose.
-The ONNX export runs with the CPU execution provider on Windows, WSL and Linux.
+onnx_session.py runs it on the graphics card when there is room, else on the CPU.
 """
 
 from dataclasses import dataclass, field
@@ -54,8 +54,8 @@ def _offline():
 @lru_cache(maxsize=1)
 def tagger_model():
     """Download once through the Hugging Face cache, like the other caption models."""
-    import onnxruntime as ort
     from huggingface_hub import hf_hub_download
+    from ruinedfooocus.features.image_processing.onnx_session import OnnxModel
 
     local = _offline()
     try:
@@ -74,12 +74,8 @@ def tagger_model():
         rows = list(csv.DictReader(handle))
     with open(paths["thresholds.csv"], encoding="utf-8", newline="") as handle:
         thresholds = {row["category"]: float(row["threshold"]) for row in csv.DictReader(handle)}
-    session = ort.InferenceSession(paths["model.onnx"], providers=["CPUExecutionProvider"])
-    output = next(
-        (o.name for o in session.get_outputs() if o.name == "prediction"),
-        session.get_outputs()[-1].name,
-    )
-    return session, output, rows, thresholds
+    model = OnnxModel(paths["model.onnx"], os.path.getsize(paths["model.onnx"]))
+    return model, rows, thresholds
 
 
 def _pixels(image):
@@ -94,8 +90,8 @@ def _pixels(image):
 
 
 def tag_image(image, *, general_threshold=None, character_threshold=None):
-    session, output, rows, thresholds = tagger_model()
-    scores = session.run([output], {session.get_inputs()[0].name: _pixels(image)})[0][0]
+    model, rows, thresholds = tagger_model()
+    scores = model.run("prediction", _pixels(image))[0]
     if scores.min() < 0 or scores.max() > 1:
         scores = 1.0 / (1.0 + np.exp(-scores))
     general_cut = thresholds.get(GENERAL, 0.3) if general_threshold is None else general_threshold

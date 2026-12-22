@@ -47,6 +47,8 @@ pypdf==7.4.1
 # Later ONNX Runtime releases no longer publish CPython 3.10 wheels.
 onnxruntime==1.23.2; python_version < "3.11"
 onnxruntime==1.32.0; python_version >= "3.11"
+# Runs ONNX models on any graphics card; an add-on, nothing is replaced.
+onnxruntime-ep-webgpu==0.6.0; python_version >= "3.11"
 # Runtime validation and FastAPI models use Pydantic 2.12.5.
 pydantic==2.14.4
 typing-extensions==4.16.0
