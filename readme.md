@@ -94,7 +94,8 @@ Downloads are on the
 [latest release](https://github.com/johnmart19/RuinedFooocus-Next/releases/latest):
 
 - **Windows, nothing else to install:** `RuinedFooocus-<version>-windows-portable.zip`.
-  Extract it and start `RuinedFooocus.exe` (the desktop window) or `RuinedFooocus.bat`.
+  Extract it and start `RuinedFooocus.exe`. (`RuinedFooocus.bat` opens RF in your
+  browser instead; that needs [Node.js](https://nodejs.org) 22 or newer.)
   It carries its own Python; the first start installs the image runtime for your
   NVIDIA, AMD or Intel GPU (or CPU) into that folder, which downloads several GB.
 - **Windows installer** (`.msi` or `-setup.exe`) and **Linux packages** (`.deb`,
