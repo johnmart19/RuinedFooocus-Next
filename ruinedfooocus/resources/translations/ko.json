@@ -4276,5 +4276,8 @@
   "desktop.the_second_model_is_value_faster": "두 번째 모델이 {value}% 더 빠릅니다.",
   "desktop.the_second_model_is_value_slower": "두 번째 모델이 {value}% 더 느립니다.",
   "desktop.use_as_mask": "마스크로 사용",
-  "desktop.use_for_new_chats_at_startup": "시작할 때 새 채팅에 사용"
+  "desktop.use_for_new_chats_at_startup": "시작할 때 새 채팅에 사용",
+  "desktop.automatic_usual_outfit": "자동: 기본 의상",
+  "desktop.character_only_your_own_clothes": "캐릭터만: 의상은 직접 지정",
+  "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "프롬프트에 의상을 쓰세요. 예: white swimsuit, straw hat"
 }

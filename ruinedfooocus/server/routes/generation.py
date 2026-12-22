@@ -1045,6 +1045,7 @@ def job_settings(payload: GenerationJobRequest):
             for lora in payload.loras
             if lora.place
         },
+        "lora_own_clothes": [lora.name for lora in payload.loras if lora.own_clothes],
         "automatic_upscale": payload.automatic_upscale,
         "automatic_upscale_target": payload.automatic_upscale_target,
         "auto_negative": payload.auto_negative,

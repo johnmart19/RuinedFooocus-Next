@@ -28,7 +28,10 @@ CLOTHES = (
 # A prompt with one of these dresses the character itself: the usual outfit stays out.
 OUTFITS = (
     "dress swimsuit bikini kimono yukata hanfu uniform armor armour pajamas pyjamas suit gown "
-    "robe towel naked nude clothes clothing outfit costume cosplay"
+    "robe towel naked nude topless clothes clothing outfit costume cosplay underwear lingerie "
+    "bra panties hoodie sweater jacket coat jeans shorts skirt shirt blouse swimwear nightgown "
+    "sleepwear wearing wears dressed raincoat poncho overalls tracksuit sportswear spacesuit "
+    "wetsuit leotard tuxedo sundress nightdress cheongsam qipao toga tunic habit scrubs"
 ).split()
 # Fewer shared tags than this is a style or a concept, not a character.
 CHARACTER_TAGS = 5
@@ -117,7 +120,7 @@ def missing_looks(prompt, tags):
     return result
 
 
-def automatic_words(prompt, groups, shared=()):
+def automatic_words(prompt, groups, shared=(), outfit="", own_clothes=False):
     """What to put in front of a prompt so the LoRA's character looks right.
 
     ``groups`` are its trigger word lists as Civitai shows them, in one of two styles:
@@ -125,6 +128,9 @@ def automatic_words(prompt, groups, shared=()):
     or the first is the character and the others are outfits. The outfit whose trigger the
     prompt has is used, else the first one, unless the prompt dresses the character itself.
     ``shared`` are the looks() of the maker's pictures, for lists that name no looks.
+    ``outfit`` is the usual_outfit() from the maker's page, for lists that name no clothes:
+    a bare trigger leaves the clothes to chance, often to almost none.
+    ``own_clothes``: the user wants the character without its usual outfit.
     """
     prompt = ", ".join(_tags(prompt))
     lists = [list(dict.fromkeys(_tags(group))) for group in groups]
@@ -142,7 +148,7 @@ def automatic_words(prompt, groups, shared=()):
         return any(not _noun(tag) for tag in found) or len(found) >= 3
 
     words = set(_WORDS.findall(prompt))
-    dressed = any(word in words for word in OUTFITS)
+    dressed = own_clothes or any(word in words for word in OUTFITS)
     picked = next((i for i in range(1, len(lists)) if chosen(i)), None)
     complete = bool(lists) and clothes(lists[0]) >= 3
     # A whole look is in the prompt already, maybe edited: what was taken out stays out.
@@ -162,6 +168,8 @@ def automatic_words(prompt, groups, shared=()):
         used += lists[picked]
     elif lists and not picked and not complete and not dressed and not clothes(shared) >= 3:
         used += next((tags for tags in lists[1:] if clothes(tags) >= 3), [])
+        if len(words & set(CLOTHES)) < 2 and clothes(used) < 2:
+            used += [tag for tag in _tags(outfit) if tag not in used]
     if sum(_noun(tag) is not None for tag in used) < CHARACTER_TAGS:
         used += shared
     if dressed and used:
@@ -174,6 +182,17 @@ def automatic_words(prompt, groups, shared=()):
         for tag in used
         if (tag in looks_left if _noun(tag) else not _has(prompt, tag))
     ]
+
+
+def replaced_clothes(prompt, groups, outfit="", own_clothes=False):
+    """The usual clothes a prompt replaces, for the negative prompt: a character LoRA has
+    learned them with the character and paints parts of them over a swimsuit."""
+    words = set(_WORDS.findall(", ".join(_tags(prompt))))
+    if not own_clothes and not any(word in words for word in OUTFITS):
+        return []
+    tags = dict.fromkeys(tag for text in [*groups, outfit] for tag in _tags(text))
+    clothes = [tag for tag in tags if _noun(tag) in CLOTHES and not _ADULT.search(tag)]
+    return [re.sub(r"([()])", r"\\\1", t) for t in clothes if not words & set(_WORDS.findall(t))]
 
 
 def page_text(description):
@@ -312,7 +331,22 @@ def strength(text):
     return values.pop() if len(values) == 1 else None
 
 
-def _page(models, name, metadata):
+def usual_outfit(models, name, groups):
+    """The clothes a maker gives on the model page, when the trigger words name none. Only
+    a page read before (choosing a LoRA reads it): a picture never waits for the network."""
+
+    def dressed(words, least):
+        return sum(_noun(tag) in CLOTHES for tag in _tags(words)) >= least
+
+    if any(dressed(group, 3) for group in groups):
+        return ""
+    found = notes(models, name, fetch=False)
+    options = [item["words"] for item in found["presets"]]
+    options += [item["words"] for item in found["extras"] if dressed(item["words"], 2)]
+    return options[0] if options else ""
+
+
+def _page(models, name, metadata, fetch=True):
     """The model page's description and version names: cached, else read once online."""
     from ruinedfooocus.core.config_io import save_json
     from ruinedfooocus.core.model_cache import model_cache_file
@@ -328,7 +362,7 @@ def _page(models, name, metadata):
             return page
     except (OSError, ValueError, AttributeError):
         pass
-    if models.offline:
+    if models.offline or not fetch:
         return {}
     from ruinedfooocus.features.models.model_sources import civitai_metadata
 
@@ -348,10 +382,10 @@ def _page(models, name, metadata):
     return page
 
 
-def notes(models, name):
+def notes(models, name, fetch=True):
     path = models.get_file("loras", name)
     metadata = (models.get_models_by_path("loras", path, fetch=False) if path else None) or {}
-    page = _page(models, name, metadata)
+    page = _page(models, name, metadata, fetch)
     version = str(metadata.get("name") or "")
     versions = page.get("versions") or ()
     text = page.get("description") or ""

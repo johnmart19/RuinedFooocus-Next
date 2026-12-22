@@ -4276,5 +4276,8 @@
   "desktop.the_second_model_is_value_faster": "第二个模型快 {value}%。",
   "desktop.the_second_model_is_value_slower": "第二个模型慢 {value}%。",
   "desktop.use_as_mask": "用作蒙版",
-  "desktop.use_for_new_chats_at_startup": "启动时用于新聊天"
+  "desktop.use_for_new_chats_at_startup": "启动时用于新聊天",
+  "desktop.automatic_usual_outfit": "自动：常用服装",
+  "desktop.character_only_your_own_clothes": "仅角色：自选服装",
+  "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "请在提示词中写出服装，例如：white swimsuit, straw hat。"
 }

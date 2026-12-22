@@ -78,8 +78,15 @@ export interface WorkspaceDraft {
   hiresUpscaler: string;
   hiresSteps: number;
   hiresDenoise: number;
-  /** ``place``: the part of the picture it draws ("" is all of it), with its own ``prompt``. */
-  selectedLoras: Array<{ name: string; strength: number; place?: LoraPlace; prompt?: string }>;
+  /** ``place``: the part of the picture it draws ("" is all of it), with its own ``prompt``.
+   * ``own_clothes``: the character without its usual outfit. */
+  selectedLoras: Array<{
+    name: string;
+    strength: number;
+    place?: LoraPlace;
+    prompt?: string;
+    own_clothes?: boolean;
+  }>;
   schedLora: ScheduledLoraState;
   imageComponentOverrides: Record<string, string>;
   modelRecipePath: string;

@@ -4276,5 +4276,8 @@
   "desktop.the_second_model_is_value_faster": "İkinci model %{value} daha hızlı.",
   "desktop.the_second_model_is_value_slower": "İkinci model %{value} daha yavaş.",
   "desktop.use_as_mask": "Maske olarak kullan",
-  "desktop.use_for_new_chats_at_startup": "Açılışta yeni sohbetlerde kullan"
+  "desktop.use_for_new_chats_at_startup": "Açılışta yeni sohbetlerde kullan",
+  "desktop.automatic_usual_outfit": "Otomatik: her zamanki kıyafet",
+  "desktop.character_only_your_own_clothes": "Yalnızca karakter: kendi kıyafetin",
+  "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "Kıyafetleri isteme yazın, örneğin: white swimsuit, straw hat."
 }

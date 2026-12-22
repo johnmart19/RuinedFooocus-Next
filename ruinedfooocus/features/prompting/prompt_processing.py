@@ -222,27 +222,36 @@ def process_wildcards(wildcard_text, directory=None, *, _stack=()):
 
 
 def lora_trigger_words(gen_data, prompt):
-    """The words the chosen and typed LoRAs need that the prompt lacks (lora_notes.py)."""
+    """The words the chosen and typed LoRAs need that the prompt lacks, and the clothes it
+    replaces, for the negative prompt (lora_notes.py)."""
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.models.lora_names import merge_loras
-    from ruinedfooocus.features.models.lora_notes import automatic_words, looks
+    from ruinedfooocus.features.models.lora_notes import (
+        automatic_words,
+        looks,
+        replaced_clothes,
+        usual_outfit,
+    )
     from ruinedfooocus.features.models.selection import clean_trigger_words
 
     chosen = [{"name": row[1].split(" - ", 1)[-1]} for row in gen_data.get("loras") or ()]
     typed, prompt, _ = parse_loras(prompt, "")
     loras = merge_loras(chosen, typed, shared.models.get_names("loras") if typed else [])
-    missing, places = [], gen_data.get("lora_places") or {}
+    missing, replaced, places = [], [], gen_data.get("lora_places") or {}
     for lora in loras:
         path = shared.models.get_file("loras", lora["name"])
         info = shared.models.get_models_by_path("loras", path, fetch=False) if path else None
         groups = clean_trigger_words((info or {}).get("trainedWords"))
+        outfit = usual_outfit(shared.models, lora["name"], groups) if path else ""
+        free = lora["name"] in (gen_data.get("lora_own_clothes") or ())
         if place := places.get(lora["name"]):
             # A character with its own part of the picture has its own text.
             own = place["prompt"]
-            place["words"] = ", ".join(automatic_words(own, groups, looks(info)))
+            place["words"] = ", ".join(automatic_words(own, groups, looks(info), outfit, free))
             continue
-        missing += automatic_words(prompt, groups, looks(info))
-    return ", ".join(dict.fromkeys(missing))
+        missing += automatic_words(prompt, groups, looks(info), outfit, free)
+        replaced += replaced_clothes(prompt, groups, outfit, free)
+    return ", ".join(dict.fromkeys(missing)), ", ".join(dict.fromkeys(replaced))
 
 
 def process_prompt(style, prompt, negative, gen_data=None):
@@ -293,11 +302,13 @@ def process_prompt(style, prompt, negative, gen_data=None):
     from ruinedfooocus.features.prompting.style_catalog import resolve_inline_styles
 
     styles, prompt = resolve_inline_styles(prompt, style, available_styles)
-    keywords = (
+    keywords, replaced = (
         lora_trigger_words(gen_data, prompt)
         if any(str(name).removeprefix("Style: ") == "LoRA keywords" for name in styles)
-        else ""
+        else ("", "")
     )
+    if replaced:
+        negative = f"{negative}, {replaced}" if (negative or "").strip() else replaced
     provenance = {}
     p_txt, n_txt = apply_style(
         styles,

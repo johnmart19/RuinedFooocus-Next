@@ -4276,5 +4276,8 @@
   "desktop.the_second_model_is_value_faster": "Вторая модель быстрее на {value}%.",
   "desktop.the_second_model_is_value_slower": "Вторая модель медленнее на {value}%.",
   "desktop.use_as_mask": "Как маску",
-  "desktop.use_for_new_chats_at_startup": "Использовать в новых чатах при запуске"
+  "desktop.use_for_new_chats_at_startup": "Использовать в новых чатах при запуске",
+  "desktop.automatic_usual_outfit": "Автоматически: обычный наряд",
+  "desktop.character_only_your_own_clothes": "Только персонаж: своя одежда",
+  "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "Напишите одежду в промпте, например: white swimsuit, straw hat."
 }

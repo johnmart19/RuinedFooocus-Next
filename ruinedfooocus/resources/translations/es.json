@@ -4276,5 +4276,8 @@
   "desktop.the_second_model_is_value_faster": "El segundo modelo es un {value}% más rápido.",
   "desktop.the_second_model_is_value_slower": "El segundo modelo es un {value}% más lento.",
   "desktop.use_as_mask": "Usar como máscara",
-  "desktop.use_for_new_chats_at_startup": "Usar en chats nuevos al iniciar"
+  "desktop.use_for_new_chats_at_startup": "Usar en chats nuevos al iniciar",
+  "desktop.automatic_usual_outfit": "Automático: atuendo habitual",
+  "desktop.character_only_your_own_clothes": "Solo el personaje: tu propia ropa",
+  "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "Escribe la ropa en el prompt, por ejemplo: white swimsuit, straw hat."
 }

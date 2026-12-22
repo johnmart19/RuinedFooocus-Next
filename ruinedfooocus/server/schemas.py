@@ -48,6 +48,8 @@ class LoraSelection(BaseModel):
     # ``prompt`` as that character's own text (empty: the words its maker gives).
     place: Literal["", "left", "middle", "right"] = ""
     prompt: str = Field(default="", max_length=4000)
+    # The character without its usual outfit: only its trigger and looks are added.
+    own_clothes: bool = False
 
 
 # Names people (and older RF versions) use for job fields, and the field they mean.

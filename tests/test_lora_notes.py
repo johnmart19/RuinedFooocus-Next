@@ -70,6 +70,36 @@ class AutomaticWordTests(unittest.TestCase):
         self.assertNotIn("ar1rz", second)
         self.assertNotIn("yellow jacket", second)
 
+    def test_a_bare_trigger_gets_the_makers_outfit(self):
+        outfit = "navia, black hat, strapless dress, black gloves, thigh boots"
+        words = lora_notes.automatic_words("1girl, harbour", ["navia"], (), outfit)
+        self.assertEqual(
+            words, ["navia", "black hat", "strapless dress", "black gloves", "thigh boots"]
+        )
+        for prompt in ("1girl in a red bikini", "navia, black hat, black gloves, harbour"):
+            words = lora_notes.automatic_words(prompt, ["navia"], (), outfit)
+            self.assertNotIn("strapless dress", words)
+
+    def test_other_clothes_replace_the_usual_outfit(self):
+        outfit = "navia, black hat, strapless dress, black gloves, thigh boots"
+        look = ["navia, blonde hair, blue eyes, black hat, strapless dress, black gloves"]
+        for prompt in ("1girl in a hoodie", "1girl, white underwear, bed", "1girl wearing a cape"):
+            for groups in (["navia"], look):
+                words = lora_notes.automatic_words(prompt, groups, (), outfit)
+                self.assertEqual(words[0], "navia")
+                self.assertFalse({"black hat", "strapless dress", "black gloves"} & set(words))
+        words = lora_notes.automatic_words("1girl, beach", look, (), outfit, own_clothes=True)
+        self.assertEqual(words, ["navia", "blonde hair", "blue eyes"])
+
+    def test_replaced_clothes_go_into_the_negative_prompt(self):
+        outfit = "navia, blue eyes, black hat, strapless dress, black gloves"
+        for prompt, own in (("swimsuit, beach", False), ("beach", True)):
+            words = lora_notes.replaced_clothes(prompt, ["navia"], outfit, own)
+            self.assertEqual(words, ["black hat", "strapless dress", "black gloves"])
+        words = lora_notes.replaced_clothes("red dress, gloves", ["navia"], outfit)
+        self.assertEqual(words, ["black hat"])
+        self.assertEqual(lora_notes.replaced_clothes("harbour", ["navia"], outfit), [])
+
     def test_character_and_outfits_in_separate_lists(self):
         words = self.add("1girl, cafe", self.SEPARATE)
         self.assertEqual(words[:2], ["alf \\(silver palace\\)", "pink hair"])

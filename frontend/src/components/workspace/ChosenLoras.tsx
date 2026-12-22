@@ -16,6 +16,9 @@ import {
 import { addTriggerWords, hasTriggerWords, removeTriggerWords } from "@/lib/triggerWords";
 import type { WorkspaceDraft } from "@/lib/workspaceCapabilities";
 
+/** The menu entry for the character without its usual outfit. */
+const OWN_CLOTHES = "own";
+
 /** The strength a newly chosen LoRA starts with. */
 export const STARTING_STRENGTH = 0.8;
 
@@ -260,18 +263,36 @@ export const ChosenLoras: React.FC<{
                   size="sm"
                   className="w-full"
                   ariaLabel={t("Maker's presets")}
-                  value={String(presetIn(text, presets))}
-                  onChange={(index) =>
-                    onText((current) => withPreset(current, presets, Number(index)))
+                  value={
+                    lora.own_clothes && presetIn(text, presets) < 0
+                      ? OWN_CLOTHES
+                      : String(presetIn(text, presets))
                   }
+                  onChange={(choice) => {
+                    change(lora.name, { own_clothes: choice === OWN_CLOTHES });
+                    onText((current) =>
+                      withPreset(current, presets, choice === OWN_CLOTHES ? -1 : Number(choice)),
+                    );
+                  }}
                   options={[
-                    { value: "-1", label: automatic ? t("Automatic") : t("None in the prompt") },
+                    {
+                      value: "-1",
+                      label: automatic ? t("Automatic: usual outfit") : t("None in the prompt"),
+                    },
+                    ...(automatic
+                      ? [{ value: OWN_CLOTHES, label: t("Character only: your own clothes") }]
+                      : []),
                     ...presets.map((preset, index) => ({
                       value: String(index),
                       label: preset.label,
                     })),
                   ]}
                 />
+                {automatic && lora.own_clothes && presetIn(text, presets) < 0 && (
+                  <p className="text-[0.625rem] text-[var(--rf-text-dim)]">
+                    {t("Write the clothes in your prompt, for example: white swimsuit, straw hat.")}
+                  </p>
+                )}
               </div>
             )}
             {lora.place && (
