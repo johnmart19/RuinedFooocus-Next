@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Search,
 } from "lucide-react";
+import { FolderRows } from "@/components/settings/FolderRows";
 import { apiFetch, invokeTauri, isTauri, pickFolder, setApiConnection } from "@/api/client";
 import type { BackendInfo, ChatModelItem, ThemeId } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
@@ -741,33 +742,20 @@ export const SettingsPage: React.FC = () => {
                       pathsData.model_paths ||
                       {},
                   ).map(([key, val]) => (
-                    <div key={key} className="flex items-center gap-2">
-                      <span className="w-44 truncate text-[var(--rf-text-muted)]" title={key}>
-                        {t(FOLDER_LABELS[key] ?? key)}
-                      </span>
-                      <input
-                        type="text"
-                        value={val}
-                        readOnly
-                        className="rf-input px-2.5 py-1.5 flex-1 text-[0.6875rem]"
-                      />
-                      <button
-                        onClick={async () => {
-                          const chosen = await pickFolder(val.split(",")[0]?.trim());
-                          if (!chosen) return;
-                          const orig = pathsData.paths?.[key];
-                          const payloadVal = Array.isArray(orig) ? [chosen] : chosen;
-                          await apiFetch("/api/v1/settings/paths", {
-                            method: "PUT",
-                            body: JSON.stringify({ paths: { [key]: payloadVal } }),
-                          });
-                          await loadAll();
-                        }}
-                        className="rf-btn-secondary p-1.5 cursor-pointer"
-                      >
-                        <FolderOpen className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                    <FolderRows
+                      key={key}
+                      name={key}
+                      label={t(FOLDER_LABELS[key] ?? key)}
+                      shown={val}
+                      saved={pathsData.paths?.[key]}
+                      onSave={async (value) => {
+                        await apiFetch("/api/v1/settings/paths", {
+                          method: "PUT",
+                          body: JSON.stringify({ paths: { [key]: value } }),
+                        });
+                        await loadAll();
+                      }}
+                    />
                   ))}
                 </div>
 

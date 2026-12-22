@@ -7,9 +7,8 @@ Click the folder button of a row and choose another folder. The desktop app open
 browser you type the path. The choice is saved to the current profile at once and the model lists are read again.
 Restart RF so that every running part uses the new folder. Changing a folder does not move or delete files.
 
-**Several folders for one type.** Some types can have a list of folders, which the row shows separated by commas;
-earlier folders come first. The button replaces the whole list with the folder you choose. To keep a list, edit it in the
-profile's `paths.json` while RF is closed.
+**Several folders for one type.** Checkpoints, LoRAs, embeddings and some other types can use several folders: **+** adds
+one, the arrow moves one up and **x** stops using it (its files stay). All are searched; new files go into the first.
 
 **Archive Gallery Folders** are extra folders Gallery shows. **Browse** adds one from the folder window, or type a path
 and click **Add**; the bin button removes it from the list and keeps its files.
