@@ -9,11 +9,11 @@ Style: sai-cinematic | F | a lone traveler in a long coat seen from behind, faci
 Style: sai-comic book | FK | a superheroine in a blue suit and a red cape on a rooftop at night, hands on her hips, no text, no signature
 Style: sai-craft clay | FK | a smiling woman baker with an apron holding a tray of bread in front of a tiny bakery, no text, no signature
 Style: sai-digital art | F | a floating lighthouse above a sea of clouds at sunrise, no text, no signature
-Style: sai-enhance | F | a red canoe with two adults on a turquoise mountain lake, sharp peaks behind, no text, no signature
+Style: sai-enhance | F | a kingfisher sitting on a branch above a mountain lake, wings folded, no text, no signature
 Style: sai-fantasy art | FK | an elven city built around a gigantic waterfall, no text, no signature
 Style: sai-isometric | IF | a cozy coffee shop with a small terrace, tiny tables and trees, no text, no signature
 Style: sai-line art | FK | a woman reading a book in an armchair beside a tall plant, no text, no signature
-Style: sai-lowpoly | FK | a camper van beside a mountain lake among pine trees, no text, no signature
+Style: sai-lowpoly | FK | a stag standing on a mountain ridge among pine trees, no text, no signature
 Style: sai-neonpunk | FK | portrait of a motorcycle rider in a glossy helmet and jacket, no text, no signature
 Style: sai-origami | FK | a paper crane on a wooden table, no text, no signature
 Style: sai-photographic | F | portrait of a woman in her thirties with freckles and curly red hair in a denim jacket at a harbor, no text, no signature
@@ -109,14 +109,14 @@ Style: futuristic-retro futurism | IF | a city of glass domes with a monorail, n
 Style: futuristic-sci-fi | FK | a giant crashed starship in a desert, one small astronaut seen from behind, no text, no signature
 Style: futuristic-vaporwave | IF | a marble bust between palm trees, no text
 Style: game-bubble bobble | FKA | two tiny round dragons blowing bubbles on platforms, collecting fruit, no text, no signature
-Style: game-cyberpunk game | K | a mercenary man with a buzz cut, a plain red leather jacket without patches and a chrome arm on a rooftop, distant towers with lit windows, no logo, no signs, no text, no signature
+Style: game-cyberpunk game | K | a hacker with a yellow jacket and short hair, seen from the chest up, city at night behind, no text, no signature
 Style: game-fighting game | N | 2boys, karate fighter versus ninja, clashing kicks, temple arena
 Style: game-fortnite | FK | a grinning adventurer in a purple jacket, seen from the waist up, colorful island behind, no text, no signature
 Style: game-gta | IF | a man in a hawaiian shirt and sunglasses, seen from the chest up, palm trees and a beach, no text
 Style: game-mario | FK | a round little hedgehog hero with a yellow scarf standing on a grassy platform, floating blocks, coins and mushrooms, no text, no signature
 Style: game-minecraft | FK | a farmer beside a wooden house, sheep and a river, no text, no signature
 Style: game-pokemon | N | a small round turquoise creature with leaf ears and a fluffy tail, sitting in a meadow, no humans
-Style: game-retro arcade | FK | a small pixel spaceship at the bottom shooting at three rows of green pixel aliens, stars, no score, no numbers, no text
+Style: game-retro arcade | FK | a spaceship shooting rows of aliens, no text, no signature
 Style: game-retro game | FK | a small hero with a green cap in front of a forest temple, no text, no signature
 Style: game-rpg fantasy game | FK | a paladin in shining armor in front of a ruined fortress, seen from the waist up, no text, no signature
 Style: game-strategy game | FK | top view of a walled medieval town with farms and a river, only the landscape, no interface, no buttons, no panels, no text, no signature
@@ -140,7 +140,7 @@ Style: misc-grunge | IF | an electric guitar leaning on an amplifier, no text, n
 Style: misc-horror | F | an abandoned mansion at the end of a foggy path, one window lit, no text, no signature
 Style: misc-kawaii | FK | a smiling strawberry cake with a tiny bunny and a teacup, no humans
 Style: misc-lovecraftian | FK | a small sailing boat before a colossal creature rising from the sea, no text, no signature
-Style: misc-macabre | FK | a skull with a burning candle, dried roses and an old pocket watch, no text, no signature
+Style: misc-macabre | FK | a skull with a burning candle, dried roses and a raven, no text, no signature
 Style: misc-magic the gathering | IFA | a phoenix rising from a circle of fire, both wings spread wide and symmetrical, no card frame, no text
 Style: misc-manga | N | 1boy, swordsman, katana, determined expression, wind, falling leaves
 Style: misc-metropolis | F | view over a river and bridges at blue hour, no text, no signature
@@ -153,14 +153,14 @@ Style: misc-space | FK | an astronaut drifting in front of a ringed planet, no t
 Style: misc-stained glass | FK | a woman with long hair holding a glowing sun between both hands, no text, no signature
 Style: misc-techwear fashion | F | a young man with a hood and a chest rig on a rainy rooftop
 Style: misc-tribal | IF | a wolf mask, no text, no signature
-Style: misc-zentangle | FK | a hot air balloon above rolling hills, no text, no signature
+Style: misc-zentangle | FK | an owl, no text, no signature
 Style: papercraft-collage | FK | a hot air balloon over a city, no text, no signature
 Style: papercraft-flat papercut | FK | a sailing boat on paper waves under a yellow paper sun, no text, no signature
 Style: papercraft-kirigami | FK | a castle with towers and trees, no text, no signature
 Style: papercraft-paper mache | FK | a colorful carnival mask with painted flowers, no text, no signature
 Style: papercraft-paper quilling | FK | a large flower with leaves, no text, no signature
 Style: papercraft-papercut collage | FK | a woman with a sun hat among big tropical leaves, no text, no signature
-Style: papercraft-papercut shadow box | FK | a village with a church tower under a full moon and stars, no text, no signature
+Style: papercraft-papercut shadow box | FK | deer in a forest under a full moon, no text, no signature
 Style: papercraft-stacked papercut | FK | ocean waves with a lighthouse, no text, no signature
 Style: papercraft-thick layered papercut | FK | mountains with a winding river and a sun, no text, no signature
 Style: photo-alien | FK | an explorer's rover beside giant glowing plants, no text, no signature
@@ -168,7 +168,7 @@ Style: photo-film noir | FK | a detective in a fedora, head and shoulders, light
 Style: photo-found-footage-polaroid | F | an empty swing in front of dark woods, no text, no signature
 Style: photo-hdr | F | a wooden pier at a mountain lake with storm clouds, no text, no signature
 Style: photo-long exposure | F | a waterfall in a forest with silky flowing water, no text, no signature
-Style: photo-neon noir | FK | close portrait of a woman behind a rain-covered window at night, pink light on one side of her face and teal light on the other, dark plain background, no text, no signature
+Style: photo-neon noir | FK | a woman with a transparent umbrella in a narrow alley with glowing neon tubes, no signs or text, no text, no signature
 Style: photo-silhouette | F | a ballet dancer standing on one leg, side view, no text, no signature
 Style: photo-tilt-shift | F | a small village with red roofs and a church seen from above, no text, no signature
 Style: photo-red-camera | F | a hotel concierge in a purple uniform behind a pink reception desk, seen from the chest up, no text, no signature
