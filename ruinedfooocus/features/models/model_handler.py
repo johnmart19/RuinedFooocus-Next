@@ -43,6 +43,21 @@ class Models:
                 self._metadata_checked[model_type] = time.monotonic()
             self.revision += 1
 
+    def _refresh_recommendation(self, name):
+        """Read what the model's maker recommends (its page, at most once a day), for
+        models ComfyUI has no workflow of their own for."""
+        from ruinedfooocus.app import state
+        from ruinedfooocus.backends.comfy.template_classes import template_for_file
+
+        settings = getattr(state, "performance_settings", None)
+        if self.offline or settings is None or template_for_file(name):
+            return
+        try:
+            settings.model_recommendations.offline = self.offline
+            settings.model_recommendations.refresh(name, *settings.sampling_choices())
+        except Exception as error:  # The family's workflow values stay in use.
+            print(f"Could not read the recommended settings for {name}: {error}")
+
     def _notify_preview_updated(self, model_type, cache_file=None):
         from ruinedfooocus.app.state import shared_cache
 
@@ -253,6 +268,8 @@ class Models:
                         self.model_hash[model_type][digest] = str(path)
             except (AttributeError, TypeError):
                 pass
+            if model_type == "checkpoints":
+                self._refresh_recommendation(name)
             return changed
 
         if len(items) == 1:

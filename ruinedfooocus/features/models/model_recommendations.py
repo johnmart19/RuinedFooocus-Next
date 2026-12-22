@@ -17,7 +17,7 @@ from ruinedfooocus.core.config_io import save_json
 from ruinedfooocus.core.model_cache import cache_key
 
 FIELDS = ("custom_steps", "cfg", "sampler_name", "scheduler", "clip_skip")
-RECOMMENDATION_SCHEMA = 8
+RECOMMENDATION_SCHEMA = 9
 QWEN_IMAGE21_FAMILIES = ("QwenImage21", "Qwen Image 2.1")
 _QWEN_IMAGE21_WORKFLOW = "https://comfy.org/hub/workflows/qwen-image-2-1-image-edit-5fbe136ba6f9/"
 QWEN_IMAGE21_TURBO_SIGMAS = (
@@ -191,12 +191,35 @@ def _selected_checkpoint(checkpoint, metadata):
     return Path(selected) if selected is not None else None
 
 
-def extract(metadata, samplers, schedulers, family=None):
+_NUMBER = r"(\d+(?:\.\d+)?)"
+
+
+def _published_number(text, label, example=None, newest_first=False):
+    """The number a card gives for a setting ("Steps: 20~30"), or None.
+
+    A range takes the value the maker's own pictures use when it lies inside, else its
+    middle. Cards that name different numbers in several places are left alone, unless
+    ``newest_first``: one model's page lists its latest version's settings on top."""
+    pattern = rf"(?im)^\s*{label}\s*[:：]\s*{_NUMBER}(?:\s*(?:-|–|~|～|to)\s*{_NUMBER})?"
+    found = [(float(low), float(high or low)) for low, high in re.findall(pattern, text)]
+    if not found or (len(set(found)) > 1 and not newest_first):
+        return None
+    low, high = found[0]
+    if high < low:
+        return low
+    if isinstance(example, (int, float)) and low <= example <= high:
+        return example
+    middle = (low + high) / 2
+    return float(math.ceil(middle)) if label == "Steps" else middle
+
+
+def extract(metadata, samplers, schedulers, family=None, *, examples=None, newest_first=False):
     """Prefer structured version settings, then explicit labelled card fields.
 
-    For ranges use the lower recommended value; retain the card as the source.
+    ``examples`` are the values of the maker's own pictures (see _published_number).
     Ambiguous sampler alternatives are left for the user to select.
     """
+    examples = examples or {}
     config = metadata.get("generationConfig") or {}
     if not isinstance(config, dict):
         config = {}
@@ -231,9 +254,8 @@ def extract(metadata, samplers, schedulers, family=None):
         ("cfg", r"CFG(?:\s*Scale)?"),
         ("clip_skip", r"Clip\s*Skip"),
     ):
-        matches = re.findall(r"(?im)^\s*" + label + r"\s*[:：]\s*(\d+(?:\.\d+)?)", text)
-        if len(set(matches)) == 1 and key not in values:
-            number = float(matches[0])
+        number = _published_number(text, label, examples.get(key), newest_first)
+        if number is not None and key not in values:
             values[key] = number
     # Public cards often publish these settings as literal pipeline arguments.
     # Read numbers only; never evaluate code or guess between conflicting examples.
@@ -250,7 +272,7 @@ def extract(metadata, samplers, schedulers, family=None):
         r"(?im)^\s*(?:Sampler(?:\s*/\s*Scheduler)?|Scheduler)\s*[:：]\s*([^\n]+)", text
     )
     candidates = {"sampler_name": set(), "scheduler": set()}
-    for line in lines:
+    for line in lines[:1] if newest_first else lines:
         normalized = (
             line.lower()
             .replace("sgm-uniform", "sgm_uniform")
@@ -481,7 +503,8 @@ class ModelRecommendations:
         )
         remote_version = remote if matched else None
         shared_sizes = []
-        recommended = extract(remote, samplers, schedulers) if matched else {}
+        examples = example_settings(remote, samplers, schedulers) if matched else {}
+        recommended = extract(remote, samplers, schedulers, examples=examples) if matched else {}
         source = f"Civitai version {version}" if matched else None
         source_url = None
         if matched and type(remote.get("modelId")) is int and remote["modelId"] > 0:
@@ -505,9 +528,16 @@ class ModelRecommendations:
                     and model["id"] == remote["modelId"]
                     and any(item.get("id") == version for item in versions)
                     and isinstance(remote.get("baseModel"), str)
-                    and families == {remote["baseModel"]}
                 ):
-                    general = extract(model, samplers, schedulers)
+                    # A page for several families (Nova Anime: SDXL, Pony, Anima) counts
+                    # only where it names one value for all of them.
+                    general = extract(
+                        model,
+                        samplers,
+                        schedulers,
+                        examples=examples,
+                        newest_first=families == {remote["baseModel"]},
+                    )
                     general = {
                         key: value for key, value in general.items() if key not in recommended
                     }

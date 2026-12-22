@@ -211,6 +211,9 @@ def build_sampling_table_payload(
     )
 
     from ruinedfooocus.features.generation.comfy_templates import (
+        maker_sampling,
+        own_sampling,
+        template_for,
         template_roles,
         template_sampling,
     )
@@ -218,8 +221,12 @@ def build_sampling_table_payload(
     taken = template_roles(checkpoint, workflow)
     # Model Defaults runs the template's own sampling: show those values.
     workflow_values = template_sampling(checkpoint, workflow) if taken is not None else {}
+    makers = {}
     if workflow_values:
         model_options = {**model_options, **workflow_values}
+        used = workflow or template_for(checkpoint)
+        if own_sampling(checkpoint, used) == (found := maker_sampling(checkpoint)):
+            makers = found
     if taken is not None:
         # The model's ComfyUI template runs: show only the values it takes. Clip skip
         # is never a template input; its encoders pick their own layers.
@@ -249,6 +256,13 @@ def build_sampling_table_payload(
         row_is_custom = is_custom_mode and (bool(recipe_unavailable) or diverged)
         source = (
             dict(
+                sourceKind="maker",
+                sourceLabel=localize("Model maker", locale),
+                sourceTitle=details.get("source") or localize("Model maker", locale),
+                sourceUrl=safe_url,
+            )
+            if key in makers and key in workflow_values and not row_is_custom
+            else dict(
                 sourceKind="workflow",
                 sourceLabel=localize("Workflow", locale),
                 sourceTitle=localize("The model's ComfyUI workflow", locale),

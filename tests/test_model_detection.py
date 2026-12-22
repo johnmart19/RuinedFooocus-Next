@@ -154,6 +154,29 @@ class EditModelTests(unittest.TestCase):
             self.assertEqual(comfy_template_catalogue._own_media(item), media, name)
 
 
+class DistilledSamplingTests(unittest.TestCase):
+    def test_a_distilled_file_takes_its_siblings_steps_not_the_base_models(self):
+        rows = {
+            "t2i": {"class": "Flux2", "file": "flux-2-klein-base-9b-fp8.safetensors"},
+            "edit": {"class": "Flux2", "file": "flux-2-klein-9b-fp8.safetensors"},
+        }
+        with (
+            patch("ruinedfooocus.backends.comfy.template_classes.load", return_value=rows),
+            patch.object(
+                comfy_templates,
+                "template_sampling",
+                return_value={"steps": 4, "cfg": 1, "sampler_name": "euler"},
+            ),
+        ):
+            sampling = comfy_templates.distilled_sampling
+            self.assertEqual(
+                sampling("flux-2-klein-9b-kv-fp8.safetensors", "t2i"), {"steps": 4, "cfg": 1}
+            )
+            self.assertEqual(sampling("flux-2-klein-base-9b-fp8.safetensors", "t2i"), {})
+            self.assertEqual(sampling("flux-2-klein-4b-fp8.safetensors", "t2i"), {})
+            self.assertEqual(sampling("flux-2-klein-9b-kv-fp8.safetensors", "edit"), {})
+
+
 class NameTests(unittest.TestCase):
     def test_chat_families_come_from_the_name(self):
         for name, family in {

@@ -4138,5 +4138,6 @@
   "library.reason_chat_file": "Chat can't use this file on its own",
   "library.reason_no_chat_model": "No installed chat model uses it",
   "library.reason_patch_unused": "No installed model's workflow uses it",
-  "models.edit_models": "Edit models"
+  "models.edit_models": "Edit models",
+  "models.model_maker": "Model maker"
 }

@@ -2676,6 +2676,86 @@ def template_roles(model, picked=""):
         return None
 
 
+def distilled_sampling(model, template_id) -> dict:
+    """Steps and CFG for a distilled model running the base model's template, else {}.
+
+    ComfyUI has a text-to-image template for FLUX.2 Klein 9B *base* only (20 steps, CFG
+    5). The distilled files (9B, 9B KV) are made for 4 steps without guidance: with the
+    base values they took five times as long and came out harsh. Their numbers are in the
+    distilled sibling's edit template."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    rows = template_classes.load()
+    row = rows.get(template_id) or {}
+    base = _variant_words(row.get("file") or "")
+    mine = _variant_words(Path(str(model or "")).name)
+    if "base" not in base or "base" in mine or not (base - {"base"}) <= mine:
+        return {}
+    for sibling, other in rows.items():
+        if other.get("class") == row.get("class") and (
+            _variant_words(other.get("file") or "") == base - {"base"}
+        ):
+            found = template_sampling("", sibling)
+            values = {key: found[key] for key in ("steps", "custom_steps", "cfg") if key in found}
+            if values:
+                return values
+    return {}
+
+
+FEW_STEPS = re.compile(r"turbo|lightning|few.?step|distill|hyper|lcm", re.I)
+
+
+def few_step_mode(template_id, chosen=None) -> bool:
+    """Whether a workflow's Turbo or Lightning switch is on: it brings its own steps."""
+    chosen = chosen or {}
+    try:
+        return any(
+            option["kind"] == "BOOLEAN"
+            and FEW_STEPS.search(str(option["label"]))
+            and bool(chosen.get(option["name"], option["default"]))
+            for option in options(template_id)
+        )
+    except Exception:
+        return False
+
+
+def maker_sampling(model) -> dict:
+    """What a custom model's maker recommends (Civitai, Hugging Face), from the cache.
+
+    {} for a file ComfyUI has a workflow for: that workflow is made for it. The order is
+    ComfyUI's workflow for the file, the maker, the family's workflow."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    name = Path(str(model or "")).name
+    if not name or template_classes.template_for_file(name):
+        return {}
+    settings = getattr(sys.modules.get("ruinedfooocus.app.state"), "performance_settings", None)
+    if settings is None:
+        return {}
+    try:
+        samplers, schedulers = settings.sampling_choices()
+        found = settings.model_recommendations.details(name, samplers, schedulers)["recommended"]
+    except Exception:  # Unreadable cache: the workflow's own values.
+        return {}
+    values = {key: found[key] for key in ("cfg", "sampler_name", "scheduler") if key in found}
+    if "custom_steps" in found:
+        values["steps"] = values["custom_steps"] = found["custom_steps"]
+    if values.get("sampler_name", "").startswith("euler") and "scheduler" not in values:
+        # SDXL cards write "Euler a" for the plain schedule and "... Karras" for the
+        # other, which the family's workflow uses.
+        if str(native_class(_resolve(model))).startswith("SDXL"):
+            values["scheduler"] = "normal"
+    return values
+
+
+def own_sampling(model, template_id, chosen=None) -> dict:
+    """The values this file runs with instead of the template's, or {}."""
+    found = distilled_sampling(model, template_id)
+    if found or few_step_mode(template_id, chosen):
+        return found
+    return maker_sampling(model)
+
+
 def template_sampling(model, picked=""):
     """The steps, CFG, sampler and scheduler the model's template runs with by default.
 
@@ -2689,7 +2769,12 @@ def template_sampling(model, picked=""):
         flow = workflow(template)
         # A switch's default branch decides linked values (a Turbo/Lightning toggle that
         # picks steps and CFG), as ComfyUI runs the template.
-        return sampling_used(wt.prune(flow.prompt, flow.outputs))
+        found = sampling_used(wt.prune(flow.prompt, flow.outputs))
+        if not model:
+            return found
+        # Only settings the workflow has: no CFG for one that samples without guidance.
+        own = own_sampling(model, template)
+        return {**found, **{key: value for key, value in own.items() if key in found}}
     except Exception:  # No template data or ComfyUI not initialised.
         return {}
 
@@ -3909,6 +3994,9 @@ def compose(template_id, model_path, data, loras=(), components=None):
     # Krea 2, Flux 2/3, Ideogram, ...) gets the words without the weight syntax.
     native_class = (template_classes.load().get(template_id) or {}).get("class")
     literal_text = text_weights.honours_weights(native_class) is False
+    own_values = own_sampling(
+        model_path, template_id, (data.get(OPTIONS_KEY) or {}).get(template_id)
+    )
     for role, key in (
         ("positive", "positive_prompt"),
         ("negative", "negative_prompt"),
@@ -3929,7 +4017,16 @@ def compose(template_id, model_path, data, loras=(), components=None):
         if role in ("steps", "cfg", "sampler_name", "scheduler") and str(
             data.get("performance_selection") or ""
         ).casefold() in ("model defaults", "model settings"):
-            continue  # "Model defaults" keeps the workflow's own sampling.
+            # "Model defaults": the workflow's own sampling, unless this file has better
+            # (a distilled version, or its maker's recommendation).
+            value = own_values.get(role)
+            if value is None or (
+                role in ("sampler_name", "scheduler")
+                and not _valid_choice(flow.prompt[control.node], control.widget, value)
+            ):
+                continue
+            values[control.name] = value
+            continue
         if edit_images is not None and role in ("width", "height"):
             # An edit keeps the template's source-derived size.
             continue
