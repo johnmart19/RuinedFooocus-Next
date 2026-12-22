@@ -470,7 +470,23 @@ class MissingFileTests(unittest.TestCase):
 
         progress.current_file = {"name": None}  # The job's own Downloads-list name.
         a, b, c, d = self.patched(set())
+        off = "ruinedfooocus.features.models.component_status.started_offline"
         with a, b, c, d, patch.object(catalogue, "start_download", side_effect=start):
+            # --offline names the files instead of fetching them.
+            with (
+                patch(off, return_value=True),
+                self.assertRaisesRegex(ValueError, "Offline mode.*model.safetensors"),
+            ):
+                ct.download_missing({}, check_cancelled=lambda: None, manager=object(), values={})
+            self.assertEqual(started, [])
+        with (
+            a,
+            b,
+            c,
+            d,
+            patch(off, return_value=False),
+            patch.object(catalogue, "start_download", side_effect=start),
+        ):
             data = {"x": 1}
             self.assertIs(
                 ct.download_missing(

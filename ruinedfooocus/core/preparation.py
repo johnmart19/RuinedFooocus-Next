@@ -783,6 +783,13 @@ def transfer_file(request, staging, progress, cancelled):
 
 def _transfer_file_once(request, staging, progress, cancelled):
     """Transport contract: return a complete staged file, never write the final path."""
+    from ruinedfooocus.features.models.component_status import started_offline
+
+    if started_offline():
+        # The last door: whoever asked, --offline means no downloads.
+        raise RuntimeError(
+            f"Offline mode: downloads need a connection ({request.destination.name})."
+        )
     if (
         urlparse(request.url).hostname == "huggingface.co"
         and request.max_bytes is None

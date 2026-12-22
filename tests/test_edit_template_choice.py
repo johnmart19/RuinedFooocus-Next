@@ -43,6 +43,26 @@ class EditTemplateChoiceTests(unittest.TestCase):
                 c.edit_template_for("my_flux2_finetune.safetensors"), "image_flux2_dev_edit"
             )
 
+    def test_one_picture_does_not_get_a_workflow_for_two(self):
+        # MiniMax H3's plain edit takes one picture, its character swap two.
+        from ruinedfooocus.backends.comfy import template_classes
+        from ruinedfooocus.features.generation import comfy_templates as c
+
+        index = {
+            "edit": {"tags": ["Image Edit"], "usage": 20},
+            "character_swap": {"tags": ["Image Edit"], "usage": 90},
+        }
+        with (
+            patch.object(c, "_resolve", side_effect=Path),
+            patch.object(c, "native_class", return_value="MiniMaxH3"),
+            patch.object(template_classes, "templates_for", return_value=list(index)),
+            patch.object(c, "template_index", return_value=index),
+            patch.object(c, "image_loaders", side_effect=lambda t: "1" if t == "edit" else "12"),
+            patch.object(c, "template_document", return_value={"file": "h3.safetensors"}),
+        ):
+            self.assertEqual(c.edit_template_for("h3.safetensors"), "edit")
+            self.assertEqual(c.edit_template_for("h3.safetensors", 2), "character_swap")
+
 
 if __name__ == "__main__":
     unittest.main()

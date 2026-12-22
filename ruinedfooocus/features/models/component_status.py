@@ -3,6 +3,13 @@
 import os
 
 
+def started_offline():
+    """RuinedFooocus runs with --offline: nothing may be downloaded, from any host."""
+    from ruinedfooocus.app.arguments import args
+
+    return bool(args.offline) or os.environ.get("RF_OFFLINE") == "1"
+
+
 def offline():
     from ruinedfooocus.app.arguments import args
 

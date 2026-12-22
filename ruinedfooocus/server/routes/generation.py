@@ -1181,6 +1181,12 @@ def job_settings(payload: GenerationJobRequest):
     if payload.scheduled_lora:
         gen_data.update(payload.scheduled_lora)
 
+    if payload.reference_images and not (payload.img2img_image or payload.controlnet):
+        # They were dropped without a word: only an edit takes them.
+        raise HTTPException(
+            400,
+            "reference_images go with an input image: send the first picture as img2img_image.",
+        )
     if payload.reference_images:
         refs = [_load_pil(p) for p in payload.reference_images]
         gen_data["reference_images"] = refs

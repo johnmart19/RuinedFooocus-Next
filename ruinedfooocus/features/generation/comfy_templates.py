@@ -2723,7 +2723,10 @@ def edit_template_for(model, count=1):
                 candidates.append(
                     (
                         not own,
-                        -loaders,
+                        # The one for this many images: a plain edit of one picture got
+                        # MiniMax's character swap, which takes two.
+                        loaders > count,
+                        abs(loaders - count),
                         -int(entry.get("usage") or 0),
                         template_id,
                     )
@@ -5555,7 +5558,13 @@ def download_missing(data, *, check_cancelled, progress=None, values=None, manag
         import ruinedfooocus.app.state as shared
 
         manager = shared.path_manager
-    for item in missing_downloads(data, values, manager):
+    from ruinedfooocus.features.models.component_status import started_offline
+
+    missing = list(missing_downloads(data, values, manager))
+    if missing and started_offline():
+        names = ", ".join(item["name"] for item in missing)
+        raise ValueError(f"Offline mode: this needs files that are not installed: {names}.")
+    for item in missing:
         check_cancelled()
         print(f"Create engine: downloading {item['name']} for the ComfyUI template", flush=True)
         current = getattr(progress, "current_file", None)

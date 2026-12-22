@@ -77,6 +77,14 @@ def _make_range_handler(payload: bytes, range_requests: list[str], *, chunk_dela
 
 
 class DownloadRangeResumeTests(unittest.TestCase):
+    def setUp(self) -> None:
+        # The checks run with --offline, which refuses every download.
+        online = mock.patch(
+            "ruinedfooocus.features.models.component_status.started_offline", return_value=False
+        )
+        online.start()
+        self.addCleanup(online.stop)
+
     def test_stop_takes_effect_quickly_on_a_slow_link(self) -> None:
         # 64 KiB every half second: a 1 MiB read would wait 8 s for its block.
         payload = (b"SLOW-LINK-" * 220000)[: 2 * 1024 * 1024]
@@ -168,6 +176,11 @@ class DownloadRangeResumeTests(unittest.TestCase):
 
 class DownloadControlRouteTests(unittest.TestCase):
     def setUp(self) -> None:
+        online = mock.patch(
+            "ruinedfooocus.features.models.component_status.started_offline", return_value=False
+        )
+        online.start()
+        self.addCleanup(online.stop)
         self._orig_downloads = dict(models_route._DOWNLOADS)
         self._orig_handles = dict(models_route._DOWNLOAD_HANDLES)
         self._orig_specs = dict(models_route._DOWNLOAD_SPECS)
