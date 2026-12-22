@@ -60,6 +60,19 @@ class SplitTests(unittest.TestCase):
             figure = turnaround.find_figures(mask)[1]
             self.assertEqual(turnaround.faces_left(mask, figure), looks_left)
 
+    def test_arms_stretched_over_a_neighbour_do_not_join_them(self):
+        image = sheet(("front", "side", "back", "side"))
+        draw = ImageDraw.Draw(image)
+        for x in (150, 750):  # T-pose, the hands above the neighbours' hair
+            draw.rectangle((x, 135, x + 90, 150), fill=COAT)
+            draw.rectangle((x + 85, 15, x + 95, 150), fill=COAT)
+            draw.rectangle((x + 85, 15, x + 290, 30), fill=COAT)
+        views = turnaround.split_views(image, lambda *_: None)
+        self.assertGreater(views["front"].width, 2 * views["left"].width)
+        # Nothing of the front view's arm is left above the side view's head.
+        top = views["left"].crop((0, 0, views["left"].width, 5)).getcolors(1000)
+        self.assertNotIn(COAT, [color for _count, color in top])
+
     def test_pictures_without_all_sides_are_refused(self):
         with self.assertRaisesRegex(ValueError, "Found 1 figure"):
             turnaround.split_views(sheet(("front",)))

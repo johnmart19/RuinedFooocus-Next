@@ -53,6 +53,41 @@ def find_figures(mask):
     return found
 
 
+def find_shapes(mask):
+    """(figures, labels): the figures as connected shapes, for arms stretched out over a
+    neighbour's column, where no empty column is left between them."""
+    from scipy import ndimage
+
+    height, width = mask.shape
+    # Close the thin gaps a light line or highlight leaves inside a figure.
+    labels, _count = ndimage.label(ndimage.binary_dilation(mask, iterations=2))
+    found, kept = [], np.zeros_like(labels)
+    for index, box in enumerate(ndimage.find_objects(labels), 1):
+        rows, columns = box
+        if rows.stop - rows.start > height * 0.4 and columns.stop - columns.start > width * 0.02:
+            found.append(Figure(columns.start, rows.start, columns.stop, rows.stop))
+            kept[labels == index] = len(found)
+    order = sorted(range(len(found)), key=lambda i: found[i].left + found[i].right)
+    ranks = np.zeros(len(found) + 1, labels.dtype)
+    for rank, index in enumerate(order, 1):
+        ranks[index + 1] = rank
+    return [found[i] for i in order], ranks[kept]
+
+
+def _alone(image, labels, own):
+    """The picture with everything but one figure in the background's color."""
+    from PIL import Image
+    from scipy import ndimage
+
+    pixels = np.asarray(image).copy()
+    background = np.median(pixels[:6].reshape(-1, 3), axis=0)
+    # A margin, and light parts inside the outline that the mask took for background.
+    outline = ndimage.binary_dilation(labels == own, iterations=max(image.height // 90, 4))
+    outline = ndimage.binary_fill_holes(outline) & ((labels == 0) | (labels == own))
+    pixels[~outline] = background
+    return Image.fromarray(pixels)
+
+
 def faces_left(mask, figure):
     """Whether a figure seen from the side looks to the picture's left: shoes point ahead
     of the ankles."""
@@ -94,7 +129,9 @@ def split_views(image, shows_face=_shows_face):
 
     image = image.convert("RGB")
     mask = figure_mask(image)
-    figures = find_figures(mask)
+    figures, labels = find_figures(mask), None
+    if len(figures) < 3:
+        figures, labels = find_shapes(mask)
     if len(figures) < 3:
         raise ValueError(
             f"Found {len(figures)} figure(s). The picture needs the character from the front, "
@@ -115,9 +152,13 @@ def split_views(image, shows_face=_shows_face):
     def view(figure):
         # A little air, but nothing of the neighbours: shoes reach past the shoulders.
         index = figures.index(figure)
+        air = round(figure.height * 0.06)
+        if labels is not None:
+            alone = _alone(image, labels, index + 1)
+            box = (figure.left - air, figure.top, figure.right + air, figure.bottom)
+            return alone.crop((max(box[0], 0), max(box[1], 0), min(box[2], image.width), box[3]))
         before = figures[index - 1].right if index else 0
         after = figures[index + 1].left if index + 1 < len(figures) else image.width
-        air = round(figure.height * 0.06)
         return image.crop(
             (
                 max(figure.left - min(air, (figure.left - before) // 2), 0),
@@ -127,7 +168,8 @@ def split_views(image, shows_face=_shows_face):
             )
         )
 
-    seen = "left" if faces_left(mask, side) else "right"
+    own = mask if labels is None else labels == figures.index(side) + 1
+    seen = "left" if faces_left(own, side) else "right"
     other = "right" if seen == "left" else "left"
     return {
         "front": view(front),
