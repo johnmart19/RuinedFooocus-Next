@@ -134,5 +134,69 @@ class FallbackTests(unittest.TestCase):
         self.assertEqual(text, "A red square.")
 
 
+class ResidentModelTests(unittest.TestCase):
+    def look(self, pipe, reply, service="chat"):
+        import sys
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from PIL import Image
+
+        from ruinedfooocus.app import resource_lifecycle, state as shared
+        from ruinedfooocus.features.image_processing import interrogate
+
+        prepared = SimpleNamespace(model="see.gguf", settings={})
+        pipe.reply = reply
+        with (
+            patch.object(resource_lifecycle, "current_service", return_value=service),
+            patch.object(resource_lifecycle, "service_pipeline", return_value=pipe),
+            patch.dict(  # The real one imports ComfyUI.
+                sys.modules,
+                {
+                    "ruinedfooocus.features.chat.llama_pipeline": SimpleNamespace(
+                        pipeline=lambda: pipe
+                    )
+                },
+            ),
+            patch.dict(shared.state, {}),
+        ):
+            return interrogate.vlm_look(Image.new("RGB", (8, 8)), "", None, prepared=prepared)
+
+    def pipe(self):
+        class Pipe:
+            llm = None
+            model_settings = None
+            loads = unloads = 0
+
+            def current_model_settings(self, model, *, vision, values):
+                return (model, vision)
+
+            def load_base_model(self, model, *, vision, **_kwargs):
+                self.loads += 1
+                self.llm, self.model_settings = self, (model, vision)
+
+            def unload(self):
+                self.unloads += 1
+                self.llm = None
+
+            def handle_chat_completions(self, _request, callback):
+                callback({"choices": [{"delta": {"content": self.reply}}]})
+
+        return Pipe()
+
+    def test_the_chat_model_answers_picture_after_picture_with_one_load(self):
+        pipe = self.pipe()
+        self.assertTrue(self.look(pipe, "a red fox"))
+        self.assertTrue(self.look(pipe, "a blue bird"))
+        self.assertEqual((pipe.loads, pipe.unloads), (1, 0))
+
+    def test_it_is_freed_without_an_answer_or_outside_the_chat_service(self):
+        pipe = self.pipe()
+        self.assertFalse(self.look(pipe, ""))
+        self.assertEqual(pipe.unloads, 1)
+        self.look(pipe, "a red fox", service="caption")
+        self.assertIsNone(pipe.llm)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -7,6 +7,12 @@ in quotes for those that can letter. The wording follows the makers' own guides.
 from dataclasses import dataclass
 
 _SENTENCES = "Write natural, flowing sentences, not tags, and no quality words such as 'masterpiece' or '8k'. "
+_LOOK = (
+    "Open with the framing and the technique, because they decide the result: how much of the "
+    "subject is visible and what the edges cut off (extreme close-up of the face, waist up, full "
+    "body), the camera angle or tilt, then how it is drawn (flat cel shading, rough visible brush "
+    "strokes, paint splatter, film photo), its contrast and its main colors. "
+)
 _WORDS = (
     "If the image contains readable words, repeat them exactly in double quotes and say where they are. "
     "Never invent words. "
@@ -70,9 +76,7 @@ TARGETS = (
         ("flux",),
         "flux",
         "",
-        _SENTENCES
-        + "Start with the main subject, then setting, details, light and mood. "
-        + _WORDS,
+        _SENTENCES + _LOOK + "Then the main subject, setting, details, light and mood. " + _WORDS,
     ),
     Target(
         "ideogram",
@@ -80,9 +84,7 @@ TARGETS = (
         ("ideogram",),
         "detailed",
         "",
-        _SENTENCES
-        + "Name the medium first (photograph, poster, anime illustration), then the subject, the "
-        "layout and where each element sits, and the main colors. " + _WORDS,
+        _SENTENCES + _LOOK + "Then the subject, the layout and where each element sits. " + _WORDS,
     ),
     Target(
         "qwen",
@@ -90,7 +92,7 @@ TARGETS = (
         ("qwen",),
         "detailed",
         "",
-        _SENTENCES + "Describe the scene from the overall view to the details. " + _WORDS,
+        _SENTENCES + _LOOK + "Describe the scene from the overall view to the details. " + _WORDS,
     ),
     Target(
         "krea",
@@ -99,6 +101,7 @@ TARGETS = (
         "detailed",
         "",
         _SENTENCES
+        + _LOOK
         + "Write one long, specific paragraph: medium, subject, clothing, light, color grading "
         "and texture. " + _WORDS,
     ),
@@ -108,7 +111,10 @@ TARGETS = (
         ("zimage", "z-image", "z image"),
         "detailed",
         "",
-        _SENTENCES + "Be concrete about the subject, the light and the camera or medium. " + _WORDS,
+        _SENTENCES
+        + _LOOK
+        + "Be concrete about the subject, the light and the camera or medium. "
+        + _WORDS,
     ),
     Target(
         "moss",
@@ -116,7 +122,7 @@ TARGETS = (
         ("moss",),
         "detailed",
         "",
-        _SENTENCES + "Describe subject, action, setting and style. " + _WORDS,
+        _SENTENCES + _LOOK + "Describe subject, action, setting and style. " + _WORDS,
     ),
     Target(
         "natural",
@@ -124,7 +130,7 @@ TARGETS = (
         (),
         "detailed",
         "",
-        _SENTENCES + _WORDS,
+        _SENTENCES + _LOOK + _WORDS,
     ),
 )
 BY_KEY = {target.key: target for target in TARGETS}

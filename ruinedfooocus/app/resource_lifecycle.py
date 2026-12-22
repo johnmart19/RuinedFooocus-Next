@@ -510,6 +510,11 @@ def job_scope(item):
         _CURRENT.reset(token)
 
 
+def current_service():
+    """The service whose models the running job may keep loaded, or None."""
+    return _SERVICE.get()
+
+
 def service_pipeline(service):
     return _PIPELINES.get(service)
 

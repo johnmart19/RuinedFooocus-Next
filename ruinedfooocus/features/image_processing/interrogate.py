@@ -144,9 +144,8 @@ def vlm_look(
     prepared=None,
 ):
     """Describe an image into a styled prompt using a local Vision LLM (GGUF + mmproj)."""
-    from concurrent.futures import CancelledError
     from ruinedfooocus.app import state as shared
-    from ruinedfooocus.app.resource_lifecycle import service_pipeline
+    from ruinedfooocus.app.resource_lifecycle import current_service, service_pipeline
     from ruinedfooocus.features.chat.llama_models import local_models
     from ruinedfooocus.features.chat.llama_pipeline import pipeline as create_llama_pipeline
     from ruinedfooocus.features.chat.llama_vision import image_content, local_projector
@@ -184,19 +183,28 @@ def vlm_look(
         if not prepared.present:
             prepare_chat_request({"_chat_preparation": prepared}, cancelled=None)
 
-    llama = create_llama_pipeline()
+    # Chat's own pipeline: its model stays loaded between pictures and messages, and is
+    # freed when an image needs the memory. Loading an 18 GB model took 14 s per picture.
+    resident = service_pipeline("chat")
+    shares_chat = current_service() == "chat"
+    llama = resident if shares_chat and resident is not None else create_llama_pipeline()
+    text = ""
     try:
         if check_cancelled:
             check_cancelled()
-        resident = service_pipeline("chat")
         if resident is not None and resident is not llama:
             resident.unload()
-        llama.load_base_model(
-            str(prepared.model),
-            vision=True,
-            prepared=prepared,
-            check_cancelled=check_cancelled,
-        )
+        if llama.llm is None or llama.model_settings != llama.current_model_settings(
+            str(prepared.model), vision=True, values=prepared.settings
+        ):
+            llama.load_base_model(
+                str(prepared.model),
+                vision=True,
+                prepared=prepared,
+                check_cancelled=check_cancelled,
+            )
+        if shares_chat:
+            shared.state["pipeline"] = llama
         if check_cancelled:
             check_cancelled()
         payload = image_content(image, detail=detail)
@@ -225,11 +233,12 @@ def vlm_look(
         llama.llm.handle_chat_completions(parameters, collect)
         if check_cancelled:
             check_cancelled()
-        return clean_prompt_output("".join(parts), style=style)
-    except CancelledError:
-        raise
+        text = clean_prompt_output("".join(parts), style=style)
+        return text
     finally:
-        llama.unload()
+        # Kept only after an answer: Florence needs the memory when there is none.
+        if not (shares_chat and text):
+            llama.unload()
 
 
 def anime_look(image, prompt, notify=None, **_kwargs):
