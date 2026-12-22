@@ -34,7 +34,7 @@ class _State:
 
     def __init__(self, places):
         self.places = places  # [(left, right, blur)] as shares of the width
-        self.size = None  # height and width of the latent being drawn
+        self.size: tuple[int, ...] | None = None  # height and width of the latent being drawn
         self.reading = self.ALL
         self.cache = {}
         self.contexts = []  # each part's own text, for models without a sense of sides
