@@ -42,7 +42,7 @@ data folder:
 The last 30 Chat conversations are kept in the browser (or the desktop app's window)
 and open again from **Recent chats**; **Memory** notes are files in the settings
 profile. **Save current defaults** saves the model, sampling preset, size, image
-number, seed, automatic negative prompt and output format, not the prompt or
+number, seed, styles, LoRAs, automatic negative prompt and output format, not the prompt or
 negative prompt. The
 browser keeps the interface language, text size, theme and the page you were
 on. Your workspace drafts (prompts and settings per workspace, the audio engine,
@@ -151,6 +151,8 @@ Point at a control to read its hint.
 - Select a checkpoint in **Models → Installed** for **Inspect & check weights** and
   **Create optimized / quantized copy** (FP16, BF16, INT8 or FP8; also under `/api/v1/models/checkpoints/{name}/inspect`,
   `.../quantize-plan`, `.../convert`). Existing destination files are never overwritten.
+  **Compare on this PC** draws the same picture with two models of one family and shows time, GPU memory and both
+  pictures, so you can see whether a smaller copy is worth it.
 - If a checkpoint cannot load, the error names the cause: a missing file, a missing text encoder or VAE, a
   damaged or incomplete download, or a file that is not an image checkpoint.
 - Drop a finished model file into `models/autodetect` while RuinedFooocus is running.
@@ -164,6 +166,7 @@ Point at a control to read its hint.
 - **Images → Main → Styles** groups visual styles by category. Select several to apply them in
   order when generating, or add `<style:name>` directly. Search keeps selections in other groups.
   **Bake into prompt** writes the selected styles into the prompt and clears the selection.
+  **Undo prompt change** below the prompt takes back a bake, a rewrite or a described picture, until you type.
   Styles come from `settings/styles.csv` and the bundled catalog.
   Category headings are never styles. Custom rows override bundled styles by name; loading styles
   does not rewrite your file, and empty templates keep your prompt intact.
@@ -260,7 +263,6 @@ generation, **Make 3D** and **Animate** hand it to the 3D and Video workspaces.
 |                   | **Detect objects (RT-DETR)**                                | Draws a box around each object                                                               |
 |                   | **Segment (SAM)**                                           | Cuts out, or makes a mask of, what you point at, box or name                                 |
 |                   | **Detect objects (WeVisOne)**, **Matte subject (WeVisOne)** | Finds or cuts out what you describe in words                                                 |
-|                   | **Face landmarks**                                          | Draws the points of each face; found best on realistic faces                                 |
 |                   | **Mask tools (Grow / Threshold / Color key)**               | Makes a mask from the image or changes one                                                   |
 | Adjust & Compose  | **Adjust image (Filters & Shaders)**                        | Blur, sharpen, brightness, contrast, RGB curves and colour effects                           |
 |                   | **Transform / Straighten / FSR Resize**                     | Resizes, crops, pads, rotates, flips or straightens                                          |
@@ -277,9 +279,9 @@ comes out garbled at low and middle values: paint it out first, or use an edit m
 
 **Inpainting.** Paint over the area to change. **Mask grow (px)** adds room around it so the edit blends in, and **Resize
 mode** says what happens when the size differs: **Preserve**, **Pad** or **Crop**. **Upload mask PNG** uses a mask you
-have instead of the brush: white changes, black stays. To use a mask made by **Segment (SAM)** with **Output mode** set to
-mask, **Download** it, press **Undo** to return to the picture, choose the inpaint action and upload it. The painted mask
-is cleared after each run.
+have instead of the brush: white changes, black stays. After **Remove background**, **Segment (SAM)** or
+another tool, **Use as mask** above the picture goes back to the picture before it and paints that result as the mask;
+change it with the brush and **Eraser**. The painted mask is cleared after each run.
 
 **Replacing a background.** **Guided workflow**, at the bottom of the panel, takes you through it. **New background, then
 refine and upscale** cuts the subject out, places it on an image you choose, refines the result with a prompt and
@@ -782,6 +784,7 @@ your own file in models/gligen or models/hypernetworks and it is listed.
   generation while keeping your current prompt. Click or drop a PNG, or pick one shown there.
   **Clear** returns to your own controls. **Save current defaults** instead remembers
   your choices for the next launch.
+  Three checkboxes choose what it takes: the model with its LoRAs and parts, the sampling, the size.
 - Each PNG carries its full settings. **Reuse setup** in Gallery restores them.
 - `Ctrl+Enter` generates; **Stop** or `Esc` stops this workspace's job (`Esc` in a text field,
   an open list or a dialog only closes or leaves it). A job in another workspace or from an API

@@ -32,6 +32,8 @@ interface EditorCanvasProps {
   originalUrl?: string;
   mode: CanvasMode;
   onExportMask: (dataUrl: string | null) => void;
+  /** A mask PNG the canvas starts with, as if it had been painted. */
+  startMask?: string | null;
   onApplyPaint: (dataUrl: string) => Promise<void>;
   points?: SegmentPoint[];
   onChangePoints?: (points: SegmentPoint[]) => void;
@@ -42,11 +44,34 @@ interface EditorCanvasProps {
 const NO_POINTS: NonNullable<EditorCanvasProps["points"]> = [];
 const NO_BOXES: NonNullable<EditorCanvasProps["boxes"]> = [];
 
+const MASK_COLOR = "rgba(249, 115, 22, 0.72)";
+
+/** The painted area as a white PNG that is opaque where something is painted, or null. */
+const paintedMask = (painted: HTMLCanvasElement): string | null => {
+  const copy = document.createElement("canvas");
+  copy.width = painted.width;
+  copy.height = painted.height;
+  const ctx = copy.getContext("2d");
+  if (!ctx) return null;
+  ctx.drawImage(painted, 0, 0);
+  const pixels = ctx.getImageData(0, 0, copy.width, copy.height);
+  let any = false;
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    if (pixels.data[i + 3] > 0) {
+      any = true;
+      pixels.data.fill(255, i, i + 4);
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return any ? copy.toDataURL("image/png") : null;
+};
+
 export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   imageUrl,
   originalUrl,
   mode,
   onExportMask,
+  startMask = null,
   onApplyPaint,
   points = NO_POINTS,
   onChangePoints,
@@ -84,6 +109,28 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   // Reports the cleared mask without making the parent's callback an effect trigger.
   const exportMask = useEffectEvent((dataUrl: string | null) => onExportMask(dataUrl));
 
+  // Once per mask, after the picture it belongs to has set the canvas size.
+  const seededRef = useRef<string | null>(null);
+  const seedMask = useEffectEvent(() => {
+    if (!startMask || seededRef.current === startMask) return;
+    seededRef.current = startMask;
+    const mask = new Image();
+    mask.onload = () => {
+      const draw = drawCanvasRef.current;
+      const ctx = draw?.getContext("2d");
+      if (!draw || !ctx) return;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.drawImage(mask, 0, 0, draw.width, draw.height);
+      ctx.globalCompositeOperation = "source-in";
+      ctx.fillStyle = MASK_COLOR;
+      ctx.fillRect(0, 0, draw.width, draw.height);
+      ctx.globalCompositeOperation = "source-over";
+      setHasStrokes(true);
+      onExportMask(paintedMask(draw));
+    };
+    mask.src = startMask;
+  });
+
   useEffect(() => {
     if (!activeUrl) return;
     let cancelled = false;
@@ -111,6 +158,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
         setHasStrokes(false);
         exportMask(null);
       }
+      seedMask();
     };
     img.src = activeUrl;
     return () => {
@@ -167,7 +215,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
       ctx.strokeStyle = "rgba(0,0,0,1)";
     } else if (mode === "mask") {
       ctx.globalCompositeOperation = "source-over";
-      ctx.strokeStyle = "rgba(249, 115, 22, 0.72)";
+      ctx.strokeStyle = MASK_COLOR;
     } else {
       ctx.globalCompositeOperation = "source-over";
       ctx.strokeStyle = brushColor;
@@ -185,29 +233,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     lastPtRef.current = null;
     setHasStrokes(true);
     if (mode === "mask" && drawCanvasRef.current) {
-      // Export clean white-alpha mask matching image dimensions.
-      const src = drawCanvasRef.current;
-      const tmp = document.createElement("canvas");
-      tmp.width = src.width;
-      tmp.height = src.height;
-      const tctx = tmp.getContext("2d");
-      if (tctx) {
-        tctx.drawImage(src, 0, 0);
-        const imgData = tctx.getImageData(0, 0, tmp.width, tmp.height);
-        const d = imgData.data;
-        let anyAlpha = false;
-        for (let i = 0; i < d.length; i += 4) {
-          if (d[i + 3] > 0) {
-            anyAlpha = true;
-            d[i] = 255;
-            d[i + 1] = 255;
-            d[i + 2] = 255;
-            d[i + 3] = 255;
-          }
-        }
-        tctx.putImageData(imgData, 0, 0);
-        onExportMask(anyAlpha ? tmp.toDataURL("image/png") : null);
-      }
+      onExportMask(paintedMask(drawCanvasRef.current));
     }
   };
 

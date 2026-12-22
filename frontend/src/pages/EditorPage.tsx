@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useEffectEvent, useState } from "react";
 import {
+  Scan,
   Undo2,
   Redo2,
   Upload,
@@ -19,6 +20,7 @@ import {
   Box,
   Film,
 } from "lucide-react";
+import { maskFromImage } from "@/lib/maskFromImage";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import { backendWs } from "@/api/ws";
 import { MediaEditor, type MediaKind, type MediaSource } from "@/components/editor/MediaEditor";
@@ -74,7 +76,6 @@ type EditorAction =
   | "segment"
   | "wevisone-detect"
   | "wevisone-matte"
-  | "depth-utility"
   | "restore-seedvr2"
   | "adjust-image"
   | "compose"
@@ -211,12 +212,11 @@ export const EditorPage: React.FC = () => {
   const [seedvr2Seed, setSeedvr2Seed] = useState(0);
 
   // Depth Utility & per-mode options
-  const [depthUtilityKind, setDepthUtilityKind] = useState("face-landmarks");
-  const [faceMaxCount, setFaceMaxCount] = useState(4);
-  const [faceMinConf, setFaceMinConf] = useState(0.5);
 
   // Mask & Segment points
   const [maskData, setMaskData] = useState<string | null>(null);
+  // A result used as the mask: the canvas starts with it, and the brush can change it.
+  const [startMask, setStartMask] = useState<string | null>(null);
   const [segmentPoints, setSegmentPoints] = useState<SegmentPoint[]>([]);
   const [segmentOutput, setSegmentOutput] = useState<"cutout" | "mask">("cutout");
   const [segmentRefine, setSegmentRefine] = useState(2);
@@ -332,7 +332,6 @@ export const EditorPage: React.FC = () => {
         if (caps.segment_models?.length) setSegmentModel(caps.segment_models[0].value);
         if (caps.wevisone_models?.length) setWevisoneModel(caps.wevisone_models[0].value);
         if (caps.seedvr2_models?.length) setSeedvr2Model(caps.seedvr2_models[0].value);
-        if (caps.depth_utilities?.length) setDepthUtilityKind(caps.depth_utilities[0].id);
         if (caps.shader_effects?.length) setShaderEffect(caps.shader_effects[0]);
         if (caps.composition_modes?.length) setComposeMode(caps.composition_modes[0]);
       })
@@ -414,6 +413,7 @@ export const EditorPage: React.FC = () => {
       setHistogram(null);
       setSegmentPoints([]);
       setMaskData(null);
+      setStartMask(null);
     } catch (err) {
       if (!silent) {
         pushToast("error", err instanceof Error ? err.message : "Could not open Editor image.");
@@ -625,14 +625,6 @@ export const EditorPage: React.FC = () => {
         right: outpaintRight,
         feather: outpaintFeather,
       };
-    } else if (action === "depth-utility") {
-      apiAction = depthUtilityKind;
-      if (depthUtilityKind === "face-landmarks") {
-        options = {
-          face_max_count: faceMaxCount,
-          face_min_confidence: faceMinConf,
-        };
-      }
     } else if (action === "adjust-image") {
       if (utilityType === "image-curves") {
         options = {
@@ -795,6 +787,7 @@ export const EditorPage: React.FC = () => {
       }
       syncActionWithWorkflow(res.snapshot.guided_workflow);
       setMaskData(null);
+      setStartMask(null);
       setSegmentPoints([]);
       setSegmentBoxes([]);
       announce("success");
@@ -846,6 +839,25 @@ export const EditorPage: React.FC = () => {
         ? {}
         : { base_model_name: checkpoint }),
     });
+  };
+
+  /** The result selects an area of the picture before it, ready to inpaint. */
+  const handleUseAsMask = async () => {
+    if (!snapshot?.can_undo) return;
+    try {
+      const mask = await maskFromImage(mediaUrl(snapshot.current_url));
+      const before = await apiFetch<EditorSnapshot>(
+        `/api/v1/editor/sessions/${snapshot.session_id}/undo`,
+        { method: "POST" },
+      );
+      setSnapshot(before);
+      setAction("inpaint");
+      setActionCategory("all");
+      setStartMask(mask);
+      pushToast("info", t("The result is the mask now. Describe the change and run."));
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    }
   };
 
   const handleUndo = async () => {
@@ -1060,6 +1072,15 @@ export const EditorPage: React.FC = () => {
               <span>{t("Histogram")}</span>
             </button>
             <button
+              disabled={!snapshot?.can_undo || busy}
+              onClick={() => void handleUseAsMask()}
+              title={t("Inpaint the picture before this result, where the result is bright")}
+              className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
+            >
+              <Scan className="w-3.5 h-3.5" />
+              <span>{t("Use as mask")}</span>
+            </button>
+            <button
               disabled={!snapshot || busy}
               onClick={() => void handleSaveToGallery()}
               className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
@@ -1116,6 +1137,7 @@ export const EditorPage: React.FC = () => {
             originalUrl={mediaUrl(snapshot.original_url)}
             mode={canvasMode}
             onExportMask={setMaskData}
+            startMask={startMask}
             points={segmentPoints}
             onChangePoints={setSegmentPoints}
             boxes={segmentBoxes}
@@ -1219,15 +1241,6 @@ export const EditorPage: React.FC = () => {
                 cat: "mask-cutout",
               },
               { value: "wevisone-matte", label: t("Matte subject (WeVisOne)"), cat: "mask-cutout" },
-              ...(capabilities?.depth_utilities?.length
-                ? [
-                    {
-                      value: "depth-utility" as EditorAction,
-                      label: t("Face landmarks"),
-                      cat: "mask-cutout" as const,
-                    },
-                  ]
-                : []),
               {
                 value: "image-mask",
                 label: t("Mask tools (Grow / Threshold / Color key)"),
@@ -1617,62 +1630,6 @@ export const EditorPage: React.FC = () => {
               />
               {t("Reprocess transparent images")}
             </label>
-          </div>
-        )}
-
-        {action === "depth-utility" && (
-          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-            <div className="space-y-1">
-              <label className="font-semibold text-[var(--rf-text-muted)]">
-                {t("Utility mode")}
-              </label>
-              <RfSelect
-                size="sm"
-                value={depthUtilityKind}
-                onChange={(val) => setDepthUtilityKind(val)}
-                options={(capabilities?.depth_utilities || []).map((u) => ({
-                  value: u.id,
-                  label: u.label,
-                }))}
-                className="w-full"
-              />
-              <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
-                {t(
-                  "Depth, pose and albedo estimation run as ComfyUI workflows under ComfyUI workflow.",
-                )}
-              </p>
-            </div>
-            {depthUtilityKind === "face-landmarks" && (
-              <div className="grid grid-cols-2 gap-2">
-                <label className="space-y-1">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Max faces")}
-                  </span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={16}
-                    value={faceMaxCount}
-                    onChange={(e) => setFaceMaxCount(Number(e.target.value))}
-                    className="rf-input w-full px-2 py-1"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Min confidence")}
-                  </span>
-                  <input
-                    type="number"
-                    min={0.1}
-                    max={0.95}
-                    step={0.05}
-                    value={faceMinConf}
-                    onChange={(e) => setFaceMinConf(Number(e.target.value))}
-                    className="rf-input w-full px-2 py-1"
-                  />
-                </label>
-              </div>
-            )}
           </div>
         )}
 
