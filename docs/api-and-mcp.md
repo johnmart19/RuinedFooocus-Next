@@ -108,6 +108,29 @@ These work without a key and expire after 24 hours.
 `generate_audio`, `list_media_models`) runs the same tool as MCP, with the same
 inputs; audio comes back as base64 data in `content`.
 
+## The app's own API (`/api/v1`)
+
+The app's pages use this API, and programs on this computer can too. Its schema is at
+`/api/openapi.json`, with documentation at `/api/docs`. It can change between versions; `/v1`
+is the stable one.
+
+**Editing a picture:**
+
+1. `POST /api/v1/media/upload` with the file, then `POST /api/v1/editor/sessions` with
+   `{"source": "upload", "path": "<the uploaded path>"}`.
+2. `POST /api/v1/editor/sessions/{session_id}/run` with `action`, `prompt`, `checkpoint` and
+   `strength`. For `"action": "inpaint"` add `mask_data`, a PNG as a data URL: white, or its
+   opaque part, is repainted. A small area is repainted on an enlarged cutout by itself.
+   `options` takes `inpaint_denoise` (instead of `strength`) and `inpaint_mask_grow` in pixels.
+
+The call answers when the picture is done, which can take minutes. If your program stops
+waiting, the job goes on: `GET /api/v1/generation/jobs` lists it with `"origin": "editor"`, its
+progress and, when done, the files. `POST /api/v1/generation/jobs/{job_id}/cancel` ends it; the
+waiting call then answers 409.
+
+**Defaults:** `PUT /api/v1/generation/defaults` takes `{"values": {...}}`; reading and saving
+both answer with `defaults`.
+
 ## Tool server (`/tools`)
 
 An OpenAPI tool server for clients that load tools from a schema:
