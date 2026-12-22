@@ -153,7 +153,8 @@ def media_loader_specs(template_id):
     """Input requirements for a video, audio or 3D template Create can run, else None.
 
     Supports at most one ``LoadImage`` (or optional bypassed ``LoadImage``),
-    at most one ``LoadVideo``, and at most one ``LoadAudio``.
+    at most one ``LoadVideo``, and at most one ``LoadAudio``. A 3D workflow that loads
+    each side of a character takes one picture that shows them all (``_use_views``).
     """
     try:
         kind = template_kind(template_id)
@@ -165,6 +166,8 @@ def media_loader_specs(template_id):
         images = loaders.count("LoadImage")
         videos = loaders.count("LoadVideo")
         audios = loaders.count("LoadAudio")
+        if images > 1 and takes_views(template_id):
+            images = 1
         if images > 1 or videos > 1 or audios > 1:
             return None
         optional = False

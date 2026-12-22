@@ -1,6 +1,7 @@
 """One picture of a character from several sides becomes the views 3D models read."""
 
 import unittest
+from unittest.mock import patch
 
 from PIL import Image, ImageDraw
 
@@ -106,6 +107,18 @@ class WorkflowTests(unittest.TestCase):
         ct._use_views(prompt, "mine.png", self.FILES)
         self.assertEqual(prompt["front"]["inputs"]["image"], "front.png")
         self.assertEqual(prompt["back"]["inputs"]["image"], "back.png")
+
+    def test_a_workflow_with_a_file_per_side_takes_one_picture_of_all(self):
+        for multi_view, images in ((True, 1), (False, None)):
+            ct.media_loader_specs.cache_clear()
+            self.addCleanup(ct.media_loader_specs.cache_clear)
+            with (
+                patch.object(ct, "template_kind", return_value="3d"),
+                patch.object(ct, "_input_loaders", return_value=["LoadImage"] * 4),
+                patch.object(ct, "takes_views", return_value=multi_view),
+            ):
+                specs = ct.media_loader_specs("four_sides")
+            self.assertEqual(specs and specs["images"], images)
 
 
 if __name__ == "__main__":
