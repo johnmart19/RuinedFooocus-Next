@@ -22,6 +22,7 @@ import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { AudioCppBrowser } from "@/components/models/AudioCppBrowser";
 import { ChatDiscover } from "@/components/models/ChatDiscover";
+import { ModelCompare } from "@/components/models/ModelCompare";
 import { ModelPlaceholder } from "@/components/models/ModelPlaceholder";
 import { TaskBrowser } from "@/components/models/TaskBrowser";
 import { formatSize } from "@/lib/formatSize";
@@ -1540,6 +1541,7 @@ export const ModelsPage: React.FC = () => {
                       </div>
                     )}
                   </div>
+                  <ModelCompare key={selectedModel.name} model={selectedModel} models={installed} />
                 </div>
 
                 {inspectSummary && (
