@@ -33,6 +33,7 @@ ALLOWED_UPLOAD_EXTENSIONS = (
         ".txt",
         ".pdf",
         ".docx",
+        ".rag",
         ".md",
         ".csv",
         ".json",

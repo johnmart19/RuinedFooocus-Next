@@ -252,6 +252,8 @@ export const ChatPage: React.FC = () => {
 
   const [assistants, setAssistants] = useState<AssistantItem[]>([]);
   const [selectedAssistant, setSelectedAssistant] = useState("__normal__");
+  const [startupAssistant, setStartupAssistant] = useState("__normal__");
+  const startupApplied = useRef(false);
   // What Chat may make when asked (image, video, 3D, audio), each on its own; none
   // is plain text chat. Kept between visits.
   const [makes, setMakes] = useState<string[]>(() => {
@@ -477,8 +479,16 @@ export const ChatPage: React.FC = () => {
 
   const refreshAssistants = async () => {
     try {
-      const res = await apiFetch<{ assistants: AssistantItem[] }>("/api/v1/chat/assistants");
+      const res = await apiFetch<{ assistants: AssistantItem[]; startup?: string }>(
+        "/api/v1/chat/assistants",
+      );
       setAssistants(res.assistants || []);
+      setStartupAssistant(res.startup || "__normal__");
+      // The first time only: an open conversation keeps its assistant.
+      if (!startupApplied.current) {
+        startupApplied.current = true;
+        if (res.startup && !messages.length) setSelectedAssistant(res.startup);
+      }
     } catch {
       // ignore
     }
@@ -686,8 +696,24 @@ export const ChatPage: React.FC = () => {
     }
   };
 
+  const saveStartupAssistant = async (identity: string) => {
+    try {
+      await apiFetch("/api/v1/chat/assistants/startup", {
+        method: "PUT",
+        body: JSON.stringify({ identity }),
+      });
+      setStartupAssistant(identity);
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    }
+  };
+
   const handleDeleteAssistant = async () => {
     if (!editIdentity || !editIdentity.startsWith("user:")) return;
+    if (
+      !window.confirm(t("Delete the assistant {name}? This cannot be undone.", { name: editName }))
+    )
+      return;
     try {
       await apiFetch(`/api/v1/chat/assistants/${encodeURIComponent(editIdentity)}`, {
         method: "DELETE",
@@ -1360,203 +1386,205 @@ export const ChatPage: React.FC = () => {
           </button>
           {/* On a phone the rest opens with the button, so the conversation has room. */}
           <div className={setupOpen ? "contents" : "hidden sm:contents"}>
-          {(selectedModelItem?.drafters?.length ?? 0) > 0 && (
-            <RfSelect
-              size="sm"
-              ariaLabel={t("Drafter")}
-              value={drafterChoice}
-              onChange={(val) => void chooseDrafter(val)}
-              options={[
-                {
-                  value: "Auto",
-                  label: t("Drafter: Auto ({name})", { name: selectedModelItem?.drafter ?? t("none") }),
-                },
-                { value: "None", label: t("No drafter") },
-                ...(selectedModelItem?.drafters ?? []).map((name) => ({
-                  value: name,
-                  label: name === "Built-in" ? t("Built-in MTP") : name,
-                })),
-                // Find fastest may save a drafter with the depth that won ("Built-in@3").
-                ...(drafterChoice.includes("@")
-                  ? [
-                      {
-                        value: drafterChoice,
-                        label: t("{name}, {count} tokens per step", {
-                          name:
-                            drafterChoice.split("@")[0] === "Built-in"
-                              ? t("Built-in MTP")
-                              : drafterChoice.split("@")[0],
-                          count: drafterChoice.split("@")[1],
-                        }),
-                      },
-                    ]
-                  : []),
-              ]}
-              className="max-w-[11rem] min-w-[8rem]"
-            />
-          )}
-          {(selectedModelItem?.drafters?.length ?? 0) > 0 && (
+            {(selectedModelItem?.drafters?.length ?? 0) > 0 && (
+              <RfSelect
+                size="sm"
+                ariaLabel={t("Drafter")}
+                value={drafterChoice}
+                onChange={(val) => void chooseDrafter(val)}
+                options={[
+                  {
+                    value: "Auto",
+                    label: t("Drafter: Auto ({name})", {
+                      name: selectedModelItem?.drafter ?? t("none"),
+                    }),
+                  },
+                  { value: "None", label: t("No drafter") },
+                  ...(selectedModelItem?.drafters ?? []).map((name) => ({
+                    value: name,
+                    label: name === "Built-in" ? t("Built-in MTP") : name,
+                  })),
+                  // Find fastest may save a drafter with the depth that won ("Built-in@3").
+                  ...(drafterChoice.includes("@")
+                    ? [
+                        {
+                          value: drafterChoice,
+                          label: t("{name}, {count} tokens per step", {
+                            name:
+                              drafterChoice.split("@")[0] === "Built-in"
+                                ? t("Built-in MTP")
+                                : drafterChoice.split("@")[0],
+                            count: drafterChoice.split("@")[1],
+                          }),
+                        },
+                      ]
+                    : []),
+                ]}
+                className="max-w-[11rem] min-w-[8rem]"
+              />
+            )}
+            {(selectedModelItem?.drafters?.length ?? 0) > 0 && (
+              <button
+                type="button"
+                onClick={() => void findFastest()}
+                disabled={benchRunning}
+                title={t(
+                  "Measures no drafter and each drafter on this PC (Chat unloads meanwhile) and keeps the fastest.",
+                )}
+                className="rf-btn-secondary min-h-8 px-2 py-1 text-xs cursor-pointer disabled:opacity-60"
+              >
+                {benchRunning ? t("Measuring...") : t("Find fastest")}
+              </button>
+            )}
+
+            {showProjector && (
+              <RfSelect
+                size="sm"
+                value={selectedProjector}
+                onChange={(val) => setSelectedProjector(val)}
+                options={[
+                  { value: "Auto", label: t("Projector: Auto") },
+                  { value: "None", label: t("No vision projector") },
+                  ...projectors.map((p) => ({
+                    value: p,
+                    // The projector named for the selected model (dropped in by hand).
+                    label:
+                      models.find((m) => m.path === selectedModel || m.name === selectedModel)
+                        ?.suggested_projector === p
+                        ? t("{name} · matches this model", { name: p })
+                        : p,
+                  })),
+                ]}
+                className="max-w-[10rem] min-w-[8.125rem]"
+              />
+            )}
+
             <button
-              type="button"
-              onClick={() => void findFastest()}
-              disabled={benchRunning}
-              title={t(
-                "Measures no drafter and each drafter on this PC (Chat unloads meanwhile) and keeps the fastest.",
+              onClick={handleLoadModel}
+              disabled={!selectedModel || modelBusy}
+              className="rf-btn-secondary min-h-8 px-2.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
+            >
+              {modelBusy ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Play className="w-3.5 h-3.5" />
               )}
-              className="rf-btn-secondary min-h-8 px-2 py-1 text-xs cursor-pointer disabled:opacity-60"
-            >
-              {benchRunning ? t("Measuring...") : t("Find fastest")}
+              <span>{selectedIsInstalled || !modelsLoaded ? t("Load") : t("Download & Load")}</span>
             </button>
-          )}
 
-          {showProjector && (
-            <RfSelect
-              size="sm"
-              value={selectedProjector}
-              onChange={(val) => setSelectedProjector(val)}
-              options={[
-                { value: "Auto", label: t("Projector: Auto") },
-                { value: "None", label: t("No vision projector") },
-                ...projectors.map((p) => ({
-                  value: p,
-                  // The projector named for the selected model (dropped in by hand).
-                  label:
-                    models.find((m) => m.path === selectedModel || m.name === selectedModel)
-                      ?.suggested_projector === p
-                      ? t("{name} · matches this model", { name: p })
-                      : p,
-                })),
-              ]}
-              className="max-w-[10rem] min-w-[8.125rem]"
-            />
-          )}
-
-          <button
-            onClick={handleLoadModel}
-            disabled={!selectedModel || modelBusy}
-            className="rf-btn-secondary min-h-8 px-2.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
-          >
-            {modelBusy ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Play className="w-3.5 h-3.5" />
-            )}
-            <span>{selectedIsInstalled || !modelsLoaded ? t("Load") : t("Download & Load")}</span>
-          </button>
-
-          <div className="flex items-center gap-1">
-            <RfSelect
-              size="sm"
-              value={selectedAssistant}
-              onChange={(val) => setSelectedAssistant(val)}
-              options={assistants.map((a) => ({ value: a.identity, label: a.name }))}
-              className="min-w-[8.125rem]"
-            />
-            {currentAssistantObj?.editable && (
+            <div className="flex items-center gap-1">
+              <RfSelect
+                size="sm"
+                value={selectedAssistant}
+                onChange={(val) => setSelectedAssistant(val)}
+                options={assistants.map((a) => ({ value: a.identity, label: a.name }))}
+                className="min-w-[8.125rem]"
+              />
+              {currentAssistantObj?.editable && (
+                <button
+                  type="button"
+                  onClick={() => openAssistantModal("edit")}
+                  className="rf-btn-secondary size-8 flex items-center justify-center cursor-pointer"
+                  title={t("Edit assistant")}
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => openAssistantModal("edit")}
+                onClick={() => openAssistantModal("create")}
                 className="rf-btn-secondary size-8 flex items-center justify-center cursor-pointer"
-                title={t("Edit assistant")}
+                title={t("Create new assistant")}
               >
-                <Pencil className="w-3.5 h-3.5" />
+                <Plus className="w-3.5 h-3.5" />
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => openAssistantModal("create")}
-              className="rf-btn-secondary size-8 flex items-center justify-center cursor-pointer"
-              title={t("Create new assistant")}
-            >
-              <Plus className="w-3.5 h-3.5" />
-            </button>
-          </div>
+            </div>
 
-          <div
-            className="flex items-center gap-1 bg-[var(--rf-bg-input)] p-0.5 rounded-lg border border-[var(--rf-border)] text-xs"
-            role="group"
-            aria-label={t("Media Chat may make")}
-            title={t("Media Chat may make with installed models when you ask for them")}
-          >
-            <button
-              type="button"
-              aria-pressed={imageOn}
-              onClick={() => toggleMedia("image")}
-              title={t("Let Chat generate or edit images when requested")}
-              className={toolButton(imageOn, true)}
+            <div
+              className="flex items-center gap-1 bg-[var(--rf-bg-input)] p-0.5 rounded-lg border border-[var(--rf-border)] text-xs"
+              role="group"
+              aria-label={t("Media Chat may make")}
+              title={t("Media Chat may make with installed models when you ask for them")}
             >
-              {t("Image")}
-            </button>
-            {imageOn && (
               <button
                 type="button"
-                aria-pressed={imageDraft}
-                onClick={toggleImageDraft}
-                title={t("Write the image prompt for the Images page without making the picture")}
-                className={`px-1.5 py-1 rounded cursor-pointer text-[0.6875rem] ${
-                  imageDraft
-                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
-                    : "text-[var(--rf-text-dim)]"
-                }`}
+                aria-pressed={imageOn}
+                onClick={() => toggleMedia("image")}
+                title={t("Let Chat generate or edit images when requested")}
+                className={toolButton(imageOn, true)}
               >
-                {t("Draft only")}
+                {t("Image")}
               </button>
-            )}
-            {(
-              [
-                ["video", t("Video"), t("Let Chat make videos when requested")],
-                ["3d", t("3D"), t("Let Chat make 3D models when requested")],
-                ["audio", t("Audio"), t("Let Chat make speech, music or sounds when requested")],
-              ] as const
-            ).map(([media, label, hint]) => (
+              {imageOn && (
+                <button
+                  type="button"
+                  aria-pressed={imageDraft}
+                  onClick={toggleImageDraft}
+                  title={t("Write the image prompt for the Images page without making the picture")}
+                  className={`px-1.5 py-1 rounded cursor-pointer text-[0.6875rem] ${
+                    imageDraft
+                      ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
+                      : "text-[var(--rf-text-dim)]"
+                  }`}
+                >
+                  {t("Draft only")}
+                </button>
+              )}
+              {(
+                [
+                  ["video", t("Video"), t("Let Chat make videos when requested")],
+                  ["3d", t("3D"), t("Let Chat make 3D models when requested")],
+                  ["audio", t("Audio"), t("Let Chat make speech, music or sounds when requested")],
+                ] as const
+              ).map(([media, label, hint]) => (
+                <button
+                  key={media}
+                  type="button"
+                  aria-pressed={mediaTools.includes(media)}
+                  title={
+                    bootstrap && installedFor(media) === 0
+                      ? `${hint}. ${t("No model for this is installed yet.")}`
+                      : hint
+                  }
+                  onClick={() => toggleMedia(media)}
+                  className={toolButton(mediaTools.includes(media), true)}
+                >
+                  {label}
+                </button>
+              ))}
+              <span className="w-px self-stretch my-1 bg-[var(--rf-border)]" aria-hidden="true" />
               <button
-                key={media}
                 type="button"
-                aria-pressed={mediaTools.includes(media)}
+                aria-pressed={visionOn}
+                onClick={toggleVision}
                 title={
-                  bootstrap && installedFor(media) === 0
-                    ? `${hint}. ${t("No model for this is installed yet.")}`
-                    : hint
+                  selectedVision === false
+                    ? t(
+                        "Attached pictures are read by the Vision model, then passed to this text-only model",
+                      )
+                    : t("Let the chat model read attached pictures")
                 }
-                onClick={() => toggleMedia(media)}
-                className={toolButton(mediaTools.includes(media), true)}
+                className={toolButton(visionOn, true)}
               >
-                {label}
+                {t("Vision")}
               </button>
-            ))}
-            <span className="w-px self-stretch my-1 bg-[var(--rf-border)]" aria-hidden="true" />
-            <button
-              type="button"
-              aria-pressed={visionOn}
-              onClick={toggleVision}
-              title={
-                selectedVision === false
-                  ? t(
-                      "Attached pictures are read by the Vision model, then passed to this text-only model",
-                    )
-                  : t("Let the chat model read attached pictures")
-              }
-              className={toolButton(visionOn, true)}
-            >
-              {t("Vision")}
-            </button>
-            <button
-              type="button"
-              aria-pressed={reviewAllowed && reviewOn}
-              disabled={!reviewAllowed}
-              onClick={toggleReview}
-              title={
-                reviewAllowed
-                  ? t(
-                      "After making an image, the model looks at it (its own vision or the Vision model) and says whether it matches",
-                    )
-                  : t("Turn on Image (not Draft only): Review checks the images Chat makes")
-              }
-              className={toolButton(reviewOn, reviewAllowed)}
-            >
-              {t("Review")}
-            </button>
-          </div>
+              <button
+                type="button"
+                aria-pressed={reviewAllowed && reviewOn}
+                disabled={!reviewAllowed}
+                onClick={toggleReview}
+                title={
+                  reviewAllowed
+                    ? t(
+                        "After making an image, the model looks at it (its own vision or the Vision model) and says whether it matches",
+                      )
+                    : t("Turn on Image (not Draft only): Review checks the images Chat makes")
+                }
+                className={toolButton(reviewOn, reviewAllowed)}
+              >
+                {t("Review")}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -2125,137 +2153,137 @@ export const ChatPage: React.FC = () => {
           />
           <div className="flex items-end gap-1.5 px-2 pb-2">
             <div className="flex flex-1 min-w-0 flex-wrap items-center gap-1 sm:gap-1.5">
-            <button
-              type="button"
-              onClick={handleAttachLatestImage}
-              className="rf-btn-secondary p-2 cursor-pointer"
-              title={t("Attach latest generated image")}
-            >
-              <Sparkles className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={openGalleryPicker}
-              className="rf-btn-secondary p-2 cursor-pointer"
-              title={t("Attach image from Gallery")}
-            >
-              <FolderOpen className="w-4 h-4" />
-            </button>
-            <label className="rf-btn-secondary p-2 cursor-pointer" title={t("Attach image")}>
-              <ImageIcon className="w-4 h-4" />
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const up = await uploadMedia(file);
-                  setImageNames((prev) => ({ ...prev, [up.path]: file.name }));
-                  setAttachedImages((prev) => [...prev, up.path]);
-                }}
-              />
-            </label>
-            <label className="rf-btn-secondary p-2 cursor-pointer" title={t("Attach document")}>
-              <Paperclip className="w-4 h-4" />
-              <input
-                type="file"
-                accept=".txt,.md,.pdf,.docx,.csv,.json"
-                className="hidden"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const up = await uploadMedia(file);
-                  setAttachedDocs((prev) => [...prev, { path: up.path, name: file.name }]);
-                }}
-              />
-            </label>
-            {voiceStatus?.asr && (
               <button
                 type="button"
-                onClick={() => (recording ? void finishListening() : void startListening())}
-                disabled={transcribing || voiceMode}
-                aria-pressed={recording}
-                className={`p-2 rounded-lg cursor-pointer ${recording ? "bg-[var(--rf-danger)] text-white" : "rf-btn-secondary"}`}
-                style={
-                  recording
-                    ? { boxShadow: `0 0 0 ${2 + micLevel * 6}px rgba(239,68,68,0.35)` }
-                    : undefined
-                }
-                title={
-                  recording
-                    ? t("Stop and turn the recording into text")
-                    : t("Speak your message ({model})", { model: voiceStatus.asr })
-                }
+                onClick={handleAttachLatestImage}
+                className="rf-btn-secondary p-2 cursor-pointer"
+                title={t("Attach latest generated image")}
               >
-                {transcribing ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : recording ? (
-                  <MicOff className="w-4 h-4" />
-                ) : (
-                  <Mic className="w-4 h-4" />
-                )}
+                <Sparkles className="w-4 h-4" />
               </button>
-            )}
-            {voiceStatus?.tts && (
               <button
                 type="button"
-                onClick={() => {
-                  const next = !readAloud;
-                  setReadAloud(next);
-                  localStorage.setItem("rf_chat_read_aloud", next ? "1" : "0");
-                  if (!next) stopSpeaking();
-                }}
-                aria-pressed={readAloud}
-                className={`p-2 rounded-lg cursor-pointer ${readAloud ? "rf-btn-primary" : "rf-btn-secondary"}`}
-                title={
-                  readAloud
-                    ? t("Replies are read aloud ({model}); click to stop", {
-                        model: voiceStatus.tts,
-                      })
-                    : t("Read replies aloud ({model})", { model: voiceStatus.tts })
-                }
+                onClick={openGalleryPicker}
+                className="rf-btn-secondary p-2 cursor-pointer"
+                title={t("Attach image from Gallery")}
               >
-                {readAloud ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                <FolderOpen className="w-4 h-4" />
               </button>
-            )}
-            {voiceStatus?.asr && voiceStatus?.tts && (
-              <button
-                type="button"
-                onClick={toggleVoiceMode}
-                aria-pressed={voiceMode}
-                className={`p-2 rounded-lg cursor-pointer ${voiceMode ? "rf-btn-primary" : "rf-btn-secondary"}`}
-                title={
-                  voiceMode
-                    ? t(
-                        "Voice conversation on: speak, pause to send, the reply is read aloud. Click to end.",
-                      )
-                    : t("Start a voice conversation (hands-free)")
-                }
-              >
-                <AudioLines className="w-4 h-4" />
-              </button>
-            )}
-            {voiceStatus?.runtime && (
-              <button
-                type="button"
-                onClick={() => setVoicePanel((open) => !open)}
-                aria-pressed={voicePanel}
-                className={`p-2 rounded-lg cursor-pointer ${voicePanel ? "rf-btn-primary" : "rf-btn-secondary"}`}
-                title={t("Voice settings: models, language and voice")}
-              >
-                <Settings2 className="w-4 h-4" />
-              </button>
-            )}
-            {speaking && (
-              <button
-                type="button"
-                onClick={stopSpeaking}
-                className="rf-btn-secondary px-2 py-1 text-xs cursor-pointer"
-              >
-                {t("Stop reading")}
-              </button>
-            )}
+              <label className="rf-btn-secondary p-2 cursor-pointer" title={t("Attach image")}>
+                <ImageIcon className="w-4 h-4" />
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const up = await uploadMedia(file);
+                    setImageNames((prev) => ({ ...prev, [up.path]: file.name }));
+                    setAttachedImages((prev) => [...prev, up.path]);
+                  }}
+                />
+              </label>
+              <label className="rf-btn-secondary p-2 cursor-pointer" title={t("Attach document")}>
+                <Paperclip className="w-4 h-4" />
+                <input
+                  type="file"
+                  accept=".txt,.md,.pdf,.docx,.csv,.json,.rag"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const up = await uploadMedia(file);
+                    setAttachedDocs((prev) => [...prev, { path: up.path, name: file.name }]);
+                  }}
+                />
+              </label>
+              {voiceStatus?.asr && (
+                <button
+                  type="button"
+                  onClick={() => (recording ? void finishListening() : void startListening())}
+                  disabled={transcribing || voiceMode}
+                  aria-pressed={recording}
+                  className={`p-2 rounded-lg cursor-pointer ${recording ? "bg-[var(--rf-danger)] text-white" : "rf-btn-secondary"}`}
+                  style={
+                    recording
+                      ? { boxShadow: `0 0 0 ${2 + micLevel * 6}px rgba(239,68,68,0.35)` }
+                      : undefined
+                  }
+                  title={
+                    recording
+                      ? t("Stop and turn the recording into text")
+                      : t("Speak your message ({model})", { model: voiceStatus.asr })
+                  }
+                >
+                  {transcribing ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : recording ? (
+                    <MicOff className="w-4 h-4" />
+                  ) : (
+                    <Mic className="w-4 h-4" />
+                  )}
+                </button>
+              )}
+              {voiceStatus?.tts && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !readAloud;
+                    setReadAloud(next);
+                    localStorage.setItem("rf_chat_read_aloud", next ? "1" : "0");
+                    if (!next) stopSpeaking();
+                  }}
+                  aria-pressed={readAloud}
+                  className={`p-2 rounded-lg cursor-pointer ${readAloud ? "rf-btn-primary" : "rf-btn-secondary"}`}
+                  title={
+                    readAloud
+                      ? t("Replies are read aloud ({model}); click to stop", {
+                          model: voiceStatus.tts,
+                        })
+                      : t("Read replies aloud ({model})", { model: voiceStatus.tts })
+                  }
+                >
+                  {readAloud ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                </button>
+              )}
+              {voiceStatus?.asr && voiceStatus?.tts && (
+                <button
+                  type="button"
+                  onClick={toggleVoiceMode}
+                  aria-pressed={voiceMode}
+                  className={`p-2 rounded-lg cursor-pointer ${voiceMode ? "rf-btn-primary" : "rf-btn-secondary"}`}
+                  title={
+                    voiceMode
+                      ? t(
+                          "Voice conversation on: speak, pause to send, the reply is read aloud. Click to end.",
+                        )
+                      : t("Start a voice conversation (hands-free)")
+                  }
+                >
+                  <AudioLines className="w-4 h-4" />
+                </button>
+              )}
+              {voiceStatus?.runtime && (
+                <button
+                  type="button"
+                  onClick={() => setVoicePanel((open) => !open)}
+                  aria-pressed={voicePanel}
+                  className={`p-2 rounded-lg cursor-pointer ${voicePanel ? "rf-btn-primary" : "rf-btn-secondary"}`}
+                  title={t("Voice settings: models, language and voice")}
+                >
+                  <Settings2 className="w-4 h-4" />
+                </button>
+              )}
+              {speaking && (
+                <button
+                  type="button"
+                  onClick={stopSpeaking}
+                  className="rf-btn-secondary px-2 py-1 text-xs cursor-pointer"
+                >
+                  {t("Stop reading")}
+                </button>
+              )}
             </div>
             {streaming ? (
               <button
@@ -2401,6 +2429,19 @@ export const ChatPage: React.FC = () => {
               </div>
             </div>
             <div className="px-4 py-3 border-t flex items-center justify-between gap-2">
+              {editIdentity && (
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={startupAssistant === editIdentity}
+                    onChange={(e) =>
+                      void saveStartupAssistant(e.target.checked ? editIdentity : "__normal__")
+                    }
+                    className="accent-[var(--rf-accent)]"
+                  />
+                  <span>{t("Use for new chats at startup")}</span>
+                </label>
+              )}
               {editIdentity?.startsWith("user:") ? (
                 <button
                   type="button"

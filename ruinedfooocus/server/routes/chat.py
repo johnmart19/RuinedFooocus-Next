@@ -16,6 +16,7 @@ from ruinedfooocus.server.auth import current_request_owner, require_owner_mode
 from ruinedfooocus.server.routes.media import _resolve_allowed_file
 from ruinedfooocus.server.schemas import (
     AssistantSaveRequest,
+    StartupAssistantRequest,
     ChatCompletionRequest,
     ChatLoadRequest,
 )
@@ -297,7 +298,42 @@ def list_assistants():
                 "avatar_url": media_file_url(avatar) if avatar and Path(avatar).is_file() else None,
             }
         )
-    return {"assistants": items}
+    import ruinedfooocus.app.state as shared
+
+    startup = shared.settings.default_settings.get("llama_assistant") or "__normal__"
+    known = {item["identity"] for item in items}
+    return {"assistants": items, "startup": startup if startup in known else "__normal__"}
+
+
+@router.put("/assistants/startup", dependencies=[Depends(require_owner_mode)])
+def save_startup_assistant(payload: StartupAssistantRequest):
+    """The assistant a new chat starts with after RF starts."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.chat.assistants import assistant_choices
+
+    if payload.identity not in {identity for _, identity in assistant_choices()}:
+        raise HTTPException(404, "This assistant is no longer available.")
+    shared.settings.default_settings["llama_assistant"] = payload.identity
+    shared.settings.save_settings()
+    return {"startup": payload.identity}
+
+
+def _document_files(paths, names):
+    """Attached files as Chat's attachments: their own name and their content."""
+    from ruinedfooocus.features.chat.attachments import MAX_MANIFEST_BYTES
+
+    files = []
+    for index, value in enumerate(paths):
+        path = _resolve_allowed_file(str(value))
+        content = path.read_bytes()
+        # The uploaded file's own name (only its last part), else the stored name.
+        given = Path(str(names[index])).name.strip() if index < len(names) else ""
+        name = given if given and Path(given).suffix.lower() == path.suffix.lower() else path.name
+        limit = MAX_MANIFEST_BYTES if path.suffix.lower() == ".rag" else 256 * 1024
+        if len(content) > limit:
+            raise HTTPException(400, f"Attachment '{name}' exceeds {limit // 1024} KiB limit.")
+        files.append({"name": name, "data": base64.b64encode(content).decode("ascii")})
+    return files
 
 
 @router.post("/assistants", dependencies=[Depends(require_owner_mode)])
@@ -755,23 +791,9 @@ def _start_chat(payload, owner, request):
     if payload.reasoning_effort is not None:
         req_body["reasoning_effort"] = payload.reasoning_effort
     if payload.attachments:
-        inline_attachments = []
-        names = list(payload.attachment_names or [])
-        for index, att in enumerate(payload.attachments):
-            if isinstance(att, dict):
-                inline_attachments.append(att)
-                continue
-            p = _resolve_allowed_file(str(att))
-            raw_bytes = p.read_bytes()
-            # The uploaded file's own name (only its last part), else the stored name.
-            given = Path(str(names[index])).name.strip() if index < len(names) else ""
-            name = given if given and Path(given).suffix.lower() == p.suffix.lower() else p.name
-            if len(raw_bytes) > 256 * 1024:
-                raise HTTPException(400, f"Attachment '{name}' exceeds 256 KiB limit.")
-            inline_attachments.append(
-                {"name": name, "data": base64.b64encode(raw_bytes).decode("ascii")}
-            )
-        req_body["rf_attachments"] = inline_attachments
+        inline = [att for att in payload.attachments if isinstance(att, dict)]
+        paths = [att for att in payload.attachments if not isinstance(att, dict)]
+        req_body["rf_attachments"] = inline + _document_files(paths, payload.attachment_names or [])
 
     try:
         req_body["rf_context_parts"] = context_parts

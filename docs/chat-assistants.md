@@ -9,7 +9,8 @@ conversation. **General chat** has no instructions.
   click **Save**.
 - The pencil opens **Edit assistant**. It appears for assistants you made and for General chat; bundled assistants and
   character cards cannot be edited.
-- **Delete**, in the edit window, removes an assistant you made at once.
+- **Delete**, in the edit window, removes an assistant you made, after asking.
+- **Use for new chats at startup**, in the edit window, makes an assistant the one Chat starts with.
 
 Saving keeps the conversation, the message you are writing and the loaded model, and selects the saved assistant. The
 selected assistant's instructions apply from the next message. Two assistants may have the same name.
