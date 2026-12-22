@@ -27,7 +27,8 @@ CLOTHES = (
 ).split()
 # Small things people know a character by. They stay when the clothes change.
 KEPT = set(
-    "hairband headband hairclip hairclips hairpin earring earrings glasses eyepatch blindfold".split()
+    "hairband headband hairclip hairclips hairpin earring earrings glasses eyepatch blindfold "
+    "headset headphones monocle".split()
 )
 # A prompt with one of these dresses the character itself: the usual outfit stays out.
 OUTFITS = (
