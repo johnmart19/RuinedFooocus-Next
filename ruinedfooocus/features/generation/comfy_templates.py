@@ -703,6 +703,8 @@ def edit_request(data):
 
 
 SOURCE_KEY = "_comfy_source"
+# An instruction edit limited to a painted area, or mixed with the original by strength.
+LIMITED_EDIT_KEY = "_comfy_limited_edit"
 CANVAS_STEP = 16
 SEAM_BLUR = 16
 
@@ -809,6 +811,17 @@ def _restore_unpainted(prompt, nodes, pixels, mask, whole=None, extended=None):
                         "crop": "disabled",
                     },
                 }
+                if whole.get("strength") is not None:
+                    nodes[f"rf:tone:{key}"] = {
+                        "class_type": "RFKeepDetail",
+                        "inputs": {
+                            "image": [f"rf:whole-size:{key}", 0],
+                            "original": ["rf:whole", 0],
+                            "left": left,
+                            "top": top,
+                            "strength": whole["strength"],
+                        },
+                    }
                 if extended:
                     nodes[f"rf:tone:{key}"] = {
                         "class_type": "RFMatchSides",
@@ -823,7 +836,12 @@ def _restore_unpainted(prompt, nodes, pixels, mask, whole=None, extended=None):
                     "class_type": "ImageCompositeMasked",
                     "inputs": {
                         "destination": ["rf:whole", 0],
-                        "source": [f"rf:tone:{key}" if extended else f"rf:whole-size:{key}", 0],
+                        "source": [
+                            f"rf:tone:{key}"
+                            if f"rf:tone:{key}" in nodes
+                            else f"rf:whole-size:{key}",
+                            0,
+                        ],
                         "x": left,
                         "y": top,
                         "resize_source": False,
@@ -2760,6 +2778,102 @@ def edit_template_for(model, count=1):
         if candidates:
             return min(candidates)[-1]
     return None
+
+
+def instruction_edit_template_for(model):
+    """The template of a model that edits a picture by instruction (FLUX.2 Klein, Qwen Image
+    Edit, MiniMax H3), or None: one that only borrows a picture's style redraws it all."""
+    template = edit_template_for(model) if model else None
+    tags = template_index().get(template, {}).get("tags") or []
+    return template if "Image Edit" in tags else None
+
+
+def limited_edit(data, source=None):
+    """What an instruction edit may change: a painted area and how strongly, as {"mask",
+    "grow", "strength"}; None when it may change everything.
+
+    These models often change more than was asked: "slightly brighter sky" bleached a whole
+    banner, text included."""
+    if data.get(WORKFLOW_KEY):
+        return None
+    from ruinedfooocus.features.models.effective_image_plan import get_effective_image_plan
+
+    if data.get("inpaint_toggle"):
+        if source is None or (source["mask"] is None and not any(source["margins"])):
+            return None
+        model = _model_path(data, get_effective_image_plan(data))
+        if inpaint_template_for(model) or native_class(model) in ENCODED_INPAINT_CLASSES:
+            return None
+        if not instruction_edit_template_for(model):
+            return None
+        if any(source["margins"]):
+            return {"margins": source["margins"], "feather": source["feather"]}
+        strength = source["denoise"]
+        return {
+            "mask": source["mask"],
+            "grow": source["grow"],
+            "strength": strength,
+            "keep": strength < 1,
+        }
+    strength, keep = float(data.get("edit_strength") or 1), bool(data.get("edit_keep"))
+    if not edit_request(data) or (strength == 1 and not keep):
+        return None
+    model = _model_path(data, get_effective_image_plan(data))
+    if not instruction_edit_template_for(model):
+        return None
+    return {"mask": None, "grow": 0, "strength": strength, "keep": True}
+
+
+# An outpaint by instruction: the new sides are marked, and the model is told to fill them.
+# Gray was often taken for a wall or a sky and left as it was.
+BLANK_SIDES = (255, 0, 255)
+
+
+def _outpaint_instruction(margins, prompt):
+    sides = [
+        name for name, size in zip(("left", "top", "right", "bottom"), margins, strict=True) if size
+    ]
+    where = " and ".join([", ".join(sides[:-1]), sides[-1]]) if len(sides) > 1 else sides[0]
+    text = (
+        f"Replace the solid magenta area on the {where} with a natural continuation of the "
+        "picture: the same scene, background, objects, light, perspective and style go on "
+        "without a visible border, and whatever is cut off at the old edge is completed. "
+        "No magenta remains. Add no new text, letters, signs or logos. Keep the existing "
+        "picture exactly as it is."
+    )
+    prompt = str(prompt or "").strip()
+    return f"{text} The scene: {prompt}" if prompt else text
+
+
+def _staged_limited_edit(image, limit, stage):
+    """(the picture to edit, what puts it back): the surroundings of a small painted area,
+    which the model then sees at its full working size, or the whole picture."""
+    from PIL import Image
+
+    from ruinedfooocus.features.image_editing import inpaint_zoom
+
+    image = image.convert("RGB")
+    if limit.get("margins"):
+        canvas, _, seam = inpaint_zoom.extend(image, limit["margins"], limit["feather"])
+        back = {
+            "image": stage(canvas),
+            "mask": stage(seam),
+            "box": (0, 0, *canvas.size),
+        }
+        blank = Image.new("RGB", canvas.size, BLANK_SIDES)
+        blank.paste(image, limit["margins"][:2])
+        return blank, back
+    box = (0, 0, *image.size)
+    if limit["mask"] is None:
+        seam = Image.new("L", image.size, 255)
+    else:
+        mask = limit["mask"].convert("L").resize(image.size)
+        box = inpaint_zoom.region(mask, limit["grow"]) or box
+        seam = inpaint_zoom.seam(mask, box, limit["grow"], SEAM_BLUR // 2)
+    back = {"image": stage(image), "mask": stage(seam), "box": box}
+    if limit["keep"]:
+        back["strength"] = limit["strength"]
+    return image.crop(box), back
 
 
 def template_size(model_name):
@@ -4812,6 +4926,11 @@ def compose(template_id, model_path, data, loras=(), components=None):
         _use_encoded_inpaint(prompt, source)
     elif source is not None:
         (_use_inpaint if _masked(source) else _use_source)(prompt, source)
+    if data.get(LIMITED_EDIT_KEY):
+        nodes = {}
+        back = data[LIMITED_EDIT_KEY]
+        _restore_unpainted(prompt, nodes, None, None, back, back.get("extended"))
+        prompt.update(nodes)
     few_steps = few_step_mode(template_id, (data.get(OPTIONS_KEY) or {}).get(template_id))
     if not media:
         _settle_sampling(prompt)
@@ -5418,6 +5537,8 @@ def _candidate(data, values=None):
         template = inpaint_template_for(model_path) if model_path else None
         if template is None and model_path and native_class(model_path) in ENCODED_INPAINT_CLASSES:
             template = template_for(model_path)
+        if template is None and limited_edit(data, image_request(data)):
+            template = instruction_edit_template_for(model_path)
         if template is None:
             return f"no official ComfyUI inpaint template for {family or 'this model'}"
     elif (layer_plan := _layered_plan(data)) is not None:
@@ -6014,6 +6135,22 @@ def staged_sources(data):
         if control is not None:
             yield {**data, CONTROL_KEY: _staged_control(data, control, stage)}
             return
+        if limit := limited_edit(data, source):
+            original, *others = edit_sources(data) or [source["image"]]
+            part, back = _staged_limited_edit(
+                source["image"] if data.get("inpaint_toggle") else original, limit, stage
+            )
+            if limit.get("margins"):
+                words = _outpaint_instruction(limit["margins"], data.get("positive_prompt"))
+                data = {**data, "positive_prompt": words}
+            yield {
+                **data,
+                EDIT_KEY: [stage(part), *(stage(image) for image in others)],
+                LIMITED_EDIT_KEY: back,
+                "width": part.width,
+                "height": part.height,
+            }
+            return
         if edit_request(data):
             yield {**data, EDIT_KEY: [stage(image) for image in edit_sources(data)]}
             return
@@ -6534,7 +6671,7 @@ def _keep_unpainted(prompt, data):
     inpaint redraws the whole frame) get it blended in with a softened seam; workflows
     that do (Qwen's InstantX inpaint works at 1536 px) are scaled back to the source size."""
     sources = data.get(EDIT_KEY) or []
-    if not sources or painted_mask(data) is None:
+    if not sources or painted_mask(data) is None or data.get(LIMITED_EDIT_KEY):
         return
     saves = [k for k, n in prompt.items() if n["class_type"] == "SaveImage"]
     pending = [

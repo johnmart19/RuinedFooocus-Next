@@ -1758,8 +1758,14 @@ def _image_operation(
         if path:
             family = models.detect_checkpoint_base(path) or family
         # A chosen ComfyUI workflow reads the mask itself.
-        if not payload.get("workflow") and not inpaint_supported(
-            family, path or models.get_file("checkpoints", selected.get("name"))
+        from ruinedfooocus.features.generation import comfy_templates
+
+        file = path or models.get_file("checkpoints", selected.get("name"))
+        if (
+            not payload.get("workflow")
+            and not inpaint_supported(family, file)
+            # A model that edits by instruction changes only the painted area or new sides.
+            and not comfy_templates.instruction_edit_template_for(file)
         ):
             raise ValueError(
                 "Masked editing and canvas extension need a model with a ComfyUI inpaint workflow."
@@ -2094,7 +2100,7 @@ def _image_operation(
     # Edits run the model's own ComfyUI edit template; Krea 2 style is the one named recipe.
     requested_recipe = payload.get("native_edit_recipe", "auto")
     data["native_edit_recipe"] = "krea2-style" if requested_recipe == "krea2-style" else "auto"
-    for key in ("krea_style_lora", "krea_style_strength"):
+    for key in ("krea_style_lora", "krea_style_strength", "edit_strength", "edit_keep"):
         if payload.get(key) is not None:
             data[key] = payload[key]
     data["reference_adapter"] = payload.get("reference_adapter", "none")

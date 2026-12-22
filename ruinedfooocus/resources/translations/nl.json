@@ -4286,5 +4286,8 @@
   "desktop.the_prompt_is_in_images": "De prompt staat in Afbeeldingen.",
   "desktop.uploaded_file_is_empty": "Het bestand is leeg.",
   "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "Het resultaat is kleiner dan je afbeelding: dit model werkt op zijn eigen formaat. Vergroot het met Opschalen.",
-  "desktop.writing_the_prompt": "Prompt wordt geschreven"
+  "desktop.writing_the_prompt": "Prompt wordt geschreven",
+  "desktop.change_only_what_i_describe": "Alleen wijzigen wat ik beschrijf",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_inpaint_and_paint_the_a": "Vraagt het model de rest te behouden. Zeker is het met Inpaint en een geschilderd gebied: daarbuiten verandert niets.",
+  "desktop.turbo_is_on_it_uses_its_own_few_steps_and_cfg_these_values_count_when": "Turbo staat aan: het gebruikt eigen, weinig stappen en CFG. Deze waarden gelden als het uit staat."
 }

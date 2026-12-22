@@ -270,6 +270,7 @@ def _sampling_for_workflow(shared, checkpoint, workflow, performance, locale):
     )
     return ckpt_path, {
         "family": family,
+        "edits_by_instruction": _edits_by_instruction(ckpt_path),
         "performance_choices": perf_choices,
         "selected_performance": selected_perf,
         "sampling": sampling,
@@ -971,6 +972,16 @@ def _video_canvas(shared, checkpoint, payload):
     except Exception:  # No template data: the saved size, as before.
         return None
     return canvas[:2] if canvas else None
+
+
+def _edits_by_instruction(path) -> bool:
+    """Whether the Editor offers this model a strength of its own and painted edits."""
+    from ruinedfooocus.features.generation import comfy_templates
+
+    try:
+        return bool(path and comfy_templates.instruction_edit_template_for(path))
+    except Exception:  # Without template data the page shows the plain controls.
+        return False
 
 
 def _check_names(payload, shared):

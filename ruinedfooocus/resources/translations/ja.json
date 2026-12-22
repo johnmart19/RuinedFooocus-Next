@@ -4286,5 +4286,8 @@
   "desktop.the_prompt_is_in_images": "プロンプトを「画像」に入れました。",
   "desktop.uploaded_file_is_empty": "ファイルが空です。",
   "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "結果は元の画像より小さくなりました。このモデルは独自のサイズで動作します。アップスケールで拡大できます。",
-  "desktop.writing_the_prompt": "プロンプトを作成中"
+  "desktop.writing_the_prompt": "プロンプトを作成中",
+  "desktop.change_only_what_i_describe": "説明した部分だけを変える",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_inpaint_and_paint_the_a": "残りを保つようモデルに指示します。確実にするには、インペイントで範囲を塗ってください。範囲の外は変わりません。",
+  "desktop.turbo_is_on_it_uses_its_own_few_steps_and_cfg_these_values_count_when": "ターボがオンです。独自の少ないステップ数とCFGを使います。これらの値はオフのときに有効です。"
 }

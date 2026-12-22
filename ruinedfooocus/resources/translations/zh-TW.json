@@ -4286,5 +4286,8 @@
   "desktop.the_prompt_is_in_images": "提示詞已放入「圖像」。",
   "desktop.uploaded_file_is_empty": "檔案是空的。",
   "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "結果比原圖小：此模型以自己的尺寸運作。可用放大功能放大。",
-  "desktop.writing_the_prompt": "正在撰寫提示詞"
+  "desktop.writing_the_prompt": "正在撰寫提示詞",
+  "desktop.change_only_what_i_describe": "只更改我描述的內容",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_inpaint_and_paint_the_a": "要求模型保留其餘部分。若要確保，請使用局部重繪並塗抹區域：區域外不會改變。",
+  "desktop.turbo_is_on_it_uses_its_own_few_steps_and_cfg_these_values_count_when": "Turbo 已開啟：它使用自己的少量步數和 CFG。這些值在關閉時生效。"
 }

@@ -474,6 +474,75 @@ class RFBlockMappedPatch:
         return (model,)
 
 
+def _blurred(x, sigma):
+    """A Gaussian blur of a (batch, channels, height, width) picture."""
+    import torch
+    import torch.nn.functional as functional
+
+    reach = int(3 * sigma + 0.5)
+    line = torch.arange(-reach, reach + 1, device=x.device, dtype=x.dtype)
+    kernel = torch.exp(-(line**2) / (2 * sigma * sigma))
+    kernel, count = kernel / kernel.sum(), x.shape[1]
+    x = functional.pad(x, (reach, reach, reach, reach), mode="replicate")
+    x = functional.conv2d(x, kernel.view(1, 1, 1, -1).expand(count, 1, 1, -1), groups=count)
+    return functional.conv2d(x, kernel.view(1, 1, -1, 1).expand(count, 1, -1, 1), groups=count)
+
+
+def _edges(x):
+    """How much each pixel differs from its right and lower neighbour."""
+    import torch
+    import torch.nn.functional as functional
+
+    gray = x.mean(1, keepdim=True)
+    across = functional.pad((gray[..., :, 1:] - gray[..., :, :-1]).abs(), (0, 1))
+    down = functional.pad((gray[..., 1:, :] - gray[..., :-1, :]).abs(), (0, 0, 0, 1))
+    return torch.cat([across, down], 1)
+
+
+class RFKeepDetail:
+    """An instruction edit mixed into the original without doubled lines.
+
+    Edit models draw everything again a few pixels off and in less detail: mixed plainly,
+    small text shows twice. Where the content is still the same the original keeps its
+    lines and takes only the change of light and colour; where it is new, the edit shows."""
+
+    CATEGORY = "RuinedFooocus/image"
+    RETURN_TYPES = ("IMAGE",)
+    FUNCTION = "keep"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        place = ("INT", {"default": 0, "min": 0, "max": 16384})
+        return {
+            "required": {
+                "image": ("IMAGE",),
+                "original": ("IMAGE",),
+                "left": place,
+                "top": place,
+                "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01}),
+            }
+        }
+
+    def keep(self, image, original, left, top, strength):
+        height, width = image.shape[1:3]
+        original = original[:1, top : top + height, left : left + width, :3].to(image)
+        old, new = original.movedim(-1, 1), image[..., :3].movedim(-1, 1)
+        scale = max(height, width) / 1600
+        lines_old, lines_new = _blurred(_edges(old), 4 * scale), _blurred(_edges(new), 4 * scale)
+        reach, least = 16 * scale, 1e-5
+
+        def around(a, b):
+            return _blurred((a * b).sum(1, keepdim=True), reach)
+
+        alike = (around(lines_old, lines_new) + least) / (
+            (around(lines_old, lines_old) * around(lines_new, lines_new)).sqrt() + least
+        )
+        same = _blurred(((alike - 0.75) / 0.15).clamp(0, 1), 8 * scale)
+        light = _blurred(new, 12 * scale) - _blurred(old, 12 * scale)
+        change = same * light + (1 - same) * (new - old)
+        return ((old + strength * change).clamp(0, 1).movedim(1, -1),)
+
+
 class RFMatchSides:
     """An outpaint's new sides in the picture's own tone.
 
@@ -537,6 +606,7 @@ NODE_CLASS_MAPPINGS = {
     "RFFaceDetail": RFFaceDetail,
     "RFVideoDecode": RFVideoDecode,
     "RFMatchSides": RFMatchSides,
+    "RFKeepDetail": RFKeepDetail,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     "RFPlacedLoras": "LoRAs in their own part of the picture (RuinedFooocus)",
@@ -547,6 +617,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "RFBlockMappedPatch": "Control patch for a model with more blocks (RuinedFooocus)",
     "RFTiledModel": "Large pictures in tiles (RuinedFooocus)",
     "RFFaceDetail": "Refine faces (RuinedFooocus)",
+    "RFKeepDetail": "Edit with the original's detail (RuinedFooocus)",
     "RFMatchSides": "Outpainted sides in the picture's tone (RuinedFooocus)",
 }
 

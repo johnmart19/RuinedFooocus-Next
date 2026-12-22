@@ -4286,5 +4286,8 @@
   "desktop.the_prompt_is_in_images": "프롬프트를 이미지에 넣었습니다.",
   "desktop.uploaded_file_is_empty": "파일이 비어 있습니다.",
   "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "결과가 원본보다 작습니다. 이 모델은 자체 크기로 작업합니다. 업스케일로 확대하세요.",
-  "desktop.writing_the_prompt": "프롬프트 작성 중"
+  "desktop.writing_the_prompt": "프롬프트 작성 중",
+  "desktop.change_only_what_i_describe": "설명한 것만 바꾸기",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_inpaint_and_paint_the_a": "나머지를 유지하도록 모델에 요청합니다. 확실히 하려면 인페인트로 영역을 칠하세요. 그 밖은 바뀌지 않습니다.",
+  "desktop.turbo_is_on_it_uses_its_own_few_steps_and_cfg_these_values_count_when": "터보가 켜져 있습니다. 자체의 적은 스텝과 CFG를 사용합니다. 이 값은 꺼져 있을 때 적용됩니다."
 }

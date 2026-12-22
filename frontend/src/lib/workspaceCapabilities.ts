@@ -576,6 +576,19 @@ export function getTemplateOptionValue(
   return opt.default;
 }
 
+/** Whether the workflow's Turbo or Lightning switch is on: it brings its own steps and CFG. */
+export function turboIsOn(
+  options: TemplateOptionItem[],
+  templateValues: Record<string, Record<string, unknown>>,
+): boolean {
+  return options.some(
+    (opt) =>
+      opt.kind === "BOOLEAN" &&
+      /turbo|lightning|few.?step/i.test(opt.label) &&
+      getTemplateOptionValue(templateValues, opt) === true,
+  );
+}
+
 /** The value the draft sets for an option, or undefined (the workflow's own). */
 export function draftValueOf(
   templateValues: Record<string, Record<string, unknown>>,

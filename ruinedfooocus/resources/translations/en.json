@@ -4286,5 +4286,8 @@
   "desktop.the_prompt_is_in_images": "The prompt is in Images.",
   "desktop.uploaded_file_is_empty": "Uploaded file is empty.",
   "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "The result is smaller than your picture: this model works at its own size. Use Upscale to enlarge it.",
-  "desktop.writing_the_prompt": "Writing the prompt"
+  "desktop.writing_the_prompt": "Writing the prompt",
+  "desktop.change_only_what_i_describe": "Change only what I describe",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_inpaint_and_paint_the_a": "Asks the model to keep the rest. To be sure, use Inpaint and paint the area: nothing outside it changes.",
+  "desktop.turbo_is_on_it_uses_its_own_few_steps_and_cfg_these_values_count_when": "Turbo is on: it uses its own few steps and CFG. These values count when it is off."
 }

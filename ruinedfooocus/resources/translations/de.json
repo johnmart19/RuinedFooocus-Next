@@ -4286,5 +4286,8 @@
   "desktop.the_prompt_is_in_images": "Der Prompt steht jetzt in Bilder.",
   "desktop.uploaded_file_is_empty": "Die Datei ist leer.",
   "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "Das Ergebnis ist kleiner als dein Bild: Dieses Modell arbeitet in seiner eigenen Größe. Mit Hochskalieren vergrößern.",
-  "desktop.writing_the_prompt": "Prompt wird geschrieben"
+  "desktop.writing_the_prompt": "Prompt wird geschrieben",
+  "desktop.change_only_what_i_describe": "Nur ändern, was ich beschreibe",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_inpaint_and_paint_the_a": "Bittet das Modell, den Rest zu behalten. Sicher ist es mit Inpaint und einem gemalten Bereich: Außerhalb ändert sich nichts.",
+  "desktop.turbo_is_on_it_uses_its_own_few_steps_and_cfg_these_values_count_when": "Turbo ist an: Es nutzt eigene wenige Schritte und eigenes CFG. Diese Werte gelten, wenn es aus ist."
 }

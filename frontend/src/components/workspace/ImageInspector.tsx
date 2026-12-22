@@ -44,6 +44,7 @@ import {
   generateModels,
   shownOptions,
   getTemplateOptionValue,
+  turboIsOn,
   optionId,
   setTemplateOptionValue,
   draftValueOf,
@@ -758,9 +759,13 @@ export const ImageInspector: React.FC<{
                     max={64}
                     value={draft.imageNumber}
                     title={t("0 keeps making images until you press Stop.")}
-                    onChange={(e) =>
-                      onUpdateDraft({ imageNumber: Math.max(0, Number(e.target.value)) })
-                    }
+                    onChange={(e) => {
+                      // "2." on the way to 2.5 is no number yet: leave the field alone.
+                      if (e.target.validity.badInput) return;
+                      onUpdateDraft({
+                        imageNumber: Math.max(0, Math.round(Number(e.target.value))),
+                      });
+                    }}
                     className="rf-input w-full px-2.5 py-1.5 text-xs"
                   />
                   {draft.imageNumber === 0 && (
@@ -819,6 +824,10 @@ export const ImageInspector: React.FC<{
               config={activeConfig}
               performancePreset={draft.performancePreset}
               workflow={draft.selectedWorkflow}
+              turbo={turboIsOn(
+                [...caps.primaryTemplateOptions, ...caps.advancedTemplateOptions],
+                draft.templateValues,
+              )}
               onPerformanceChange={(performancePreset) => onUpdateDraft({ performancePreset })}
               onConfigUpdated={onConfigUpdated}
             />

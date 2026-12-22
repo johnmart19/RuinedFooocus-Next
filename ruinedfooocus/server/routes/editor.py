@@ -2,6 +2,7 @@
 
 import base64
 import io
+import re
 from pathlib import Path
 import threading
 import uuid
@@ -55,6 +56,21 @@ def _decode_png_bytes(data_url: str) -> bytes:
         data_url.split(",", 1)[1] if "," in data_url and data_url.startswith("data:") else data_url
     )
     return base64.b64decode(raw, validate=True)
+
+
+# "Change only what I describe", in words an edit model follows.
+KEEP_REST = (
+    "Only this changes. Keep the lighting and mood of the picture, every person, every "
+    "object, all text and all other colors exactly the same."
+)
+# Words for a small change, and how strongly it then shows.
+SUBTLE = re.compile(
+    r"\b(slight(ly)?|subtl[ey]|a (little|bit|touch)|a tiny bit|gently|немного|чуть|слегка|трохи|"
+    r"leicht|ein wenig|etwas|un poco|ligeramente|légèrement|un peu|um pouco|lekko|"
+    r"leggermente|un po)\b",
+    re.I,
+)
+SUBTLE_STRENGTH = 0.35
 
 
 def _session(session_id, owner):
@@ -772,6 +788,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
 
     action = payload.action
     opts = dict(payload.options or {})
+    keep_rest = bool(opts.pop("keep_rest", False))
     if action == "generate-background":
         return _generate_background(session_id, payload, snap, owner)
 
@@ -951,6 +968,19 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         selected = {"kind": "image", "name": "", "family": "SDXL"}
 
     if (api_payload.get("controlnet") or {}).get("type") == "edit" and action != "template":
+        from ruinedfooocus.features.generation import comfy_templates
+
+        by_instruction = comfy_templates.instruction_edit_template_for(
+            selected.get("path") or selected.get("name")
+        )
+        if by_instruction:
+            # Mixed with the original: these models have no strength of their own, and do
+            # not hear "slightly".
+            subtle = SUBTLE.search(payload.prompt) if payload.strength is None else None
+            api_payload["edit_strength"] = SUBTLE_STRENGTH if subtle else payload.strength or 1.0
+            api_payload["edit_keep"] = keep_rest
+        if by_instruction and keep_rest and payload.prompt.strip():
+            api_payload["prompt"] = f"{payload.prompt.strip().rstrip('.')}. {KEEP_REST}"
         # A native edit where the model has one, otherwise image-to-image.
         from ruinedfooocus.features.models.image_components import IMG2IMG_DENOISE, edit_control
 

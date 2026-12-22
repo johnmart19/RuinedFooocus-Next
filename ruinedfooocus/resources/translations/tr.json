@@ -4286,5 +4286,8 @@
   "desktop.the_prompt_is_in_images": "İstem Görseller sayfasında.",
   "desktop.uploaded_file_is_empty": "Dosya boş.",
   "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "Sonuç, görselinizden daha küçük: bu model kendi boyutunda çalışır. Büyütmek için yükseltmeyi kullanın.",
-  "desktop.writing_the_prompt": "İstem yazılıyor"
+  "desktop.writing_the_prompt": "İstem yazılıyor",
+  "desktop.change_only_what_i_describe": "Yalnızca anlattığımı değiştir",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_inpaint_and_paint_the_a": "Modelden geri kalanı korumasını ister. Emin olmak için Inpaint kullanıp alanı boyayın: dışında hiçbir şey değişmez.",
+  "desktop.turbo_is_on_it_uses_its_own_few_steps_and_cfg_these_values_count_when": "Turbo açık: kendi az sayıdaki adımını ve CFG değerini kullanır. Bu değerler kapalıyken geçerlidir."
 }

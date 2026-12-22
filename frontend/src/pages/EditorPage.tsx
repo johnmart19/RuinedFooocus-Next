@@ -197,15 +197,22 @@ export const EditorPage: React.FC = () => {
   const [kreaStyleLora, setKreaStyleLora] = useState("krea2_style_reference.safetensors");
   const [kreaStyleStrength, setKreaStyleStrength] = useState(1);
   const [checkpointFamily, setCheckpointFamily] = useState("");
+  /** The model follows an instruction (FLUX.2 Klein, MiniMax H3): it has no denoise; its
+   * strength mixes the result with the original, and a painted area limits it. */
+  const [byInstruction, setByInstruction] = useState(false);
+  const [editStrength, setEditStrength] = useState<number | null>(kept.editStrength ?? null);
+  const [keepRest, setKeepRest] = useState(kept.keepRest ?? true);
   // Model-specific edit options (Krea 2's style LoRA) need the model's family.
   useEffect(() => {
     if (!checkpoint) return;
     let cancelled = false;
-    apiFetch<{ family: string }>(
+    apiFetch<{ family: string; edits_by_instruction?: boolean }>(
       `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(checkpoint)}`,
     )
       .then((cfg) => {
-        if (!cancelled) setCheckpointFamily(cfg.family);
+        if (cancelled) return;
+        setCheckpointFamily(cfg.family);
+        setByInstruction(Boolean(cfg.edits_by_instruction));
       })
       .catch(() => {});
     return () => {
@@ -351,6 +358,8 @@ export const EditorPage: React.FC = () => {
       negativePrompt,
       checkpoint,
       strength,
+      editStrength,
+      keepRest,
       inpaintDenoise,
       inpaintMaskGrow,
       outpaint: {
@@ -370,6 +379,8 @@ export const EditorPage: React.FC = () => {
     negativePrompt,
     checkpoint,
     strength,
+    editStrength,
+    keepRest,
     inpaintDenoise,
     inpaintMaskGrow,
     outpaintTop,
@@ -615,7 +626,10 @@ export const EditorPage: React.FC = () => {
           : {}),
       };
     } else if (action === "edit") {
-      options = { image_resize_mode: imageResizeMode };
+      options = {
+        image_resize_mode: imageResizeMode,
+        ...(byInstruction ? { keep_rest: keepRest } : {}),
+      };
       if (isKrea2) {
         options = {
           ...options,
@@ -851,7 +865,7 @@ export const EditorPage: React.FC = () => {
             negative_prompt: negativePrompt,
             checkpoint,
             mask_data: sendsMask ? maskData : null,
-            strength,
+            strength: action === "edit" && byInstruction ? editStrength : strength,
             upscale_width: action === "upscale" && upscaleWidth > 0 ? upscaleWidth : undefined,
             upscale_height: action === "upscale" && upscaleHeight > 0 ? upscaleHeight : undefined,
             tool_resource: toolResource,
@@ -1511,7 +1525,40 @@ export const EditorPage: React.FC = () => {
                 )}
               </div>
             )}
-            {action === "edit" && (
+            {action === "edit" && byInstruction && (
+              <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={keepRest}
+                    onChange={(e) => setKeepRest(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    {t("Change only what I describe")}
+                    <span className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+                      {t(
+                        "Asks the model to keep the rest. To be sure, use Inpaint and paint the area: nothing outside it changes.",
+                      )}
+                    </span>
+                  </span>
+                </label>
+                <label className="flex items-center gap-2">
+                  <span className="text-[var(--rf-text-muted)]">{t("Strength")}</span>
+                  <input
+                    type="range"
+                    min={0.1}
+                    max={1}
+                    step={0.05}
+                    value={editStrength ?? 1}
+                    onChange={(e) => setEditStrength(Number(e.target.value))}
+                    className="flex-1"
+                  />
+                  <span className="w-10 text-right font-mono">{editStrength === null ? t("Auto") : editStrength.toFixed(2)}</span>
+                </label>
+              </div>
+            )}
+            {action === "edit" && !byInstruction && (
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-[var(--rf-text-muted)]">{t("Denoise")}</span>
                 <input
@@ -1533,7 +1580,7 @@ export const EditorPage: React.FC = () => {
                 </div>
                 <label className="flex items-center gap-2">
                   <span className="w-24 text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Inpaint denoise")}
+                    {byInstruction ? t("Strength") : t("Inpaint denoise")}
                   </span>
                   <input
                     type="range"

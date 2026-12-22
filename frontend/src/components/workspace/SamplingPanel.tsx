@@ -52,12 +52,15 @@ export const SamplingPanel: React.FC<{
   onPerformanceChange: (preset: string) => void;
   /** The selected workflow ("" for Automatic): the returned options must be its. */
   workflow: string;
+  /** The workflow's Turbo switch is on: it brings its own steps and CFG. */
+  turbo?: boolean;
   onConfigUpdated: (config: ModelConfigPayload) => void;
 }> = ({
   checkpoint,
   config,
   performancePreset,
   workflow,
+  turbo = false,
   onPerformanceChange,
   onConfigUpdated,
 }) => {
@@ -139,7 +142,12 @@ export const SamplingPanel: React.FC<{
         <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">{config.sampling.notice}</p>
       )}
 
-      <div className="space-y-2">
+      {turbo && (
+        <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+          {t("Turbo is on: it uses its own few steps and CFG. These values count when it is off.")}
+        </p>
+      )}
+      <div className={`space-y-2 ${turbo ? "opacity-50" : ""}`}>
         {rows.map((row: SamplingRow) => {
           const isSelect = row.kind === "select" || row.kind === "combo";
           const isText = row.kind === "text";

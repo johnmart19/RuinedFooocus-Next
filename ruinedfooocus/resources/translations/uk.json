@@ -4286,5 +4286,8 @@
   "desktop.the_prompt_is_in_images": "Промпт перенесено в «Зображення».",
   "desktop.uploaded_file_is_empty": "Файл порожній.",
   "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "Результат менший за ваше зображення: модель працює у власному розмірі. Збільште його апскейлом.",
-  "desktop.writing_the_prompt": "Пишеться промпт"
+  "desktop.writing_the_prompt": "Пишеться промпт",
+  "desktop.change_only_what_i_describe": "Змінювати лише те, що я описав",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_inpaint_and_paint_the_a": "Просить модель зберегти решту. Щоб було напевно, оберіть інпейнт і зафарбуйте ділянку: поза нею нічого не зміниться.",
+  "desktop.turbo_is_on_it_uses_its_own_few_steps_and_cfg_these_values_count_when": "Турбо увімкнено: воно має власні кроки (їх мало) і CFG. Ці значення діють, коли його вимкнено."
 }

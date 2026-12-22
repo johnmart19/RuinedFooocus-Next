@@ -4286,5 +4286,8 @@
   "desktop.the_prompt_is_in_images": "O prompt está em Imagens.",
   "desktop.uploaded_file_is_empty": "O arquivo está vazio.",
   "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "O resultado é menor que a sua imagem: este modelo trabalha no próprio tamanho. Use a ampliação para aumentá-lo.",
-  "desktop.writing_the_prompt": "Escrevendo o prompt"
+  "desktop.writing_the_prompt": "Escrevendo o prompt",
+  "desktop.change_only_what_i_describe": "Mudar só o que eu descrevo",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_inpaint_and_paint_the_a": "Pede ao modelo que mantenha o resto. Para ter certeza, use Inpaint e pinte a área: fora dela nada muda.",
+  "desktop.turbo_is_on_it_uses_its_own_few_steps_and_cfg_these_values_count_when": "O Turbo está ligado: usa seus próprios poucos passos e CFG. Estes valores valem quando ele está desligado."
 }

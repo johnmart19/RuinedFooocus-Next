@@ -11,6 +11,9 @@ export interface EditorDraft {
   negativePrompt?: string;
   checkpoint?: string;
   strength?: number;
+  /** null: RF decides (a small change for "slightly", else the full one). */
+  editStrength?: number | null;
+  keepRest?: boolean;
   inpaintDenoise?: number;
   inpaintMaskGrow?: number;
   outpaint?: { top: number; bottom: number; left: number; right: number; feather: number };
