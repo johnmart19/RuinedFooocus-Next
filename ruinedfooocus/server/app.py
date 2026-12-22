@@ -237,6 +237,11 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
             candidate = (dist_dir / full_path).resolve() if full_path else index_html
             if full_path and candidate.is_relative_to(dist_dir.resolve()) and candidate.is_file():
                 return FileResponse(str(candidate))
+            # A missing file or schema is not the page: a program asking for
+            # /openapi.json would read the page as an answer.
+            name = full_path.rstrip("/").rsplit("/", 1)[-1]
+            if "." in name or name in ("api", "v1", "tools", "docs", "redoc"):
+                raise HTTPException(404, "Not found.")
             return FileResponse(str(index_html))
 
     return app
