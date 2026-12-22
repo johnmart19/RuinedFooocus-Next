@@ -82,6 +82,7 @@ GRAPH_EDIT_NODES = frozenset(
         "HiDreamO1PatchSeamSmoothing",
         "SkipLayerGuidanceDiTSimple",
         "CFGNorm",
+        "CFGOverride",
         "CFGZeroStar",
         "TCFG",
         "Mahiro",

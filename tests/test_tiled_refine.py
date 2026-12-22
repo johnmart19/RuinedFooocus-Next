@@ -136,6 +136,13 @@ class SpeedTests(unittest.TestCase):
         second = self.graph(size=(1024, 768))["rf:hires-sample"]["inputs"]
         self.assertEqual((second["steps"], second["cfg"]), (20, 4))
 
+    def test_a_light_pass_enlarges_the_picture_not_the_latent(self):
+        light = self.graph(cfg=1, size=(832, 1216))
+        self.assertEqual(light["rf:hires-scale"]["class_type"].removesuffix("Tiled"), "VAEEncode")
+        self.assertEqual(light["rf:hires-fit"]["class_type"], "ImageScaleBy")
+        usual = self.graph(cfg=4, size=(832, 1216))
+        self.assertEqual(usual["rf:hires-scale"]["class_type"], "LatentUpscaleBy")
+
     def test_a_small_one_keeps_the_chosen_steps(self):
         prompt = self.graph(size=(512, 384), fast="turbo.safetensors")
         second = prompt["rf:hires-sample"]["inputs"]

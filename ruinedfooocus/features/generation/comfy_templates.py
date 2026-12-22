@@ -1124,7 +1124,27 @@ def _use_hires(prompt, guidance, seed, size=None, fast=None, model_class=None):
     denoise = float(guidance["hires_denoise"])
     second_seed = hires_fix.resolve_hires_seed(seed, guidance.get("hires_seed"))
     nodes = {}
-    if upscaler is None:
+    large = bool(size) and size[0] * size[1] * scale**2 > WHOLE_MEGAPIXELS * 1024 * 1024
+    guiding = prompt.get(str((sampler["inputs"].get("guider") or [None])[0])) or sampler
+    few_steps = sampler["class_type"] == "KSampler" and guiding["inputs"].get("cfg") in (0, 1)
+    speed = large and fast and sampler["class_type"] == "KSampler"
+    if upscaler is None and (few_steps or speed):
+        # Those passes redraw too little to mend an enlarged latent: its steps stay visible
+        # on every edge. The enlarged picture has none.
+        nodes["rf:hires-decode"] = {"class_type": "VAEDecode", "inputs": {**decode}}
+        nodes["rf:hires-fit"] = {
+            "class_type": "ImageScaleBy",
+            "inputs": {
+                "image": ["rf:hires-decode", 0],
+                "upscale_method": "lanczos",
+                "scale_by": scale,
+            },
+        }
+        nodes["rf:hires-scale"] = {
+            "class_type": "VAEEncode",
+            "inputs": {"pixels": ["rf:hires-fit", 0], "vae": decode["vae"]},
+        }
+    elif upscaler is None:
         nodes["rf:hires-scale"] = {
             "class_type": "LatentUpscaleBy",
             "inputs": {
@@ -1221,15 +1241,14 @@ def _use_hires(prompt, guidance, seed, size=None, fast=None, model_class=None):
         guider = json.loads(json.dumps(guider))
         nodes["rf:hires-guider"], owner["guider"] = guider, ["rf:hires-guider", 0]
         owner = guider["inputs"]
-    large = bool(size) and size[0] * size[1] * scale**2 > WHOLE_MEGAPIXELS * 1024 * 1024
-    if large and fast and sampler["class_type"] == "KSampler" and isinstance(owner["model"], list):
+    if speed and isinstance(owner["model"], list):
         nodes["rf:hires-speed"] = {
             "class_type": "LoraLoaderModelOnly",
             "inputs": {"model": owner["model"], "lora_name": fast, "strength_model": 1.0},
         }
         owner.update(model=["rf:hires-speed", 0], cfg=1.0, steps=min(steps, SPEED_STEPS))
         owner["denoise"] = light_denoise(model_class, denoise)
-    elif large and sampler["class_type"] == "KSampler" and owner.get("cfg") in (0, 1):
+    elif few_steps:
         # Without CFG it is a few-step model already (Krea 2 Turbo).
         owner["steps"] = min(steps, SPEED_STEPS)
         owner["denoise"] = light_denoise(model_class, denoise)
@@ -2943,6 +2962,12 @@ def distilled_sampling(model, template_id) -> dict:
 FEW_STEPS = re.compile(r"turbo|lightning|few.?step|distill|hyper|lcm", re.I)
 
 
+# How strongly, and for which part of a Turbo run, the negative prompt counts. With 2 the
+# colours turned harsh, with 3 burnt.
+EARLY_CFG = 1.5
+EARLY_PART = 0.3
+
+
 def few_step_mode(template_id, chosen=None) -> bool:
     """Whether a workflow's Turbo or Lightning switch is on: it brings its own steps."""
     chosen = chosen or {}
@@ -4627,15 +4652,18 @@ def compose(template_id, model_path, data, loras=(), components=None):
         _use_encoded_inpaint(prompt, source)
     elif source is not None:
         (_use_inpaint if _masked(source) else _use_source)(prompt, source)
+    few_steps = few_step_mode(template_id, (data.get(OPTIONS_KEY) or {}).get(template_id))
+    if not media:
+        _settle_sampling(prompt)
     if not media and data.get("hires_enabled", _settings().get("hires_enabled")):
         size = [int(data.get(side) or 0) for side in ("width", "height")]
         # A workflow that already runs its speed LoRA keeps its own steps.
-        fast = (
-            None if few_step_mode(template_id, data.get(OPTIONS_KEY)) else speed_lora(template_id)
-        )
+        fast = None if few_steps else speed_lora(template_id)
         _use_hires(prompt, guidance, int(data.get("seed") or 0), size, fast, native_class)
     if not media and data.get(FACE_KEY):
         _use_face_detail(prompt, data, native_class)
+    if not media and few_steps:
+        _use_early_negative(prompt)
     if str(data.get("sampler_name") or "") == "lcm":
         _use_lcm_noise(prompt, data, guidance)
     if media and template_kind(template_id) == "video":
@@ -4652,7 +4680,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
     # Previews of intermediate images (a Canny map, a depth map) are not results.
     outputs = result_outputs(flow.prompt, flow.outputs)
     prompt = wt.prune(prompt, outputs)
-    if few_step_mode(template_id, data.get(OPTIONS_KEY)):
+    if few_steps:
         loras = _without_loaded(prompt, loras)
     if loras and data.get("lora_places"):
         loras = _use_places(prompt, model.node, loras, data["lora_places"], place_texts)
@@ -4837,6 +4865,54 @@ def _use_guidance(prompt, values, family):
         for node in users:
             if tuple(node["inputs"]["model"]) == source:
                 node["inputs"]["model"] = link
+
+
+def _settle_sampling(prompt):
+    """Put CFG and steps that a Turbo switch chooses into the samplers as numbers, so the
+    steps RF adds see what really runs."""
+    for node in prompt.values():
+        if node["class_type"] not in ("KSampler", "KSamplerAdvanced", "CFGGuider"):
+            continue
+        for name in ("cfg", "steps"):
+            value = node["inputs"].get(name)
+            while isinstance(value, list) and str(value[0]) in prompt:
+                source = prompt[str(value[0])]
+                if source["class_type"] in wt.SWITCHES:
+                    known, on = wt.literal(prompt, source["inputs"].get("switch"))
+                    if not known:
+                        break
+                    value = source["inputs"].get("on_true" if on else "on_false")
+                elif source["class_type"] in ("PrimitiveInt", "PrimitiveFloat"):
+                    value = source["inputs"].get("value")
+                else:
+                    break
+            if type(value) in (int, float):
+                node["inputs"][name] = value
+
+
+def _use_early_negative(prompt):
+    """Let a Turbo run follow its negative prompt: it runs without CFG, which ignores that
+    text. CFG in the first steps, where the layout and the hands are drawn, is enough; in
+    all of them it makes a Turbo picture harsh."""
+    for key, node in list(prompt.items()):
+        inputs = node["inputs"]
+        if key.startswith("rf:") or node["class_type"] != "KSampler" or inputs.get("cfg") != 1:
+            continue
+        link = inputs.get("negative")
+        words = prompt.get(str(link[0])) if isinstance(link, list) else None
+        text = (words or {"inputs": {}})["inputs"].get("text")
+        if not isinstance(text, str) or not text.strip():
+            continue
+        prompt[f"rf:early-cfg:{key}"] = {
+            "class_type": "CFGOverride",
+            "inputs": {
+                "model": inputs["model"],
+                "cfg": EARLY_CFG,
+                "start_percent": 0.0,
+                "end_percent": EARLY_PART,
+            },
+        }
+        inputs["model"] = [f"rf:early-cfg:{key}", 0]
 
 
 def _use_lcm_noise(prompt, data, values):
