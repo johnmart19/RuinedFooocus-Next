@@ -29,6 +29,8 @@ interface TaskItem {
   audio_preview_url?: string | null;
   model: string | null;
   can_create?: boolean;
+  /** Changes a given picture or video, so it runs on Edit or Process only. */
+  edit_only?: boolean;
   editor_kind?: string | null;
   /** What the workflow makes: "image" or "video". */
   kind?: string;
@@ -347,7 +349,7 @@ export function TaskBrowser({
               <div className="text-[var(--rf-text-muted)]">
                 {[
                   item.family,
-                  item.can_create ? t("Generate") : "",
+                  item.can_create && !item.edit_only ? t("Generate") : "",
                   item.editor_kind ? t(EDITOR_NAMES[item.editor_kind] ?? "Editor") : "",
                   !item.can_create && !item.editor_kind ? t("ComfyUI only") : "",
                 ]

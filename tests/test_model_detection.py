@@ -11,7 +11,8 @@ from unittest.mock import patch
 from ruinedfooocus.core import file_moves
 from ruinedfooocus.features.chat import llama_vision
 from ruinedfooocus.features.chat.gguf_metadata import chat_family
-from ruinedfooocus.features.models import library_files, model_library
+from ruinedfooocus.features.generation import comfy_templates
+from ruinedfooocus.features.models import comfy_template_catalogue, library_files, model_library
 from ruinedfooocus.features.models.embedding_browser import is_prompt_embedding
 from ruinedfooocus.features.models.selection import clean_trigger_words
 
@@ -105,6 +106,52 @@ class LibraryFileTests(unittest.TestCase):
         ]
         with patch("ruinedfooocus.features.models.lora_compat.layer_fit", return_value=True):
             self.assertEqual(model_library._layer_family({"path": "lora"}, models), "Wan 2.2 5B")
+
+
+class EditModelTests(unittest.TestCase):
+    def test_the_file_says_whether_a_model_only_edits(self):
+        for name, variant in {
+            "qwen_image_edit_fp8_e4m3fn.safetensors": "edit",
+            "Qwen-Image-Edit-2511-Q4_K_M.gguf": "edit",
+            "boogu_image_edit_int8_convrot.safetensors": "edit",
+            "flux1-dev-kontext_fp8_scaled.safetensors": "edit",
+            "hidream_e1_1_bf16.safetensors": "edit",
+            "qwen_image_layered_bf16.safetensors": "layers",
+            "qwen_image_2512_fp8_e4m3fn.safetensors": "",
+            "flux-2-klein-9b-kv-fp8.safetensors": "",
+            "omnigen2_fp16.safetensors": "",
+            "CollectorsEdition_v2.safetensors": "",
+            "merge-T2I-Edit.safetensors": "",
+        }.items():
+            self.assertEqual(comfy_templates.name_variant(name), variant, name)
+
+    def test_a_renamed_qwen_edit_2511_is_known_by_its_weights(self):
+        folder = Path(tempfile.mkdtemp())
+        renamed = safetensors(folder / "favourite.safetensors", [("__index_timestep_zero__", [1])])
+        plain = safetensors(folder / "plain.safetensors", [("img_in.weight", [1])])
+        self.assertTrue(comfy_templates.edit_only(renamed))
+        self.assertEqual(comfy_templates.model_variant(plain), "")
+
+    def test_an_edit_model_keeps_only_the_workflows_made_for_it(self):
+        files = {
+            "edit": {"file": "qwen_image_edit_2509.safetensors"},
+            "draw": {"file": "qwen_image_2512.safetensors"},
+        }
+        with patch("ruinedfooocus.backends.comfy.template_classes.load", return_value=files):
+            self.assertEqual(comfy_templates._of_variant(["edit", "draw"], "edit"), ["edit"])
+            self.assertEqual(comfy_templates._of_variant(["edit", "draw"], ""), ["edit", "draw"])
+            self.assertEqual(comfy_templates._of_variant(["draw"], "edit"), ["draw"])
+
+    def test_a_download_goes_to_the_models_own_folder_not_the_asking_pages(self):
+        for name, media in {
+            "qwen_image_edit_2509_int8_convrot.safetensors": "images",
+            "minimax_h3_image_pruned_int8_convrot.safetensors": "images",
+            "chrono_edit_14B_fp16.safetensors": "images",
+            "wan2.2_ti2v_5B_fp16.safetensors": "video",
+            "hunyuan3d-dit-v2_fp16.safetensors": "3d",
+        }.items():
+            item = {"name": name, "media": "3d"}
+            self.assertEqual(comfy_template_catalogue._own_media(item), media, name)
 
 
 class NameTests(unittest.TestCase):

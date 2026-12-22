@@ -4131,5 +4131,6 @@
   "A part of this split model is missing": "library.reason_part_missing",
   "Chat can't use this file on its own": "library.reason_chat_file",
   "No installed chat model uses it": "library.reason_no_chat_model",
-  "No installed model's workflow uses it": "library.reason_patch_unused"
+  "No installed model's workflow uses it": "library.reason_patch_unused",
+  "Edit models": "models.edit_models"
 }

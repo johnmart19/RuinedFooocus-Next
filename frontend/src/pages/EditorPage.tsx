@@ -33,7 +33,7 @@ import { RfSelect } from "@/components/RfSelect";
 import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
 import { downloadLabel } from "@/lib/toolDownloads";
 import { useI18n } from "@/i18n/useI18n";
-import { filterCheckpointsForWorkspace } from "@/lib/workspaceCapabilities";
+import { editorModels, filterCheckpointsForWorkspace } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { editOutcome } from "@/lib/editOutcome";
 import { sendImageTo, useHandoffTargets } from "@/lib/handoff";
@@ -357,6 +357,23 @@ export const EditorPage: React.FC = () => {
   // Start from the profile's checkpoint when a bootstrap payload arrives and none is chosen
   // (adjusted during render instead of in an Effect).
   const [checkpointFrom, setCheckpointFrom] = useState<typeof bootstrap>(null);
+  // An edit model picked on another page ("Use this model", a result's settings).
+  const editorSetup = useAppStore((s) => s.pendingEditorSetup);
+  const clearEditorSetup = useAppStore((s) => s.clearPendingEditorSetup);
+  const [wantedTemplate, setWantedTemplate] = useState("");
+  const applyEditorSetup = useEffectEvent((setup: NonNullable<typeof editorSetup>) => {
+    setAction("template");
+    setActionCategory("all");
+    setCheckpoint(setup.checkpoint);
+    setWantedTemplate(setup.template);
+    if (setup.prompt) setPrompt(setup.prompt);
+    if (setup.negative) setNegativePrompt(setup.negative);
+    clearEditorSetup();
+  });
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- takes over a choice made on another page
+    if (editorSetup) applyEditorSetup(editorSetup);
+  }, [editorSetup]);
   if (bootstrap && bootstrap !== checkpointFrom) {
     setCheckpointFrom(bootstrap);
     if (!checkpoint && bootstrap.selected_checkpoint) {
@@ -788,7 +805,10 @@ export const EditorPage: React.FC = () => {
       img2img_url: mediaUrl(snapshot.current_url),
       prompt,
       negative: negativePrompt,
-      base_model_name: checkpoint,
+      // An edit model has no place on Generate: the model chosen there stays.
+      ...(bootstrap?.checkpoints?.find((c) => c.value === checkpoint)?.edit_only
+        ? {}
+        : { base_model_name: checkpoint }),
     });
   };
 
@@ -1260,14 +1280,7 @@ export const EditorPage: React.FC = () => {
                 onChange={(val) => setCheckpoint(val)}
                 searchable
                 placeholder={t("No image models installed")}
-                options={filterCheckpointsForWorkspace(
-                  bootstrap?.checkpoints,
-                  "images",
-                  "comfyui",
-                ).map((c) => ({
-                  value: c.value,
-                  label: c.label,
-                }))}
+                options={editorModels(bootstrap?.checkpoints, action !== "generate-background")}
                 className="w-full"
               />
               {bootstrap &&
@@ -1285,6 +1298,7 @@ export const EditorPage: React.FC = () => {
             {action === "template" && (
               <WorkflowPanel
                 checkpoint={checkpoint}
+                wanted={wantedTemplate}
                 onChange={setWorkflowChoice}
                 source={snapshot ? mediaUrl(snapshot.current_url) : null}
               />

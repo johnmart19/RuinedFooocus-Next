@@ -36,7 +36,7 @@ import { ChatMarkdown } from "@/components/chat/ChatMarkdown";
 import { ChatJobCard } from "@/components/chat/ChatJobCard";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
-import { filterCheckpointsForWorkspace } from "@/lib/workspaceCapabilities";
+import { generateModels } from "@/lib/workspaceCapabilities";
 import { downloadLabel } from "@/lib/toolDownloads";
 import { useResultActions } from "@/hooks/useResultActions";
 import { startRecording, speechParts, type Recording } from "@/lib/voice";
@@ -288,9 +288,9 @@ export const ChatPage: React.FC = () => {
   // A media kind Chat may make but has no model for yet: say so, with the way to one.
   const installedFor = (media: string) =>
     media === "audio"
-      ? filterCheckpointsForWorkspace(bootstrap?.checkpoints, "audio", "comfyui").length +
-        filterCheckpointsForWorkspace(bootstrap?.checkpoints, "audio", "audiocpp").length
-      : filterCheckpointsForWorkspace(
+      ? generateModels(bootstrap?.checkpoints, "audio", "comfyui").length +
+        generateModels(bootstrap?.checkpoints, "audio", "audiocpp").length
+      : generateModels(
           bootstrap?.checkpoints,
           media === "image" ? "images" : (media as "video" | "3d"),
           "comfyui",

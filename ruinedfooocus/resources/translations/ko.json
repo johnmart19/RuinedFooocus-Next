@@ -4137,5 +4137,6 @@
   "library.reason_part_missing": "이 분할 모델의 일부가 없습니다",
   "library.reason_chat_file": "채팅은 이 파일을 단독으로 사용할 수 없습니다",
   "library.reason_no_chat_model": "설치된 채팅 모델 중 이것을 사용하는 모델이 없습니다",
-  "library.reason_patch_unused": "설치된 모델의 워크플로에서 사용하지 않습니다"
+  "library.reason_patch_unused": "설치된 모델의 워크플로에서 사용하지 않습니다",
+  "models.edit_models": "편집 모델"
 }

@@ -17,6 +17,7 @@ interface LibraryItem {
   path: string;
   name: string;
   label: string;
+  edit_only?: boolean;
   kind: string;
   media?: string | null;
   family?: string | null;
@@ -500,6 +501,7 @@ export const ModelLibrary: React.FC = () => {
                       <span className="shrink-0 text-[var(--rf-text-dim)]">
                         {t(KIND_LABELS[item.kind] || item.kind)}
                         {item.family ? ` · ${familyLabel(item.family)}` : ""}
+                        {item.edit_only ? ` · ${t("Edit")}` : ""}
                       </span>
                       <span className="ml-auto shrink-0 font-mono text-[var(--rf-text-dim)]">
                         {item.bytes != null ? formatSize(item.bytes) : ""}

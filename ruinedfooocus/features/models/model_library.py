@@ -279,7 +279,7 @@ def scan(manager, *, hash_files=True, refresh=None):
             "missing": [],
             "uses": [],
             "used_by": [],
-            **{key: entry[key] for key in ("parts", "file_bytes") if entry.get(key)},
+            **{key: entry[key] for key in ("parts", "file_bytes", "edit_only") if entry.get(key)},
         }
         record = journal.get(os.path.normcase(str(path)))
         if record:

@@ -280,6 +280,44 @@ export function classifyCheckpoint(
   return { workspace: "images" };
 }
 
+/** Whether a model only changes something you give it: an edit model needs a picture, a
+ * video upscaler a video. Those belong to the Edit and Process pages, not to Generate. */
+export function needsOwnMedia(c: ChoiceOption): boolean {
+  if (!c.kind || c.kind === "image") return Boolean(c.edit_only);
+  if (c.from_prompt) return false;
+  return c.ways?.length
+    ? c.ways.every((way) => way.includes(c.kind!))
+    : Boolean(c.needs?.includes(c.kind));
+}
+
+/** The Edit page's model list: edit models first, under their own heading. Making a new
+ * background needs a model that draws from text, so it leaves them out. */
+export function editorModels(
+  checkpoints: ChoiceOption[] | undefined,
+  withEditOnly = true,
+): Array<{ value: string; label: string; group?: string }> {
+  const all = filterCheckpointsForWorkspace(checkpoints, "images", "comfyui");
+  const others = all.filter((c) => !c.edit_only);
+  const editing = withEditOnly ? all.filter((c) => c.edit_only) : [];
+  const row = (group: string) => (c: ChoiceOption) => ({
+    value: c.value,
+    label: c.label,
+    ...(editing.length ? { group } : {}),
+  });
+  return [...editing.map(row("Edit models")), ...others.map(row("Image models"))];
+}
+
+/** The models a workspace's Generate page offers. */
+export function generateModels(
+  checkpoints: ChoiceOption[] | undefined,
+  workspace: WorkspaceId,
+  audioEngine: AudioEngine,
+): ChoiceOption[] {
+  return filterCheckpointsForWorkspace(checkpoints, workspace, audioEngine).filter(
+    (c) => !needsOwnMedia(c),
+  );
+}
+
 export function filterCheckpointsForWorkspace(
   checkpoints: ChoiceOption[] | undefined,
   workspace: WorkspaceId,

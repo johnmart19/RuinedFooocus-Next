@@ -4137,5 +4137,6 @@
   "library.reason_part_missing": "この分割モデルの一部が見つかりません",
   "library.reason_chat_file": "チャットはこのファイルを単独では使えません",
   "library.reason_no_chat_model": "これを使うチャットモデルはインストールされていません",
-  "library.reason_patch_unused": "インストール済みモデルのワークフローでは使われていません"
+  "library.reason_patch_unused": "インストール済みモデルのワークフローでは使われていません",
+  "models.edit_models": "編集モデル"
 }

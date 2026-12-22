@@ -19,7 +19,9 @@ import {
   isOptionActive,
   createDefaultDraft,
   deriveCapabilities,
+  editorModels,
   filterCheckpointsForWorkspace,
+  generateModels,
   inputLabels,
   reconcileDraftOnModelChange,
   validateGeneration,
@@ -130,6 +132,27 @@ describe("workspace classification and filtering", () => {
     { value: "ace_step_v1_3.5b.safetensors", label: "ACE-Step", kind: "audio" },
     { value: "audiocpp:kokoro_82m_q8_0", label: "Kokoro 82M (audio.cpp)", kind: "audio" },
   ];
+
+  it("keeps edit models and video upscalers off the Generate pages", () => {
+    const list: ChoiceOption[] = [
+      { value: "anima", label: "Anima", kind: "image", edit_only: false },
+      { value: "qwen_edit", label: "Qwen Edit", kind: "image", edit_only: true },
+      { value: "wan", label: "Wan", kind: "video", from_prompt: true, ways: [[], ["image"]] },
+      { value: "i2v", label: "I2V", kind: "video", from_prompt: false, ways: [["image"]] },
+      { value: "relay", label: "RelayVSR", kind: "video", from_prompt: false, ways: [["video"]] },
+      { value: "hunyuan", label: "3D", kind: "3d", from_prompt: false, ways: [["image"]] },
+    ];
+    const names = (workspace: "images" | "video" | "3d") =>
+      generateModels(list, workspace, "comfyui").map((c) => c.value);
+    assert.deepEqual(names("images"), ["anima"]);
+    assert.deepEqual(names("video"), ["wan", "i2v"]);
+    assert.deepEqual(names("3d"), ["hunyuan"]);
+    assert.deepEqual(editorModels(list), [
+      { value: "qwen_edit", label: "Qwen Edit", group: "Edit models" },
+      { value: "anima", label: "Anima", group: "Image models" },
+    ]);
+    assert.deepEqual(editorModels(list, false), [{ value: "anima", label: "Anima" }]);
+  });
 
   it("classifies models accurately across all 5 integrations", () => {
     assert.deepEqual(classifyCheckpoint("sd_xl_base_1.0_0.9vae.safetensors", { checkpoints }), {

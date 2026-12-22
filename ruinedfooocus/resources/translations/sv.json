@@ -4137,5 +4137,6 @@
   "library.reason_part_missing": "En del av den här delade modellen saknas",
   "library.reason_chat_file": "Chatten kan inte använda den här filen ensam",
   "library.reason_no_chat_model": "Ingen installerad chattmodell använder den",
-  "library.reason_patch_unused": "Inget arbetsflöde för installerade modeller använder den"
+  "library.reason_patch_unused": "Inget arbetsflöde för installerade modeller använder den",
+  "models.edit_models": "Redigeringsmodeller"
 }

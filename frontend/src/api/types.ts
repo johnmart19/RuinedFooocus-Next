@@ -35,6 +35,8 @@ export interface ChoiceOption {
   value: string;
   /** Image models: what the model makes ("image" or "video"). */
   kind?: string;
+  /** Image models: only changes a given picture (Qwen Image Edit), so it is an Edit model. */
+  edit_only?: boolean;
   /** Video, audio and 3D models: whether the model can start from a prompt. */
   from_prompt?: boolean;
   /** Video, audio and 3D models: input media the model always needs. */
@@ -463,6 +465,8 @@ export interface InstalledModelItem {
   name: string;
   display_name: string;
   family: string | null;
+  /** Image models: only changes a given picture (Qwen Image Edit). */
+  edit_only?: boolean;
   path: string;
   size_bytes: number | null;
   preview_url: string | null;

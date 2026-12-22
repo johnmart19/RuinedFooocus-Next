@@ -13,7 +13,7 @@ import {
 import { mediaUrl } from "@/api/client";
 import { appendRawConsoleLog } from "@/lib/consoleLogs";
 import { backendWs } from "@/api/ws";
-import { classifyCheckpoint, type WorkspaceId } from "@/lib/workspaceCapabilities";
+import { classifyCheckpoint, needsOwnMedia, type WorkspaceId } from "@/lib/workspaceCapabilities";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import type {
   AppTab,
@@ -60,6 +60,13 @@ interface AppState {
   recentJobs: GenerationJob[];
   downloads: Record<string, DownloadItem>;
   pendingEditorPath: string | null;
+  /** An edit model picked elsewhere (Models, a result's settings), for the Editor. */
+  pendingEditorSetup: {
+    checkpoint: string;
+    template: string;
+    prompt: string;
+    negative: string;
+  } | null;
   pendingCreateReplay: Record<string, unknown> | null;
   artworkTick: number;
   chatStatusTick: number;
@@ -93,6 +100,7 @@ interface AppState {
   cancelDownload: (id: string) => Promise<void>;
   retryDownload: (id: string) => Promise<void>;
   clearFinishedDownloads: () => void;
+  clearPendingEditorSetup: () => void;
   openInEditor: (path: string) => void;
   clearPendingEditorPath: () => void;
   replayInCreate: (setup: Record<string, unknown>) => void;
@@ -225,6 +233,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   recentJobs: [],
   downloads: {},
   pendingEditorPath: null,
+  pendingEditorSetup: null,
   pendingCreateReplay: null,
   artworkTick: 0,
   chatStatusTick: 0,
@@ -418,6 +427,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ pendingEditorPath: path, activeTab: "images" });
   },
   clearPendingEditorPath: () => set({ pendingEditorPath: null }),
+  clearPendingEditorSetup: () => set({ pendingEditorSetup: null }),
 
   replayInCreate: (setup) => {
     const ckpt =
@@ -435,6 +445,25 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     const ws = useWorkspaceStore.getState();
     if (target.audioEngine) ws.setAudioEngine(target.audioEngine);
+    const model = get().bootstrap?.checkpoints?.find((c) => c.value === ckpt);
+    if (model && needsOwnMedia(model)) {
+      // An edit model or a video upscaler: its page is Edit or Process, not Generate.
+      const text = (value: unknown) => (typeof value === "string" ? value : "");
+      ws.setWorkspaceTask(target.workspace, "process");
+      set({
+        activeTab: target.workspace,
+        pendingEditorSetup:
+          target.workspace === "images"
+            ? {
+                checkpoint: ckpt,
+                template: text(setup.comfy_template),
+                prompt: text(setup.prompt),
+                negative: text(setup.negative_prompt ?? setup.negative),
+              }
+            : null,
+      });
+      return;
+    }
     ws.setWorkspaceTask(target.workspace, "generate");
     set({ pendingCreateReplay: setup, activeTab: target.workspace });
   },

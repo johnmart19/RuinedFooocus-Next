@@ -464,8 +464,13 @@ def template_for(model):
 
 def model_kind(model):
     """What Create makes with the model: image, video, audio or 3d."""
+    from ruinedfooocus.backends.comfy import template_classes
+
     try:
         template = template_for(model)
+        if name_variant(model):
+            # ChronoEdit edits pictures with a Wan video class: its own template says so.
+            template = template_classes.template_for_file(Path(str(model)).name) or template
         return template_kind(template) if template else "image"
     except Exception:  # No template data or ComfyUI not initialised.
         return "image"
@@ -1385,8 +1390,89 @@ MODE_TAGS = (
 MAX_TEMPLATE_IMAGES = 16
 
 
+# Weights published for one job, named so by every publisher: "qwen_image_edit_2511",
+# "flux1-dev-kontext", "hidream_e1_1", "qwen_image_layered". "Edition" is not one.
+_LAYERS_NAME = re.compile(r"(?<![a-z])layered(?![a-z])", re.I)
+_EDIT_NAME = re.compile(
+    r"(?<![a-z])(?:edit|kontext|hidream[-_. ]?e1|instruct[-_ ]?pix2pix)(?![a-z])", re.I
+)
+# A merge that says it does both ("...-T2I-Edit") is not edit-only.
+_BOTH_NAME = re.compile(r"(?<![a-z])(?:t2i|txt2img|text[-_ ]?(?:to|2)[-_ ]?image)(?![a-z])", re.I)
+
+
+def name_variant(name) -> str:
+    """ "edit", "layers" or "" (makes pictures from text) for a model file's name."""
+    stem = Path(str(name or "").replace("\\", "/")).stem
+    if _BOTH_NAME.search(stem):
+        return ""
+    if _LAYERS_NAME.search(stem):
+        return "layers"
+    return "edit" if _EDIT_NAME.search(stem) else ""
+
+
+def model_variant(model) -> str:
+    """:func:`name_variant` for an installed file; Qwen Image Edit 2511 also marks its
+    weights, so a renamed one is still known."""
+    found = name_variant(model)
+    path = _resolve(model)
+    if found or path is None or Path(path).suffix.lower() != ".safetensors":
+        return found
+    try:
+        from ruinedfooocus.features.models.model_identity import cached_safetensors_header
+
+        if any(key.endswith("__index_timestep_zero__") for key in cached_safetensors_header(path)):
+            return "edit"
+    except Exception:
+        pass
+    return ""
+
+
+def _makes_pictures(model_class) -> bool:
+    """Whether ComfyUI has a text-to-image template for a model class."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    return any(
+        "Text to Image" in (template_index().get(template_id, {}).get("tags") or ())
+        or from_prompt(template_id)
+        for template_id in template_classes.templates_for(model_class)
+    )
+
+
+def edit_only(model) -> bool:
+    """Whether an image model only changes a given picture. ComfyUI's class can't say:
+    Qwen Image and Qwen Image Edit share one, so the file decides, then a class whose
+    templates all need a picture (Flux Fill, JoyImage Edit)."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    if model_variant(model):
+        return True
+    path = _resolve(model)
+    model_class = native_class(path) if path is not None else None
+    return bool(
+        model_class
+        and template_classes.templates_for(model_class)
+        and not _makes_pictures(model_class)
+    )
+
+
+def _of_variant(template_ids, variant):
+    """The templates made for an edit or layers model. The class's text-to-image ones
+    would load its weights and draw badly; all stay when none is left."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    template_ids = list(template_ids)
+    if not variant:
+        return template_ids
+    files = template_classes.load()
+    return [
+        template_id
+        for template_id in template_ids
+        if name_variant((files.get(template_id) or {}).get("file")) == variant
+    ] or template_ids
+
+
 def modes(model):
-    """The modes ComfyUI's templates offer for the model's class, in MODE_TAGS order."""
+    """The modes ComfyUI's templates offer for the model, in MODE_TAGS order."""
     from ruinedfooocus.backends.comfy import template_classes
 
     path = _resolve(model)
@@ -1397,11 +1483,21 @@ def modes(model):
     if model_kind(path) != "image":
         # A video model lists only what Create runs: from a prompt, from an image.
         templates = [template_id for template_id in templates if media_inputs(template_id)]
+    else:
+        # SDXL also draws the first frame of an SVD video template, and FLUX.2 textures
+        # 3D models: that is not what the model makes.
+        templates = [
+            template_id
+            for template_id in _of_variant(templates, model_variant(path))
+            if safe_template_kind(template_id) == "image"
+        ]
     tags = {
         tag
         for template_id in templates
         for tag in template_index().get(template_id, {}).get("tags") or ()
     }
+    if edit_only(path):
+        tags.discard("Text to Image")
     return [tag for tag in MODE_TAGS if tag in tags]
 
 
@@ -1422,6 +1518,8 @@ def mode_templates(model):
         ("Image Edit", edit_template_for(model, MAX_TEMPLATE_IMAGES)),
         ("Inpainting", inpaint_template_for(model)),
     ]
+    if edit_only(model):
+        found = found[1:]
     return [(mode, template) for mode, template in found if template]
 
 
@@ -1488,6 +1586,7 @@ def own_model(template_id, model_path) -> str | None:
         for key, other in rows.items()
         if other.get("class") == model_class
         and "Text to Image" in ((index.get(key) or {}).get("tags") or [])
+        and not name_variant(other["file"])
     }
     if own in base_files or _model_tokens(own) == _model_tokens(model_path):
         return None
@@ -1727,7 +1826,42 @@ def model_workflows(model):
     without RF changes."""
     path = _resolve(model) if model else None
     model_class = native_class(path) if path is not None else None
-    return list(_class_workflows(model_class, model_kind(path))) if model_class else []
+    if not model_class:
+        return []
+    rows = _class_workflows(model_class, model_kind(path))
+    kept = set(_of_variant((row[0] for row in rows), model_variant(path)))
+    if edit_only(path):
+        # "Text to Material" draws with another model and only finishes with this one.
+        return [row for row in rows if row[0] in kept and not text_to_image(row[0])]
+    return [row for row in rows if row[0] in kept] + _drawn_with(Path(path).name)
+
+
+@lru_cache(maxsize=64)
+def _text_edit_workflows():
+    """Workflows that start from text although their class's model only edits: another
+    model draws the picture first (Comfy Tatami: MiniMax H3, then Qwen Image Edit)."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    return tuple(
+        (template_id, row["class"])
+        for template_id, row in template_classes.load().items()
+        if row.get("class") and name_variant(row.get("file")) and text_to_image(template_id)
+    )
+
+
+def _drawn_with(file_name):
+    """Those workflows, listed with the model that draws the picture."""
+    from ruinedfooocus.features.models import comfy_template_catalogue
+
+    found = []
+    for template_id, model_class in _text_edit_workflows():
+        files = {
+            item["name"].lower() for item in comfy_template_catalogue.required_files(template_id)
+        }
+        if file_name.lower() in files:
+            rows = _class_workflows(model_class, "image")
+            found += [row for row in rows if row[0] == template_id]
+    return found
 
 
 def chosen_workflow(data, model_path):
@@ -3746,10 +3880,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
                         "_rf_model", key, widget, chosen, label="model"
                     )
     if model is None:
-        from ruinedfooocus.backends.comfy import template_classes
-
-        own = template_classes.template_for_file(Path(str(model_path)).name)
-        if own and "Image Edit" in ((template_index().get(own) or {}).get("tags") or ()):
+        if edit_only(model_path):
             # An edit-only file (Qwen Image Edit) has no text-to-image workflow.
             raise ValueError(
                 f"{Path(str(model_path)).name} edits pictures: give it one (Editor, Chat "

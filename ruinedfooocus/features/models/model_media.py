@@ -168,6 +168,12 @@ def file_media(path, *, family=None, template_files=None, read_weights=False, ba
     name; images otherwise."""
     from pathlib import Path
 
+    # An image editor built on a video model (ChronoEdit on Wan 2.1) is an image model,
+    # though ComfyUI's class for it makes video.
+    from ruinedfooocus.features.generation.comfy_templates import name_variant
+
+    if template_files and name_variant(path) and template_files.get(Path(path).name) == "images":
+        return "images"
     # A detected checkpoint family takes precedence over a misplaced file.
     for identified in (family, base):
         if identified and (found := class_media(identified)):

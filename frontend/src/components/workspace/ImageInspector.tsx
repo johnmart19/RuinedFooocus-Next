@@ -39,7 +39,7 @@ import { useI18n } from "@/i18n/useI18n";
 import {
   activeReader,
   countSectionOverrides,
-  filterCheckpointsForWorkspace,
+  generateModels,
   shownOptions,
   getTemplateOptionValue,
   optionId,
@@ -199,7 +199,7 @@ export const ImageInspector: React.FC<{
 
   const activeConfig =
     !caps.isConfigStale && config?.checkpoint === draft.checkpoint ? config : null;
-  const models = filterCheckpointsForWorkspace(bootstrap?.checkpoints, "images", "comfyui");
+  const models = generateModels(bootstrap?.checkpoints, "images", "comfyui");
   const counts = countSectionOverrides(draft, activeConfig);
 
   const resolutions = activeConfig?.resolutions || bootstrap?.resolutions || [];

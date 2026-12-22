@@ -197,6 +197,7 @@ def get_bootstrap(request: Request):
         # and whether a video, audio or 3D model starts from a prompt, so a workspace
         # opens on a model that can generate rather than on an upscaler.
         from ruinedfooocus.features.generation.comfy_templates import (
+            edit_only,
             media_settings,
             model_kind,
         )
@@ -204,7 +205,10 @@ def get_bootstrap(request: Request):
         for choice in ckpt_choices:
             path = shared.models.get_file("checkpoints", choice["value"])
             choice["kind"] = model_kind(path) if path else "image"
-            if choice["kind"] != "image":
+            if choice["kind"] == "image":
+                # Only edits pictures: listed under Edit, not under Generate.
+                choice["edit_only"] = bool(path) and edit_only(path)
+            else:
                 settings = media_settings(path) or {}
                 choice["from_prompt"] = bool(settings.get("from_prompt"))
                 choice["needs"] = settings.get("needs") or []

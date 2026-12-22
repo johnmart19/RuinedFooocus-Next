@@ -17,7 +17,7 @@ import { useI18n } from "@/i18n/useI18n";
 import { languageSummary } from "@/lib/languages";
 import {
   countSectionOverrides,
-  filterCheckpointsForWorkspace,
+  generateModels,
   getTemplateOptionValue,
   inputLabels,
   describeWays,
@@ -62,7 +62,7 @@ export const MediaInspector: React.FC<{
   const locale = useAppStore((s) => s.locale);
   const openModels = useAppStore((s) => s.openModels);
 
-  const models = filterCheckpointsForWorkspace(
+  const models = generateModels(
     bootstrap?.checkpoints,
     caps.workspace,
     caps.audioEngine,

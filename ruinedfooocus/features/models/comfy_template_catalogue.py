@@ -372,6 +372,23 @@ def resolve(item: dict, *, metadata=None) -> dict:
     )
 
 
+def _own_media(item: dict) -> str | None:
+    """The media folder a file belongs in, whichever page asked for it: a 3D workflow
+    that uses Qwen Image Edit must not put it in the 3D folder, where the sorter would
+    have to move it again."""
+    from ruinedfooocus.backends.comfy import template_classes
+    from ruinedfooocus.features.models.model_media import file_media, template_file_media
+
+    try:
+        return file_media(
+            item["name"],
+            family=template_classes.class_for_file(item["name"]),
+            template_files=template_file_media(),
+        )
+    except Exception:  # No template data: as the asking workflow says.
+        return item.get("media")
+
+
 def start_download(item: dict, manager, *, progress=None, service=None, metadata=None):
     """Queue one missing file; returns its destination and the subscription."""
     from ruinedfooocus.core.preparation import PreparationRequest, preparation_service
@@ -381,7 +398,7 @@ def start_download(item: dict, manager, *, progress=None, service=None, metadata
         return existing, None
     pinned = resolve(item, metadata=metadata)
     destination = Path(
-        manager.download_destination(item["folder"], item["name"], media=item.get("media"))
+        manager.download_destination(item["folder"], item["name"], media=_own_media(item))
     )
     folder = destination.parent
     folder.mkdir(parents=True, exist_ok=True)

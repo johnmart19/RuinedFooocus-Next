@@ -20,7 +20,7 @@ import {
   routeIssue,
   unresolvedConfig,
   type RoutePreview,
-  filterCheckpointsForWorkspace,
+  generateModels,
   validateGeneration,
   type WorkspaceId,
 } from "@/lib/workspaceCapabilities";
@@ -95,7 +95,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
 
   // Ensure each workspace (and Audio engine) defaults to a valid installed checkpoint
   const availableModels = useMemo(
-    () => filterCheckpointsForWorkspace(bootstrap?.checkpoints, workspace, audioEngine),
+    () => generateModels(bootstrap?.checkpoints, workspace, audioEngine),
     [bootstrap?.checkpoints, workspace, audioEngine],
   );
   const ensureCheckpoint = useEffectEvent((models: typeof availableModels, currentCkpt: string) => {
@@ -121,7 +121,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     engineChecked.current = true;
     const other = audioEngine === "audiocpp" ? "comfyui" : "audiocpp";
     const has = (engine: typeof audioEngine) =>
-      filterCheckpointsForWorkspace(bootstrap.checkpoints, workspace, engine).length > 0;
+      generateModels(bootstrap.checkpoints, workspace, engine).length > 0;
     if (!has(audioEngine) && has(other)) setAudioEngine(other);
   }, [workspace, bootstrap, audioEngine, setAudioEngine]);
 

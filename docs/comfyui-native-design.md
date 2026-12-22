@@ -390,6 +390,12 @@ way image models run through image templates.
   `comfy_compat.configure_rocm_conv3d` computes them as sums of 2D convolutions with the
   same result, and `configure_rocm_attention` splits long attention into parts of about
   50 ms, so the desktop stays responsive while a job runs.
+- **Edit models.** One ComfyUI class covers Qwen Image and Qwen Image Edit, so the file
+  decides: `comfy_templates.edit_only` reads the name (`edit`, `kontext`, `layered`,
+  `hidream_e1`), Qwen Edit 2511's mark in its weights, or a class without a text-to-image
+  template. Those models are listed on Edit & Inpaint, not on Generate, and only with
+  workflows made for them. A video model that needs a video (RelayVSR) is listed on
+  Process only. FLUX.2 Klein, OmniGen2, MOSS and MiniMax H3 do both and stay on both.
 - **Turbo.** `speed_loras.SPEED_LORAS` lists a model's speed LoRA with its steps and CFG
   (Wan 2.2 5B: 4 steps, CFG 1). Create shows a Turbo switch, or a download button when
   the LoRA isn't installed, and Chat uses it by itself. Add a row there for another model.

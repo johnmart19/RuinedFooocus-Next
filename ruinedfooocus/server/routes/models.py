@@ -581,7 +581,19 @@ def installed_items(kind="all", q="", media="all"):
         )
     if media and media != "all":
         items = [item for item in items if item["media"] == media]
+    for item in items:
+        if item["kind"] == "checkpoints" and item["media"] == "images":
+            item["edit_only"] = _edit_only(item["path"])
     return items
+
+
+def _edit_only(path):
+    from ruinedfooocus.features.generation import comfy_templates
+
+    try:
+        return comfy_templates.edit_only(path)
+    except Exception:  # No template data: the badge is left out.
+        return False
 
 
 @router.get("/checkpoints/{name:path}/components", dependencies=[Depends(require_owner_mode)])
@@ -1014,6 +1026,12 @@ def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Quer
         diffusion_files = [f for f in row["files"] if f["folder"] in model_tasks.DIFFUSION_FOLDERS]
         primary = next((f for f in diffusion_files if f["name"] == declared), None)
         primary = primary or max(diffusion_files, key=lambda f: f["bytes"] or 0, default=None)
+        edits = bool(primary) and bool(comfy_templates.name_variant(primary["name"]))
+        if edits and comfy_templates.text_to_image(template):
+            # Text to Material: another model draws, the edit model only finishes.
+            drawing = (f for f in diffusion_files if not comfy_templates.name_variant(f["name"]))
+            primary = next(drawing, primary)
+            edits = False
         row["model"] = primary["name"] if primary else None
         can_create = bool(
             primary
@@ -1037,6 +1055,10 @@ def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Quer
             ):
                 editor_kind = "image"
         row["can_create"] = can_create
+        # Changes a given picture or video: it opens on Edit or Process, not Generate.
+        row["edit_only"] = edits or bool(
+            kind == "video" and edit and edit["videos"] and not edit["images"]
+        )
         row["editor_kind"] = editor_kind
     unknown = [entry for entry, row in zip(entries, rows, strict=True) if row["vram_bytes"] is None]
     key = task or "*"

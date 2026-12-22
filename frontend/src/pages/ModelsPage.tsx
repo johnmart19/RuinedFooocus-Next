@@ -40,6 +40,8 @@ interface ComponentRow {
 interface ComponentsPayload {
   checkpoint: string;
   family: string;
+  /** Only changes a given picture (Qwen Image Edit). */
+  edit_only?: boolean;
   choices: Record<string, string | null>;
   inventory?: { rows?: ComponentRow[] };
   /** Installed files that could fill each slot; incompatible ones are not offered. */
@@ -1116,6 +1118,7 @@ export const ModelsPage: React.FC = () => {
                       )}
                       <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white">
                         {familyLabel(item.family) || t(KIND_LABELS[item.kind] || item.kind)}
+                        {item.edit_only ? ` · ${t("Edit")}` : ""}
                       </span>
                     </div>
                     <div className="p-2.5 flex-1 flex flex-col justify-between gap-0.5 w-full min-w-0">
@@ -1159,7 +1162,8 @@ export const ModelsPage: React.FC = () => {
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="text-xs font-medium truncate">{item.display_name}</div>
                       <div className="text-[0.6875rem] text-[var(--rf-text-dim)] truncate">
-                        {familyLabel(item.family) || t(KIND_LABELS[item.kind] || item.kind)} ·{" "}
+                        {familyLabel(item.family) || t(KIND_LABELS[item.kind] || item.kind)}
+                        {item.edit_only ? ` · ${t("Edit")}` : ""} ·{" "}
                         {formatBytes(item.size_bytes) || item.kind}
                       </div>
                     </div>

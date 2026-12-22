@@ -4137,5 +4137,6 @@
   "library.reason_part_missing": "Manca una parte di questo modello diviso",
   "library.reason_chat_file": "La chat non può usare questo file da solo",
   "library.reason_no_chat_model": "Nessun modello di chat installato lo usa",
-  "library.reason_patch_unused": "Nessun workflow dei modelli installati lo usa"
+  "library.reason_patch_unused": "Nessun workflow dei modelli installati lo usa",
+  "models.edit_models": "Modelli di modifica"
 }

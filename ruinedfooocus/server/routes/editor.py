@@ -230,6 +230,16 @@ def get_editor_workflows(checkpoint: str = ""):
                 model_rows.append(
                     row(template, title, tags, not missing, "model", missing, model=kept, own=own)
                 )
+        # The page opens on the first: one that is ready, needs one picture, and was made
+        # for this very file, before one that downloads another 20 GB model.
+        files, chosen = template_classes.load(), Path(checkpoint).name.lower()
+        model_rows.sort(
+            key=lambda item: (
+                not item["installed"],
+                item["images"] > 1,
+                str((files.get(item["template"]) or {}).get("file") or "").lower() != chosen,
+            )
+        )
     tool_rows = []
     for entry in comfy_template_catalogue.entries(category="Image tool templates"):
         tags = entry.get("tags") or []

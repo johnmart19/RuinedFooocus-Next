@@ -305,6 +305,9 @@ occupied destination, incomplete file or uncertain category leaves the file
 in the inbox. Place split weights and complete Diffusers bundles in their
 documented folders. Use a model's own destination when you already know it.
 
+A download goes to the folder of the model itself, whichever page asked for it: Qwen
+Image Edit used by a 3D workflow still goes to `images`.
+
 ## Model Library
 
 Settings → Model Library lists every model file in the model folders, with audio.cpp

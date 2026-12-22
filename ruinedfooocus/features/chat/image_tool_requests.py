@@ -292,13 +292,11 @@ def chosen_model(value, models):
 
 
 def _edit_only(name):
-    """A file whose only workflow edits a picture (Qwen Image Edit): no text to image."""
+    """A file that only edits pictures (Qwen Image Edit): no text to image."""
     try:
-        from ruinedfooocus.backends.comfy import template_classes
-        from ruinedfooocus.features.generation.comfy_templates import template_index
+        from ruinedfooocus.features.generation import comfy_templates
 
-        own = template_classes.template_for_file(name)
-        return bool(own) and "Image Edit" in ((template_index().get(own) or {}).get("tags") or ())
+        return comfy_templates.edit_only(name)
     except Exception:
         return False
 

@@ -56,10 +56,13 @@ export interface WorkflowChoice {
 /** ComfyUI workflows that run on the current image, with their own options. */
 export function WorkflowPanel({
   checkpoint,
+  wanted = "",
   onChange,
   source,
 }: {
   checkpoint: string;
+  /** The workflow to open on, when the model has it. */
+  wanted?: string;
   onChange: (choice: WorkflowChoice | null) => void;
   /** The image being edited, drawn beneath crop regions. */
   source?: string | null;
@@ -78,8 +81,9 @@ export function WorkflowPanel({
       const next = [...res.model, ...res.tools].filter((row) => row.images >= 1);
       setRows(next);
       // Every workflow fetches its missing files when it first runs.
-      if (!next.some((row) => row.template === template)) {
-        setTemplate(next[0]?.template || "");
+      const asked = next.some((row) => row.template === wanted) ? wanted : "";
+      if ((asked && asked !== template) || !next.some((row) => row.template === template)) {
+        setTemplate(asked || next[0]?.template || "");
         setValues({});
         setExtras([]);
       }
@@ -90,7 +94,7 @@ export function WorkflowPanel({
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- the loader fetches before it sets state
     void load();
-  }, [checkpoint]);
+  }, [checkpoint, wanted]);
 
   const row = rows.find((item) => item.template === template) || null;
   const extraSlots = row ? Math.max(0, row.images - 1) : 0;
