@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 from ruinedfooocus.backends.comfy import workflow_runner as runner
+from ruinedfooocus.features.generation import comfy_templates as ct
 
 GB = 1024**3
 
@@ -46,6 +47,41 @@ class RunMemoryTests(unittest.TestCase):
         card = management(1, [])
         card.soft_empty_cache.side_effect = RuntimeError("device lost")
         runner._return_memory(card)
+
+
+class WorkingMemoryTests(unittest.TestCase):
+    def test_the_desktop_keeps_its_share_on_every_card(self):
+        from ruinedfooocus.backends.comfy.vram_budget import ceiling_margin
+
+        for size, least, most in ((4, 0.5, 0.5), (8, 0.6, 0.7), (12, 1, 1), (24, 1.5, 1.5)):
+            margin = ceiling_margin(size * GB) / GB
+            self.assertTrue(least <= margin <= most, f"{size} GB: {margin}")
+
+    def test_an_unused_second_reference_leaves_the_graph(self):
+        prompt = {
+            "1": {"class_type": "LoadImage", "inputs": {}},
+            "2": {"class_type": "LoadImage", "inputs": {}},
+            "3": {"class_type": "VAEEncode", "inputs": {"pixels": ["1", 0]}},
+            "4": {"class_type": "VAEEncode", "inputs": {"pixels": ["2", 0]}},
+            "5": {"class_type": "ReferenceLatent", "inputs": {"conditioning": ["9", 0], "latent": ["3", 0]}},
+            "6": {"class_type": "ReferenceLatent", "inputs": {"conditioning": ["5", 0], "latent": ["4", 0]}},
+            "7": {"class_type": "CFGGuider", "inputs": {"positive": ["6", 0]}},
+        }  # fmt: skip
+        ct._drop_spare_references(prompt, ["2"])
+        self.assertNotIn("6", prompt)
+        self.assertEqual(prompt["7"]["inputs"]["positive"], ["5", 0])
+        ct._drop_spare_references(prompt, [])
+        self.assertIn("5", prompt)
+
+    def test_a_run_that_does_not_fit_gives_up_its_cache_once(self):
+        prompt = {
+            "1": {"class_type": "UNETLoader", "inputs": {}},
+            "2": {"class_type": "FluxKVCache", "inputs": {"model": ["1", 0]}},
+            "3": {"class_type": "CFGGuider", "inputs": {"model": ["2", 0]}},
+        }
+        self.assertTrue(ct._use_less_memory(prompt))
+        self.assertEqual(prompt["3"]["inputs"]["model"], ["1", 0])
+        self.assertFalse(ct._use_less_memory(prompt))
 
 
 if __name__ == "__main__":

@@ -87,6 +87,43 @@ class Conv3dTests(unittest.TestCase):
         self.assertFalse(compat.unfolds_too_much(large, weight, *strided))
 
 
+class SlicedLayerTests(unittest.TestCase):
+    """Large matrix layers run in slices: other programs get the card in between."""
+
+    def test_slices_give_the_same_result(self):
+        import torch.nn.functional as functional
+
+        x, weight, bias = torch.randn(2, 501, 64), torch.randn(96, 64), torch.randn(96)
+        whole = functional.linear(x, weight, bias)
+        sliced = compat.linear_in_parts(functional.linear, 7, x, weight, bias)
+        self.assertTrue(torch.allclose(sliced, whole, atol=1e-5))
+
+    def test_only_layers_of_large_pictures_are_sliced(self):
+        weight = torch.empty(12288, 4096, device="meta")
+        self.assertEqual(compat.linear_parts(torch.empty(1, 4096, 4096, device="meta"), weight), 1)
+        large = torch.empty(1, 65536, 4096, device="meta")
+        self.assertGreater(compat.linear_parts(large, weight), 7)
+
+    def test_a_wide_inner_layer_never_needs_one_huge_block(self):
+        from unittest.mock import patch
+
+        sizes = []
+
+        class Layer(torch.nn.Module):
+            def forward(self, x):
+                sizes.append(tuple(x.shape))
+                return x * 2
+
+        Layer.forward = compat.in_slices(Layer.forward, 4)
+        x = torch.randn(1, 1000, 8)
+        with torch.no_grad(), patch.object(compat, "MLP_BLOCK", 32 * 1000):
+            self.assertTrue(torch.equal(Layer()(x), x * 2))
+        self.assertEqual(len(sizes), 4)
+        with torch.no_grad():
+            Layer()(x)
+        self.assertEqual(sizes[-1], (1, 1000, 8))  # small enough: in one piece
+
+
 class LoadedModelsTests(unittest.TestCase):
     def test_a_list_that_changes_while_it_is_walked_is_walked_again(self):
         from types import SimpleNamespace

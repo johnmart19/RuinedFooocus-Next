@@ -922,6 +922,51 @@ def _use_small_writer_pictures(prompt):
             node["inputs"][name] = [scaled, 0]
 
 
+def _drop_spare_references(prompt, loaders):
+    """Take the reference pictures of unused inputs out of the graph.
+
+    FLUX.2 Klein's workflow takes two; with one picture the second input got the same one
+    again, which doubled the picture cache (2 GB more working memory) for nothing."""
+    loaders = set(loaders)
+    for key, node in list(prompt.items()):
+        if node["class_type"] != "ReferenceLatent" or not isinstance(
+            node["inputs"].get("latent"), list
+        ):
+            continue
+        source = str(node["inputs"]["latent"][0])
+        pictures = {
+            up
+            for up in (source, *_upstream(prompt, source))
+            if prompt[up]["class_type"] == "LoadImage"
+        }
+        if pictures and pictures <= loaders:
+            _relink(prompt, [key, 0], node["inputs"]["conditioning"])
+            prompt.pop(key)
+
+
+def _use_less_memory(prompt):
+    """Trade speed for working memory after a run did not fit; False when nothing is left.
+
+    FLUX.2 Klein keeps what it computed for its reference pictures; without that cache each
+    step computes it again."""
+    caches = [key for key, node in prompt.items() if node["class_type"] == "FluxKVCache"]
+    for key in caches:
+        _relink(prompt, [key, 0], prompt[key]["inputs"]["model"])
+        prompt.pop(key)
+    return bool(caches)
+
+
+def _memory_advice():
+    from ruinedfooocus.backends.comfy import vram_budget
+
+    free = vram_budget.working_memory()
+    room = f" Free for it now: {free / 1024**3:.1f} GB." if free else ""
+    return (
+        f"This picture needs more graphics memory than is free.{room} Choose a smaller size or "
+        "a smaller model, or close programs that use the graphics card."
+    )
+
+
 def _schedule_from(prompt, key, widget, parts):
     """Copies the way from a text widget to each text encoder it feeds."""
     paths, encoders = [[key]], []
@@ -4810,12 +4855,14 @@ def compose(template_id, model_path, data, loras=(), components=None):
     _apply_values(prompt, flow, found, values, advanced)
     loaders = image_loaders(template_id)
     images = list(edit_images or ())
+    unused = loaders[len(images) :] if images else ()
     if images and len(images) < len(loaders):
         # A template for more images than given (the model file's own edit template):
         # spare inputs get the last image, not the template's sample file.
         images += [images[-1]] * (len(loaders) - len(images))
     for key, image in zip(loaders, images, strict=False):
         prompt[key]["inputs"]["image"] = image
+    _drop_spare_references(prompt, unused)
     if data.get(VIEWS_KEY):
         _use_views(prompt, media_image_name, data[VIEWS_KEY])
     elif media_image_name:
@@ -6326,6 +6373,11 @@ class pipeline:
             except workflow_runner.WorkflowError as error:
                 if stopped:
                     raise stopped[0] from None
+                if "out of memory" in str(error).lower():
+                    if attempt < MAGIC_PROMPT_TRIES and _use_less_memory(prompt):
+                        print("Too little free GPU memory: again without the cache.", flush=True)
+                        continue
+                    raise workflow_runner.WorkflowError(_memory_advice()) from error
                 again = attempt < MAGIC_PROMPT_TRIES and MAGIC_PROMPT_FAILED in str(error)
                 if not again or not reseed_magic_prompt(prompt):
                     raise

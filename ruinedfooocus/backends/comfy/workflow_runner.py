@@ -158,6 +158,12 @@ def ensure_builtin_nodes():
         import os
 
         import nodes
+        import torch
+
+        if torch.version.hip:
+            from ruinedfooocus.backends.comfy.comfy_compat import slice_large_layers
+
+            slice_large_layers()
 
         # ComfyUI's loader imports comfy_config from beside nodes.py; without that
         # folder on the path every extension logs a pyproject.toml warning.

@@ -631,6 +631,107 @@ def unfolds_too_much(x, weight, stride, padding, dilation, groups):
     return frames > 0 and x.shape[1] * kernel * pixels * x.element_size() > CONV3D_WORKSPACE
 
 
+# One matrix layer on 96 compute units handles about 3.7e13 products a second; this share
+# takes about 10 ms. Pictures of 16 megapixels have layers of 0.3 s in one piece: no other
+# program gets the card meanwhile, and a 60 fps video loses 20 frames.
+LINEAR_PART = 3.7e11
+# A layer inside a transformer's MLP that would need more memory than this in one block.
+MLP_BLOCK = 512 * 1024 * 1024
+
+
+def linear_parts(x, weight, units=FULL_UNITS):
+    """In how many slices of its tokens to run one matrix layer."""
+    if x.ndim < 2 or x.shape[-2] < 2:
+        return 1
+    share = LINEAR_PART * max(1, units) / FULL_UNITS
+    products = x.numel() * weight.shape[0]
+    return max(1, min(x.shape[-2], round(products / share)))
+
+
+def linear_in_parts(linear, parts, x, weight, bias=None):
+    """The same result as one call: every token is computed on its own."""
+    result = x.new_empty((*x.shape[:-1], weight.shape[0]))
+    step = -(-x.shape[-2] // parts)
+    for start in range(0, x.shape[-2], step):
+        part = slice(start, start + step)
+        result[..., part, :] = linear(x[..., part, :], weight, bias)
+    return result
+
+
+def configure_rocm_linear():
+    """Matrix layers in slices, so that other programs get the card in between."""
+    import torch
+    import torch.nn.functional as functional
+
+    if not torch.version.hip or getattr(functional.linear, "_rf_rocm", False):
+        return False
+    original = functional.linear
+    plain = (torch.Tensor, torch.nn.Parameter)
+
+    @lru_cache(maxsize=32)
+    def units(device):
+        properties = torch.cuda.get_device_properties(device)
+        return int(getattr(properties, "multi_processor_count", 0) or FULL_UNITS)
+
+    def linear(input, weight, bias=None):
+        if (
+            input.is_cuda
+            and type(weight) in plain
+            and type(input) in plain
+            and not torch.is_grad_enabled()
+        ):
+            parts = linear_parts(input, weight, units(input.device))
+            if parts > 1:
+                return linear_in_parts(original, parts, input, weight, bias)
+        return original(input, weight, bias)
+
+    linear._rf_rocm = True
+    functional.linear = linear
+    return True
+
+
+def in_slices(forward, growth):
+    """``forward`` of a layer that treats every token on its own, run on slices when its
+    widest inner result would be a block larger than MLP_BLOCK. The driver needs one free
+    piece for each block; without one it takes system RAM, with gigabytes of the card free."""
+    from functools import wraps
+
+    @wraps(forward)
+    def run(self, x):
+        import torch
+
+        if not isinstance(x, torch.Tensor) or x.ndim < 3 or torch.is_grad_enabled():
+            return forward(self, x)
+        parts = -(-int(x.numel() * x.element_size() * growth) // MLP_BLOCK)
+        dim = max(range(x.ndim - 1), key=lambda i: x.shape[i])
+        parts = min(parts, x.shape[dim])
+        if parts < 2:
+            return forward(self, x)
+        return torch.cat([forward(self, part) for part in x.chunk(parts, dim)], dim)
+
+    run._rf_slices = True
+    return run
+
+
+def slice_large_layers():
+    """The wide inner layers of the models that draw large pictures."""
+    import importlib
+
+    done = []
+    for module, name, growth in (
+        ("comfy.ldm.krea2.model", "SwiGLU", 4),
+        ("comfy.ldm.cosmos.predict2", "GPT2FeedForward", 4),
+    ):
+        try:
+            layer = getattr(importlib.import_module(module), name)
+        except (ImportError, AttributeError):  # A later ComfyUI may move it.
+            continue
+        if not getattr(layer.forward, "_rf_slices", False):
+            layer.forward = in_slices(layer.forward, growth)
+        done.append(name)
+    return done
+
+
 def one_step(x, weight, padding, dilation, groups):
     """A 3D convolution whose kernel is as large as its input: one result per item."""
     return (
@@ -762,6 +863,7 @@ def configure_torch_compatibility():
 
     configure_rocm_attention()
     configure_rocm_conv3d()
+    configure_rocm_linear()
     if not (2, 4) <= tuple(int(v) for v in torch.__version__.split(".")[:2]) <= (2, 6):
         return
     # Torch 2.4–2.6 understand typing.List but not list[T] in custom-op schemas.

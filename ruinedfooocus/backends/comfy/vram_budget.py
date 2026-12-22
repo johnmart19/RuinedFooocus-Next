@@ -208,6 +208,41 @@ def _margin(management, aimdo_enabled):
     return min(4 * 1024**3, max(MARGIN, total_vram // 6))
 
 
+LEAST_CEILING = 0.05
+_ceiling = {}
+
+
+def working_memory():
+    """The bytes PyTorch may use now, or None when they are not limited."""
+    return _ceiling.get("bytes")
+
+
+def ceiling_margin(total):
+    """What stays free on a card of this size: the desktop, browsers and videos need new
+    memory all the time. With 23.3 of 24 GB in use Windows was a slideshow, at 21.6 smooth."""
+    return int(min(1.5 * 1024**3, max(0.5 * 1024**3, total / 12)))
+
+
+def limit_working_memory(management, external):
+    """Let PyTorch take only what the card really has free; returns the share of the card.
+
+    The driver on Windows never refuses memory: beyond the card it hands out system RAM,
+    forty times slower. As little as 0.4 GB of working memory there made every step eight
+    times longer and froze the desktop for a second at a time. At a ceiling PyTorch first
+    gives back what it only keeps for later, and then fails cleanly. Weights are not
+    affected: ComfyUI streams them from RAM, which costs tenths of a second."""
+    import torch
+
+    device = management.get_torch_device()
+    if platform.system() != "Windows" or getattr(device, "type", "") != "cuda":
+        return None
+    total = int(torch.cuda.get_device_properties(device).total_memory)
+    share = min(1.0, max(LEAST_CEILING, (total - int(external) - ceiling_margin(total)) / total))
+    torch.cuda.set_per_process_memory_fraction(share, device)
+    _ceiling["bytes"] = int(share * total)
+    return share
+
+
 def apply(external=None):
     """Set ComfyUI's reserve to what other processes hold now; returns it in bytes."""
     from comfy.cli_args import args
@@ -228,6 +263,10 @@ def apply(external=None):
     margin = _margin(management, aimdo_enabled)
     reserve = max(default, int(external) + margin)
     management.EXTRA_RESERVED_VRAM = reserve
+    try:
+        limit_working_memory(management, external)
+    except Exception as error:  # An older PyTorch or a device without the setting.
+        logging.debug("Working memory is not limited: %s", error)
     if aimdo_enabled:
         try:
             import comfy_aimdo.control as control
