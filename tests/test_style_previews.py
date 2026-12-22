@@ -23,6 +23,26 @@ class StylePreviewTests(unittest.TestCase):
             with Image.open(path) as image:
                 self.assertEqual(image.size, make_style_previews.CARD, style)
 
+    def test_every_card_has_the_recipe_that_drew_it(self):
+        cards = make_style_previews.cards()
+        self.assertEqual(set(cards), self.styles)
+        for style, made in cards.items():
+            self.assertNotIn("-artist", made["prompt"], style)
+            self.assertNotIn("{prompt}", made["prompt"], style)
+            job = make_style_previews.request_of(made)
+            self.assertEqual((job["styles"], job["random_seed"]), ([], False))
+            if "crop" in made:
+                left, top, right, bottom = made["crop"]
+                self.assertTrue(0 <= left < right <= made["width"], style)
+                self.assertTrue(0 <= top < bottom <= made["height"], style)
+
+    def test_words_about_bodies_only_where_there_is_one(self):
+        models = make_style_previews.MODELS
+        nova, klein = models["N"], models["F"]
+        self.assertIn("bad hands", make_style_previews.negative_for(nova, "1girl, hoodie"))
+        self.assertNotIn("nsfw", make_style_previews.negative_for(nova, "a lake at dawn"))
+        self.assertEqual(make_style_previews.negative_for(klein, "a woman"), "")
+
 
 if __name__ == "__main__":
     unittest.main()

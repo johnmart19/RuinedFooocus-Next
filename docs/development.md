@@ -273,7 +273,10 @@ their publisher's settings.
 2. Look at every original at full size. Redraw it when anatomy, faces or words are wrong:
    change the subject or the model in the list, delete the card and run step 1 again. Put
    words in quotes and say "the only text is"; otherwise end with "no text".
-3. Copy the cards to `ruinedfooocus/resources/assets/style_previews` and run
+3. Pick from several candidates with `--keep SLUG:N8 ... --originals tmp/full --out tmp/cards`: it
+   also writes the recipe of the card (final prompt, model, seed, settings) to
+   `tools/data/style_cards.json`. `--again --only "Style: ..."` draws a card from its recipe.
+4. Copy the cards to `ruinedfooocus/resources/assets/style_previews` and run
    `python tools/check_cpu.py test_style_previews.py`.
 
 ## Finding mistakes before the code runs

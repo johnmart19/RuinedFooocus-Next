@@ -1,0 +1,3515 @@
+{
+  "Artify: 3D": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "cinema art by Pixar, a sculpted fantasy creature on a pedestal, no text, no signature, Heartfelt, emotionally resonant, imaginative",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: abstract": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "abstract art by Tatiana Hordiienko, painting, shapes of light and movement, no text, no signature, surrealism, dreamlike, symbolic, emotional",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "crop": [0, 0, 1281, 961]
+  },
+  "Artify: all": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "vibrant art by James Gilleard, a village on a hill beside a river, no text, no signature, Retro-inspired art, geometric shapes, vibrant colors, nostalgic themes, dynamic compositions",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: angular": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "cubism art by Lyonel Feininger, a mountain range made of sharp planes, no text, no signature, Expressionism, Cubism, Bauhaus, cityscapes, dynamic compositions, bold colors",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: anime": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "surrealism art by Tsubasa Nakai, 1girl, short black hair, yellow raincoat, bus stop, rain, evening, Hyperrealism, urban landscapes, detailed",
+    "negative": "text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Artify: architecture": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "dark art by Eugène Atget, a grand concert hall beside the water, Documentary photography, capturing the streets of Paris, urban landscapes, architectural details, timeless and atmospheric black and white imagery, influencing surrealism and modernism",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: art deco": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "art deco art by Jean Dupas, the entrance of a grand theatre at night with golden doors, no signs, no people, no text, no signature, art deco, elegant, decorative, stylized, luxurious",
+    "negative": "",
+    "seed": 61,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: art nouveau": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "art nouveau art by Hector Guimard, profile portrait of a woman with irises in her hair, no text, Art Nouveau architect, iconic Paris Metro entrances, organic forms, decorative ironwork, fluid lines",
+    "negative": "",
+    "seed": 7,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Artify: baroque": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "art deco art by Francesco Solimena, a banquet table with fruit, silver and a burning candle, no text, no signature, baroque, dramatic, religious",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: bauhaus": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "art by Herbert Bayer, circles, triangles and a staircase, no text, no signature, Bauhaus, modernist design, innovative use of typography and graphic design, minimalist and geometric compositions, blending art with functionality",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "crop": [42, 0, 1338, 972]
+  },
+  "Artify: cartoon": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "cartoon art by Jim Davis, a cheerful mailman riding a bicycle through a small town, no text, no signature, cartoonist, witty and comedic illustrations",
+    "negative": "",
+    "seed": 51,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: character": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "character art by Ron Miller, a pirate captain with a black beard and a feathered hat, head and shoulders, no text, no signature, Science fiction art, space exploration, cosmic landscapes",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: children's illustration": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "children's illustration art by Patricia Polacco, a tiny astronaut and a small robot planting flowers on a little moon, no text, no signature, children's illustration, heartwarming, storytelling",
+    "negative": "",
+    "seed": 51,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    },
+    "crop": [0, 17, 1083, 829]
+  },
+  "Artify: cityscape": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "architecture art by Cornelis Springer, a rainy avenue with trams at dusk, no signs or text, no text, no signature, architectural, cityscapes, precise",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: clean": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "watercolor art by A. J. Casson, a white cup and a green plant on a table, no text, no signature, Group of Seven, Canadian landscape painting, serene and atmospheric scenes, mastery of color and light",
+    "negative": "",
+    "seed": 7,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Artify: cloudscape": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "magic realism art by Rob Gonsalves, towering clouds above a flat green plain, no text, no signature, Surrealism, magical realism, optical illusion art, dreamlike landscapes, imaginative compositions",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: collage": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "collage art by David Wojnarowicz, a vase of flowers cut from colored paper on a plain background, no faces, no text, no signature, Multimedia art, activism, queer culture",
+    "negative": "",
+    "seed": 61,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: colorful": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "abstract art by Kenneth Noland, Painting, a hot air balloon festival above green hills, no text, no signature, Color field painting, geometric abstraction, concentric circles",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: comics": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "illustration art by Dave Stevens, a detective in a trench coat, seen from the chest up, no text, no speech bubbles, Comic books, graphic novels, retro style, pin-up art",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: cubism": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "art by Auguste Herbin, a still life with a mandolin and a jug, no text, no signature, Abstract art, geometric abstraction, colorful compositions, simplified forms, visual harmony",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "crop": [56, 63, 1281, 982]
+  },
+  "Artify: dark": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "surrealism art by Yuri Shwedoff, a hooded figure in a ruined temple with a single torch, no text, no signature, Science fiction, dystopian landscapes, cinematic atmosphere, dramatic lighting",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: detailed": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "detailed art by Anja Percival, a watchmaker's workshop full of clocks and tools, no text, no signature, figurative, abstract, organic forms",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "crop": [0, 0, 1309, 982]
+  },
+  "Artify: digital": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "digital art by Ilya Kuvshinov, a glass city floating above the ocean, no people, no text, no signature, anime-inspired, digital painting, soft colors, emotional, cinematic",
+    "negative": "",
+    "seed": 61,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: expressionism": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "expressionism art by Juan Gris, a night cafe with green light and crooked houses, no text, no signature, Cubism, geometric abstraction, still life compositions, colorful and fragmented forms",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: fantasy": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "fantasy art by Michael Parkes, a wizard's tower on a rock with a dragon circling it, no text, no signature, mystical realism, symbolic, ethereal, fantasy",
+    "negative": "",
+    "seed": 21,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: fashion": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "art by Tyler Shields, Photography, a model in a sculptural red coat, seen from the waist up, arms at her sides, no text, no signature, Provocative, controversial, celebrity portraiture, cinematic aesthetic",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: fauvism": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "high contrast art by Arthur Dove, a harbor with fishing boats in wild unnatural colors, no text, no signature, Abstract, early American modernist, color harmonies, organic shapes, landscapes",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: figurativism": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "figurativism art by Saturno Butto, Painting, a woman sitting beside a window, seen from the chest up, no text, no signature, contemporary surrealism, dark and macabre imagery, intricate symbolism",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: gore": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "photography art by David LaChapelle, a skeleton knight on a throne of rusty armor, both hands resting on one sword, no text, no signature, surreal, pop culture, vibrant colors, celebrity portraits, kitsch",
+    "negative": "",
+    "seed": 61,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: graffiti": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "graffiti art by Rone, a painted wall with the giant colorful face of a woman wearing headphones, no text, no signature, portraiture, large-scale murals, photorealistic, urban landscapes, atmospheric",
+    "negative": "",
+    "seed": 52,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: graphic design": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "graphic design art by Barbara Kruger, a festival poster with bold shapes and a guitar, the word \"MUSIC\" in large letters, no other text, bold text overlays, feminist, political commentary, collage",
+    "negative": "",
+    "seed": 8,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Artify: greg mode": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "landscape art by Cliff Chiang, a knight before a giant dragon in a burning valley, no text, no signature, dynamic storytelling, expressive, bold, cinematic, iconic character design",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: high contrast": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "high contrast art by Charles Gwathmey, a young man's face lit from one side, no text, no signature, Postmodern architect, modernist principles, geometric forms, clean lines, spatial compositions",
+    "negative": "",
+    "seed": 52,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: horror": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "art by Dario Argento, film, a scarecrow in a foggy field at night, no text, no signature, stylish, horror maestro, giallo",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: impressionism": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "impressionism art by Henri Lebasque, a garden path with roses and a white gate, no text, no signature, French impressionist, landscapes, light-filled",
+    "negative": "",
+    "seed": 23,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: installation": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "installation art by Carsten Holler, hundreds of glowing glass spheres hanging in a dark hall, no text, no signature, Conceptual art, immersive experiences, playful",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: landscape": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "colorful art by Erin Hanson, a valley with a lake, pine trees and snowy mountains, no text, no signature, Impressionism, plein air landscapes, vibrant colors, bold brushwork, contemporary interpretation of nature",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: light": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "art by Thomas Hawker, sunbeams falling through a forest onto a mossy stone path, no text, no signature, realism, landscapes, atmospheric, serene",
+    "negative": "",
+    "seed": 22,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    },
+    "crop": [0, 0, 1083, 812]
+  },
+  "Artify: line drawing": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "line drawing, a woman playing the violin, upper body, no text, no signature",
+    "negative": "",
+    "seed": 51,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: low contrast": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "whimsical art by David Brayne, a misty lake with a rowing boat, no text, no signature, Hyperrealism, trompe-l'oeil, detailed still life, reflective surfaces",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: luminism": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "landscape art by Sanford Robinson Gifford, Painting, a calm bay with sailing ships at golden sunset, no text, no signature, Hudson River School, luminism, majestic landscapes, atmospheric effects, sublime nature",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "crop": [99, 0, 1408, 982]
+  },
+  "Artify: magical realism": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "magical realism art by Alex Alemany, a small house floating above a quiet lake at night, no text, no signature, Surreal urban landscapes, magical realism, atmospheric lighting, architectural elements, dreamlike compositions, mysterious narratives",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: manga": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime art by Katsuhiro Otomo, 1girl, short hair, holding a sword, monochrome, screentones, city street, cyberpunk, detailed, post-apocalyptic, gritty",
+    "negative": "text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Artify: melanin": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "monochromatic art by Roy DeCarava, portrait of a Black woman with a golden headwrap and earrings, looking at the viewer, no text, no signature, documentary photography, exploration of African American life and culture, poetic and intimate imagery",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: messy": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "scene art by Dean Cornwell, an artist's desk covered with paint, brushes and sketches, no text, no signature, Golden Age illustrator, dynamic and narrative illustrations, historical and adventure themes",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    },
+    "crop": [138, 26, 1152, 786]
+  },
+  "Artify: monochromatic": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "photography art by Jerry Schatzberg, a snowy forest with a single cabin, all in blue, no text, no signature, celebrity portraits, fashion photography, cinematic, intimate, candid moments",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: nature": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "nature art by Lisa Parker, a waterfall in a green canyon with ferns and mist, no text, no signature, Fantasy art, magical themes, mystical, wildlife",
+    "negative": "",
+    "seed": 52,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: photography": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "colorful art by Michael Shainblum, a street with flower buckets in the morning light, no people, no signs, no text, no signature, Landscape, astrophotography, long exposure, vibrant colors",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: pop art": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "colorful art by Lady Gaga, a pair of red lips, no text, pop music, avant-garde, eclectic",
+    "negative": "",
+    "seed": 7,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Artify: popular": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "character art by Classic Disney, Animation, a wheat field with a winding road and tall trees, no text, no signature, Whimsical, magical, musical, timeless storytelling",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: portrait": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "art by Charles Willson Peale, painting, a young man with curly hair and a blue scarf, no text, no signature, portraits, historical figures, realism",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: primitivism": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "primitivism art by Craigie Aitchison, two women carrying fruit baskets through a jungle with giant leaves, no text, no signature, Figurative painting, simplified forms, bold color contrasts, spiritual themes, religious symbolism, Scottish landscapes, poetic compositions",
+    "negative": "",
+    "seed": 51,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: psychedelic": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "clean art by Victor Moscoso, a garden of swirling flowers, no text, no signature, Psychedelic art, vibrant colors, concert posters",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: realism": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "romanticism art by Robert S. Duncanson, Painting, a farm with a hay cart at noon, no people, no text, no signature, Hudson River School, landscapes, luminous skies, pastoral scenes",
+    "negative": "",
+    "seed": 22,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    },
+    "crop": [92, 17, 1129, 795]
+  },
+  "Artify: renaissance": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "renaissance art by Sebastiano del Piombo, half-length portrait of a noblewoman in front of a landscape, hands not visible, no text, no signature, Italian Renaissance, Venetian school, portraits, rich colors, dramatic lighting",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: romanticism": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "romanticism art by Auguste Toulmouche, Painting, a wanderer seen from behind on a cliff above a sea of fog, no text, no signature, Academic realism, elegant portraits",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "crop": [141, 0, 1408, 950]
+  },
+  "Artify: scene": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "character art by Matt Fraction, a cozy empty tavern with a fireplace and candles, no text, no signature, innovative storytelling, witty dialogue, character-driven narratives",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: sci-fi": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "fantasy art by John Berkey, a colossal spaceship over a desert outpost, no text, no signature, science fiction, futuristic landscapes, dramatic perspectives",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: sculpture": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "sculpture art by Tim Hawkinson, a marble statue of a dancing woman in a flowing robe, no text, no signature, contemporary, surreal, assemblage, unconventional",
+    "negative": "",
+    "seed": 52,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: seascape": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "landscape art by Martin Johnson Heade, a sailing ship in high waves during a storm, no text, no signature, American landscape painting, still life, tropical landscapes, luminous light effects, detailed realism",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: space": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "sci-fi art by John Harris, planets and an astronaut above a moon base, no text, no signature, Science fiction art, space art, imaginative landscapes, futuristic scenes, cinematic compositions",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: stained glass": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "art by Louis Comfort Tiffany, a round rose window with colorful petals, no text, no signature, Art Nouveau, Tiffany glass, colorful, intricate",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: still life": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "art by Juan van der Hamen, pears, a copper pot and a linen cloth, no text, no signature, Still life, realism, rich colors",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: storybook realism": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "storybook realism art by Eyvind Earle, a woman and a man with backpacks crossing a wooden bridge over a stream, no text, no signature, Mid-century illustration, landscapes, stylized trees, rich colors, intricate detail",
+    "negative": "",
+    "seed": 52,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: street art": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "colorful art by Camille Walala, a mural of a red balloon on a grey wall, no text, Bold geometric patterns, vibrant colors, playful designs",
+    "negative": "",
+    "seed": 7,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Artify: streetscape": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "watercolor art by John Salminen, an old european street with empty cafe tables, no people, no signs, no text, no signature, urban landscapes, watercolor, dynamic compositions, bold colors, architectural detail",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "crop": [0, 0, 1267, 950]
+  },
+  "Artify: surrealism": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "surrealism art by Emerico Imre Toth, a man in a suit walking up a staircase that floats above the sea, no text, no signature, Monumental, figurative, expressive",
+    "negative": "",
+    "seed": 51,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: symbolism": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "art by Louis Welden Hawkins, a glowing sphere among dark roses, no text, no signature, Symbolism, mystical art, allegorical themes, dreamlike imagery, rich colors, spiritual depth",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Artify: textile": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "textile art by William Morris, a woven tapestry with birds and pomegranates, no text, no signature, Arts and Crafts Movement, floral patterns, decorative arts",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Artify: ukiyo-e": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "ukiyo-e art by Lesser Ury, a woman with a red paper umbrella on a wooden bridge in the rain, no seal, no text, no signature, Impressionist, cityscapes, atmospheric",
+    "negative": "",
+    "seed": 63,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "crop": [84, 40, 1311, 961]
+  },
+  "Artify: vibrant": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "vibrant art by Cyril Pontet, a dancer in a feathered carnival costume, arms raised, no text, no signature, Impressionism, landscapes, plein air painting",
+    "negative": "",
+    "seed": 52,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "crop": [70, 0, 1338, 950]
+  },
+  "Artify: watercolor": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "watercolor art by Jane Small, Painting, an old farmhouse with sunflowers, no text, no signature, Fantasy art, whimsical, ethereal",
+    "negative": "",
+    "seed": 33,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    },
+    "crop": [0, 0, 1037, 778]
+  },
+  "Artify: whimsical": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "whimsical art by Anton Pieck, a tiny house with lit windows inside a giant teapot in a meadow, no text, no signature, nostalgic, detailed, fairy tale illustrations",
+    "negative": "",
+    "seed": 51,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: ads-advertising": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "advertising poster, a bottle of orange juice with splashing juice and fresh orange slices, the word \"FRESH\" in large letters, no other text, commercial advertisement, bold eye-catching layout, clean studio lighting, glossy, professional product photography, vibrant",
+    "negative": "",
+    "seed": 8,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: ads-automotive": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "automotive advertisement, a parked silver sports car on a coastal mountain viewpoint at sunset, dark tinted windows, no license plate text, no text, no signature, car commercial, sleek vehicle, glossy reflections, dynamic low angle, dramatic lighting, professional photography",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: ads-corporate": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "corporate photograph, four colleagues talking around a table in a bright glass meeting room with a city view, no screens, no text, modern bright business setting, clean uncluttered composition, neutral blue and white tones, soft even lighting, professional business photography",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: ads-fashion editorial": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "fashion editorial photograph, a woman in a flowing emerald evening gown standing on a marble staircase, arms at her sides, no text, no signature, high fashion photography, stylish pose, elegant styling, dramatic studio lighting, clean full-frame picture",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: ads-food photography": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "food photography, a stack of pancakes with berries and dripping honey, appetizing close-up, soft natural window light, shallow depth of field, garnished and plated, culinary magazine",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: ads-luxury": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "luxury advertisement, a gold ring with a large emerald on black velvet, no text, no signature, elegant and sophisticated, gold and black palette, glossy surfaces, soft dramatic spotlight, high-end product photography",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: ads-real estate": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "real estate photograph, a modern family house with large windows, a lawn and a pool, bright inviting property, wide-angle lens, straight verticals, clean, well-lit, architectural photography",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: ads-retail": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "retail product packaging, a box of herbal tea with leaves and flowers, the label says \"HERBAL TEA\", no other text, colorful packaging design, bold label, product shot on a clean background, bright even lighting, commercial",
+    "negative": "",
+    "seed": 8,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: anime-90s retro cel": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "1990s anime screencap, 1girl, solo, short brown hair, red hair ribbon, denim jacket, city at dusk, looking at viewer, upper body, retro artstyle, hand-painted cel animation, slightly faded colors, soft film grain, hard two-tone shadows, thin ink outlines, painted background, gentle bloom, 4:3 television look",
+    "negative": "photo, realistic, 3d, modern digital art, glossy shading, neon, sharp digital gradients, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-acid color": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime illustration, 1girl, solo, short white hair, dark purple coat, looking at viewer, upper body, from below, acid color palette of hot red, cyan and deep purple with yellow edges, thermal color shadows, flat posterized shading, red sky with cyan clouds, black shards flying, tilted low angle, wide lens distortion, risograph grain",
+    "negative": "photo, realistic, 3d, natural colors, pastel colors, white background, soft shading, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 10,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-anaglyph": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anaglyph anime art, 1girl, solo, long hair, small horns, smirk, looking at viewer, portrait, strong red and cyan color channel offset on every edge, dark background, cold blue skin tones, rough comic hatching, close-up, unsettling grin, old 3d-glasses comic look",
+    "negative": "photo, realistic, 3d, warm colors, clean, bright background, soft shading, pastel colors, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-burned exposure": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "burned overexposed anime render, 1girl, solo, black bob cut, sunglasses, black leather coat, portrait, serious, crushed blacks and blown-out whites, dirty crimson and purple stains, scratched film, chromed highlights, early 2000s game render look, extreme contrast, underground tape cover",
+    "negative": "clean, pastel colors, soft lighting, smooth gradient, cute, bright colors, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 7,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-cathedral frame": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "ornate anime cover of 1girl, solo, long white hair, green eyes, halo, white frilled dress, angel wings, looking at viewer, upper body inside a carved ivory baroque frame with columns, purple gemstones and vines, soft holy light rays, white feathers, cream and violet palette, symmetrical layout",
+    "negative": "photo, realistic, 3d, dark colors, modern clothing, cropped frame, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-character card": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime game character art, 1girl, solo, short green hair, white tactical coat, long pants, boots, full body, standing, arms at sides, looking at viewer, full body, dynamic pose, simple white background with one large faint emblem and diagonal color shapes, intricate outfit details, polished rendering, crisp lineart, gacha game splash art",
+    "negative": "photo, realistic, 3d, detailed scenery, cropped, close-up, monochrome, sketch, text, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 10,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-chibi doodle": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "chibi doodle, 1girl, solo, chibi, orange bob cut, grey jacket, happy, closed eyes, open mouth, full body, arms at sides, yellow background, chibi, simple flat mascot drawing, big head and tiny body, uneven hand-drawn black outline, flat colors without shading, bright solid yellow background, silly deadpan expression, internet sticker",
+    "negative": "photo, realistic, 3d, white background, detailed shading, gradient, detailed background, realistic proportions, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 7,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-chrome y2k": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "chrome y2k anime art, 1girl, solo, silver bob cut, tinted visor, shiny silver puffer jacket, chrome stars, looking at viewer, portrait, liquid metal shapes, glossy silver and icy blue, lens flares, futuristic tribal chrome ornaments, translucent plastic, cool studio light, year 2000 cyber design",
+    "negative": "photo, realistic, 3d, warm colors, rustic, matte, vintage paper, plain background, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-city pop": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "city pop album illustration, adult woman, solo, wavy purple hair, sunglasses on head, white jacket, beach, ocean, sunset, palm trees, upper body, 1980s anime style, soft watercolor-like paint, pastel turquoise, pink and peach, palm trees, seaside city lights, vertical neon signs, clean shapes, breezy summer night mood",
+    "negative": "photo, realistic, 3d, dark, gritty, modern, grunge, monochrome, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 61,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "crop": [123, 77, 911, 668]
+  },
+  "Style: anime-clear-line adventure": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "clear line anime adventure illustration, an adult adventurer man with brown hair and a teal cape on a cliff above a harbor town with windmills, no text, clean ink outlines, flat light colors, vast pale sky with streaky clouds, tiny detailed town far below, wind, glowing petals, sense of travel",
+    "negative": "",
+    "seed": 9,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: anime-color pop portrait": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime portrait, 1girl, solo, teal twintails, teal background, black t-shirt, silver necklace, hand near her chin, looking at viewer, upper body, vivid saturated solid color background filling the whole frame, the background color matches the hair, crisp thin lineart, clean cel shading with soft gradients, pale skin, jewel-like detailed eyes with bright highlights, modern pixiv illustration",
+    "negative": "photo, realistic, 3d, white background, grey background, scenery, thick outlines, blurry, watermark, signature, artist name, web address, nsfw",
+    "seed": 7,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: anime-cozy pastel": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "cozy slice of life anime illustration, 1girl, solo, adult, black hair, cat ears, red eyes, oversized cream sweater, long pants, sitting upright on a sofa, tabby cat lying beside her, houseplant, window, soft smile, warm pastel palette, soft afternoon window light, gentle blush, rounded shapes, light clean lineart, plants and small household details, calm homely mood",
+    "negative": "photo, realistic, 3d, dark, neon, horror, high contrast, action, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-crimson bloom": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "delicate anime illustration, 1girl, solo, long blonde hair, red sweater, looking at viewer, upper body, field of red poppies, very fine thin lineart, faded sage green and dusty pink background, scattered deep crimson flowers, muted skin tones, red accents, high viewpoint, melancholic, flat soft shading, slightly grainy",
+    "negative": "photo, realistic, 3d, thick outlines, vivid background, neon, dark background, blood, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 10,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-crimson night": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "low-key anime illustration of 1girl, solo, black twintails, red eyes, black frilled dress, long sleeves, armchair, smirk, red moon, window, upper body, almost black violet shadows, thin warm rim light, blood-red moonlight through tall windows, quiet sinister mood",
+    "negative": "photo, realistic, 3d, daylight, bright colors, flat lighting, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-dark aura": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "dark fantasy anime key visual, 1boy, solo, short black hair, blue eyes, black coat, serious, looking at viewer, upper body, purple flames behind him, anime screencap, sharp modern action anime style, face half in shadow, glowing eyes, glowing purple energy, thin red rim light, deep blue and violet shadows, motion blur background, cinematic lighting",
+    "negative": "photo, realistic, 3d, daylight, pastel colors, cute, flat lighting, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-dark silhouette": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "dark anime illustration, 1boy, solo, messy hair, torn cloak, sword on his back, close-up, almost completely black silhouette, face hidden in shadow, glowing white eyes, blinding backlight in cold blue and magenta, jagged brush shapes, windblown hair, sparks, high contrast, film grain, menacing",
+    "negative": "photo, realistic, 3d, front lighting, bright face, smile, pastel colors, cute, watermark, signature, artist name, web address, nsfw",
+    "seed": 7,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: anime-deep forest": {
+    "model": "anima-base-v1.0.safetensors",
+    "prompt": "painted anime scenery, a small cabin with lit windows beside a lake, no people, tall dark pines, low golden light through the trees, gentle mist, calm water with reflections, deep green and amber palette, visible brush strokes, serene",
+    "negative": "photo, realistic, 3d, city, snow, noon, neon, worst quality, low quality, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1152,
+    "height": 864,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-deep-sea machine": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "cinematic sci-fi album cover of a colossal mechanical dragon diving through the ocean, the only text is the title \"UNDERTOW\" in elegant wide letters at the bottom centre, dark metal plates and cables with iridescent edges, glowing teal core, sunlight rippling through deep water, floating particles, film grain, spacious layout",
+    "negative": "",
+    "seed": 7,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: anime-elegant script": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "romantic gothic anime cover of a serene young woman with very long silver hair and a black high-collar dress seen from the chest up, soft white feathers falling, the only text is the title \"Silent Wings\" in flowing script, pale silver and dusky rose palette, drifting feathers, soft overexposed sky, delicate line work, large flowing calligraphy title",
+    "negative": "",
+    "seed": 7,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: anime-emblem cover": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "minimalist album cover, a striking symmetrical emblem made of interlocking sharp blades and a circle, the only text is the word \"SIGNAL\" in the top left corner, one bold black geometric emblem centered on a flat saturated red background, small wide techno title lettering in the top left corner, fine paper grain, large empty space, streetwear graphic design",
+    "negative": "",
+    "seed": 7,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: anime-flame logo": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "burning title logo, a horned fire spirit above the word \"INFERNO\", no other text, chunky hand-drawn cartoon lettering on fire, bold flat shapes in yellow, orange and dark red, black background with radiating lines, colorful sparks, grinning demon mascot",
+    "negative": "",
+    "seed": 8,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: anime-future funk": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "future funk cover art, 1girl, solo, curly blonde hair, headband, headphones, colorful windbreaker, smile, looking at viewer, upper body, 1980s anime cel style, hot pink and purple gradient sky, sparkles, checkerboard floor, retro stereo and cassette tapes, vhs lines, bouncy and cheerful",
+    "negative": "photo, realistic, 3d, dark, gritty, muted colors, horror, monochrome, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 10,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-gilded clockwork": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "ornate anime illustration, 1girl, solo, very long white hair, golden hair ornament, white dress, high collar, huge golden clock behind her, looking at viewer, upper body, white and pale gold palette, radiant backlight through a giant clock window, extremely fine lace and gold filigree, floating sparkles, flowing hair and fabric, soft dreamy glow",
+    "negative": "photo, realistic, 3d, dark, neon, flat color, simple background, thick outlines, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-glossy eurobeat": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "glossy anime album cover of 1girl, solo, silver-blue braided hair, cyan ribbon, blue eyes, white shirt, looking at viewer, portrait, dutch angle, light beams, tight dynamic close-up at a tilted angle, polished cel shading with bright highlights, electric blue and white palette, glowing grid floor and light beams",
+    "negative": "photo, realistic, 3d, muted colors, sketch, blurry, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-golden village": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "anime film background, an adult traveler with a cloak resting on a stone bridge, no text, cozy hillside village at golden hour, half-timbered houses, warm window lights, flowers, mossy stone, soft clouds, glowing rim light on clean outlined characters, richly painted background",
+    "negative": "",
+    "seed": 7,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: anime-gothic frame": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "gothic anime illustration, 1girl, solo, long pale hair, black bow, black dress, high collar, magenta butterflies, looking at viewer, upper body, ornate black filigree corners framing the picture, grey and black tones with vivid magenta accents, soft painterly shading, black ribbons and lace, blurred objects in the foreground, high viewpoint, melancholic",
+    "negative": "photo, realistic, 3d, warm colors, bright, colorful, neon, plain background, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 10,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-graphic pop": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime graphic design illustration, 1girl, solo, pink hair, white shirt, green necktie, cyan jacket, smile, looking at viewer, upper body, upper body, abstract geometric background with bold diagonal shapes, stripes, squares, four-pointed stars and small hearts, white space, neon cyan and lime green accents, clean lineart, flat cel shading, trendy music cover art",
+    "negative": "photo, realistic, 3d, scenery, dark, muted colors, monochrome, blurry, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 10,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-holy blue": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime illustration, 1girl, solo, long blue hair, black dress, high collar, gentle smile, halo, looking at viewer, upper body, cathedral window, high-key white and royal blue palette, blinding white light, cathedral arches fading into white, floating feathers and paper shards, glossy hair, crisp lineart, ethereal, elegant",
+    "negative": "photo, realistic, 3d, warm colors, dark background, muted colors, night, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-hyperpop": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "hyperpop anime cover art, 1girl, solo, pink and mint hair, spiked choker, grin, looking at viewer, portrait, hot pink, mint green and violet neon palette, thick wobbly outlines, glowing pixelated edges, halftone dots, heart and star stickers, chaotic and cute",
+    "negative": "photo, realistic, 3d, muted colors, dark, elegant, monochrome, gibberish text, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 7,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-imperial gala": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "elegant anime illustration, 1girl, solo, very long silver hair, red eyes, black military uniform, gold epaulettes, peaked cap, golden roses, looking at viewer, upper body, crimson velvet curtains, gilded hall with chandelier light, golden roses, black and red uniform details with gold embroidery, symmetrical composition, rich polished shading",
+    "negative": "photo, realistic, 3d, modern, neon, cold colors, plain background, sketch, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-key visual poster": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime key visual poster, 1girl, solo, red hair, amber eyes, white shirt, black necktie, determined, looking at viewer, portrait, embers, dramatic close-up, glowing red and icy blue light streaks, sparks and motion blur, deep shadows, painterly highlights, modern movie poster layout",
+    "negative": "photo, realistic, 3d, flat lighting, pastel colors, plain background, misspelled text, tiny text, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-lamplit cafe": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "cozy anime art, adult woman, solo, short black hair, comfortable sweater, sitting at a small wooden table in a small cafe, reading an open book, steaming cup of tea, warm evening light, soft golden lamp glow, large windows with dusk sky, warm color palette, bookshelves and plants in background, intimate peaceful atmosphere, detailed background",
+    "negative": "photo, realistic, 3d, cold colors, neon, empty background, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-lantern snow": {
+    "model": "WAI-Illustrious-17.safetensors",
+    "prompt": "anime illustration, masterpiece, best quality, amazing quality, general, adult woman, solo, silver hair, red scarf, dark winter coat, upper body, snowy old town street at night, warm glowing lanterns, falling snow, deep blue shadows, soft light on the snow, detailed background",
+    "negative": "photo, realistic, 3d, daylight, summer, green leaves, bad quality, worst quality, worst detail, sketch, watermark, signature, artist name, bad anatomy, bad hands, missing fingers, extra fingers, extra limbs, deformed, creepy, nsfw",
+    "seed": 8,
+    "width": 1344,
+    "height": 1008,
+    "performance": "Own settings",
+    "steps": 28,
+    "cfg": 6.0,
+    "sampler_name": "euler_ancestral",
+    "scheduler": "normal"
+  },
+  "Style: anime-lo-fi night": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "adult woman, solo, long hair, cozy sweater, sitting by a large window, steaming cup of tea, rainy evening, city lights at night behind a large window, warm lamp light, cozy room, houseplants, soft warm lighting, detailed background, anime style",
+    "negative": "photo, realistic, 3d, daylight, bright, empty room, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 7,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-lo-fi print": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "lo-fi anime print, 1girl, solo, long light hair, eyepatch, knitted cat hat, black sleeveless turtleneck, bandaged hands making a cat paw gesture, inside a train, washed-out mauve and off-white palette, low contrast, woven paper texture, heavy grain, flash photo feeling, slightly blurred lines, dark vignette border, underground mixtape cover",
+    "negative": "vivid colors, clean, sharp, high contrast, neon, 3d, watermark, signature, artist name, web address, nsfw",
+    "seed": 7,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: anime-mecha cover": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime album cover, 1girl, solo, white hair, red eyes, black armored bodysuit, mechanical wings, hangar, looking at viewer, upper body, dark steel and glowing red palette, intricate mechanical parts, cool rim light, thin red light strips, cinematic low light",
+    "negative": "photo, realistic, 3d, bright, pastel colors, warm colors, plain background, misspelled text, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-monochrome mv": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "monochrome anime music video art, adult woman, solo, long side ponytail, headphones, hoodie, looking away, upper body, monochrome, black and white only, stark empty background, thin expressive ink lines, large areas of pure black, falling geometric shapes, dramatic perspective, restless and stylish",
+    "negative": "photo, realistic, 3d, color, colorful, detailed background, soft shading, grey gradient, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 10,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-motion ink": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "black and white anime ink drawing, adult woman, solo, long side ponytail, headphones, loose hoodie, one hand behind head, looking up, from the side, dynamic pose, sweeping hair, dense speed-line hatching fading into white, bold black shapes, flying triangle shards, thin expressive lines, white background, no grey tones",
+    "negative": "photo, realistic, 3d, color, colorful, soft shading, static pose, detailed background, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-neon glow": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime illustration, 1girl, solo, long hair, black high-collar coat, glowing halo, looking at viewer, upper body, arms at sides, two-color lighting in electric blue and hot magenta, blinding glowing backlight, dark figure with luminous edges, flowing hair, light particles, sharp shards, bloom, chromatic aberration, film grain, dramatic angle",
+    "negative": "photo, realistic, 3d, daylight, pastel colors, warm colors, flat lighting, plain background, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-neon rain": {
+    "model": "anima-base-v1.0.safetensors",
+    "prompt": "anime background art, a person with an umbrella seen from behind, cyberpunk city at night, neon lights, rain, wet streets, puddles, reflections, teal and magenta glow, skyscrapers, crowded alley, cinematic lighting, mist, atmospheric, moody",
+    "negative": "photo, realistic, 3d, daylight, dry, warm colors, worst quality, low quality, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-painted scenery": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime background painting, no humans, scenery, country road, green rice fields, huge summer clouds, mountains, blue sky, scenery, wide view, enormous summer clouds, lush detailed nature, luminous sky, small figures, gouache brushwork, clear fresh colors, animated film background art",
+    "negative": "photo, realistic, 3d, close-up, portrait, dark, neon, flat color, simple background, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 7,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-painterly ruin": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "painterly anime illustration of 1girl, solo, short lavender hair, blue cap, grey dress, wind, looking at viewer, upper body, cloudy sky, loose visible brush strokes, broken dry-brush edges, muted grey and sepia palette with deep red accents, overcast light, unfinished edges dissolving into the canvas",
+    "negative": "photo, realistic, 3d, clean vector lines, flat shading, neon colors, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-phonk cover": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "phonk album cover, 1girl, solo, long black hair, purple eyes, leather jacket, looking at viewer, portrait, night city lights, blurry background, anime, night city street with neon lights, blurred headlights, magenta and purple light, vhs grain, scratches, light leaks, glossy highlights",
+    "negative": "photo, realistic, 3d, daylight, pastel colors, warm colors, clean, misspelled text, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-pink and blue": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime digital painting, adult woman, solo, short hair, long coat, standing in the middle of an empty street, full body, only two colors, soft pink figure against a periwinkle blue city, pale washed light, gentle gradients, long street perspective, quiet and dreamy",
+    "negative": "photo, realistic, 3d, green, yellow, orange, dark, black background, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-pink duotone doll": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "duotone halftone print, 1girl, solo, straight bangs, large bows in hair, frilled collar, looking at viewer, portrait, gentle smile, anime ball-jointed doll look, only bright pink, black and white, coarse film grain, extreme close-up, huge glossy eyes with star highlights, soft creepy-cute mood",
+    "negative": "blue, green, yellow, colorful, scenery, full body, clean smooth shading, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 7,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-pixel sort": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "pixel sorting glitch art, 1girl, solo, long straight hair, ruffled collar, profile, portrait, expressionless, anime figure, the whole picture is drawn with stretched horizontal scan lines, displaced streaks fan out from the hair and clothes, single-color palette of icy white and deep blue on black, high contrast",
+    "negative": "photo, realistic, 3d, colorful, warm colors, smooth shading, clean lineart, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-ps1 low-poly": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "ps1 style anime game screenshot, a low polygon 3d model of an adult woman with short blue hair and a long yellow coat, flat facets, on an empty train platform at night, no text, no signature, low poly, blocky 3d character model, pixelated stretched textures, visible polygon edges, limited colors, foggy background, low resolution, 1990s console game",
+    "negative": "",
+    "seed": 63,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: anime-quiet rain": {
+    "model": "anima-base-v1.0.safetensors",
+    "prompt": "minimal anime scene, a small distant woman with a yellow umbrella and a red raincoat, full body, from the side, rainy city at night, wide view, teal and dark blue palette, blurred city lights, long reflections on wet ground, one small bright accent color, calm and lonely, flat clean shapes",
+    "negative": "photo, realistic, 3d, close-up, daylight, crowd, warm colors, worst quality, low quality, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1152,
+    "height": 864,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-red glitch": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime portrait, 1girl, solo, long black hair, dark red blouse with a brooch, calm expression, upper body, limited palette of red, black and white, blood red background made of a high-contrast manga panel collage, glitch, horizontal scanlines, vhs noise, red eyes, distressed texture, film grain, dark aesthetic",
+    "negative": "photo, realistic, 3d, blue, green, colorful, plain background, bright, watermark, signature, artist name, web address, nsfw",
+    "seed": 7,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: anime-red note": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "greyscale anime illustration, a calm young woman with white hair in a white pilot jacket seen from the chest up, the only text is one handwritten red word \"PROTOTYPE\" beside her, white and grey tones with deep black shadows, precise mechanical details, glossy highlights, ink stains, a short handwritten note and loose correction lines in thin red pen, unfinished design sheet feeling",
+    "negative": "",
+    "seed": 8,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: anime-red title ink": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "black and white anime ink drawing, a stern young woman with very long black hair in a long black coat seen from the waist up in the lower half, the only text is the red title \"NO MERCY\" across the top, fully visible, nothing in front of the letters, bold brush shadows, flat grey tones, dynamic low angle, giant blocky title in flat pure red behind the figure, scratches, gritty street comic cover",
+    "negative": "",
+    "seed": 61,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: anime-rhythm game logo": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "rhythm game title logo, the title \"NIGHT PULSE\" in two lines in the centre of the ring, no other text, sharp angular custom lettering in white, centered inside a thin circular gauge ring with tick marks, dark navy and crimson triangle pattern background, glitch slices, clean vector design",
+    "negative": "",
+    "seed": 8,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: anime-sky utopia": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "anime illustration, an adult couple walking on a glass skybridge, no text, bright utopian futuristic city, rounded white towers with strips of hanging gardens, waterfalls between the buildings, very pale mint and white sky, soft lilac shadows, thin blue outlines, airy hazy midday light, highly detailed",
+    "negative": "",
+    "seed": 18,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: anime-soft watercolor": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime watercolor illustration, 1girl, solo, short blue-grey hair, white dress, blue hydrangeas, looking at viewer, upper body, traditional media, watercolor (medium), translucent washes, color bleeding, white paper showing through, loose pencil lineart, delicate splashes, pale fresh colors",
+    "negative": "photo, realistic, 3d, digital art, flat color, thick outlines, dark, neon, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 10,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-splatter paint": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime artwork of 1girl, solo, white hair, red eyes, dark hooded coat, blue rose, looking at viewer, portrait breaking apart into chaotic paint splatter, thick palette-knife strokes, black ink slashes, saturated red, violet, blue and yellow, calm clean face against an abstract storm of color",
+    "negative": "photo, realistic, 3d, plain background, clean line art, pastel, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-split ink": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "split-face anime illustration, 1girl, solo, long black hair, white collar, facing viewer, portrait, symmetrical, expressionless, a thin vertical line divides the picture into two contrasting halves, one half light and one half dark, black and white ink engraving, dense cross-hatching, splashes and drips of pure red, scratches, album cover",
+    "negative": "photo, realistic, 3d, colorful, pastel colors, smooth shading, blurry, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-storybook witch": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "stylized anime storybook illustration of 1girl, solo, witch, long dark hair, huge witch hat, long dark dress, full moon, crooked house, looking at viewer, upper body, angular exaggerated shapes, flat teal and midnight blue planes, swirling moonlit sky, magenta accents, limited palette, gouache texture",
+    "negative": "photo, realistic, 3d, glossy shading, soft gradients, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 7,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-sunset glow": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime illustration, adult woman, solo, short pink hair, dark red cardigan, standing on a bridge, looking back, wind, glowing sunset sky in orange, pink and purple, long clouds, warm rim light, sun low over the water, soft haze, detailed background",
+    "negative": "photo, realistic, 3d, night, noon, grey sky, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-system overload": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime illustration, 1girl, solo, very long white hair, red eyes, red headphones, white dress, old monitors, looking at viewer, upper body, glowing white figure against deep violet and electric blue, overexposed rim light, tilted interface frames and crosshairs, hot pink paint splatters, digital fragments, cables and monitors, music cover art",
+    "negative": "photo, realistic, 3d, warm colors, natural light, plain background, gibberish text, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-target HUD": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime screencap, 1girl, solo, long silver hair, blue eyes, black military uniform, peaked cap, smirk, looking at viewer, portrait, close-up, bright white viewfinder corner brackets framing the face, minimal targeting interface overlay, cold blue color grading, crisp cel shading, lens glow, video edit aesthetic",
+    "negative": "photo, realistic, 3d, warm colors, cluttered interface, gibberish text, blurry, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-two-tone bitmap": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "1-bit bitmap anime art, 1girl, solo, short hair, side braid, hoodie, looking at viewer, portrait, only two colors, lilac on pure black, fine horizontal dither lines, hard threshold shadows, no grey tones, large black empty space, retro computer print",
+    "negative": "photo, realistic, 3d, colorful, smooth shading, gradient, white background, soft, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 7,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-webcore desktop": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "webcore anime art, 1girl, solo, short silver hair, hoodie, looking at viewer, portrait, computer windows, stars, clouds, collage of old computer desktop windows with grey borders, pixel icons, cursor arrows, dithering, low resolution, cyan and pink, blue sky wallpaper, early 2000s internet nostalgia",
+    "negative": "photo, realistic, 3d, modern interface, dark, elegant, gibberish text, blurry, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 8,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-winter crystal": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "soft anime portrait, 1girl, solo, silver hair, blue eyes, white fur-trimmed cloak, snowflake hair ornament, snowing, looking at viewer, portrait, icy blue and silver palette, falling snow, delicate frost and crystal ornaments, luminous blue eyes, gentle blush, smooth glossy shading, blurred dark blue background, quiet mood",
+    "negative": "photo, realistic, 3d, warm colors, neon, red, harsh shadows, thick outlines, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 10,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: anime-yami kawaii": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "yami kawaii anime illustration, 1girl, solo, pink twintails, lavender hoodie, animal hood, heart hair ornament, sleepy, looking at viewer, portrait, pastel pink, lavender and white, ribbons, hearts, cute bandage stickers, plush toys, big shiny melancholic eyes, soft glow, sweet and slightly gloomy",
+    "negative": "photo, realistic, 3d, blood, injury, pills, syringe, dark background, muted brown colors, gritty, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 10,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: artstyle-abstract": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "abstract art, music and rhythm, no text, no signature, abstract, non-representational shapes and bold blocks of color, expressive geometric and organic forms, imaginative composition",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: artstyle-abstract expressionism": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "abstract expressionist painting, a storm, no text, no signature, traditional media, energetic gestural brushstrokes, paint drips and splatters, bold clashing colors, thick impasto on canvas",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: artstyle-art deco": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "art deco illustration, an ocean liner in front of a skyline with sun rays, symmetrical, no people, no text, no signature, art deco, 1920s poster with bold geometric patterns, symmetrical sunburst motifs, gold and black accents, elegant stylized figures, ornate decorative border",
+    "negative": "",
+    "seed": 61,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: artstyle-art nouveau": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "art nouveau illustration, one woman in profile with long flowing hair among lilies, only one person, no text, no signature, art nouveau, flowing curvilinear lines, floral ornaments, decorative circular frame, muted pastel palette, 1890s lithograph poster",
+    "negative": "",
+    "seed": 22,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: artstyle-constructivist": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "constructivist poster, factory chimneys, a gear and a rising sun, no text, bold diagonal composition, flat geometric shapes, limited palette of red, black and cream, 1920s propaganda print, halftone texture",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: artstyle-cubist": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "cubist painting, a still life with a violin, a bottle and a bowl of fruit, no text, no signature, cubism, the subject is fragmented into overlapping geometric planes seen from several angles, angular faceted shapes, muted earth tones, oil on canvas",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: artstyle-expressionist": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "expressionist painting, a lonely figure on a bridge under a burning sky, no text, no signature, traditional media, distorted forms, raw emotional brushwork, intense unnatural colors, swirling sky, thick oil paint",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "crop": [0, 0, 1267, 950]
+  },
+  "Style: artstyle-graffiti": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "graffiti mural, a roaring tiger with headphones, the word \"WILD\" in huge letters, no other text, graffiti, the whole scene is spray-painted street art on a brick wall, bold wildstyle lettering, paint drips, vivid saturated colors, urban",
+    "negative": "",
+    "seed": 8,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: artstyle-hyperrealism": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "hyperrealistic, close-up of a chameleon on a branch covered in dew drops, realistic, photorealistic, extremely fine detail, lifelike skin and fabric texture, precise lighting, ultra sharp focus",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: artstyle-impressionist": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "impressionist painting, a pond of water lilies with a green wooden footbridge and willow trees, no people, no text, no signature, impressionism, traditional media, loose visible brushstrokes, dappled light, soft blended edges, vibrant broken color, oil on canvas, plein air",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "crop": [0, 0, 1309, 982]
+  },
+  "Style: artstyle-pixar": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "3d animated film still, a curious girl with big glasses, seen from the chest up, in a greenhouse, no text, no signature, 3d, pixar style character with large expressive eyes and soft rounded features, subsurface scattering, colorful cinematic lighting, cgi render",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: artstyle-pointillism": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "pointillist painting, the entire image is painted only with tiny separate dots of pure color, sailboats on a river on a sunny afternoon, trees on the bank, no people, no text, no signature, pointillism, traditional media, stippled dotted texture everywhere, optical color mixing, in the style of Georges Seurat",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "crop": [42, 32, 1253, 940]
+  },
+  "Style: artstyle-pop art": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "pop art, close-up of a surprised woman's face with red lips and blue hair, no text, bold black outlines, flat bright primary colors, ben-day halftone dots, high contrast, 1960s screen print poster",
+    "negative": "",
+    "seed": 7,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: artstyle-psychedelic": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "psychedelic art, a forest of giant mushrooms, no text, swirling kaleidoscopic patterns, vivid rainbow colors, melting flowing shapes, trippy 1960s concert poster, surreal",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: artstyle-renaissance": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "renaissance oil painting, half-length portrait of a scholar in a red robe beside a window, no text, no signature, traditional media, oil painting \\(medium\\), classical old master painting with chiaroscuro lighting, sfumato, rich earthy pigments, fine craquelure on canvas, 16th century",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: artstyle-steampunk": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "steampunk, a large airship above a victorian city, no text, no signature, victorian science fiction, brass and copper machinery, gears and cogs, rivets, steam pipes, goggles, leather, warm sepia tones",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: artstyle-surrealist": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "surrealist painting, a clock tower melting over a cliff in a desert, a staircase leading into the sky, no people, no faces, no text, no signature, surreal, dreamlike impossible scene, melting and floating objects, strange scale, vast empty horizon, in the style of Salvador Dali and Rene Magritte",
+    "negative": "",
+    "seed": 61,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: artstyle-typography": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "typographic poster, the single word \"DREAM\" in huge ornate letters with small stars and clouds around it, no other text, large bold custom lettering is the main subject, every word correctly spelled and easy to read, only the requested words, strong letter shapes, clean poster layout",
+    "negative": "",
+    "seed": 61,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: artstyle-watercolor": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "watercolor painting, a small boat at a venetian canal with flowers on the balconies, no text, no signature, watercolor \\(medium\\), traditional media, soft translucent washes, wet-on-wet color bleeds, visible paper texture, loose pencil outlines, pale delicate colors",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: futuristic-biomechanical": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "biomechanical, a human-shaped machine torso and head with cables and bone-like plates, front view, no text, no signature, organic and mechanical parts fused together, exposed cables and tendons, ribbed metal, in the style of H. R. Giger, dark, intricate",
+    "negative": "",
+    "seed": 51,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: futuristic-biomechanical cyberpunk": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "biomechanical cyberpunk, portrait of a woman with a glowing visor and mechanical neck parts, no text, no signature, cybernetic implants, human-machine fusion, exposed wiring, chrome and flesh, dystopian, dark neon-lit atmosphere, intricate",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: futuristic-cybernetic": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "cybernetic, portrait of a woman with silver circuit lines on her face, looking at the viewer, no text, no signature, cyborg, mechanical parts, glowing circuitry, robotic prosthetics, holographic interface, futuristic technology, cool blue light",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: futuristic-cybernetic robot": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "robot, a white and orange robot, seen from the waist up, facing the viewer, no text, no signature, android, the character is a humanoid machine with a metal body, visible joints, wires and glowing sensors, futuristic, science fiction",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: futuristic-cyberpunk cityscape": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "cyberpunk cityscape, a wide aerial view over a megacity of dark towers at night, glowing windows, light trails of flying cars, fog between the buildings, plain walls without signs, no text, cyberpunk, city at night, towering skyscrapers, glowing neon signs, holograms, rain-slicked streets, dark alleys, high contrast",
+    "negative": "",
+    "seed": 22,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: futuristic-futuristic": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "futuristic, a train station with a white magnetic train, no text, no signature, science fiction, sleek ultramodern design, smooth white and chrome surfaces, glowing accents, advanced technology, clean",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: futuristic-retro cyberpunk": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "retro cyberpunk, a wet city street with neon light and a striped setting sun, no vehicles, no signs, no text, no signature, 1980s \\(style\\), synthwave, neon grid, magenta and cyan glow, chrome, vhs aesthetic, retro futurism",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: futuristic-retro futurism": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "retrofuturism, a city of glass domes with a monorail, no text, 1950s vision of the future, atomic age design, rocket fins and bubble domes, chrome and pastel colors, vintage pulp sci-fi magazine illustration",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: futuristic-sci-fi": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "science fiction, a giant crashed starship in a desert, one small astronaut seen from behind, no text, no signature, sci-fi, futuristic technology, spacecraft, alien world, advanced civilization, glowing lights, epic scale concept art",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: futuristic-vaporwave": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "vaporwave, a marble bust between palm trees, no text, pastel pink and teal palette, neon sunset gradient, retro 1980s and 1990s aesthetic, grid floor, glitch accents, nostalgic",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: game-bubble bobble": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "8-bit arcade game, two tiny round dragons blowing bubbles on platforms, collecting fruit, no text, no signature, pixel art, cute chibi sprites, bright bubbly colors, simple platform stage on a black background, in the style of Bubble Bobble",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: game-cyberpunk game": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "cyberpunk video game, a hacker with a yellow jacket and short hair, seen from the chest up, city at night behind, no text, no signature, cyberpunk, neon-lit dystopian city, futuristic interface elements, vibrant, high contrast, game key art",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: game-fighting game": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "fighting game, 2boys, karate fighter versus ninja, clashing kicks, temple arena, dynamic fighting stance, action lines, vibrant, detailed character design, health bars at the top of the screen, versus fighting video game screenshot",
+    "negative": "calm, static pose, minimalist, photo, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: game-fortnite": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "Fortnite style, a grinning adventurer in a purple jacket, seen from the waist up, colorful island behind, no text, no signature, 3d, stylized cartoon 3D game character with chunky proportions, bright saturated colors, smooth shading, battle royale game key art",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: game-gta": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "GTA loading screen artwork, a man in a hawaiian shirt and sunglasses, seen from the chest up, palm trees and a beach, no text, Grand Theft Auto style, bold ink outlines, flat cel-shaded colors with hard shadows, saturated sunset palette, stylized vector illustration",
+    "negative": "",
+    "seed": 7,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: game-mario": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "Super Mario style, a round little hedgehog hero with a yellow scarf standing on a grassy platform, floating blocks, coins and mushrooms, no text, no signature, 3d, cute cartoony platformer game world, bright primary colors, rounded shapes, cheerful",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: game-minecraft": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "Minecraft style, a farmer beside a wooden house, sheep and a river, no text, no signature, voxel art, everything is built from cubic blocks, blocky character, pixelated block textures, game screenshot",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: game-pokemon": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "Pokémon style, a small round turquoise creature with leaf ears and a fluffy tail, sitting in a meadow, no humans, anime, cute, bright colors, clean cel shading, in the style of Ken Sugimori official art, cheerful adventure",
+    "negative": "realistic, dark, horror, gritty, photo, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 10,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: game-retro arcade": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "retro arcade game, a spaceship shooting rows of aliens, no text, no signature, pixel art, 8-bit, chunky visible pixels, limited bright palette, black background, score counter, 1980s arcade cabinet screen",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: game-retro game": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "retro video game, a small hero with a green cap in front of a forest temple, no text, no signature, pixel art, 16-bit, visible pixels, dithering, limited color palette, nostalgic 1990s console game screenshot",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: game-rpg fantasy game": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "fantasy RPG, a paladin in shining armor in front of a ruined fortress, seen from the waist up, no text, no signature, role-playing game key art, high fantasy, adventurer gear, ornate armor and weapons, magical glow, epic landscape, detailed painterly illustration",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: game-strategy game": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "strategy game, top view of a walled medieval town with farms and a river, only the landscape, no interface, no buttons, no panels, no text, no signature, top-down overhead view, isometric map, tiny units and buildings, terrain tiles, user interface, real-time strategy video game screenshot",
+    "negative": "",
+    "seed": 62,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: game-streetfighter": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "Street Fighter style, 1boy, solo, bald muscular kickboxer, orange shorts, wrapped fists, tattoo, fighting stance, simple background, 2D fighting game character art, muscular dynamic pose, bold ink brush outlines, vibrant, arcade",
+    "negative": "3d, photo, realistic, static pose, minimalist, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 9,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: game-world of warcraft": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "World of Warcraft style, a stout dwarf with a braided red beard and heavy armor, seen from the chest up, mountain fortress behind, no text, no signature, 3d, stylized fantasy MMORPG with chunky exaggerated proportions, hand-painted textures, oversized armor, vibrant, in-game screenshot",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: game-zelda": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "The Legend of Zelda style, a girl with a red cloak seen from behind on a cliff above a wide valley with ruins, no text, no signature, cel-shaded fantasy adventure, soft painterly landscape, bright sky, heroic, in the style of Breath of the Wild",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: misc-3D-Caricature": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "3d caricature, a jolly chef with a huge moustache and a chef's hat, head and shoulders, no text, no signature, 3d, cartoon caricature with an oversized head and exaggerated facial features, smooth cgi render, soft studio lighting",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: misc-architectural": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "architectural drawing, a museum with a curved roof beside a reflecting pool, no text, no signature, architecture, clean precise lines, geometric shapes, elevation and perspective rendering, minimalist modern building design, technical illustration",
+    "negative": "",
+    "seed": 7,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: misc-character from all sides": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "four full-body views of the same character side by side in one row, an adult heroine with silver hair in a white and blue armored jacket, long trousers and boots, stylized game character, no text, front view, exact side profile view, back view, opposite side profile view, identical face, hair, outfit and height in every view, standing upright in an A-pose with arms slightly away from the body, both hands visible, whole body from head to shoes, wide gap between the views, plain light grey background, soft even light",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: misc-character referencesheet": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "character reference sheet, an adult woman explorer with a backpack, goggles and tall boots, front, side and back view, no logo, no text, no signature, multiple views, turnaround with front view, side view and back view of the same character, full body, color palette swatches, simple white background",
+    "negative": "",
+    "seed": 63,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: misc-chibi": {
+    "model": "WAI-Illustrious-17.safetensors",
+    "prompt": "chibi, masterpiece, best quality, amazing quality, general, 1girl, solo, chibi, little witch, pink hair, purple witch hat, purple robe, smile, full body, arms at sides, simple background, cute super-deformed character with a large head and small body, big sparkling eyes, bright colors, cheerful, simple background",
+    "negative": "realistic proportions, dark, scary, monochrome, photo, bad quality, worst quality, worst detail, sketch, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 7,
+    "width": 1344,
+    "height": 1008,
+    "performance": "Own settings",
+    "steps": 28,
+    "cfg": 6.0,
+    "sampler_name": "euler_ancestral",
+    "scheduler": "normal"
+  },
+  "Style: misc-dieselpunk": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "dieselpunk, a massive armored train in a station hall, no people, no text, no signature, 1940s retro-futurism, heavy riveted steel machinery, diesel engines, smoke and grime, art deco industrial design, muted olive and rust tones",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: misc-disco": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "disco, portrait of a smiling woman with curly hair and a sequin jacket under a mirror ball, head and shoulders, empty dance floor behind, no text, no signature, 1970s disco party, mirror ball, colorful light-up dance floor, glitter and sequins, neon spotlights, groovy retro",
+    "negative": "",
+    "seed": 61,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: misc-dreamscape": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "dreamscape, the entire scene is a surreal dream world, a staircase leading to a door in the clouds, no text, no signature, floating islands and soft glowing mist, pastel clouds, ethereal light, hazy weightless atmosphere",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: misc-dystopian": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "dystopian, an abandoned city street with overgrown ruins, no people, no text, no signature, post-apocalyptic, ruined buildings, bleak overcast sky, smog, desaturated colors, somber oppressive atmosphere",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: misc-fairy tale": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "fairy tale illustration, a princess in a blue gown on a stone bridge before a castle with lit windows, no text, no signature, storybook illustration, enchanted setting, magical sparkles, whimsical, soft warm colors, classic children's book art",
+    "negative": "",
+    "seed": 52,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: misc-funkopop": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "funko pop figure, a wizard with a grey beard and a blue hat, no text, no signature, chibi vinyl toy figurine with an oversized square head, tiny body and round black button eyes, glossy plastic, product photo",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: misc-glitch art": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "glitch art, the entire image is heavily corrupted by digital glitches, portrait of a woman with short hair and headphones, no text, no signature, glitch, horizontal displacement bands, datamoshing, pixel sorting streaks, rgb channel shift, chromatic aberration, scanlines",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: misc-gothic": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "gothic, a woman in a black lace gown in a ruined cathedral, seen from the waist up, no text, no signature, dark gothic atmosphere, pointed arches, ornate black lace and wrought iron, candlelight, moonlit, haunting, deep shadows",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: misc-grunge": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "grunge, an electric guitar leaning on an amplifier, no text, no signature, distressed dirty textures, scratches and stains, torn paper, rough ink splatters, faded colors, gritty punk poster",
+    "negative": "",
+    "seed": 7,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: misc-horror": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "horror, an abandoned mansion at the end of a foggy path, one window lit, no text, no signature, horror \\(theme\\), eerie and unsettling, darkness, fog, dim cold light, ominous shadows, dread, grim",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: misc-kawaii": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "kawaii, a smiling strawberry cake with a tiny bunny and a teacup, no humans, cute, adorable, pastel colors, sparkles and hearts, round soft shapes, blush, cheerful",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: misc-lovecraftian": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "lovecraftian horror, a small sailing boat before a colossal creature rising from the sea, no text, no signature, eldritch, cosmic horror, tentacles, ancient unknowable entity looming in fog, sickly green light, dread, dark",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: misc-macabre": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "macabre, a skull with a burning candle, dried roses and a raven, no text, no signature, skulls and bones, decay, withered flowers, dark gothic, haunting, muted deathly palette",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: misc-magic the gathering": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "fantasy trading card illustration, a phoenix rising from a circle of fire, both wings spread wide and symmetrical, no card frame, no text, Magic: The Gathering card art, painterly oil technique, epic dramatic composition, magical energy, majestic, detailed fantasy realism",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "crop": [70, 0, 1338, 950]
+  },
+  "Style: misc-manga": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "manga, 1boy, swordsman, katana, determined expression, wind, falling leaves, monochrome, greyscale, black and white Japanese comic art, screentone shading, bold ink lines, speed lines, dynamic",
+    "negative": "color, photo, realistic, 3d, western comic, painting, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 7,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: misc-metropolis": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "metropolis, view over a river and bridges at blue hour, no text, no signature, vast modern city, dense skyline of glass skyscrapers, busy streets, urban, city lights, wide cityscape",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: misc-minimalist": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "minimalist, a single sailboat on a calm sea with a red sun, no text, no signature, minimalism, very simple composition, few flat shapes, limited palette, large empty negative space, clean and uncluttered",
+    "negative": "",
+    "seed": 7,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: misc-monochrome": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "monochrome, an empty spiral staircase seen from above, no people, no text, no signature, greyscale, black and white only, no color, strong contrast, rich tonal range",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: misc-nautical": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "nautical, a woman sailor in her thirties in a navy coat at the wheel of a tall ship, sea behind, no text, no signature, maritime theme, sailing ships, ropes and anchors, sea spray, navy blue and white, weathered wood, ocean",
+    "negative": "",
+    "seed": 51,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: misc-scientific": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "scientific illustration, an apple cut in half with a stem and one leaf, three labels with thin lines: \"STEM\" at the stem, \"LEAF\" at the leaf, \"SEED\" at a seed in the middle, no other text, detailed technical diagram with labels and annotation lines, cross-section, textbook plate on off-white paper, precise ink and watercolor",
+    "negative": "",
+    "seed": 74,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler",
+    "crop": [166, 87, 1498, 1086]
+  },
+  "Style: misc-silhouette": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "silhouette illustration, a lone tree on a hill at sunset, no text, no signature, silhouette, the subject is a solid black shape against a bright glowing background, backlighting, strong contrast, painterly sky",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: misc-space": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "space, an astronaut drifting in front of a ringed planet, no text, no signature, outer space, starry sky, colorful nebula, distant galaxies and planets, cosmic, science fiction",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: misc-stained glass": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "stained glass window, a woman with long hair holding a glowing sun between both hands, no text, no signature, stained glass, the image is made of pieces of colored translucent glass joined by thick black lead lines, glowing backlight, cathedral window",
+    "negative": "",
+    "seed": 52,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: misc-techwear fashion": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "techwear fashion, a young man with a hood and a chest rig on a rainy rooftop, techwear, black tactical clothing, straps and buckles, waterproof jacket, cargo pants, futuristic urban streetwear, sleek",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: misc-tribal": {
+    "model": "ideogram_4.6_int8_convrot.safetensors",
+    "prompt": "tribal art, a wolf mask, no text, no signature, traditional patterns, bold geometric ornaments, body paint, feathers and beads, earthy natural colors",
+    "negative": "",
+    "seed": 7,
+    "width": 1664,
+    "height": 1248,
+    "performance": "Model Defaults",
+    "steps": 12,
+    "sampler_name": "euler"
+  },
+  "Style: misc-zentangle": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "zentangle, an owl, no text, no signature, monochrome, intricate hand-drawn repetitive patterns fill every shape, fine black ink pen on white paper, meditative doodle art",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: papercraft-collage": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "collage, a hot air balloon over a city, no text, no signature, mixed media collage made of torn paper scraps, magazine cutouts, tape and layered textures, handmade, artistic",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: papercraft-flat papercut": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "flat papercut art, a sailing boat on paper waves under a yellow paper sun, no text, no signature, paper cutout, flat shapes cut from colored paper, simple silhouettes, clean sharp edges, color blocks, subtle paper texture, minimalist",
+    "negative": "",
+    "seed": 51,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: papercraft-kirigami": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "kirigami, the entire scene is a white pop-up paper sculpture cut and folded from a single sheet, a castle with towers and trees, no text, no signature, papercraft, intricate symmetrical cuts, soft shadows, 3D",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: papercraft-paper mache": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "paper mache sculpture, the entire scene and every character are handmade papier-mache craft models, a colorful carnival mask with painted flowers, no text, no signature, lumpy painted paper surface, visible newspaper strips, bright craft paint, 3D, photo of a craft model",
+    "negative": "",
+    "seed": 52,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: papercraft-paper quilling": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "paper quilling art, a large flower with leaves, no text, no signature, the image is made of rolled and coiled strips of colored paper, curling spirals and loops, raised 3D paper filigree, delicate, ornamental",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: papercraft-papercut collage": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "papercut collage, a woman with a sun hat among big tropical leaves, no text, no signature, overlapping cut pieces of textured colored paper, layered shapes, visible cut edges and shadows, vibrant, handmade",
+    "negative": "",
+    "seed": 51,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: papercraft-papercut shadow box": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "papercut shadow box, deer in a forest under a full moon, no text, no signature, layered paper diorama inside a deep box frame, several cut paper layers with depth and cast shadows, backlit, silhouette shapes, handmade",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: papercraft-stacked papercut": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "layered papercut art, the entire image is a relief made of many precisely cut paper layers, ocean waves with a lighthouse, no text, no signature, papercraft, 3D depth and soft shadows between the layers, clean cut edges, paper texture",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: papercraft-thick layered papercut": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "thick layered papercut art, mountains with a winding river and a sun, no text, no signature, deep relief made of thick stacked cardboard layers, heavy paper texture, strong shadows between the layers, volumetric, tangible",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: photo-alien": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "alien world, an explorer's rover beside giant glowing plants, no text, no signature, extraterrestrial landscape, strange otherworldly plants and rock formations, unfamiliar sky with several moons, bioluminescent glow, science fiction",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: photo-duotone": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "duotone image, portrait of a man with a hat, side light, no text, no signature, limited palette, the whole image uses only two colors, dark navy blue shadows and bright orange highlights, high contrast, screen print",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: photo-film noir": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "film noir, a detective in a fedora, head and shoulders, light through window blinds, no text, no signature, monochrome, greyscale, black and white 1940s crime film still, hard dramatic shadows, light through venetian blinds, smoke, high contrast, moody",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: photo-found-footage-polaroid": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "polaroid photo, an empty swing in front of dark woods, no text, no signature, photo \\(medium\\), grainy instant photograph with a white border, harsh direct camera flash, dark background, washed-out colors, film grain, creepy found footage, night",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: photo-hdr": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "HDR photograph, a wooden pier at a mountain lake with storm clouds, no text, no signature, photo \\(medium\\), high dynamic range, vivid rich colors, detailed shadows and highlights, dramatic sky, enhanced local contrast, ultra sharp",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: photo-long exposure": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "long exposure photograph, a waterfall in a forest with silky flowing water, no text, no signature, photo \\(medium\\), motion blur, light trails, silky smooth water and streaked clouds, dreamy, shot at dusk",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: photo-neon noir": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "neon noir, a woman with a transparent umbrella in a narrow alley with glowing neon tubes, no signs or text, no text, no signature, cyberpunk, night, rain-soaked streets reflecting neon signs, deep shadows, moody magenta and teal light, high contrast, cinematic",
+    "negative": "",
+    "seed": 8,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: photo-red-camera": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "cinematic film still, a hotel concierge in a purple uniform behind a pink reception desk, seen from the chest up, no text, no signature, photo \\(medium\\), medium shot on a digital cinema camera with an 85mm lens, symmetrical composition and pastel palette in the style of Wes Anderson, melancholic, soft natural light",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: photo-silhouette": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "silhouette photograph, a ballet dancer standing on one leg, side view, no text, no signature, silhouette, monochrome, the subject is a completely black shape against a bright white background, backlighting, stark high contrast, minimalist",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: photo-tilt-shift": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "tilt-shift photograph, a small village with red roofs and a church seen from above, no text, no signature, photo \\(medium\\), miniature effect, seen from high above, narrow band of sharp focus with heavily blurred top and bottom, looks like a tiny scale model, vibrant",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: sai-3d-model": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "3d render, the entire image is a computer-generated 3D render, a cheerful little robot watering a potted plant on a desk, no text, no signature, 3d, blender \\(medium\\), smooth plastic-like shaded surfaces, global illumination, soft studio lighting, octane render",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: sai-analog film": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "analog film photograph, a woman in sunglasses leaning on the open window of a turquoise vintage car on a country road, seen from the waist up, no text, no signature, photo \\(medium\\), shot on 35mm film with visible film grain, faded desaturated colors, soft vignette and light leaks, vintage 1970s snapshot",
+    "negative": "",
+    "seed": 63,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: sai-anime": {
+    "model": "NovaAnimeAMV8029B.safetensors",
+    "prompt": "anime illustration, adult woman, long brown hair, white summer dress, straw hat, standing on a hill above a seaside town, summer clouds, wind, anime screencap, clean lineart, cel shading, vibrant colors, expressive eyes, detailed background",
+    "negative": "photo, realistic, 3d, monochrome, low contrast, text, logo, bad anatomy, bad hands, missing fingers, extra fingers, extra digits, extra limbs, deformed, creepy, watermark, signature, artist name, web address, censor, nsfw",
+    "seed": 7,
+    "width": 1024,
+    "height": 768,
+    "performance": "Own settings",
+    "steps": 30,
+    "cfg": 4.0,
+    "sampler_name": "euler",
+    "scheduler": "simple"
+  },
+  "Style: sai-cinematic": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "cinematic still, a lone traveler in a long coat seen from behind, facing a glowing gas station on a desert road at dusk, no signs, no text, no signature, cinematic lighting, dramatic shadows, shallow depth of field, anamorphic widescreen composition, film grain, moody color grading, atmospheric",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: sai-comic book": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "comic book illustration, a superheroine in a blue suit and a red cape on a rooftop at night, hands on her hips, no text, no signature, comic, western comic art with bold black ink outlines, halftone dot shading, flat saturated colors, dynamic graphic novel panel",
+    "negative": "",
+    "seed": 61,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: sai-craft clay": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "claymation, the entire scene and every character are sculpted from colorful modelling clay, a smiling woman baker with an apron holding a tray of bread in front of a tiny bakery, no text, no signature, clay figure, plasticine stop-motion puppet with visible fingerprints and soft rounded shapes, handmade miniature set",
+    "negative": "",
+    "seed": 52,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: sai-digital art": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "digital painting, the entire image is a hand-painted digital illustration, a floating lighthouse above a sea of clouds at sunrise, no text, no signature, concept art, visible painterly brushstrokes, rich color, matte painting background, illustrative, detailed",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: sai-enhance": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "a kingfisher sitting on a branch above a mountain lake, wings folded, no text, no signature, breathtaking, highly detailed, sharp focus, beautiful lighting, rich color, professional, award-winning",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: sai-fantasy art": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "fantasy painting, the entire image is a painted fantasy illustration, an elven city built around a gigantic waterfall, no text, no signature, ethereal fantasy concept art, painterly brushwork, magical glowing light, majestic and epic atmosphere, celestial sky, dreamy, book cover illustration",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: sai-isometric": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "isometric view, a cozy coffee shop with a small terrace, tiny tables and trees, no text, no signature, isometric, a miniature diorama seen from above at a 45 degree angle, isometric projection, clean geometric shapes, crisp vibrant colors, game asset on a plain background",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: sai-line art": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "line art, a woman reading a book in an armchair beside a tall plant, no text, no signature, lineart, monochrome, clean black ink outlines on a white background, no shading, no color fill, minimalist vector line drawing",
+    "negative": "",
+    "seed": 51,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: sai-lowpoly": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "low poly 3d render, the entire scene and every character are built from large flat-shaded triangles, a stag standing on a mountain ridge among pine trees, no text, no signature, low poly, faceted surfaces, simple angular geometric shapes, low-poly video game art",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: sai-neonpunk": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "neonpunk, portrait of a motorcycle rider in a glossy helmet and jacket, no text, no signature, cyberpunk, vaporwave, glowing neon lights, magenta and cyan highlights, dark purple shadows, high contrast, sleek, ultramodern",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: sai-origami": {
+    "model": "krea2_turbo_fp8_scaled.safetensors",
+    "prompt": "origami, the entire scene and every character are folded from paper, a paper crane on a wooden table, no text, no signature, origami figure, papercraft with crisp pleats and sharp folded edges, paper texture, studio photo of a paper model",
+    "negative": "",
+    "seed": 7,
+    "width": 1152,
+    "height": 864,
+    "performance": "Model Defaults",
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "options": {
+      "image_krea2_turbo_t2i": {
+        "value_1": false
+      }
+    }
+  },
+  "Style: sai-photographic": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "photograph, portrait of a woman in her thirties with freckles and curly red hair in a denim jacket at a harbor, no text, no signature, photo \\(medium\\), realistic, photorealistic, 35mm photo, natural lighting, realistic skin texture, shallow depth of field, bokeh, sharp focus",
+    "negative": "",
+    "seed": 52,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: sai-pixel art": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "pixel art, the entire image is low-resolution pixel art drawn on a coarse pixel grid, a knight standing in front of a castle gate with banners, no text, no signature, pixel art, colorful 16-bit sprite graphics, every edge is made of big visible square pixels, limited color palette, no anti-aliasing, retro video game",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  },
+  "Style: sai-texture": {
+    "model": "flux-2-klein-9b-kv-fp8.safetensors",
+    "prompt": "seamless texture, mossy cobblestone, no text, no signature, top-down close-up of a flat surface material, tileable pattern, even lighting, no perspective",
+    "negative": "",
+    "seed": 7,
+    "width": 1408,
+    "height": 1056,
+    "performance": "Model Defaults",
+    "steps": 4,
+    "cfg": 1.0,
+    "sampler_name": "euler"
+  }
+}
