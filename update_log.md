@@ -1,3 +1,59 @@
+### 22.12.2026
+
+**Images**
+
+- Pictures up to 4096x3072: Hires fix refines them in tiles, without blotches, wobbly lines or seams. A 4096x3072 anime picture took about 85 seconds on an RX 7900 XTX.
+- 256 styles, 65 of them new (64 anime looks and "Character from all sides"), each with a new preview picture. The list shows all of them.
+- Artify styles name their own style and no longer send unfilled placeholders to the model.
+- Refine faces (off by default) draws every face again on its own, which sharpens small faces.
+- Words can change while the picture is made: `[cat:dog:0.5]`.
+- Models run with their maker's recommended steps, CFG and sampler.
+- Paste another picture's generation settings into the prompt box to use them. Save your own sizes.
+- Image to prompt writes for the model you choose (Ideogram, Anima, SDXL, Illustrious, Flux, Qwen Image and others) and recognises anime characters.
+
+**3D**
+
+- A 3D character from one picture that shows all sides: RF finds the front, side and back itself (Pixal3D, Hunyuan3D multi-view).
+- 3D quality: High and Best keep hair, buckles and eyes, with an 8K texture. Best takes about 6.5 minutes on a 24 GB card.
+- Redraw the face, in Process & Texture, repairs smeared eyes. Thin dark lines can stay near the eyes.
+
+**Video**
+
+- Wan 2.2 5B has a Turbo mode: a 2 second clip in about 45 seconds instead of 3.5 minutes on an RX 7900 XTX. Decoding is sized to the free video memory, so the desktop no longer freezes.
+
+**Chat**
+
+- Voice chat: speak to Chat, hear its replies, or talk hands-free, in every app language.
+- Conversations survive a reload, with Recent chats. A context meter, automatic compaction and memory notes keep long chats working, also with small models and a 4K context.
+- Chat reviews the pictures, videos and 3D models it made and can make them again. It no longer shows another job's result as its own.
+- Faster: speed settings per graphics card, Auto context, drafter models, and tool turns that cost about half the tokens.
+- Edit pictures by instruction with FLUX.2 Klein, MOSS and other edit models.
+
+**Models and downloads**
+
+- Settings has a Model Library: every model file, what it belongs to, and a cleanup that can be undone.
+- Model detection recognises LyCORIS, hypernetworks, upscalers, text encoders and split chat models, and says why it kept a file.
+- Pages offer the parts a model lacks, with size and memory use. Downloads keep their owners after a restart, can be retried, and have a speed limit.
+- Offline mode refuses every way to start a download.
+
+**App**
+
+- A queue panel shows every running and waiting job with its preview, also on a phone.
+- Edit models are on Edit & Inpaint and video upscalers on Process.
+- Damaged settings files and broken web answers no longer stop RF.
+- The anime tagger runs on AMD, NVIDIA and Intel graphics cards when there is room: 0.35 seconds instead of about 2.5 on an RX 7900 XTX.
+- Faster start, and pages that fit a phone.
+- Template titles, style names and option texts are translated into all 16 languages.
+
+**First start, audio and Intel graphics**
+
+- A new install says what the first Generate downloads, and a downloaded model brings the text encoder, VAE or projector it needs.
+- audio.cpp: 162 model families verified on an RX 7900 XTX, sorted into Supported, Experimental and Not supported. Families that Vulkan cannot run use audio.cpp's ROCm build on AMD.
+- Intel integrated graphics (Iris Xe, UHD) make images through OpenVINO: Anima, SDXL, SDXL Turbo and PixelDiT.
+- RF brings its own workflows for Cosmos, Mochi, Stable Cascade, PixArt, HunyuanDiT and SVD.
+- Chat, MCP and the API share one set of tools and one access policy.
+- The backend console can be docked, floated and filtered. Maintenance clears every cache and the logs.
+
 ### 16.12.2026
 
 - **Preset speaker voices:** a dialogue speaker can be one of Kokoro's 54 voices instead of a recording; Chat picks them when asked for a spoken dialogue, and MCP's `generate_media` takes them as `speakers`. Fish Drama 3 takes up to sixteen speakers.
