@@ -79,6 +79,9 @@ _EXTRA_FAMILIES = {
     "qwen21": "QwenImage21",
     "flux3": "Flux3",
     "flux2": "Flux2",
+    "ideogram": "Ideogram4",
+    "ideogram40": "Ideogram4",
+    "ideogram46": "Ideogram4",
     # Civitai's video base models, by the class ComfyUI detects in their files: Wan
     # 2.2's A14B models keep Wan 2.1's layout; its TI2V-5B is ComfyUI's WAN22; LTX-2
     # (2, 2.3, 2.5) makes video with audio.

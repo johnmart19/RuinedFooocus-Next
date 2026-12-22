@@ -4062,6 +4062,21 @@ def _lora_block_count(name):
     return 0
 
 
+def _without_loaded(prompt, loras):
+    """The chosen LoRAs without the one the workflow's Turbo mode already loads: picked
+    by hand as well, it would apply twice and overcook the picture."""
+
+    def key(name):
+        return str(name or "").replace("\\", "/").rsplit("/", 1)[-1].casefold()
+
+    loaded = {
+        key(node["inputs"].get("lora_name"))
+        for node in prompt.values()
+        if FEW_STEPS.search(str(node["inputs"].get("lora_name") or ""))
+    }
+    return [lora for lora in loras or () if key(lora.get("name")) not in loaded]
+
+
 def add_loras(prompt, model_key, loras):
     """Insert one LoRA loader per LoRA after the model loader. A LoRA that also
     trained the text encoder patches the graph's CLIP too (LoraLoader); with the
@@ -4504,6 +4519,8 @@ def compose(template_id, model_path, data, loras=(), components=None):
     # Previews of intermediate images (a Canny map, a depth map) are not results.
     outputs = result_outputs(flow.prompt, flow.outputs)
     prompt = wt.prune(prompt, outputs)
+    if few_step_mode(template_id, data.get(OPTIONS_KEY)):
+        loras = _without_loaded(prompt, loras)
     if loras:
         add_loras(prompt, model.node, loras)
     return prompt, outputs

@@ -76,5 +76,26 @@ class LoraFitTests(unittest.TestCase):
             )
 
 
+class TurboLoraTests(unittest.TestCase):
+    def test_the_workflows_own_speed_lora_is_not_applied_twice(self):
+        from ruinedfooocus.features.generation.comfy_templates import _without_loaded
+
+        prompt = {
+            "1": {"class_type": "LoraLoaderModelOnly", "inputs": {"lora_name": "a/x-turbo-v1.sft"}},
+            "2": {"class_type": "KSampler", "inputs": {"steps": 8}},
+        }
+        own, turbo = {"name": "hanfu.sft", "weight": 0.8}, {"name": "X-Turbo-v1.sft", "weight": 1}
+        self.assertEqual(_without_loaded(prompt, [own, turbo]), [own])
+        self.assertEqual(_without_loaded(prompt, None), [])
+
+
+class FamilyNameTests(unittest.TestCase):
+    def test_civitais_ideogram_names_are_known(self):
+        from ruinedfooocus.features.models.popular_models import supported_family
+
+        for name in ("Ideogram", "Ideogram 4.0", "Ideogram 4.6"):
+            self.assertEqual(supported_family(name), "Ideogram4")
+
+
 if __name__ == "__main__":
     unittest.main()
