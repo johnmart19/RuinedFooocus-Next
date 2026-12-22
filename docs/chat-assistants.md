@@ -1,152 +1,64 @@
-# Chat assistants and local models
+# Chat assistants
 
-The Chat sidebar shows the selected assistant's full-width portrait above the
-Assistant selector. The portrait fits the available width without cropping;
-sidebar scrolling follows the current theme.
-Assistant actions use a compact two-row button group.
+An assistant is a name, a set of instructions for the model and an optional picture. Choose one in the bar above the
+conversation. **General chat** has no instructions.
 
-In **Chat**, choose an assistant, with **New**, **Edit**, **Delete**, and **Refresh** directly
-below the selector. Assistant and model actions wrap into separate buttons on
-narrow screens. **Use at startup** remains a secondary action.
-Selecting an assistant starts its conversation explicitly. **New** opens a name
-and system-prompt draft; **Save** writes it to the persistent catalogue.
-Malformed character cards are skipped so other assistants remain available.
-**Save as new** creates a separate entry. Duplicate display names are
-allowed. Editing a bundled assistant or character card creates your own copy.
+## Make and change assistants
 
-Saving or refreshing the catalogue preserves the current conversation, message
-draft, model, and selected assistant. Select the saved assistant to use its new
-instructions. **Cancel** discards the editor draft. An assistant needs neither an
-avatar nor a greeting. An optional uploaded image is saved with the assistant;
-without one, its display uses the General chat image. General chat has an empty
-default system prompt and a protected identity: renaming it keeps the same assistant.
-It cannot be deleted. **Delete** asks for confirmation, preserves open messages,
-repairs the selected/startup choice, and leaves shared/default images intact.
-Deleting a bundled entry hides it from the catalogue without deleting its resources.
+- **+** opens **Create new assistant**. Enter a **Name** and **System instructions**, add an **Avatar (optional)** and
+  click **Save**.
+- The pencil opens **Edit assistant**. It appears for assistants you made and for General chat; bundled assistants and
+  character cards cannot be edited.
+- **Delete**, in the edit window, removes an assistant you made at once.
 
-**Use at startup** saves that choice in the active settings
-profile. Each newly opened/reloaded page reads the current saved choice and fresh
-catalogue; existing sessions keep their
-own selection. Ordinary selection does not change another client's persona or
-save a startup preference. Guest sessions cannot save assistants or preferences.
-The assistant selector follows the browser language for the built-in General
-chat name. Names you save remain literal text, including when the language changes.
-Refreshing repairs a removed selection and its portrait/instructions to General
-without clearing messages or the draft. For an available selection, it refreshes
-the name/image while keeping that conversation's instructions until explicit selection.
-Chat stores the selected instructions and context in server-side session state.
+Saving keeps the conversation, the message you are writing and the loaded model, and selects the saved assistant. The
+selected assistant's instructions apply from the next message. Two assistants may have the same name.
+General chat can be renamed but not deleted. Without a picture of its own an assistant shows the General chat image.
+Guests cannot use Chat or save assistants.
 
-Saved assistants use stable IDs independent of names, under
-`assistants/<stable_id>/info.json` in the writable data folder. Legacy absolute
-catalogue selections remain readable. Save only accepts catalogue IDs, never a
-client-supplied filename. Updates preserve greeting/context fields and use an
-atomic configuration write. A draft includes the SHA-256 of the opened JSON;
-if it changed, reopen **Edit** before saving. A process lock serializes saves
-from this app's clients. This is not a cross-process editing database; avoid
-editing these files in another process during a save.
+Names and instructions you save stay as you typed them when you change the app's language.
 
-The collapsible **Model library** offers installed-model search, friendly names,
-quantization, **Import GGUF**, and a separate **Download** action for missing
-weights. Installed entries correspond to local files. Search or changing the view
-clears a selection outside the results while retaining the loaded model and open
-conversation. Download appears only for a missing selected payload; Cancel appears
-only for a pending transfer. Opening the library revalidates files added outside
-the app; ordinary search reuses its current inventory. Search and catalogue
-refresh do not load or download models. **Load**, **Loading…**, and **Loaded**
-describe the exact selected file and captured runtime configuration. Changing
-quantization or runtime settings requires another load. Runtime acquisition,
-verification, device probing, and initialization show progress with **Cancel
-loading**; unknown totals remain indeterminate. Errors allow retry without
-claiming an uninitialized candidate is loaded. Canceling a reload keeps the
-previously loaded model only while its original initialized runtime remains
-unchanged. Unknown custom weights
-remain selectable; actual architecture, companion, and backend checks still run
-when loading.
+## Where they are kept
 
-**Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp) → Chat model diagnostics → Refresh sampling recommendations** inspects the
-selected installed GGUF. Import and explicit Load also prepare this source cache.
-Selection, search and file-presence refresh never hash weights or fetch metadata.
-Source details show whether advice is verified, unverified, absent or retained
-offline. Refreshing a selected candidate does not change the active model.
+Your assistants are `assistants/<stable_id>/info.json` in the data folder; the ID does not depend on the name. Bundled
+ones are under `ruinedfooocus/resources/assistants`. SillyTavern character cards and folders in `chatbots` are listed
+too; a damaged card is skipped. Do not edit these files in another program while RF saves them.
 
-After Load, diagnostics show **Recommended settings**, **Your overrides** or **Runtime defaults** and
-the active model's effective sampling values and their winning sources.
-The same values are reported for each Chat turn. Explicit request values override
-native server arguments, saved sampling overrides and publisher/variant advice;
-zero and false values stay explicit. Turning publisher defaults off retains user
-overrides. Fields without a recommendation remain native runtime defaults.
+If an assistant changed on disk after you opened **Edit assistant**, saving asks you to open it again.
 
-**Attach files** lists the supported extensions beside the compact picker. It
-accepts up to four files of 256 KiB each; select a `.rag` manifest by itself.
-Ready files retain their remove and export actions. Image references are separate
-and appear only for an image action or enabled model vision; upload appears only
-for the Uploaded image source.
+## Attachments and media
 
-**Image generation**, **Rewrite image prompts**, and **Update Create prompt** are
-independent permissions and start Off. Image generation applies to one message
-and resets after submission. **Check image readiness** previews resource needs
-without running an image. The optional **Image prompt to preserve** is an explicit
-existing visual prompt: with rewriting Off, that text stays exact. Leaving it
-empty permits a new visual prompt for the current request. Chat prose and an
-unrelated Create draft are not automatically reused as a supplied image prompt.
-Create updates use the captured draft; a newer draft keeps the proposal pending
-for **Apply result** or **Dismiss result**. **Undo** restores only an unchanged
-accepted edit. Changing permissions, model, source, assistant, or conversation
-invalidates pending authority. Other Create inputs remain untouched.
+- **Attach document** takes text, PDF and DOCX files: see [Local text attachments](chat-preparation.md#local-text-attachments).
+- **Attach image**, **Attach latest generated image** and **Attach image from Gallery** add pictures. With **Vision** on,
+  the model looks at them.
+- **Image**, **Video**, **3D** and **Audio** let Chat make each kind when you ask. With **Draft only** Chat writes the
+  image prompt and you send it to Images with **Apply prompt to Images**.
 
-Renamed registered quantizations retain their exact verified profile. Another
-quantization can inherit the same packaged sampling recipe only after its actual
-payload is matched to the same reviewed immutable artifact-repository revision
-and its GGUF architecture agrees. A family name, source URL, base-model hint or
-quantizer's new generation configuration is insufficient. This sampling advice
-does not enable unverified reasoning, vision companions or runtime support.
+Chat shows code as text with a **Copy code** button; it does not run code.
 
-Browser Python execution has been retired. Chat code blocks remain readable
-content; there is no runner control, asset-download route, or replacement server
-executor. Existing caches and chat history are left untouched. Old extra profile
-keys are inert and are not rewritten for this migration.
+## Sampling and reasoning
 
-The default model is unchanged: no compact candidate has passed all semantic
-gates for both engines. See the maintained
-qualification record.
+**Sampling**, in the bar above the conversation, sets temperature, max tokens, Top P, Top K, repeat penalty, Min P and
+**Reasoning** (Auto, Low, Medium, High) for this conversation. The model's reasoning shows in a folded **Thinking
+process** box; folding it does not stop the model from reasoning.
 
-**Show reasoning** controls display only. It is hidden until reasoning controls
-are supported or the current history actually contains reasoning; unloading a
-model does not hide reasoning already present in that history. Hiding the display
-does not disable reasoning computation. Unsupported computation/effort preferences
-are hidden while their saved values are retained. After loading a verified model,
-**Reasoning computation** offers only the modes established for its initialized
-backend and embedded template. **Auto** leaves the template default; **Off** and
-**On** send the model's boolean thinking flag where supported. Boolean thinking
-does not imply graded effort. GPT-OSS instead offers its known Low/Medium/High
-effort values and no Off switch. Low effort is not disabled computation.
-Its inapplicable Auto/On computation selector is hidden; supported Effort and
-the independent reasoning display choice remain available.
+**Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp)** holds the lasting choices:
 
-Unknown models, custom native template/reasoning arguments, and unsupported
-runtime builds do not expose these controls. LFM3 controls remain unavailable
-until its native reasoning-budget/template interaction is resolved. Each turn
-captures its browser's requested mode/effort. The status reports the template
-arguments actually sent, without claiming that hidden reasoning computation was
-measured. An explicit unsupported request fails with an actionable reason;
-unsupported saved preferences stay inactive.
+- **Use GGUF model sampling defaults** uses the sampling values the model's publisher recommends. Values you set
+  yourself, also 0, take priority over them.
+- **Reasoning defaults** has a mode (Auto, Off, On) and an effort for Chat, and separately for prompt rewriting.
+  **Auto** leaves it to the model's template. Not every model can switch reasoning: GPT-OSS has Low, Medium and High
+  but no Off. An effort a model does not support is refused with the reason.
 
-Rewrite mode and effort are separate preferences. Existing profiles without the
-new rewrite mode retain their legacy behavior: Low maps to Off for supported
-boolean-thinking profiles, Low effort for GPT-OSS, and the existing LFM3 policy.
-Explicit Auto adopts the initialized template default. Saving unrelated settings
-must not silently replace an absent legacy rewrite mode.
+Publisher advice is used only for a file RF can identify by its content, not by its name. Another quantization uses the
+same advice when it comes from the same reviewed repository revision and has the same architecture.
 
-Source owners are `features/chat/assistants.py` (catalogue/save), the Chat page
-(`frontend/src/pages/ChatPage.tsx`, session controls), and `llama_models.py` (weights). Save uses
-`core.config_io.save_json`; startup selection uses the existing paired
-`SettingsManager.save_profile` transaction. Focused CPU checks:
+## For developers
+
+`features/chat/assistants.py` lists and saves assistants, `frontend/src/pages/ChatPage.tsx` holds the page, and
+`features/chat/llama_models.py` the weights. Saves are written atomically through `core.config_io.save_json` under a process lock.
+An edit carries the SHA-256 of the file it opened. Check with:
 
 ```sh
 python tools/check_cpu.py
-python tools/check_cpu.py
 ```
-
-These checks cover storage boundaries, stale/failed saves, selection retention,
-runner absence, exact reasoning transport, persona/tool serialization, and direct callers. They do not certify rendered browser layout,
-model quality, GPU behavior, or physical 3 GB/6 GB cards.

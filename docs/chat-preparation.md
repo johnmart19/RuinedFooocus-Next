@@ -1,23 +1,14 @@
 # Chat model preparation
 
-Chat's model picker selects a candidate. **Download** prepares that file without
-loading it or changing the current conversation. **Cancel download** cancels this
-session's subscriptions; another session downloading the same artifact continues.
-Progress shows a percentage when the server supplies a total size, and received
-bytes with an indeterminate bar otherwise.
+Choose a model in the bar above the conversation. It lists the installed models and RF's catalogue, with sizes.
+**Load** loads an installed model; for one you do not have the button is **Download & Load**. Sending a message loads the
+selected model too. Follow a download under **Downloads**, where you can pause or stop it.
 
-Click **Load** after the candidate is present. Loading verifies the candidate,
-then enters the same serial compute worker used by Chat and image generation.
-The active model is shown separately. Selecting or downloading another candidate
-does not disable messages to the active model. A completed download never loads
-itself, changes the picker, publishes a shared enhancement default, or modifies
-conversation history. **Unload** explicitly releases the active Chat runtime.
-The saved startup/default path is separate from a model actually loaded in this
-browser session.
+Choosing another model does not change the loaded one or the conversation until you load it or send a message.
+**Unload** frees the loaded model. More models are under **Models → Chat → Download**.
 
-A preparation or verification failure preserves the active runtime. A failure
-after a runtime replacement has begun may leave no active model; the Load result
-reports the runtime that actually remains. Loading another model is still a
+If a download or a check fails, the loaded model stays. If loading itself fails after the
+old model was replaced, no model is loaded and the message says so. Loading another model is
 serial compute operation. There is no simultaneous Chat/image compute guarantee.
 
 ## Speculative decoding and large lookup tables
@@ -89,10 +80,10 @@ With Image on Run, Chat works on the picture of its conversation: one attached
 to the message, else the latest image it showed (from RF's outputs only). It
 opens that picture as an Editor session, so the model may also call
 `edit_image` (by instruction), `process_image` (upscale, remove background,
-restore) and `inspect_image`. Upscale uses Create's upscaler, else the first
+restore) and `inspect_image`. Upscale uses the upscaler chosen in Images, else the first
 installed one, at that upscaler's own factor (a 1024 px image becomes 2048 px).
 An instruction edit uses a model that edits natively (Krea 2, Kontext, Qwen
-Edit): the one the chat model names, Create's when it can, else the first
+Edit): the one the chat model names, the one chosen in Images when it can, else the first
 installed. Other models only redraw a picture lightly (img2img at 0.25). Krea 2's
 edit is ComfyUI's style-reference workflow: a new image in the source's style,
 not a pixel-preserving edit; its 1 MP output is resampled to the source frame.
@@ -256,62 +247,37 @@ and backend). A running audio.cpp job makes them wait with 409 rather than stop 
 
 ## Local text attachments
 
-In the owner WebUI Chat, choose **Attach text files** below the message field.
-Attach up to four UTF-8 `.txt`, `.md`, `.csv` or `.json` files, text PDFs or DOCX documents per conversation,
-at most 256 KiB each and 1 MiB combined. The picker shows when it reads the selection and
-lists ready files with their source IDs. Names may repeat. Use **Remove** beside
-the corresponding source ID to remove one file. **New conversation**, clearing
-Chat, or choosing a different assistant drops the attachments. Changing the
-language model preserves the current conversation's files. Guest Chat is
-unavailable. Other standalone file types and persistent libraries are deferred.
+Click **Attach document** beside the message box and choose a `.txt`, `.md`, `.csv`, `.json`, `.pdf` or `.docx` file.
+A message can carry up to four, at most 256 KiB each and 1 MiB together. They are listed above the message box, where ✕
+removes one, and they go with that message only: attach them again for a later question. Guest users have no Chat.
 
-PDF and DOCX extraction also has a 256 KiB text limit. PDFs can contain at most
+PDF and DOCX text also has a 256 KiB limit. PDFs can contain at most
 32 pages and must already contain selectable text; encrypted files and OCR are
 unsupported. DOCX reads visible body/table text, ignoring field instructions,
 links, embedded objects and macros. Layout, headers, footnotes and pagination are
-not reconstructed. Extraction never follows URLs or file references. Corrupt,
-empty or resource-heavy files return an error without adding part of a selection.
-The original binary bytes are discarded after extraction. Parsing is isolated
+not reconstructed. Extraction never follows URLs or file references. A corrupt,
+empty or resource-heavy file returns an error. Parsing is isolated
 and bounded; [the document contract](integrations/document-ingestion.md) records
 the exact parser, limits and dependency preparation.
 
-Ask a question after the files are ready. Chat looks for relevant excerpts in
-each attached file and lists the source ID, filename and line range of passages
+Chat looks for relevant excerpts in
+each attached file and lists the source ID, filename and line range of the passages
 supplied to the model. Markdown section headings can help the model interpret
-those passages. Chat reads CSV and JSON as literal text. It cites physical line
-numbers and leaves formulas, schemas, file paths and URLs as text. Large files
+those passages. Chat reads CSV and JSON as literal text: formulas, schemas, file paths and URLs stay text. Large files
 and long conversations may leave some excerpts out.
-Check the listed lines when you need to confirm a claim. Chat keeps the original
-question and generated reply in history. Uploaded text, excerpts and the source
-panel are conversation data held separately from the history and profiles.
+Check the listed lines when you need to confirm a claim.
 For PDFs, source entries also identify the actual page; their line numbers refer
 to extracted text including generated page markers. DOCX line numbers refer to
 extracted paragraphs and table text, rather than a Word page layout.
 
-**Stop reply** cancels the current attachment-backed reply and restores the
-message for retry. Removing or adding a file during that reply also stops it so
-the next attempt uses the updated selection. A conversation reset drops the
-in-flight reply. Image attachments still use the separate vision controls and
-require a compatible model and projector. Image tool calls are disabled while
-document excerpts can influence the reply. **Force image generation** uses the
-normal image workflow for that turn and leaves the text files attached for later.
+**Stop** ends the reply. A reply that uses documents cannot make images or call other tools.
 
-The first grounded message may need to prepare the existing local MiniLM model.
-Offline use requires its complete pinned snapshot. Preparation downloads model
-artifacts when online. Uploaded document bytes stay in the local application.
+The first message with a document may need to prepare the local MiniLM model (or the one chosen under
+**Documents and RAG**). Offline use requires its complete files. Uploaded documents stay on this PC.
 
-### Portable `.rag` files
+### `.rag` files
 
-**Export attachments (.rag)** downloads the current sources as
-`chat-attachments.rag` in your browser. The download includes the original text
-with normalized line endings. PDF/DOCX entries contain extracted text, not the
-original binary document. It contains no chat history, model settings,
-source IDs or embedding index. Keep the file private if its text is private.
-
-To restore those files, use **Attach text files** and select the `.rag` file by
-itself. Chat adds all sources in one operation and assigns new source IDs.
-Existing files count toward the same limits. A rejected manifest leaves the
-conversation's files intact.
+A `.rag` file is a list of text sources in one JSON file, read by `features/chat/attachments.py`. Chat has no button for it.
 
 A version 1 manifest is UTF-8 JSON with this structure:
 
@@ -330,18 +296,14 @@ inline text. Each source can use up to 256 KiB of UTF-8 text, with a combined li
 The serialized manifest can use up to 2 MiB plus 4 KiB to accommodate JSON
 escaping. Unknown or duplicate fields, unsupported versions, nested manifests
 and path or URL references are rejected. Text that mentions a path or URL is
-handled as ordinary document text. A restored PDF-named source is inline text;
-it is never parsed as a binary document. Original PDF page metadata is omitted
-from version 1 manifests, so restored sources cite extracted lines only.
-Export creates a download in the browser or desktop shell
-without publishing a public server file link.
+handled as ordinary document text.
 
 ### Chat API attachments
 
 Clients of `POST /v1/chat/completions` can send an optional `rf_attachments`
 array. Each entry contains a plain supported `name` and standard base64 `data`
 for the file's bytes. Text files must be UTF-8; PDF and DOCX use the same bounded
-extraction as the owner WebUI. For example:
+extraction as Chat. For example:
 
 ```json
 {
@@ -371,7 +333,7 @@ response shape.
 
 Grounded requests reject active tool definitions and forced tool choices. The
 server suppresses tool-shaped native output for those requests. The same local
-MiniLM preparation, excerpt limits and offline behavior apply as in the WebUI.
+MiniLM preparation, excerpt limits and offline behavior apply as in Chat.
 The application releases each request's document bytes and shortlisted passages
 when the job completes, fails or is cancelled.
 
@@ -453,7 +415,7 @@ Small files retain pinned revision/size identity, with SHA256 for the captured
 configuration files; the LFS weight retains the publisher's SHA256. Metadata
 availability is not real-model acceptance.
 
-The compact **Model** selector in **Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp) → Documents and RAG**
+**Embedding model** in **Settings → Hardware & Runtime → Documents and RAG**
 also offers these official, pinned alternatives:
 
 | Model                                                                                                                                                          | Pinned revision                            | Complete download |
@@ -463,11 +425,9 @@ also offers these official, pinned alternatives:
 
 All three use the existing local AutoModel/tokenizer, 384-dimensional mean
 pooling and normalized vectors; arbitrary model IDs and remote model code are
-not accepted. Download size is not a runtime-memory estimate. Selection previews
-file presence and prepares that selected model; save the profile to apply it to
-new Chat requests. Preparation captures the selection before yielding progress.
-The selector is disabled during that tab's preparation, and completed requests
-retain their original model identity if settings later change.
+not accepted. Download size is not a runtime-memory estimate. A choice applies to
+new Chat requests at once; the model downloads the first time Chat reads a document. Completed requests
+keep the model they used.
 
 The encoder contract includes model/revision, pinned configuration and manifest
 identity, dimension, pooling, normalization and maximum input length. Both query
@@ -487,18 +447,14 @@ still handles the default model's exact eight files when explicitly invoked idle
 Offline requests use a complete local closure or fail before acquisition and
 compute; a partial directory is insufficient. Model files are not Python package
 installs, so `--skip-dependency-install` alone does not disable their normal
-online preparation. **Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp) → Documents and RAG** shows the
-selected pinned 384-dimension model, exact-size file presence, and the placement policy
-for new requests. **Prepare or verify embedding model** checks existing files
-and downloads any missing files when online. Cancellation detaches the current
-tab's preparation. Chat can continue to use its own preparation subscription.
+online preparation. **Settings → Hardware & Runtime → Documents and RAG** has the
+**Embedding model**, with the download size of one you do not have, and the **Embedding device**.
 
-**Auto** preserves txtai's automatic device choice. **CPU** applies to new
-grounded Chat requests after saving the profile. Global CPU image
-mode also selects CPU. The txtai Transformers runtime receives `gpu=None` on
-the CPU path, which selects CPU before accelerator probing. An initialized
-assistant index exposes its observed device in Settings. Temporary attachment
-indexes remain request-owned and close before the reply.
+**Embedding device → Auto** keeps txtai's automatic device choice; **CPU** applies to new
+Chat requests with documents. **Use CPU for everything**
+also selects CPU. The txtai Transformers runtime receives `gpu=None` on
+the CPU path, which selects CPU before accelerator probing. Temporary attachment
+indexes belong to one request and close before the reply.
 
 Actual embedding-model loading, indexing and queries remain with the owning
 Chat compute stage. The constructor receives an absolute local directory and
@@ -530,7 +486,7 @@ inline sources before submission. Attachment requests use the I/O preparation
 lane before pipeline selection. Retrieval runs under the Chat compute owner and
 appends excerpts to a private copy of the final user turn. API cancellation
 detaches the job's preparation subscriptions and clears its corpus and passages
-when the job releases its slot. Assistant URL context indexing in the WebUI reads
+when the job releases its slot. Assistant URL context indexing reads
 the captured prepared destination.
 
 `llama_pipeline.py` loads captured paths/settings and retains process-local read

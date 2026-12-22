@@ -31,7 +31,7 @@ models/
   old `models/llm` and similar keep working.
 - **audio.cpp** keeps its packages in `audio/audio_cpp`. While they are still in
   the old `models/audio_cpp`, it keeps using that folder.
-- **Custom folders** set under Settings → Paths keep their priority and get the
+- **Custom folders** set under Settings → Profiles & Storage keep their priority and get the
   same media folders inside them: a LoRA folder `E:/Loras` becomes `E:/Loras/video`,
   `E:/Loras/images` and so on, and downloads go there when it comes first.
 - **Sorting is automatic.** A few seconds after start, and then every minute while
@@ -81,11 +81,9 @@ split formats (safetensors shards without an index) stay in `autodetect`.
 To test: drop a two-part GGUF; nothing moves until both parts are complete, then
 both arrive in `models/chat/llm` together and Chat lists the model once.
 
-Startup and **Settings → Maintenance → Recheck folders** recreate missing default
-image and Chat model directories. **Refresh files** and actual model scans also
-recover owned categories after deletion while the app is open; refreshing clears
-a selected checkpoint that is not installed. Recovery creates empty folders,
-not deleted weights. Existing weights are never moved or replaced.
+Startup and model scans create missing default folders, also when one is deleted while the app is
+open. They create empty folders, not deleted weights, and never replace existing files.
+**Models → Refresh** scans the folders again.
 
 Missing custom model locations remain unavailable until their drive or folder is
 restored. Downloads reject a missing custom root, including one removed after a
@@ -112,15 +110,14 @@ folder its audio.cpp spec names.
 Qwen DiffSynth) and Qwen Image 2.1 Union.
 
 Local GLIGEN weights use `models/gligen`; native nested Torch hypernetworks use
-`models/hypernetworks`. Their ordered custom roots are configured under Settings
-→ Profiles & storage → Paths. Discovery is explicit from **Native layout and
-attention** in Create; see its compatibility and replay guide.
+`models/hypernetworks`. Their folders are set under **Settings → Profiles & Storage**. With a file there,
+Images shows **GLIGEN Grounded Layout** (Conditioning) and **Hypernetwork** (Models → Components) for SDXL models.
 
 The image loader uses the pinned ComfyUI backend. The default layout follows
 its canonical `text_encoders`, `diffusion_models` and `embeddings` names while
 continuing to find files in the old locations. Files already in model folders
 stay where they are. Use the folders below or drop files into `models/autodetect`.
-Startup and **Recheck folders** create missing canonical model directories. Source
+Startup creates missing model directories. Source
 distributions include the folder README, with no bundled placement markers or weights.
 
 | Folder under `models/` | Purpose and application support                                                                                                                                          |
@@ -133,115 +130,54 @@ distributions include the folder README, with no bundled placement markers or we
 | `clip_vision`          | Native still-image StyleAdapter/Redux vision towers and other explicitly compatible reference workflows.                                                                 |
 | `style_models`         | Native StyleAdapter and Redux weights, validated separately from their vision towers.                                                                                    |
 | `photomaker`           | Native PhotoMaker SDXL weights with its explicit trigger/token contract.                                                                                                 |
-| `loras`                | Adapters selected in Create, including typed GGUF LoRAs, applied through native image-model and text-encoder loaders.                                                    |
+| `loras`                | Adapters selected in Images, including typed GGUF LoRAs, applied through native image-model and text-encoder loaders.                                                    |
 | `embeddings`           | Textual-inversion embeddings used through `embedding:filename` with a compatible text encoder.                                                                           |
 | `controlnet`           | Models used by the existing canny, depth, recolour and sketch guidance workflows.                                                                                        |
 | `model_patches`        | Compatible safetensors patches for Qwen Image 2.1 Fun ControlNet Union.                                                                                                  |
 | `geometry_estimation`  | Depth Anything 3 small/base weights for automatic depth preprocessing.                                                                                                   |
-| `background_removal`   | Compatible BiRefNet `.safetensors` or `.sft` weights for [Create → Image tools → RemBG](integrations/gpu-background-removal.md).                                         |
+| `background_removal`   | Compatible BiRefNet `.safetensors` or `.sft` weights for [Edit & Inpaint → Remove background](integrations/gpu-background-removal.md).                                   |
 | `upscale_models`       | Image upscalers used by existing image upscaling controls.                                                                                                               |
 | `vae_approx`           | Native approximate preview decoders and explicit full encoder/decoder pairs; see the paired codec guide.                                                                 |
 | `llm`                  | Local Chat and optional prompt-rewrite GGUF weights, handled by the separate llama.cpp runtime.                                                                          |
 | `autodetect`           | Drop any model file here; it moves to its media and type folder. See [Autodetect](#autodetect).                                                                          |
 
-Models Refresh offers its validated index and keeps its eight shards together.
+## Finding and downloading models
 
-## Models and downloads
+The **Models** page has the tabs **Images**, **Video**, **3D**, **Audio** and **Chat**, each with **Installed** and
+**Download**.
 
-****Models**** is the shared acquisition view. **Create →
-Models → Browse model catalogue** opens it without changing your prompt or selected
-checkpoint. **Discover** lists registered catalogue artifacts, including installed
-ones. **On device** lists installed files and custom local imports. Search and
-the category, workflow and quantization filters use the current filesystem snapshot.
-The selected file and its details stay open when a view or filter hides its card.
-In **Create → Models**, the selected publisher name and version also stay above
-checkpoint search. Card names omit technical identity suffixes; exact filenames
-remain in details. Installed image diffusion files, including registered Qwen
-Image 2.1 safetensors and GGUF variants, use their native family identity for
-activation. The Image models category excludes declared video-only entries.
-**Refresh local catalogue** rescans the configured roots without loading weights
-or moving model files. Local sidecars and cached artwork appear immediately.
-Bounded background requests can then add published artwork for an exact pinned
-catalogue source; offline mode keeps the local/cache view and placeholders.
+**Installed** lists the files on this PC. Search, choose a type, and view them as **Cards** or **Compact**. **Refresh**
+scans the folders again without loading weights. Select a file for its details:
 
-Cards use existing local sidecars and cached previews. When two variants share a
-stem, an exact sidecar such as `model.gguf.preview.png` identifies the variant's
-image. Select a card for its exact file, source, license, published/local size,
-registered companions and recorded memory estimates for each available context.
-Missing evidence stays unknown. Available weights are separate from
-a callable workflow; video-only resources and bundle manifests cannot be downloaded
-from this view. A same-name file with a different published size remains visible
-as a conflict and cannot be replaced or activated by the catalogue.
+- **Trigger words** of a LoRA or embedding.
+- For a checkpoint: **Find LoRAs for this model** (opens Civitai for its family), **Inspect & check weights**,
+  **Create optimized / quantized copy** and **Component overrides**.
 
-The primary action follows the selected file: **Download selected files** for a
-missing artifact, **Resume download** for a matching saved HTTP partial, or **Use**
-for an installed compatible resource. Cancel belongs to the running download;
-another installed model remains usable while that download continues. Missing
-companions have a separate secondary action when the checkpoint is already
-installed. Each download captures the current source tuples and destinations.
-The optional companion set uses registered dependencies; additional workflow
-dependencies without registered identities remain described in the details.
-Download options include a free-space reserve (100 GiB by default) and an explicit
-choice for unknown-size downloads. Published file size is not a model's RAM/VRAM
-requirement. No device-fit claim is inferred from quantization or file size.
+**Download** offers these sources:
 
-Preparation uses the same bounded service as image and Chat requests. Progress
-belongs to the captured job even while you browse another card. **Cancel this
-download** cancels this session's subscriptions, retaining installed files and
-other sessions' subscribers. A failed file cancels only this session's remaining
-subscriptions. Completion, partial failure and cancellation refresh local presence;
-none changes the active model. Explicit **Use installed checkpoint in Create**
-revalidates the local file and selects only the checkpoint control. Prompts and
-other deliberate generation choices follow the existing model-selection contract.
-Filtering keeps the selected file's details and action available even when its
-card no longer matches. Use still checks the current selection and local file.
-Selecting a custom image card inspects its native header through the existing
-model index. Recognized supported image families can then be selected in Create;
-unknown or changed files remain unqualified. Card selection publishes its details
-and action availability together, without relying on a hidden-state event.
+| Tab           | Sources                                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| Images, Video | **Recommended** (the models ComfyUI's official templates use, by task) and **Civitai**                      |
+| 3D            | **Recommended**                                                                                             |
+| Audio         | **Recommended** and **audio.cpp**                                                                           |
+| Chat          | **Discover** (GGUF models on Hugging Face) and **Recommended** (RF's own list, each with its quantizations) |
 
-An installed text encoder or VAE can offer **Use for selected checkpoint** when
-its native reader, tokenizer/layout and current companion set match an external
-role on that checkpoint. This changes the session choice without downloading
-the file again or saving a profile. The component inventory refreshes to show
-the effective file; **Save this component choice** remains the explicit
-persistent action. Bundled roles stay fixed, and unverified files remain
-available through the advanced component editor.
+**Download from URL** takes a direct link to a file or a Civitai link, and the folder to save it in.
 
-Installed Chat weights offer **Select installed file in Chat**. This selects the
-exact local family/file and opens Chat; **Load** remains explicit. The current
-loaded runtime and conversation draft stay intact. Image-tool resources without
-an atomic caller handoff remain visible with their compatibility details and do
-not advertise an unsupported Use action.
-Supported installed image tools open **Create → Image tools** with the exact
-resource selected. This selects that tab's own group, independently of the
-Generation/Models group. Library Edit, Inpaint and Remove background use the
-same destination; Upscale opens Generation.
+A download never changes the selected model. A model that needs other files (text encoder, VAE, vision projector)
+brings those you do not have. **Downloads** shows progress, speed, **Pause**, **Resume** and **Stop**; an interrupted
+transfer can be retried. A file is checked against the publisher's SHA-256, when one is published, before it appears in
+its folder, and a file of the same name with another size is not replaced. Offline, nothing downloads; installed files
+stay usable.
 
-A failed or cancelled transfer can be retried. An ordinary HTTP partial offers
-Resume only after its saved source, digest and size receipt matches; the server
-must still permit resuming. SDK partial cache is shown as unverified until that
-transport checks it. Size conflicts remain errors rather than replacement
-downloads. Artwork arriving in the background updates matching images only,
-preserving the selected file, search, page, focus and scroll.
-
-After a checksum-verified download, current native image source details can be
-cached directly from the preparation service's completion identity. This avoids
-rehashing the same large file when its source-specific defaults are selected.
-Changed files invalidate that proof. A cache write failure retains the installed
-file and explains the explicit Inspect route. Source identity does not qualify
-device fit or image quality. See prepared source metadata.
-
-Catalogue transfers remain disabled offline; installed files, evidence and local
-selection are still available. The guest interface does not construct owner Settings
-or these acquisition endpoints. Disk reserve and companion choices are session
-options, not hidden changes to the user's saved profile.
+Choose the downloaded model in its workspace or in Chat. Published file size is not the RAM or VRAM a model needs; where
+RF can estimate the VRAM, the card shows it.
 
 ### Actual folder consumers
 
 The catalogue uses `PathManager.get_model_folders`; it introduces no new folder
 authority. Existing canonical/legacy root ordering, custom roots and collisions
-remain governed by `core/model_folders.py` and the local model index.
+stay governed by `core/model_folders.py` and the local model index.
 
 | Root/category                                             | Actual consumer                                                                                                                          |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -275,7 +211,7 @@ classification remain separate from local installation and hardware qualificatio
 The shared service retains atomic publication, resume, integrity checks and file
 leases.
 
-Image tools lists installed ControlNet and T2I adapter files from the ordered
+**Images → Conditioning** lists installed ControlNet and T2I adapter files from the ordered
 `controlnet` roots, including the existing `t2i_adapter` alias. Safetensors headers are
 matched to the pinned native loader branches; torch containers stay explicitly
 unverified until selected and loaded with the native safe reader. Filenames and
@@ -288,10 +224,10 @@ weights. Sampling still uses native `comfy.controlnet.load_controlnet` and
 `ControlNetApplyAdvanced`; no new device or download service is introduced. Real
 control-model execution remains a separate acceptance gate.
 
-## Inbox sorting
+## How Autodetect sorts
 
-Autodetect (above) is this sorter. Drop finished files into `models/autodetect`,
-or use the folder configured under Settings. Sorting starts with the app and normally notices a new file
+Drop finished files into `models/autodetect`,
+or use the folder set as **Inbox** under Settings. Sorting starts with the app and normally notices a new file
 within two scans, about ten seconds before any file or network processing.
 The sorter uses exact catalogue checksums and recognized model headers.
 With online model metadata enabled, it can also ask Civitai about an
@@ -299,10 +235,10 @@ unidentified file by SHA-256. Local identification works offline.
 
 Recognized files and their matching previews, captions and metadata move
 together. The sorter uses the first configured folder for the category and
-keeps the filename. It keeps subfolders for categories that scan them. Refresh
-an open model picker to see newly sorted files. An
+keeps the filename. It keeps subfolders for categories that scan them. **Models → Refresh**
+shows newly sorted files. An
 occupied destination, incomplete file or uncertain category leaves the file
-in the inbox. Place split weights and complete Diffusers bundles in their
+in `autodetect`. Place split weights and complete Diffusers bundles in their
 documented folders. Use a model's own destination when you already know it.
 
 A download goes to the folder of the model itself, whichever page asked for it: Qwen
@@ -337,15 +273,13 @@ never a link. Files kept in Autodetect show why they stay.
   over a file that took their place. Disk space is freed only when you empty
   that folder yourself.
 - To test: drop a small LoRA into `models/images/loras` while RF runs, press
-  Scan again, select it, Review cleanup, move it, then Restore. The file
+  Scan again, select it, **Remove selected**, move it, then **Restore**. The file
   must come back byte-for-byte and the batch folder must disappear.
 
 ## Profiles and priority
 
-**Settings → Profiles & Storage → Paths** exposes Checkpoint folders, Diffusion
-model folders, Text encoder folders, LoRA folders, Embedding folders and the other
-existing storage controls. Save and restart to apply path changes to model
-discovery and the initialized backend. A blank Diffusion model folders list
+**Settings → Profiles & Storage → Model & Output Folders** changes the folders; see
+[Choosing folders](paths.md). A blank `path_diffusion_models` list
 disables those additional browser roots.
 
 `paths.json` retains existing settings keys and custom values. Newly created
@@ -361,7 +295,7 @@ New downloads targeting one of these standard local aliases use its canonical
 counterpart. Existing files in either folder retain their configured lookup
 priority. Startup prepares canonical destinations rather than recreating missing
 local alias directories. Custom destinations are unchanged.
-Text encoder folders accepts one root per line; saved single-string roots remain
+`path_clip` accepts one folder or a list; saved single-string roots remain
 readable and retain their order when saved as a list. Existing scalar cache and
 download fallbacks use the first root while file lookup searches all of them.
 
@@ -386,7 +320,7 @@ See [Settings](settings.md) for profile persistence and restart behavior.
 
 ## Consolidating an existing installation
 
-Startup and **Recheck folders** create missing canonical folders without recreating
+Startup creates missing canonical folders without recreating
 legacy aliases. Existing
 `clip`, `unet`, `embedding` and `t2i_adapter` folders still work and need not be
 renamed for compatibility. To consolidate them explicitly, move their contents
@@ -405,67 +339,44 @@ ownership and purpose are established. A diffusion-only weight can remain under
 
 ## Support boundary
 
-File placement cannot make an unsupported architecture compatible. Use **Models →
-Model → Image model components** to inspect the selected image model's expected
-encoders/VAE and explicitly download missing catalog components. A diffusion-only
+File placement cannot make an unsupported architecture compatible. Use **Images →
+Models → Components** to see the selected image model's
+encoders and VAE and to download missing ones. A diffusion-only
 file is detected by the native loader and reuses its detected model while loading
 missing external components; it is not treated as a complete checkpoint merely
 because it appears in that browser.
 
-The model browser selects installed files. Search, selection, details and Refresh
-use local files and cached metadata; they do not acquire a default checkpoint.
-Clicking the already selected model leaves it selected without repeating its
-selection callbacks. Place additional supported weights in a configured root
-and use **Refresh All Files** to rescan.
+The model list shows installed files. Search, selection, details and Refresh
+use local files and cached metadata; they download nothing. Place more
+supported weights in a configured folder and use **Refresh** on the Models page to see them.
 
-The component table shows only the selected image model's detected encoder and VAE
-roles. **Built into checkpoint** means Automatic uses the native bundled component; an
-external profile override is ignored for that bundled slot and is not counted as a used
-file. Existing saved overrides remain available to models that need external components.
-**Component choices for this checkpoint** edits one of the displayed roles. Automatic
-resets only that checkpoint/role: the workflow's own file when installed, else RF's automatic choice. Legacy profile-wide choices remain
-inherited by untouched roles. Saved choices are tied to the checkpoint's canonical path,
-size and timestamps, so replacing a file starts a fresh scope; two different checkpoints
-retain independent choices. Choices apply at the next model load, without an application
-restart. For inspectable safetensors and image GGUF checkpoints, a queued image request,
-API request and saved image setup capture their own choices; subsequent edits cannot
-change an already queued request. Legacy pickle checkpoints keep their existing
-profile-wide fallback behavior; their bundles cannot be inspected safely without loading
-weights, so the contextual editor and complete component snapshots are unavailable for
-them. Installed alternatives use cached safetensors headers and the initialized native
-text-encoder classifier. Known incompatible architectures are excluded from new
-alternatives. Unverified alternatives appear only with the explicit advanced option;
-header compatibility does not certify output quality. No model weights are loaded when
-browsing. Built-in text encoders stay locked to the native bundle; VAE roles can offer
-the compatible full approximate pair explicitly. Qwen Image/Anima and Wan2.1 VAE
-alternatives require the native RGB, 16-latent, eightfold spatial layout, including its
-temporal resampling signatures. A planar 16-channel VAE is not interchangeable. Wan2.2
-and Qwen Image2.1 have distinct layouts and are excluded from that role; other
-unrecognized formats remain unverified and require the advanced option. Identified Qwen
-Layered sources instead select their own `vae_qwen_image_layered` RGBA role (16 latent
-channels, 8× scale). The native loader verifies four output channels before sampling. An
-existing missing, incompatible or unverified choice remains displayed with its status
-until you explicitly replace it or save Automatic. Saving commits the profile before
-publishing new active settings; a failed save preserves the previous settings and
-selection. Missing catalogue companions have a separate **Download missing** action,
-disabled offline. Its byte progress uses the shared preparation service; an unknown
-total stays indeterminate. **Cancel component download** cancels this session's
-subscription, preserving other sessions' transfers and installed files. Transfers have
-bounded retries and report completion, cancellation or failure. Presence alone does not
-certify architecture compatibility or integrity.
+### Components of a checkpoint
 
-**Checkpoint tools** applies to the current image model. Inspect reads its local
-safetensors header and checks whether FP16 conversion is useful; **Check weights** and **Create FP16 copy** are explicit disk
-jobs. FP16 conversion preserves the source and non-FP32 tensors, refuses invalid
-or overflowing values and never overwrites an existing result. The action is
-disabled when the header predicts less than one percent saving, including wholly
-BF16/FP8 files. These disk jobs currently run to completion once started. Selecting
-another checkpoint updates its header details while a disk job runs. A completed
-job for the previous selection cannot replace the current report or action
-availability. A completed FP16 copy is retained; refresh files to list it if the
-selection changed before its result arrived.
+**Images → Models → Components** lists the encoders and VAE the selected model uses, with their sizes and status. The
+same list is **Component overrides** in **Models → Installed**.
 
-**Create INT8 copy** writes `<name>.int8.safetensors` beside a transformer image
+- A part built into the checkpoint is used from there and cannot be changed.
+- **Automatic (default)** uses the workflow's own file when it is installed, else one RF finds. Choose another installed
+  file to use that instead. Files that do not fit are left out; one marked **untested** could not be checked.
+- A choice is saved at once, for this checkpoint only, and applies the next time the model loads. No restart is needed.
+  It is tied to the checkpoint's path, size and time, so a replaced file starts again with Automatic.
+- **Download missing** fetches the parts you do not have. It is not available offline.
+
+A queued image keeps the choices it was started with. Legacy pickle checkpoints cannot be inspected without loading
+them, so they use the profile-wide choice (`settings.json`) and show no list. Which files fit is read from their
+safetensors headers: a planar 16-channel VAE does not replace the Qwen Image/Anima or Wan 2.1 one, Wan 2.2 and Qwen
+Image 2.1 have their own, and Qwen Layered uses `vae_qwen_image_layered` (RGBA). A header that fits does not guarantee
+picture quality.
+
+### Checkpoint tools
+
+Select a checkpoint in **Models → Installed**. **Inspect & check weights** reads the file and reports its size, tensor
+types and damage. **Create optimized / quantized copy** writes a smaller copy beside the original: **FP16**, **BF16**,
+**INT8** or **FP8**. The original is never changed and an existing copy is never overwritten. FP16 refuses values that would overflow
+and keeps tensors that are not FP32. A copy runs to completion once started, and appears in the list
+when it is done. INT8 and FP8 are switched off, with the reason, when the file cannot be quantized.
+
+**INT8** writes `<name>.int8.safetensors` beside a transformer image
 checkpoint (Anima, Flux, Qwen and similar). The large attention and MLP linear
 weights inside the transformer blocks are quantized with the installed kernel
 library to INT8 with a per-row scale and a ConvRot rotation, and each gets the
@@ -478,40 +389,31 @@ The conversion runs on the CPU and leaves the GPU to the image worker; Anima
 (SDXL) and files that are already quantized are refused with the reason.
 
 Quantization changes the numbers: the same seed gives a different image. To
-decide whether to keep a copy, **Benchmark pair** generates twice at
-1024 × 1024 with the original and with its copy and reports the second run of
-each in seconds and the GPU memory in use with each; both images are saved for
-a quality comparison. On an RX 7900 XTX with ROCm 10.2 (one prompt each), the
+decide whether to keep a copy, generate with the original and the copy at the same seed. On an RX 7900 XTX with
+ROCm 10.2 (one prompt each), the
 Anima INT8 copy is about 7% faster at 1024 and 1536 px; the JANIMA copy (3081 MB
 instead of 5572 MB) is about 6% faster at 1024 px, uses 8.9 GB of GPU memory
 instead of 11.2 GB and gives almost the same picture.
 
 ## LoRAs and embeddings
 
-Search the combined resource cards by name or metadata, or filter by type. Select
-a card to see its identity and known triggers, then use **Activate** or double-click
-or drag it into Selected. **Remove** deactivates the selected LoRA or undoes an
-unchanged embedding insertion made by the cards in this session. Manually written,
-replayed or subsequently edited embedding references remain editable in the prompt;
-the cards never relocate them. Repeated activation is idempotent. Multiple active
-resources retain their own weights and prompt destinations.
+**Images → Models → LoRAs** and **Embeddings** list the installed files. Click a LoRA to use it, set its **Strength**, and
+click it again or **Remove** to stop. **Only LoRAs that fit this model** hides the others; **Not checked** marks a file
+whose layers could not be read. Several can be active, each with its own strength.
 
-LoRA weight appears only for a selected LoRA. Its trigger words are
+Trigger words are
 buttons that add them to the prompt; **Add trigger words and character looks when
 generating** adds them by itself. Known triggers come from local metadata or the existing text
-sidecar cache. An absent LoRA trigger is shown as unknown rather than inferred
-from its filename. Active resources show attributed triggers and their targets.
+sidecar cache; an unknown trigger is not guessed from the filename.
 
-Each selected embedding has its own **Automatic / Positive / Negative** destination.
-Automatic recognizes established negative embedding identities or a description
+Each embedding has its own **Automatic / Positive / Negative** target.
+Automatic recognizes established negative embeddings or a description
 recommending only the negative prompt; otherwise it uses Positive. A local JSON
-sidecar can supply `prompt_target: "Positive"` or `"Negative"`. An explicit per-item
-choice overrides Automatic for future activations without moving existing words.
+sidecar can supply `prompt_target: "Positive"` or `"Negative"`. **Activate** adds the embedding, or moves one you
+added with it to a newly chosen target; **Remove** takes it out. References you typed or edited stay as they are.
 Embedding triggers use verified metadata or an unambiguous installed file stem;
-`embedding:filename` remains supported. Manual weighted references such as
-`(embedding:detail:0.8)` retain their native encoder behavior. Refresh rescans local
-resources without loading weights or downloading files. Configure roots in
-**Settings → Profiles & Storage → Paths**.
+`embedding:filename` works too. Manual weighted references such as
+`(embedding:detail:0.8)` retain their native encoder behavior.
 
 The pinned backend also defines `configs`, `gligen`, `hypernetworks`, `detection` and
 other native node categories. A folder alone does not add an application workflow.
@@ -520,11 +422,7 @@ Existing `clip_vision`, `latent_upscale_models`, `latent_upscalers`, `faceswap` 
 `style_models` and `photomaker` files have explicit image-prompt adapter consumers. No
 video model support is added or qualified by this layout.
 
-## Download catalogue order and pictures
-
-The catalogue lists image models first, then LoRAs, embeddings, ControlNet and
-other add-ons, then upscalers and supporting components, and Chat models last.
-Inside a category the catalogue's own order is kept.
+## Card pictures
 
 A card picture comes from the first source that has one:
 
@@ -534,8 +432,7 @@ A card picture comes from the first source that has one:
 3. for an image model, the thumbnail of the official ComfyUI template that loads that
    exact model file, else of its class's text-to-image template; the templates ship
    with ComfyUI, so this works offline and for gated repositories;
-4. the category artwork, dimmed, captioned with the model family, the upscale
-   factor or the category.
+4. an icon for the kind of model.
 
 A repository renamed by its publisher is accepted when the pinned revision
 matches. A gated repository (401/403) counts as having no artwork and is not
@@ -545,49 +442,36 @@ Card pictures in the served cache folders (`catalogue-previews`,
 `default-previews`, `card-previews`, ComfyUI template media directories, and
 the checkpoint, LoRA and embedding caches) are served through
 `/api/v1/media/file` with allowlist root validation, without duplicating each picture
-on every update. Create's model and LoRA cards work the same way.
+on every update. The model and LoRA cards in Images work the same way.
 
 A page of cards reads `model_paths` once (each read re-checks that the cache and outputs
-folders exist and costs about 20 ms). With 36 cards a page turns in about 1.1–1.4 s; the
-first catalogue read after start takes 2–15 s depending on the disk cache.
+folders exist and costs about 20 ms).
 
-## Popular now
+## Civitai
 
-**Models → Popular now** lists what is downloaded most at the moment, so the
-choice does not depend on the reviewed catalogue being edited. It has three
-sources:
-
-- **Civitai** for image models and LoRAs, sorted by most downloaded, highest
-  rated or newest, for the last week, the last month or all time.
-- **Hugging Face** for GGUF chat models, sorted by trending, downloads or likes.
-- **ComfyUI** for the official image and image-tool templates, sorted by use in
-  ComfyUI, date or name.
+**Models → Download → Civitai** (Images and Video) lists what Civitai offers now, by type (Checkpoint, LoRA, Embedding
+and others), sorted by most downloaded, highest rated or newest, for a chosen period. **For {model}** keeps what fits one
+of your model families.
 
 Only entries the application can run are kept: the base model named by the
-listing must be a supported family (the same table the model loader uses), the
+listing must be a supported family, the
 file must be `.safetensors` or `.gguf`, and the publisher must state its SHA256.
-A base model the application does not know is left out rather than guessed.
-Models the site marks as mature are left out unless you tick the box; either
-way only pictures the site rates for everyone are shown, and an entry without
-one keeps the captioned category artwork.
+Models the site marks as mature are left out unless you tick **Mature**, and those it sells or keeps in early access
+unless you tick **Paid**. Only pictures the site rates for everyone are shown.
 
 A list is saved in `cache/popular/popular-models` and its pictures in
 `cache/popular/catalogue-previews/popular`. It is fetched again when it is older than
-six hours or when you press **Refresh now**; a saved list is shown at once
-while the new one loads, and stays if the site cannot be reached. Offline mode
+six hours or when you press **Refresh**, and stays if the site cannot be reached. Offline mode
 shows the saved list only. Requests contain the chosen category, sort order and
 period, nothing about this installation.
 
-**Download** saves the file into the first checkpoint, LoRA or chat model
-folder and verifies the listed SHA256 before the file appears there. For a chat
-repository the file is chosen at that moment: one GGUF in a common 4–8 bit
-quantization (Q4_K_M first) of at most 24 GB, never a split or projector file.
-Some Civitai files are given only to signed-in accounts; the application does
-not sign in, says so, and links the model page.
+**Download** verifies the listed SHA256 before the file appears in its folder.
+Some files are given only to signed-in accounts: add your key under **Settings → Connections & Keys → Civitai API
+key**. **Info** opens the model's page.
 
 ### ComfyUI templates
 
-The **ComfyUI** source reads the template data installed with ComfyUI
+**Recommended** reads the template data installed with ComfyUI
 (`comfyui-workflow-templates`), so it works offline and needs no cache:
 `features/models/comfy_template_catalogue.py` takes title, description, model
 families, use count, date, total size and thumbnail from the template index, and
@@ -596,8 +480,8 @@ ComfyUI folder). A template is listed when it is open source and every file is a
 Hugging Face file in a folder RF has; the folders map as `text_encoders` → text
 encoders, `upscale_models` → upscalers, and so on.
 
-Selecting a template lists its files, their folders and which are installed.
-**Download** fetches only the missing files, one after another. Right before each
+Select a card to see its files and which are installed.
+**Download** fetches only the missing files. Right before each
 file, its current commit, size and SHA256 are read from Hugging Face (with the
 `hf auth login` token for gated repositories) and the download is pinned and
 verified against them. A file Hugging Face gives no SHA256 for is refused.

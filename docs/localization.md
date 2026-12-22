@@ -4,9 +4,8 @@
 by loading the locale JSON from `/api/v1/i18n/{locale}` into the React i18n
 store (`frontend/src/i18n/useI18n.ts`), without reloading the page. Prompt
 drafts, Chat history, uploaded references, masks, model IDs and
-unsaved controls are not translated or reset. The browser remembers this choice.
-**Default language for this profile** is a saved startup default; `--language`
-overrides it. **Auto / browser** uses the browser's preferred supported locale.
+unsaved controls are not translated or reset. The browser remembers this choice; `--language`
+sets the default language of the backend's own messages. **Auto (system language)** uses the browser's preferred supported language.
 
 The authenticated Guest interface attaches the same native catalogue and startup
 locale initializer. Its labels resolve after login using the remembered browser
@@ -24,14 +23,9 @@ dynamic runtime messages may remain English rather than leaking frontend
 translation markers into error messages. Complete catalogue coverage does not
 mean that every visible runtime string is translated.
 
-The current Library thumbnail, live-theme feedback and automatic backend
-installation messages are included in these draft catalogues. Their new
-translations still require human linguistic review.
-
-Coverage includes the one-step Editor, explicit prompt tools, primary page
-headings and Chat image controls. A shipped-catalogue regression follows the
-current English source IDs and placeholder counts, so coverage is not tied to a
-fixed release message count. Custom overrides can still be partial.
+A test follows the
+current English source IDs and placeholder counts, so coverage does not depend on a
+fixed number of messages. Custom overrides can still be partial.
 
 UI locale has no bearing on a model's language capabilities. No locale selection
 rewrites prompts, model filenames, sampler protocol values, dataset rows or saved
@@ -40,13 +34,7 @@ model-specific language branch is required.
 
 ## Catalogue ownership
 
-They have not received native-speaker review; model names, file identifiers and
-operation values stay literal.
-
-Crop to selection, text, morphology, HDR and face region controls
-use the same draft catalogue pipeline. Their operation values, precision labels
-and OpenGL/DirectX identifiers remain literal; new drafts still require human
-linguistic review.
+Model names, file identifiers, operation values and precision labels stay literal.
 
 The authoritative catalogues are in `ruinedfooocus/resources/translations/`:
 
@@ -64,12 +52,7 @@ and format specifications. Missing or malformed locale data falls back to Englis
 The application never calls an LLM or a translation service to display the UI.
 
 React components resolve translated captions directly via `t(...)` from
-`frontend/src/i18n/useI18n.ts` and send `X-RF-Locale` on API calls. Unrelated body text and child updates, including Chat tokens,
-card artwork and progress messages, do not schedule a full tab scan. A burst of
-relevant tab changes is coalesced before relabeling; keys are read from the current
-configuration so late-mounted panels retain their translations. The CPU DOM
-fixture checks these work counts and label recovery; rendered browser latency
-requires a separate profile.
+`frontend/src/i18n/useI18n.ts` and send `X-RF-Locale` on API calls.
 
 ## Widget labels and notices
 
@@ -80,23 +63,13 @@ details returned by outside libraries. Raw runtime diagnostics may still contain
 English. Localized choice labels keep the original dropdown values used by
 profiles, the image backend, and Chat.
 
-UI accessibility labels and toolbar captions resolve from the same locale
-catalogue via `t(...)`. Interactive controls can opt in with `data-rf-i18n` when needed.
-visible text or `data-rf-i18n-aria` for accessible names. Use stable message IDs
+Accessibility labels and toolbar captions come from the same catalogue via `t(...)`. Use stable message IDs
 and keep interpolated model names in the supplied data.
 
-Create refreshes recommended size captions when the browser changes language.
-The size and model dropdowns keep their backend values and preserve saved custom
-names. Chat applies the request language to model progress, candidate availability,
-and sampling summaries. Gallery uses the same locale for loading and metadata
-headings.
+The size and model lists keep their backend values and your own names in every language. Chat uses the request's
+language for model progress and messages.
 
 ## Contribute
-
-The adjustment panel's local `field` helper and its three declared utility enum
-sets have a bounded source-only extraction path. It registers the labels users
-see, including generated direction labels and choice captions, without importing
-the services or adding wire values and uploaded content to the catalogue.
 
 ```sh
 python tools/check_translations.py --extract
@@ -132,10 +105,7 @@ then verify complete English fallback, core workflows, Unicode and expanded labe
 at mobile and desktop sizes. Declare linguistic review honestly. `tools/check_translations.py`
 covers the shipped locale catalogues; browser checks verify live language switching.
 
-The image/Chat scope cleanup removes only retired media presentation messages
-that have no remaining reference in the combined live UI/source. Shared image
-messages, frame/3D style wording, Chat personas and prompt datasets are retained.
-New source wording falls back to English until a locale translation is reviewed.
+New source wording falls back to English until a translation is added.
 
 Catalogue entries are removed only when no source can show them: the extraction
 does not produce the message, its English text is neither a literal nor a

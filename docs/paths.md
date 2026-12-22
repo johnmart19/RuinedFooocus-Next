@@ -1,50 +1,32 @@
 # Choosing folders
 
-Open **Settings → Profiles & Storage → Paths**. Each path row shows the host
-filesystem used by RuinedFooocus. **Select folder** opens a host-folder browser:
-enter a path and choose **Open path**, or choose a subfolder and **Open subfolder**.
-**Parent folder** goes up one directory. **Use folder** updates the form;
-**Cancel** leaves it unchanged.
+Open **Settings → Profiles & Storage → Model & Output Folders**. Each row shows a folder RuinedFooocus uses:
+checkpoints, diffusion models, text encoders, LoRAs, embeddings, outputs, wildcards and the rest.
 
-For an ordered list, choose the row to replace before selecting a folder.
-**Add folder** appends another root; **Remove folder**, **Move up** and
-**Move down** change the list. Earlier roots keep priority. Selecting a duplicate
-directory, including another spelling or a link to the same directory, reports
-an error. Advanced manual lists retain existing duplicate entries; consumers
-continue their existing deduplication behavior.
+Click the folder button of a row and choose another folder. The desktop app opens the system's folder window; in a
+browser you type the path. The choice is saved to the current profile at once and the model lists are read again.
+Restart RF so that every running part uses the new folder. Changing a folder does not move or delete files.
 
-Expand **Advanced path** to type or paste paths directly. Lists use one folder
-per line. The help text shows the base for relative paths. Manual paths may name
-folders that do not yet exist; selecting through the browser requires an
-accessible existing directory. Output selection also checks the host's writable
-access flag. Actual file writes can still fail later if permissions or storage
-change.
+**Several folders for one type.** Some types can have a list of folders, which the row shows separated by commas;
+earlier folders come first. The button replaces the whole list with the folder you choose. To keep a list, edit it in the
+profile's `paths.json` while RF is closed.
 
-Archive roots use the same controls under **Image browser**. The picker covers
-checkpoints, diffusion models, text encoders, LoRAs, embeddings, inbox, geometry
-models, output, wildcards and archives.
+**Archive Gallery Folders** are extra folders Gallery shows. **Browse** adds one from the folder window, or type a path
+and click **Add**; the bin button removes it from the list and keeps its files.
 
-**Save** writes the draft into the current profile. **Save as profile** writes a
-named profile. Restart to activate the new model/runtime folders consistently.
-Selecting or rearranging folders does not move or delete files, start downloads,
-or change the running worker's derived model folders. If saving fails, the
-existing profile and active path state remain intact; the form can be corrected
-and saved again.
-
-Library's next refresh reads the saved output and archive paths. The running
-worker keeps its derived model/runtime folders until restart, so restarting
-after saving remains the consistent way to activate the complete profile.
+**Sort models into media folders automatically** moves model files into Images, Video, Audio and 3D folders. See
+[Model folders](model-folders.md).
 
 ## Host paths and relative paths
 
 Paths refer to the machine running RuinedFooocus, including when the browser is
-on a phone or another computer. Browser directory-upload APIs are not used.
+on a phone or another computer.
 
 | Field                                | Relative path base                                                                    |
 | ------------------------------------ | ------------------------------------------------------------------------------------- |
 | Model roots, inbox, geometry, output | `modules/` below the writable data root, preserving the existing legacy path contract |
 | Wildcards                            | Writable data root                                                                    |
-| Archive roots                        | Server process working directory, preserving Library's existing contract              |
+| Archive roots                        | Server process working directory                                                      |
 
 For example, with data root `D:\RuinedFooocus`, a model value
 `../models/checkpoints` refers to `D:\RuinedFooocus\models\checkpoints`.
@@ -52,68 +34,25 @@ The default wildcard value `wildcards` refers to `D:\RuinedFooocus\wildcards`.
 An absolute path avoids working-directory dependence for archives.
 
 Windows uses drive paths such as `D:\Models` or UNC paths. A WSL/Linux server
-uses Linux paths such as `/mnt/d/Models`. The picker labels that namespace and
-rejects newly edited paths in the wrong syntax; it does not translate Windows
-paths into WSL paths or treat client folders as server folders. Existing saved
-values are retained when unchanged, so a profile can be inspected or corrected
-without blocking unrelated saves.
+uses Linux paths such as `/mnt/d/Models`; Windows paths are not translated.
 
-Symbolic links and Windows junctions are resolved for selection and duplicate
-checks. The selected absolute destination is stored. Existing manually entered
-spellings remain unchanged until edited. Browsing lists only immediate child
-directories, including directory links; it never recursively expands a tree.
-Large listings are capped. Type a full path to reach a folder omitted by that
-cap.
-
-## Optional native host dialog
-
-On the local host, **Advanced path → Open host dialog** can open a native folder
-chooser. Windows uses its existing PowerShell/WinForms dialog in an STA process
-with the console hidden; no additional GUI package is installed. Linux uses an
-existing Zenity or KDialog when a desktop display is available. Cancellation
-keeps the draft. Dialog failures or a two-minute timeout open the host-browser
-fallback.
-
-This action requires the actual server-observed client, URL and browser Origin
-to be loopback, with no forwarding headers, plus an interactive desktop.
-Remote requests, WSL and headless environments use the host browser instead.
-Loopback forwarding can resemble a local connection; normal **Select folder**
-and **Add folder** always use the host browser, and the desktop dialog requires
-its separate explicit action.
-
-Remote path edits require authenticated owner mode (`require_owner_mode`).
-A submitted username or client-side field does not authorize it.
-Guest mode cannot read or modify `/api/v1/settings/paths`. Cross-origin requests are rejected.
-The host browser is a full owner operation, not a filesystem sandbox for guests.
+Changing folders needs an owner session (`require_owner_mode`).
+Guests cannot read or modify `/api/v1/settings/paths`.
 
 ## Implementation and validation
 
-`ruinedfooocus/server/routes/settings.py` (`/api/v1/settings/paths`) owns path
-inspection, resolved project-folder path reporting (`resolved_paths`,
-`editable_paths`, `archive_folders`), and syntax validation through
-`shared.path_manager`. On desktop, `frontend/src/api/client.ts:pickFolder` opens
+`ruinedfooocus/server/routes/settings.py` (`/api/v1/settings/paths`) reads the folders
+(`resolved_paths`, `editable_paths`, `archive_folders`) and saves changes into the active profile's
+`paths.json` through `shared.path_manager`, then registers them with ComfyUI and rescans the models. On desktop,
+`frontend/src/api/client.ts:pickFolder` opens
 Tauri's native directory dialog (`@tauri-apps/plugin-dialog`); web sessions prompt
-for an explicit path. Settings saves write atomically via `SettingsPage.tsx`.
+for a path. The page is `frontend/src/pages/SettingsPage.tsx`.
 
-Resolution reuses `core.paths.legacy_model_path` for model paths and matches
-`features.prompting.wildcards.wildcard_roots` and Library's `Path(...).resolve()`
-rules. Duplicate selection uses filesystem identity (`Path.samefile`) so Windows
-long names, 8.3 names, symlinks and junction aliases are handled correctly.
+Resolution uses `core.paths.legacy_model_path` for model paths and matches
+`features.prompting.wildcards.wildcard_roots`.
 
-FastAPI's `/api/v1/settings/paths` validates directory edits against `path_manager`
-and saves changes cleanly into the active profile's `paths.json`.
-
-Focused CPU checks use private data and mocked native chooser calls:
+Focused CPU checks use private data:
 
 ```powershell
 venv/Scripts/python.exe tools/check_cpu.py
 ```
-
-Coverage includes HTTP endpoint authorization, path resolution,
-choose/cancel, append/replace/order, Unicode and spaces, duplicate directory
-identity, permission failures, wrong namespaces, profile save/reload/failure,
-and model/output/wildcard/Library consumers. Windows junction identity is tested
-with an owned temporary fixture when symlink privilege is unavailable. Native
-dialog commands are mocked; real GUI selection and Linux desktop behavior still
-need host acceptance. Actual browser layout, mobile behavior and restart checks
-are separate from these CPU contracts.

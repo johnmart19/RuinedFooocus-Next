@@ -1,43 +1,30 @@
 # Prompt data and customization
 
-Random Prompt and configurable One Button share the maintained
-`ruinedfooocus/features/prompting/one_button/` engine. They have separate UI state
-and purposes; ordinary random selection needs neither an LLM nor image weights.
-Optional local-chat enhancement is a separate opt-in processor.
+One Button Prompt runs on the `ruinedfooocus/features/prompting/one_button/` engine. It needs neither an LLM nor
+image weights.
 
 ## Prompt tools
 
-**Random Prompt → Generate prompt** builds a draft using independent quick defaults
-and the selected checkpoint's prompt format. Its collapsed Prompt options include
-a seed (`-1` advances randomness; `0` is an exact seed) and append mode. **One Button
-Prompt → Generate prompt** uses the visible preset and optional subject. An entered
-subject overrides the preset's subject for that build without saving preset changes.
-Choose Custom to reveal the collapsed Advanced Custom options; preset saves remain
-explicit. Format and local-chat enhancement are optional collapsed controls.
+**Images → Prompt tools → One Button Prompt → Generate random prompt** writes a prompt into the prompt box, from the
+chosen preset and an optional subject, in the format the selected checkpoint reads best. A subject you enter replaces
+the preset's subject for that prompt; the preset stays as it is. **One Button Prompt options** has the
+detailed choices; **Save preset** keeps them under a name of your own.
 
-Both actions build prompt text only. The normal image **Generate** is separate.
-Applying a generated draft switches off automatic typed-prompt and image-tool prompt
-replacement so a later image request uses the draft. A result produced after a draft
-edit waits in Pending prompt with Apply result and Dismiss result. Apply result is
-explicit and Undo restores the draft it replaced, provided no later edit would be
-lost. Append mode adds a standalone `---` separator line. Neither quick randomness nor default
-One Button generation calls the local Chat model; explicitly enabled enhancement does.
+**New random prompt for every image** writes a new prompt for each image when you generate, instead of the typed one.
+The prompt box says so and offers **Turn off**.
 
-Only a line containing `---` (with optional spaces or tabs) separates image prompts
-or Evolve parents. Inline lettering such as `"LEFT---RIGHT"`, complete quoted
+Only a line containing `---` (with optional spaces or tabs) separates image prompts.
+Inline lettering such as `"LEFT---RIGHT"`, complete quoted
 multiline text, and an escaped literal line `\---` stay unchanged in one prompt.
-The escape is retained. Older inline batches must put the separator on its own line;
-Append and Generate reviewed variations already produce that format.
-If unmatched quotes would combine across an appended or generated batch separator,
-the action reports an error; close or escape the quote before trying again.
+The escape is retained.
+If unmatched quotes would combine across a separator,
+RF reports an error; close or escape the quote before trying again.
 
-In Evolve, loading current prompts or promoting a preview to parents clears the
-old candidate selection and preview. These resets do not select or apply a
-candidate. Preview variations again before choosing a new candidate; invalid
-selections and applying after the main draft changed still report an error.
+**Prompt variations** lists variations with **Preview variations**; **Apply** uses one, and **Use all as a batch** puts
+them all in the prompt box, separated by `---`.
 
-Rewrite uses the selected Chat model only after Preview rewrite. Review the suggestion
-and Apply rewrite; Undo protects subsequent edits. Suggestions cannot alter original
+**Rewrite with chat model** uses the local Chat model only after **Preview rewrite**. Read the suggestion,
+then **Apply rewrite**. Suggestions cannot alter original
 quoted lettering. Missing original LoRA/style/embedding references and wildcards are
 retained; model-invented LoRA/style/embedding references are removed. These checks
 protect literal syntax, not the semantic quality of generated wording.
@@ -46,7 +33,7 @@ Rewrite presets are text files in `prompt_presets` under the writable data root:
 the first line is the display name and subsequent lines are instructions. Bundled
 presets live in `ruinedfooocus/resources/prompt_presets`; legacy `llamas` files still
 work. A prompt beginning with `system: ...` followed by a blank line provides a
-one-off instruction. Refresh presets is under Rewrite options.
+one-off instruction.
 
 ## Source precedence
 

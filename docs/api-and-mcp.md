@@ -131,7 +131,7 @@ Inside RF, the Chat model itself calls tools.
 
 **Which tools:**
 
-- `generate_image` (with the Create page's current model and settings);
+- `generate_image` (with the Images workspace's current model and settings);
 - `edit_image` and `process_image` when an image is selected;
 - `inspect_image` with a vision reviewer;
 - `propose_create_prompt` when prompt updates are allowed;

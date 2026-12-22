@@ -1,11 +1,11 @@
 # Image to prompt
 
-Create > **Prompt tools** > **Image to prompt** turns a picture into a prompt. Upload one, or
-describe the picture on the stage. Edit the result, then replace the prompt or append to it.
+**Images → Prompt tools → Image to prompt** turns a picture into a prompt. Upload one, or
+tick **Describe the current image**. Edit the result, then **Apply to prompt** or **Append to prompt**.
 
 | Setting                    | What it does                                                                                                                         |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Write for                  | The model the prompt is for. The default follows the model chosen in Create.                                                         |
+| Write for                  | The model the prompt is for. The default follows the model chosen in Images.                                                         |
 | Prompt style               | Tags, detailed, concise, cinematic or FLUX. Each model starts with the one it reads best.                                            |
 | Engine                     | Auto uses the anime tagger for drawn characters and a local vision model for the rest. Florence-2 answers when no vision model does. |
 | Vision model               | Auto picks the best installed one that fits the graphics card.                                                                       |

@@ -5,17 +5,17 @@ bootstrap). The Windows and Linux launchers select Python and call the latter.
 Application code lives under `ruinedfooocus`; downloaded backends live under
 `repositories` and are not application source.
 
-| Feature                                      | Source under `ruinedfooocus/`                           | UI entry                                    | Backend                                 |
-| -------------------------------------------- | ------------------------------------------------------- | ------------------------------------------- | --------------------------------------- |
-| Generation, batches, automatic settings      | `features/generation` (`comfy_templates.py`)            | Create                                      | ComfyUI official workflow templates     |
-| Image editing, masks, ControlNet, geometry   | `features/image_editing`, `features/generation`         | Editor (ComfyUI workflow action, tools)     | ComfyUI templates; RF still-image tools |
-| Models, LoRAs, components, checkpoint copies | `features/models`, `backends/comfy/template_classes.py` | Models (By task, catalogue, installed)      | ComfyUI detector; Hugging Face/Civitai  |
-| Prompt transforms, styles, rewrite presets   | `features/prompting`                                    | Create → Prompt tools / Generation → Styles | Shared local chat; ComfyUI conditioning |
-| Random prompts and datasets                  | `features/prompting/one_button`                         | Prompt tools                                | One Button Prompt                       |
-| Local chat, assistants, image tools, vision  | `features/chat`                                         | Chat                                        | Shared llama runtime and image worker   |
-| Gallery, search, metadata replay             | `features/gallery`                                      | Gallery / Create → Details                  | SQLite, local images                    |
-| Local commands and search routing            | `features/automation`                                   | Prompt commands                             | Existing feature services               |
-| HTTP/API access                              | `integrations`, `app/api*.py`                           | Startup options                             | FastAPI, shared serial worker           |
+| Feature                                      | Source under `ruinedfooocus/`                           | UI entry                                | Backend                                 |
+| -------------------------------------------- | ------------------------------------------------------- | --------------------------------------- | --------------------------------------- |
+| Generation, batches, automatic settings      | `features/generation` (`comfy_templates.py`)            | Images                                  | ComfyUI official workflow templates     |
+| Image editing, masks, ControlNet, geometry   | `features/image_editing`, `features/generation`         | Editor (ComfyUI workflow action, tools) | ComfyUI templates; RF still-image tools |
+| Models, LoRAs, components, checkpoint copies | `features/models`, `backends/comfy/template_classes.py` | Models (Installed, Download)            | ComfyUI detector; Hugging Face/Civitai  |
+| Prompt transforms, styles, rewrite presets   | `features/prompting`                                    | Images → Prompt tools, Main → Styles    | Shared local chat; ComfyUI conditioning |
+| Random prompts and datasets                  | `features/prompting/one_button`                         | Prompt tools                            | One Button Prompt                       |
+| Local chat, assistants, image tools, vision  | `features/chat`                                         | Chat                                    | Shared llama runtime and image worker   |
+| Gallery, search, metadata replay             | `features/gallery`                                      | Gallery                                 | SQLite, local images                    |
+| Local commands and search routing            | `features/automation`                                   | Prompt commands                         | Existing feature services               |
+| HTTP/API access                              | `integrations`, `app/api*.py`                           | Startup options                         | FastAPI, shared serial worker           |
 
 `app` composes services and owns the serial job worker. `core` owns paths,
 configuration, process handling and common utilities. `server/` owns the FastAPI + WebSocket backend (`create_server_app`, `run_server`), while `frontend/` hosts the Tauri v2 + React 19 / TypeScript / Tailwind CSS desktop application (and `frontend/dist` for optional web/LAN access). Bundled UI image assets live in `resources/assets`. `backends/comfy`
@@ -399,6 +399,6 @@ updates preserve dirty checkouts and report that the update was skipped. Clean c
 use Git's safe conflict checks; concurrent edits are never discarded with a forced
 checkout.
 
-Task controls are saved with **Create → Save current defaults**; Settings contains persistent app preferences and advanced defaults. Prompt rewrite previews before applying. Model preloading is optional; browsing alone does not require weights to be loaded.
+Task controls are saved with **Images → Main → Save current defaults**; Settings contains persistent app preferences and advanced defaults. Prompt rewrite previews before applying. Model preloading is optional; browsing alone does not require weights to be loaded.
 
 The maintained [documentation index](README.md) links user workflows, Settings, prompt data, localization, [desktop app status](tauri-migration.md) and [development checks](development.md). Catalogues live in `resources/translations` and are served through `/api/v1/i18n/{locale}` to `frontend/src/i18n/useI18n.ts`. Settings paired-file recovery and startup profile selection live in `core/profile_store.py`; native compute validation remains a lightweight shared schema with backend application in `backends/comfy/image_compute.py`.
