@@ -414,11 +414,72 @@ class RFBlockMappedLora:
         return (model, clip)
 
 
+class _MappedPatch:
+    """A block patch asked for by the model's block number, answering with its own."""
+
+    def __init__(self, patch, blocks):
+        self.patch, self.blocks = patch, blocks
+
+    def _options(self, options):
+        block = self.blocks.get(options["block_index"])
+        return None if block is None else {**options, "block_index": block}
+
+    def __call__(self, *args, extra_options=None, **values):
+        if extra_options is None:  # The MLP patch gets one dictionary.
+            (state,) = args
+            options = self._options(state["transformer_options"])
+            if options is None:
+                return state
+            changed = self.patch({**state, "transformer_options": options})
+            return {**changed, "transformer_options": state["transformer_options"]}
+        options = self._options(extra_options)
+        if options is None:
+            names = ("q", "k", "v")
+            return {
+                **dict(zip(names, args, strict=False)),
+                "pe": values.get("pe"),
+                "attn_mask": values.get("attn_mask"),
+            }
+        return self.patch(*args, extra_options=options, **values)
+
+
+class RFBlockMappedPatch:
+    """ComfyUI's Anima control patch on a model with more blocks than it was made for."""
+
+    CATEGORY = "RuinedFooocus/loaders"
+    RETURN_TYPES = ("MODEL",)
+    FUNCTION = "apply_patch"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        from comfy_extras.nodes_model_patch import AnimaLLLiteApply
+
+        inputs = AnimaLLLiteApply.INPUT_TYPES()
+        count = ("INT", {"default": 28, "min": 1, "max": 512})
+        return {
+            **inputs,
+            "required": {**inputs["required"], "source_blocks": count, "target_blocks": count},
+        }
+
+    def apply_patch(self, source_blocks, target_blocks, **inputs):
+        from comfy_extras.nodes_model_patch import AnimaLLLiteApply
+
+        from ruinedfooocus.features.image_editing.lora_blocks import block_map
+
+        blocks = {new: old for old, new in block_map(source_blocks, target_blocks).items()}
+        (model,) = AnimaLLLiteApply().apply_patch(**inputs)
+        patches = model.model_options["transformer_options"]["patches"]
+        for name in ("attn1_patch", "attn2_patch", "mlp_patch"):
+            patches[name] = [*patches[name][:-1], _MappedPatch(patches[name][-1], blocks)]
+        return (model,)
+
+
 NODE_CLASS_MAPPINGS = {
     "RFPlacedLoras": placed_loras.RFPlacedLoras,
     "RFAMDFSRUpscale": RFAMDFSRUpscale,
     "RFVOIDTiledVAE": RFVOIDTiledVAE,
     "RFBlockMappedLora": RFBlockMappedLora,
+    "RFBlockMappedPatch": RFBlockMappedPatch,
     "RFTiledModel": RFTiledModel,
     "RFFaceDetail": RFFaceDetail,
     "RFVideoDecode": RFVideoDecode,
@@ -429,6 +490,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "RFVOIDTiledVAE": "Tiled VOID encoder (RuinedFooocus)",
     "RFVideoDecode": "Video decode for the free GPU memory (RuinedFooocus)",
     "RFBlockMappedLora": "LoRA for a model with more blocks (RuinedFooocus)",
+    "RFBlockMappedPatch": "Control patch for a model with more blocks (RuinedFooocus)",
     "RFTiledModel": "Large pictures in tiles (RuinedFooocus)",
     "RFFaceDetail": "Refine faces (RuinedFooocus)",
 }

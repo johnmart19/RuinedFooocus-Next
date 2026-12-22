@@ -288,6 +288,8 @@ mode** says what happens when the size differs: **Preserve**, **Pad** or **Crop*
 have instead of the brush: white changes, black stays. After **Remove background**, **Segment (SAM)** or
 another tool, **Use as mask** above the picture goes back to the picture before it and paints that result as the mask;
 change it with the brush and **Eraser**. The painted mask is cleared after each run.
+A small area, such as eyes or a hand, is repainted on an enlarged cutout and put back into the picture, so it gets
+full detail and the rest stays untouched. **Stop** ends a running edit.
 
 **Replacing a background.** **Guided workflow**, at the bottom of the panel, takes you through it. **New background, then
 refine and upscale** cuts the subject out, places it on an image you choose, refines the result with a prompt and

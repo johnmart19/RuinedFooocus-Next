@@ -800,8 +800,41 @@ def _source_nodes(source, load="rf:source"):
     return nodes, pixels, mask
 
 
-def _restore_unpainted(prompt, nodes, pixels, mask):
-    """Copy the source back outside the painted area, with a softened seam."""
+def _restore_unpainted(prompt, nodes, pixels, mask, whole=None):
+    """Copy the source back outside the painted area, with a softened seam. ``whole``: the
+    picture an enlarged crop came from; the result goes back into it at its own size."""
+    if whole is not None:
+        left, top, right, bottom = whole["box"]
+        nodes["rf:whole"] = {"class_type": "LoadImage", "inputs": {"image": whole["image"]}}
+        nodes["rf:whole-mask"] = {
+            "class_type": "LoadImageMask",
+            "inputs": {"image": whole["mask"], "channel": "red"},
+        }
+        for key, node in list(prompt.items()):
+            if node["class_type"] in ("SaveImage", "PreviewImage"):
+                nodes[f"rf:whole-size:{key}"] = {
+                    "class_type": "ImageScale",
+                    "inputs": {
+                        "image": node["inputs"]["images"],
+                        "upscale_method": "lanczos",
+                        "width": right - left,
+                        "height": bottom - top,
+                        "crop": "disabled",
+                    },
+                }
+                nodes[f"rf:composite:{key}"] = {
+                    "class_type": "ImageCompositeMasked",
+                    "inputs": {
+                        "destination": ["rf:whole", 0],
+                        "source": [f"rf:whole-size:{key}", 0],
+                        "x": left,
+                        "y": top,
+                        "resize_source": False,
+                        "mask": ["rf:whole-mask", 0],
+                    },
+                }
+                node["inputs"]["images"] = [f"rf:composite:{key}", 0]
+        return
     nodes["rf:soft-mask"] = {
         "class_type": "ImageBlur",
         "inputs": {"image": mask, "blur_radius": SEAM_BLUR, "sigma": SEAM_BLUR / 2},
@@ -944,9 +977,37 @@ def _use_encoded_inpaint(prompt, source):
     for node in prompt.values():
         if not isinstance(node["inputs"].get("denoise", []), list):
             node["inputs"]["denoise"] = float(source["denoise"])
-    _restore_unpainted(prompt, nodes, pixels, mask)
+    _restore_unpainted(prompt, nodes, pixels, mask, source.get("whole"))
     prompt.update(nodes)
     _use_guidance(prompt, {"differential_diffusion": True}, None)
+
+
+def _zoomed(source, image, mask, stage):
+    """The staged source of a small painted area: its enlarged crop, and what puts it back."""
+    from PIL import Image
+
+    from ruinedfooocus.features.image_editing import inpaint_zoom
+
+    if mask is None or any(source["margins"]):
+        return None
+    mask = mask.convert("L").resize(image.size)
+    box = inpaint_zoom.region(mask, source["grow"], source["denoise"])
+    if box is None:
+        return None
+    size = inpaint_zoom.work_size(box)
+    scale = size[0] / (box[2] - box[0])
+    return {
+        **source,
+        "image": stage(image.crop(box).resize(size, Image.Resampling.LANCZOS)),
+        "mask": stage(mask.crop(box).resize(size)),
+        "grow": round(source["grow"] * scale),
+        "size": size,
+        "whole": {
+            "image": stage(image),
+            "mask": stage(inpaint_zoom.seam(mask, box, source["grow"], SEAM_BLUR // 2)),
+            "box": box,
+        },
+    }
 
 
 def _use_inpaint(prompt, source):
@@ -971,7 +1032,7 @@ def _use_inpaint(prompt, source):
         nodes["rf:pad"]["inputs"]["image"] = [load, 0]
     for key in painters:
         prompt.pop(key)
-    _restore_unpainted(prompt, nodes, pixels, mask)
+    _restore_unpainted(prompt, nodes, pixels, mask, source.get("whole"))
     prompt.update(nodes)
 
 
@@ -4097,6 +4158,27 @@ def _loaded_model_blocks(node):
     return 0
 
 
+def _map_control_patches(prompt, model_key):
+    """An Anima control or inpaint patch is made for the 28-block model. On the 40-block ones
+    its blocks moved, like a LoRA's: unmoved, the painted area came out blank."""
+    patches = [node for node in prompt.values() if node["class_type"] == "AnimaLLLiteApply"]
+    if not patches:
+        return
+    import folder_paths
+    from ruinedfooocus.features.image_editing.lora_blocks import patch_blocks
+    from ruinedfooocus.features.models.model_identity import cached_safetensors_header
+
+    for node in patches:
+        link = node["inputs"].get("model_patch")
+        name = prompt[link[0]]["inputs"].get("name") if isinstance(link, list) else None
+        path = folder_paths.get_full_path("model_patches", name) if name else None
+        source = patch_blocks(cached_safetensors_header(Path(path))) if path else 0
+        target = _loaded_model_blocks(prompt.get(model_key, {}))
+        if _block_map(source, target):
+            node["class_type"] = "RFBlockMappedPatch"
+            node["inputs"].update(source_blocks=source, target_blocks=target)
+
+
 def _lora_block_count(name):
     import folder_paths
     from ruinedfooocus.features.image_editing.lora_blocks import lora_blocks
@@ -4680,6 +4762,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
     # Previews of intermediate images (a Canny map, a depth map) are not results.
     outputs = result_outputs(flow.prompt, flow.outputs)
     prompt = wt.prune(prompt, outputs)
+    _map_control_patches(prompt, model.node)
     if few_steps:
         loras = _without_loaded(prompt, loras)
     if loras and data.get("lora_places"):
@@ -5855,6 +5938,10 @@ def staged_sources(data):
         size, margins = _aligned(source["image"].size, source["margins"])
         image = source["image"].convert("RGB").resize(size, Image.Resampling.LANCZOS)
         mask = source["mask"]
+        if zoomed := _zoomed(source, image, mask, stage):
+            size = zoomed["size"]
+            yield {**data, SOURCE_KEY: zoomed, "width": size[0], "height": size[1]}
+            return
         staged = {
             **source,
             "image": stage(image),

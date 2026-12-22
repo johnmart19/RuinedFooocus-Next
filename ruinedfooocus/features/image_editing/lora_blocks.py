@@ -43,6 +43,12 @@ def lora_blocks(keys):
     return max(found) + 1 if found else 0
 
 
+def patch_blocks(keys):
+    """Block count an Anima control or inpaint patch (LLLite) was made for."""
+    found = [int(m[1]) for key in keys if (m := re.match(r"lllite_dit_blocks_(\d+)_", key))]
+    return max(found) + 1 if found else 0
+
+
 def block_map(lora_count, model_count):
     """The index map for this pair, None when none is needed or known."""
     if not lora_count or not model_count or lora_count == model_count:
