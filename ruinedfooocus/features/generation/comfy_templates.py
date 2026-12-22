@@ -3047,11 +3047,83 @@ def options(template_id):
             )
         )
     result += _advanced_options(flow, mapped)
-    return _described(
+    result = _described(
         _number_repeats(
             _box_extent(_acronyms(_short_labels(_known_conditions(_gate(flow, result)))))
         )
     )
+    return [dict(MESH_QUALITY_OPTION), *result] if _makes_detailed_mesh(flow) else result
+
+
+# The workflows compute a fine shape, then rebuild it at 768 with 20 rounds of smoothing:
+# hair, lace and buckles melt. These levels keep what was computed. The values belong to
+# (node class, input); the texture size is an input the template author promoted.
+MESH_QUALITY = "rf.mesh_quality"
+_FINE = {("RemeshMesh", "resolution"): 1536, ("RemeshMesh", "smooth_iters"): 3}
+MESH_QUALITIES = {
+    "Standard": {},
+    "High": {**_FINE, ("DecimateMesh", "target_face_count"): 2_000_000, "texture": 8192},
+    "Best": {
+        **_FINE,
+        ("Trellis2UpsampleStage", "target_resolution"): 2048,
+        ("RemeshMesh", "resolution"): 2048,
+        ("DecimateMesh", "target_face_count"): 3_000_000,
+        "texture": 8192,
+    },
+}
+MESH_QUALITY_OPTION = {
+    "name": MESH_QUALITY,
+    "label": "3D quality",
+    "kind": "COMBO",
+    "default": "Standard",
+    "choices": list(MESH_QUALITIES),
+    "info": (
+        "High and Best keep fine details such as hair and buckles, with 2 or 3 million "
+        "triangles and an 8K texture. They take 5 to 6 minutes and make files of about 150 MB. "
+        "Values you set below are kept."
+    ),
+    "advanced": False,
+}
+
+
+def _makes_detailed_mesh(flow):
+    classes = {node["class_type"] for node in flow.prompt.values()}
+    return {"RemeshMesh", "DecimateMesh", "Trellis2UpsampleStage"} <= classes
+
+
+def mesh_quality_values(template_id, level, card_bytes=None):
+    """{option name: value} a quality level sets in this template.
+
+    The finest shape needs a large card: below 16 GB it is computed at the usual size."""
+    wanted = dict(MESH_QUALITIES.get(str(level)) or {})
+    if card_bytes and card_bytes < 15 * 1024**3:
+        wanted.pop(("Trellis2UpsampleStage", "target_resolution"), None)
+    if not wanted:
+        return {}
+    prompt = workflow(template_id).prompt
+    found = {}
+    for option in options(template_id):
+        if option["name"] == MESH_QUALITY:
+            continue
+        kind = (prompt.get(str(_option_node(option))) or {}).get("class_type")
+        own = option["name"].split(".", 1)[1] if option.get("node_input") else option["widget"]
+        value = wanted.get((kind, own))
+        if value is None and _option_key(option["label"]) == "texture resolution":
+            value = wanted.get("texture")
+        if value is not None:
+            found[option["name"]] = value
+    return found
+
+
+def _with_mesh_quality(template_id, chosen):
+    """``chosen`` with the values of its 3D quality level; those set by hand win."""
+    if MESH_QUALITY not in chosen:
+        return chosen
+    from ruinedfooocus.app import resource_monitor
+
+    card = (resource_monitor.sample().get("vram") or {}).get("total")
+    rest = {name: value for name, value in chosen.items() if name != MESH_QUALITY}
+    return {**mesh_quality_values(template_id, chosen[MESH_QUALITY], card), **rest}
 
 
 # What a template option does, for the many the template author gave no tooltip.
@@ -4206,7 +4278,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
     chosen = {**legacy_options(data), **chosen}
     if data.get(FAST_OPTIONS_KEY):
         chosen = {**fast_options(template_id, chosen), **chosen}
-    advanced = _chosen_options(template_id, chosen, values)
+    advanced = _chosen_options(template_id, _with_mesh_quality(template_id, chosen), values)
     prompt = json.loads(json.dumps(flow.prompt))
     _limit_node_batches(prompt, advanced)
     if gguf:
@@ -5716,7 +5788,7 @@ def compose_as_is(template_id, data, *, check=True):
     chosen = data.get(OPTIONS_KEY) or {}
     if any(isinstance(value, dict) for value in chosen.values()):
         chosen = chosen.get(template_id) or {}
-    advanced = _chosen_options(template_id, chosen, values)
+    advanced = _chosen_options(template_id, _with_mesh_quality(template_id, chosen), values)
     prompt = json.loads(json.dumps(flow.prompt))
     _limit_node_batches(prompt, advanced)
     _apply_values(prompt, flow, found, values, advanced)

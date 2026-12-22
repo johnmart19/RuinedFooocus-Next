@@ -4161,5 +4161,8 @@
   "shell.nothing_running": "Nic nie jest uruchomione.",
   "shell.started_elsewhere": "Uruchomione przez inny program",
   "editor.waiting_for_job": "Oczekiwanie na zakończenie innego zadania...",
-  "shell.cancel_failed": "Nie udało się anulować."
+  "shell.cancel_failed": "Nie udało się anulować.",
+  "models.mesh_quality": "Jakość 3D",
+  "models.mesh_quality_help": "Wysoka i Najlepsza zachowują drobne szczegóły, takie jak włosy i klamry, z 2 lub 3 milionami trójkątów i teksturą 8K. Trwają 5–6 minut i tworzą pliki o rozmiarze około 150 MB. Wartości ustawione poniżej pozostają bez zmian.",
+  "models.quality_best": "Najlepsza"
 }

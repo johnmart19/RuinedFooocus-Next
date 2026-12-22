@@ -4161,5 +4161,8 @@
   "shell.nothing_running": "実行中のものはありません。",
   "shell.started_elsewhere": "別のプログラムが開始",
   "editor.waiting_for_job": "ほかのジョブの完了を待っています...",
-  "shell.cancel_failed": "キャンセルできませんでした。"
+  "shell.cancel_failed": "キャンセルできませんでした。",
+  "models.mesh_quality": "3D品質",
+  "models.mesh_quality_help": "「高」と「最高」は髪やバックルなどの細部を保ち、200万または300万ポリゴンと8Kテクスチャで作成します。5～6分かかり、ファイルは約150 MBです。下で設定した値はそのまま使われます。",
+  "models.quality_best": "最高"
 }

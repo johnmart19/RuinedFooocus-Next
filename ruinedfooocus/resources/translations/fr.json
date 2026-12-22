@@ -4161,5 +4161,8 @@
   "shell.nothing_running": "Rien n'est en cours.",
   "shell.started_elsewhere": "Lancé par un autre programme",
   "editor.waiting_for_job": "En attente d'une autre tâche...",
-  "shell.cancel_failed": "Échec de l'annulation."
+  "shell.cancel_failed": "Échec de l'annulation.",
+  "models.mesh_quality": "Qualité 3D",
+  "models.mesh_quality_help": "Élevée et Maximale gardent les détails fins comme les cheveux et les boucles, avec 2 ou 3 millions de triangles et une texture 8K. Comptez 5 à 6 minutes et des fichiers d'environ 150 Mo. Les valeurs réglées ci-dessous sont conservées.",
+  "models.quality_best": "Maximale"
 }

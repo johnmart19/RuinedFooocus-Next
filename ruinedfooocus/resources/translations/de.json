@@ -4161,5 +4161,8 @@
   "shell.nothing_running": "Es läuft nichts.",
   "shell.started_elsewhere": "Von einem anderen Programm gestartet",
   "editor.waiting_for_job": "Wartet auf einen anderen Auftrag...",
-  "shell.cancel_failed": "Abbrechen fehlgeschlagen."
+  "shell.cancel_failed": "Abbrechen fehlgeschlagen.",
+  "models.mesh_quality": "3D-Qualität",
+  "models.mesh_quality_help": "„Hoch“ und „Beste“ erhalten feine Details wie Haare und Schnallen, mit 2 oder 3 Millionen Dreiecken und einer 8K-Textur. Sie brauchen 5 bis 6 Minuten und ergeben Dateien von etwa 150 MB. Unten eingestellte Werte bleiben erhalten.",
+  "models.quality_best": "Beste"
 }

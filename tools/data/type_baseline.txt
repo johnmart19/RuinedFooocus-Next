@@ -117,6 +117,7 @@
 1 | ruinedfooocus/features/image_processing/mask_native.py | reportCallIssue | No overloads for "__init__" match the provided arguments
 1 | ruinedfooocus/features/image_processing/native_background.py | reportIndexIssue | "__getitem__" method not defined on type "float"
 1 | ruinedfooocus/features/image_processing/native_image_formats.py | reportCallIssue | Expected 3 positional arguments
+1 | ruinedfooocus/features/image_processing/turnaround.py | reportCallIssue | No overloads for "__getitem__" match the provided arguments
 6 | ruinedfooocus/features/models/effective_image_plan.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "list[dict | list | str | Any]"
 6 | ruinedfooocus/features/models/effective_image_plan.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "str"
 5 | ruinedfooocus/features/models/effective_image_plan.py | reportAttributeAccessIssue | Cannot access attribute "items" for class "list[dict | list | str | Any]"

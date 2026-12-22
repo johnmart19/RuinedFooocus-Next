@@ -4161,5 +4161,8 @@
   "shell.nothing_running": "Nothing is running.",
   "shell.started_elsewhere": "Started by another program",
   "editor.waiting_for_job": "Waiting for another job to finish...",
-  "shell.cancel_failed": "Cancel failed."
+  "shell.cancel_failed": "Cancel failed.",
+  "models.mesh_quality": "3D quality",
+  "models.mesh_quality_help": "High and Best keep fine details such as hair and buckles, with 2 or 3 million triangles and an 8K texture. They take 5 to 6 minutes and make files of about 150 MB. Values you set below are kept.",
+  "models.quality_best": "Best"
 }

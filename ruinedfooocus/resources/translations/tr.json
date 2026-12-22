@@ -4161,5 +4161,8 @@
   "shell.nothing_running": "Çalışan bir iş yok.",
   "shell.started_elsewhere": "Başka bir program başlattı",
   "editor.waiting_for_job": "Başka bir işin bitmesi bekleniyor...",
-  "shell.cancel_failed": "İptal edilemedi."
+  "shell.cancel_failed": "İptal edilemedi.",
+  "models.mesh_quality": "3D kalitesi",
+  "models.mesh_quality_help": "Yüksek ve En iyi, 2 veya 3 milyon üçgen ve 8K dokuyla saç ve toka gibi ince ayrıntıları korur. 5-6 dakika sürer ve yaklaşık 150 MB'lık dosyalar oluşturur. Aşağıda ayarladığınız değerler korunur.",
+  "models.quality_best": "En iyi"
 }

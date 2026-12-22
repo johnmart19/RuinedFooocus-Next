@@ -4161,5 +4161,8 @@
   "shell.nothing_running": "Nada está em execução.",
   "shell.started_elsewhere": "Iniciado por outro programa",
   "editor.waiting_for_job": "Aguardando outra tarefa terminar...",
-  "shell.cancel_failed": "Falha ao cancelar."
+  "shell.cancel_failed": "Falha ao cancelar.",
+  "models.mesh_quality": "Qualidade 3D",
+  "models.mesh_quality_help": "Alta e Máxima preservam detalhes finos como cabelo e fivelas, com 2 ou 3 milhões de triângulos e textura 8K. Levam de 5 a 6 minutos e geram arquivos de cerca de 150 MB. Os valores definidos abaixo são mantidos.",
+  "models.quality_best": "Máxima"
 }

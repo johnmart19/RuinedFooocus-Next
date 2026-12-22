@@ -4161,5 +4161,8 @@
   "shell.nothing_running": "沒有正在執行的工作。",
   "shell.started_elsewhere": "由其他程式啟動",
   "editor.waiting_for_job": "正在等待其他工作完成...",
-  "shell.cancel_failed": "取消失敗。"
+  "shell.cancel_failed": "取消失敗。",
+  "models.mesh_quality": "3D 品質",
+  "models.mesh_quality_help": "「高」和「最佳」保留頭髮、扣環等細節，使用 200 萬或 300 萬個三角面和 8K 紋理。需要 5 到 6 分鐘，檔案約 150 MB。您在下方設定的值會保留。",
+  "models.quality_best": "最佳"
 }

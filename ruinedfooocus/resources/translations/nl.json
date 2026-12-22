@@ -4161,5 +4161,8 @@
   "shell.nothing_running": "Er is niets bezig.",
   "shell.started_elsewhere": "Gestart door een ander programma",
   "editor.waiting_for_job": "Wacht tot een andere taak klaar is...",
-  "shell.cancel_failed": "Annuleren mislukt."
+  "shell.cancel_failed": "Annuleren mislukt.",
+  "models.mesh_quality": "3D-kwaliteit",
+  "models.mesh_quality_help": "Hoog en Beste behouden fijne details zoals haar en gespen, met 2 of 3 miljoen driehoeken en een 8K-textuur. Ze duren 5 tot 6 minuten en geven bestanden van ongeveer 150 MB. Waarden die je hieronder instelt, blijven gelden.",
+  "models.quality_best": "Beste"
 }

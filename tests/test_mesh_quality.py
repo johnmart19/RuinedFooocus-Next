@@ -1,0 +1,70 @@
+"""3D quality sets the values that keep fine details; those set by hand win."""
+
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from ruinedfooocus.app import resource_monitor
+from ruinedfooocus.features.generation import comfy_templates as ct
+
+NODES = {"94": "Trellis2UpsampleStage", "241": "RemeshMesh", "186": "DecimateMesh"}
+OPTIONS = [
+    dict(ct.MESH_QUALITY_OPTION),
+    {"name": "Texture Resolution", "label": "Texture resolution", "node": "5", "widget": "value"},
+    *(
+        {"name": name, "label": name, "node_input": True}
+        for name in (
+            "94.target_resolution",
+            "241.resolution",
+            "241.smooth_iters",
+            "186.target_face_count",
+        )
+    ),
+]
+
+
+class MeshQualityTests(unittest.TestCase):
+    def setUp(self):
+        prompt = {key: {"class_type": kind, "inputs": {}} for key, kind in NODES.items()}
+        for name, value in (
+            ("workflow", SimpleNamespace(prompt=prompt)),
+            ("options", OPTIONS),
+        ):
+            patcher = patch.object(ct, name, return_value=value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def chosen(self, values, card_gb=24):
+        sample = {"vram": {"total": card_gb * 1024**3}}
+        with patch.object(resource_monitor, "sample", return_value=sample):
+            return ct._with_mesh_quality("mesh", values)
+
+    def test_best_sets_every_value(self):
+        self.assertEqual(
+            self.chosen({ct.MESH_QUALITY: "Best"}),
+            {
+                "94.target_resolution": 2048,
+                "241.resolution": 2048,
+                "241.smooth_iters": 3,
+                "186.target_face_count": 3_000_000,
+                "Texture Resolution": 8192,
+            },
+        )
+
+    def test_a_smaller_card_keeps_the_usual_shape_size(self):
+        self.assertNotIn("94.target_resolution", self.chosen({ct.MESH_QUALITY: "Best"}, 12))
+
+    def test_values_set_by_hand_win_and_standard_changes_nothing(self):
+        found = self.chosen({ct.MESH_QUALITY: "High", "241.smooth_iters": 0})
+        self.assertEqual((found["241.smooth_iters"], found["241.resolution"]), (0, 1536))
+        self.assertEqual(self.chosen({ct.MESH_QUALITY: "Standard"}), {})
+        self.assertEqual(self.chosen({"241.resolution": 512}), {"241.resolution": 512})
+
+    def test_only_detailed_mesh_workflows_offer_it(self):
+        flow = SimpleNamespace(prompt={"1": {"class_type": "RemeshMesh", "inputs": {}}})
+        self.assertFalse(ct._makes_detailed_mesh(flow))
+        self.assertTrue(ct._makes_detailed_mesh(ct.workflow("mesh")))
+
+
+if __name__ == "__main__":
+    unittest.main()
