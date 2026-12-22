@@ -949,7 +949,14 @@ def _use_source(prompt, source):
 SAMPLERS = ("KSampler", "SamplerCustom", "SamplerCustomAdvanced")
 
 
-def _use_hires(prompt, guidance, seed):
+# Pixels a model draws in one go before squares and wobbly lines appear: Nova Anime is
+# clean at 2048x1536 and broken at 3072x2304. The second pass works in tiles above it.
+WHOLE_MEGAPIXELS = 3.3
+HIRES_TILE = {"tile": 1152, "overlap": 192, "whole_up_to": WHOLE_MEGAPIXELS}
+CODER_TILE = {"tile_size": 1024, "overlap": 128, "temporal_size": 64, "temporal_overlap": 8}
+
+
+def _use_hires(prompt, guidance, seed, size=None):
     """Add a second, upscaled sampling pass after the template's final sampler.
 
     The ComfyUI two-pass graph: the first result is upscaled (in latent space,
@@ -1062,8 +1069,28 @@ def _use_hires(prompt, guidance, seed):
             second["inputs"]["noise"] = ["rf:hires-noise", 0]
         else:
             second["inputs"]["noise_seed"] = second_seed
+    # Beyond what the model draws in one go, the second pass works in tiles.
+    owner = second["inputs"]
+    guider = prompt.get(str((owner.get("guider") or [None])[0]))
+    if guider is not None:
+        guider = json.loads(json.dumps(guider))
+        nodes["rf:hires-guider"], owner["guider"] = guider, ["rf:hires-guider", 0]
+        owner = guider["inputs"]
+    if isinstance(owner.get("model"), list):
+        nodes["rf:hires-tiles"] = {
+            "class_type": "RFTiledModel",
+            "inputs": {"model": owner["model"], **HIRES_TILE},
+        }
+        owner["model"] = ["rf:hires-tiles", 0]
     nodes["rf:hires-sample"] = second
     decode["samples"] = ["rf:hires-sample", 0]
+    if size and size[0] * size[1] * scale**2 > WHOLE_MEGAPIXELS * 1024 * 1024:
+        # Whole, the decoder alone needs more memory than most cards have.
+        coders = [(prompt[decodes[0]], "VAEDecode"), (nodes["rf:hires-scale"], "VAEEncode")]
+        for node, kind in coders:
+            if node["class_type"] == kind:
+                node["class_type"] = f"{kind}Tiled"
+                node["inputs"].update(CODER_TILE)
     prompt.update(nodes)
 
 
@@ -4189,7 +4216,8 @@ def compose(template_id, model_path, data, loras=(), components=None):
     elif source is not None:
         (_use_inpaint if _masked(source) else _use_source)(prompt, source)
     if not media and data.get("hires_enabled", _settings().get("hires_enabled")):
-        _use_hires(prompt, guidance, int(data.get("seed") or 0))
+        size = [int(data.get(side) or 0) for side in ("width", "height")]
+        _use_hires(prompt, guidance, int(data.get("seed") or 0), size)
     if str(data.get("sampler_name") or "") == "lcm":
         _use_lcm_noise(prompt, data, guidance)
     if media and template_kind(template_id) == "video":

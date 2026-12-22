@@ -163,6 +163,102 @@ def bound_video_vae(prompt):
         inputs["vae"] = [wrapper, 0]
 
 
+def tile_starts(length, tile, overlap):
+    """Where tiles of ``tile`` start so they cover ``length``, evenly, each overlapping
+    the next by at least ``overlap``."""
+    if length <= tile:
+        return [0]
+    count = -(-(length - overlap) // (tile - overlap))
+    return [round(i * (length - tile) / (count - 1)) for i in range(count)]
+
+
+def _ramp(size, first, last, overlap):
+    """Blending weights along one side: fading in and out over the overlap, not at the
+    picture's own edges."""
+    import torch
+
+    weight = torch.ones(size)
+    fade = torch.linspace(0, 1, overlap + 2)[1:-1]
+    if not first:
+        weight[:overlap] = fade
+    if not last:
+        weight[-overlap:] = torch.minimum(weight[-overlap:], fade.flip(0))
+    return weight
+
+
+class RFTiledModel:
+    """Sample a picture larger than the model can draw in one go in overlapping tiles.
+
+    Models break beyond about 3 megapixels: squares on flat areas, wobbly lines. Each step
+    is computed tile by tile at a size the model knows and blended, so there are no seams.
+    Meant for refining an enlarged picture; from pure noise every tile would draw its own.
+    """
+
+    CATEGORY = "RuinedFooocus/model"
+    RETURN_TYPES = ("MODEL",)
+    FUNCTION = "patch"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "model": ("MODEL",),
+                "tile": ("INT", {"default": 1152, "min": 512, "max": 4096, "step": 64}),
+                "overlap": ("INT", {"default": 192, "min": 64, "max": 1024, "step": 64}),
+                "whole_up_to": ("FLOAT", {"default": 3.3, "min": 0.5, "max": 64.0}),
+            }
+        }
+
+    def patch(self, model, tile, overlap, whole_up_to):
+        import torch
+
+        ratio = getattr(model.model.latent_format, "spacial_downscale_ratio", 8) or 8
+        size, over = max(tile // ratio, 8) // 2 * 2, max(overlap // ratio, 2) // 2 * 2
+        limit = whole_up_to * 1024 * 1024 / ratio**2
+        patched = model.clone()
+        previous = model.model_options.get("model_function_wrapper")
+
+        def run(apply_model, args):
+            if previous is not None:
+                return previous(apply_model, args)
+            return apply_model(args["input"], args["timestep"], **args["c"])
+
+        def tiled(apply_model, args):
+            latent = args["input"]
+            height, width = latent.shape[-2:]
+            if height * width <= limit:
+                return run(apply_model, args)
+            result = torch.zeros_like(latent)
+            total = torch.zeros((height, width), device=latent.device, dtype=latent.dtype)
+            tops, lefts = tile_starts(height, size, over), tile_starts(width, size, over)
+            for top in tops:
+                # Patches are two latent pixels wide: tiles start on whole ones.
+                top = top // 2 * 2 if top != tops[-1] else top
+                for left in lefts:
+                    left = left // 2 * 2 if left != lefts[-1] else left
+                    area = (..., slice(top, top + size), slice(left, left + size))
+                    # Anything as large as the picture (a control image, a mask) goes along.
+                    conditions = {
+                        key: value[area]
+                        if torch.is_tensor(value) and value.shape[-2:] == (height, width)
+                        else value
+                        for key, value in args["c"].items()
+                    }
+                    piece = run(apply_model, {**args, "input": latent[area], "c": conditions})
+                    high, wide = piece.shape[-2:]
+                    weight = _ramp(high, top == 0, top + high >= height, min(over, high // 2))
+                    weight = weight[:, None] * _ramp(
+                        wide, left == 0, left + wide >= width, min(over, wide // 2)
+                    )
+                    weight = weight.to(piece)
+                    result[area] += piece * weight
+                    total[area] += weight
+            return result / total
+
+        patched.set_model_unet_function_wrapper(tiled)
+        return (patched,)
+
+
 class RFBlockMappedLora:
     """ComfyUI's LoRA loader for a LoRA trained on a model with fewer blocks (an
     Anima 28-block LoRA on the 40/52-block models): block indices are moved first."""
@@ -217,6 +313,7 @@ NODE_CLASS_MAPPINGS = {
     "RFAMDFSRUpscale": RFAMDFSRUpscale,
     "RFVOIDTiledVAE": RFVOIDTiledVAE,
     "RFBlockMappedLora": RFBlockMappedLora,
+    "RFTiledModel": RFTiledModel,
     "RFVideoDecode": RFVideoDecode,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -224,6 +321,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "RFVOIDTiledVAE": "Tiled VOID encoder (RuinedFooocus)",
     "RFVideoDecode": "Video decode for the free GPU memory (RuinedFooocus)",
     "RFBlockMappedLora": "LoRA for a model with more blocks (RuinedFooocus)",
+    "RFTiledModel": "Large pictures in tiles (RuinedFooocus)",
 }
 
 

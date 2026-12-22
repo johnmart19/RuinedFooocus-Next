@@ -55,6 +55,8 @@ The right inspector of **Images → Generate** has four tabs. **Main** holds cor
 
 **Reuse settings from Civitai, Forge or A1111:** copy the generation data and paste it into the prompt box. **Use these settings** then sets the prompt, negative prompt, size, seed, model and sampling. If that model is not installed, the current one stays with its own steps and sampler.
 
+**Make a large picture:** turn on **Hires fix** with the seed of a picture you like. It draws the same picture, enlarges it and refines it. Above about 3 megapixels the refining works in overlapping tiles, so 4096×3072 stays clean and needs no more memory than a smaller one. Use an upscaler made for the kind of picture and a denoise of about 0.3.
+
 **Save a size:** type a width and height, name it and click **Save size**. It is listed for that model family until you select it and remove it.
 
 **Images → Edit & Inpaint** edits an existing image via Gallery picker, Latest generated, or upload without triggering empty-state errors. Filter the action list with category pills (**All**, **AI Edit**, **Mask & Cutout**, **Restore & Upscale**, **Adjust & Compose**), pick an **Image action** (and image-only **Image model**) in the right sidebar, adjust parameters, and click **Run** (or draw masks/paint directly on the canvas). In **Video → Process & Edit**, **3D → Process & Texture**, and **Audio → Process & Clone**, the source bar provides **Choose from Gallery**, **Latest generated**, and **Upload**, and ASR runs display copyable **Recognized text** below the stage.
