@@ -3,20 +3,20 @@
 # (crafts, 3D, fantasy), N Nova Anime (anime, manga), W WAI Illustrious (chibi), A Anima.
 # tools/make_style_previews.py makes the pictures; the style's own prompt is added by the app.
 Style: sai-3d-model | FK | a cheerful little robot watering a potted plant on a desk, no text, no signature
-Style: sai-analog film | F | a woman with sunglasses sitting on the hood of a parked turquoise vintage car on an empty country road, no text, no signature
+Style: sai-analog film | F | a woman in sunglasses leaning on the open window of a turquoise vintage car on a country road, seen from the waist up, no text, no signature
 Style: sai-anime | N | adult woman, long brown hair, white summer dress, straw hat, standing on a hill above a seaside town, summer clouds, wind
 Style: sai-cinematic | F | a lone traveler in a long coat seen from behind, facing a glowing gas station on a desert road at dusk, no signs, no text, no signature
-Style: sai-comic book | IFA | a masked hero in a red cape standing on a rooftop at night, seen from the waist up, arms crossed, no text, no signature
-Style: sai-craft clay | FK | a baker bear holding a tray of bread in front of a tiny bakery, no text, no signature
+Style: sai-comic book | FK | a superheroine in a blue suit and a red cape on a rooftop at night, hands on her hips, no text, no signature
+Style: sai-craft clay | FK | a smiling woman baker with an apron holding a tray of bread in front of a tiny bakery, no text, no signature
 Style: sai-digital art | F | a floating lighthouse above a sea of clouds at sunrise, no text, no signature
-Style: sai-enhance | F | a kingfisher sitting on a branch above a mountain lake, wings folded, no text, no signature
+Style: sai-enhance | F | a red canoe with two adults on a turquoise mountain lake, sharp peaks behind, no text, no signature
 Style: sai-fantasy art | FK | an elven city built around a gigantic waterfall, no text, no signature
 Style: sai-isometric | IF | a cozy coffee shop with a small terrace, tiny tables and trees, no text, no signature
-Style: sai-line art | IF | a sleeping cat curled up on a stack of books, no text, no signature
-Style: sai-lowpoly | FK | a stag standing on a mountain ridge among pine trees, no text, no signature
+Style: sai-line art | FK | a woman reading a book in an armchair beside a tall plant, no text, no signature
+Style: sai-lowpoly | FK | a camper van beside a mountain lake among pine trees, no text, no signature
 Style: sai-neonpunk | FK | portrait of a motorcycle rider in a glossy helmet and jacket, no text, no signature
 Style: sai-origami | FK | a paper crane on a wooden table, no text, no signature
-Style: sai-photographic | F | portrait of an elderly fisherman with a white beard and a knitted sweater at the harbor, no text, no signature
+Style: sai-photographic | F | portrait of a woman in her thirties with freckles and curly red hair in a denim jacket at a harbor, no text, no signature
 Style: sai-pixel art | FK | a knight standing in front of a castle gate with banners, no text, no signature
 Style: sai-texture | F | mossy cobblestone, no text, no signature
 Style: ads-advertising | I | a bottle of orange juice with splashing juice and fresh orange slices, the word "FRESH" in large letters, no other text
@@ -55,12 +55,12 @@ Style: anime-two-tone bitmap | N | 1girl, solo, short hair, side braid, hoodie, 
 Style: anime-rhythm game logo | I | the title "NIGHT PULSE" in two lines in the centre of the ring, no other text
 Style: anime-flame logo | I | a horned fire spirit above the word "INFERNO", no other text
 Style: anime-red note | I | a calm young woman with white hair in a white pilot jacket seen from the chest up, the only text is one handwritten red word "PROTOTYPE" beside her
-Style: anime-red title ink | I | a stern young woman with very long black hair in a long black coat seen from the waist up, the only text is the giant red title "NO MERCY" behind her
+Style: anime-red title ink | I | a stern young woman with very long black hair in a long black coat seen from the waist up in the lower half, the only text is the red title "NO MERCY" across the top, fully visible, nothing in front of the letters
 Style: anime-imperial gala | N | 1girl, solo, very long silver hair, red eyes, black military uniform, gold epaulettes, peaked cap, golden roses, looking at viewer, upper body
 Style: anime-gilded clockwork | N | 1girl, solo, very long white hair, golden hair ornament, white dress, high collar, huge golden clock behind her, looking at viewer, upper body
 Style: anime-winter crystal | N | 1girl, solo, silver hair, blue eyes, white fur-trimmed cloak, snowflake hair ornament, snowing, looking at viewer, portrait
 Style: anime-90s retro cel | NA | 1girl, solo, short brown hair, red hair ribbon, denim jacket, city at dusk, looking at viewer, upper body
-Style: anime-city pop | NA | 1girl, solo, wavy dark hair, sunglasses, white jacket, palm trees, sunset, ocean, looking at viewer, upper body
+Style: anime-city pop | N | adult woman, solo, wavy purple hair, sunglasses on head, white jacket, beach, ocean, sunset, palm trees, upper body
 Style: anime-future funk | NA | 1girl, solo, curly blonde hair, headband, headphones, colorful windbreaker, smile, looking at viewer, upper body
 Style: anime-painted scenery | NA | no humans, scenery, country road, green rice fields, huge summer clouds, mountains, blue sky
 Style: anime-cozy pastel | NA | 1girl, solo, adult, black hair, cat ears, red eyes, oversized cream sweater, long pants, sitting upright on a sofa, tabby cat lying beside her, houseplant, window, soft smile
@@ -69,7 +69,7 @@ Style: anime-yami kawaii | N | 1girl, solo, pink twintails, lavender hoodie, ani
 Style: anime-webcore desktop | NA | 1girl, solo, short silver hair, hoodie, looking at viewer, portrait, computer windows, stars, clouds
 Style: anime-chrome y2k | N | 1girl, solo, silver bob cut, tinted visor, shiny silver puffer jacket, chrome stars, looking at viewer, portrait
 Style: anime-monochrome mv | N | adult woman, solo, long side ponytail, headphones, hoodie, looking away, upper body
-Style: anime-ps1 low-poly | FKN | an adult woman with short blue hair and a long yellow coat made of a few large flat polygons, standing on an empty train platform at night, no text
+Style: anime-ps1 low-poly | FK | a low polygon 3d model of an adult woman with short blue hair and a long yellow coat, flat facets, on an empty train platform at night, no text, no signature
 Style: anime-character card | NA | 1girl, solo, short green hair, white tactical coat, long pants, boots, full body, standing, arms at sides, looking at viewer
 Style: anime-painterly ruin | NA | 1girl, solo, short lavender hair, blue cap, grey dress, wind, looking at viewer, upper body, cloudy sky
 Style: anime-glossy eurobeat | N | 1girl, solo, silver-blue braided hair, cyan ribbon, blue eyes, white shirt, looking at viewer, portrait, dutch angle, light beams
@@ -81,7 +81,7 @@ Style: anime-storybook witch | NA | 1girl, solo, witch, long dark hair, huge wit
 Style: anime-cathedral frame | NA | 1girl, solo, long white hair, green eyes, halo, white frilled dress, angel wings, looking at viewer, upper body
 Style: artstyle-abstract | FK | music and rhythm, no text, no signature
 Style: artstyle-abstract expressionism | F | a storm, no text, no signature
-Style: artstyle-art deco | IF | an ocean liner seen from the front, skyscrapers behind it, no text
+Style: artstyle-art deco | FK | an ocean liner in front of a skyline with sun rays, symmetrical, no people, no text, no signature
 Style: artstyle-art nouveau | FK | one woman in profile with long flowing hair among lilies, only one person, no text, no signature
 Style: artstyle-constructivist | IF | factory chimneys, a gear and a rising sun, no text
 Style: artstyle-cubist | FK | a still life with a violin, a bottle and a bowl of fruit, no text, no signature
@@ -95,10 +95,10 @@ Style: artstyle-pop art | IF | close-up of a surprised woman's face with red lip
 Style: artstyle-psychedelic | IF | a forest of giant mushrooms, no text
 Style: artstyle-renaissance | F | half-length portrait of a scholar in a red robe beside a window, no text, no signature
 Style: artstyle-steampunk | FK | a large airship above a victorian city, no text, no signature
-Style: artstyle-surrealist | FK | a clock tower standing on a floating rock above a desert, no text, no signature
-Style: artstyle-typography | I | the single word "DREAM" in huge ornate letters, a small whale leaping over the letter A, no other text
+Style: artstyle-surrealist | FK | a clock tower melting over a cliff in a desert, a staircase leading into the sky, no people, no faces, no text, no signature
+Style: artstyle-typography | I | the single word "DREAM" in huge ornate letters with small stars and clouds around it, no other text
 Style: artstyle-watercolor | FK | a small boat at a venetian canal with flowers on the balconies, no text, no signature
-Style: futuristic-biomechanical | FK | a horse skull fused with machinery, no text, no signature
+Style: futuristic-biomechanical | FK | a human-shaped machine torso and head with cables and bone-like plates, front view, no text, no signature
 Style: futuristic-biomechanical cyberpunk | FK | portrait of a woman with a glowing visor and mechanical neck parts, no text, no signature
 Style: futuristic-cybernetic | FK | portrait of a woman with silver circuit lines on her face, looking at the viewer, no text, no signature
 Style: futuristic-cybernetic robot | FK | a white and orange robot, seen from the waist up, facing the viewer, no text, no signature
@@ -109,7 +109,7 @@ Style: futuristic-retro futurism | IF | a city of glass domes with a monorail, n
 Style: futuristic-sci-fi | FK | a giant crashed starship in a desert, one small astronaut seen from behind, no text, no signature
 Style: futuristic-vaporwave | IF | a marble bust between palm trees, no text
 Style: game-bubble bobble | FKA | two tiny round dragons blowing bubbles on platforms, collecting fruit, no text, no signature
-Style: game-cyberpunk game | FK | a mercenary woman with short hair, a yellow jacket and a chrome arm on a dark rooftop, distant towers with lit windows, no logo, no signs, no text
+Style: game-cyberpunk game | K | a mercenary man with a buzz cut, a plain red leather jacket without patches and a chrome arm on a rooftop, distant towers with lit windows, no logo, no signs, no text, no signature
 Style: game-fighting game | N | 2boys, karate fighter versus ninja, clashing kicks, temple arena
 Style: game-fortnite | FK | a grinning adventurer in a purple jacket, seen from the waist up, colorful island behind, no text, no signature
 Style: game-gta | IF | a man in a hawaiian shirt and sunglasses, seen from the chest up, palm trees and a beach, no text
@@ -119,20 +119,20 @@ Style: game-pokemon | N | a small round turquoise creature with leaf ears and a 
 Style: game-retro arcade | FK | a small pixel spaceship at the bottom shooting at three rows of green pixel aliens, stars, no score, no numbers, no text
 Style: game-retro game | FK | a small hero with a green cap in front of a forest temple, no text, no signature
 Style: game-rpg fantasy game | FK | a paladin in shining armor in front of a ruined fortress, seen from the waist up, no text, no signature
-Style: game-strategy game | FK | a medieval town with farms and a stone wall by a river, seen from above, no text, no signature
+Style: game-strategy game | FK | top view of a walled medieval town with farms and a river, only the landscape, no interface, no buttons, no panels, no text, no signature
 Style: game-streetfighter | N | 1boy, solo, bald muscular kickboxer, orange shorts, wrapped fists, tattoo, fighting stance, simple background
 Style: game-world of warcraft | FK | a stout dwarf with a braided red beard and heavy armor, seen from the chest up, mountain fortress behind, no text, no signature
 Style: game-zelda | FK | a girl with a red cloak seen from behind on a cliff above a wide valley with ruins, no text, no signature
 Style: misc-3D-Caricature | FK | a jolly chef with a huge moustache and a chef's hat, head and shoulders, no text, no signature
 Style: misc-architectural | IF | a museum with a curved roof beside a reflecting pool, no text, no signature
-Style: misc-character referencesheet | IF | a young explorer with a backpack, goggles and tall boots, no text, no signature
+Style: misc-character referencesheet | FK | an adult woman explorer with a backpack, goggles and tall boots, front, side and back view, no logo, no text, no signature
 Style: misc-character from all sides | K | an adult heroine with silver hair in a white and blue armored jacket, long trousers and boots, stylized game character, no text
 Style: misc-chibi | W | 1girl, solo, chibi, little witch, pink hair, purple witch hat, purple robe, smile, full body, arms at sides, simple background
 Style: misc-dieselpunk | FK | a massive armored train in a station hall, no people, no text, no signature
-Style: misc-disco | F | a dancer with curly hair in a sequined jacket under a mirror ball, seen from the chest up, no text, no signature
+Style: misc-disco | FK | portrait of a smiling woman with curly hair and a sequin jacket under a mirror ball, head and shoulders, empty dance floor behind, no text, no signature
 Style: misc-dreamscape | FK | a staircase leading to a door in the clouds, no text, no signature
 Style: misc-dystopian | FK | an abandoned city street with overgrown ruins, no people, no text, no signature
-Style: misc-fairy tale | FK | a mushroom cottage with lit windows in a forest, a small fox sitting in front, no text, no signature
+Style: misc-fairy tale | FK | a princess in a blue gown on a stone bridge before a castle with lit windows, no text, no signature
 Style: misc-funkopop | IF | a wizard with a grey beard and a blue hat, no text, no signature
 Style: misc-glitch art | FK | portrait of a woman with short hair and headphones, no text, no signature
 Style: misc-gothic | FK | a woman in a black lace gown in a ruined cathedral, seen from the waist up, no text, no signature
@@ -140,27 +140,27 @@ Style: misc-grunge | IF | an electric guitar leaning on an amplifier, no text, n
 Style: misc-horror | F | an abandoned mansion at the end of a foggy path, one window lit, no text, no signature
 Style: misc-kawaii | FK | a smiling strawberry cake with a tiny bunny and a teacup, no humans
 Style: misc-lovecraftian | FK | a small sailing boat before a colossal creature rising from the sea, no text, no signature
-Style: misc-macabre | FK | a skull with a burning candle, dried roses and a raven, no text, no signature
+Style: misc-macabre | FK | a skull with a burning candle, dried roses and an old pocket watch, no text, no signature
 Style: misc-magic the gathering | IFA | a phoenix rising from a circle of fire, both wings spread wide and symmetrical, no card frame, no text
 Style: misc-manga | N | 1boy, swordsman, katana, determined expression, wind, falling leaves
 Style: misc-metropolis | F | view over a river and bridges at blue hour, no text, no signature
 Style: misc-minimalist | IF | a single sailboat on a calm sea with a red sun, no text, no signature
 Style: misc-monochrome | F | an empty spiral staircase seen from above, no people, no text, no signature
-Style: misc-nautical | F | an old captain with a white beard and a captain's hat, head and shoulders, sea behind, no text, no signature
-Style: misc-scientific | I | a bumblebee with four labels that read "HEAD", "WING", "THORAX" and "ABDOMEN", no other text
+Style: misc-nautical | F | a woman sailor in her thirties in a navy coat at the wheel of a tall ship, sea behind, no text, no signature
+Style: misc-scientific | I | an apple cut in half with a stem and one leaf, three labels with thin lines: "STEM" at the stem, "LEAF" at the leaf, "SEED" at a seed in the middle, no other text
 Style: misc-silhouette | FK | a lone tree on a hill at sunset, no text, no signature
 Style: misc-space | FK | an astronaut drifting in front of a ringed planet, no text, no signature
-Style: misc-stained glass | FK | a peacock with a spread tail, facing the viewer, no text, no signature
+Style: misc-stained glass | FK | a woman with long hair holding a glowing sun between both hands, no text, no signature
 Style: misc-techwear fashion | F | a young man with a hood and a chest rig on a rainy rooftop
 Style: misc-tribal | IF | a wolf mask, no text, no signature
-Style: misc-zentangle | IF | an owl, no text, no signature
+Style: misc-zentangle | FK | a hot air balloon above rolling hills, no text, no signature
 Style: papercraft-collage | FK | a hot air balloon over a city, no text, no signature
-Style: papercraft-flat papercut | FK | a blue whale jumping out of paper waves under a yellow paper sun, no text, no signature
+Style: papercraft-flat papercut | FK | a sailing boat on paper waves under a yellow paper sun, no text, no signature
 Style: papercraft-kirigami | FK | a castle with towers and trees, no text, no signature
-Style: papercraft-paper mache | FK | a parrot sitting on a branch, wings folded, no text, no signature
+Style: papercraft-paper mache | FK | a colorful carnival mask with painted flowers, no text, no signature
 Style: papercraft-paper quilling | FK | a large flower with leaves, no text, no signature
-Style: papercraft-papercut collage | FK | a jungle with a toucan and big leaves, no text, no signature
-Style: papercraft-papercut shadow box | FK | deer in a forest under a full moon, no text, no signature
+Style: papercraft-papercut collage | FK | a woman with a sun hat among big tropical leaves, no text, no signature
+Style: papercraft-papercut shadow box | FK | a village with a church tower under a full moon and stars, no text, no signature
 Style: papercraft-stacked papercut | FK | ocean waves with a lighthouse, no text, no signature
 Style: papercraft-thick layered papercut | FK | mountains with a winding river and a sun, no text, no signature
 Style: photo-alien | FK | an explorer's rover beside giant glowing plants, no text, no signature
@@ -182,37 +182,37 @@ Artify: angular | FK | a mountain range made of sharp planes, no text, no signat
 Artify: anime | N | 1girl, short black hair, yellow raincoat, bus stop, rain, evening
 Artify: architecture | F | a grand concert hall beside the water, unsigned
 Artify: art nouveau | IF | profile portrait of a woman with irises in her hair, no text
-Artify: art deco | IF | a grand theatre entrance at night, no text
+Artify: art deco | FK | the entrance of a grand theatre at night with golden doors, no signs, no people, no text, no signature
 Artify: baroque | F | a banquet table with fruit, silver and a burning candle, no text, no signature
 Artify: bauhaus | IF | circles, triangles and a staircase, no text, no signature
-Artify: cartoon | IFA | a happy brown dog sitting in a garden, no text
+Artify: cartoon | FK | a cheerful mailman riding a bicycle through a small town, no text, no signature
 Artify: character | FK | a pirate captain with a black beard and a feathered hat, head and shoulders, no text, no signature
-Artify: children's illustration | FK | a hedgehog with a small scarf sitting in a garden, no text, no signature
+Artify: children's illustration | FK | a tiny astronaut and a small robot planting flowers on a little moon, no text, no signature
 Artify: cityscape | F | a rainy avenue with trams at dusk, no signs or text, no text, no signature
 Artify: clean | IF | a white cup and a green plant on a table, no text, no signature
 Artify: cloudscape | F | towering clouds above a flat green plain, no text, no signature
-Artify: collage | IF | a vase of flowers made of torn paper and maps, no text, no signature
+Artify: collage | FK | a vase of flowers cut from colored paper on a plain background, no faces, no text, no signature
 Artify: colorful | FK | a hot air balloon festival above green hills, no text, no signature
 Artify: comics | IF | a detective in a trench coat, seen from the chest up, no text, no speech bubbles
 Artify: cubism | FK | a still life with a mandolin and a jug, no text, no signature
 Artify: dark | FK | a hooded figure in a ruined temple with a single torch, no text, no signature
 Artify: detailed | FK | a watchmaker's workshop full of clocks and tools, no text, no signature
-Artify: digital | FK | a glass city floating above the sea, no text, no signature
+Artify: digital | FK | a glass city floating above the ocean, no people, no text, no signature
 Artify: expressionism | F | a night cafe with green light and crooked houses, no text, no signature
 Artify: fantasy | FK | a wizard's tower on a rock with a dragon circling it, no text, no signature
 Artify: fashion | F | a model in a sculptural red coat, seen from the waist up, arms at her sides, no text, no signature
 Artify: fauvism | F | a harbor with fishing boats in wild unnatural colors, no text, no signature
 Artify: figurativism | FK | a woman sitting beside a window, seen from the chest up, no text, no signature
-Artify: gore | FK | a grim skeletal warrior in rusted armor on a battlefield at dusk, no text, no signature
-Artify: graffiti | IF | a painted wall with a giant colorful bird, no text, no signature
+Artify: gore | FK | a skeleton knight on a throne of rusty armor, both hands resting on one sword, no text, no signature
+Artify: graffiti | FK | a painted wall with the giant colorful face of a woman wearing headphones, no text, no signature
 Artify: graphic design | I | a festival poster with bold shapes and a guitar, the word "MUSIC" in large letters, no other text
-Artify: high contrast | F | an old man's face lit from one side, no text, no signature
+Artify: high contrast | F | a young man's face lit from one side, no text, no signature
 Artify: horror | FK | a scarecrow in a foggy field at night, no text, no signature
 Artify: impressionism | FK | a garden path with roses and a white gate, no text, no signature
 Artify: installation | F | hundreds of glowing glass spheres hanging in a dark hall, no text, no signature
 Artify: landscape | F | a valley with a lake, pine trees and snowy mountains, no text, no signature
 Artify: light | FK | sunbeams falling through a forest onto a mossy stone path, no text, no signature
-Artify: line drawing | FK | a sleeping fox, no text, no signature
+Artify: line drawing | FK | a woman playing the violin, upper body, no text, no signature
 Artify: low contrast | F | a misty lake with a rowing boat, no text, no signature
 Artify: luminism | F | a calm bay with sailing ships at golden sunset, no text, no signature
 Artify: magical realism | FK | a small house floating above a quiet lake at night, no text, no signature
@@ -220,29 +220,29 @@ Artify: manga | N | 1girl, short hair, holding a sword, monochrome, screentones,
 Artify: melanin | F | portrait of a Black woman with a golden headwrap and earrings, looking at the viewer, no text, no signature
 Artify: messy | FK | an artist's desk covered with paint, brushes and sketches, no text, no signature
 Artify: monochromatic | FK | a snowy forest with a single cabin, all in blue, no text, no signature
-Artify: nature | F | an owl sitting on a mossy branch, wings folded, no text, no signature
+Artify: nature | F | a waterfall in a green canyon with ferns and mist, no text, no signature
 Artify: photography | F | a street with flower buckets in the morning light, no people, no signs, no text, no signature
 Artify: pop art | IF | a pair of red lips, no text
 Artify: portrait | F | a young man with curly hair and a blue scarf, no text, no signature
-Artify: primitivism | FK | a tiger in a jungle with giant leaves, no text, no signature
+Artify: primitivism | FK | two women carrying fruit baskets through a jungle with giant leaves, no text, no signature
 Artify: psychedelic | FK | a garden of swirling flowers, no text, no signature
 Artify: realism | FK | a farm with a hay cart at noon, no people, no text, no signature
 Artify: renaissance | F | half-length portrait of a noblewoman in front of a landscape, hands not visible, no text, no signature
 Artify: romanticism | F | a wanderer seen from behind on a cliff above a sea of fog, no text, no signature
 Artify: scene | FK | a cozy empty tavern with a fireplace and candles, no text, no signature
 Artify: sci-fi | FK | a colossal spaceship over a desert outpost, no text, no signature
-Artify: sculpture | FK | a marble statue of a lion, no text, no signature
+Artify: sculpture | FK | a marble statue of a dancing woman in a flowing robe, no text, no signature
 Artify: seascape | F | a sailing ship in high waves during a storm, no text, no signature
 Artify: space | FK | planets and an astronaut above a moon base, no text, no signature
 Artify: stained glass | FK | a round rose window with colorful petals, no text, no signature
 Artify: still life | F | pears, a copper pot and a linen cloth, no text, no signature
-Artify: storybook realism | FK | a wooden bridge over a stream with a dog sitting on it, no text, no signature
+Artify: storybook realism | FK | a woman and a man with backpacks crossing a wooden bridge over a stream, no text, no signature
 Artify: street art | IF | a mural of a red balloon on a grey wall, no text
 Artify: streetscape | F | an old european street with empty cafe tables, no people, no signs, no text, no signature
-Artify: surrealism | FK | a fish wearing a hat in a room full of water, no text, no signature
+Artify: surrealism | FK | a man in a suit walking up a staircase that floats above the sea, no text, no signature
 Artify: symbolism | FK | a glowing sphere among dark roses, no text, no signature
 Artify: textile | F | a woven tapestry with birds and pomegranates, no text, no signature
-Artify: ukiyo-e | FK | a wave with boats and a snowy mountain, no text, no signature
-Artify: vibrant | FK | a macaw sitting on a branch among tropical flowers, wings folded, no text, no signature
+Artify: ukiyo-e | FK | a woman with a red paper umbrella on a wooden bridge in the rain, no seal, no text, no signature
+Artify: vibrant | FK | a dancer in a feathered carnival costume, arms raised, no text, no signature
 Artify: watercolor | FK | an old farmhouse with sunflowers, no text, no signature
-Artify: whimsical | FK | a snail carrying a tiny house with lit windows, no text, no signature
+Artify: whimsical | FK | a tiny house with lit windows inside a giant teapot in a meadow, no text, no signature
