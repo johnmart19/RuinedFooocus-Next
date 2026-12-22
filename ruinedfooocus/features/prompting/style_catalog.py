@@ -24,6 +24,7 @@ PROCESSORS = {
 GROUP_NAMES = {
     "SDXL COMFYUI PORT": "General styles",
     "ADS": "Advertising",
+    "ANIME": "Anime",
     "ARTSTYLE": "Art styles",
     "FUTURISTIC": "Futuristic",
     "GAME": "Games",
@@ -163,6 +164,7 @@ def style_label(name):
     label = name.removeprefix("Style: ").removeprefix("Artify: ")
     for prefix in (
         "sai-",
+        "anime-",
         "ads-",
         "artstyle-",
         "futuristic-",

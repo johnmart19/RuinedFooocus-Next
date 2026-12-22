@@ -260,6 +260,22 @@ model bundles, settings, environments and private evidence are excluded.
 Portable GPU runtime qualification is separate. See
 [runtime support](runtime-and-troubleshooting.md).
 
+## Styles and their pictures
+
+A style is a row in `ruinedfooocus/resources/defaults/styles.default` (name, prompt with
+`{prompt}`, negative prompt), a translated name in every locale and a line in
+`tools/data/style_previews.txt`: `style | model | what the picture shows`. The model letter
+picks the one that draws this style best; `tools/make_style_previews.py` lists them with
+their publisher's settings.
+
+1. Start the app, then run
+   `python tools/make_style_previews.py --url http://127.0.0.1:7860 --missing --out tmp/cards --originals tmp/full`.
+2. Look at every original at full size. Redraw it when anatomy, faces or words are wrong:
+   change the subject or the model in the list, delete the card and run step 1 again. Put
+   words in quotes and say "the only text is"; otherwise end with "no text".
+3. Copy the cards to `ruinedfooocus/resources/assets/style_previews` and run
+   `python tools/check_cpu.py test_style_previews.py`.
+
 ## Finding mistakes before the code runs
 
 `python tools/check_types.py` runs Pyright over the backend in about 40 seconds and reports a
