@@ -4,7 +4,7 @@ import shutil
 import json
 from contextlib import contextmanager
 from ruinedfooocus.app.state import path_manager
-from ruinedfooocus.core.config_io import save_json
+from ruinedfooocus.core.config_io import load_json, save_json
 from ruinedfooocus.features.image_processing.still_image_utilities import KINDS as DEPTH_UTILITIES
 
 DEFAULT_CNSETTINGS_FILE = resource_path("defaults", "powerup.default")
@@ -45,8 +45,7 @@ def load_cnsettings():
         shutil.copy(DEFAULT_CNSETTINGS_FILE, CNSETTINGS_FILE)
 
     if os.path.exists(CNSETTINGS_FILE):
-        with open(CNSETTINGS_FILE) as f:
-            settings.update(json.load(f))
+        settings.update(load_json(CNSETTINGS_FILE, {}))
 
     with open(DEFAULT_CNSETTINGS_FILE) as f:
         default_settings = json.load(f)

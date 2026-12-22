@@ -326,7 +326,9 @@ def _get_json(url, params):
 
     response = _http_session().get(url, params=params, headers=auth_headers(url), timeout=(8, 40))
     response.raise_for_status()
-    return response.json()
+    from ruinedfooocus.core.config_io import answer_json
+
+    return answer_json(response, "Civitai or Hugging Face")
 
 
 def resolve_civitai_download(url):

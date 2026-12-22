@@ -260,6 +260,16 @@ model bundles, settings, environments and private evidence are excluded.
 Portable GPU runtime qualification is separate. See
 [runtime support](runtime-and-troubleshooting.md).
 
+## Finding mistakes before the code runs
+
+`python tools/check_types.py` runs Pyright over the backend in about 40 seconds and reports a
+missing attribute, a wrong call or an undefined name that is not in
+`tools/data/type_baseline.txt`. Run it after backend changes; `--update` accepts the current
+findings, so look at each new one first. It needs Node.js and installs nothing in the project.
+
+Read settings files a user can edit with `core.config_io.load_json`, which keeps a damaged
+file aside and goes on with defaults, and answers from the internet with `answer_json`.
+
 ## Startup time
 
 On Windows with an RX 7900 XTX and a warm disk, native Python startup + FastAPI

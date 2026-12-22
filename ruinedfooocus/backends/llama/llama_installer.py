@@ -660,7 +660,9 @@ def _install_server(
             headers={"User-Agent": "RuinedFooocus", "Accept": "application/vnd.github+json"},
         ) as response:
             response.raise_for_status()
-            release = response.json()
+            from ruinedfooocus.core.config_io import answer_json
+
+            release = answer_json(response, "GitHub")
     if release.get("tag_name") != version or release.get("draft") is not False:
         raise RuntimeError(
             "The official llama.cpp release identity did not match the requested build."

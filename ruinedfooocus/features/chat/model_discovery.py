@@ -46,7 +46,9 @@ def _get(url, params=None):
 
     reply = requests.get(url, params=params, timeout=20, headers={"User-Agent": "RuinedFooocus"})
     reply.raise_for_status()
-    return reply.json()
+    from ruinedfooocus.core.config_io import answer_json
+
+    return answer_json(reply, "Hugging Face")
 
 
 def _cached(cache_dir, key, fetch):

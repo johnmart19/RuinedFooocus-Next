@@ -77,7 +77,9 @@ def _repository_bytes(repository, revision, files):
         timeout=20,
     )
     reply.raise_for_status()
-    siblings = reply.json().get("siblings") or []
+    from ruinedfooocus.core.config_io import answer_json
+
+    siblings = answer_json(reply, "Hugging Face").get("siblings") or []
     if files:
         return sum(s.get("size") or 0 for s in siblings if s.get("rfilename") in files)
     names = {s["rfilename"]: s.get("size") or 0 for s in siblings}

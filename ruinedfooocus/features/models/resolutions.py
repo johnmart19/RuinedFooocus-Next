@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from threading import RLock
 
-from ruinedfooocus.core.config_io import save_json
+from ruinedfooocus.core.config_io import load_json, save_json
 
 
 class ResolutionSettings:
@@ -99,10 +99,7 @@ class ResolutionSettings:
     def load_resolutions(self):
         self.base_ratios = {}
 
-        data = {}
-        if self.RESOLUTIONS_FILE.is_file():
-            with self.RESOLUTIONS_FILE.open() as f:
-                data = json.load(f)
+        data = load_json(self.RESOLUTIONS_FILE, {})
         # Ignore obsolete recipes while preserving the original saved entries.
         self._obsolete_resolutions = {
             key: value

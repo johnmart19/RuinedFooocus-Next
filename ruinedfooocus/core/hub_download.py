@@ -270,7 +270,9 @@ def repository_files(repository):
     if urlparse(str(response.url)).hostname != "huggingface.co":
         raise ValueError("Hugging Face listing redirected off huggingface.co")
     response.raise_for_status()
-    data = response.json()
+    from ruinedfooocus.core.config_io import answer_json
+
+    data = answer_json(response, "Hugging Face")
     commit, name = data.get("sha"), data.get("id")
     if not (
         isinstance(commit, str)

@@ -84,7 +84,9 @@ def latest_release() -> dict:
         headers={"User-Agent": "RuinedFooocus", "Accept": "application/vnd.github+json"},
     )
     response.raise_for_status()
-    return response.json()
+    from ruinedfooocus.core.config_io import answer_json
+
+    return answer_json(response, "GitHub")
 
 
 _LATEST = {"at": -1e9, "tag": None}

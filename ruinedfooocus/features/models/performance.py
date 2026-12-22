@@ -1,7 +1,6 @@
 from ruinedfooocus.core.paths import data_path
-import json
 import sys
-from ruinedfooocus.core.config_io import save_json
+from ruinedfooocus.core.config_io import load_json, save_json
 
 MODEL_DEFAULT_SELECTIONS = ("Model Defaults", "Model settings", "Model defaults")
 
@@ -74,8 +73,7 @@ class PerformanceSettings:
     def _load_data(self, file_path):
         if not file_path.exists():
             save_json(file_path, {})
-        with open(file_path, encoding="utf-8") as handle:
-            return json.load(handle)
+        return load_json(file_path, {})
 
     def _save_data(self, file_path, data):
         save_json(file_path, data)

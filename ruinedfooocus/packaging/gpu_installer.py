@@ -360,7 +360,10 @@ def selected_llm_runtime(profile=None):
     path = settings_path(profile)
     if not path.is_file():
         return "llama.cpp"
-    values = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        values = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:  # Damaged settings: the settings loader reports and replaces them.
+        return "llama.cpp"
     return values.get("llm_runtime", "llama.cpp")
 
 

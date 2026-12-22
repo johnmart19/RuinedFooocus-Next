@@ -206,7 +206,12 @@ def _get_json(url, check_cancelled, *, params=None, limit=8 * 1024**2):
                     raise RuntimeError("GitHub metadata exceeded the size limit.")
     except requests.RequestException as error:
         raise RuntimeError("Could not check the official llama.cpp releases.") from error
-    return json.loads(payload)
+    try:
+        return json.loads(payload)
+    except ValueError as error:
+        raise RuntimeError(
+            "GitHub sent an unreadable answer. Check the connection and try again."
+        ) from error
 
 
 def _stable_release(check_cancelled):
