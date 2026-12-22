@@ -1693,6 +1693,18 @@ class pipeline:
                     ).strip()
                     chat.append({"role": "assistant", "content": said or "Image generated."})
                     continue
+            if c.get("role") == "assistant":
+                from ruinedfooocus.features.chat import media_tools
+
+                if replayed := media_tools.replay(c.get("content"), f"call_media_{len(h) + idx}"):
+                    said = replayed[-1]["content"]
+                    replayed[-1]["content"] = (
+                        re.sub(r"<(think|thinking)>.*?(?:</\1>|$)", "", said, flags=re.S).strip()
+                        or "It is being made."
+                    )
+                    # Without tools in this turn a template may refuse tool messages.
+                    chat.extend(replayed if tools else replayed[-1:])
+                    continue
             if isinstance(c["content"], list) and all(
                 item.get("type") == "text" for item in c["content"]
             ):
@@ -1888,6 +1900,12 @@ class pipeline:
             if not look:
                 self._report_context(gen_data, result.get("timings"), tool_prompt, tools)
 
+            from ruinedfooocus.features.chat import media_tools
+
+            if tool_calls.seen:
+                text = media_tools.without_markers(text)
+            else:
+                text = media_tools.answered(text)
             media_call = tool_calls.call["function"]["name"]
             media_after = None
             if tool_calls.seen and not tool_calls.error and media_call == "memory":

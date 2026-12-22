@@ -584,8 +584,49 @@ def start(name, arguments, *, attached=(), owner=None, latest=True):
             else {}
         ),
     )
-    return submit_job(request, owner)["job_id"]
+    job_id = submit_job(request, owner)["job_id"]
+    _started[int(job_id)] = (name, json.dumps(args, ensure_ascii=False))
+    while len(_started) > 200:
+        _started.pop(next(iter(_started)))
+    return job_id
 
 
 def marker(job_id):
     return f"[[rf-job:{job_id}]]"
+
+
+_MARKER = re.compile(r"\s*\[\[rf-job:-?\d+\]\]")
+_started = {}  # job id: (tool, arguments), to replay the call in the conversation
+
+
+def replay(content, call_id):
+    """An earlier reply that started a job, as the tool call it was. Shown as text, a
+    model copies the marker instead of calling the tool, with a number of its own: the
+    chat then showed another job's result."""
+    if not isinstance(content, str) or not (found := _MARKER.search(content)):
+        return []
+    said = without_markers(content)
+    job = _started.get(int(re.search(r"-?\d+", found.group()).group()))
+    if job is None:  # Made before RF was restarted.
+        return [{"role": "assistant", "content": said or "The result is shown above."}]
+    call = {"id": call_id, "type": "function", "function": {"name": job[0], "arguments": job[1]}}
+    return [
+        {"role": "assistant", "content": "", "tool_calls": [call]},
+        {
+            "role": "tool",
+            "tool_call_id": call_id,
+            "content": "Job started. Its result is displayed to the user when it is ready.",
+        },
+        {"role": "assistant", "content": said or "It is being made."},
+    ]
+
+
+def without_markers(text):
+    return _MARKER.sub("", text).strip()
+
+
+def answered(text):
+    """A model's own reply: a marker it typed started nothing, so it says that instead."""
+    if not _MARKER.search(text):
+        return text
+    return (without_markers(text) + "\n\nNo new job was started. Ask again to make it.").strip()

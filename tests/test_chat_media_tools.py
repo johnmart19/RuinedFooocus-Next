@@ -251,6 +251,28 @@ class MediaToolTests(unittest.TestCase):
         self.assertEqual(buffer.call["function"]["arguments"], '{"prompt":"sharp"}')
 
 
+class ReplayTests(unittest.TestCase):
+    def test_an_earlier_job_is_replayed_as_its_tool_call(self):
+        with mock.patch.dict(media_tools._started, {7: ("generate_video", '{"prompt": "a"}')}):
+            call, result, said = media_tools.replay("Sure.\n\n[[rf-job:7]]", "c1")
+        self.assertEqual(call["tool_calls"][0]["function"]["name"], "generate_video")
+        self.assertEqual(result["tool_call_id"], call["tool_calls"][0]["id"])
+        self.assertEqual(said["content"], "Sure.")
+
+    def test_a_job_of_an_earlier_run_leaves_only_the_words(self):
+        self.assertEqual(
+            media_tools.replay("Done.\n\n[[rf-job:-1]]", "c1"),
+            [{"role": "assistant", "content": "Done."}],
+        )
+        self.assertEqual(media_tools.replay("No job here.", "c1"), [])
+
+    def test_a_marker_the_model_typed_shows_no_other_job(self):
+        text = media_tools.answered("Making it again:\n\n[[rf-job:16]]")
+        self.assertNotIn("rf-job", text)
+        self.assertIn("No new job was started", text)
+        self.assertEqual(media_tools.answered("Hello."), "Hello.")
+
+
 if __name__ == "__main__":
     unittest.main()
 
