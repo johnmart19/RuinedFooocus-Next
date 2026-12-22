@@ -7,6 +7,7 @@ times the detail, and the rest of the picture is never redrawn.
 
 from math import ceil, sqrt
 
+import numpy
 from PIL import Image, ImageChops, ImageFilter
 
 WORK_PIXELS = 1024 * 1024
@@ -14,6 +15,12 @@ STEP = 16
 # The crop must leave out this much of the picture and enlarge the area noticeably.
 MOST_OF_PICTURE = 0.6
 LEAST_ZOOM = 1.15
+# An outpaint's new sides: how soft their first colours are, and how far they reach in.
+FILL_BLUR = 24
+MIRROR_BLUR = 3
+EDGE_STRIP, MOSTLY = 48, 0.45
+EDGE_FADE = 40  # pixels in which what ends at the old edge fades into its background
+LEAST_OVERLAP = 32
 
 
 def region(mask, grow=0, denoise=1.0):
@@ -68,3 +75,86 @@ def seam(mask, box, grow, blur):
     )
     inside.paste(255, sides)
     return ImageChops.multiply(part, inside.filter(ImageFilter.GaussianBlur(max(1, edge // 3))))
+
+
+def _background(line):
+    """An edge line of a picture without what is small on it: a shoulder or a strand that
+    ends there goes, a horizon stays (the median of each point's wide neighbourhood)."""
+    points = numpy.linspace(0, len(line) - 1, min(len(line), 64)).round().astype(int)
+    reach = max(1, round(len(points) * 0.35))
+    middle = numpy.stack(
+        [
+            numpy.median(line[points[max(0, i - reach) : i + reach + 1]], axis=0)
+            for i in range(len(points))
+        ]
+    )
+    every = numpy.arange(len(line))
+    return numpy.stack([numpy.interp(every, points, middle[:, c]) for c in range(3)], axis=1)
+
+
+def detailed(image, margins):
+    """Whether the sides that grow show a scene, not a plain background: most of their
+    edge differs from its own background."""
+    pixels = numpy.asarray(image.convert("RGB")).astype(numpy.float32)
+    turned = pixels.swapaxes(0, 1)
+    left, top, right, bottom = margins
+    shares = [
+        (numpy.abs(strip - _background(numpy.median(strip, axis=0))).max(axis=2) > 16).mean()
+        for grows, strip in (
+            (left, turned[:EDGE_STRIP]),
+            (right, turned[-EDGE_STRIP:]),
+            (top, pixels[:EDGE_STRIP]),
+            (bottom, pixels[-EDGE_STRIP:]),
+        )
+        if grows
+    ]
+    return max(shares) > MOSTLY
+
+
+def _grown(pixels, before, after):
+    """``pixels`` with rows added above and below: the edge row, fading to its background."""
+    parts = [pixels]
+    for count, line, first in ((before, pixels[0], True), (after, pixels[-1], False)):
+        if not count:
+            continue
+        near = numpy.exp(-numpy.arange(count) / EDGE_FADE)[:, None, None]
+        rows = near * line + (1 - near) * _background(line)
+        parts.insert(0, rows[::-1]) if first else parts.append(rows)
+    return numpy.concatenate(parts)
+
+
+def extend(image, margins, feather=0):
+    """(canvas, mask, seam) of an outpaint with ``margins`` (left, top, right, bottom).
+
+    The new sides continue a plain background in its own colours and mirror a detailed
+    scene, for the model to draw over; the mask covers them and an
+    overlap of the picture; ``seam`` fades from the new sides to the picture over it."""
+    left, top, right, bottom = margins
+    pixels = numpy.asarray(image.convert("RGB"))
+    sides = ((top, bottom), (left, right))
+    if detailed(image, margins):
+        filled = Image.fromarray(numpy.pad(pixels, (*sides, (0, 0)), mode="symmetric"))
+        canvas = filled.filter(ImageFilter.GaussianBlur(MIRROR_BLUR))
+    else:
+        grown = _grown(pixels.astype(numpy.float32), top, bottom)
+        grown = _grown(grown.swapaxes(0, 1), left, right).swapaxes(0, 1)
+        filled = Image.fromarray(grown.round().astype(numpy.uint8))
+        canvas = filled.filter(ImageFilter.GaussianBlur(FILL_BLUR))
+    canvas.paste(image.convert("RGB"), (left, top))
+    overlap = max(int(feather), LEAST_OVERLAP)
+    height, width = pixels.shape[:2]
+    # Distance of each pixel of the picture to the nearest side that grows.
+    far = numpy.full((height, width), overlap, dtype=numpy.float32)
+    across, down = numpy.arange(width), numpy.arange(height)[:, None]
+    for grows, distance in (
+        (left, across),
+        (right, width - 1 - across),
+        (top, down),
+        (bottom, height - 1 - down),
+    ):
+        if grows:
+            far = numpy.minimum(far, distance)
+    far = numpy.pad(far, sides, constant_values=-1)
+    mask = numpy.where(far < overlap, 255, 0).astype(numpy.uint8)
+    seam = numpy.clip(255 * (1 - (far + 1) / overlap), 0, 255).astype(numpy.uint8)
+    return canvas, Image.fromarray(mask), Image.fromarray(seam)

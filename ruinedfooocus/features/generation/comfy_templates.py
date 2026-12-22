@@ -771,21 +771,7 @@ def _source_nodes(source, load="rf:source"):
     if load == "rf:source":
         nodes[load] = {"class_type": "LoadImage", "inputs": {"image": source["image"]}}
     pixels, mask = [load, 0], None
-    left, top, right, bottom = source["margins"]
-    if any(source["margins"]):
-        nodes["rf:pad"] = {
-            "class_type": "ImagePadForOutpaint",
-            "inputs": {
-                "image": pixels,
-                "left": left,
-                "top": top,
-                "right": right,
-                "bottom": bottom,
-                "feathering": source["feather"],
-            },
-        }
-        pixels, mask = ["rf:pad", 0], ["rf:pad", 1]
-    elif source.get("mask"):
+    if source.get("mask"):
         nodes["rf:mask"] = {
             "class_type": "LoadImageMask",
             "inputs": {"image": source["mask"], "channel": "red"},
@@ -800,9 +786,10 @@ def _source_nodes(source, load="rf:source"):
     return nodes, pixels, mask
 
 
-def _restore_unpainted(prompt, nodes, pixels, mask, whole=None):
+def _restore_unpainted(prompt, nodes, pixels, mask, whole=None, extended=None):
     """Copy the source back outside the painted area, with a softened seam. ``whole``: the
-    picture an enlarged crop came from; the result goes back into it at its own size."""
+    picture an enlarged crop came from; the result goes back into it at its own size. ``extended``:
+    an outpaint's margins, whose new sides take the picture's tone first."""
     if whole is not None:
         left, top, right, bottom = whole["box"]
         nodes["rf:whole"] = {"class_type": "LoadImage", "inputs": {"image": whole["image"]}}
@@ -822,11 +809,21 @@ def _restore_unpainted(prompt, nodes, pixels, mask, whole=None):
                         "crop": "disabled",
                     },
                 }
+                if extended:
+                    nodes[f"rf:tone:{key}"] = {
+                        "class_type": "RFMatchSides",
+                        "inputs": {
+                            "image": [f"rf:whole-size:{key}", 0],
+                            "original": ["rf:whole", 0],
+                            "seam": ["rf:whole-mask", 0],
+                            **dict(zip(("left", "top", "right", "bottom"), extended, strict=True)),
+                        },
+                    }
                 nodes[f"rf:composite:{key}"] = {
                     "class_type": "ImageCompositeMasked",
                     "inputs": {
                         "destination": ["rf:whole", 0],
-                        "source": [f"rf:whole-size:{key}", 0],
+                        "source": [f"rf:tone:{key}" if extended else f"rf:whole-size:{key}", 0],
                         "x": left,
                         "y": top,
                         "resize_source": False,
@@ -935,6 +932,10 @@ def _schedule_from(prompt, key, widget, parts):
 # graph inside their own checkpoint template (InpaintModelConditioning, which also
 # serves nine-channel inpaint checkpoints).
 ENCODED_INPAINT_CLASSES = ("SDXL", "SDXLRefiner")
+# Such a checkpoint does not know what lies beside an outpaint's new sides: drawn from pure
+# noise they got their own hue and loose strands. This much keeps the extended colours.
+PLAIN_OUTPAINT = 0.65
+SCENE_OUTPAINT = 0.85  # a mirrored scene has to become a new one
 
 
 def _use_encoded_inpaint(prompt, source):
@@ -974,10 +975,13 @@ def _use_encoded_inpaint(prompt, source):
         node["inputs"]["positive"] = ["rf:inpaint-condition", 0]
         node["inputs"]["negative"] = ["rf:inpaint-condition", 1]
     _relink(prompt, [empty[0], 0], ["rf:inpaint-condition", 2])
+    most = 1.0
+    if source.get("extended"):
+        most = SCENE_OUTPAINT if source.get("scene") else PLAIN_OUTPAINT
     for node in prompt.values():
         if not isinstance(node["inputs"].get("denoise", []), list):
-            node["inputs"]["denoise"] = float(source["denoise"])
-    _restore_unpainted(prompt, nodes, pixels, mask, source.get("whole"))
+            node["inputs"]["denoise"] = min(float(source["denoise"]), most)
+    _restore_unpainted(prompt, nodes, pixels, mask, source.get("whole"), source.get("extended"))
     prompt.update(nodes)
     _use_guidance(prompt, {"differential_diffusion": True}, None)
 
@@ -1010,11 +1014,63 @@ def _zoomed(source, image, mask, stage):
     }
 
 
+def _extended(source, image, margins, stage):
+    """The staged source of an outpaint: the picture on its larger canvas, the new sides
+    filled with its own blurred edge colours, and a mask that overlaps the picture.
+
+    ComfyUI's padding fills them with gray, which SDXL kept as gray bars; and a seam exactly
+    on the old edge stayed visible as a line. The overlap is drawn anew and fades into the
+    picture instead."""
+    from ruinedfooocus.features.image_editing import inpaint_zoom
+
+    canvas, mask, seam = inpaint_zoom.extend(image, margins, source["feather"])
+    return {
+        **source,
+        "image": stage(canvas),
+        "mask": stage(mask),
+        "grow": 0,
+        "margins": (0, 0, 0, 0),
+        "extended": margins,
+        "scene": inpaint_zoom.detailed(image, margins),
+        "size": canvas.size,
+        "whole": {"image": stage(canvas), "mask": stage(seam), "box": (0, 0, *canvas.size)},
+    }
+
+
+def _set_denoise(prompt, nodes, denoise):
+    """How much of its input a graph redraws: the samplers' own input, or, for custom
+    samplers, the low-noise end of their schedule."""
+    if not 0 < denoise <= 1:
+        raise ValueError("denoise must be greater than 0 and at most 1")
+    settable = [
+        node for node in prompt.values() if not isinstance(node["inputs"].get("denoise", []), list)
+    ]
+    for node in settable:
+        node["inputs"]["denoise"] = denoise
+    if denoise == 1 or settable:
+        return
+    split = [
+        node
+        for node in prompt.values()
+        if node["class_type"] in ("SamplerCustom", "SamplerCustomAdvanced")
+        and isinstance(node["inputs"].get("sigmas"), list)
+    ]
+    if not split:
+        raise ValueError("the template has no denoise input")
+    for index, node in enumerate(split):
+        nodes[f"rf:denoise:{index}"] = {
+            "class_type": "SplitSigmasDenoise",
+            "inputs": {"sigmas": node["inputs"]["sigmas"], "denoise": denoise},
+        }
+        node["inputs"]["sigmas"] = [f"rf:denoise:{index}", 1]
+
+
 def _use_inpaint(prompt, source):
     """Bind a masked source into an official inpaint template.
 
     The template's LoadImage takes the source; its mask (LoadImage alpha or the
-    Painter node it draws on) becomes RF's painted mask or outpaint padding.
+    Painter node it draws on) becomes RF's painted mask. A partial repaint starts from
+    the picture instead of the template's empty canvas.
     """
     loads = [key for key, node in prompt.items() if node["class_type"] == "LoadImage"]
     if len(loads) != 1:
@@ -1027,12 +1083,28 @@ def _use_inpaint(prompt, source):
         _relink(prompt, [key, 0], pixels)
         _relink(prompt, [key, 1], mask)
     _relink(prompt, [load, 1], mask)
-    if pixels != [load, 0]:
-        _relink(prompt, [load, 0], pixels)
-        nodes["rf:pad"]["inputs"]["image"] = [load, 0]
     for key in painters:
         prompt.pop(key)
-    _restore_unpainted(prompt, nodes, pixels, mask, source.get("whole"))
+    denoise = float(source["denoise"])
+    if denoise != 1:
+        empty = [key for key, node in prompt.items() if _latent(node)]
+        decode = [
+            node
+            for node in prompt.values()
+            if node["class_type"] in ("VAEDecode", "VAEDecodeTiled")
+        ]
+        if len(empty) == 1 and decode:
+            nodes["rf:encode"] = {
+                "class_type": "VAEEncode",
+                "inputs": {"pixels": pixels, "vae": decode[0]["inputs"]["vae"]},
+            }
+            nodes["rf:noise-mask"] = {
+                "class_type": "SetLatentNoiseMask",
+                "inputs": {"samples": ["rf:encode", 0], "mask": mask},
+            }
+            _relink(prompt, [empty[0], 0], ["rf:noise-mask", 0])
+        _set_denoise(prompt, nodes, denoise)
+    _restore_unpainted(prompt, nodes, pixels, mask, source.get("whole"), source.get("extended"))
     prompt.update(nodes)
 
 
@@ -1085,30 +1157,7 @@ def _use_source(prompt, source):
         "inputs": {"pixels": pixels, "vae": prompt[decode[0]]["inputs"]["vae"]},
     }
     _relink(prompt, [empty[0], 0], ["rf:encode", 0])
-    denoise = float(source["denoise"])
-    if not 0 < denoise <= 1:
-        raise ValueError("denoise must be greater than 0 and at most 1")
-    settable = [
-        node for node in prompt.values() if not isinstance(node["inputs"].get("denoise", []), list)
-    ]
-    for node in settable:
-        node["inputs"]["denoise"] = denoise
-    if denoise < 1 and not settable:
-        # Custom samplers take sigmas; keep the low-noise end of the schedule.
-        split = [
-            node
-            for node in prompt.values()
-            if node["class_type"] in ("SamplerCustom", "SamplerCustomAdvanced")
-            and isinstance(node["inputs"].get("sigmas"), list)
-        ]
-        if not split:
-            raise ValueError("the template has no denoise input")
-        for index, node in enumerate(split):
-            nodes[f"rf:denoise:{index}"] = {
-                "class_type": "SplitSigmasDenoise",
-                "inputs": {"sigmas": node["inputs"]["sigmas"], "denoise": denoise},
-            }
-            node["inputs"]["sigmas"] = [f"rf:denoise:{index}", 1]
+    _set_denoise(prompt, nodes, float(source["denoise"]))
     prompt.update(nodes)
 
 
@@ -5942,15 +5991,17 @@ def staged_sources(data):
             size = zoomed["size"]
             yield {**data, SOURCE_KEY: zoomed, "width": size[0], "height": size[1]}
             return
-        staged = {
-            **source,
-            "image": stage(image),
-            "mask": stage(mask.convert("L").resize(size)) if mask is not None else None,
-            "margins": margins,
-        }
-        width = size[0] + margins[0] + margins[2]
-        height = size[1] + margins[1] + margins[3]
-        yield {**data, SOURCE_KEY: staged, "width": width, "height": height}
+        if any(margins):
+            staged = _extended(source, image, margins, stage)
+            size = staged["size"]
+        else:
+            staged = {
+                **source,
+                "image": stage(image),
+                "mask": stage(mask.convert("L").resize(size)) if mask is not None else None,
+                "margins": margins,
+            }
+        yield {**data, SOURCE_KEY: staged, "width": size[0], "height": size[1]}
     finally:
         for name in names:
             (folder / name).unlink(missing_ok=True)

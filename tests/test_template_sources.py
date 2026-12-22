@@ -84,12 +84,36 @@ class SourceGraphTests(unittest.TestCase):
         self.assertEqual((composite["destination"], composite["source"]), (["5", 0], ["3", 0]))
         self.assertEqual(prompt["rf:soft-mask"]["inputs"]["image"], ["rf:grow", 0])
 
-    def test_inpaint_template_outpaints_with_the_padding_mask(self):
-        prompt = copy.deepcopy(INPAINT)
-        ct._use_inpaint(prompt, source(margins=(0, 0, 256, 0), feather=40))
-        self.assertEqual(prompt["rf:pad"]["inputs"]["image"], ["5", 0])
-        self.assertEqual(prompt["7"]["inputs"]["image"], ["rf:pad", 0])
-        self.assertEqual(prompt["7"]["inputs"]["mask"], ["rf:pad", 1])
+    def test_a_partial_repaint_starts_from_the_picture(self):
+        # The strength of a masked edit was ignored by Anima models: they kept their empty canvas.
+        prompt = {**copy.deepcopy(INPAINT), **copy.deepcopy({k: GRAPH[k] for k in "12"})}
+        ct._use_inpaint(prompt, source(mask="m.png", denoise=0.3))
+        self.assertEqual(prompt["2"]["inputs"]["denoise"], 0.3)
+        self.assertEqual(prompt["2"]["inputs"]["latent_image"], ["rf:noise-mask", 0])
+        self.assertEqual(prompt["rf:noise-mask"]["inputs"]["samples"], ["rf:encode", 0])
+        self.assertEqual(prompt["rf:encode"]["inputs"]["pixels"], ["5", 0])
+
+    def test_a_full_repaint_keeps_the_template_s_empty_canvas(self):
+        prompt = {**copy.deepcopy(INPAINT), **copy.deepcopy({k: GRAPH[k] for k in "12"})}
+        ct._use_inpaint(prompt, source(mask="m.png"))
+        self.assertEqual(prompt["2"]["inputs"]["latent_image"], ["1", 0])
+
+    def test_outpaint_sides_continue_the_picture_and_overlap_it(self):
+        saved = []
+        picture = Image.new("RGB", (128, 96), (200, 210, 220))
+        staged = ct._extended(
+            source(feather=32),
+            picture,
+            (64, 0, 32, 0),
+            lambda image: saved.append(image) or f"{len(saved)}.png",
+        )
+        canvas, mask, _, seam = saved
+        self.assertEqual(staged["size"], (224, 96))
+        self.assertEqual(canvas.getpixel((5, 50)), (200, 210, 220))  # not gray
+        self.assertEqual([mask.getpixel((x, 50)) for x in (0, 70, 120, 220)], [255, 255, 0, 255])
+        self.assertEqual(seam.getpixel((10, 50)), 255)
+        self.assertEqual(seam.getpixel((120, 50)), 0)
+        self.assertTrue(0 < seam.getpixel((80, 50)) < 255)
 
     def test_load_image_alpha_masks_are_replaced(self):
         prompt = {

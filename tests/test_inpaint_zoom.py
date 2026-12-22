@@ -38,6 +38,32 @@ class ZoomTests(unittest.TestCase):
         self.assertEqual(seam.getpixel((0, 0)), 0)
         self.assertGreater(seam.getpixel((950 - box[0], 950 - box[1])), 250)
 
+    def test_new_sides_drop_a_shoulder_and_keep_a_horizon(self):
+        picture = Image.new("RGB", (200, 200), (210, 210, 220))
+        picture.paste((20, 20, 25), (0, 175, 60, 200))  # a dark sleeve at the edge
+        canvas, _, _ = inpaint_zoom.extend(picture, (300, 0, 0, 0))
+        self.assertGreater(canvas.getpixel((10, 195))[0], 190)
+        sea = Image.new("RGB", (200, 200), (200, 220, 255))
+        sea.paste((10, 60, 90), (0, 100, 200, 200))
+        canvas, _, _ = inpaint_zoom.extend(sea, (300, 0, 0, 0))
+        self.assertGreater(canvas.getpixel((10, 30))[0], 180)
+        self.assertLess(canvas.getpixel((10, 170))[0], 30)
+
+    def test_new_sides_take_the_tone_of_the_picture(self):
+        import torch
+
+        from ruinedfooocus.backends.comfy.rf_nodes import RFMatchSides
+
+        original = torch.full((1, 64, 96, 3), 0.8)
+        drawn = torch.full((1, 64, 96, 3), 0.75)
+        drawn[:, 50:, :40] = 0.1  # a sleeve: content, not tone
+        seam = torch.zeros((1, 64, 96))
+        seam[:, :, :32] = 1
+        seam[:, :, 32:48] = torch.linspace(0.9, 0.1, 16)
+        (matched,) = RFMatchSides().match(drawn, original, seam, 32, 0, 0, 0)
+        self.assertAlmostEqual(float(matched[0, 10, 5, 0]), 0.8, places=4)
+        self.assertLess(float(matched[0, 60, 5, 0]), 0.2)
+
     def test_the_result_goes_back_into_the_whole_picture(self):
         files = []
 

@@ -1450,7 +1450,7 @@ export const EditorPage: React.FC = () => {
                 )}
               </div>
             )}
-            {action !== "outpaint" && action !== "template" && (
+            {action === "edit" && (
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-[var(--rf-text-muted)]">{t("Denoise")}</span>
                 <input

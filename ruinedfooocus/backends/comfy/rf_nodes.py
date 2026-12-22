@@ -474,6 +474,59 @@ class RFBlockMappedPatch:
         return (model,)
 
 
+class RFMatchSides:
+    """An outpaint's new sides in the picture's own tone.
+
+    A model draws a plain background a shade off, which shows as a step. Where new and old
+    overlap the difference is measured (its median, so hair and folds do not count) and
+    added to that side."""
+
+    CATEGORY = "RuinedFooocus/image"
+    RETURN_TYPES = ("IMAGE",)
+    FUNCTION = "match"
+    # A larger difference is new content, not a tone.
+    MOST = 0.12
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        side = ("INT", {"default": 0, "min": 0, "max": 16384})
+        return {
+            "required": {
+                "image": ("IMAGE",),
+                "original": ("IMAGE",),
+                "seam": ("MASK",),
+                **dict.fromkeys(("left", "top", "right", "bottom"), side),
+            }
+        }
+
+    def match(self, image, original, seam, left, top, right, bottom):
+        import torch
+
+        height, width = image.shape[1:3]
+        overlap = (seam[0] > 0) & (seam[0] < 1)
+        across = torch.arange(width, device=image.device).expand(height, width)
+        down = torch.arange(height, device=image.device)[:, None].expand(height, width)
+        # Which side a pixel belongs to: the one whose old edge it is farthest beyond.
+        beyond = torch.stack(
+            [
+                (left - across) if left else torch.full_like(across, -width - height),
+                (top - down) if top else torch.full_like(across, -width - height),
+                (across - (width - 1 - right)) if right else across * 0 - width - height,
+                (down - (height - 1 - bottom)) if bottom else across * 0 - width - height,
+            ]
+        )
+        nearest = beyond.argmax(0)
+        result = image.clone()
+        for index in range(4):
+            here = nearest == index
+            known = here & overlap
+            if known.sum() < 64:
+                continue
+            tone = (original[0][known] - image[0][known]).median(0).values
+            result[:, here] += tone.clamp(-self.MOST, self.MOST)
+        return (result.clamp(0, 1),)
+
+
 NODE_CLASS_MAPPINGS = {
     "RFPlacedLoras": placed_loras.RFPlacedLoras,
     "RFAMDFSRUpscale": RFAMDFSRUpscale,
@@ -483,6 +536,7 @@ NODE_CLASS_MAPPINGS = {
     "RFTiledModel": RFTiledModel,
     "RFFaceDetail": RFFaceDetail,
     "RFVideoDecode": RFVideoDecode,
+    "RFMatchSides": RFMatchSides,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     "RFPlacedLoras": "LoRAs in their own part of the picture (RuinedFooocus)",
@@ -493,6 +547,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "RFBlockMappedPatch": "Control patch for a model with more blocks (RuinedFooocus)",
     "RFTiledModel": "Large pictures in tiles (RuinedFooocus)",
     "RFFaceDetail": "Refine faces (RuinedFooocus)",
+    "RFMatchSides": "Outpainted sides in the picture's tone (RuinedFooocus)",
 }
 
 
