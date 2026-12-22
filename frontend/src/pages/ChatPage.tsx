@@ -881,6 +881,10 @@ export const ChatPage: React.FC = () => {
             if (typeof deltaObj?.content === "string") {
               accumulated += deltaObj.content;
             }
+            if (typeof parsed.replace === "string") {
+              // The turn started over after a tool call: its text so far is new.
+              accumulated = parsed.replace;
+            }
             const finalContent = parsed?.result?.choices?.[0]?.message?.content;
             if (parsed.done && typeof finalContent === "string") {
               accumulated = finalContent;
@@ -909,6 +913,16 @@ export const ChatPage: React.FC = () => {
             }
           }
         }
+      }
+      if (!accumulated && !accumulatedReasoning) {
+        // Stopped before the first word: say so instead of leaving an empty bubble.
+        setMessages((prev) => {
+          const next = [...prev];
+          const last = next[next.length - 1];
+          if (last?.role === "assistant")
+            next[next.length - 1] = { ...last, failed: t("Stopped.") };
+          return next;
+        });
       }
       refreshModels();
       if (memoryOn) setMemoryTick((n) => n + 1);

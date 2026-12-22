@@ -144,6 +144,9 @@ def run_llama(system_file, prompt, *, instruction=None, check_cancelled=None, pr
         llama.unload()
 
 
+# The reply until its first text arrives.
+THINKING_MARK = "🤔"
+
 # Below this many weights the app acts on a clear request itself (remember, forget, look
 # at the picture). A required tool call only keeps llama.cpp from ending the reply
 # before it: LFM3 1.7B wrote its answer first, then rambled to the token limit. Larger
@@ -1320,7 +1323,7 @@ class pipeline:
             worker.add_result(
                 gen_data["task_id"],
                 "preview",
-                gen_data["history"] + [{"role": "assistant", "content": "🤔"}],
+                gen_data["history"] + [{"role": "assistant", "content": THINKING_MARK}],
             )
 
         vision_enabled = gen_data.get("vision_enabled", False)
@@ -1624,7 +1627,7 @@ class pipeline:
                     }
                 )
                 return self._with_lines(answer, shown)
-        look = (
+        app_looks = (
             small
             and not force_image
             and reference is None
@@ -1856,7 +1859,7 @@ class pipeline:
             if isinstance(gen_data.get("max_tokens"), int) and gen_data["max_tokens"] > 0:
                 # Chat's Max tokens: without it a step ran to 3,147 tokens.
                 request_body["max_tokens"] = gen_data["max_tokens"]
-            if look:
+            if app_looks:
                 arguments = {"source_id": tool_context.source_id, "question": request}
                 call = {
                     "index": 0,
@@ -1867,7 +1870,7 @@ class pipeline:
                 callback(
                     {"choices": [{"delta": {"tool_calls": [call]}, "finish_reason": "tool_calls"}]}
                 )
-            for _attempt in range(0 if look else 4):
+            for _attempt in range(0 if app_looks else 4):
                 try:
                     self.llm.handle_chat_completions(request_body, callback)
                     break
@@ -1897,7 +1900,7 @@ class pipeline:
             elif not result["text"].strip() and not tool_calls.seen:
                 result["text"] = "[The model returned no answer. Try rephrasing your message.]"
             text = response_text()
-            if not look:
+            if not app_looks:
                 self._report_context(gen_data, result.get("timings"), tool_prompt, tools)
 
             from ruinedfooocus.features.chat import media_tools

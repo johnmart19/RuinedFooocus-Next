@@ -839,6 +839,10 @@ async def chat_completions(payload: ChatCompletionRequest, request: Request):
                     yield f"data: {json.dumps({'done': True, 'result': value})}\n\n"
                     yield "data: [DONE]\n\n"
                     return
+                elif job.cancelled.is_set():
+                    # Stop is what the person asked for, not an error.
+                    yield "data: [DONE]\n\n"
+                    return
                 else:
                     yield f"data: {json.dumps({'error': str(value)})}\n\n"
                     return
@@ -909,6 +913,37 @@ def clear_memories(assistant: str | None = None):
 
     memories.clear(assistant)
     return {"cleared": True}
+
+
+class _WorkerTurn:
+    """A turn on the Chat worker, for Stop: setting ``cancelled`` ends its task."""
+
+    def __init__(self, interrupt):
+        self.cancelled = self
+        self._stopped = threading.Event()
+        self._interrupt = interrupt
+
+    def set(self):
+        self._stopped.set()
+        self._interrupt()
+
+    def is_set(self):
+        return self._stopped.is_set()
+
+
+def _live_update(sent, text):
+    """The stream event that turns the shown ``sent`` into ``text``, and what is then shown.
+
+    Thinking is still being written while no answer follows it, so its closing tag is held
+    back: the text then only grows. A turn that starts over (after a tool call) replaces it.
+    """
+    if text.startswith("<think>") and text.rstrip().endswith("</think>"):
+        text = text.rstrip().removesuffix("</think>")
+    if text == sent or not text:
+        return None, sent
+    if text.startswith(sent):
+        return {"choices": [{"delta": {"content": text[len(sent) :]}}]}, text
+    return {"replace": text}, text
 
 
 @router.post("/stop", dependencies=[Depends(require_owner_mode)])
@@ -1016,6 +1051,7 @@ def _image_chat_stream(
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.app.resource_lifecycle import _REQUEST_OWNER
     from ruinedfooocus.features.chat.image_tool_requests import ChatPermissionSession
+    from ruinedfooocus.features.chat.llama_pipeline import THINKING_MARK
 
     system = next((m.get("content", "") for m in messages if m.get("role") == "system"), "")
     history = [m for m in messages if m.get("role") in ("user", "assistant")]
@@ -1122,6 +1158,10 @@ def _image_chat_stream(
             return str(last.get("content", "")) if last.get("role") == "assistant" else ""
         return history_or_text if isinstance(history_or_text, str) else ""
 
+    turn = _WorkerTurn(lambda: worker.interrupt_processing(task_id))
+    with _ACTIVE_CHAT_LOCK:
+        _ACTIVE_CHAT_JOBS[owner] = turn
+
     async def event_stream():
         ended = False
         try:
@@ -1129,10 +1169,18 @@ def _image_chat_stream(
                 yield chunk
             ended = True
         finally:
+            with _ACTIVE_CHAT_LOCK:
+                if _ACTIVE_CHAT_JOBS.get(owner) is turn:
+                    _ACTIVE_CHAT_JOBS.pop(owner)
             # Closed by the client or the server (a disconnect, a cancelled
             # response): the turn and its image tool calls stop too.
             if not ended:
                 worker.interrupt_processing(task_id)
+
+    def finished(text):
+        final = {"choices": [{"message": {"content": text}}]}
+        yield f"data: {json.dumps({'done': True, 'result': final})}\n\n"
+        yield "data: [DONE]\n\n"
 
     async def _turn_events():
         sent = ""
@@ -1142,17 +1190,27 @@ def _image_chat_stream(
                 return
             try:
                 event = await asyncio.to_thread(next_result)
+                failure = None
             except RuntimeError as error:
-                yield f"data: {json.dumps({'error': str(error)})}\n\n"
+                event, failure = None, error
+            if turn.cancelled.is_set():
+                # Stop keeps what was written so far, as on a turn without tools.
+                written = "" if sent == THINKING_MARK else sent
+                if written.startswith("<think>") and "</think>" not in written:
+                    written += "</think>"
+                for line in finished(written):
+                    yield line
+                return
+            if failure is not None:
+                yield f"data: {json.dumps({'error': str(failure)})}\n\n"
                 return
             if event is None:
                 continue
             flag, product = event
             if flag == "preview":
-                text = reply(product)
-                if text.startswith(sent) and len(text) > len(sent):
-                    delta, sent = text[len(sent) :], text
-                    yield f"data: {json.dumps({'choices': [{'delta': {'content': delta}}]})}\n\n"
+                update, sent = _live_update(sent, reply(product))
+                if update:
+                    yield f"data: {json.dumps(update)}\n\n"
             elif flag == "chat_prompt_proposal":
                 # The tool's result wraps the proposal ({status, prompt_proposal:
                 # {prompt, turn_id}}); the page reads prompt_proposal.prompt.
@@ -1168,9 +1226,8 @@ def _image_chat_stream(
                 if isinstance(product, dict) and product.get("error"):
                     yield f"data: {json.dumps({'error': str(product['error'])})}\n\n"
                     return
-                final = {"choices": [{"message": {"content": reply(product) or sent}}]}
-                yield f"data: {json.dumps({'done': True, 'result': final})}\n\n"
-                yield "data: [DONE]\n\n"
+                for line in finished(reply(product) or sent):
+                    yield line
                 return
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
