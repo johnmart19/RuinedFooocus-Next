@@ -1,4 +1,5 @@
 import React from "react";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { useI18n } from "@/i18n/useI18n";
 import { RfSelect } from "@/components/RfSelect";
 
@@ -21,6 +22,16 @@ const LABELS: Record<Vendor, string> = {
   apple: "Apple",
   cpu: "CPU",
 };
+/** llama.cpp options most people leave on Auto, with the choices each takes. */
+const ADVANCED = [
+  { key: "llm_flash_attn", label: "Flash attention", values: ["Auto", "On", "Off"] },
+  {
+    key: "llm_kv_cache_type",
+    label: "KV cache precision",
+    values: ["Auto", "f16", "q8_0", "q4_0"],
+  },
+  { key: "llm_mmap", label: "Memory mapping", values: ["Auto", "Enabled", "Disabled"] },
+] as const;
 const CONTEXTS = ["0", "8192", "16384", "32768", "65536", "131072"];
 
 /** Settings > Hardware & Runtime: context window and speculative decoding. */
@@ -171,32 +182,34 @@ export const ChatSpeedSettings: React.FC<{
               </tr>
             </thead>
             <tbody>
-              {(Object.keys(DEFAULTS) as Vendor[]).map((vendor) => {
-                const row = { ...DEFAULTS[vendor], ...saved[vendor] };
-                return (
-                  <tr key={vendor}>
-                    <td className="pr-4 py-0.5">
-                      {LABELS[vendor]}
-                      {vendor === current && (
-                        <span className="ml-1.5 text-[var(--rf-accent)]">{t("(this PC)")}</span>
-                      )}
-                    </td>
-                    {(["drafter", "mtp"] as const).map((key) => (
-                      <td key={key} className="pr-4 py-0.5">
-                        <input
-                          type="number"
-                          aria-label={`${LABELS[vendor]} ${key}`}
-                          min={key === "mtp" ? 1 : 0}
-                          max={key === "mtp" ? 8 : 32}
-                          value={row[key]}
-                          onChange={(e) => setRow(vendor, key, Number(e.target.value))}
-                          className="rf-input w-16 px-2 py-0.5 text-xs"
-                        />
+              {(Object.keys(DEFAULTS) as Vendor[])
+                .filter((v) => v !== "apple")
+                .map((vendor) => {
+                  const row = { ...DEFAULTS[vendor], ...saved[vendor] };
+                  return (
+                    <tr key={vendor}>
+                      <td className="pr-4 py-0.5">
+                        {LABELS[vendor]}
+                        {vendor === current && (
+                          <span className="ml-1.5 text-[var(--rf-accent)]">{t("(this PC)")}</span>
+                        )}
                       </td>
-                    ))}
-                  </tr>
-                );
-              })}
+                      {(["drafter", "mtp"] as const).map((key) => (
+                        <td key={key} className="pr-4 py-0.5">
+                          <input
+                            type="number"
+                            aria-label={`${LABELS[vendor]} ${key}`}
+                            min={key === "mtp" ? 1 : 0}
+                            max={key === "mtp" ? 8 : 32}
+                            value={row[key]}
+                            onChange={(e) => setRow(vendor, key, Number(e.target.value))}
+                            className="rf-input w-16 px-2 py-0.5 text-xs"
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
             </tbody>
           </table>
           <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
@@ -206,6 +219,44 @@ export const ChatSpeedSettings: React.FC<{
           </p>
         </div>
       )}
+      <CollapsibleSection title={t("Advanced llama.cpp options")}>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {ADVANCED.map(({ key, label, values }) => (
+            <div key={key}>
+              <span className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                {t(label)}
+              </span>
+              <RfSelect
+                size="sm"
+                value={String(vals[key] ?? "Auto")}
+                onChange={(value) => update({ [key]: value })}
+                options={values.map((value) => ({ value, label: t(value) }))}
+                className="w-full"
+              />
+            </div>
+          ))}
+        </div>
+        <label className="block">
+          <span className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+            {t("Extra llama.cpp arguments")}
+          </span>
+          <input
+            type="text"
+            defaultValue={String(vals.llama_server_args ?? "")}
+            onBlur={(e) => {
+              if (e.target.value !== String(vals.llama_server_args ?? ""))
+                update({ llama_server_args: e.target.value.trim() });
+            }}
+            placeholder={t("Optional, e.g. --reasoning off")}
+            className="rf-input w-full px-2.5 py-1.5 text-xs font-mono"
+          />
+        </label>
+        <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+          {t(
+            "A smaller KV cache precision fits a longer context in the same VRAM. The model loads again when one of these changes.",
+          )}
+        </p>
+      </CollapsibleSection>
     </div>
   );
 };

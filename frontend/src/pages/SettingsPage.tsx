@@ -835,6 +835,22 @@ export const SettingsPage: React.FC = () => {
                 </div>
               </>
             )}
+            {settingsData && (
+              <label className="block text-xs">
+                <span className="block text-[var(--rf-text-muted)] mb-1">
+                  {t("Metadata comment (text added to the metadata)")}
+                </span>
+                <textarea
+                  rows={2}
+                  defaultValue={String(settingsData.values.meta_comment ?? "")}
+                  onBlur={(e) => {
+                    if (e.target.value !== String(settingsData.values.meta_comment ?? ""))
+                      updateSettingValues({ meta_comment: e.target.value });
+                  }}
+                  className="rf-input w-full px-2.5 py-1.5"
+                />
+              </label>
+            )}
           </div>
         )}
 

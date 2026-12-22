@@ -136,6 +136,9 @@ separate profiles for separate servers.
 - Startup defaults, paths, image device and native compute options need a
   restart. Saving does not mutate an initialized backend. **Text encoder after
   encoding** is the exception: it applies from the next image.
+- **Advanced llama.cpp options** (Hardware & Runtime) set flash attention, KV cache
+  precision, memory mapping and extra command-line arguments; Auto suits most PCs.
+- **Metadata comment** (Profiles & Storage) is saved in every image's metadata.
 - Local Chat runtime/model changes apply on the next appropriate model load;
   active conversations are not silently replaced by browsing settings.
 - Repair, package replacement and cache cleanup are explicit maintenance actions,
