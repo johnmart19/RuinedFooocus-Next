@@ -18,6 +18,8 @@ import type { WorkspaceDraft } from "@/lib/workspaceCapabilities";
 
 /** The menu entry for the character without its usual outfit. */
 const OWN_CLOTHES = "own";
+/** Where a LoRA still draws its character but no longer its outfit (tried on Anima LoRAs). */
+const OWN_CLOTHES_STRENGTH = 0.65;
 
 /** The strength a newly chosen LoRA starts with. */
 export const STARTING_STRENGTH = 0.8;
@@ -290,7 +292,18 @@ export const ChosenLoras: React.FC<{
                 />
                 {automatic && lora.own_clothes && presetIn(text, presets) < 0 && (
                   <p className="text-[0.625rem] text-[var(--rf-text-dim)]">
-                    {t("Write the clothes in your prompt, for example: white swimsuit, straw hat.")}
+                    {t("Write the clothes in your prompt, for example: white swimsuit, straw hat.")}{" "}
+                    {lora.strength > OWN_CLOTHES_STRENGTH && (
+                      <button
+                        type="button"
+                        onClick={() => change(lora.name, { strength: OWN_CLOTHES_STRENGTH })}
+                        className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+                      >
+                        {t("Usual outfit still visible? Set the strength to {value}", {
+                          value: OWN_CLOTHES_STRENGTH,
+                        })}
+                      </button>
+                    )}
                   </p>
                 )}
               </div>

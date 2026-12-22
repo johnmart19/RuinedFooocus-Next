@@ -4279,5 +4279,6 @@
   "desktop.use_for_new_chats_at_startup": "Usar en chats nuevos al iniciar",
   "desktop.automatic_usual_outfit": "Automático: atuendo habitual",
   "desktop.character_only_your_own_clothes": "Solo el personaje: tu propia ropa",
-  "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "Escribe la ropa en el prompt, por ejemplo: white swimsuit, straw hat."
+  "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "Escribe la ropa en el prompt, por ejemplo: white swimsuit, straw hat.",
+  "desktop.usual_outfit_still_visible_set_the_strength_to_value": "¿Aún se ve el atuendo habitual? Poner la fuerza en {value}"
 }

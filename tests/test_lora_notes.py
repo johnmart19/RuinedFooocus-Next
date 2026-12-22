@@ -91,6 +91,19 @@ class AutomaticWordTests(unittest.TestCase):
         words = lora_notes.automatic_words("1girl, beach", look, (), outfit, own_clothes=True)
         self.assertEqual(words, ["navia", "blonde hair", "blue eyes"])
 
+    def test_hair_pieces_stay_when_the_clothes_change(self):
+        look = (
+            "ar1rz, brown hair, black hairband, gold hairclip, hair ribbon, white beret, red shorts"
+        )
+        words = lora_notes.automatic_words("1girl in a raincoat", [look])
+        self.assertEqual(
+            words, ["ar1rz", "brown hair", "black hairband", "gold hairclip", "hair ribbon"]
+        )
+        self.assertEqual(
+            lora_notes.replaced_clothes("1girl in a raincoat", [look]),
+            ["white beret", "red shorts"],
+        )
+
     def test_looks_described_in_a_sentence(self):
         text = (
             "The trigger perlicaendfield carries her \u2014 the long pale blonde hair with blunt "

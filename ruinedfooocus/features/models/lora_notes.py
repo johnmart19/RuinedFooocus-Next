@@ -25,6 +25,10 @@ CLOTHES = (
     "jewelry ornament armband armlet bracelet sash pouch boots shoes heels sandals footwear socks thighhighs pantyhose stockings "
     "kneehighs garter frills lace print"
 ).split()
+# Small things people know a character by. They stay when the clothes change.
+KEPT = set(
+    "hairband headband hairclip hairclips hairpin earring earrings glasses eyepatch blindfold".split()
+)
 # A prompt with one of these dresses the character itself: the usual outfit stays out.
 OUTFITS = (
     "dress swimsuit bikini kimono yukata hanfu uniform armor armour pajamas pyjamas suit gown "
@@ -80,6 +84,11 @@ def _noun(tag):
             if form in BODY or form in CLOTHES:
                 return form
     return None
+
+
+def _keeps(tag):
+    """Whether a tag belongs to the character in any outfit: its body or its hair pieces."""
+    return _noun(tag) in BODY or bool(({"hair"} | KEPT) & set(_WORDS.findall(tag)))
 
 
 def looks(metadata):
@@ -139,7 +148,11 @@ def missing_looks(prompt, tags):
     result = []
     for tag in tags:
         noun = _noun(tag)
-        if noun in words or tag in prompt.lower() or (dressed and noun in CLOTHES):
+        if (
+            noun in words
+            or tag in prompt.lower()
+            or (dressed and noun in CLOTHES and not _keeps(tag))
+        ):
             continue
         result.append(tag)
     return result
@@ -200,7 +213,7 @@ def automatic_words(prompt, groups, shared=(), outfit="", own_clothes=False):
         used += shared
     if dressed and used:
         # The trigger and the body stay; "navel" or "hood down" belong to the old outfit.
-        used = [used[0], *(t for t in used if _noun(t) in BODY or re.search(r"male$", t))]
+        used = [used[0], *(t for t in used if _keeps(t) or re.search(r"male$", t))]
     used = [tag for tag in dict.fromkeys(used) if not _ADULT.search(tag)]
     looks_left = set(missing_looks(prompt, [tag for tag in used if _noun(tag)]))
     return [
@@ -217,7 +230,9 @@ def replaced_clothes(prompt, groups, outfit="", own_clothes=False):
     if not own_clothes and not any(word in words for word in OUTFITS):
         return []
     tags = dict.fromkeys(tag for text in [*groups, outfit] for tag in _tags(text))
-    clothes = [tag for tag in tags if _noun(tag) in CLOTHES and not _ADULT.search(tag)]
+    clothes = [
+        tag for tag in tags if _noun(tag) in CLOTHES and not _keeps(tag) and not _ADULT.search(tag)
+    ]
     return [re.sub(r"([()])", r"\\\1", t) for t in clothes if not words & set(_WORDS.findall(t))]
 
 

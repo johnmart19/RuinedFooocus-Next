@@ -4279,5 +4279,6 @@
   "desktop.use_for_new_chats_at_startup": "启动时用于新聊天",
   "desktop.automatic_usual_outfit": "自动：常用服装",
   "desktop.character_only_your_own_clothes": "仅角色：自选服装",
-  "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "请在提示词中写出服装，例如：white swimsuit, straw hat。"
+  "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "请在提示词中写出服装，例如：white swimsuit, straw hat。",
+  "desktop.usual_outfit_still_visible_set_the_strength_to_value": "仍能看到常用服装？将强度设为 {value}"
 }

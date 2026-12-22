@@ -189,7 +189,8 @@ Point at a control to read its hint.
   same in any scene. Your own words win: "red dress" keeps the usual clothes out (they go into the negative
   prompt), "blonde hair" the usual hair. When you name no clothes, the maker's usual outfit is added; choose
   **Character only: your own clothes** to stop that, and write the clothes you want. A LoRA can still draw a piece of
-  the outfit it learned: lower its strength a little, or turn Turbo mode off.
+  the outfit it learned: a strength of about 0.65 keeps the character and lets the clothes go. Hair pieces, earrings and
+  glasses stay with the character.
   **Turbo mode** works together with your own LoRAs. It follows the negative prompt in its first steps; for the most
   reliable hands and for clothes far from the character's own, use the full steps.
 - **Several characters in one picture:** choose their LoRAs, then **Place them side by side** (or **Where it draws**

@@ -4279,5 +4279,6 @@
   "desktop.use_for_new_chats_at_startup": "Używaj w nowych czatach po starcie",
   "desktop.automatic_usual_outfit": "Automatycznie: zwykły strój",
   "desktop.character_only_your_own_clothes": "Tylko postać: własne ubranie",
-  "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "Wpisz ubranie w prompcie, na przykład: white swimsuit, straw hat."
+  "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "Wpisz ubranie w prompcie, na przykład: white swimsuit, straw hat.",
+  "desktop.usual_outfit_still_visible_set_the_strength_to_value": "Zwykły strój wciąż widoczny? Ustaw siłę na {value}"
 }

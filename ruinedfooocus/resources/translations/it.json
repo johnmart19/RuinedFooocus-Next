@@ -4279,5 +4279,6 @@
   "desktop.use_for_new_chats_at_startup": "Usa per le nuove chat all’avvio",
   "desktop.automatic_usual_outfit": "Automatico: abito consueto",
   "desktop.character_only_your_own_clothes": "Solo il personaggio: vestiti scelti da te",
-  "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "Scrivi i vestiti nel prompt, per esempio: white swimsuit, straw hat."
+  "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "Scrivi i vestiti nel prompt, per esempio: white swimsuit, straw hat.",
+  "desktop.usual_outfit_still_visible_set_the_strength_to_value": "Si vede ancora l’abito consueto? Imposta la forza a {value}"
 }
