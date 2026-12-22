@@ -6,6 +6,7 @@ image outputs are adapted to RF's callers; ComfyUI itself is not modified.
 """
 
 import asyncio
+import logging
 from pathlib import Path
 import sys
 import threading
@@ -255,6 +256,44 @@ def writes_text(prompt, node_id=None):
     return bool(types) and all(kind == "STRING" for kind in types)
 
 
+# With less of the card than this left to a run, its text encoders go before it samples.
+ROOM_FOR_ENCODERS = 0.5
+
+
+def _clear_encoders(management):
+    """Take the text encoders off the card before sampling starts.
+
+    ComfyUI pushes them out piece by piece while the image model fills the card. On Windows
+    the AMD driver then sometimes parks data every step needs in system RAM, with gigabytes
+    of the card free: 18 s per step instead of 2, and the whole desktop froze for up to half
+    a second at a time."""
+    models = [m for m in management.current_loaded_models if m.model is not None]
+    encoders = [m for m in models if hasattr(m.model.model, "encode_token_weights")]
+    if not encoders:
+        return False
+    device = management.get_torch_device()
+    total = management.get_total_memory(device)
+    free = management.get_free_memory(device) - management.extra_reserved_memory()
+    if total and free / total > ROOM_FOR_ENCODERS:
+        return False
+    management.free_memory(1e30, device, keep_loaded=[m for m in models if m not in encoders])
+    management.soft_empty_cache()
+    return True
+
+
+def _return_memory(management):
+    """Give memory a run no longer uses back to the card, as ComfyUI's own server does
+    after each prompt. Without it FLUX.2 Klein's picture cache stayed with PyTorch, and from
+    the third edit in a row the driver paged into system RAM: 18 s per step instead of 2."""
+    import gc
+
+    gc.collect()
+    try:
+        management.soft_empty_cache()
+    except Exception as error:  # Never fail a finished run over its cleanup.
+        logging.debug("GPU memory was not returned: %s", error)
+
+
 def _synchronize(management):
     try:
         device = management.get_torch_device()
@@ -365,6 +404,10 @@ def run(
                     # Samplers are numbered in the order they run, not graph order.
                     if node_id in samplers and node_id not in started:
                         started.append(node_id)
+                        try:
+                            _clear_encoders(comfy.model_management)
+                        except Exception as error:  # Sampling makes its own room.
+                            logging.debug("Text encoders were not unloaded: %s", error)
                     number = started.index(node_id) + 1 if node_id in samplers else 0
                     if not number and stage_labels.is_quiet(kind):
                         if forward is not None:
@@ -405,6 +448,7 @@ def run(
             _server.events = previous_events
             comfy.utils.set_progress_bar_global_hook(previous)
             comfy.model_management.interrupt_current_processing(False)
+            _return_memory(comfy.model_management)
     if not getattr(result, "success", False):
         messages = [
             data.get("exception_message") or data.get("message") or event

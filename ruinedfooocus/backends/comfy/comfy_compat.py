@@ -335,6 +335,10 @@ def configure_comfy_runtime(launch_args, comfy_args):
 
     for name in COMFY_DESTINATIONS:
         setattr(comfy_args, name, getattr(launch_args, name))
+    if platform.system() == "Windows" and os.environ.get("TORCH_PLATFORM", "").startswith("rocm"):
+        # Pinned RAM counts as shared GPU memory there: 17 GB for MiniMax H3, kept after the
+        # job, and small stalls of the desktop. Steps take just as long without it.
+        comfy_args.disable_pinned_memory = True
     if launch_args.normalvram:
         comfy_args.disable_dynamic_vram = True
         comfy_args.enable_dynamic_vram = False
@@ -563,8 +567,8 @@ def contiguous_strided_kv(key, value):
 
 
 # One attention call on an RX 7900 XTX (96 compute units) handles about 8.5e12 products
-# a second; a part of this size takes it about 50 ms.
-ATTENTION_PART = 4.2e11
+# a second; a part of this size takes it about 12 ms, three frames of a 240 Hz desktop.
+ATTENTION_PART = 1.0e11
 FULL_UNITS = 96
 
 

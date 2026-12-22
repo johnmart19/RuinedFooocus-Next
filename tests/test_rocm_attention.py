@@ -35,9 +35,9 @@ class LongAttentionTests(unittest.TestCase):
         shape = lambda tokens, batch=1: torch.empty(batch, 24, tokens, 128, device="meta")  # noqa: E731
         self.assertEqual(compat.attention_parts(shape(4096), shape(4096)), 1)  # 1024x1024 image
         video = shape(27280, 2)  # 5 s at 1280x704, both guidance passes
-        self.assertEqual(compat.attention_parts(video, video), 11)
+        self.assertEqual(compat.attention_parts(video, video), 46)
         # A card with a third of the units gets three times as many parts.
-        self.assertEqual(compat.attention_parts(video, video, units=32), 33)
+        self.assertEqual(compat.attention_parts(video, video, units=32), 137)
 
     def test_the_parts_give_the_same_result(self):
         attention = torch.nn.functional.scaled_dot_product_attention
