@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import threading
+from contextlib import contextmanager
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -1456,6 +1457,59 @@ def submit_job(payload: GenerationJobRequest, owner) -> dict:
         with _JOBS_LOCK:
             reply = {k: v for k, v in record.items() if k != "owner"}
     return reply
+
+
+@contextmanager
+def listed_job(job, *, origin, prompt="", checkpoint="", width=0, height=0):
+    """Show an internal job (an Editor run) in the Queue while the block waits for it, with
+    its progress and Stop, like a job of the Images page. Put the result's files into the
+    list it yields."""
+    task_id, files = getattr(job, "task_id", None), []
+    if task_id is None:
+        yield files
+        return
+    _ensure_ws_listener()
+    owner = job.owner
+    with _JOBS_LOCK:
+        _JOBS[task_id] = {
+            "job_id": task_id,
+            "status": "queued",
+            "prompt": prompt,
+            "checkpoint": checkpoint,
+            "origin": origin,
+            "width": width,
+            "height": height,
+            "image_number": 1,
+            "progress": 0.0,
+            "status_text": "Queued",
+            "preview_url": None,
+            "images": [],
+            "text": None,
+            "details": None,
+            "error": None,
+            "created_at": time.time(),
+            "finished_at": None,
+            "owner": owner,
+        }
+        _EARLY.pop(task_id, None)
+        _prune_job_records()
+    queued = {"job_id": task_id, "checkpoint": checkpoint, "prompt": prompt, "origin": origin}
+    ws_manager.broadcast_sync(
+        "job.queued", {**queued, "width": width, "height": height}, owner=owner
+    )
+    job.listed = True
+    try:
+        yield files
+    except Exception as error:
+        _ON_EVENT(task_id, "results", {"error": str(error)}, owner)
+        raise
+    _ON_EVENT(task_id, "results", files, owner)
+
+
+def was_stopped(job) -> bool:
+    """Whether the user ended this listed job."""
+    with _JOBS_LOCK:
+        return (_JOBS.get(getattr(job, "task_id", None)) or {}).get("status") == "cancelled"
 
 
 @router.get("/jobs", dependencies=[Depends(require_auth)])

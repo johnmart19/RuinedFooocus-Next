@@ -615,6 +615,10 @@ def _process(gen_data):
     )
 
     request = gen_data
+    listed = getattr(gen_data.get("_api_job"), "listed", False)
+    index = gen_data.get("index") or (0, 1)
+    if listed:
+        gen_data.pop("silent", None)  # A run shown in the Queue says how far it is.
     from ruinedfooocus.features.image_processing import still_image_utilities as depth_utilities
 
     check_interrupt(gen_data)
@@ -963,14 +967,11 @@ def _process(gen_data):
         else:
             preview = None
 
-        if gen_data.get("task_type", None) != "tool_call":
+        if gen_data.get("task_type", None) != "tool_call" or listed:
             percent = int(
                 100
-                * (
-                    gen_data["index"][0]
-                    + _image_progress(gen_data, i, step, steps, total_steps, image_number)
-                )
-                / max(gen_data["index"][1], 1)
+                * (index[0] + _image_progress(gen_data, i, step, steps, total_steps, image_number))
+                / max(index[1], 1)
             )
             # The bar never moves back (a second sampler, a new image's start), and
             # stops short of full while decoding, baking and saving still run: the
@@ -2506,7 +2507,14 @@ def _notify_listeners(task_id, flag, product, owner=None):
 
 # Pipelines use this to add results
 def add_result(task_id, flag, product):
-    if task_id is None or task_id in api_jobs:
+    if task_id is None:
+        return
+    job = api_jobs.get(task_id)
+    if job is not None:
+        # An API client waits for the result only; a run listed in the Queue shows how far
+        # it is.
+        if flag == "preview" and getattr(job, "listed", False):
+            _notify_listeners(task_id, flag, product, job.owner)
         return
     owner = None
     with registry.condition:

@@ -56,7 +56,12 @@ SAMPLER_CLASSES = frozenset(
 # Instant nodes (values, settings, empty latents, previews) the bar does not name.
 _QUIET_PREFIXES = ("Primitive", "Empty", "ModelSampling", "Rescale", "Preview", "Get", "Comfy")
 _QUIET_PARTS = ("CFG", "Crop", "Math", "Compare", "Switch", "Reroute", "Note", "Override")
-_QUIET_NAMES = frozenset({"Float", "Int", "String", "Boolean", "StringConcatenate"})
+_QUIET_NAMES = frozenset(
+    {
+        *("Float", "Int", "String", "Boolean", "StringConcatenate"),
+        *("RandomNoise", "DisableNoise", "KSamplerSelect", "BasicScheduler", "BasicGuider"),
+    }
+)
 
 
 def is_quiet(class_type: str) -> bool:

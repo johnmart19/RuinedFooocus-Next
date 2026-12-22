@@ -9,6 +9,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from ruinedfooocus.server.auth import current_request_owner, require_owner_mode
+from ruinedfooocus.server.routes import generation
 from ruinedfooocus.server.schemas import (
     EditorPaintRequest,
     EditorRunRequest,
@@ -900,6 +901,9 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
             )
         if opts.get("borders"):
             api_payload["borders"] = opts["borders"]
+        # ``strength`` is what the other edits call it: it was ignored without a word.
+        if opts.get("inpaint_denoise") is None and payload.strength is not None:
+            opts["inpaint_denoise"] = payload.strength
         for k in ("inpaint_denoise", "inpaint_mask_grow", "image_resize_mode"):
             if k in opts and opts[k] is not None:
                 api_payload[k] = opts[k]
@@ -946,12 +950,24 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
 
     try:
         job = api_runtime.images(api_payload, selected, owner=owner)
-        result = api_runtime.wait_for_result(job, timeout=1800)
+        width, height = snap.current.frame.size
+        with generation.listed_job(
+            job,
+            origin="editor",
+            prompt=payload.prompt,
+            checkpoint=(selected or {}).get("name") or "",
+            width=width,
+            height=height,
+        ) as files:
+            result = api_runtime.wait_for_result(job, timeout=1800)
+            files += [str(path) for path in _result_images(result)]
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
     except HTTPException:
         raise
     except Exception as error:
+        if generation.was_stopped(job):
+            raise HTTPException(409, "The edit was stopped.") from error
         # Any job failure is reported with its reason, not a bare 500.
         raise HTTPException(500, str(error) or type(error).__name__) from error
 

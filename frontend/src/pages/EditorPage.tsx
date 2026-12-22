@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useEffectEvent, useState } from "react";
 import {
   Scan,
+  Square,
   Undo2,
   Redo2,
   Upload,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import { maskFromImage } from "@/lib/maskFromImage";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
+import { cancelJob } from "@/lib/stopJob";
 import { backendWs } from "@/api/ws";
 import { MediaEditor, type MediaKind, type MediaSource } from "@/components/editor/MediaEditor";
 import type { EditorCapabilities, EditorSnapshot, GalleryItem } from "@/api/types";
@@ -151,6 +153,12 @@ export const EditorPage: React.FC = () => {
   /** Another page's or program's job runs: this edit waits for it. */
   const waits = useAppStore((s) =>
     Object.values(s.jobs).some((job) => job.status === "running" && job.origin !== "editor"),
+  );
+  /** This page's own run, to stop it. */
+  const ownJob = useAppStore((s) =>
+    Object.values(s.jobs).find(
+      (job) => job.origin === "editor" && (job.status === "running" || job.status === "queued"),
+    ),
   );
   // An edit run on this session from another tab (or window) shows here too.
   const sessionId = snapshot?.session_id;
@@ -810,7 +818,9 @@ export const EditorPage: React.FC = () => {
       setSegmentBoxes([]);
       announce("success");
     } catch (err) {
-      const aborted = err instanceof DOMException && err.name === "AbortError";
+      const aborted =
+        (err instanceof DOMException && err.name === "AbortError") ||
+        (err instanceof Error && "status" in err && err.status === 409);
       announce(aborted ? "cancelled" : "failure", err instanceof Error ? err.message : "");
     } finally {
       setBusy(false);
@@ -2898,6 +2908,16 @@ export const EditorPage: React.FC = () => {
             {busy ? t(waits ? "Waiting for another job to finish..." : "Running...") : t("Run")}
           </span>
         </button>
+        {busy && ownJob && (
+          <button
+            type="button"
+            onClick={() => void cancelJob(ownJob.job_id).catch(() => undefined)}
+            className="rf-btn-secondary w-full py-2 text-sm flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Square className="w-3.5 h-3.5 fill-current" />
+            <span>{t("Stop")}</span>
+          </button>
+        )}
         {notice && !busy && (
           <p role="status" className="rf-panel rounded-xl p-3 text-xs text-[var(--rf-text-muted)]">
             {notice}

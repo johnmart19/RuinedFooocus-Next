@@ -43,6 +43,7 @@ class Job:
         self.finished = False
         self.released = False
         self.task_id = None
+        self.listed = False  # Shown in the Queue (server/routes/generation.py).
         from ruinedfooocus.app.resource_lifecycle import current_owner
         import uuid
 
@@ -224,7 +225,9 @@ def submit(operation):
         _withdraw_editor_request(operation)
         raise
     try:
-        worker.add_task({"task_type": "external_api", "_api_job": job})
+        task_id = worker.add_task({"task_type": "external_api", "_api_job": job})
+        # Known at once, so the job can be listed and stopped while it waits.
+        job.task_id = job.task_id or task_id
     except Exception:
         job.fail("The request could not be queued")
         _withdraw_editor_request(operation)
