@@ -4138,5 +4138,6 @@
   "library.reason_chat_file": "Sohbet bu dosyayı tek başına kullanamaz",
   "library.reason_no_chat_model": "Yüklü hiçbir sohbet modeli bunu kullanmıyor",
   "library.reason_patch_unused": "Yüklü modellerin hiçbir iş akışı bunu kullanmıyor",
-  "models.edit_models": "Düzenleme modelleri"
+  "models.edit_models": "Düzenleme modelleri",
+  "models.model_maker": "Model yapımcısı"
 }

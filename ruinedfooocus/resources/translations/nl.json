@@ -4138,5 +4138,6 @@
   "library.reason_chat_file": "Chat kan dit bestand niet los gebruiken",
   "library.reason_no_chat_model": "Geen geïnstalleerd chatmodel gebruikt het",
   "library.reason_patch_unused": "Geen workflow van een geïnstalleerd model gebruikt het",
-  "models.edit_models": "Bewerkingsmodellen"
+  "models.edit_models": "Bewerkingsmodellen",
+  "models.model_maker": "Modelmaker"
 }

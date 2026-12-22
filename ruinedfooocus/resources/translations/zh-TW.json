@@ -4138,5 +4138,6 @@
   "library.reason_chat_file": "聊天無法單獨使用此檔案",
   "library.reason_no_chat_model": "沒有已安裝的聊天模型使用它",
   "library.reason_patch_unused": "已安裝模型的工作流程均未使用它",
-  "models.edit_models": "編輯模型"
+  "models.edit_models": "編輯模型",
+  "models.model_maker": "模型作者"
 }

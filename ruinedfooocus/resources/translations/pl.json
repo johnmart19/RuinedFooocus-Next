@@ -4138,5 +4138,6 @@
   "library.reason_chat_file": "Czat nie może użyć tego pliku samodzielnie",
   "library.reason_no_chat_model": "Żaden zainstalowany model czatu go nie używa",
   "library.reason_patch_unused": "Żaden workflow zainstalowanych modeli go nie używa",
-  "models.edit_models": "Modele do edycji"
+  "models.edit_models": "Modele do edycji",
+  "models.model_maker": "Autor modelu"
 }
