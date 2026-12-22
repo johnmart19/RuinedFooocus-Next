@@ -1064,6 +1064,27 @@ SPEED_STEPS = 4
 CODER_TILE = {"tile_size": 1024, "overlap": 128, "temporal_size": 64, "temporal_overlap": 8}
 
 
+# The most noise such a pass may add to a picture larger than the model draws whole. With
+# more, a few-step model paints over the lines: soft, blotchy hair and broken outlines.
+LIGHT_NOISE = 0.3
+
+
+def light_denoise(model_class, denoise):
+    """A strength for that pass that adds at most LIGHT_NOISE.
+
+    Flow models shift their schedule towards noise (Anima: 3), so a strength of 0.35 is 62%
+    noise there; the limit is set on the noise itself."""
+    try:
+        import comfy.supported_models
+    except ImportError:  # Without ComfyUI nothing is drawn; only the graph is built.
+        return min(denoise, LIGHT_NOISE)
+    settings = getattr(
+        getattr(comfy.supported_models, model_class or "", None), "sampling_settings", {}
+    )
+    shift = float(settings.get("shift") or 1)
+    return min(denoise, LIGHT_NOISE / (shift - (shift - 1) * LIGHT_NOISE))
+
+
 def speed_lora(template_id):
     """The installed Turbo or Lightning LoRA a workflow brings, or None."""
     import folder_paths
@@ -1080,7 +1101,7 @@ def speed_lora(template_id):
     )
 
 
-def _use_hires(prompt, guidance, seed, size=None, fast=None):
+def _use_hires(prompt, guidance, seed, size=None, fast=None, model_class=None):
     """Add a second, upscaled sampling pass after the template's final sampler.
 
     The ComfyUI two-pass graph: the first result is upscaled (in latent space,
@@ -1207,9 +1228,11 @@ def _use_hires(prompt, guidance, seed, size=None, fast=None):
             "inputs": {"model": owner["model"], "lora_name": fast, "strength_model": 1.0},
         }
         owner.update(model=["rf:hires-speed", 0], cfg=1.0, steps=min(steps, SPEED_STEPS))
+        owner["denoise"] = light_denoise(model_class, denoise)
     elif large and sampler["class_type"] == "KSampler" and owner.get("cfg") in (0, 1):
         # Without CFG it is a few-step model already (Krea 2 Turbo).
         owner["steps"] = min(steps, SPEED_STEPS)
+        owner["denoise"] = light_denoise(model_class, denoise)
     if isinstance(owner.get("model"), list):
         nodes["rf:hires-tiles"] = {
             "class_type": "RFTiledModel",
@@ -1232,7 +1255,7 @@ FACE_KEY = "face_detail"
 FACE_WORDS = ", close-up of the face, detailed eyes, finely detailed irises, clean lines"
 
 
-def _use_face_detail(prompt, data):
+def _use_face_detail(prompt, data, model_class=None):
     """Draw the faces of the decoded result again, one by one (rf_nodes.RFFaceDetail)."""
     decodes = [k for k, n in prompt.items() if n["class_type"] in ("VAEDecode", "VAEDecodeTiled")]
     decodes = [key for key in decodes if not key.startswith("rf:")]
@@ -1270,7 +1293,8 @@ def _use_face_detail(prompt, data):
             or data.get("sampler_name")
             or "euler",
             "scheduler": sampler["inputs"].get("scheduler") or data.get("scheduler") or "simple",
-            "denoise": 0.3,
+            # A model without CFG redraws far more at the same strength.
+            "denoise": light_denoise(model_class, 0.3) if source.get("cfg") in (0, 1) else 0.3,
         },
     }
     for node in prompt.values():
@@ -4062,6 +4086,109 @@ def _lora_block_count(name):
     return 0
 
 
+PLACES = ("left", "middle", "right")
+# How far neighbouring parts blend, as a share of the width: people touch and overlap.
+PLACE_BLUR = 1 / 8
+COUNT_TAG = re.compile(r"(?i)\b(solo|\d\+?(?:girls?|boys?|others?)|multiple (?:girls|boys))\b,?\s*")
+
+
+def _placed_loras(loras, places):
+    """The LoRAs with a part of the picture, from left to right."""
+    return sorted(
+        (lora for lora in loras or () if lora.get("name") in (places or {})),
+        key=lambda lora: PLACES.index(places[lora["name"]]["place"]),
+    )
+
+
+def _own_text(place):
+    return ", ".join(part for part in (place.get("words"), place.get("prompt")) if part)
+
+
+def placed_prompt(text, loras, places):
+    """The prompt with every placed character described in it, so they know of each other;
+    and one text per character, for a model that reads each side on its own."""
+    placed = _placed_loras(loras, places)
+    if not placed:
+        return text, []
+    count = len(placed)
+    alone = COUNT_TAG.sub("", text).strip(" ,.")
+    people = re.search(r"(?i)\b\d\+?(girl|boy)s?\b", text)
+    one = people[1].lower() if people else "girl"
+    names = [places[lora["name"]]["place"] for lora in placed]
+    scene = text
+    if count > 1:
+        names = ["left", "right"] if count == 2 else [*PLACES, *["far right"] * count][:count]
+        scene = f"{count}{one}s, {alone}, one continuous scene"
+    own = [_own_text(places[lora["name"]]) for lora in placed]
+    cast = " ".join(
+        f"The {one} on the {name}: {words}."
+        for name, words in zip(names, own, strict=True)
+        if words
+    )
+    return f"{scene}. {cast}".strip(), [f"{words}, {scene}" for words in own]
+
+
+def _use_places(prompt, model_key, loras, places, texts=()):
+    """Give each placed LoRA its own part of the picture; returns the others.
+
+    Two character LoRAs on the whole picture mix hair, eyes and clothes. Here each LoRA acts
+    only where its character is, while the text (placed_prompt) describes everybody. A graph
+    that cannot do this keeps the LoRAs on the whole picture.
+    """
+    import folder_paths
+
+    placed = _placed_loras(loras, places)
+    rest = [lora for lora in loras if lora not in placed]
+    if not placed:
+        return rest
+    samplers = [n for n in prompt.values() if {"positive", "latent_image"} <= n["inputs"].keys()]
+    links = {tuple(n["inputs"]["positive"]) for n in samplers}
+    scene = prompt.get(next(iter(links))[0]) if len(links) == 1 else None
+    if scene is None or not isinstance(scene["inputs"].get("clip"), list):
+        print("These LoRAs act on the whole picture: this workflow has no parts for them.")
+        return loras
+
+    available = {
+        name.replace("\\", "/").casefold(): name for name in folder_paths.get_filename_list("loras")
+    }
+    blocks = _loaded_model_blocks(prompt.get(model_key, {}))
+    count = len(placed)
+    spec = []
+    for index, lora in enumerate(placed):
+        name = available.get(str(lora["name"]).replace("\\", "/").casefold())
+        if name is None:
+            raise ValueError(f"LoRA {lora['name']} is not installed")
+        first = PLACES.index(places[lora["name"]]["place"])
+        slot, parts = (index, count) if count > 1 else (first, 3)
+        source = _lora_block_count(name) if blocks else 0
+        spec.append(
+            {
+                "name": name,
+                "strength": float(lora.get("weight", 1.0)),
+                "left": slot / parts,
+                "right": (slot + 1) / parts,
+                "blur": PLACE_BLUR,
+                "text": texts[index] if index < len(texts) else "",
+                **({"blocks": [source, blocks]} if _block_map(source, blocks) else {}),
+            }
+        )
+    link = [model_key, 0]
+    for node in prompt.values():
+        for name, value in node["inputs"].items():
+            if value == link:
+                node["inputs"][name] = ["rf:placed", 0]
+    prompt["rf:placed"] = {
+        "class_type": "RFPlacedLoras",
+        "inputs": {
+            "model": link,
+            "clip": list(scene["inputs"]["clip"]),
+            "loras": json.dumps(spec),
+        },
+    }
+    scene["inputs"]["clip"] = ["rf:placed", 1]
+    return rest
+
+
 def _without_loaded(prompt, loras):
     """The chosen LoRAs without the one the workflow's Turbo mode already loads: picked
     by hand as well, it would apply twice and overcook the picture."""
@@ -4233,6 +4360,12 @@ def build(template_id, model_path, data, loras=(), components=None):
 
 def compose(template_id, model_path, data, loras=(), components=None):
     """The bound prompt before ComfyUI validates it (files may still be missing)."""
+    place_texts = []
+    if data.get("lora_places"):
+        text, place_texts = placed_prompt(
+            str(data.get("positive_prompt") or ""), loras, data["lora_places"]
+        )
+        data = {**data, "positive_prompt": text}
     media = template_kind(template_id) != "image"
     media_image_name = data.get(MEDIA_IMAGE_KEY) if media else None
     media_video_name = data.get(MEDIA_VIDEO_KEY) if media else None
@@ -4500,9 +4633,9 @@ def compose(template_id, model_path, data, loras=(), components=None):
         fast = (
             None if few_step_mode(template_id, data.get(OPTIONS_KEY)) else speed_lora(template_id)
         )
-        _use_hires(prompt, guidance, int(data.get("seed") or 0), size, fast)
+        _use_hires(prompt, guidance, int(data.get("seed") or 0), size, fast, native_class)
     if not media and data.get(FACE_KEY):
-        _use_face_detail(prompt, data)
+        _use_face_detail(prompt, data, native_class)
     if str(data.get("sampler_name") or "") == "lcm":
         _use_lcm_noise(prompt, data, guidance)
     if media and template_kind(template_id) == "video":
@@ -4521,6 +4654,8 @@ def compose(template_id, model_path, data, loras=(), components=None):
     prompt = wt.prune(prompt, outputs)
     if few_step_mode(template_id, data.get(OPTIONS_KEY)):
         loras = _without_loaded(prompt, loras)
+    if loras and data.get("lora_places"):
+        loras = _use_places(prompt, model.node, loras, data["lora_places"], place_texts)
     if loras:
         add_loras(prompt, model.node, loras)
     return prompt, outputs

@@ -33,7 +33,7 @@ import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
-import { LoraWords, STARTING_STRENGTH } from "@/components/workspace/LoraWords";
+import { ChosenLoras, STARTING_STRENGTH } from "@/components/workspace/ChosenLoras";
 import { SavedSizeRow } from "@/components/workspace/SavedSizeRow";
 import { ImagePromptToolsPanel } from "@/components/workspace/ImagePromptToolsPanel";
 import { SamplingPanel } from "@/components/workspace/SamplingPanel";
@@ -1514,62 +1514,14 @@ export const ImageInspector: React.FC<{
 
             {modelsSubTab === "loras" && (
               <div className="space-y-2.5">
-                {draft.selectedLoras.map((lora, idx) => (
-                  <div key={lora.name} className="rf-panel rounded-lg p-2.5 space-y-2 text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-medium" title={lora.name}>
-                        {loraInfo[lora.name]?.display_name || lora.name}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={t("Remove")}
-                        onClick={() =>
-                          onUpdateDraft((d) =>
-                            withLoras(
-                              d,
-                              d.selectedLoras.filter((item) => item.name !== lora.name),
-                            ),
-                          )
-                        }
-                        className="text-[var(--rf-danger)] cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                    <SliderNumberField
-                      label={t("Strength")}
-                      value={lora.strength}
-                      min={-2}
-                      max={2}
-                      step={0.05}
-                      defaultValue={0.8}
-                      onChange={(val) =>
-                        onUpdateDraft({
-                          selectedLoras: draft.selectedLoras.map((item, i) =>
-                            i === idx ? { ...item, strength: val } : item,
-                          ),
-                        })
-                      }
-                    />
-                    <LoraWords
-                      name={lora.name}
-                      strength={lora.strength}
-                      triggerWords={loraInfo[lora.name]?.trigger_words || []}
-                      prompt={draft.prompt}
-                      onPrompt={(change) =>
-                        onUpdateDraft((d) => ({ ...d, prompt: change(d.prompt) }))
-                      }
-                      onStrength={(strength) =>
-                        onUpdateDraft((d) => ({
-                          ...d,
-                          selectedLoras: d.selectedLoras.map((item) =>
-                            item.name === lora.name ? { ...item, strength } : item,
-                          ),
-                        }))
-                      }
-                    />
-                  </div>
-                ))}
+                <ChosenLoras
+                  loras={draft.selectedLoras}
+                  info={loraInfo}
+                  prompt={draft.prompt}
+                  automatic={draft.selectedStyles.includes(LORA_KEYWORDS)}
+                  onLoras={(change) => onUpdateDraft((d) => withLoras(d, change(d.selectedLoras)))}
+                  onPrompt={(change) => onUpdateDraft((d) => ({ ...d, prompt: change(d.prompt) }))}
+                />
 
                 {draft.selectedLoras.length > 0 && (
                   <label className="flex items-start gap-2 text-xs cursor-pointer">

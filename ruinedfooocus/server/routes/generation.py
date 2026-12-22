@@ -1040,6 +1040,11 @@ def job_settings(payload: GenerationJobRequest):
         "generate_forever": payload.image_number == 0,
         "style_selection": list(payload.styles),
         "loras": [[lora.name, f"{lora.strength} - {lora.name}"] for lora in payload.loras],
+        "lora_places": {
+            lora.name: {"place": lora.place, "prompt": lora.prompt.strip()}
+            for lora in payload.loras
+            if lora.place
+        },
         "automatic_upscale": payload.automatic_upscale,
         "automatic_upscale_target": payload.automatic_upscale_target,
         "auto_negative": payload.auto_negative,

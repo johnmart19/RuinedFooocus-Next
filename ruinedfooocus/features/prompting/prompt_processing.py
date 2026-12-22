@@ -222,30 +222,27 @@ def process_wildcards(wildcard_text, directory=None, *, _stack=()):
 
 
 def lora_trigger_words(gen_data, prompt):
-    """The main trigger words of the chosen and typed LoRAs that the prompt lacks, and the
-    looks of a character LoRA, so the character stays the same in any scene.
-
-    Civitai lists a LoRA's main words first; later entries are optional extras (outfits,
-    poses), which stay buttons on the LoRA."""
+    """The words the chosen and typed LoRAs need that the prompt lacks (lora_notes.py)."""
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.models.lora_names import merge_loras
-    from ruinedfooocus.features.models.lora_notes import looks, missing_looks
+    from ruinedfooocus.features.models.lora_notes import automatic_words, looks
     from ruinedfooocus.features.models.selection import clean_trigger_words
 
     chosen = [{"name": row[1].split(" - ", 1)[-1]} for row in gen_data.get("loras") or ()]
     typed, prompt, _ = parse_loras(prompt, "")
     loras = merge_loras(chosen, typed, shared.models.get_names("loras") if typed else [])
-    missing = []
+    missing, places = [], gen_data.get("lora_places") or {}
     for lora in loras:
         path = shared.models.get_file("loras", lora["name"])
         info = shared.models.get_models_by_path("loras", path, fetch=False) if path else None
-        for tag in ",".join(clean_trigger_words((info or {}).get("trainedWords"))[:1]).split(","):
-            tag = tag.strip()
-            known = re.search(rf"(?<!\w){re.escape(tag)}(?!\w)", prompt, re.I)
-            if tag and not known and tag.casefold() not in map(str.casefold, missing):
-                missing.append(tag)
-        missing += [tag for tag in missing_looks(prompt, looks(info)) if tag not in missing]
-    return ", ".join(missing)
+        groups = clean_trigger_words((info or {}).get("trainedWords"))
+        if place := places.get(lora["name"]):
+            # A character with its own part of the picture has its own text.
+            own = place["prompt"]
+            place["words"] = ", ".join(automatic_words(own, groups, looks(info)))
+            continue
+        missing += automatic_words(prompt, groups, looks(info))
+    return ", ".join(dict.fromkeys(missing))
 
 
 def process_prompt(style, prompt, negative, gen_data=None):

@@ -18,8 +18,13 @@ from ruinedfooocus.core.model_formats import (
 
 
 class Models:
-    def civit_update_worker(self, model_type, folder_paths):
+    def civit_update_worker(self, model_type, folder_paths, new_files=False):
         with self._metadata_lock:
+            if new_files:
+                self._metadata_checked.pop(model_type, None)
+                if model_type in self.civit_workers:
+                    # The running check listed its files before these arrived.
+                    self._metadata_again.add(model_type)
             if (
                 model_type in self.civit_workers
                 or time.monotonic() - self._metadata_checked.get(model_type, float("-inf")) < 300
@@ -41,7 +46,11 @@ class Models:
             with self._metadata_lock:
                 self.civit_workers.remove(str(model_type))
                 self._metadata_checked[model_type] = time.monotonic()
+                again = model_type in self._metadata_again
+                self._metadata_again.discard(model_type)
             self.revision += 1
+        if again:
+            self.civit_update_worker(model_type, folder_paths, new_files=True)
 
     def _refresh_recommendation(self, name):
         """Read what the model's maker recommends (its page, at most once a day), for
@@ -401,8 +410,9 @@ class Models:
             except (OSError, ValueError, KeyError):
                 continue
 
-    def start_metadata_updates(self):
-        """Use existing workers after the UI is ready; repeated clients deduplicate."""
+    def start_metadata_updates(self, new_files=False):
+        """Use existing workers after the UI is ready; repeated clients deduplicate.
+        ``new_files``: look now, although the last check was moments ago."""
         if self.offline:
             return
         for model_type in ("checkpoints", "loras", "embeddings"):
@@ -411,6 +421,7 @@ class Models:
                 args=(
                     model_type,
                     self.model_dirs[model_type],
+                    new_files,
                 ),
                 daemon=True,
             ).start()
@@ -448,6 +459,8 @@ class Models:
                     if sorter.scan(self.model_dirs["inbox"]):
                         path_manager.refresh_upscalers()
                         self.update_all_models()
+                        # Names, pictures and trigger words for what just arrived.
+                        self.start_metadata_updates(new_files=True)
                 except OSError as error:
                     print(f"Model Inbox scan failed: {error}")
                 time.sleep(5)
@@ -464,6 +477,7 @@ class Models:
         self.civit_workers = []
         self._metadata_lock = threading.Lock()
         self._metadata_checked = {}
+        self._metadata_again = set()
         self._inbox_thread = None
         self.revision = 0
 

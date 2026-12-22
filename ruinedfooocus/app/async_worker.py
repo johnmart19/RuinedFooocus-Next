@@ -1210,6 +1210,8 @@ def _process(gen_data):
                     controlnet=dict(control_tools.get_settings(gen_data)),
                 )
             )
+            if sampling and gen_data.get("lora_places"):
+                prompt["lora_places"] = gen_data["lora_places"]
             if "image_component_overrides" in gen_data:
                 prompt["image_component_overrides"] = dict(gen_data["image_component_overrides"])
             if gen_data.get("rembg_native_model"):

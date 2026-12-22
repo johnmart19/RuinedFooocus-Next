@@ -14,7 +14,7 @@ from html import unescape
 
 BODY = (
     "hair bangs braid braids twintails ponytail bun ahoge eyes eyebrows eyelashes pupils "
-    "heterochromia horns horn ears wings tail halo fangs scar tattoo freckles mole markings"
+    "skinned heterochromia horns horn ears wings tail halo fangs scar tattoo freckles mole markings"
 ).split()
 CLOTHES = (
     "shirt blouse jacket coat cape cloak robe vest sweater hoodie cardigan top corset bodysuit "
@@ -22,7 +22,7 @@ CLOTHES = (
     "armour gauntlets gloves mittens sleeves cuffs collar choker necktie tie bow bowtie ribbon "
     "scarf belt sash buttons hat cap hood beret helmet crown tiara headband hairband hairclip "
     "headdress veil mask glasses eyepatch goggles earrings necklace pendant brooch bell cross "
-    "jewelry ornament boots shoes heels sandals footwear socks thighhighs pantyhose stockings "
+    "jewelry ornament armband armlet bracelet sash pouch boots shoes heels sandals footwear socks thighhighs pantyhose stockings "
     "kneehighs garter frills lace print"
 ).split()
 # A prompt with one of these dresses the character itself: the usual outfit stays out.
@@ -38,24 +38,45 @@ _PASSING = re.compile(
     r"(?i)\b(shiny|detailed|beautiful|clean|clear|perfect|best|glowing|closed|half|open|"
     r"rolling|wide|narrowed|empty|crying|constricted)\b"
 )
+# Raised when a stored page record gains fields, so it is read again.
+PAGE_FORMAT = 2
 _WORDS = re.compile(r"[^\W_]+")
 
 
+# Never added by itself; the buttons still offer them.
+_ADULT = re.compile(
+    r"(?i)\b(panties|underwear|bra|lingerie|nipples?|nude|naked|topless|cleavage|breasts?|ass|"
+    r"peek|penis|pussy|sex|cum|nsfw|explicit|sensitive|questionable)\b"
+)
+
+
 def _tags(text):
+    """The tags of a prompt in lower case, without weights and escapes."""
     text = re.sub(r"<[^<>]*>", "", str(text)).replace("\\(", "(").replace("\\)", ")")
     for tag in re.split(r"[,\n]", text):
-        tag = re.sub(r"^[([{\s]+", "", tag)
-        tag = re.sub(r"(:\s*[\d.]+)?[)\]}\s.]*$", "", tag).replace("_", " ")
-        if tag := " ".join(tag.split()).lower():
+        tag = tag.strip()
+        # "(red hair:1.2)" and halves of a weighted group; "alf (silver palace)" stays.
+        if tag.startswith(("(", "[")) or tag.count("(") < tag.count(")"):
+            tag = re.sub(r"^[(\[]+", "", re.sub(r"(:\s*[\d.]+)?[)\]]+$", "", tag))
+        if tag := " ".join(tag.split()).strip(" .").lower():
             yield tag
+
+
+def _has(prompt, tag):
+    return re.search(rf"(?<!\w){re.escape(tag)}(?!\w)", prompt) is not None
 
 
 def _noun(tag):
     """The body part or garment a tag is about, or None."""
     words = _WORDS.findall(tag)
-    if not words or len(words) > 4:
+    if not words or len(words) > 7:
         return None
-    return next((w for w in reversed(words) if w in BODY or w in CLOTHES), None)
+    for word in reversed(words):
+        # "glove" and "belts" as well as "gloves" and "belt".
+        for form in (word, word + "s", word.removesuffix("s")):
+            if form in BODY or form in CLOTHES:
+                return form
+    return None
 
 
 def looks(metadata):
@@ -71,12 +92,14 @@ def looks(metadata):
         return []
     seen = Counter()
     for prompt in prompts:
-        seen.update(list(dict.fromkeys(_tags(prompt))))
+        seen.update({tag.replace("_", " ") for tag in _tags(prompt)})
     found = [
         tag
         for tag, count in seen.items()
         if count >= SHARED * len(prompts) and _noun(tag) and not _PASSING.search(tag)
     ]
+    order = {tag.replace("_", " "): n for n, tag in reversed([*enumerate(_tags(prompts[0]))])}
+    found.sort(key=lambda tag: (order.get(tag, len(order)), tag))
     return found if len(found) >= CHARACTER_TAGS else []
 
 
@@ -92,6 +115,65 @@ def missing_looks(prompt, tags):
             continue
         result.append(tag)
     return result
+
+
+def automatic_words(prompt, groups, shared=()):
+    """What to put in front of a prompt so the LoRA's character looks right.
+
+    ``groups`` are its trigger word lists as Civitai shows them, in one of two styles:
+    every list is a complete look with its own trigger ("ar1rz, brown hair, white beret"),
+    or the first is the character and the others are outfits. The outfit whose trigger the
+    prompt has is used, else the first one, unless the prompt dresses the character itself.
+    ``shared`` are the looks() of the maker's pictures, for lists that name no looks.
+    """
+    prompt = ", ".join(_tags(prompt))
+    lists = [list(dict.fromkeys(_tags(group))) for group in groups]
+    # Some makers add a joke in upside-down letters.
+    lists = [tags for tags in lists if tags and not re.search(r"[\u0250-\u02af]", "".join(tags))]
+
+    def clothes(tags):
+        return sum(_noun(tag) in CLOTHES for tag in tags)
+
+    def chosen(index):
+        own = [
+            t for t in lists[index] if all(t not in x for i, x in enumerate(lists) if i != index)
+        ]
+        found = [tag for tag in own if _has(prompt, tag)]
+        return any(not _noun(tag) for tag in found) or len(found) >= 3
+
+    words = set(_WORDS.findall(prompt))
+    dressed = any(word in words for word in OUTFITS)
+    picked = next((i for i in range(1, len(lists)) if chosen(i)), None)
+    complete = bool(lists) and clothes(lists[0]) >= 3
+    # A whole look is in the prompt already, maybe edited: what was taken out stays out.
+    written = {
+        index
+        for index, tags in enumerate(lists)
+        if len(tags) >= 4 and sum(_has(prompt, tag) for tag in tags) >= len(tags) / 2
+    }
+    if any(sum(_noun(tag) in BODY for tag in lists[index]) >= 2 for index in written):
+        return []
+    used = []
+    # A picked list that repeats the character's looks stands on its own.
+    restated = picked and (complete or len(set(lists[0]) & set(lists[picked])) >= 3)
+    if lists and not restated:
+        used += lists[0]
+    if picked and picked not in written:
+        used += lists[picked]
+    elif lists and not picked and not complete and not dressed and not clothes(shared) >= 3:
+        used += next((tags for tags in lists[1:] if clothes(tags) >= 3), [])
+    if sum(_noun(tag) is not None for tag in used) < CHARACTER_TAGS:
+        used += shared
+    if dressed and used:
+        # The trigger and the body stay; "navel" or "hood down" belong to the old outfit.
+        used = [used[0], *(t for t in used if _noun(t) in BODY or re.search(r"male$", t))]
+    used = [tag for tag in dict.fromkeys(used) if not _ADULT.search(tag)]
+    looks_left = set(missing_looks(prompt, [tag for tag in used if _noun(tag)]))
+    return [
+        re.sub(r"([()])", r"\\\1", tag)
+        for tag in used
+        if (tag in looks_left if _noun(tag) else not _has(prompt, tag))
+    ]
 
 
 def page_text(description):
@@ -114,27 +196,114 @@ def own_section(text, version, others):
     return "\n".join(sections.get(version) or sections[None])
 
 
-def outfits(text):
-    """[{label, words}] for the outfit and prompt lists a page gives."""
-    found, lines = [], text.split("\n")
-    for index, line in enumerate(lines):
-        match = re.match(
-            r"(?i)((?:[\w' -]{0,30}\b)?(?:outfit|costume|clothes|clothing|appearance|base prompt)"
-            r"\s?\d*\b[^:]{0,40}):?\s*(.*)$",
-            line,
-        )
-        if not match:
+def tag_blocks(description):
+    """The tag lists a page shows as code, with the heading above each:
+    [{heading, words, section}]; section is the last version-like heading."""
+    html = str(description or "")[:200000]
+    found, heading, above = [], "", ""
+    for match in re.finditer(r"(?is)<pre\b.*?</pre>|<(h\d|p|li)\b[^>]*>(.*?)</\1>", html):
+        if match[1] is None:
+            for line in page_text(match[0]).split("\n"):
+                tags = [tag.strip() for tag in line.split(",") if tag.strip()]
+                if len(tags) >= 2 and not re.match(r"(?i)[\w ]{2,20}:\s", line):
+                    label = heading.strip(" :.")
+                    found.append({"heading": label, "words": ", ".join(tags), "section": above})
             continue
-        words = match[2] or (lines[index + 1] if index + 1 < len(lines) else "")
-        tags = [tag.strip() for tag in words.split(",") if tag.strip()]
-        if len(tags) >= 3 and all(len(tag.split()) <= 6 for tag in tags):
-            found.append({"label": match[1].strip()[:60], "words": ", ".join(tags)[:800]})
-    return found[:12]
+        text = " ".join(page_text(match[2]).split())
+        if match[1].startswith("h"):
+            above = text
+        if 0 < len(text) <= 80:
+            heading = text
+    return found[:60]
+
+
+def _alike(one, two):
+    one, two = set(one), set(two)
+    return len(one & two) >= 0.8 * max(len(one | two), 1)
+
+
+def presets(groups, blocks, text=""):
+    """Whole looks to choose from: [{label, words}], from the maker's trigger words and the
+    tag lists on the page. An outfit without the character gets the character's words."""
+    lists = [list(dict.fromkeys(_tags(group))) for group in groups]
+    lists = [tags for tags in lists if tags]
+    first = lists[0] if lists else []
+
+    def clothes(tags):
+        return sum(_noun(tag) in CLOTHES for tag in tags)
+
+    joined = []
+    for block in blocks:
+        tags = list(dict.fromkeys(_tags(block["words"])))
+        last = joined[-1] if joined else None
+        # The character and its clothes in two lists under one heading are one look.
+        if (
+            last
+            and last["heading"] == block["heading"]
+            and clothes(last["tags"]) < 3 <= clothes(tags)
+            and last["tags"][0] not in tags
+        ):
+            last["tags"] += [tag for tag in tags if tag not in last["tags"]]
+        else:
+            joined.append({"heading": block["heading"], "tags": tags})
+    found = []
+    for heading, tags in [*((b["heading"], b["tags"]) for b in joined), *(("", t) for t in lists)]:
+        if clothes(tags) < 3:
+            continue
+        if first and first is not tags and clothes(first) < 3 and first[0] not in tags:
+            tags = [*first, *(tag for tag in tags if tag not in first)]
+        if not any(_alike(tags, known["tags"]) for known in found):
+            found.append({"label": _look_name(tags, heading, text), "tags": tags})
+    names = Counter(item["label"] for item in found)
+    seen = Counter()
+    result = []
+    for item in found[:40]:
+        label = item["label"]
+        if names[label] > 1:
+            seen[label] += 1
+            label = f"{label} {seen[label]}"
+        result.append({"label": label, "words": ", ".join(item["tags"])})
+    return result
+
+
+def _look_name(tags, heading, text):
+    """ "death watch nurse" of "momiji (death watch nurse)", else what the page says the
+    list is for, else its heading, else its trigger."""
+    lead = tags[0].split("(")[0].strip()
+    for tag in reversed(tags):
+        if match := re.match(rf"{re.escape(lead)}\s*\((.+)\)$", tag):
+            return match[1][:60]
+    start = text.lower().find(tags[0])
+    while start >= 0:
+        said = re.search(r"[\"”]\s*for\s+(.{3,90}?)(?:\.\s|\.$|\n|$)", text[start : start + 1500])
+        between = text[start : start + said.start()] if said else ""
+        if said and "Add " not in between:
+            return re.sub(r"(?i)^(her|his|the)\s+", "", said[1]).strip(" .")[:60]
+        start = text.lower().find(tags[0], start + 1)
+    return (heading or tags[0])[:60]
+
+
+def extras(blocks, looks_found):
+    """Short lists a page offers besides the looks, such as "Optional: holding sword"."""
+    known = [set(_tags(item["words"])) for item in looks_found]
+    return [
+        {"label": block["heading"][:60], "words": block["words"]}
+        for block in blocks
+        if (tags := set(_tags(block["words"])))
+        and len(tags) <= 12
+        and not any(tags <= look for look in known)
+    ][:12]
 
 
 def strength(text):
     """The one strength a text recommends (the middle of a range), else None."""
     values = set()
+    # "0.8-1.0 strength" as well as "strength: 0.8-1.0".
+    text = re.sub(
+        r"(?i)(\d\.\d+(?:\s*[-~–]\s*\d\.\d+)?)\s*(?:lora\s*)?(?:strength|weight)\b(?!\s*:)",
+        r"strength \1;",
+        text,
+    )
     pattern = r"(?i)\b(?:strength|weight)s?\s*[:=]?\s*(\d(?:\.\d+)?)(?:\s*[-~–]\s*(\d(?:\.\d+)?))?"
     for low, high in re.findall(pattern, text):
         value = (float(low) + float(high or low)) / 2
@@ -155,7 +324,7 @@ def _page(models, name, metadata):
     record = model_cache_file(models, "loras", path, source=path).with_suffix(".page.json")
     try:
         page = json.loads(record.read_text(encoding="utf-8"))
-        if page.get("id") == model_id:
+        if page.get("id") == model_id and page.get("format") == PAGE_FORMAT:
             return page
     except (OSError, ValueError, AttributeError):
         pass
@@ -168,7 +337,9 @@ def _page(models, name, metadata):
         page = {
             "id": model_id,
             "read": int(time.time()),
+            "format": PAGE_FORMAT,
             "description": page_text(model.get("description")),
+            "blocks": tag_blocks(model.get("description")),
             "versions": [str(v.get("name") or "") for v in model.get("modelVersions") or ()],
         }
         save_json(record, page)
@@ -182,13 +353,30 @@ def notes(models, name):
     metadata = (models.get_models_by_path("loras", path, fetch=False) if path else None) or {}
     page = _page(models, name, metadata)
     version = str(metadata.get("name") or "")
+    versions = page.get("versions") or ()
     text = page.get("description") or ""
-    own = own_section(text, version, page.get("versions") or ())
+    own = own_section(text, version, versions)
     about = page_text(metadata.get("description"))
+    others = [name.lower() for name in versions if name and name != version]
+    blocks = [
+        block
+        for block in [*(page.get("blocks") or ()), *tag_blocks(metadata.get("description"))]
+        if not any(name in block["section"].lower() for name in others)
+        or version.lower() in block["section"].lower()
+    ]
+    groups = metadata.get("trainedWords") or ()
+    found = presets(groups, blocks, f"{own}\n{about}")
     return {
         "name": name,
         "looks": looks(metadata),
-        "outfits": outfits(own) or outfits(about),
+        # What tells two LoRAs of one character: its body, not its clothes.
+        "identity": [
+            tag
+            for tag in dict.fromkeys([*_tags(", ".join(map(str, groups))), *looks(metadata)])
+            if _noun(tag) in BODY
+        ],
+        "presets": found,
+        "extras": extras(blocks, found),
         "strength": strength(about) or strength(own),
         "text": "\n".join(part for part in (text, about) if part),
     }

@@ -12,6 +12,7 @@ GRAPH_EDIT_NODES = frozenset(
         # Large pictures in tiles and faces drawn again (rf_nodes.py)
         "RFTiledModel",
         "RFFaceDetail",
+        "RFPlacedLoras",
         "LoraLoaderModelOnly",
         "VAEDecodeTiled",
         "VAEEncodeTiled",

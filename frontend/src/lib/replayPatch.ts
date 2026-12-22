@@ -1,3 +1,4 @@
+import type { LoraPlace } from "./loraPresets.ts";
 import { scheduledLoraFromReplay } from "../components/create/scheduledLoraState.ts";
 import {
   createDefaultDraft,
@@ -103,14 +104,21 @@ export function replayPatch(
     patch.cnSelection = "Img2Img";
   }
   if (Array.isArray(replay.loras)) {
-    const parsed: Array<{ name: string; strength: number }> = [];
+    const parsed: WorkspaceDraft["selectedLoras"] = [];
+    const places = (replay.lora_places || {}) as Record<
+      string,
+      { place?: LoraPlace; prompt?: string; words?: string }
+    >;
     for (const item of replay.loras) {
       if (Array.isArray(item) && item.length >= 2 && typeof item[1] === "string") {
         const [wStr, ...rest] = item[1].split(" - ");
         const name = rest.join(" - ");
         const strength = Number(wStr);
         if (name && name !== "None" && Number.isFinite(strength)) {
-          parsed.push({ name, strength });
+          const own = places[name];
+          // Styles are not applied again, so the words RF added become the character's text.
+          const prompt = [own?.words, own?.prompt].filter(Boolean).join(", ");
+          parsed.push({ name, strength, ...(own?.place ? { place: own.place, prompt } : {}) });
         }
       }
     }

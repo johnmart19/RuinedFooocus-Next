@@ -429,13 +429,15 @@ def list_installed_models(
     # A LoRA Civitai doesn't know: the family the last Model Library scan read from it.
     if any(item["kind"] == "loras" and not item["family"] for item in items):
         import ruinedfooocus.app.state as shared
+        from ruinedfooocus.features.models.lora_compat import lora_family
         from ruinedfooocus.features.models.model_library import last_result
 
         scanned = (last_result(shared.path_manager) or {}).get("items", ())
         families = {row["path"]: row.get("family") for row in scanned}
         for item in items:
             if item["kind"] == "loras" and not item["family"]:
-                item["family"] = families.get(item["path"])
+                # Else the base model the training tool wrote into the file.
+                item["family"] = families.get(item["path"]) or lora_family(item["path"])
     if guest:
         items = [{**item, "path": item["name"]} for item in items if item["kind"] in GUEST_KINDS]
     return {"items": items, "total": len(items)}

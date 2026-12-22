@@ -63,7 +63,7 @@ A tab shows only what the selected model uses. Sections that can be folded show 
 
 **Reuse settings from Civitai, Forge or A1111:** copy the generation data and paste it into the prompt box. **Use these settings** then sets the prompt, negative prompt, size, seed, model and sampling. If that model is not installed, the current one stays with its own steps and sampler.
 
-**Make a large picture:** turn on **Hires fix** with the seed of a picture you like. It draws the same picture, enlarges it and refines it. Above about 3 megapixels the refining works in overlapping tiles, so 4096×3072 stays clean and needs no more memory than a smaller one. When the workflow's speed LoRA is installed (Anima has one), the refining uses it with 4 steps: about 1½ minutes in total on an RX 7900 XTX. Use an upscaler made for the kind of picture and a denoise of about 0.3.
+**Make a large picture:** turn on **Hires fix** with the seed of a picture you like. It draws the same picture, enlarges it and refines it. Above about 3 megapixels the refining works in overlapping tiles, so 4096×3072 stays clean and needs no more memory than a smaller one. When the workflow's speed LoRA is installed (Anima has one), the refining uses it with 4 steps: about 1½ minutes in total on an RX 7900 XTX. Use an upscaler made for the kind of picture and a denoise of about 0.3. With Turbo or another model without CFG, RF keeps that refining light, because more would smear the lines.
 
 **Refine faces** (in the Hires fix section, also without Hires fix) finds every face, draws it again on its own and blends it back: eyes and lines get sharper, also for small faces in a group. It works for drawings and photos. The face finder (11.5 MB) is downloaded the first time.
 
@@ -178,12 +178,17 @@ Point at a control to read its hint.
   file name without folder or extension, in any case, or any part of it that matches only one installed LoRA
   (`<lora:realismenhancer>`); an ambiguous name lists the matching LoRAs. A LoRA selected as a card and typed in the
   prompt is applied once, with the prompt's weight. Each chosen LoRA
-  shows its trigger words, a character's looks (the tags the maker's own pictures share)
-  and the outfits and notes from its Civitai page. Click words to add them to your prompt, click again to remove
-  them. **Add trigger words and character looks when generating** does it for you, so the character stays the
+  (**Models → LoRAs**) offers **Maker's presets**: the looks and outfits its Civitai page names. The one you choose
+  goes into your prompt, where you can edit it; what you take out stays out. Its other trigger words are buttons, and
+  **Maker's notes** shows the page's text. A new LoRA starts at the maker's strength when the page names one.
+  **Add trigger words and character looks when generating** does the choosing for you, so the character stays the
   same in any scene. Your own words win: "red dress" keeps the usual clothes out, "blonde hair" the usual hair.
-  A new LoRA starts at the maker's strength when the page names one. **Turbo mode** works together with your own
-  LoRAs.
+  **Turbo mode** works together with your own LoRAs.
+- **Several characters in one picture:** choose their LoRAs, then **Place them side by side** (or **Where it draws**
+  on each). Every LoRA then acts only on its part of the picture, so faces and clothes do not mix, while the
+  characters can still hug, fight or share a table. The prompt describes the scene; each LoRA has its own text for
+  what that character does and wears.
+- **Several LoRAs of one character** together overdo it at full strength: **Share the strength** lowers them.
 - **Prompt tools → One Button Prompt → New random prompt for every image** lets One Button write each image's
   prompt instead of the typed one. **One Button Prompt options → Save preset** keeps your options as a preset.
 - Put `---` on its own line to queue several prompts. Automatic negative prompt is available.
@@ -312,7 +317,7 @@ takes one colour channel, selects a colour or a brightness threshold, or inverts
 
 **Limit adjustment to painted selection mask** changes only what you paint over (not for curves).
 
-**Transforming.** **Straighten** turns by any angle and crops so there are no empty corners. **Resize** offers **AMD FSR**
+**Transforming.** **crop-to-mask** crops to the part you paint over, and **pad** adds the margins you enter. **Straighten** turns by any angle and crops so there are no empty corners. **Resize** offers **AMD FSR**
 interpolation: FSR 4, 3 and 2 run on supported GPUs once the AMD runtime is built, FSR 1 on any device, also the
 processor.
 

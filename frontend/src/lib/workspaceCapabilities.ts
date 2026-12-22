@@ -1,3 +1,4 @@
+import type { LoraPlace } from "./loraPresets.ts";
 import type {
   BootstrapPayload,
   ChoiceOption,
@@ -75,7 +76,8 @@ export interface WorkspaceDraft {
   hiresUpscaler: string;
   hiresSteps: number;
   hiresDenoise: number;
-  selectedLoras: Array<{ name: string; strength: number }>;
+  /** ``place``: the part of the picture it draws ("" is all of it), with its own ``prompt``. */
+  selectedLoras: Array<{ name: string; strength: number; place?: LoraPlace; prompt?: string }>;
   schedLora: ScheduledLoraState;
   imageComponentOverrides: Record<string, string>;
   modelRecipePath: string;

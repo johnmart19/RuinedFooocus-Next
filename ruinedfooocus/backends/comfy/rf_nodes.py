@@ -5,6 +5,8 @@ through ``comfy.model_management``), so a template graph treats it like any
 built-in node. Registration happens once, after ComfyUI's built-in nodes.
 """
 
+from ruinedfooocus.backends.comfy import placed_loras
+
 FSR_VERSIONS = ("fsr4", "fsr3", "fsr2", "fsr1")
 
 
@@ -244,7 +246,8 @@ class RFTiledModel:
                         else value
                         for key, value in args["c"].items()
                     }
-                    piece = run(apply_model, {**args, "input": latent[area], "c": conditions})
+                    with placed_loras.view(left / width, min(left + size, width) / width):
+                        piece = run(apply_model, {**args, "input": latent[area], "c": conditions})
                     high, wide = piece.shape[-2:]
                     weight = _ramp(high, top == 0, top + high >= height, min(over, high // 2))
                     weight = weight[:, None] * _ramp(
@@ -280,6 +283,7 @@ class RFFaceDetail:
     RETURN_TYPES = ("IMAGE",)
     FUNCTION = "refine"
     MOST = 8  # faces per picture, largest first
+    LARGE = 896  # a face with its hair this wide has the detail the model can give
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -314,10 +318,14 @@ class RFFaceDetail:
             for number, box in enumerate(faces):
                 region = face_region(box, image.shape[2], image.shape[1])
                 left, top, right, bottom = region
+                if right - left > self.LARGE:
+                    continue  # Drawn with enough pixels already; again would only change it.
                 part = image[index : index + 1, top:bottom, left:right, :3]
-                drawn = self.draw(
-                    part, model, positive, negative, vae, seed + number, steps, cfg, **sampling
-                )
+                width = image.shape[2]
+                with placed_loras.view(left / width, right / width):
+                    drawn = self.draw(
+                        part, model, positive, negative, vae, seed + number, steps, cfg, **sampling
+                    )
                 image[index : index + 1, top:bottom, left:right, :3] = drawn.to(part)
         return (image,)
 
@@ -407,6 +415,7 @@ class RFBlockMappedLora:
 
 
 NODE_CLASS_MAPPINGS = {
+    "RFPlacedLoras": placed_loras.RFPlacedLoras,
     "RFAMDFSRUpscale": RFAMDFSRUpscale,
     "RFVOIDTiledVAE": RFVOIDTiledVAE,
     "RFBlockMappedLora": RFBlockMappedLora,
@@ -415,6 +424,7 @@ NODE_CLASS_MAPPINGS = {
     "RFVideoDecode": RFVideoDecode,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "RFPlacedLoras": "LoRAs in their own part of the picture (RuinedFooocus)",
     "RFAMDFSRUpscale": "AMD FSR upscale (RuinedFooocus)",
     "RFVOIDTiledVAE": "Tiled VOID encoder (RuinedFooocus)",
     "RFVideoDecode": "Video decode for the free GPU memory (RuinedFooocus)",

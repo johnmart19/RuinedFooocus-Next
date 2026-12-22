@@ -40,6 +40,10 @@ class OneButtonPresetRequest(BaseModel):
 class LoraSelection(BaseModel):
     name: str
     strength: float = 1.0
+    # Several characters in one picture: the LoRA acts only on its part of it, with
+    # ``prompt`` as that character's own text (empty: the words its maker gives).
+    place: Literal["", "left", "middle", "right"] = ""
+    prompt: str = Field(default="", max_length=4000)
 
 
 # Names people (and older RF versions) use for job fields, and the field they mean.

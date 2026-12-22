@@ -30,3 +30,10 @@ test("removing takes out the tags and leaves the rest of the prompt", () => {
   assert.equal(removeTriggerWords("a girl in hanfu", "hanfu"), "a girl in hanfu");
   assert.equal(removeTriggerWords("1girl,  solo ", "hanfu"), "1girl,  solo ");
 });
+
+test("a name with brackets is escaped, found and removed again", () => {
+  const prompt = addTriggerWords("1girl", "alf (silver palace), maid");
+  assert.equal(prompt, "alf \\(silver palace\\), maid, 1girl");
+  assert.equal(hasTriggerWords(prompt, "alf (silver palace)"), true);
+  assert.equal(removeTriggerWords(prompt, "alf (silver palace), maid"), "1girl");
+});
