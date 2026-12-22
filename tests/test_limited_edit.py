@@ -75,6 +75,40 @@ class LimitedEditTests(unittest.TestCase):
         self.assertGreater(float(result[0, 300, 470, 0] - result[0, 300, 470, 1]), 0.3)
         self.assertAlmostEqual(float(result[0, 30, 30, 0]), 0.3, delta=0.03)
 
+    def test_a_new_color_and_a_new_digit_are_not_undone(self):
+        import torch
+
+        from ruinedfooocus.backends.comfy.rf_nodes import RFKeepDetail
+
+        old = torch.full((1, 400, 1600, 3), 0.1)
+        old[:, 100:200, 100:140] = torch.tensor([0.9, 0.1, 0.1])  # a red bar
+        old[:, 100:140, 800:808] = 0.95  # a stroke of a digit
+        drawn = old.clone()
+        drawn[:, 100:200, 100:140] = torch.tensor([0.1, 0.4, 0.9])  # the same bar in blue
+        drawn[:, 100:140, 800:808] = 0.1
+        drawn[:, 116:124, 780:830] = 0.95  # another digit in its place
+        (result,) = RFKeepDetail().keep(drawn, old, 0, 0, 1.0)
+        self.assertLess(float((result - drawn).abs()[:, 90:210, 90:150].max()), 0.1)
+        self.assertLess(float((result - drawn).abs()[:, 116:124, 785:825].max()), 0.1)
+        self.assertLess(float((result - old).abs()[:, 100:200, 160:300].max()), 0.02)  # no glow
+
+    def test_a_change_too_small_to_recognise_is_kept_as_the_model_drew_it(self):
+        import torch
+
+        from ruinedfooocus.backends.comfy.rf_nodes import RFKeepDetail
+
+        old = torch.full((1, 400, 600, 3), 0.3)
+        drawn = old.clone()
+        drawn[:, 200:204, 300:304] = 0.6
+        self.assertIs(RFKeepDetail().keep(drawn, old, 0, 0, 1.0)[0], drawn)
+
+    def test_text_in_quotes_is_recognised(self):
+        from ruinedfooocus.server.routes.editor import QUOTED
+
+        self.assertTrue(QUOTED.search('Change the date to "24 DEC 2026".'))
+        self.assertTrue(QUOTED.search("Напиши «Привет» на вывеске"))
+        self.assertFalse(QUOTED.search("Don't touch the girl's hat"))
+
     def test_only_models_that_edit_by_instruction_take_part(self):
         index = {"edit": {"tags": ["Image Edit"]}, "style": {"tags": ["Style Reference"]}}
         with patch.object(ct, "template_index", return_value=index):

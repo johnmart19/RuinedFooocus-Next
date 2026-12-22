@@ -60,9 +60,11 @@ def _decode_png_bytes(data_url: str) -> bytes:
 
 # "Change only what I describe", in words an edit model follows.
 KEEP_REST = (
-    "Only this changes. Keep the lighting and mood of the picture, every person, every "
-    "object, all text and all other colors exactly the same."
+    "Only this changes. Everything that is not mentioned stays exactly the same: the lighting "
+    "and mood of the picture, the people, the objects, the other text and the other colors."
 )
+# Text to write, in quotes: one new digit is easily taken for the old one drawn again.
+QUOTED = re.compile(r"[\"“”„«»].+?[\"“”«»]", re.S)
 # Words for a small change, and how strongly it then shows.
 SUBTLE = re.compile(
     r"\b(slight(ly)?|subtl[ey]|a (little|bit|touch)|a tiny bit|gently|немного|чуть|слегка|трохи|"
@@ -989,7 +991,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
             # not hear "slightly".
             subtle = SUBTLE.search(payload.prompt) if payload.strength is None else None
             api_payload["edit_strength"] = SUBTLE_STRENGTH if subtle else payload.strength or 1.0
-            api_payload["edit_keep"] = keep_rest
+            api_payload["edit_keep"] = keep_rest and not QUOTED.search(payload.prompt)
         if by_instruction and keep_rest and payload.prompt.strip():
             api_payload["prompt"] = f"{payload.prompt.strip().rstrip('.')}. {KEEP_REST}"
         # A native edit where the model has one, otherwise image-to-image.

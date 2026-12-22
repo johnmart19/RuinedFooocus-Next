@@ -499,6 +499,59 @@ def _edges(x):
     return torch.cat([across, down], 1)
 
 
+def _on_the_card(work, *pictures):
+    """``work`` on the graphics card, 15 s faster than on the processor, or there if it fails."""
+    try:
+        import comfy.model_management
+
+        device = comfy.model_management.get_torch_device()
+        return work(*(picture.to(device) for picture in pictures)).to(pictures[0])
+    except (ImportError, RuntimeError):
+        return work(*pictures)
+
+
+# Largest difference of a patch of about 13 pixels that is still the same content: small
+# text drawn a little elsewhere reaches 0.24, "22" changed to "24" starts at 0.33.
+SAME_CONTENT = 0.28
+
+
+def _new_content(old, new):
+    """Where an edit shows something else than the original, 0 to 1.
+
+    Each patch is compared with the original around it, because edit models draw everything
+    again a few pixels off. A slow change of light over the picture does not count; a new
+    colour or a new digit does. Measured on at most 1600 pixels."""
+    import torch
+    import torch.nn.functional as functional
+
+    size = new.shape[2:]
+    smaller = min(1.0, 1600 / max(size))
+    if smaller < 1:
+        old, new = (
+            functional.interpolate(x, scale_factor=smaller, mode="area") for x in (old, new)
+        )
+    height, width = new.shape[2:]
+    scale = max(height, width) / 1600
+    reach, patch = max(1, round(7 * scale)), max(1, round(6 * scale))
+    lit = functional.pad(old + _blurred(new - old, 40 * scale), (reach,) * 4, mode="replicate")
+    least = None
+    for down in range(2 * reach + 1):
+        for across in range(2 * reach + 1):
+            moved = lit[..., down : down + height, across : across + width]
+            apart = (new - moved).abs().amax(1, keepdim=True)
+            apart = functional.avg_pool2d(apart, 2 * patch + 1, 1, patch)
+            least = apart if least is None else torch.minimum(least, apart)
+    grow = round(9 * scale)
+    found, near = (least > SAME_CONTENT).to(new), (least > 0.1).to(new)
+    for _ in range(max(size)):  # From a certain spot over the rest of that digit or shape.
+        wider = functional.max_pool2d(found, 7, 1, 3) * near
+        if torch.equal(wider, found):
+            break
+        found = wider
+    found = _blurred(functional.max_pool2d(found, 2 * grow + 1, 1, grow), max(0.5, 3 * scale))
+    return functional.interpolate(found, size=size, mode="bilinear") if smaller < 1 else found
+
+
 class RFKeepDetail:
     """An instruction edit mixed into the original without doubled lines.
 
@@ -538,7 +591,12 @@ class RFKeepDetail:
             (around(lines_old, lines_old) * around(lines_new, lines_new)).sqrt() + least
         )
         same = _blurred(((alike - 0.75) / 0.15).clamp(0, 1), 8 * scale)
-        light = _blurred(new, 12 * scale) - _blurred(old, 12 * scale)
+        rest = 1 - _on_the_card(_new_content, old, new)
+        if strength == 1 and rest.min() == 1 and _blurred(new - old, 40 * scale).abs().max() < 0.05:
+            return (image,)  # Too small a change to recognise: never undo what was asked for.
+        same = same * rest
+        # New content does not count as light, or its colour would glow around it.
+        light = _blurred((new - old) * rest, 12 * scale) / (_blurred(rest, 12 * scale) + 1e-3)
         change = same * light + (1 - same) * (new - old)
         return ((old + strength * change).clamp(0, 1).movedim(1, -1),)
 
