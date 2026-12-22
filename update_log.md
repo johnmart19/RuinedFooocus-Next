@@ -1,5 +1,12 @@
 ### 22.12.2026
 
+**LoRAs**
+
+- Characters keep their hair, eyes, ears, horns and accessories in any outfit: RF uses the looks, trigger words and strength their maker gives on Civitai.
+- The maker's looks and outfits are presets you can edit. The usual outfit is added only when your prompt names no clothes, and **Character only: your own clothes** turns it off. Some LoRAs still show parts of their outfit; a lower strength (about 0.65) helps.
+- Several characters in one picture: each LoRA gets its own side and its own text, so faces and clothes no longer mix.
+- RF says when two LoRAs draw the same character and offers to share the strength.
+
 **Images**
 
 - Pictures up to 4096x3072: Hires fix refines them in tiles, without blotches, wobbly lines or seams. A 4096x3072 anime picture took about 85 seconds on an RX 7900 XTX.
@@ -10,6 +17,19 @@
 - Models run with their maker's recommended steps, CFG and sampler.
 - Paste another picture's generation settings into the prompt box to use them. Save your own sizes.
 - Image to prompt writes for the model you choose (Ideogram, Anima, SDXL, Illustrious, Flux, Qwen Image and others) and recognises anime characters.
+- Turbo follows the negative prompt in its first steps: better hands and less made-up text. Before, it ignored the negative prompt.
+- Hires fix with Turbo draws clean lines instead of jagged or blotchy ones.
+- A workflow's Turbo LoRA is applied once, also when you choose it yourself.
+- **Undo prompt change** takes back baked styles, a rewrite or a described picture.
+- A saved PNG gives what you tick: the model with its LoRAs, the sampling, the size.
+- **Save current defaults** also keeps styles and LoRAs.
+- One Button Prompt can write a new prompt for every picture, with your own presets. Image number 0 keeps generating until you stop it.
+
+**Edit & Inpaint**
+
+- **Use as mask** turns a result, such as a cutout or a segment, into the mask for inpainting; the brush can correct it.
+- Crop to a painted part works, crop has a position, and pad shows its margins and feather.
+- Face landmarks is gone: it did not make a better picture.
 
 **3D**
 
@@ -28,6 +48,7 @@
 - Chat reviews the pictures, videos and 3D models it made and can make them again. It no longer shows another job's result as its own.
 - Faster: speed settings per graphics card, Auto context, drafter models, and tool turns that cost about half the tokens.
 - Edit pictures by instruction with FLUX.2 Klein, MOSS and other edit models.
+- Choose the assistant Chat starts with. RF asks before it deletes an assistant.
 
 **Models and downloads**
 
@@ -35,6 +56,9 @@
 - Model detection recognises LyCORIS, hypernetworks, upscalers, text encoders and split chat models, and says why it kept a file.
 - Pages offer the parts a model lacks, with size and memory use. Downloads keep their owners after a restart, can be retried, and have a speed limit.
 - Offline mode refuses every way to start a download.
+- **Compare on this PC** draws the same picture with two models and shows time, GPU memory and both results.
+- One model type can use several folders: add, reorder or remove them in Settings.
+- Ideogram LoRAs no longer show for every model.
 
 **App**
 
