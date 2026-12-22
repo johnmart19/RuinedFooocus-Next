@@ -84,5 +84,49 @@ class WorkingMemoryTests(unittest.TestCase):
         self.assertFalse(ct._use_less_memory(prompt))
 
 
+class ModelsInRamTests(unittest.TestCase):
+    """Weights that are not on the card: from RAM, or from the disk on a small PC."""
+
+    def keeps(self, ram, **flags):
+        import sys
+        from unittest.mock import patch
+
+        from ruinedfooocus.backends.comfy import comfy_compat
+
+        calls = []
+
+        def read(*_args, **_kwargs):
+            calls.append(1)
+            return True
+
+        memory = SimpleNamespace(read_tensor_file_slice_into=read)
+        manager = SimpleNamespace(DISABLE_PINNED_MEMORY=True)
+        args = SimpleNamespace(**{"fast_disk": False, "disable_fast_disk": False, **flags})
+        package = SimpleNamespace(memory_management=memory, model_management=manager)
+        modules = {
+            "comfy": package,
+            "comfy.memory_management": memory,
+            "comfy.model_management": manager,
+            "comfy.cli_args": SimpleNamespace(args=args),
+        }
+        with patch.dict(sys.modules, modules):
+            return comfy_compat.keep_weights_in_ram(ram * GB), memory, calls
+
+    def test_auto_goes_by_the_ram_and_the_setting_wins(self):
+        self.assertTrue(self.keeps(128)[0])
+        self.assertFalse(self.keeps(16)[0])
+        self.assertTrue(self.keeps(16, disable_fast_disk=True)[0])
+        self.assertFalse(self.keeps(128, fast_disk=True)[0])
+
+    def test_a_copy_to_the_card_comes_from_the_file_cache(self):
+        _, memory, calls = self.keeps(128)
+        tensor = SimpleNamespace()
+        on_card = SimpleNamespace(device=SimpleNamespace(type="cuda"))
+        self.assertFalse(memory.read_tensor_file_slice_into(tensor, on_card))
+        self.assertEqual(calls, [])
+        in_ram = SimpleNamespace(device=SimpleNamespace(type="cpu"))
+        self.assertTrue(memory.read_tensor_file_slice_into(tensor, in_ram))
+
+
 if __name__ == "__main__":
     unittest.main()

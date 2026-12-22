@@ -243,6 +243,26 @@ def exit_reason(log_path):
     return None
 
 
+# Text is read in packets of tokens, each one piece of work for the card. Late in a long
+# chat a packet of 512 took it for up to 80 ms: a 60 fps video lost 18% of its frames while
+# 107,000 tokens were read, with 256 it lost 0.4% (90 s instead of 64 for all of them).
+LONG_CONTEXT = 16384
+SMALL_PACKET = 256
+
+
+def vram_margin_mb(settings, total=None):
+    """The graphics memory a chat model leaves free: the user's setting, else enough for a
+    smooth desktop on this card. 768 MB was too little on a 24 GB card."""
+    chosen = settings.get("llm_vram_margin_mb")
+    if chosen is not None:
+        return int(chosen)
+    if not total or sys.platform != "win32":
+        return 768
+    from ruinedfooocus.backends.comfy.vram_budget import ceiling_margin
+
+    return max(768, ceiling_margin(int(total)) // 1024**2)
+
+
 def _print_usage(timings):
     """One console line per request: what the prompt cost (and what the cache saved)."""
     if not isinstance(timings, dict) or "prompt_n" not in timings:
@@ -454,6 +474,15 @@ class Server:
             extra = self._experts_to_cpu(model, settings, extra, context, free)
         if context == 0:
             context = self._auto_context(model, settings, gpu, extra)
+        if (
+            gpu
+            and context >= LONG_CONTEXT
+            and sys.platform == "win32"
+            and not self.cpu_expert_bytes  # On the CPU larger packets are much faster.
+            and "LLAMA_ARG_UBATCH" not in environment
+            and not {"--ubatch-size", "-ub"}.intersection([*perf_options, *existing_flags])
+        ):
+            perf_options += ["--ubatch-size", str(SMALL_PACKET)]
         command = [
             str(executable),
             "--model",
@@ -652,7 +681,7 @@ class Server:
                 gpu_weight_bytes(model, (after("--mmproj"), after("--model-draft"))),
                 context,
                 "f16" if kv_type == "Auto" else kv_type,
-                int(settings.get("llm_vram_margin_mb", 768)),
+                vram_margin_mb(settings, vram.get("total")),
             )
             if free >= need:
                 return free
@@ -763,7 +792,7 @@ class Server:
                 free = vram.get("free")
                 free = None if free is None else free + vram.get("rf_by_role", {}).get("chat", 0)
             except Exception:
-                free = None
+                vram, free = {}, None
             kv_type = settings.get("llm_kv_cache_type", "Auto")
             image_bytes, keep_context = self._image_room()
             context, facts = auto_context(
@@ -772,7 +801,7 @@ class Server:
                 weight_bytes=gpu_weight_bytes(model, (after("--mmproj"), after("--model-draft")))
                 - getattr(self, "cpu_expert_bytes", 0),
                 kv_type="f16" if kv_type == "Auto" else kv_type,
-                margin_mb=int(settings.get("llm_vram_margin_mb", 768)),
+                margin_mb=vram_margin_mb(settings, vram.get("total")),
                 image_bytes=image_bytes,
                 keep_context=keep_context,
                 voice_bytes=self._voice_room(),

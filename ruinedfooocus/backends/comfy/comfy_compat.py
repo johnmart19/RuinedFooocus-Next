@@ -690,6 +690,50 @@ def configure_rocm_linear():
     return True
 
 
+def through_file_cache(read):
+    """Weights that are not on the card come from the system's file cache.
+
+    Without pinned RAM ComfyUI reads them straight from the disk again at every step, past
+    the cache: 400 MB from the SSD every few seconds with 100 GB of RAM free, and minutes
+    per step from a slow disk. Declining here makes it copy from the mapped file, which
+    stays in RAM for as long as nothing else needs the memory."""
+    from functools import wraps
+
+    @wraps(read)
+    def cached(tensor, destination, stream=None, destination2=None):
+        packed = hasattr(tensor, "_qdata")  # ComfyUI calls back here for its contents.
+        if packed or (destination is not None and destination.device.type == "cpu"):
+            return read(tensor, destination, stream=stream, destination2=destination2)
+        return False
+
+    cached._rf_cached = True
+    return cached
+
+
+# With less RAM than this, models are read from the disk instead of being kept.
+RAM_FOR_MODELS = 24 * 1024**3
+
+
+def keep_weights_in_ram(total_ram=None):
+    """On Windows with AMD, where RAM is not pinned (see configure_comfy_runtime). The "Fast
+    disk" setting decides; Auto keeps models in RAM on a PC that has enough of it."""
+    import comfy.memory_management as memory
+    import comfy.model_management as management
+    from comfy.cli_args import args
+
+    read = memory.read_tensor_file_slice_into
+    if not management.DISABLE_PINNED_MEMORY or getattr(read, "_rf_cached", False):
+        return False
+    if total_ram is None:
+        import psutil
+
+        total_ram = psutil.virtual_memory().total
+    if args.fast_disk or (not args.disable_fast_disk and total_ram < RAM_FOR_MODELS):
+        return False
+    memory.read_tensor_file_slice_into = through_file_cache(read)
+    return True
+
+
 def in_slices(forward, growth):
     """``forward`` of a layer that treats every token on its own, run on slices when its
     widest inner result would be a block larger than MLP_BLOCK. The driver needs one free

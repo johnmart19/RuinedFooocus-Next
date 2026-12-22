@@ -77,7 +77,7 @@ def validate_settings(values):
     # Raw persisted/startup values still use validate_known's existing contract.
     automatic_chat = {
         key: values.pop(key)
-        for key in ("llm_n_ctx", "llm_n_predict")
+        for key in ("llm_n_ctx", "llm_n_predict", "llm_vram_margin_mb")
         if key in values and values[key] is None
     }
     if values.get("llm_rewrite_reasoning_mode") == "":

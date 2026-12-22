@@ -105,8 +105,11 @@ export const ChatSpeedSettings: React.FC<{
               min={256}
               max={16384}
               step={256}
-              value={Number(vals.llm_vram_margin_mb ?? 768)}
-              onChange={(e) => update({ llm_vram_margin_mb: Number(e.target.value) })}
+              value={vals.llm_vram_margin_mb == null ? "" : Number(vals.llm_vram_margin_mb)}
+              placeholder={t("Auto")}
+              onChange={(e) =>
+                update({ llm_vram_margin_mb: e.target.value ? Number(e.target.value) : null })
+              }
               className="rf-input w-full px-2.5 py-1.5 text-xs"
             />
           </div>
