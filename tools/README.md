@@ -15,7 +15,7 @@ Run every tool with the app's own interpreter (`venv/Scripts/python.exe` on Wind
 | `audiocpp_coverage.py [--json f] [--markdown f]`       | The same for audio.cpp's declared models and tasks                                          |
 | `split_model_registry.py`                              | Verify the model registry resources against their source digest                             |
 | `check_model_links.py [--workers 8]`                   | Check that every bundled catalogue download still resolves (headers only); lists dead links |
-| `generate_readme_art.py`                               | Regenerate the readme illustrations in `.github/assets`                                     |
+| `generate_readme_art.py`                               | Regenerate the readme illustrations in `.github/assets`; `--app URL` draws the running app  |
 | `build_source_archive.py`, `build_windows_portable.py` | Release archives (source ZIP, Windows portable ZIP)                                         |
 | `api_examples.py`, `api_search.py`, `api_*.sh`         | Examples for the app's REST and OpenAI-compatible API                                       |
 

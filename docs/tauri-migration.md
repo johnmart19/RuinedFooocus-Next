@@ -604,7 +604,8 @@ Ordered by value. Each item names where to start.
 - **Readme illustrations:** when pages, supported models, tasks, runtimes or the
   architecture change, edit the content in `tools/generate_readme_art.py`, run
   `venv\Scripts\python.exe tools\generate_readme_art.py` and check the five SVGs in
-  `.github/assets` render without overlapping text.
+  `.github/assets` render without overlapping text. After a change to the Images page add
+  `--app http://127.0.0.1:<port>`: it redraws `workspace.svg` from that running RF.
 - **Dead-code removal:** check for names built at runtime before deleting code that
   looks unused; `depth_utilities._module` imports `utility_<kind>` by a computed name,
   and ComfyUI calls `send_sync`, `queue_updated` and `send_progress_text` on RF's server
