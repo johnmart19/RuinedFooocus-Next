@@ -826,6 +826,75 @@ def _relink(prompt, old, new):
                 node["inputs"][name] = new
 
 
+def _use_prompt_schedule(prompt, steps=None):
+    """``[cat:dog:0.5]`` in a prompt: the text nodes are copied for each part, each part's
+    conditioning gets its share of the steps, and the sampler receives them combined.
+    Words that never reach a text encoder directly (a prompt an LLM rewrites) are sent as
+    they are at the end of the schedule."""
+    from ruinedfooocus.features.prompting import prompt_schedule
+
+    # With a second pass the graph has several step counts: the first pass counts.
+    steps = sampling_used(prompt).get("steps") or steps or 20
+    for key, node in list(prompt.items()):
+        for widget, text in list(node["inputs"].items()):
+            if not prompt_schedule.scheduled(text):
+                continue
+            parts = prompt_schedule.segments(text, steps)
+            node["inputs"][widget] = parts[-1][2]
+            if len(parts) > 1:
+                _schedule_from(prompt, key, widget, parts)
+
+
+def _schedule_from(prompt, key, widget, parts):
+    """Copies the way from a text widget to each text encoder it feeds."""
+    paths, encoders = [[key]], []
+    while paths:
+        path = paths.pop()
+        kind = prompt[path[-1]]["class_type"]
+        if "TextEncode" in kind:
+            encoders.append(path)
+        elif "TextGenerate" not in kind and len(path) < 8:
+            paths += [
+                [*path, other]
+                for other, node in prompt.items()
+                if other not in path
+                and any(
+                    isinstance(value, list) and value and value[0] == path[-1]
+                    for value in node["inputs"].values()
+                )
+            ]
+    for path in encoders:
+        encoder, combined = path[-1], None
+        for number, (start, end, words) in enumerate(parts):
+            names = {old: f"{old}_rf_part{number}_{encoder}" for old in path}
+            for old in path:
+                copied = json.loads(json.dumps(prompt[old]))
+                for name, value in copied["inputs"].items():
+                    if isinstance(value, list) and value and value[0] in names:
+                        copied["inputs"][name] = [names[value[0]], *value[1:]]
+                prompt[names[old]] = copied
+            prompt[names[key]]["inputs"][widget] = words
+            ranged = f"_rf_range{number}_{encoder}"
+            prompt[ranged] = {
+                "class_type": "ConditioningSetTimestepRange",
+                "inputs": {"conditioning": [names[encoder], 0], "start": start, "end": end},
+            }
+            if combined is None:
+                combined = [ranged, 0]
+                continue
+            joined = f"_rf_combined{number}_{encoder}"
+            prompt[joined] = {
+                "class_type": "ConditioningCombine",
+                "inputs": {"conditioning_1": combined, "conditioning_2": [ranged, 0]},
+            }
+            combined = [joined, 0]
+        for other, node in prompt.items():
+            if not other.startswith("_rf_range"):
+                for name, value in node["inputs"].items():
+                    if value == [encoder, 0]:
+                        node["inputs"][name] = combined
+
+
 # Classes without an official inpaint template that inpaint with ComfyUI's standard
 # graph inside their own checkpoint template (InpaintModelConditioning, which also
 # serves nine-channel inpaint checkpoints).
@@ -4424,6 +4493,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
         and (data.get("automatic_upscale_target") != "Input image only")
     ):
         _use_automatic_upscale(prompt, data["automatic_upscale"])
+    _use_prompt_schedule(prompt, data.get("steps"))
     # Previews of intermediate images (a Canny map, a depth map) are not results.
     outputs = result_outputs(flow.prompt, flow.outputs)
     prompt = wt.prune(prompt, outputs)
