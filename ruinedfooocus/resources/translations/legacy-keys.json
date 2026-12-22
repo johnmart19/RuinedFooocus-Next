@@ -4139,5 +4139,15 @@
   "Create's model ({name})": "prompting.creates_model_named",
   "FLUX / DiT": "prompting.flux_dit",
   "Other models (plain sentences)": "prompting.other_models",
-  "Describe the current image": "prompting.describe_current"
+  "Describe the current image": "prompting.describe_current",
+  "This text includes generation settings.": "generation.pasted_text_has_settings",
+  "Use these settings": "generation.use_these_settings",
+  "Generation settings applied.": "generation.settings_applied",
+  "The settings were not applied.": "generation.settings_not_applied",
+  "{name} is not installed. The prompt, size and seed were set; the current model keeps its own steps and sampler.": "generation.pasted_model_missing",
+  "Flash attention": "settings.flash_attention",
+  "KV cache precision": "settings.kv_cache_precision",
+  "Memory mapping": "settings.memory_mapping",
+  "Advanced llama.cpp options": "settings.advanced_llama_cpp_options",
+  "A smaller KV cache precision fits a longer context in the same VRAM. The model loads again when one of these changes.": "settings.kv_cache_help"
 }

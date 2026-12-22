@@ -1886,7 +1886,7 @@
   "prompting.describe": "Beschrijven",
   "prompting.image_to_describe": "Afbeelding om te beschrijven",
   "shell.images_to_generate": "Te genereren afbeeldingen",
-  "settings.flash_attention": "Flash Attention",
+  "settings.flash_attention": "Flash attention",
   "settings.speeds_up_long_context_attention_and_is_required_for_quantized_kv_caches": "Versnelt attention bij lange context en is vereist voor gekwantiseerde KV-caches.",
   "settings.kv_cache_quantization": "KV-cache-kwantisatie",
   "settings.q8_0_halves_context_vram_with_minimal_quality_impact_q4_0_saves_more_vram_for_long_contexts": "q8_0 halveert context-VRAM met minimaal kwaliteitsverlies; q4_0 bespaart nog meer VRAM.",
@@ -4145,5 +4145,14 @@
   "prompting.creates_model_named": "Model van Maken ({name})",
   "prompting.flux_dit": "FLUX / DiT",
   "prompting.other_models": "Andere modellen (gewone zinnen)",
-  "prompting.describe_current": "Huidige afbeelding beschrijven"
+  "prompting.describe_current": "Huidige afbeelding beschrijven",
+  "generation.pasted_text_has_settings": "Deze tekst bevat generatie-instellingen.",
+  "generation.use_these_settings": "Deze instellingen gebruiken",
+  "generation.settings_applied": "Generatie-instellingen toegepast.",
+  "generation.settings_not_applied": "De instellingen zijn niet toegepast.",
+  "generation.pasted_model_missing": "{name} is niet geïnstalleerd. Prompt, formaat en seed zijn ingesteld; het huidige model houdt zijn eigen stappen en sampler.",
+  "settings.kv_cache_precision": "Precisie van de KV-cache",
+  "settings.memory_mapping": "Geheugentoewijzing",
+  "settings.advanced_llama_cpp_options": "Geavanceerde llama.cpp-opties",
+  "settings.kv_cache_help": "Met een lagere precisie van de KV-cache past er meer context in hetzelfde VRAM. Het model wordt opnieuw geladen als een van deze opties verandert."
 }

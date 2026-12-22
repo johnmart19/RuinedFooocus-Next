@@ -101,6 +101,33 @@ def resolve_resource(models, kind, name, recorded_hash=None):
     return found[0]
 
 
+# What a pasted setup sets for its own model only: another model needs its own.
+_MODEL_SAMPLING = ("steps", "cfg", "clip_skip", "sampler_name", "scheduler")
+
+
+def pasted_setup(text, models):
+    """(setup, name of its model when that is not installed) from the generation
+    parameters Civitai, Forge and A1111 copy as text."""
+    from ruinedfooocus.features.gallery.generation_parameters import parse_generation_text
+
+    setup = parse_generation_text(text)
+    if setup is None:
+        raise ValueError(
+            "Paste generation parameters that end with a settings line starting with Steps:"
+        )
+    name, digest = setup.pop("base_model_name", None), setup.pop("base_model_hash", None)
+    missing = None
+    if name:
+        try:
+            setup["base_model_name"] = resolve_resource(models, "checkpoints", name, digest)
+        except ValueError:
+            missing = name
+    if "base_model_name" not in setup:
+        for key in _MODEL_SAMPLING:
+            setup.pop(key, None)
+    return setup, missing
+
+
 def resolve_setup(value, models):
     metadata = read_metadata(value)
     if metadata is None or not isinstance(metadata["prompt"], str):

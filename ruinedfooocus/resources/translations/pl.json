@@ -1886,7 +1886,7 @@
   "prompting.describe": "Opisz",
   "prompting.image_to_describe": "Obraz do opisania",
   "shell.images_to_generate": "Liczba obrazów do wygenerowania",
-  "settings.flash_attention": "Flash Attention",
+  "settings.flash_attention": "Flash attention",
   "settings.speeds_up_long_context_attention_and_is_required_for_quantized_kv_caches": "Przyspiesza uwagę w długim kontekście i jest wymagana dla kwantyzowanej pamięci podręcznej KV.",
   "settings.kv_cache_quantization": "Kwantyzacja pamięci podręcznej KV",
   "settings.q8_0_halves_context_vram_with_minimal_quality_impact_q4_0_saves_more_vram_for_long_contexts": "q8_0 zmniejsza VRAM kontekstu o połowę przy minimalnym wpływie; q4_0 oszczędza jeszcze więcej VRAM.",
@@ -4145,5 +4145,14 @@
   "prompting.creates_model_named": "Model z Tworzenia ({name})",
   "prompting.flux_dit": "FLUX / DiT",
   "prompting.other_models": "Inne modele (zwykłe zdania)",
-  "prompting.describe_current": "Opisz bieżący obraz"
+  "prompting.describe_current": "Opisz bieżący obraz",
+  "generation.pasted_text_has_settings": "Ten tekst zawiera ustawienia generowania.",
+  "generation.use_these_settings": "Użyj tych ustawień",
+  "generation.settings_applied": "Zastosowano ustawienia generowania.",
+  "generation.settings_not_applied": "Nie zastosowano ustawień.",
+  "generation.pasted_model_missing": "Model {name} nie jest zainstalowany. Ustawiono prompt, rozmiar i ziarno; bieżący model zachowuje własne kroki i sampler.",
+  "settings.kv_cache_precision": "Precyzja pamięci podręcznej KV",
+  "settings.memory_mapping": "Mapowanie pamięci",
+  "settings.advanced_llama_cpp_options": "Zaawansowane opcje llama.cpp",
+  "settings.kv_cache_help": "Niższa precyzja pamięci podręcznej KV mieści dłuższy kontekst w tej samej VRAM. Zmiana jednej z tych opcji ponownie ładuje model."
 }

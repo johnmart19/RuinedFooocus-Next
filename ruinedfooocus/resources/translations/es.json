@@ -1886,7 +1886,7 @@
   "prompting.describe": "Describir",
   "prompting.image_to_describe": "Imagen para describir",
   "shell.images_to_generate": "Imágenes a generar",
-  "settings.flash_attention": "Flash Attention",
+  "settings.flash_attention": "Flash attention",
   "settings.speeds_up_long_context_attention_and_is_required_for_quantized_kv_caches": "Acelera la atención en contextos largos y es necesaria para cachés KV cuantizadas.",
   "settings.kv_cache_quantization": "Cuantización de caché KV",
   "settings.q8_0_halves_context_vram_with_minimal_quality_impact_q4_0_saves_more_vram_for_long_contexts": "q8_0 reduce a la mitad la VRAM de contexto con mínimo impacto; q4_0 ahorra aún más VRAM.",
@@ -4145,5 +4145,14 @@
   "prompting.creates_model_named": "Modelo de Crear ({name})",
   "prompting.flux_dit": "FLUX / DiT",
   "prompting.other_models": "Otros modelos (frases normales)",
-  "prompting.describe_current": "Describir la imagen actual"
+  "prompting.describe_current": "Describir la imagen actual",
+  "generation.pasted_text_has_settings": "Este texto incluye ajustes de generación.",
+  "generation.use_these_settings": "Usar estos ajustes",
+  "generation.settings_applied": "Ajustes de generación aplicados.",
+  "generation.settings_not_applied": "No se aplicaron los ajustes.",
+  "generation.pasted_model_missing": "{name} no está instalado. Se aplicaron el prompt, el tamaño y la semilla; el modelo actual conserva sus pasos y su sampler.",
+  "settings.kv_cache_precision": "Precisión de la caché KV",
+  "settings.memory_mapping": "Mapeo de memoria",
+  "settings.advanced_llama_cpp_options": "Opciones avanzadas de llama.cpp",
+  "settings.kv_cache_help": "Una precisión menor de la caché KV permite más contexto con la misma VRAM. El modelo se vuelve a cargar al cambiar una de estas opciones."
 }

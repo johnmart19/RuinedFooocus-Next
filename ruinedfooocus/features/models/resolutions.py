@@ -1,6 +1,9 @@
 from ruinedfooocus.core.paths import data_path, resource_path
 import json
 from pathlib import Path
+from threading import RLock
+
+from ruinedfooocus.core.config_io import save_json
 
 
 class ResolutionSettings:
@@ -10,6 +13,7 @@ class ResolutionSettings:
 
     def __init__(self):
         self.profile = None
+        self._custom_lock = RLock()
         self.load_resolutions()
 
     def _custom_file(self):
@@ -44,6 +48,53 @@ class ResolutionSettings:
             dimension(entry.get("width"))
             dimension(entry.get("height"))
         return value["sizes"]
+
+    def save_custom(self, name, width, height, family):
+        """Keep a named size for a model family; returns its entry in the size list."""
+        from ruinedfooocus.features.generation.size_plan import dimension
+        from ruinedfooocus.features.models.image_scope import require_image_family
+
+        require_image_family(family)
+        width, height = dimension(width), dimension(height)
+        name = str(name).strip()
+        if not name or len(name) > 80 or name in self.builtin_names:
+            raise ValueError("Choose a name of 1–80 characters that differs from built-in sizes.")
+        with self._custom_lock:
+            entries = [
+                item
+                for item in self._custom_entries()
+                if (item["name"], item["family"]) != (name, family)
+            ]
+            entries.append(dict(name=name, family=family, width=width, height=height))
+            save_json(self._custom_file(), dict(schema_version=1, sizes=entries))
+            self.load_resolutions()
+        return f"{width}x{height} ({name} · {family})"
+
+    def saved_sizes(self):
+        """The entries of the size list the user saved, which remove_custom takes."""
+        return [
+            f"{w}x{h} ({name})"
+            for name, (w, h) in self.base_ratios.items()
+            if name in self.profile_custom
+        ]
+
+    def remove_custom(self, selection):
+        with self._custom_lock:
+            saved = next(
+                (
+                    self.profile_custom[name]
+                    for name, (w, h) in self.base_ratios.items()
+                    if name in self.profile_custom and f"{w}x{h} ({name})" == selection
+                ),
+                None,
+            )
+            if saved is None:
+                raise ValueError("Only sizes you saved can be removed.")
+            entries = [
+                item for item in self._custom_entries() if (item["name"], item["family"]) != saved
+            ]
+            save_json(self._custom_file(), dict(schema_version=1, sizes=entries))
+            self.load_resolutions()
 
     def load_resolutions(self):
         self.base_ratios = {}

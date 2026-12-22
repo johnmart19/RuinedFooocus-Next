@@ -4145,5 +4145,14 @@
   "prompting.creates_model_named": "Modell in „Erstellen“ ({name})",
   "prompting.flux_dit": "FLUX / DiT",
   "prompting.other_models": "Andere Modelle (ganze Sätze)",
-  "prompting.describe_current": "Aktuelles Bild beschreiben"
+  "prompting.describe_current": "Aktuelles Bild beschreiben",
+  "generation.pasted_text_has_settings": "Dieser Text enthält Generierungseinstellungen.",
+  "generation.use_these_settings": "Diese Einstellungen verwenden",
+  "generation.settings_applied": "Generierungseinstellungen übernommen.",
+  "generation.settings_not_applied": "Die Einstellungen wurden nicht übernommen.",
+  "generation.pasted_model_missing": "{name} ist nicht installiert. Prompt, Größe und Seed wurden gesetzt; das aktuelle Modell behält seine eigenen Schritte und seinen Sampler.",
+  "settings.kv_cache_precision": "Genauigkeit des KV-Caches",
+  "settings.memory_mapping": "Speicherabbildung",
+  "settings.advanced_llama_cpp_options": "Erweiterte llama.cpp-Optionen",
+  "settings.kv_cache_help": "Eine geringere Genauigkeit des KV-Caches fasst mehr Kontext im selben VRAM. Bei einer Änderung wird das Modell neu geladen."
 }

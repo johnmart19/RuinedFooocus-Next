@@ -150,7 +150,17 @@ class GenerationDefaultsUpdate(BaseModel):
 
 
 class ReplayRequest(BaseModel):
-    path: str
+    path: str = ""
+    text: str = Field(default="", max_length=100_000)  # parameters copied from Civitai
+
+
+class SavedSizeRequest(BaseModel):
+    family: str
+    checkpoint: str | None = None
+    name: str = ""
+    width: int = 0
+    height: int = 0
+    selection: str = ""  # to remove: the size's entry in the list
 
 
 class EditorSessionCreateRequest(BaseModel):

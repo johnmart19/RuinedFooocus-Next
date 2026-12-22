@@ -1886,7 +1886,7 @@
   "prompting.describe": "Açıkla",
   "prompting.image_to_describe": "Açıklanacak görsel",
   "shell.images_to_generate": "Oluşturulacak görsel sayısı",
-  "settings.flash_attention": "Flash Attention",
+  "settings.flash_attention": "Flash attention",
   "settings.speeds_up_long_context_attention_and_is_required_for_quantized_kv_caches": "Uzun bağlam dikkatini hızlandırır ve nicelenmiş KV önbellekleri için gereklidir.",
   "settings.kv_cache_quantization": "KV önbellek niceleme",
   "settings.q8_0_halves_context_vram_with_minimal_quality_impact_q4_0_saves_more_vram_for_long_contexts": "q8_0 minimal kalite etkisiyle bağlam VRAM'ini yarıya indirir; q4_0 uzun bağlamlarda daha fazla VRAM korur.",
@@ -4145,5 +4145,14 @@
   "prompting.creates_model_named": "Oluştur'daki model ({name})",
   "prompting.flux_dit": "FLUX / DiT",
   "prompting.other_models": "Diğer modeller (düz cümleler)",
-  "prompting.describe_current": "Geçerli görseli açıkla"
+  "prompting.describe_current": "Geçerli görseli açıkla",
+  "generation.pasted_text_has_settings": "Bu metin üretim ayarları içeriyor.",
+  "generation.use_these_settings": "Bu ayarları kullan",
+  "generation.settings_applied": "Üretim ayarları uygulandı.",
+  "generation.settings_not_applied": "Ayarlar uygulanmadı.",
+  "generation.pasted_model_missing": "{name} yüklü değil. Prompt, boyut ve seed ayarlandı; geçerli model kendi adım sayısını ve örnekleyicisini korur.",
+  "settings.kv_cache_precision": "KV önbellek hassasiyeti",
+  "settings.memory_mapping": "Bellek eşleme",
+  "settings.advanced_llama_cpp_options": "Gelişmiş llama.cpp seçenekleri",
+  "settings.kv_cache_help": "Daha düşük KV önbellek hassasiyeti aynı VRAM'e daha uzun bağlam sığdırır. Bunlardan biri değişince model yeniden yüklenir."
 }

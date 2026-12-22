@@ -33,6 +33,7 @@ import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
+import { SavedSizeRow } from "@/components/workspace/SavedSizeRow";
 import { ImagePromptToolsPanel } from "@/components/workspace/ImagePromptToolsPanel";
 import { SamplingPanel } from "@/components/workspace/SamplingPanel";
 import { useI18n } from "@/i18n/useI18n";
@@ -643,7 +644,11 @@ export const ImageInspector: React.FC<{
                   step={8}
                   value={draft.width}
                   onChange={(e) =>
-                    onUpdateDraft({ followSize: false, width: Number(e.target.value) })
+                    onUpdateDraft({
+                      aspectRatio: "Custom...",
+                      followSize: false,
+                      width: Number(e.target.value),
+                    })
                   }
                   className="rf-input w-full px-2.5 py-1.5 text-xs"
                   aria-label={t("Width")}
@@ -652,6 +657,7 @@ export const ImageInspector: React.FC<{
                   type="button"
                   onClick={() =>
                     onUpdateDraft({
+                      aspectRatio: "Custom...",
                       followSize: false,
                       width: draft.height,
                       height: draft.width,
@@ -669,12 +675,31 @@ export const ImageInspector: React.FC<{
                   step={8}
                   value={draft.height}
                   onChange={(e) =>
-                    onUpdateDraft({ followSize: false, height: Number(e.target.value) })
+                    onUpdateDraft({
+                      aspectRatio: "Custom...",
+                      followSize: false,
+                      height: Number(e.target.value),
+                    })
                   }
                   className="rf-input w-full px-2.5 py-1.5 text-xs"
                   aria-label={t("Height")}
                 />
               </div>
+              <SavedSizeRow
+                family={activeConfig?.family}
+                checkpoint={draft.checkpoint}
+                selection={draft.aspectRatio}
+                width={draft.width}
+                height={draft.height}
+                saved={activeConfig?.saved_sizes ?? []}
+                onLists={(lists, selection) => {
+                  // The selection must be in the list at every step, or the size is reset.
+                  const pick = () => onUpdateDraft({ aspectRatio: selection, followSize: false });
+                  if (selection === "Custom...") pick();
+                  if (activeConfig) onConfigUpdated({ ...activeConfig, ...lists });
+                  if (selection !== "Custom...") pick();
+                }}
+              />
               <label className="flex items-center gap-2 text-[0.6875rem] text-[var(--rf-text-muted)] cursor-pointer">
                 <input
                   type="checkbox"

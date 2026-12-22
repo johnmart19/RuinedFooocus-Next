@@ -1886,7 +1886,7 @@
   "prompting.describe": "Describe",
   "prompting.image_to_describe": "Image to describe",
   "shell.images_to_generate": "Images to generate",
-  "settings.flash_attention": "Flash Attention",
+  "settings.flash_attention": "Flash attention",
   "settings.speeds_up_long_context_attention_and_is_required_for_quantized_kv_caches": "Speeds up long-context attention and is required for quantized KV caches.",
   "settings.kv_cache_quantization": "KV cache quantization",
   "settings.q8_0_halves_context_vram_with_minimal_quality_impact_q4_0_saves_more_vram_for_long_contexts": "q8_0 halves context VRAM with minimal quality impact; q4_0 saves more VRAM for long contexts.",
@@ -4145,5 +4145,14 @@
   "prompting.creates_model_named": "Create's model ({name})",
   "prompting.flux_dit": "FLUX / DiT",
   "prompting.other_models": "Other models (plain sentences)",
-  "prompting.describe_current": "Describe the current image"
+  "prompting.describe_current": "Describe the current image",
+  "generation.pasted_text_has_settings": "This text includes generation settings.",
+  "generation.use_these_settings": "Use these settings",
+  "generation.settings_applied": "Generation settings applied.",
+  "generation.settings_not_applied": "The settings were not applied.",
+  "generation.pasted_model_missing": "{name} is not installed. The prompt, size and seed were set; the current model keeps its own steps and sampler.",
+  "settings.kv_cache_precision": "KV cache precision",
+  "settings.memory_mapping": "Memory mapping",
+  "settings.advanced_llama_cpp_options": "Advanced llama.cpp options",
+  "settings.kv_cache_help": "A smaller KV cache precision fits a longer context in the same VRAM. The model loads again when one of these changes."
 }

@@ -1886,7 +1886,7 @@
   "prompting.describe": "Beskriv",
   "prompting.image_to_describe": "Bild att beskriva",
   "shell.images_to_generate": "Bilder att generera",
-  "settings.flash_attention": "Flash Attention",
+  "settings.flash_attention": "Flash attention",
   "settings.speeds_up_long_context_attention_and_is_required_for_quantized_kv_caches": "Snabbar upp attention vid lång kontext och krävs för kvantiserade KV-cachar.",
   "settings.kv_cache_quantization": "KV-cache-kvantisering",
   "settings.q8_0_halves_context_vram_with_minimal_quality_impact_q4_0_saves_more_vram_for_long_contexts": "q8_0 halverar kontext-VRAM med minimal kvalitetspåverkan; q4_0 sparar ännu mer VRAM.",
@@ -4145,5 +4145,14 @@
   "prompting.creates_model_named": "Skapa-modellen ({name})",
   "prompting.flux_dit": "FLUX / DiT",
   "prompting.other_models": "Andra modeller (vanliga meningar)",
-  "prompting.describe_current": "Beskriv den aktuella bilden"
+  "prompting.describe_current": "Beskriv den aktuella bilden",
+  "generation.pasted_text_has_settings": "Texten innehåller genereringsinställningar.",
+  "generation.use_these_settings": "Använd inställningarna",
+  "generation.settings_applied": "Genereringsinställningarna används.",
+  "generation.settings_not_applied": "Inställningarna användes inte.",
+  "generation.pasted_model_missing": "{name} är inte installerad. Prompt, storlek och seed har ställts in; den aktuella modellen behåller sina egna steg och sin sampler.",
+  "settings.kv_cache_precision": "KV-cachens precision",
+  "settings.memory_mapping": "Minnesmappning",
+  "settings.advanced_llama_cpp_options": "Avancerade llama.cpp-alternativ",
+  "settings.kv_cache_help": "Lägre precision i KV-cachen ger plats för längre kontext i samma VRAM. Modellen laddas om när något av detta ändras."
 }

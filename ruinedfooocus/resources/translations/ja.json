@@ -4145,5 +4145,14 @@
   "prompting.creates_model_named": "作成のモデル（{name}）",
   "prompting.flux_dit": "FLUX / DiT",
   "prompting.other_models": "その他のモデル（通常の文章）",
-  "prompting.describe_current": "現在の画像を説明"
+  "prompting.describe_current": "現在の画像を説明",
+  "generation.pasted_text_has_settings": "このテキストには生成設定が含まれています。",
+  "generation.use_these_settings": "この設定を使う",
+  "generation.settings_applied": "生成設定を適用しました。",
+  "generation.settings_not_applied": "設定を適用できませんでした。",
+  "generation.pasted_model_missing": "{name} はインストールされていません。プロンプト、サイズ、シードを設定しました。現在のモデルのステップ数とサンプラーはそのままです。",
+  "settings.kv_cache_precision": "KV キャッシュの精度",
+  "settings.memory_mapping": "メモリマッピング",
+  "settings.advanced_llama_cpp_options": "llama.cpp の詳細オプション",
+  "settings.kv_cache_help": "KV キャッシュの精度を下げると、同じ VRAM でより長いコンテキストを使えます。変更するとモデルを読み込み直します。"
 }

@@ -13,6 +13,7 @@ from ruinedfooocus.server.schemas import (
     GenerationJobRequest,
     ModelOverrideRequest,
     ReplayRequest,
+    SavedSizeRequest,
 )
 from ruinedfooocus.server.ws import ws_manager
 
@@ -443,6 +444,7 @@ def _model_config_payload(
         },
         "templates": templates,
         "resolutions": resolutions,
+        "saved_sizes": shared.resolution_settings.saved_sizes(),
         "recommendedResolution": recommended_resolution,
         "recommendedSize": list(recommended_size) if recommended_size else None,
         "image_guidance": guidance_caps,
@@ -1524,11 +1526,57 @@ def stop_active_generation(request: Request):
     return {"stopped": stopped}
 
 
+def _size_list(payload):
+    import ruinedfooocus.app.state as shared
+
+    sizes = shared.resolution_settings
+    return {
+        "resolutions": sizes.choices_for_model(
+            payload.family, payload.checkpoint, shared.performance_settings
+        ),
+        "saved_sizes": sizes.saved_sizes(),
+    }
+
+
+@router.post("/sizes", dependencies=[Depends(require_owner_mode)])
+def save_size(payload: SavedSizeRequest):
+    """Keep a custom size for a model family under a name."""
+    import ruinedfooocus.app.state as shared
+
+    try:
+        selection = shared.resolution_settings.save_custom(
+            payload.name, payload.width, payload.height, payload.family
+        )
+        return {"selection": selection, **_size_list(payload)}
+    except (ValueError, OSError) as error:
+        raise HTTPException(400, str(error)) from error
+
+
+@router.post("/sizes/remove", dependencies=[Depends(require_owner_mode)])
+def remove_size(payload: SavedSizeRequest):
+    import ruinedfooocus.app.state as shared
+
+    try:
+        shared.resolution_settings.remove_custom(payload.selection)
+        return _size_list(payload)
+    except (ValueError, OSError) as error:
+        raise HTTPException(400, str(error)) from error
+
+
 @router.post("/replay", dependencies=[Depends(require_owner_mode)])
 def replay_image_metadata(payload: ReplayRequest):
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.gallery.actions import resolve_setup
+    from ruinedfooocus.features.gallery.actions import pasted_setup, resolve_setup
 
+    if payload.text:
+        try:
+            setup, missing = pasted_setup(payload.text, shared.models)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        if setup.get("steps") is not None:
+            setup["custom_steps"] = setup["steps"]
+        # The pasted prompt is complete: no styles are added to it.
+        return {"setup": {**setup, "style_selection": []}, "missing_model": missing}
     target = Path(payload.path).expanduser().resolve()
     if not target.is_file():
         raise HTTPException(404, "Image file not found.")

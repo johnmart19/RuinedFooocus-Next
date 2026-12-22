@@ -4145,5 +4145,14 @@
   "prompting.creates_model_named": "「建立」中的模型（{name}）",
   "prompting.flux_dit": "FLUX / DiT",
   "prompting.other_models": "其他模型（一般句子）",
-  "prompting.describe_current": "描述目前的圖片"
+  "prompting.describe_current": "描述目前的圖片",
+  "generation.pasted_text_has_settings": "此文字包含生成設定。",
+  "generation.use_these_settings": "使用這些設定",
+  "generation.settings_applied": "已套用生成設定。",
+  "generation.settings_not_applied": "未能套用設定。",
+  "generation.pasted_model_missing": "尚未安裝 {name}。已設定提示詞、尺寸和種子；目前的模型保留自己的步數和取樣器。",
+  "settings.kv_cache_precision": "KV 快取精度",
+  "settings.memory_mapping": "記憶體對應",
+  "settings.advanced_llama_cpp_options": "llama.cpp 進階選項",
+  "settings.kv_cache_help": "降低 KV 快取精度可在相同顯示記憶體中容納更長的上下文。變更後會重新載入模型。"
 }

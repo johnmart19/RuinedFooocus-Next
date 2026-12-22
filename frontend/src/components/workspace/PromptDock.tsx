@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { AlertCircle, ArrowRight, Loader2, Pause, Play, RotateCcw, Square } from "lucide-react";
+import { PastedSetupBar } from "@/components/workspace/PastedSetupBar";
 import { useI18n } from "@/i18n/useI18n";
 import { revealField } from "@/lib/revealField";
 import { isStopShortcut } from "@/lib/shortcuts";
@@ -132,6 +133,7 @@ export const PromptDock: React.FC<{
             rows={3}
             className="rf-input w-full px-3 py-2 text-sm leading-5 resize-none overflow-y-auto"
           />
+          {caps.workspace === "images" && <PastedSetupBar prompt={prompt} />}
           {caps.supportsNegative && (
             <input
               type="text"

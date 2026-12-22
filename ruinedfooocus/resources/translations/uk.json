@@ -1886,7 +1886,7 @@
   "prompting.describe": "Описати",
   "prompting.image_to_describe": "Зображення для опису",
   "shell.images_to_generate": "Кількість зображень",
-  "settings.flash_attention": "Flash Attention",
+  "settings.flash_attention": "Flash attention",
   "settings.speeds_up_long_context_attention_and_is_required_for_quantized_kv_caches": "Прискорює увагу на довгому контексті та потрібна для квантованого KV-кешу.",
   "settings.kv_cache_quantization": "Квантування KV-кешу",
   "settings.q8_0_halves_context_vram_with_minimal_quality_impact_q4_0_saves_more_vram_for_long_contexts": "q8_0 удвічі зменшує VRAM контексту з мінімальним впливом на якість; q4_0 економить ще більше VRAM.",
@@ -4145,5 +4145,14 @@
   "prompting.creates_model_named": "Модель зі «Створити» ({name})",
   "prompting.flux_dit": "FLUX / DiT",
   "prompting.other_models": "Інші моделі (звичайні речення)",
-  "prompting.describe_current": "Описати поточне зображення"
+  "prompting.describe_current": "Описати поточне зображення",
+  "generation.pasted_text_has_settings": "Цей текст містить налаштування генерації.",
+  "generation.use_these_settings": "Використати ці налаштування",
+  "generation.settings_applied": "Налаштування генерації застосовано.",
+  "generation.settings_not_applied": "Налаштування не застосовано.",
+  "generation.pasted_model_missing": "Модель {name} не встановлено. Промпт, розмір і сід задано; поточна модель зберігає власні кроки та семплер.",
+  "settings.kv_cache_precision": "Точність KV-кешу",
+  "settings.memory_mapping": "Відображення в пам'ять",
+  "settings.advanced_llama_cpp_options": "Додаткові параметри llama.cpp",
+  "settings.kv_cache_help": "Менша точність KV-кешу вміщує довший контекст у ту саму відеопам'ять. Після зміни модель завантажується знову."
 }

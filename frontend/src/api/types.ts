@@ -162,6 +162,8 @@ export interface TemplateOptionItem {
 export interface ModelConfigPayload {
   checkpoint: string;
   recommendedResolution?: string;
+  /** Entries of ``resolutions`` the user saved and can remove. */
+  saved_sizes?: string[];
   recommendedSize?: [number, number] | null;
   family: string;
   uses_cfg: boolean;

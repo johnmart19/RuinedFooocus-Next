@@ -158,7 +158,9 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
       replay.from_browser
         ? t("Model selected.")
         : workspace === "images"
-          ? t("Loaded generation settings from image.")
+          ? replay.pasted
+              ? t("Generation settings applied.")
+              : t("Loaded generation settings from image.")
           : t("Loaded the settings this result was made with."),
     );
   });
