@@ -1,12 +1,37 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { addJob, applyJobEvent, headlineJob, latestJob, refreshJob, type JobMap } from "../jobs.ts";
+import {
+  addJob,
+  applyJobEvent,
+  headlineJob,
+  latestJob,
+  queueOrder,
+  refreshJob,
+  type JobMap,
+} from "../jobs.ts";
 import { jobPlace, jobPlaceOf, placeKey } from "../jobPlace.ts";
 
 const queued = (jobs: JobMap, id: number, checkpoint: string, at: number) =>
   applyJobEvent(jobs, "job.queued", { job_id: id, checkpoint, prompt: `p${id}` }, at);
 
 describe("jobs by id", () => {
+  it("the running job leads, then those that wait in their order", () => {
+    let jobs = queued({}, 1, "anima.safetensors", 1);
+    jobs = queued(jobs, 2, "krea.safetensors", 2);
+    jobs = queued(jobs, 3, "wai.safetensors", 3);
+    jobs = applyJobEvent(jobs, "job.progress", { job_id: 2, progress: 0.5 }, 4);
+    assert.deepEqual(
+      queueOrder(jobs).map((job) => job.job_id),
+      [2, 1, 3],
+    );
+    assert.equal(headlineJob(jobs)?.job_id, 2);
+    jobs = applyJobEvent(jobs, "job.completed", { job_id: 2, images: [] }, 5);
+    assert.deepEqual(
+      queueOrder(jobs).map((job) => job.job_id),
+      [1, 3],
+    );
+  });
+
   it("a job finishing leaves the job queued behind it alone", () => {
     let jobs = queued({}, 1, "audiocpp:music", 1);
     jobs = applyJobEvent(jobs, "job.progress", { job_id: 1, progress: 0.5 }, 2);

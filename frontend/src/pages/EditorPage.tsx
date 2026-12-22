@@ -145,6 +145,12 @@ export const EditorPage: React.FC = () => {
   // A video, audio clip or 3D model open in the media editor (null: the image editor).
   const [mediaSource, setMediaSource] = useState<MediaSource | null>(null);
   const [snapshot, setSnapshot] = useState<EditorSnapshot | null>(null);
+  /** What the last run says about its result ("Nothing was found..."), kept by Run. */
+  const [notice, setNotice] = useState("");
+  /** Another page's or program's job runs: this edit waits for it. */
+  const waits = useAppStore((s) =>
+    Object.values(s.jobs).some((job) => job.status === "running" && job.origin !== "editor"),
+  );
   // An edit run on this session from another tab (or window) shows here too.
   const sessionId = snapshot?.session_id;
   useEffect(() => {
@@ -722,6 +728,7 @@ export const EditorPage: React.FC = () => {
       else if (outcome === "failed") pushToast("error", error || t("Edit failed."));
     };
     setBusy(true);
+    setNotice("");
     useAppStore.getState().setEditorBusy(true);
     try {
       const res = await apiFetch<{ snapshot: EditorSnapshot; notice?: string | null }>(
@@ -746,6 +753,7 @@ export const EditorPage: React.FC = () => {
         },
       );
       setSnapshot(res.snapshot);
+      setNotice(res.notice ? t(res.notice) : "");
       if (res.notice) pushToast("info", t(res.notice));
       // The run fetched a tool model offered as a download: list it as installed.
       const fetched = toolResource;
@@ -2914,8 +2922,15 @@ export const EditorPage: React.FC = () => {
           ) : (
             <Play className="w-4 h-4 fill-current" />
           )}
-          <span>{busy ? t("Running...") : t("Run")}</span>
+          <span>
+            {busy ? t(waits ? "Waiting for another job to finish..." : "Running...") : t("Run")}
+          </span>
         </button>
+        {notice && !busy && (
+          <p role="status" className="rf-panel rounded-xl p-3 text-xs text-[var(--rf-text-muted)]">
+            {notice}
+          </p>
+        )}
 
         {/* Guided Workflow */}
         <div className="rf-panel rounded-xl p-3 space-y-2.5">

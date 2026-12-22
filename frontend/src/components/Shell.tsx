@@ -26,7 +26,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { apiFetch, invokeTauri, isTauri, setApiConnection } from "@/api/client";
-import type { AppTab, BackendInfo } from "@/api/types";
+import type { AppTab, BackendInfo, GenerationJob } from "@/api/types";
 import { useI18n } from "@/i18n/useI18n";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { useAppStore } from "@/stores/useAppStore";
@@ -37,6 +37,7 @@ import { ChangelogDialog } from "@/components/ui/ChangelogDialog";
 import { BackendConsole } from "@/components/BackendConsole";
 import { MemoryMeter } from "@/components/MemoryMeter";
 import { DownloadsPopover } from "@/components/DownloadsPopover";
+import { JobsPopover } from "@/components/JobsPopover";
 import { parseConsoleLogs } from "@/lib/consoleLogs";
 
 type NavItem = {
@@ -152,9 +153,10 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     ? WORKSPACE_NAV_ITEMS.filter((i) => i.id === "images")
     : WORKSPACE_NAV_ITEMS;
   const toolsNav = isGuest ? [] : TOOLS_NAV_ITEMS;
+  const [jobsOpen, setJobsOpen] = useState(false);
   // The running job's own page: its workspace, engine and Generate or Process.
-  const openActiveJob = () => {
-    const place = activeJob ? jobPlaceOf(activeJob, bootstrap) : null;
+  const openJob = (job: GenerationJob) => {
+    const place = jobPlaceOf(job, bootstrap);
     if (!place) return setTab("images");
     const workspaces = useWorkspaceStore.getState();
     if (place.audioEngine) workspaces.setAudioEngine(place.audioEngine);
@@ -371,8 +373,12 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         <div className="hidden md:flex flex-col gap-2 pt-3 border-t border-[var(--rf-border)]">
           {activeJob && (activeJob.status === "running" || activeJob.status === "queued") && (
             <button
-              onClick={openActiveJob}
-              title={t("Generating")}
+              data-jobs-trigger
+              type="button"
+              onClick={() => setJobsOpen(!jobsOpen)}
+              aria-expanded={jobsOpen}
+              aria-haspopup="dialog"
+              title={t("Queue")}
               className="rf-panel rounded-lg p-2 text-left hover:border-[var(--rf-accent)] transition-colors cursor-pointer"
             >
               <div className="flex items-center justify-between text-xs mb-1">
@@ -420,14 +426,15 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   {liveDownloads.length === 1 ? liveDownloads[0].filename : t("Downloads")}
                 </span>
               </span>
-              {/* No badge while the panel is open on an empty list: "0" says nothing. */}
-              {(activeDownloadCount > 0 || Object.keys(downloads).length > 0) && (
+              {/* Only what still downloads: a finished item is not news. */}
+              {activeDownloadCount > 0 && (
                 <span className="absolute -right-1 -top-1 nav-wide:static min-w-4 px-1 rounded bg-[var(--rf-bg-elevated)] border border-[var(--rf-border)] text-[0.625rem] nav-wide:text-xs text-[var(--rf-accent)] font-semibold leading-4 text-center">
-                  {activeDownloadCount > 0 ? activeDownloadCount : Object.keys(downloads).length}
+                  {activeDownloadCount}
                 </span>
               )}
             </button>
           )}
+          <JobsPopover open={jobsOpen} onClose={() => setJobsOpen(false)} onOpenJob={openJob} />
           <DownloadsPopover open={downloadsOpen} onClose={() => setDownloadsOpen(false)} />
 
           {account && (

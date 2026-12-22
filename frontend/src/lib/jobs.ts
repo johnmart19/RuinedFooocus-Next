@@ -77,6 +77,8 @@ export function applyJobEvent(
       prompt: current.prompt || String(payload.prompt || ""),
       checkpoint: current.checkpoint || String(payload.checkpoint || ""),
       origin: current.origin || (payload.origin as GenerationJob["origin"]) || "api",
+      width: Number(payload.width) || current.width,
+      height: Number(payload.height) || current.height,
     };
   } else if (type === "job.progress") {
     next = {
@@ -150,10 +152,22 @@ export function latestJob(
   return Object.values(jobs).sort(newestFirst).find(accept) || null;
 }
 
-/** What the app-wide indicator follows: the newest running or queued job,
+/** What the app-wide indicator follows: the running job, then the newest that waits,
  * otherwise the newest job. */
 export function headlineJob(jobs: JobMap): GenerationJob | null {
-  return latestJob(jobs, isActive) || latestJob(jobs);
+  return (
+    latestJob(jobs, (job) => job.status === "running") ||
+    latestJob(jobs, isActive) ||
+    latestJob(jobs)
+  );
+}
+
+/** Jobs that run or wait, in the order they are done. */
+export function queueOrder(jobs: JobMap): GenerationJob[] {
+  const rank = (job: GenerationJob) => (job.status === "running" ? 0 : 1);
+  return Object.values(jobs)
+    .filter(isActive)
+    .sort((a, b) => rank(a) - rank(b) || a.job_id - b.job_id);
 }
 
 const PACE = /(\bit\/s|\bs\/it|\btok\/s|^ETA\s)/;
