@@ -1145,7 +1145,7 @@ export const ImageInspector: React.FC<{
                   className="rf-input w-full pl-8 pr-2.5 py-1 text-xs"
                 />
               </div>
-              <div className="max-h-52 overflow-y-auto space-y-2 pr-1">
+              <div className={`${styleViewMode === "cards" ? "max-h-96" : "max-h-52"} overflow-y-auto space-y-2 pr-1`}>
                 {Object.entries(groupedStyles).map(([cat, list]) => (
                   <div key={cat}>
                     <div className="text-[0.625rem] uppercase tracking-wider text-[var(--rf-text-dim)] mb-1">
@@ -1153,7 +1153,7 @@ export const ImageInspector: React.FC<{
                     </div>
                     {styleViewMode === "cards" ? (
                       <div className="grid grid-cols-3 gap-1.5">
-                        {list.slice(0, 30).map((s) => {
+                        {list.map((s) => {
                           const active = draft.selectedStyles.includes(s);
                           const info = styleCatalog[s];
                           const short = styleName(s);
@@ -1198,7 +1198,7 @@ export const ImageInspector: React.FC<{
                       </div>
                     ) : (
                       <div className="flex flex-wrap gap-1">
-                        {list.slice(0, 30).map((s) => {
+                        {list.map((s) => {
                           const active = draft.selectedStyles.includes(s);
                           const short = styleName(s);
                           return (
