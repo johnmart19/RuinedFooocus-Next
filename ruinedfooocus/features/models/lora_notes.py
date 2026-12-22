@@ -106,6 +106,31 @@ def looks(metadata):
     return found if len(found) >= CHARACTER_TAGS else []
 
 
+# "Keep red eyes", "better eyes in v2": about using the LoRA, not about the character.
+_INSTRUCTION = re.compile(
+    r"(add|keep|use|restate|replace|remove|better|cleaner|improved|fixed|more|less|no|if|for)\b"
+)
+
+
+def described_looks(text):
+    """The looks a maker describes in a sentence: "The trigger carries her: the long red
+    hair, the black curved horns and the purple eyes"."""
+    body = "|".join(BODY)
+    found = {}
+    for sentence in re.split(r"(?<=[a-z)])\.\s|\n", text):
+        if not re.search(
+            r"(?i)\b(trigger|baked|bakes|identity|carries|character lora)\b", sentence
+        ):
+            continue
+        for part in re.split(r"[,:;—–()]|\s-\s|\band\b|\bwith\b", sentence.lower()):
+            words = re.sub(r"\b(the|her|his|their|its|a|an|very)\b", " ", part)
+            words = " ".join(words.split())
+            if match := re.match(rf"((?:[a-z][a-z'-]*[ -]){{1,5}}(?:{body}))\b", words):
+                if not _INSTRUCTION.match(match[1]):
+                    found[match[1]] = None
+    return list(found)[:10] if len(found) >= 2 else []
+
+
 def missing_looks(prompt, tags):
     """The tags to add to a prompt. What the prompt says itself wins: "red hair" keeps
     "pink hair" out, and a dress keeps the usual clothes out."""
@@ -170,7 +195,8 @@ def automatic_words(prompt, groups, shared=(), outfit="", own_clothes=False):
         used += next((tags for tags in lists[1:] if clothes(tags) >= 3), [])
         if len(words & set(CLOTHES)) < 2 and clothes(used) < 2:
             used += [tag for tag in _tags(outfit) if tag not in used]
-    if sum(_noun(tag) is not None for tag in used) < CHARACTER_TAGS:
+    few = sum(_noun(tag) is not None for tag in used) < CHARACTER_TAGS
+    if few or not any(_noun(tag) in BODY for tag in used):
         used += shared
     if dressed and used:
         # The trigger and the body stay; "navel" or "hood down" belong to the old outfit.
@@ -315,8 +341,13 @@ def extras(blocks, looks_found):
 
 
 def strength(text):
-    """The one strength a text recommends (the middle of a range), else None."""
-    values = set()
+    """The strength a text recommends (the middle of a range): the only one, or the one it
+    repeats while others appear once (a version for another base model). Else None."""
+    values = Counter()
+    # The same LoRA converted for another base model has its own strength.
+    plain = re.sub(r"(?is)\bremapped\b.{0,200}?weight[^).]*\d(?:\.\d+)?[^\d]", " ", text)
+    if plain != text and (value := strength(plain)):
+        return value
     # "0.8-1.0 strength" as well as "strength: 0.8-1.0".
     text = re.sub(
         r"(?i)(\d\.\d+(?:\s*[-~–]\s*\d\.\d+)?)\s*(?:lora\s*)?(?:strength|weight)\b(?!\s*:)",
@@ -327,23 +358,27 @@ def strength(text):
     for low, high in re.findall(pattern, text):
         value = (float(low) + float(high or low)) / 2
         if 0 < value <= 2:
-            values.add(round(value * 20) / 20)
-    return values.pop() if len(values) == 1 else None
+            values[round(value * 20) / 20] += 1
+    ranked = values.most_common(2)
+    if len(ranked) == 2 and ranked[0][1] < 2 * ranked[1][1]:
+        return None
+    return ranked[0][0] if ranked else None
 
 
-def usual_outfit(models, name, groups):
-    """The clothes a maker gives on the model page, when the trigger words name none. Only
-    a page read before (choosing a LoRA reads it): a picture never waits for the network."""
+def maker_words(models, name, groups):
+    """(looks, outfit) for automatic_words() from the maker's pictures and page. The outfit
+    is given when the trigger words name no clothes. Only a page read before counts
+    (choosing a LoRA reads it): a picture never waits for the network."""
 
     def dressed(words, least):
         return sum(_noun(tag) in CLOTHES for tag in _tags(words)) >= least
 
-    if any(dressed(group, 3) for group in groups):
-        return ""
     found = notes(models, name, fetch=False)
+    if any(dressed(group, 3) for group in groups):
+        return found["looks"], ""
     options = [item["words"] for item in found["presets"]]
     options += [item["words"] for item in found["extras"] if dressed(item["words"], 2)]
-    return options[0] if options else ""
+    return found["looks"], options[0] if options else ""
 
 
 def _page(models, name, metadata, fetch=True):
@@ -399,14 +434,15 @@ def notes(models, name, fetch=True):
         or version.lower() in block["section"].lower()
     ]
     groups = metadata.get("trainedWords") or ()
+    seen = looks(metadata) or described_looks(f"{own}\n{about}")
     found = presets(groups, blocks, f"{own}\n{about}")
     return {
         "name": name,
-        "looks": looks(metadata),
+        "looks": seen,
         # What tells two LoRAs of one character: its body, not its clothes.
         "identity": [
             tag
-            for tag in dict.fromkeys([*_tags(", ".join(map(str, groups))), *looks(metadata)])
+            for tag in dict.fromkeys([*_tags(", ".join(map(str, groups))), *seen])
             if _noun(tag) in BODY
         ],
         "presets": found,

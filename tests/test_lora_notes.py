@@ -91,6 +91,25 @@ class AutomaticWordTests(unittest.TestCase):
         words = lora_notes.automatic_words("1girl, beach", look, (), outfit, own_clothes=True)
         self.assertEqual(words, ["navia", "blonde hair", "blue eyes"])
 
+    def test_looks_described_in_a_sentence(self):
+        text = (
+            "The trigger perlicaendfield carries her \u2014 the long pale blonde hair with blunt "
+            "bangs, the feathered bird ears and the blue eyes \u2014 and the kit line puts on her "
+            "look: the white dress. Replace the kit line and hair, ears and eyes stay."
+        )
+        looks = lora_notes.described_looks(text)
+        self.assertEqual(
+            looks, ["long pale blonde hair", "blunt bangs", "feathered bird ears", "blue eyes"]
+        )
+        words = lora_notes.automatic_words("1girl in jeans", ["perlicaendfield"], looks)
+        self.assertEqual(words, ["perlicaendfield", *looks])
+        self.assertEqual(lora_notes.described_looks("A nice style with blue eyes."), [])
+
+    def test_the_repeated_strength_wins(self):
+        page = "Works on site. Weight 1.0 . Illustrious: Weight 1.0 . Remapped (weight 0.5-0.7)"
+        self.assertEqual(lora_notes.strength(page), 1.0)
+        self.assertIsNone(lora_notes.strength("weight 1.0, or strength 0.6"))
+
     def test_replaced_clothes_go_into_the_negative_prompt(self):
         outfit = "navia, blue eyes, black hat, strapless dress, black gloves"
         for prompt, own in (("swimsuit, beach", False), ("beach", True)):

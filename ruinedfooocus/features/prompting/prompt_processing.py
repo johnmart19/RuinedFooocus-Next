@@ -228,9 +228,8 @@ def lora_trigger_words(gen_data, prompt):
     from ruinedfooocus.features.models.lora_names import merge_loras
     from ruinedfooocus.features.models.lora_notes import (
         automatic_words,
-        looks,
+        maker_words,
         replaced_clothes,
-        usual_outfit,
     )
     from ruinedfooocus.features.models.selection import clean_trigger_words
 
@@ -242,14 +241,14 @@ def lora_trigger_words(gen_data, prompt):
         path = shared.models.get_file("loras", lora["name"])
         info = shared.models.get_models_by_path("loras", path, fetch=False) if path else None
         groups = clean_trigger_words((info or {}).get("trainedWords"))
-        outfit = usual_outfit(shared.models, lora["name"], groups) if path else ""
+        looks, outfit = maker_words(shared.models, lora["name"], groups) if path else ([], "")
         free = lora["name"] in (gen_data.get("lora_own_clothes") or ())
         if place := places.get(lora["name"]):
             # A character with its own part of the picture has its own text.
             own = place["prompt"]
-            place["words"] = ", ".join(automatic_words(own, groups, looks(info), outfit, free))
+            place["words"] = ", ".join(automatic_words(own, groups, looks, outfit, free))
             continue
-        missing += automatic_words(prompt, groups, looks(info), outfit, free)
+        missing += automatic_words(prompt, groups, looks, outfit, free)
         replaced += replaced_clothes(prompt, groups, outfit, free)
     return ", ".join(dict.fromkeys(missing)), ", ".join(dict.fromkeys(replaced))
 

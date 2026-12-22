@@ -183,7 +183,8 @@ Point at a control to read its hint.
   prompt is applied once, with the prompt's weight. Each chosen LoRA
   (**Models → LoRAs**) offers **Maker's presets**: the looks and outfits its Civitai page names. The one you choose
   goes into your prompt, where you can edit it; what you take out stays out. Its other trigger words are buttons, and
-  **Maker's notes** shows the page's text. A new LoRA starts at the maker's strength when the page names one.
+  **Maker's notes** shows the page's text. A new LoRA starts at the maker's strength when the page names one, and the
+  looks the page describes (hair, eyes, ears, horns, tail) are kept in any outfit.
   **Add trigger words and character looks when generating** does the choosing for you, so the character stays the
   same in any scene. Your own words win: "red dress" keeps the usual clothes out (they go into the negative
   prompt), "blonde hair" the usual hair. When you name no clothes, the maker's usual outfit is added; choose
