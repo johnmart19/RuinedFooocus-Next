@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 
 from ruinedfooocus.backends.comfy import workflow_runner, workflow_templates as wt
+from ruinedfooocus.features.image_processing import turnaround
 
 MODEL_LOADERS = {
     "UNETLoader": "diffusion_models",
@@ -621,6 +622,38 @@ def safe_template_kind(template_id):
         return template_kind(template_id)
     except Exception:
         return "image"
+
+
+VIEWS_KEY = "_comfy_character_views"
+MULTI_VIEW_NODES = ("Pixal3DMultiViewConditioning", "Hunyuan3Dv2ConditioningMultiView")
+
+
+def takes_views(template_id):
+    """Whether a 3D workflow builds the model from several sides of one character."""
+    try:
+        nodes = workflow(template_id).prompt.values()
+    except Exception:
+        return False
+    return any(node["class_type"] in MULTI_VIEW_NODES for node in nodes)
+
+
+def _use_views(prompt, name, files):
+    """Give a multi-view 3D workflow the four sides RF found in one picture.
+
+    Pixal3D cuts them from a sheet of four equal cells; Hunyuan3D loads a file per side,
+    which its sample files name."""
+    cells = [node for node in prompt.values() if node["class_type"] == "ImageCropV2"]
+    if len(cells) == len(files):
+        cells.sort(key=lambda node: node["inputs"]["crop_region"]["x"])
+        for index, node in enumerate(cells):
+            node["inputs"]["crop_region"] = dict(
+                x=turnaround.CELL * index, y=0, width=turnaround.CELL, height=turnaround.CELL
+            )
+    for node in prompt.values():
+        if node["class_type"] == "LoadImage":
+            sample = str(node["inputs"].get("image"))
+            side = next((view for view in files if f"_{view}_image" in sample), None)
+            node["inputs"]["image"] = files[side] if side else name
 
 
 def media_image(data):
@@ -4188,7 +4221,9 @@ def compose(template_id, model_path, data, loras=(), components=None):
         images += [images[-1]] * (len(loaders) - len(images))
     for key, image in zip(loaders, images, strict=False):
         prompt[key]["inputs"]["image"] = image
-    if media_image_name:
+    if data.get(VIEWS_KEY):
+        _use_views(prompt, media_image_name, data[VIEWS_KEY])
+    elif media_image_name:
         for node in prompt.values():
             if node["class_type"] == "LoadImage":
                 node["inputs"]["image"] = media_image_name
@@ -5305,6 +5340,25 @@ def staged_sources(data):
         staged = dict(data)
         temp_files = []
         try:
+            template = str(
+                data.get(WORKFLOW_KEY) or template_for(data.get("base_model_name") or "") or ""
+            )
+            chosen = (data.get(OPTIONS_KEY) or {}).get(template) or {}
+            if (
+                image is not None
+                and takes_views(template)
+                # Crop areas set by hand are kept as they are.
+                and not any(key.endswith("crop_region") for key in chosen)
+            ):
+                views = turnaround.split_views(image)
+                image = turnaround.compose_sheet(views)
+                staged[VIEWS_KEY] = {}
+                for index, view in enumerate(turnaround.VIEWS):
+                    dest = folder / f"rf-media-{uuid.uuid4().hex}.png"
+                    cell = turnaround.CELL
+                    image.crop((cell * index, 0, cell * (index + 1), cell)).save(dest)
+                    temp_files.append(dest)
+                    staged[VIEWS_KEY][view] = dest.name
             if image is not None:
                 name = f"rf-media-{uuid.uuid4().hex}.png"
                 dest = folder / name

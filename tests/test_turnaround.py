@@ -1,0 +1,99 @@
+"""One picture of a character from several sides becomes the views 3D models read."""
+
+import unittest
+
+from PIL import Image, ImageDraw
+
+from ruinedfooocus.features.generation import comfy_templates as ct
+from ruinedfooocus.features.image_processing import turnaround
+
+GREY, SKIN, HAIR, COAT = (150, 150, 155), (230, 190, 170), (60, 30, 20), (20, 60, 160)
+
+
+def sheet(kinds, looks_left=True):
+    """A row of simple people: "front", "back" or "side"."""
+    image = Image.new("RGB", (300 * len(kinds), 600), GREY)
+    draw = ImageDraw.Draw(image)
+    for index, kind in enumerate(kinds):
+        x = 300 * index + 150
+        half = 30 if kind == "side" else 90
+        draw.rectangle((x - half, 130, x + half, 540), fill=COAT)
+        draw.ellipse((x - 30, 50, x + 30, 130), fill=SKIN if kind == "front" else HAIR)
+        ahead = (-30, 0) if looks_left else (0, 30)
+        toes = ahead if kind == "side" else (0, 0)
+        draw.rectangle((x - 25 + toes[0], 535, x + 25 + toes[1], 560), fill=COAT)
+    return image
+
+
+class SplitTests(unittest.TestCase):
+    def test_every_order_gives_the_four_sides(self):
+        for kinds in (
+            ("front", "side", "back", "side"),
+            ("front", "back", "side", "back"),
+            ("front", "side", "back"),
+            ("front", "side", "back", "front"),
+        ):
+            with self.subTest(kinds):
+                views = turnaround.split_views(sheet(kinds), lambda *_: None)
+                self.assertEqual(set(views), set(turnaround.VIEWS))
+                self.assertLess(views["left"].width, views["front"].width)
+                head = views["back"].crop((0, 0, views["back"].width, 90)).getcolors(100000)
+                self.assertNotIn(SKIN, [color for _count, color in head])
+
+    def test_the_back_is_the_one_without_a_face(self):
+        # Fair hair looks like skin: only the face finder tells the half-turned view.
+        image = sheet(("front", "front", "back", "side"))
+        seen = []
+
+        def shows_face(_image, figure):
+            seen.append(figure.left)
+            return figure.left < 600
+
+        back = turnaround.split_views(image, shows_face)["back"]
+        self.assertEqual(back.getpixel((back.width // 2, 40)), HAIR)
+        self.assertEqual(len(seen), 2)
+
+    def test_the_side_that_was_drawn_is_told_from_its_shoes(self):
+        for looks_left in (True, False):
+            image = sheet(("front", "side", "back"), looks_left)
+            mask = turnaround.figure_mask(image)
+            figure = turnaround.find_figures(mask)[1]
+            self.assertEqual(turnaround.faces_left(mask, figure), looks_left)
+
+    def test_pictures_without_all_sides_are_refused(self):
+        with self.assertRaisesRegex(ValueError, "Found 1 figure"):
+            turnaround.split_views(sheet(("front",)))
+        with self.assertRaisesRegex(ValueError, "same side every time"):
+            turnaround.split_views(sheet(("front", "front", "front", "front")))
+
+    def test_the_sheet_has_four_equal_cells(self):
+        views = turnaround.split_views(sheet(("front", "side", "back")), lambda *_: None)
+        self.assertEqual(turnaround.compose_sheet(views, 256).size, (1024, 256))
+
+
+class WorkflowTests(unittest.TestCase):
+    FILES = {view: f"{view}.png" for view in turnaround.VIEWS}
+
+    def test_pixal3d_cuts_the_cells_in_order(self):
+        prompt = {
+            str(index): {"class_type": "ImageCropV2", "inputs": {"crop_region": {"x": x}}}
+            for index, x in enumerate((3182, 0, 4728, 1652))
+        }
+        prompt["9"] = {"class_type": "LoadImage", "inputs": {"image": "sheet_sample.png"}}
+        ct._use_views(prompt, "mine.png", self.FILES)
+        found = [prompt[str(i)]["inputs"]["crop_region"]["x"] for i in range(4)]
+        self.assertEqual(found, [2048, 0, 3072, 1024])
+        self.assertEqual(prompt["9"]["inputs"]["image"], "mine.png")
+
+    def test_hunyuan3d_gets_a_file_for_each_side(self):
+        prompt = {
+            side: {"class_type": "LoadImage", "inputs": {"image": f"3d_{side}_image.png"}}
+            for side in ("front", "back")
+        }
+        ct._use_views(prompt, "mine.png", self.FILES)
+        self.assertEqual(prompt["front"]["inputs"]["image"], "front.png")
+        self.assertEqual(prompt["back"]["inputs"]["image"], "back.png")
+
+
+if __name__ == "__main__":
+    unittest.main()

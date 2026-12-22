@@ -1,0 +1,157 @@
+"""One picture with a character from several sides -> the sheet multi-view 3D models read.
+
+Image models draw the same person from the front, a side and the back in one wide picture.
+3D models want four equal cells: front, left, back, right, the figures at one scale.
+"""
+
+from dataclasses import dataclass
+
+import numpy as np
+
+CELL = 1024
+VIEWS = ("front", "left", "back", "right")
+
+
+@dataclass(frozen=True)
+class Figure:
+    left: int
+    top: int
+    right: int
+    bottom: int
+
+    @property
+    def width(self):
+        return self.right - self.left
+
+    @property
+    def height(self):
+        return self.bottom - self.top
+
+
+def figure_mask(image, tolerance=26):
+    """Where a picture with a plain background is not background (its border's color)."""
+    pixels = np.asarray(image.convert("RGB"), np.float32)
+    border = np.concatenate([pixels[:6].reshape(-1, 3), pixels[:, :6].reshape(-1, 3)])
+    # A soft gradient from top to bottom is still background: compare with each row's edges.
+    edges = np.concatenate([pixels[:, :6], pixels[:, -6:]], axis=1)
+    rows = np.median(edges, axis=1)[:, None]
+    far = np.abs(pixels - rows).max(axis=2) > tolerance
+    return far & (np.abs(pixels - np.median(border, axis=0)).max(axis=2) > tolerance / 2)
+
+
+def find_figures(mask):
+    """The standing figures in a mask, left to right: empty columns separate them. Only the
+    upper part counts for that, where no shadow on the floor joins two of them."""
+    height, width = mask.shape
+    filled = mask[: round(height * 0.55)].sum(axis=0) > height * 0.01
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], filled.astype(np.int8), [0]])))
+    found = []
+    for left, right in edges.reshape(-1, 2):
+        rows = np.flatnonzero(mask[:, left:right].sum(axis=1) > 1)
+        if len(rows) and rows[-1] - rows[0] > height * 0.4 and right - left > width * 0.02:
+            found.append(Figure(int(left), int(rows[0]), int(right), int(rows[-1] + 1)))
+    return found
+
+
+def faces_left(mask, figure):
+    """Whether a figure seen from the side looks to the picture's left: shoes point ahead
+    of the ankles."""
+    part = mask[figure.top : figure.bottom, figure.left : figure.right]
+    height = len(part)
+    columns = np.arange(part.shape[1])
+
+    def middle(first, last):
+        weights = part[int(height * first) : int(height * last)].sum(axis=0)
+        return float((columns * weights).sum() / max(weights.sum(), 1))
+
+    return middle(0.965, 1.0) < middle(0.86, 0.92)
+
+
+def _head(image, figure):
+    """The upper seventh of a figure, small, to compare faces with hair."""
+    box = (figure.left, figure.top, figure.right, figure.top + max(figure.height // 7, 1))
+    return np.asarray(image.crop(box).resize((24, 24)), np.float32)
+
+
+def _shows_face(image, figure):
+    """Whether the face finder sees a face on the figure; None when it cannot run."""
+    from ruinedfooocus.features.image_processing.face_finder import find_faces
+
+    part = image.crop((figure.left, figure.top, figure.right, figure.top + figure.height // 3))
+    try:
+        return bool(find_faces(part))
+    except Exception:  # Offline before its first download, or no onnxruntime.
+        return None
+
+
+def split_views(image, shows_face=_shows_face):
+    """{"front", "left", "back", "right"}: pictures of one character with its background.
+
+    The first figure is the front. Of the others the narrowest is the side, whatever the
+    order. The back is as wide as the front but shows hair instead of a face, which tells
+    it from a front that was drawn twice. The side seen is mirrored for the other one."""
+    from PIL import ImageOps
+
+    image = image.convert("RGB")
+    mask = figure_mask(image)
+    figures = find_figures(mask)
+    if len(figures) < 3:
+        raise ValueError(
+            f"Found {len(figures)} figure(s). The picture needs the character from the front, "
+            "a side and the back, next to each other on a plain background."
+        )
+    front, *others = figures
+    side = min(others, key=lambda figure: figure.width)
+    if side.width > 0.85 * front.width:
+        raise ValueError(
+            "The character is seen from the same side every time. Ask for the front, the side "
+            "in profile and the back, or try another seed."
+        )
+    wide = [f for f in others if f.width >= 0.7 * max(o.width for o in others) and f is not side]
+    behind = [figure for figure in wide if shows_face(image, figure) is False]
+    face = _head(image, front)
+    back = max(behind or wide, key=lambda figure: float(np.abs(_head(image, figure) - face).mean()))
+
+    def view(figure):
+        # A little air, but nothing of the neighbours: shoes reach past the shoulders.
+        index = figures.index(figure)
+        before = figures[index - 1].right if index else 0
+        after = figures[index + 1].left if index + 1 < len(figures) else image.width
+        air = round(figure.height * 0.06)
+        return image.crop(
+            (
+                max(figure.left - min(air, (figure.left - before) // 2), 0),
+                max(figure.top - air // 2, 0),
+                min(figure.right + min(air, (after - figure.right) // 2), image.width),
+                min(figure.bottom + air // 2, image.height),
+            )
+        )
+
+    seen = "left" if faces_left(mask, side) else "right"
+    other = "right" if seen == "left" else "left"
+    return {
+        "front": view(front),
+        seen: view(side),
+        "back": view(back),
+        other: ImageOps.mirror(view(side)),
+    }
+
+
+def compose_sheet(views, cell=CELL):
+    """The four views in equal square cells, figures of one height with their feet on one
+    line, each on its own background color for the background remover."""
+    from PIL import Image
+
+    tall = round(cell * 0.95)
+    sheet = Image.new("RGB", (cell * len(VIEWS), cell))
+    for index, name in enumerate(VIEWS):
+        view = views[name]
+        factor = min(tall / view.height, tall / view.width)
+        size = (max(1, round(view.width * factor)), max(1, round(view.height * factor)))
+        part = view.resize(size, Image.Resampling.LANCZOS)
+        edge = np.asarray(part)[:4].reshape(-1, 3)
+        color = tuple(int(value) for value in np.median(edge, axis=0))
+        sheet.paste(color, (cell * index, 0, cell * (index + 1), cell))
+        left = cell * index + (cell - size[0]) // 2
+        sheet.paste(part, (left, (cell + tall) // 2 - size[1]))
+    return sheet
