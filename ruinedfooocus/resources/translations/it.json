@@ -4164,5 +4164,9 @@
   "shell.cancel_failed": "Annullamento non riuscito.",
   "models.mesh_quality": "Qualità 3D",
   "models.mesh_quality_help": "Alta e Massima mantengono dettagli fini come capelli e fibbie, con 2 o 3 milioni di triangoli e una texture 8K. Richiedono 5-6 minuti e creano file di circa 150 MB. I valori impostati sotto restano validi.",
-  "models.quality_best": "Massima"
+  "models.quality_best": "Massima",
+  "mesh_tools.redraw_the_face": "Ridisegna il volto",
+  "mesh_tools.redraw_the_face_help": "Rende nitido il volto di un personaggio: un modello di immagini ridisegna la testa di fronte e il risultato viene dipinto sulla texture. La forma resta. Descrivi volto e stile nel prompt.",
+  "mesh_tools.face_model_help": "Scegline uno che disegni bene lo stile del personaggio.",
+  "mesh_tools.face_strength_help": "I valori bassi lasciano il volto com'è e lo rendono solo più nitido; quelli alti riparano anche gli occhi rovinati."
 }

@@ -415,7 +415,14 @@ class EditorRowTests(unittest.TestCase):
             rows = mesh_tools.editor_rows()
         self.assertEqual(
             [row["template"] for row in rows],
-            ["mesh:decimate", "mesh:unwrap", "mesh:render", "sculta:inspect", "sculta:export"],
+            [
+                "mesh:decimate",
+                "mesh:unwrap",
+                "mesh:face",
+                "mesh:render",
+                "sculta:inspect",
+                "sculta:export",
+            ],
         )
         state = {row["template"]: (row["installed"], row["missing"]) for row in rows}
         formats = {row["template"]: row["source_extensions"] for row in rows}
@@ -436,7 +443,8 @@ class EditorRowTests(unittest.TestCase):
         with patch.object(runtime, "asset_name", return_value=None):
             rows = mesh_tools.editor_rows()
         self.assertEqual(
-            [row["template"] for row in rows], ["mesh:decimate", "mesh:unwrap", "mesh:render"]
+            [row["template"] for row in rows],
+            ["mesh:decimate", "mesh:unwrap", "mesh:face", "mesh:render"],
         )
 
 

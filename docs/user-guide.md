@@ -61,7 +61,7 @@ The right inspector of **Images → Generate** has four tabs. **Main** holds cor
 
 **A 3D character from one picture with all sides:** let an image model draw the same person four times in a row (front, side in profile, back, other side) on a plain background, at 1792×896 or larger. Hires fix with **Refine faces** keeps the small faces sharp. Give that picture to the **Pixal3D** or **Hunyuan3D multi-view** workflow in **3D**: RF finds the figures, tells front, side and back apart, mirrors a missing side and hands them over. It says so when a side is missing. Crop areas you set yourself are kept. Arms held away from the body (an A-pose or T-pose) give the cleanest shape.
 
-**3D quality** (Pixal3D and similar workflows): **High** and **Best** keep fine details such as hair, eyes and buckles, with 2 or 3 million triangles and an 8K texture. They take 5 to 6 minutes on a 24 GB card and make files of about 150 MB; cards under 15 GB get a smaller shape grid. **Standard** is the workflow as published. Values you set yourself under it are kept.
+**3D quality** (Pixal3D and similar workflows): **High** and **Best** keep fine details such as hair, eyes and buckles, with 2 or 3 million triangles and an 8K texture. They take 6 to 7 minutes on a 24 GB card and make files of about 150 MB; cards under 15 GB get a smaller shape grid. **Standard** is the workflow as published. Values you set yourself under it are kept.
 
 **See what RF is doing:** the progress box at the bottom of the sidebar opens the **Queue**: every running and waiting job with its model, step, live preview and Stop, also jobs from the Editor, Chat or another program.
 
@@ -162,6 +162,7 @@ flow so their links remain usable without covering another control.
   Category headings are never styles. Custom rows override bundled styles by name; loading styles
   does not rewrite your file, and empty templates keep your prompt intact.
 - Wildcards: type `__name__` to insert a random line from your `wildcards/name.txt`. For a bundled example, use `__words__` from the [packaged word list](../ruinedfooocus/resources/wildcards/words.txt). Official choices ship in `ruinedfooocus/resources/wildcards/`; custom files take precedence.
+- Change words while the picture is made: `[cat:dog:0.5]` paints a cat for the first half of the steps and a dog after it, `[snow:0.3]` adds snow after 30%, `[fog::0.7]` drops fog after 70%. A number of 1 or more counts steps. It works in the negative prompt too; Ideogram's magic prompt rewrites the whole text and uses the final words.
 - **Prompt variations** preserves the original and an indexed parent, with 1–9 reviewed candidates. Preview does not generate or change image count. Apply/Undo protect later edits. **Generate reviewed candidates** explicitly queues one image per candidate and disables automatic typed-prompt replacement. Words and One Button work without image weights. Tokens is opt-in and requires the selected model's compatible tokenizer already cached in RAM; unloaded, changed and multi-encoder tokenizers are unsupported. It protects quoted text, numbers and prompt syntax, but arbitrary token changes can still produce poor wording.
   Preview/Apply/Undo check the current browser draft again when a response arrives.
   Typing while a result is returning keeps your newer text. A delayed Random Prompt
@@ -297,6 +298,10 @@ engine, also provides:
 
 - **Inspect · Sculta**: triangles, vertices, size, volume, surface area, separate
   pieces, open and non-manifold edges, and whether the mesh is a watertight solid.
+- **Redraw the face**: sharpens a character's eyes and mouth. An image model you choose redraws
+  the head from the front, and the result is painted onto the texture; the shape and the other
+  maps stay. Describe the face and style in the prompt ("anime girl, violet eyes"). 0.35 only
+  sharpens, 0.5 also mends broken eyes. The character must look forward; GLB files only.
 - **Export as STEP or 3MF · Sculta**: STEP for CAD programs, 3MF for 3D-printing
   slicers, or STL, OBJ and GLB, in millimetres, centimetres, metres or inches.
   **Longest side** scales the model to that length (100 mm by default; 0 keeps the

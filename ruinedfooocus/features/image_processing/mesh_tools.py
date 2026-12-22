@@ -1,5 +1,6 @@
 """The Editor's mesh tools for a 3D result: their rows in 3D → Process & Texture.
 
+- ``mesh:face`` redraws a character's face with an image model (``mesh_face.py``).
 - ``mesh:decimate``, ``mesh:unwrap`` and ``mesh:render`` are queued jobs on
   ComfyUI's mesh nodes, on the GPU (``features/generation/mesh_tools_pipeline``);
   Sculta on the CPU is their fallback.
@@ -33,7 +34,7 @@ def _option(name, label, kind, default, info, **extra):
 
 def _rows(locale):
     from ruinedfooocus.backends.sculta import runner
-    from ruinedfooocus.features.generation import mesh_tools_pipeline as gpu
+    from ruinedfooocus.features.generation import mesh_face, mesh_tools_pipeline as gpu
 
     units = {
         "mm": localize("Millimetres", locale),
@@ -142,6 +143,43 @@ def _rows(locale):
             + on_gpu,
             "3d",
             [bake, resolution, padding],
+        ),
+        (
+            gpu.PREFIX + "face",
+            localize("Redraw the face", locale),
+            localize(
+                "Sharpens a character's face: an image model redraws the head from the front "
+                "and the result is painted onto the texture. The shape stays. Describe the "
+                "face and the style in the prompt.",
+                locale,
+            )
+            + " "
+            + on_gpu,
+            "3d",
+            [
+                _option(
+                    "model",
+                    localize("Image model", locale),
+                    "COMBO",
+                    (models := mesh_face.image_models() or [""])[0],
+                    localize("Choose one that draws the character's style well.", locale),
+                    choices=models,
+                ),
+                _option(
+                    "strength",
+                    localize("Strength", locale),
+                    "FLOAT",
+                    0.45,
+                    localize(
+                        "Low values keep the face as it is and only sharpen it; high values "
+                        "also mend broken eyes.",
+                        locale,
+                    ),
+                    min=0.1,
+                    max=0.9,
+                    step=0.05,
+                ),
+            ],
         ),
         (
             gpu.PREFIX + "render",
@@ -273,7 +311,7 @@ def editor_rows(locale=None) -> list[dict]:
                     if only_sculta
                     else gpu.source_suffixes(gpu.tool(template))
                 ),
-                prompt=False,
+                prompt=template == gpu.PREFIX + "face",
                 negative=False,
                 voice_ref=False,
                 installed=installed,

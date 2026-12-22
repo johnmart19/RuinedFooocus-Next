@@ -4164,5 +4164,9 @@
   "shell.cancel_failed": "Annuleren mislukt.",
   "models.mesh_quality": "3D-kwaliteit",
   "models.mesh_quality_help": "Hoog en Beste behouden fijne details zoals haar en gespen, met 2 of 3 miljoen driehoeken en een 8K-textuur. Ze duren 5 tot 6 minuten en geven bestanden van ongeveer 150 MB. Waarden die je hieronder instelt, blijven gelden.",
-  "models.quality_best": "Beste"
+  "models.quality_best": "Beste",
+  "mesh_tools.redraw_the_face": "Gezicht opnieuw tekenen",
+  "mesh_tools.redraw_the_face_help": "Maakt het gezicht van een personage scherp: een beeldmodel tekent het hoofd van voren opnieuw en het resultaat wordt op de textuur geschilderd. De vorm blijft. Beschrijf het gezicht en de stijl in de prompt.",
+  "mesh_tools.face_model_help": "Kies er een die de stijl van het personage goed tekent.",
+  "mesh_tools.face_strength_help": "Lage waarden laten het gezicht zoals het is en maken het alleen scherper; hoge waarden herstellen ook kapotte ogen."
 }

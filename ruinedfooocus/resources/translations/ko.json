@@ -4164,5 +4164,9 @@
   "shell.cancel_failed": "취소하지 못했습니다.",
   "models.mesh_quality": "3D 품질",
   "models.mesh_quality_help": "높음과 최고는 머리카락과 버클 같은 세부를 유지하며 200만 또는 300만 개의 삼각형과 8K 텍스처를 사용합니다. 5~6분이 걸리고 파일 크기는 약 150MB입니다. 아래에서 설정한 값은 유지됩니다.",
-  "models.quality_best": "최고"
+  "models.quality_best": "최고",
+  "mesh_tools.redraw_the_face": "얼굴 다시 그리기",
+  "mesh_tools.redraw_the_face_help": "캐릭터의 얼굴을 선명하게 만듭니다. 이미지 모델이 머리를 정면에서 다시 그리고 결과를 텍스처에 칠합니다. 형태는 그대로입니다. 프롬프트에 얼굴과 스타일을 설명하세요.",
+  "mesh_tools.face_model_help": "캐릭터의 스타일을 잘 그리는 모델을 선택하세요.",
+  "mesh_tools.face_strength_help": "낮은 값은 얼굴을 유지하며 선명하게만 하고, 높은 값은 망가진 눈도 고칩니다."
 }

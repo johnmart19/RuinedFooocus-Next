@@ -4164,5 +4164,9 @@
   "shell.cancel_failed": "キャンセルできませんでした。",
   "models.mesh_quality": "3D品質",
   "models.mesh_quality_help": "「高」と「最高」は髪やバックルなどの細部を保ち、200万または300万ポリゴンと8Kテクスチャで作成します。5～6分かかり、ファイルは約150 MBです。下で設定した値はそのまま使われます。",
-  "models.quality_best": "最高"
+  "models.quality_best": "最高",
+  "mesh_tools.redraw_the_face": "顔を描き直す",
+  "mesh_tools.redraw_the_face_help": "キャラクターの顔をくっきりさせます。画像モデルが正面から頭部を描き直し、結果をテクスチャに描き込みます。形状は変わりません。顔と画風をプロンプトで説明してください。",
+  "mesh_tools.face_model_help": "キャラクターの画風を得意とするモデルを選んでください。",
+  "mesh_tools.face_strength_help": "低い値では顔をそのままに鮮明にするだけです。高い値では崩れた目も直します。"
 }

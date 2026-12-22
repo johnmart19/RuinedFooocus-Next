@@ -4164,5 +4164,9 @@
   "shell.cancel_failed": "Abbrechen fehlgeschlagen.",
   "models.mesh_quality": "3D-Qualität",
   "models.mesh_quality_help": "„Hoch“ und „Beste“ erhalten feine Details wie Haare und Schnallen, mit 2 oder 3 Millionen Dreiecken und einer 8K-Textur. Sie brauchen 5 bis 6 Minuten und ergeben Dateien von etwa 150 MB. Unten eingestellte Werte bleiben erhalten.",
-  "models.quality_best": "Beste"
+  "models.quality_best": "Beste",
+  "mesh_tools.redraw_the_face": "Gesicht neu zeichnen",
+  "mesh_tools.redraw_the_face_help": "Macht das Gesicht einer Figur scharf: Ein Bildmodell zeichnet den Kopf von vorn neu, und das Ergebnis wird auf die Textur gemalt. Die Form bleibt. Beschreibe Gesicht und Stil im Prompt.",
+  "mesh_tools.face_model_help": "Wähle eines, das den Stil der Figur gut zeichnet.",
+  "mesh_tools.face_strength_help": "Niedrige Werte lassen das Gesicht, wie es ist, und schärfen es nur; hohe Werte reparieren auch kaputte Augen."
 }

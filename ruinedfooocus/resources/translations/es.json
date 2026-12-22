@@ -4164,5 +4164,9 @@
   "shell.cancel_failed": "No se pudo cancelar.",
   "models.mesh_quality": "Calidad 3D",
   "models.mesh_quality_help": "Alta y Máxima conservan detalles finos como el pelo y las hebillas, con 2 o 3 millones de triángulos y una textura 8K. Tardan de 5 a 6 minutos y crean archivos de unos 150 MB. Se respetan los valores que ajustes abajo.",
-  "models.quality_best": "Máxima"
+  "models.quality_best": "Máxima",
+  "mesh_tools.redraw_the_face": "Redibujar la cara",
+  "mesh_tools.redraw_the_face_help": "Da nitidez a la cara de un personaje: un modelo de imagen redibuja la cabeza de frente y el resultado se pinta en la textura. La forma no cambia. Describe la cara y el estilo en el prompt.",
+  "mesh_tools.face_model_help": "Elige uno que dibuje bien el estilo del personaje.",
+  "mesh_tools.face_strength_help": "Los valores bajos conservan la cara y solo la afinan; los altos también reparan ojos defectuosos."
 }

@@ -17,7 +17,7 @@ ENGINE_KEY = "mesh_tool_engine"
 NOTE_KEY = "mesh_tool_note"
 PREFIX = "mesh:"
 GROUP = "mesh_tools"
-TOOLS = ("decimate", "unwrap", "render")
+TOOLS = ("decimate", "unwrap", "render", "face")
 # Render views as cameras around the mesh: (yaw, pitch) from the front.
 VIEWS = {
     "front": (0.0, 0.0),
@@ -35,6 +35,8 @@ MESH_SUFFIXES = (".glb", ".obj", ".stl", ".gltf")
 
 
 def source_suffixes(name):
+    if name == "face":
+        return (".glb",)
     return (".glb", ".obj", ".stl") if name == "decimate" else MESH_SUFFIXES
 
 
@@ -586,6 +588,11 @@ class pipeline:
         values = options(gen_data)
         if callback is not None:
             callback(0, 0, 0, 1, None)
+        if name == "face":
+            # Drawn by an image model: no other engine can stand in.
+            results = self._comfy_with_retry(name, source, values, gen_data, callback)
+            gen_data[ENGINE_KEY] = "ComfyUI"
+            return results
         gpu_error = None
         if gpu_device() is not None:
             try:
@@ -661,6 +668,19 @@ class pipeline:
                 except Exception:  # RF's callback raises to stop; the hook sees it.
                     pass
 
+        if name == "face":
+            from ruinedfooocus.features.generation import mesh_face
+
+            def run_graph(prompt, outputs):
+                files = workflow_runner.run(
+                    prompt, outputs, progress=progress, check_cancelled=stopped
+                )
+                if not files:
+                    raise RuntimeError("ComfyUI wrote no result.")
+                return files
+
+            path = mesh_face.run(source, values, gen_data, run_graph)
+            return [media_files.MediaResult(path, "3d", media_files.mesh_info(path))]
         triangles = mesh_triangles(source) if name == "decimate" else None
         staged_request = {"media_model_path": str(source)}
         with comfy_templates.staged_sources(staged_request) as staged:

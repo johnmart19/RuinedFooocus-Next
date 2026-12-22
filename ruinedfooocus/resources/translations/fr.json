@@ -4164,5 +4164,9 @@
   "shell.cancel_failed": "Échec de l'annulation.",
   "models.mesh_quality": "Qualité 3D",
   "models.mesh_quality_help": "Élevée et Maximale gardent les détails fins comme les cheveux et les boucles, avec 2 ou 3 millions de triangles et une texture 8K. Comptez 5 à 6 minutes et des fichiers d'environ 150 Mo. Les valeurs réglées ci-dessous sont conservées.",
-  "models.quality_best": "Maximale"
+  "models.quality_best": "Maximale",
+  "mesh_tools.redraw_the_face": "Redessiner le visage",
+  "mesh_tools.redraw_the_face_help": "Rend net le visage d'un personnage : un modèle d'image redessine la tête de face et le résultat est peint sur la texture. La forme ne change pas. Décrivez le visage et le style dans le prompt.",
+  "mesh_tools.face_model_help": "Choisissez-en un qui dessine bien le style du personnage.",
+  "mesh_tools.face_strength_help": "Les valeurs basses gardent le visage et l'affinent seulement ; les valeurs hautes réparent aussi les yeux abîmés."
 }

@@ -4164,5 +4164,9 @@
   "shell.cancel_failed": "Det gick inte att avbryta.",
   "models.mesh_quality": "3D-kvalitet",
   "models.mesh_quality_help": "Hög och Bästa behåller fina detaljer som hår och spännen, med 2 eller 3 miljoner trianglar och en 8K-textur. De tar 5 till 6 minuter och ger filer på cirka 150 MB. Värden du ställer in nedan behålls.",
-  "models.quality_best": "Bästa"
+  "models.quality_best": "Bästa",
+  "mesh_tools.redraw_the_face": "Rita om ansiktet",
+  "mesh_tools.redraw_the_face_help": "Gör en figurs ansikte skarpt: en bildmodell ritar om huvudet framifrån och resultatet målas på texturen. Formen är kvar. Beskriv ansiktet och stilen i prompten.",
+  "mesh_tools.face_model_help": "Välj en som ritar figurens stil bra.",
+  "mesh_tools.face_strength_help": "Låga värden behåller ansiktet och gör det bara skarpare; höga värden lagar även trasiga ögon."
 }

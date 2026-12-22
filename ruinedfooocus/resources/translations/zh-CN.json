@@ -4164,5 +4164,9 @@
   "shell.cancel_failed": "取消失败。",
   "models.mesh_quality": "3D 质量",
   "models.mesh_quality_help": "“高”和“最佳”保留头发、搭扣等细节，使用 200 万或 300 万个三角面和 8K 纹理。需要 5 到 6 分钟，文件约 150 MB。您在下方设置的值会保留。",
-  "models.quality_best": "最佳"
+  "models.quality_best": "最佳",
+  "mesh_tools.redraw_the_face": "重绘面部",
+  "mesh_tools.redraw_the_face_help": "让角色的面部变清晰：图像模型从正面重绘头部，再把结果绘制到贴图上。形状保持不变。请在提示词中描述面部和风格。",
+  "mesh_tools.face_model_help": "选择擅长该角色风格的模型。",
+  "mesh_tools.face_strength_help": "较低的值保留原有面部，只使其更清晰；较高的值还能修复损坏的眼睛。"
 }

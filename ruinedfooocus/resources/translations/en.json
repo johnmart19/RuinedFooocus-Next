@@ -4164,5 +4164,9 @@
   "shell.cancel_failed": "Cancel failed.",
   "models.mesh_quality": "3D quality",
   "models.mesh_quality_help": "High and Best keep fine details such as hair and buckles, with 2 or 3 million triangles and an 8K texture. They take 5 to 6 minutes and make files of about 150 MB. Values you set below are kept.",
-  "models.quality_best": "Best"
+  "models.quality_best": "Best",
+  "mesh_tools.redraw_the_face": "Redraw the face",
+  "mesh_tools.redraw_the_face_help": "Sharpens a character's face: an image model redraws the head from the front and the result is painted onto the texture. The shape stays. Describe the face and the style in the prompt.",
+  "mesh_tools.face_model_help": "Choose one that draws the character's style well.",
+  "mesh_tools.face_strength_help": "Low values keep the face as it is and only sharpen it; high values also mend broken eyes."
 }

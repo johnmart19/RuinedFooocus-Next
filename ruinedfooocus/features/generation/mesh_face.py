@@ -1,0 +1,279 @@
+"""Redraw a 3D character's face with an image model and paint it back onto the model.
+
+A face is a small part of a full-body picture, so 3D models get their eyes smeared or
+uneven. This looks at the head straight from the front, lets an image model redraw that
+view lightly, and projects the result onto the texture. Shape, UVs and the other maps stay.
+"""
+
+import math
+from pathlib import Path
+
+DISTANCE = 2.0  # In mesh units: 1 is the model's bounding-sphere diameter.
+VIEW = 1024
+HEAD = 2.3  # The view's height in face heights.
+
+
+class NoFace(ValueError):
+    pass
+
+
+def _angle(height):
+    return math.degrees(2 * math.atan(height / 2 / DISTANCE))
+
+
+def _camera(prompt, key, mesh, height, x=0.0, y=0.0):
+    prompt[key] = {
+        "class_type": "CreateCameraInfo",
+        "inputs": {
+            "mode": "orbit",
+            "mode.yaw": 0.0,
+            "mode.pitch": 0.0,
+            "mode.distance": DISTANCE,
+            "target_x": x,
+            "target_y": y,
+            "target_z": 0.0,
+            "roll": 0.0,
+            "fov": _angle(height),
+            "zoom": 1.0,
+            "camera_type": "perspective",
+            "mesh": mesh,
+        },
+    }
+    return [key, 0]
+
+
+def _view(prompt, key, mesh, camera, size):
+    prompt[key] = {
+        "class_type": "RenderMesh",
+        "inputs": {
+            "mesh": mesh,
+            "mode": "auto",
+            "width": size,
+            "height": size,
+            "background": "#d8d8d8",
+            "camera_info": camera,
+        },
+    }
+    return [key, 0]
+
+
+def _mesh(prompt, model_file):
+    prompt["face:load"] = {
+        "class_type": "Load3DAdvanced",
+        "inputs": {"model_file": model_file, "viewport_state": "", "width": 1024, "height": 1024},
+    }
+    prompt["face:mesh"] = {
+        "class_type": "Get3DComponents",
+        "inputs": {"model_3d": ["face:load", 0]},
+    }
+    return ["face:mesh", 0]
+
+
+def front_graph(model_file):
+    """The whole model from the front, to look for its face in."""
+    prompt = {}
+    mesh = _mesh(prompt, model_file)
+    image = _view(prompt, "face:front", mesh, _camera(prompt, "face:camera", mesh, 1.0), 2048)
+    prompt["face:save"] = {
+        "class_type": "SaveImage",
+        "inputs": {"images": image, "filename_prefix": "rf-face"},
+    }
+    return prompt, ["face:save"]
+
+
+def head_view(box, size):
+    """(height, x, y) of the head's view in mesh units, from a face box in the front view."""
+    left, top, right, bottom = box
+    height = min((bottom - top) * HEAD / size, 1.0)
+    return (
+        height,
+        ((left + right) / 2 / size) - 0.5,
+        # A little above the face's middle, where the hair is.
+        0.5 - ((top + bottom) / 2 - (bottom - top) * 0.12) / size,
+    )
+
+
+def face_mask(box, view, size):
+    """What is painted back: the face with a soft edge, in the head view's pixels."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    height, x, y = view
+    left, top, right, bottom = box
+
+    def place(px, py):
+        return (
+            ((px / size - 0.5 - x) / height + 0.5) * VIEW,
+            ((y - 0.5 + py / size) / height + 0.5) * VIEW,
+        )
+
+    wide, tall = (right - left) * 0.22, (bottom - top) * 0.2
+    corners = (*place(left - wide, top - tall), *place(right + wide, bottom + tall * 0.6))
+    mask = Image.new("RGB", (VIEW, VIEW))
+    radius = (corners[2] - corners[0]) * 0.4
+    ImageDraw.Draw(mask).rounded_rectangle(corners, radius, fill="white")
+    return mask.filter(ImageFilter.GaussianBlur(VIEW / 40))
+
+
+def redraw_graph(model_file, view, mask_file, drawing, drawing_outputs):
+    """``drawing``: an image-to-image graph whose source picture is replaced by the head's
+    view; its result is painted onto the model's texture, which is saved as a picture."""
+    prompt = dict(drawing)
+    mesh = _mesh(prompt, model_file)
+    height, x, y = view
+    camera = _camera(prompt, "face:camera", mesh, height, x, y)
+    image = _view(prompt, "face:head", mesh, camera, VIEW)
+    sources = [
+        key
+        for key, node in drawing.items()
+        if node["class_type"] == "LoadImage" and node["inputs"].get("image") == mask_file
+    ]
+    for node in prompt.values():
+        for name, value in node["inputs"].items():
+            if isinstance(value, list) and len(value) == 2 and value[0] in sources:
+                node["inputs"][name] = image
+    for key in sources:
+        prompt.pop(key)
+    drawn = prompt[drawing_outputs[0]]["inputs"]["images"]
+    for key in drawing_outputs:
+        prompt.pop(key, None)
+    prompt["face:mask_file"] = {"class_type": "LoadImage", "inputs": {"image": mask_file}}
+    prompt["face:mask"] = {
+        "class_type": "ImageToMask",
+        "inputs": {"image": ["face:mask_file", 0], "channel": "red"},
+    }
+    prompt["face:bake"] = {
+        "class_type": "BakeTextureFromViews",
+        "inputs": {
+            "mesh": mesh,
+            "images": drawn,
+            "camera_info": camera,
+            "resolution": 0,
+            "blend_exponent": 4.0,
+            "fill_unseen": False,
+            "mask": ["face:mask", 0],
+        },
+    }
+    prompt["face:save"] = {
+        "class_type": "SaveImage",
+        "inputs": {"images": ["face:bake", 0], "filename_prefix": "rf-face"},
+    }
+    return prompt, ["face:save"]
+
+
+def _texture_view(document):
+    """The buffer view of the model's one colour picture."""
+    images = {
+        document["textures"][texture["index"]].get("source")
+        for material in document.get("materials") or []
+        if (texture := (material.get("pbrMetallicRoughness") or {}).get("baseColorTexture"))
+    }
+    if len(images) != 1:
+        return None
+    image = document["images"][images.pop()]
+    return (image, image["bufferView"]) if "bufferView" in image else None
+
+
+def with_texture(source, texture, target):
+    """``source`` (a GLB) with another colour picture; every other byte of it is kept."""
+    from ruinedfooocus.features.generation.mesh_tools_pipeline import _read_glb, _write_glb
+
+    read = _read_glb(Path(source).read_bytes())
+    found = _texture_view(read[0]) if read else None
+    if found is None:
+        raise ValueError("This tool needs a GLB with one colour texture, as RF's 3D models have.")
+    document, binary = read
+    image, colour = found
+    packed = bytearray()
+    for index, view in enumerate(document["bufferViews"]):
+        start = view.get("byteOffset", 0)
+        data = binary[start : start + view["byteLength"]]
+        if index == colour:
+            data = Path(texture).read_bytes()
+        view["byteOffset"], view["byteLength"] = len(packed), len(data)
+        packed += data + b"\0" * (-len(data) % 4)
+    image["mimeType"] = "image/png"
+    document["buffers"][0]["byteLength"] = len(packed)
+    _write_glb(Path(target), document, bytes(packed))
+
+
+def has_texture(source):
+    from ruinedfooocus.features.generation.mesh_tools_pipeline import _read_glb
+
+    read = _read_glb(Path(source).read_bytes())
+    return bool(read and _texture_view(read[0]))
+
+
+def image_models():
+    """Installed models that draw from text, the default image model first."""
+    from ruinedfooocus.features.generation import comfy_templates
+    import ruinedfooocus.app.state as shared
+
+    names = [
+        name
+        for name in shared.models.get_names("checkpoints")
+        if (template := comfy_templates.template_for(name))
+        and comfy_templates.text_to_image(template)
+    ]
+    default = shared.settings.default_settings.get("base_model")
+    return sorted(names, key=lambda name: name != default)
+
+
+def run(source, values, gen_data, run_graph):
+    """The new GLB, in RF's cache. ``run_graph(prompt, outputs)`` returns the files a
+    graph wrote there."""
+    import uuid
+
+    import folder_paths
+    from PIL import Image
+
+    from ruinedfooocus.features.generation import comfy_templates
+    from ruinedfooocus.features.image_processing.face_finder import find_faces
+    import ruinedfooocus.app.state as shared
+
+    if not has_texture(source):
+        raise ValueError("This tool needs a GLB with one colour texture, as RF's 3D models have.")
+    model = values.get("model") or next(iter(image_models()), None)
+    path = shared.models.get_file("checkpoints", model) if model else None
+    template = comfy_templates.template_for(model) if path else None
+    if template is None:
+        raise ValueError("Install an image model first: it draws the face.")
+    folder = Path(folder_paths.get_input_directory())
+    folder.mkdir(parents=True, exist_ok=True)
+    mask_file = f"rf-face-{uuid.uuid4().hex}.png"
+    with comfy_templates.staged_sources({"media_model_path": str(source)}) as staged:
+        model_file = staged[comfy_templates.MEDIA_MODEL_KEY]
+        picture = Path(run_graph(*front_graph(model_file))[0])
+        front = Image.open(picture).convert("RGB")
+        picture.unlink(missing_ok=True)
+        faces = find_faces(front)
+        if not faces:
+            raise NoFace("No face found from the front. The model must look forward.")
+        view = head_view(faces[0], front.width)
+        try:
+            face_mask(faces[0], view, front.width).save(folder / mask_file)
+            data = {
+                "positive_prompt": gen_data.get("prompt") or "portrait, detailed eyes",
+                "negative_prompt": gen_data.get("negative") or "",
+                "seed": gen_data.get("seed"),
+                "performance_selection": "Model Defaults",
+                "width": VIEW,
+                "height": VIEW,
+                "hires_enabled": False,
+                comfy_templates.SOURCE_KEY: {
+                    "image": mask_file,  # Stands in for the head's view.
+                    "mask": None,
+                    "denoise": min(max(float(values.get("strength") or 0.45), 0.1), 0.9),
+                    "grow": 0,
+                    "margins": (0, 0, 0, 0),
+                    "feather": 0,
+                },
+            }
+            drawing, outputs = comfy_templates.build(template, path, data)
+            textures = run_graph(*redraw_graph(model_file, view, mask_file, drawing, outputs))
+        finally:
+            (folder / mask_file).unlink(missing_ok=True)
+    texture = Path(textures[0])
+    target = texture.with_suffix(".glb")
+    with_texture(source, texture, target)
+    texture.unlink(missing_ok=True)
+    return target
