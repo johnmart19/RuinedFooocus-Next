@@ -274,6 +274,8 @@ export const EditorPage: React.FC = () => {
   const [transformOp, setTransformOp] = useState("resize");
   const [transformWidth, setTransformWidth] = useState(1024);
   const [transformHeight, setTransformHeight] = useState(1024);
+  const [transformX, setTransformX] = useState(0);
+  const [transformY, setTransformY] = useState(0);
   const [transformFit, setTransformFit] = useState("contain");
   const [transformInterp, setTransformInterp] = useState("bicubic");
   const [transformFsrVer, setTransformFsrVer] = useState("fsr4");
@@ -487,6 +489,20 @@ export const EditorPage: React.FC = () => {
       ))}
     </div>
   );
+  const featherField = (
+    <label className="flex items-center justify-between gap-2">
+      <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Feather")}</span>
+      <input
+        type="number"
+        min={0}
+        max={256}
+        step={4}
+        value={outpaintFeather}
+        onChange={(e) => setOutpaintFeather(Number(e.target.value))}
+        className="rf-input w-24 px-2 py-1"
+      />
+    </label>
+  );
   const canvasMode: CanvasMode = sendsMask
     ? "mask"
     : action === "paint"
@@ -685,6 +701,8 @@ export const EditorPage: React.FC = () => {
         transform_operation: transformOp,
         transform_width: transformWidth,
         transform_height: transformHeight,
+        transform_x: transformX,
+        transform_y: transformY,
         transform_fit: transformFit,
         transform_interpolation: transformInterp,
         transform_fsr_version: transformFsrVer,
@@ -1519,18 +1537,7 @@ export const EditorPage: React.FC = () => {
               {t("Outpaint margins (px)")}
             </div>
             {marginFields}
-            <label className="flex items-center justify-between gap-2">
-              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Feather")}</span>
-              <input
-                type="number"
-                min={0}
-                max={256}
-                step={4}
-                value={outpaintFeather}
-                onChange={(e) => setOutpaintFeather(Number(e.target.value))}
-                className="rf-input w-24 px-2 py-1"
-              />
-            </label>
+            {featherField}
           </div>
         )}
 
@@ -2385,6 +2392,28 @@ export const EditorPage: React.FC = () => {
                 </label>
               </div>
             )}
+            {transformOp === "crop" && (
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    ["X", transformX, setTransformX],
+                    ["Y", transformY, setTransformY],
+                  ] as const
+                ).map(([label, value, onValue]) => (
+                  <label key={label} className="space-y-0.5">
+                    <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{label}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={16384}
+                      value={value}
+                      onChange={(e) => onValue(Number(e.target.value))}
+                      className="rf-input w-full px-2 py-1"
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
             {transformOp === "resize" && (
               <>
                 <div className="grid grid-cols-2 gap-2">
@@ -2501,6 +2530,7 @@ export const EditorPage: React.FC = () => {
             {transformOp === "pad" && (
               <div className="space-y-2">
                 {marginFields}
+                {featherField}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">

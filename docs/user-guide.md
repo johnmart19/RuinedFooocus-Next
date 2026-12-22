@@ -325,7 +325,7 @@ takes one colour channel, selects a colour or a brightness threshold, or inverts
 
 **Limit adjustment to painted selection mask** changes only what you paint over (not for curves).
 
-**Transforming.** **crop-to-mask** crops to the part you paint over, and **pad** adds the margins you enter. **Straighten** turns by any angle and crops so there are no empty corners. **Resize** offers **AMD FSR**
+**Transforming.** **crop** cuts out a width and height, starting X and Y pixels from the top left. **crop-to-mask** crops to the part you paint over. **pad** adds the margins you enter; **Feather** blends them into the picture, 0 leaves it as it is. **Straighten** turns by any angle and crops so there are no empty corners. **Resize** offers **AMD FSR**
 interpolation: FSR 4, 3 and 2 run on supported GPUs once the AMD runtime is built, FSR 1 on any device, also the
 processor.
 
@@ -863,7 +863,7 @@ Clear the thumbnails under [Settings → Maintenance](settings.md#cache-storage)
   **Refresh chat runtime** reads them again; it loads and downloads nothing.
 - Use **New** (+) or **Edit** (pencil) beside the assistant list, enter a name and system instructions, then **Save**.
   Your conversation, message draft and model stay as they are.
-  An avatar is optional; without one, the General chat image is used. **Delete**, in the edit window, removes it at once.
+  An avatar is optional; without one, the General chat image is used. **Delete**, in the edit window, asks first.
   General chat can be edited but not deleted. SillyTavern character cards work too.
   Select **General chat** for a conversation without a character. See [assistants](chat-assistants.md).
 - **What Chat may make:** the top bar's row **Image · Video · 3D · Audio** switches each kind on
@@ -915,7 +915,7 @@ the window is in the background.
 - Defaults for the UI in `settings/settings.json`, custom resolutions in `settings/resolutions.json`, custom
   performance presets, UI themes and [UI translations](localization.md).
 - **Images → Main → Output format & defaults → Save current defaults** stores the selected model, sampling preset, size,
-  image number, seed, automatic negative prompt and output format for the next launch. It never stores prompts, uploads
+  image number, seed, styles, LoRAs, automatic negative prompt and output format for the next launch. It never stores prompts, uploads
   or a generated image.
 - **Settings → Hardware & Runtime** lists detected GPUs, selects the compute backend for image generation, Chat (`llama.cpp`) and background removal, and provides a single **Use CPU for everything** switch.
 - **Auto** follows the native device, memory and precision policy. Explicit CPU

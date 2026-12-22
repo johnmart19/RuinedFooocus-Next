@@ -6,7 +6,7 @@ read at start-up take effect after a restart (see [When a choice applies](#when-
 
 Images and Chat hold the controls for the current task; Settings holds lasting preferences.
 **Images → Main → Output format & defaults → Save current defaults** saves the current model, sampling
-preset, size, image number, seed, automatic negative prompt and output format for the next launch.
+preset, size, image number, seed, styles, LoRAs, automatic negative prompt and output format for the next launch.
 
 ## Where to look
 
@@ -222,7 +222,7 @@ models, outputs and profiles are retained.
 - **Start in offline mode**: no network at start-up, like `--offline`.
 - **Skip startup dependency checks**: no package installation, like
   `--skip-dependency-install`. Repair requests stay pending meanwhile.
-- **Check model catalogue updates on launch**: updates RuinedFooocus itself from Git at start-up, in a
+- **Automatically update RuinedFooocus**: updates RF from Git at start-up, in a
   source checkout. Off by default; offline start-up takes priority.
 
 ## API & Security
