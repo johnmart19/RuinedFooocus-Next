@@ -4233,5 +4233,19 @@
   "styles.anime_golden_village": "황금빛 마을",
   "styles.anime_clear_line_adventure": "클리어 라인 모험",
   "styles.anime_motion_ink": "움직이는 잉크",
-  "styles.anime_pink_and_blue": "핑크와 블루"
+  "styles.anime_pink_and_blue": "핑크와 블루",
+  "desktop.click_to_add_them_to_your_prompt_click_again_to_remove_them": "클릭하면 프롬프트에 추가되고 다시 클릭하면 제거됩니다.",
+  "desktop.new_random_prompt_for_every_image": "이미지마다 새 랜덤 프롬프트",
+  "desktop.generate_uses_these_options_instead_of_the_typed_prompt": "생성 시 입력한 프롬프트 대신 이 옵션을 사용합니다.",
+  "desktop.one_button_writes_a_new_prompt_for_every_image_the_typed_prompt_is_not": "One Button이 이미지마다 새 프롬프트를 작성하며 입력한 프롬프트는 사용되지 않습니다.",
+  "desktop.turn_off": "끄기",
+  "desktop.save_preset": "프리셋 저장",
+  "desktop.delete_preset_name": "프리셋 {name} 삭제",
+  "desktop.0_keeps_making_images_until_you_press_stop": "0이면 중지를 누를 때까지 계속 이미지를 만듭니다.",
+  "desktop.add_trigger_words_and_character_looks_when_generating": "생성할 때 트리거 단어와 캐릭터 외형 추가",
+  "desktop.goes_in_front_of_your_prompt_what_you_write_yourself_wins_a_red_dress": "프롬프트 앞에 들어갑니다. 직접 쓴 내용이 우선하며, 빨간 드레스라고 쓰면 평소 옷은 빠집니다.",
+  "desktop.character_looks": "캐릭터 외형",
+  "desktop.from_the_makers_page": "제작자 페이지에서",
+  "desktop.use_the_makers_strength_value": "제작자 권장 강도 사용: {value}",
+  "desktop.makers_notes": "제작자 메모"
 }

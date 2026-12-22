@@ -68,6 +68,33 @@ class OneButtonPresets:
     def _save_data(self, file_path, data):
         save_json(file_path, data)
 
+    def _bundled(self):
+        try:
+            return self._load_data(self.DEFAULT_OBP_FILE)
+        except (OSError, ValueError):
+            return {}
+
+    def own_names(self):
+        """Presets the user made: they can be deleted, the bundled ones come back."""
+        bundled = self._bundled()
+        return [name for name in self.opb_presets if name not in bundled]
+
+    def save(self, name, values):
+        name = " ".join(str(name).split())
+        if not name or len(name) > 60 or "/" in name:
+            raise ValueError("Give the preset a name of up to 60 characters, without a slash.")
+        if name in self._bundled() or name in (self.CUSTOM_OBP, self.RANDOM_PRESET_OBP):
+            raise ValueError("A built-in preset has this name. Choose another one.")
+        self.opb_presets[name] = dict(values)
+        self._save_data(self.OBP_FILE, self.opb_presets)
+
+    def delete(self, name):
+        if name not in self.own_names():
+            return False
+        del self.opb_presets[name]
+        self._save_data(self.OBP_FILE, self.opb_presets)
+        return True
+
     def resolve_name(self, name):
         # If both names were customized, a saved selection must keep its own values.
         return name if name in self.opb_presets else self.RENAMED.get(name, name)

@@ -4233,5 +4233,19 @@
   "styles.anime_golden_village": "Золотая деревня",
   "styles.anime_clear_line_adventure": "Приключение чистой линией",
   "styles.anime_motion_ink": "Тушь в движении",
-  "styles.anime_pink_and_blue": "Розовый и голубой"
+  "styles.anime_pink_and_blue": "Розовый и голубой",
+  "desktop.click_to_add_them_to_your_prompt_click_again_to_remove_them": "Нажмите, чтобы добавить их в промпт, нажмите ещё раз, чтобы убрать.",
+  "desktop.new_random_prompt_for_every_image": "Новый случайный промпт для каждого изображения",
+  "desktop.generate_uses_these_options_instead_of_the_typed_prompt": "Генерация использует эти параметры вместо введённого промпта.",
+  "desktop.one_button_writes_a_new_prompt_for_every_image_the_typed_prompt_is_not": "One Button пишет новый промпт для каждого изображения; введённый промпт не используется.",
+  "desktop.turn_off": "Выключить",
+  "desktop.save_preset": "Сохранить пресет",
+  "desktop.delete_preset_name": "Удалить пресет {name}",
+  "desktop.0_keeps_making_images_until_you_press_stop": "0 — создавать изображения, пока вы не нажмёте «Стоп».",
+  "desktop.add_trigger_words_and_character_looks_when_generating": "Добавлять слова-триггеры и внешность персонажа при генерации",
+  "desktop.goes_in_front_of_your_prompt_what_you_write_yourself_wins_a_red_dress": "Ставится перед промптом. Важнее то, что вы написали сами: красное платье заменит обычную одежду.",
+  "desktop.character_looks": "Внешность персонажа",
+  "desktop.from_the_makers_page": "Со страницы автора",
+  "desktop.use_the_makers_strength_value": "Использовать силу от автора: {value}",
+  "desktop.makers_notes": "Заметки автора"
 }

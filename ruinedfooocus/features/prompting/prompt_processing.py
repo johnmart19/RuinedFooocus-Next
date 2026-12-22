@@ -6,8 +6,8 @@ from ruinedfooocus.features.prompting.sdxl_styles import (
     load_styles,
 )
 from ruinedfooocus.features.prompting.one_button.build_dynamic_prompt import (
-    build_dynamic_prompt,
     build_dynamic_negative,
+    build_dynamic_prompt,
 )
 from ruinedfooocus.app.state import path_manager
 
@@ -221,24 +221,31 @@ def process_wildcards(wildcard_text, directory=None, *, _stack=()):
     return wildcard_text
 
 
-def use_random_prompt(gen_data, prompt):
-    from ruinedfooocus.features.gallery.image_metadata import read_metadata
+def lora_trigger_words(gen_data, prompt):
+    """The main trigger words of the chosen and typed LoRAs that the prompt lacks, and the
+    looks of a character LoRA, so the character stays the same in any scene.
 
-    if gen_data.get("_metadata_prompt") or read_metadata(prompt) is not None:
-        return False
-    if "obp_assume_direct_control" not in gen_data:
-        return False
-    # An empty image-conditioned prompt is intentional, not a request for OBP.
-    control = gen_data.get("controlnet")
-    tool = control.get("type") if control is not None else gen_data.get("cn_selection")
-    if control is None and tool == "Custom...":
-        tool = gen_data.get("cn_type")
-    image_conditioned = (
-        gen_data.get("input_image") is not None and tool not in (None, "", "None")
-    ) or ("inpaint_toggle" in gen_data and gen_data["inpaint_toggle"])
-    if image_conditioned:
-        return gen_data.get("obp_image_prompt", False)
-    return gen_data["obp_assume_direct_control"] or not prompt.strip()
+    Civitai lists a LoRA's main words first; later entries are optional extras (outfits,
+    poses), which stay buttons on the LoRA."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models.lora_names import merge_loras
+    from ruinedfooocus.features.models.lora_notes import looks, missing_looks
+    from ruinedfooocus.features.models.selection import clean_trigger_words
+
+    chosen = [{"name": row[1].split(" - ", 1)[-1]} for row in gen_data.get("loras") or ()]
+    typed, prompt, _ = parse_loras(prompt, "")
+    loras = merge_loras(chosen, typed, shared.models.get_names("loras") if typed else [])
+    missing = []
+    for lora in loras:
+        path = shared.models.get_file("loras", lora["name"])
+        info = shared.models.get_models_by_path("loras", path, fetch=False) if path else None
+        for tag in ",".join(clean_trigger_words((info or {}).get("trainedWords"))[:1]).split(","):
+            tag = tag.strip()
+            known = re.search(rf"(?<!\w){re.escape(tag)}(?!\w)", prompt, re.I)
+            if tag and not known and tag.casefold() not in map(str.casefold, missing):
+                missing.append(tag)
+        missing += [tag for tag in missing_looks(prompt, looks(info)) if tag not in missing]
+    return ", ".join(missing)
 
 
 def process_prompt(style, prompt, negative, gen_data=None):
@@ -278,50 +285,22 @@ def process_prompt(style, prompt, negative, gen_data=None):
         enhanced = True
         return result
 
-    if use_random_prompt(gen_data, prompt):
-        from ruinedfooocus.features.prompting.one_button.prompt_formats import (
-            format_for,
-            engine_mode,
-            finalize,
-        )
+    if gen_data.get("random_prompt"):
+        # One Button writes every image's prompt, in place of what is typed.
+        from ruinedfooocus.features.prompting.one_button.random_prompt import random_prompt
 
-        prompt_format = format_for(
-            gen_data.get("OBP_modeltype", "Auto"), gen_data.get("base_model_name")
-        )
-        prompt = build_dynamic_prompt(
-            insanitylevel=gen_data["obp_insanitylevel"],
-            forcesubject=gen_data["obp_subject"],
-            artists=gen_data["obp_artist"],
-            subtypeobject=gen_data["obp_chosensubjectsubtypeobject"],
-            subtypehumanoid=gen_data["obp_chosensubjectsubtypehumanoid"],
-            subtypeconcept=gen_data["obp_chosensubjectsubtypeconcept"],
-            gender=gen_data["obp_chosengender"],
-            imagetype=gen_data["obp_imagetype"],
-            imagemodechance=gen_data["obp_imagemodechance"],
-            givensubject=gen_data["obp_givensubject"],
-            smartsubject=gen_data["obp_smartsubject"],
-            overrideoutfit=gen_data["obp_givenoutfit"],
-            prefixprompt=gen_data["obp_prefixprompt"],
-            suffixprompt=gen_data["obp_suffixprompt"],
-            giventypeofimage=gen_data["obp_giventypeofimage"],
-            antivalues=gen_data["obp_antistring"],
-            OBP_preset=gen_data["OBP_preset"],
-            advancedprompting=False,
-            base_model=engine_mode(prompt_format),
-            prompt_enhancer=gen_data["OBP_promptenhance"],
-            enhancer=enhance_once,
-        )
-        prompt = finalize(prompt, prompt_format)
+        prompt = random_prompt(gen_data["random_prompt"], gen_data.get("base_model_name"))
 
     # styles
     available_styles = load_styles()
     from ruinedfooocus.features.prompting.style_catalog import resolve_inline_styles
 
     styles, prompt = resolve_inline_styles(prompt, style, available_styles)
-    if "lora_keywords" in gen_data:
-        keywords = gen_data["lora_keywords"]
-    else:
-        keywords = ""
+    keywords = (
+        lora_trigger_words(gen_data, prompt)
+        if any(str(name).removeprefix("Style: ") == "LoRA keywords" for name in styles)
+        else ""
+    )
     provenance = {}
     p_txt, n_txt = apply_style(
         styles,

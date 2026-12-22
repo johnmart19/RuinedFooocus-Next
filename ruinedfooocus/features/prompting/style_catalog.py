@@ -18,7 +18,7 @@ STYLE_ALIASES = {
 PROCESSORS = {
     "None": ("{prompt}", ""),
     "Style: Pick Random": ("{prompt}", ""),
-    "LoRA keywords": ("{prompt} {lora_keywords}", ""),
+    "LoRA keywords": ("{lora_keywords}, {prompt}", ""),
     "Local chat model": ("{prompt}", ""),
 }
 GROUP_NAMES = {

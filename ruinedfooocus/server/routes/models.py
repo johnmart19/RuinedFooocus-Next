@@ -397,6 +397,17 @@ def lora_fit(checkpoint: str = Query(...)):
     return {"checkpoint": checkpoint, "model_class": model_class, "loras": result}
 
 
+@router.get("/loras/notes", dependencies=[Depends(require_auth)])
+def lora_notes(name: str = Query(...)):
+    """What the maker says about using an installed LoRA: outfits, strength and notes."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models.lora_notes import notes
+
+    if name not in shared.models.get_names("loras"):
+        raise HTTPException(404, "This LoRA is not installed.")
+    return notes(shared.models, name)
+
+
 @router.get("/installed", dependencies=[Depends(require_auth)])
 def list_installed_models(
     request: Request,

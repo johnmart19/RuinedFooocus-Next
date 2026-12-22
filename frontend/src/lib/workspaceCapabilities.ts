@@ -63,6 +63,8 @@ export interface WorkspaceDraft {
   imageNumber: number;
   selectedStyles: string[];
   autoNegative: boolean;
+  /** One Button options while it writes a new prompt for every image. */
+  randomPrompt: Record<string, unknown> | null;
   upscaler: string;
   upscaleTarget: string;
   upscaleFactor: string;
@@ -203,6 +205,7 @@ export function createDefaultDraft(defaults?: Record<string, unknown> | null): W
     imageNumber: typeof defs.image_number === "number" ? defs.image_number : 1,
     selectedStyles: [],
     autoNegative: false,
+    randomPrompt: null,
     upscaler: typeof defs.automatic_upscale === "string" ? defs.automatic_upscale : "Off",
     upscaleTarget: "Generated image",
     upscaleFactor: "any",

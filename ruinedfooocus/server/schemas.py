@@ -4,6 +4,39 @@ from typing import Literal, Any
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
+class OneButtonRequest(BaseModel):
+    """One Button Prompt; options left out take the chosen preset's values."""
+
+    preset: str = "Standard"
+    subject: str = ""  # optional free-text subject
+    checkpoint: str | None = None
+    model_type: str | None = None  # prompt format; default matches the checkpoint
+    insanity_level: int | None = Field(default=None, ge=1, le=10)
+    subject_type: str | None = None
+    artist: str | None = None
+    image_type: str | None = None
+    image_mode_chance: int | None = Field(default=None, ge=1, le=100)
+    gender: str | None = None
+    subtype_object: str | None = None
+    subtype_humanoid: str | None = None
+    subtype_concept: str | None = None
+    given_subject: str | None = None
+    smart_subject: bool | None = None
+    given_outfit: str | None = None
+    given_type_of_image: str | None = None
+    prefix: str | None = None
+    suffix: str | None = None
+    antistring: str | None = None
+    prompt_enhance: str | None = None
+
+
+class OneButtonPresetRequest(BaseModel):
+    """A preset to save: a name, and the preset and options it is made from."""
+
+    name: str
+    options: OneButtonRequest
+
+
 class LoraSelection(BaseModel):
     name: str
     strength: float = 1.0
@@ -66,7 +99,8 @@ class GenerationJobRequest(BaseModel):
     clip_skip: int | None = None
     seed: int = -1
     random_seed: bool = True
-    image_number: int = Field(default=1, ge=1, le=64)
+    # 0 keeps making images until the job is stopped.
+    image_number: int = Field(default=1, ge=0, le=64)
     styles: list[str] = Field(default_factory=list)
     loras: list[LoraSelection] = Field(default_factory=list)
     scheduled_lora: dict[str, Any] | None = None
@@ -75,6 +109,8 @@ class GenerationJobRequest(BaseModel):
     # Optional check: the selected upscaler must enlarge by exactly this factor.
     automatic_upscale_factor: int | None = None
     auto_negative: bool = False
+    # One Button writes a new prompt for every image, in place of ``prompt``.
+    random_prompt: OneButtonRequest | None = None
     comfy_template: str = ""
     comfy_template_options: dict[str, dict[str, Any]] = Field(default_factory=dict)
     # Video & audio models: length in frames, frame rate, audio seconds, and optional input media.
@@ -196,32 +232,6 @@ class StyleTextRequest(BaseModel):
     prompt: str = ""
     negative_prompt: str = ""
     styles: list[str] = Field(default_factory=list)
-
-
-class OneButtonRequest(BaseModel):
-    """One Button Prompt; options left out take the chosen preset's values."""
-
-    preset: str = "Standard"
-    subject: str = ""  # optional free-text subject
-    checkpoint: str | None = None
-    model_type: str | None = None  # prompt format; default matches the checkpoint
-    insanity_level: int | None = Field(default=None, ge=1, le=10)
-    subject_type: str | None = None
-    artist: str | None = None
-    image_type: str | None = None
-    image_mode_chance: int | None = Field(default=None, ge=1, le=100)
-    gender: str | None = None
-    subtype_object: str | None = None
-    subtype_humanoid: str | None = None
-    subtype_concept: str | None = None
-    given_subject: str | None = None
-    smart_subject: bool | None = None
-    given_outfit: str | None = None
-    given_type_of_image: str | None = None
-    prefix: str | None = None
-    suffix: str | None = None
-    antistring: str | None = None
-    prompt_enhance: str | None = None
 
 
 class VariationsRequest(BaseModel):

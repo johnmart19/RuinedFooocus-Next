@@ -1,0 +1,80 @@
+"""A One Button prompt from a preset and the options changed on top of it."""
+
+from .one_button_presets import OneButtonPresets
+
+# Request option -> the name a saved preset uses for it.
+PRESET_KEYS = {
+    "insanity_level": "insanitylevel",
+    "subject_type": "subject",
+    "artist": "artist",
+    "image_type": "imagetype",
+    "image_mode_chance": "imagemodechance",
+    "gender": "chosengender",
+    "subtype_object": "chosensubjectsubtypeobject",
+    "subtype_humanoid": "chosensubjectsubtypehumanoid",
+    "subtype_concept": "chosensubjectsubtypeconcept",
+    "given_subject": "givensubject",
+    "smart_subject": "smartsubject",
+    "given_outfit": "givenoutfit",
+    "given_type_of_image": "giventypeofimage",
+    "prefix": "prefixprompt",
+    "suffix": "suffixprompt",
+    "antistring": "antistring",
+}
+
+
+def preset_values(options):
+    """The chosen preset's values with the changed options on top."""
+    values = dict(OneButtonPresets().get_obp_preset(options.get("preset") or "Standard"))
+    for option, key in PRESET_KEYS.items():
+        if options.get(option) is not None:
+            values[key] = options[option]
+    return values
+
+
+def random_prompt(options, checkpoint=None):
+    """One random prompt in the format the checkpoint reads."""
+    import ruinedfooocus.app.state as shared
+
+    from .build_dynamic_prompt import build_dynamic_prompt
+    from .prompt_formats import AUTO, engine_mode, finalize, format_for
+
+    name = options.get("preset") or "Standard"
+    # A named preset applies its own values inside the generator; a changed option
+    # therefore builds as Custom on top of the preset's values.
+    changed = any(options.get(option) is not None for option in PRESET_KEYS)
+    value = preset_values(options).get
+    fmt = format_for(options.get("model_type") or AUTO, checkpoint)
+    enhance = options.get("prompt_enhance") or shared.settings.default_settings.get(
+        "OBP_promptenhance", "none"
+    )
+    prompt = build_dynamic_prompt(
+        value("insanitylevel"),
+        value("subject"),
+        value("artist"),
+        value("imagetype"),
+        False,
+        value("antistring"),
+        value("prefixprompt"),
+        value("suffixprompt"),
+        1,
+        "comma",
+        value("givensubject"),
+        value("smartsubject"),
+        value("giventypeofimage"),
+        value("imagemodechance"),
+        value("chosengender"),
+        value("chosensubjectsubtypeobject"),
+        value("chosensubjectsubtypehumanoid"),
+        value("chosensubjectsubtypeconcept"),
+        False,
+        False,
+        -1,
+        value("givenoutfit"),
+        False,
+        engine_mode(fmt),
+        OneButtonPresets.CUSTOM_OBP if changed else name,
+        enhance,
+        subject_override=(options.get("subject") or "").strip() or None,
+    )
+    return finalize(prompt, fmt)

@@ -56,6 +56,8 @@ export const PromptDock: React.FC<{
   /** The running job is paused; with onPauseToggle the dock offers Pause/Resume. */
   isPaused?: boolean;
   onPauseToggle?: () => void;
+  /** One Button writes every image's prompt; this turns it off. */
+  onStopRandomPrompt?: () => void;
 }> = ({
   caps,
   audioTask,
@@ -74,6 +76,7 @@ export const PromptDock: React.FC<{
   onStop,
   isPaused = false,
   onPauseToggle,
+  onStopRandomPrompt,
 }) => {
   const { t } = useI18n();
   const issue = validationIssues[0] || null;
@@ -133,6 +136,20 @@ export const PromptDock: React.FC<{
             rows={3}
             className="rf-input w-full px-3 py-2 text-sm leading-5 resize-none overflow-y-auto"
           />
+          {onStopRandomPrompt && (
+            <div className="flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
+              <span className="min-w-0">
+                {t("One Button writes a new prompt for every image; the typed prompt is not used.")}
+              </span>
+              <button
+                type="button"
+                onClick={onStopRandomPrompt}
+                className="shrink-0 text-[var(--rf-accent)] hover:underline cursor-pointer"
+              >
+                {t("Turn off")}
+              </button>
+            </div>
+          )}
           {caps.workspace === "images" && <PastedSetupBar prompt={prompt} />}
           {caps.supportsNegative && (
             <input

@@ -4233,5 +4233,19 @@
   "styles.anime_golden_village": "Vila dourada",
   "styles.anime_clear_line_adventure": "Aventura de linha clara",
   "styles.anime_motion_ink": "Tinta em movimento",
-  "styles.anime_pink_and_blue": "Rosa e azul"
+  "styles.anime_pink_and_blue": "Rosa e azul",
+  "desktop.click_to_add_them_to_your_prompt_click_again_to_remove_them": "Clique para adicioná-las ao prompt, clique de novo para removê-las.",
+  "desktop.new_random_prompt_for_every_image": "Novo prompt aleatório para cada imagem",
+  "desktop.generate_uses_these_options_instead_of_the_typed_prompt": "A geração usa estas opções em vez do prompt digitado.",
+  "desktop.one_button_writes_a_new_prompt_for_every_image_the_typed_prompt_is_not": "O One Button escreve um novo prompt para cada imagem; o prompt digitado não é usado.",
+  "desktop.turn_off": "Desativar",
+  "desktop.save_preset": "Salvar predefinição",
+  "desktop.delete_preset_name": "Excluir a predefinição {name}",
+  "desktop.0_keeps_making_images_until_you_press_stop": "0 continua criando imagens até você pressionar Parar.",
+  "desktop.add_trigger_words_and_character_looks_when_generating": "Adicionar palavras-gatilho e aparência do personagem ao gerar",
+  "desktop.goes_in_front_of_your_prompt_what_you_write_yourself_wins_a_red_dress": "Vai antes do seu prompt. O que você escreve prevalece: um vestido vermelho substitui as roupas habituais.",
+  "desktop.character_looks": "Aparência do personagem",
+  "desktop.from_the_makers_page": "Da página do autor",
+  "desktop.use_the_makers_strength_value": "Usar a força do autor: {value}",
+  "desktop.makers_notes": "Notas do autor"
 }

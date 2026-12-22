@@ -172,8 +172,15 @@ flow so their links remain usable without covering another control.
 - LoRAs from **Models → Installed → LoRAs & embeddings** or with `<lora:name>` / `<lora:name:0.8>` in the prompt. The name is the
   file name without folder or extension, in any case, or any part of it that matches only one installed LoRA
   (`<lora:realismenhancer>`); an ambiguous name lists the matching LoRAs. A LoRA selected as a card and typed in the
-  prompt is applied once, with the prompt's weight. Trigger words are read from a `.txt`
-  file next to the LoRA or downloaded from Civitai; enable **Append LoRA trigger words** to include them.
+  prompt is applied once, with the prompt's weight. Each chosen LoRA
+  (**Models → LoRAs**) shows its trigger words, a character's looks (the tags the maker's own pictures share)
+  and the outfits and notes from its Civitai page. Click words to add them to your prompt, click again to remove
+  them. **Add trigger words and character looks when generating** does it for you, so the character stays the
+  same in any scene. Your own words win: "red dress" keeps the usual clothes out, "blonde hair" the usual hair.
+  A new LoRA starts at the maker's strength when the page names one. **Turbo mode** works together with your own
+  LoRAs.
+- **Prompt tools → One Button Prompt → New random prompt for every image** lets One Button write each image's
+  prompt instead of the typed one. **One Button Prompt options → Save preset** keeps your options as a preset.
 - Put `---` on its own line to queue several prompts. Automatic negative prompt is available.
 - **Power-ups → Scheduled LoRA** adds up to eight local LoRA or checkpoint sources
   with **Keyframes** (manual step starts `0–1` and strengths), **Interpolated** (`Linear`,
@@ -838,7 +845,7 @@ JSON example, configured folders, compatibility checks and exact replay.
 - `Ctrl+Enter` generates; **Stop** or `Esc` stops this workspace's job (`Esc` in a text field,
   an open list or a dialog only closes or leaves it). A job in another workspace or from an API
   client keeps running, shows only in its own workspace and in the sidebar, and doesn't block
-  Generate: a new job waits behind it. Image number `0` generates forever.
+  Generate: a new job waits behind it. Image number `0` keeps making images, each with the next seed, until you press **Stop**.
 - **Pause**, under **Stop** while a job runs, holds it at its next sampling step with its
   models still loaded, so nothing else can use that memory meanwhile; **Resume** continues
   where it stopped, and **Stop** still cancels a paused job. The API offers the same through

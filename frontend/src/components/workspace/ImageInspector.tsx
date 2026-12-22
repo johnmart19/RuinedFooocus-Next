@@ -33,6 +33,7 @@ import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
+import { LoraWords, STARTING_STRENGTH } from "@/components/workspace/LoraWords";
 import { SavedSizeRow } from "@/components/workspace/SavedSizeRow";
 import { ImagePromptToolsPanel } from "@/components/workspace/ImagePromptToolsPanel";
 import { SamplingPanel } from "@/components/workspace/SamplingPanel";
@@ -57,6 +58,21 @@ import { loraMatchesFamily } from "@/lib/resourceHelpers";
 const CONDITIONING_FIELDS = ["refAdapterImg", "gligenBoxes", "workflowInputs"];
 
 type InspectorTab = "main" | "models" | "conditioning" | "prompt";
+/** The style that adds the chosen LoRAs' trigger words (style_catalog.py). */
+const LORA_KEYWORDS = "LoRA keywords";
+
+/** The draft with these LoRAs. The first one turns the automatic words on, removing the
+ * last one turns them off; between those the checkbox decides. */
+const withLoras = (d: WorkspaceDraft, selectedLoras: WorkspaceDraft["selectedLoras"]) => {
+  const others = d.selectedStyles.filter((name) => name !== LORA_KEYWORDS);
+  const selectedStyles = !selectedLoras.length
+    ? others
+    : d.selectedLoras.length
+      ? d.selectedStyles
+      : [...others, LORA_KEYWORDS];
+  return { ...d, selectedLoras, selectedStyles };
+};
+
 type EmbeddingTargetChoice = "auto" | "positive" | "negative";
 
 const NEGATIVE_EMBEDDING_RE =
@@ -317,7 +333,9 @@ export const ImageInspector: React.FC<{
         if (!matchingLoras) return true;
         const fit = fitFor(name);
         // Read from the files: fitting and not-checked LoRAs; the family otherwise.
-        if (fit) return fit !== "no";
+        if (fit === "fits" || fit === "no") return fit === "fits";
+        // Not readable from its layers: hidden when it names another family.
+        if (fit && !loraInfo[name]?.family) return true;
         return loraMatchesFamily(loraInfo[name]?.family, currentFamily);
       })
       .sort((a, b) => Number(fitFor(a) === "unknown") - Number(fitFor(b) === "unknown"))
@@ -725,14 +743,20 @@ export const ImageInspector: React.FC<{
                   <input
                     type="number"
                     aria-label={t("Image number")}
-                    min={1}
+                    min={0}
                     max={64}
                     value={draft.imageNumber}
+                    title={t("0 keeps making images until you press Stop.")}
                     onChange={(e) =>
-                      onUpdateDraft({ imageNumber: Math.max(1, Number(e.target.value)) })
+                      onUpdateDraft({ imageNumber: Math.max(0, Number(e.target.value)) })
                     }
                     className="rf-input w-full px-2.5 py-1.5 text-xs"
                   />
+                  {draft.imageNumber === 0 && (
+                    <span className="block mt-1 text-[0.6875rem] text-[var(--rf-text-muted)]">
+                      {t("0 keeps making images until you press Stop.")}
+                    </span>
+                  )}
                 </div>
                 <div>
                   <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
@@ -1145,7 +1169,9 @@ export const ImageInspector: React.FC<{
                   className="rf-input w-full pl-8 pr-2.5 py-1 text-xs"
                 />
               </div>
-              <div className={`${styleViewMode === "cards" ? "max-h-96" : "max-h-52"} overflow-y-auto space-y-2 pr-1`}>
+              <div
+                className={`${styleViewMode === "cards" ? "max-h-96" : "max-h-52"} overflow-y-auto space-y-2 pr-1`}
+              >
                 {Object.entries(groupedStyles).map(([cat, list]) => (
                   <div key={cat}>
                     <div className="text-[0.625rem] uppercase tracking-wider text-[var(--rf-text-dim)] mb-1">
@@ -1491,13 +1517,19 @@ export const ImageInspector: React.FC<{
                 {draft.selectedLoras.map((lora, idx) => (
                   <div key={lora.name} className="rf-panel rounded-lg p-2.5 space-y-2 text-xs">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-medium">{lora.name}</span>
+                      <span className="truncate font-medium" title={lora.name}>
+                        {loraInfo[lora.name]?.display_name || lora.name}
+                      </span>
                       <button
                         type="button"
+                        aria-label={t("Remove")}
                         onClick={() =>
-                          onUpdateDraft({
-                            selectedLoras: draft.selectedLoras.filter((_, i) => i !== idx),
-                          })
+                          onUpdateDraft((d) =>
+                            withLoras(
+                              d,
+                              d.selectedLoras.filter((item) => item.name !== lora.name),
+                            ),
+                          )
                         }
                         className="text-[var(--rf-danger)] cursor-pointer"
                       >
@@ -1519,8 +1551,51 @@ export const ImageInspector: React.FC<{
                         })
                       }
                     />
+                    <LoraWords
+                      name={lora.name}
+                      strength={lora.strength}
+                      triggerWords={loraInfo[lora.name]?.trigger_words || []}
+                      prompt={draft.prompt}
+                      onPrompt={(change) =>
+                        onUpdateDraft((d) => ({ ...d, prompt: change(d.prompt) }))
+                      }
+                      onStrength={(strength) =>
+                        onUpdateDraft((d) => ({
+                          ...d,
+                          selectedLoras: d.selectedLoras.map((item) =>
+                            item.name === lora.name ? { ...item, strength } : item,
+                          ),
+                        }))
+                      }
+                    />
                   </div>
                 ))}
+
+                {draft.selectedLoras.length > 0 && (
+                  <label className="flex items-start gap-2 text-xs cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draft.selectedStyles.includes(LORA_KEYWORDS)}
+                      onChange={(e) =>
+                        onUpdateDraft((d) => ({
+                          ...d,
+                          selectedStyles: e.target.checked
+                            ? [...d.selectedStyles, LORA_KEYWORDS]
+                            : d.selectedStyles.filter((name) => name !== LORA_KEYWORDS),
+                        }))
+                      }
+                      className="mt-0.5 accent-[var(--rf-accent)]"
+                    />
+                    <span>
+                      {t("Add trigger words and character looks when generating")}
+                      <span className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+                        {t(
+                          "Goes in front of your prompt. What you write yourself wins: a red dress replaces the usual clothes.",
+                        )}
+                      </span>
+                    </span>
+                  </label>
+                )}
 
                 <div className="relative">
                   <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[var(--rf-text-dim)]" />
@@ -1573,11 +1648,14 @@ export const ImageInspector: React.FC<{
                         key={name}
                         type="button"
                         onClick={() =>
-                          onUpdateDraft({
-                            selectedLoras: active
-                              ? draft.selectedLoras.filter((l) => l.name !== name)
-                              : [...draft.selectedLoras, { name, strength: 0.8 }],
-                          })
+                          onUpdateDraft((d) =>
+                            withLoras(
+                              d,
+                              active
+                                ? d.selectedLoras.filter((l) => l.name !== name)
+                                : [...d.selectedLoras, { name, strength: STARTING_STRENGTH }],
+                            ),
+                          )
                         }
                         title={name}
                         aria-pressed={active}
@@ -2376,6 +2454,8 @@ export const ImageInspector: React.FC<{
             checkpoint={draft.checkpoint}
             config={activeConfig}
             shownImage={shownImage}
+            randomPrompt={draft.randomPrompt}
+            onRandomPrompt={(randomPrompt) => onUpdateDraft({ randomPrompt })}
             onPrompt={(next) =>
               onUpdateDraft((d) => ({
                 ...d,

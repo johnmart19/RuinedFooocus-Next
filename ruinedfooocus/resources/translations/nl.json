@@ -4233,5 +4233,19 @@
   "styles.anime_golden_village": "Gouden dorp",
   "styles.anime_clear_line_adventure": "Klare-lijn-avontuur",
   "styles.anime_motion_ink": "Inkt in beweging",
-  "styles.anime_pink_and_blue": "Roze en blauw"
+  "styles.anime_pink_and_blue": "Roze en blauw",
+  "desktop.click_to_add_them_to_your_prompt_click_again_to_remove_them": "Klik om ze aan je prompt toe te voegen, klik nogmaals om ze te verwijderen.",
+  "desktop.new_random_prompt_for_every_image": "Nieuwe willekeurige prompt voor elke afbeelding",
+  "desktop.generate_uses_these_options_instead_of_the_typed_prompt": "Genereren gebruikt deze opties in plaats van de getypte prompt.",
+  "desktop.one_button_writes_a_new_prompt_for_every_image_the_typed_prompt_is_not": "One Button schrijft voor elke afbeelding een nieuwe prompt; de getypte prompt wordt niet gebruikt.",
+  "desktop.turn_off": "Uitschakelen",
+  "desktop.save_preset": "Voorinstelling opslaan",
+  "desktop.delete_preset_name": "Voorinstelling {name} verwijderen",
+  "desktop.0_keeps_making_images_until_you_press_stop": "0 blijft afbeeldingen maken tot je op Stop drukt.",
+  "desktop.add_trigger_words_and_character_looks_when_generating": "Triggerwoorden en uiterlijk van het personage toevoegen bij genereren",
+  "desktop.goes_in_front_of_your_prompt_what_you_write_yourself_wins_a_red_dress": "Komt voor je prompt. Wat je zelf schrijft wint: een rode jurk vervangt de gebruikelijke kleding.",
+  "desktop.character_looks": "Uiterlijk van het personage",
+  "desktop.from_the_makers_page": "Van de pagina van de maker",
+  "desktop.use_the_makers_strength_value": "Sterkte van de maker gebruiken: {value}",
+  "desktop.makers_notes": "Notities van de maker"
 }

@@ -428,5 +428,6 @@ def options():
         prompt_enhancements=list(promptenhancelist),
         formats=[{"label": label, "value": value} for label, value in FORMAT_CHOICES],
         presets=[presets.RANDOM_PRESET_OBP, *presets.opb_presets, presets.CUSTOM_OBP],
+        own_presets=presets.own_names(),
         preset_values={name: dict(values) for name, values in presets.opb_presets.items()},
     )

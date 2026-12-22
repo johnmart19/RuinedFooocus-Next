@@ -4233,5 +4233,19 @@
   "styles.anime_golden_village": "黄金色の村",
   "styles.anime_clear_line_adventure": "クリアラインの冒険",
   "styles.anime_motion_ink": "躍動の墨線",
-  "styles.anime_pink_and_blue": "ピンクとブルー"
+  "styles.anime_pink_and_blue": "ピンクとブルー",
+  "desktop.click_to_add_them_to_your_prompt_click_again_to_remove_them": "クリックでプロンプトに追加し、もう一度クリックすると削除します。",
+  "desktop.new_random_prompt_for_every_image": "画像ごとに新しいランダムプロンプト",
+  "desktop.generate_uses_these_options_instead_of_the_typed_prompt": "生成では入力したプロンプトの代わりにこれらの設定を使います。",
+  "desktop.one_button_writes_a_new_prompt_for_every_image_the_typed_prompt_is_not": "One Buttonが画像ごとに新しいプロンプトを書きます。入力したプロンプトは使われません。",
+  "desktop.turn_off": "オフにする",
+  "desktop.save_preset": "プリセットを保存",
+  "desktop.delete_preset_name": "プリセット {name} を削除",
+  "desktop.0_keeps_making_images_until_you_press_stop": "0にすると、停止を押すまで画像を作り続けます。",
+  "desktop.add_trigger_words_and_character_looks_when_generating": "生成時にトリガーワードとキャラクターの外見を追加",
+  "desktop.goes_in_front_of_your_prompt_what_you_write_yourself_wins_a_red_dress": "プロンプトの先頭に入ります。自分で書いた内容が優先され、赤いドレスと書けば普段の服は入りません。",
+  "desktop.character_looks": "キャラクターの外見",
+  "desktop.from_the_makers_page": "作者のページから",
+  "desktop.use_the_makers_strength_value": "作者の推奨強度を使う: {value}",
+  "desktop.makers_notes": "作者のメモ"
 }

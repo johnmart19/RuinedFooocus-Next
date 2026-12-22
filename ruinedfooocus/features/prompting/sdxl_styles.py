@@ -82,8 +82,8 @@ def apply_style(style, prompt, negative_prompt, lora_keywords, *, enhancer=None,
 
             had_text = bool(temp_style_prompt.strip())
             temp_style_prompt = re.sub(r"\{prompt\}|\{lora_keywords\}", substitute, template)
-            if not had_text:
-                # An empty prompt leaves the template's separators around nothing.
+            if not had_text or (s == "LoRA keywords" and not lora_keywords):
+                # Nothing to insert leaves the template's separators around nothing.
                 temp_style_prompt = re.sub(r",(\s*,)+", ",", temp_style_prompt).strip(" ,")
             output_prompt = temp_style_prompt
         if n:

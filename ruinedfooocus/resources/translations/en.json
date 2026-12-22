@@ -4233,5 +4233,19 @@
   "styles.anime_golden_village": "Golden village",
   "styles.anime_clear_line_adventure": "Clear-line adventure",
   "styles.anime_motion_ink": "Motion ink",
-  "styles.anime_pink_and_blue": "Pink and blue"
+  "styles.anime_pink_and_blue": "Pink and blue",
+  "desktop.click_to_add_them_to_your_prompt_click_again_to_remove_them": "Click to add them to your prompt, click again to remove them.",
+  "desktop.new_random_prompt_for_every_image": "New random prompt for every image",
+  "desktop.generate_uses_these_options_instead_of_the_typed_prompt": "Generate uses these options instead of the typed prompt.",
+  "desktop.one_button_writes_a_new_prompt_for_every_image_the_typed_prompt_is_not": "One Button writes a new prompt for every image; the typed prompt is not used.",
+  "desktop.turn_off": "Turn off",
+  "desktop.save_preset": "Save preset",
+  "desktop.delete_preset_name": "Delete preset {name}",
+  "desktop.0_keeps_making_images_until_you_press_stop": "0 keeps making images until you press Stop.",
+  "desktop.add_trigger_words_and_character_looks_when_generating": "Add trigger words and character looks when generating",
+  "desktop.goes_in_front_of_your_prompt_what_you_write_yourself_wins_a_red_dress": "Goes in front of your prompt. What you write yourself wins: a red dress replaces the usual clothes.",
+  "desktop.character_looks": "Character looks",
+  "desktop.from_the_makers_page": "From the maker's page",
+  "desktop.use_the_makers_strength_value": "Use the maker's strength: {value}",
+  "desktop.makers_notes": "Maker's notes"
 }

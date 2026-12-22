@@ -4233,5 +4233,19 @@
   "styles.anime_golden_village": "Village doré",
   "styles.anime_clear_line_adventure": "Aventure en ligne claire",
   "styles.anime_motion_ink": "Encre en mouvement",
-  "styles.anime_pink_and_blue": "Rose et bleu"
+  "styles.anime_pink_and_blue": "Rose et bleu",
+  "desktop.click_to_add_them_to_your_prompt_click_again_to_remove_them": "Cliquez pour les ajouter à votre prompt, cliquez à nouveau pour les retirer.",
+  "desktop.new_random_prompt_for_every_image": "Nouveau prompt aléatoire pour chaque image",
+  "desktop.generate_uses_these_options_instead_of_the_typed_prompt": "La génération utilise ces options au lieu du prompt saisi.",
+  "desktop.one_button_writes_a_new_prompt_for_every_image_the_typed_prompt_is_not": "One Button écrit un nouveau prompt pour chaque image ; le prompt saisi n’est pas utilisé.",
+  "desktop.turn_off": "Désactiver",
+  "desktop.save_preset": "Enregistrer le préréglage",
+  "desktop.delete_preset_name": "Supprimer le préréglage {name}",
+  "desktop.0_keeps_making_images_until_you_press_stop": "0 crée des images jusqu’à ce que vous appuyiez sur Arrêter.",
+  "desktop.add_trigger_words_and_character_looks_when_generating": "Ajouter les mots déclencheurs et l’apparence du personnage à la génération",
+  "desktop.goes_in_front_of_your_prompt_what_you_write_yourself_wins_a_red_dress": "Placé devant votre prompt. Ce que vous écrivez l’emporte : une robe rouge remplace les vêtements habituels.",
+  "desktop.character_looks": "Apparence du personnage",
+  "desktop.from_the_makers_page": "Depuis la page de l’auteur",
+  "desktop.use_the_makers_strength_value": "Utiliser la force de l’auteur : {value}",
+  "desktop.makers_notes": "Notes de l’auteur"
 }

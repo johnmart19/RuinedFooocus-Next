@@ -4233,5 +4233,19 @@
   "styles.anime_golden_village": "Altın köy",
   "styles.anime_clear_line_adventure": "Temiz çizgi macera",
   "styles.anime_motion_ink": "Hareketli mürekkep",
-  "styles.anime_pink_and_blue": "Pembe ve mavi"
+  "styles.anime_pink_and_blue": "Pembe ve mavi",
+  "desktop.click_to_add_them_to_your_prompt_click_again_to_remove_them": "İsteminize eklemek için tıklayın, kaldırmak için yeniden tıklayın.",
+  "desktop.new_random_prompt_for_every_image": "Her görsel için yeni rastgele istem",
+  "desktop.generate_uses_these_options_instead_of_the_typed_prompt": "Oluşturma, yazılan istem yerine bu seçenekleri kullanır.",
+  "desktop.one_button_writes_a_new_prompt_for_every_image_the_typed_prompt_is_not": "One Button her görsel için yeni bir istem yazar; yazılan istem kullanılmaz.",
+  "desktop.turn_off": "Kapat",
+  "desktop.save_preset": "Ön ayarı kaydet",
+  "desktop.delete_preset_name": "{name} ön ayarını sil",
+  "desktop.0_keeps_making_images_until_you_press_stop": "0, siz Durdur’a basana kadar görsel üretmeye devam eder.",
+  "desktop.add_trigger_words_and_character_looks_when_generating": "Oluştururken tetikleyici kelimeleri ve karakter görünümünü ekle",
+  "desktop.goes_in_front_of_your_prompt_what_you_write_yourself_wins_a_red_dress": "İsteminizin önüne eklenir. Kendi yazdığınız önceliklidir: kırmızı elbise alışılmış kıyafetin yerini alır.",
+  "desktop.character_looks": "Karakter görünümü",
+  "desktop.from_the_makers_page": "Yapımcının sayfasından",
+  "desktop.use_the_makers_strength_value": "Yapımcının gücünü kullan: {value}",
+  "desktop.makers_notes": "Yapımcının notları"
 }

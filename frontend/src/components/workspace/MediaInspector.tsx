@@ -62,11 +62,7 @@ export const MediaInspector: React.FC<{
   const locale = useAppStore((s) => s.locale);
   const openModels = useAppStore((s) => s.openModels);
 
-  const models = generateModels(
-    bootstrap?.checkpoints,
-    caps.workspace,
-    caps.audioEngine,
-  );
+  const models = generateModels(bootstrap?.checkpoints, caps.workspace, caps.audioEngine);
   const activeConfig =
     !caps.isConfigStale && config?.checkpoint === draft.checkpoint ? config : null;
   const counts = countSectionOverrides(draft, activeConfig);

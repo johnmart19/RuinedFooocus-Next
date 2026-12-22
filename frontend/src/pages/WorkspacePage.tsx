@@ -159,8 +159,8 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
         ? t("Model selected.")
         : workspace === "images"
           ? replay.pasted
-              ? t("Generation settings applied.")
-              : t("Loaded generation settings from image.")
+            ? t("Generation settings applied.")
+            : t("Loaded generation settings from image.")
           : t("Loaded the settings this result was made with."),
     );
   });
@@ -494,6 +494,11 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
 
             <PromptDock
               caps={caps}
+              onStopRandomPrompt={
+                caps.isImage && draft.randomPrompt
+                  ? () => updateDraft(workspace, { randomPrompt: null })
+                  : undefined
+              }
               audioTask={activeConfig?.audiocpp?.task}
               dialogueExample={activeConfig?.audiocpp?.dialogue_example}
               promptHint={activeConfig?.audiocpp?.prompt_hint}

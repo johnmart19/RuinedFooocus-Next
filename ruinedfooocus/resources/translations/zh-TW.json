@@ -4233,5 +4233,19 @@
   "styles.anime_golden_village": "金色村莊",
   "styles.anime_clear_line_adventure": "清線冒險",
   "styles.anime_motion_ink": "動感墨線",
-  "styles.anime_pink_and_blue": "粉藍雙色"
+  "styles.anime_pink_and_blue": "粉藍雙色",
+  "desktop.click_to_add_them_to_your_prompt_click_again_to_remove_them": "點擊可加入提示詞，再次點擊可移除。",
+  "desktop.new_random_prompt_for_every_image": "每張圖片使用新的隨機提示詞",
+  "desktop.generate_uses_these_options_instead_of_the_typed_prompt": "生成時使用這些選項，而不是輸入的提示詞。",
+  "desktop.one_button_writes_a_new_prompt_for_every_image_the_typed_prompt_is_not": "One Button 會為每張圖片撰寫新的提示詞；不使用輸入的提示詞。",
+  "desktop.turn_off": "關閉",
+  "desktop.save_preset": "儲存預設",
+  "desktop.delete_preset_name": "刪除預設 {name}",
+  "desktop.0_keeps_making_images_until_you_press_stop": "0 表示持續生成圖片，直到你點擊停止。",
+  "desktop.add_trigger_words_and_character_looks_when_generating": "生成時加入觸發詞和角色外觀",
+  "desktop.goes_in_front_of_your_prompt_what_you_write_yourself_wins_a_red_dress": "放在提示詞前面。以你自己寫的內容為準：寫了紅色洋裝，就不會加入平時的服裝。",
+  "desktop.character_looks": "角色外觀",
+  "desktop.from_the_makers_page": "來自作者頁面",
+  "desktop.use_the_makers_strength_value": "使用作者推薦的強度：{value}",
+  "desktop.makers_notes": "作者說明"
 }

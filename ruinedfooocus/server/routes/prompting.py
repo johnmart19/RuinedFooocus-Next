@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from ruinedfooocus.server.auth import require_auth, require_owner_mode
 from ruinedfooocus.server.schemas import (
     CaptionRequest,
+    OneButtonPresetRequest,
     OneButtonRequest,
     QwenRewriteRequest,
     RewriteRequest,
@@ -141,70 +142,31 @@ def one_button_options():
 
 @router.post("/one-button", dependencies=[Depends(require_owner_mode)])
 def generate_one_button_prompt(payload: OneButtonRequest):
-    import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.prompting.one_button.build_dynamic_prompt import (
-        build_dynamic_prompt,
-    )
+    from ruinedfooocus.features.prompting.one_button.random_prompt import random_prompt
+
+    return {"prompt": random_prompt(payload.model_dump(), payload.checkpoint)}
+
+
+@router.post("/one-button/presets", dependencies=[Depends(require_owner_mode)])
+def save_one_button_preset(payload: OneButtonPresetRequest):
+    """Save the chosen preset with the changed options as the user's own preset."""
     from ruinedfooocus.features.prompting.one_button.one_button_presets import OneButtonPresets
-    from ruinedfooocus.features.prompting.one_button.prompt_formats import (
-        AUTO,
-        engine_mode,
-        finalize,
-        format_for,
-    )
+    from ruinedfooocus.features.prompting.one_button.random_prompt import preset_values
 
-    presets = OneButtonPresets()
-    preset = presets.get_obp_preset(payload.preset)
-    # A named preset applies its own values inside the generator; a changed option
-    # therefore builds as Custom on top of the preset's values, as the options panel did.
-    option_fields = set(OneButtonRequest.model_fields) - {
-        "preset",
-        "subject",
-        "checkpoint",
-        "model_type",
-        "prompt_enhance",
-    }
-    changed = any(getattr(payload, field) is not None for field in option_fields)
-    builder_preset = presets.CUSTOM_OBP if changed else payload.preset
+    try:
+        OneButtonPresets().save(payload.name, preset_values(payload.options.model_dump()))
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    return one_button_options()
 
-    def value(field, key):
-        given = getattr(payload, field)
-        return preset.get(key) if given is None else given
 
-    fmt = format_for(payload.model_type or AUTO, payload.checkpoint)
-    enhance = payload.prompt_enhance or shared.settings.default_settings.get(
-        "OBP_promptenhance", "none"
-    )
-    prompt = build_dynamic_prompt(
-        value("insanity_level", "insanitylevel"),
-        value("subject_type", "subject"),
-        value("artist", "artist"),
-        value("image_type", "imagetype"),
-        False,
-        value("antistring", "antistring"),
-        value("prefix", "prefixprompt"),
-        value("suffix", "suffixprompt"),
-        1,
-        "comma",
-        value("given_subject", "givensubject"),
-        value("smart_subject", "smartsubject"),
-        value("given_type_of_image", "giventypeofimage"),
-        value("image_mode_chance", "imagemodechance"),
-        value("gender", "chosengender"),
-        value("subtype_object", "chosensubjectsubtypeobject"),
-        value("subtype_humanoid", "chosensubjectsubtypehumanoid"),
-        value("subtype_concept", "chosensubjectsubtypeconcept"),
-        False,
-        False,
-        -1,
-        value("given_outfit", "givenoutfit"),
-        False,
-        engine_mode(fmt),
-        builder_preset,
-        enhance,
-        subject_override=payload.subject.strip() or None,
-    )
-    return {"prompt": finalize(prompt, fmt)}
+@router.delete("/one-button/presets/{name}", dependencies=[Depends(require_owner_mode)])
+def delete_one_button_preset(name: str):
+    from ruinedfooocus.features.prompting.one_button.one_button_presets import OneButtonPresets
+
+    if not OneButtonPresets().delete(name):
+        raise HTTPException(404, "This is not one of your own presets.")
+    return one_button_options()
 
 
 @router.post("/variations", dependencies=[Depends(require_owner_mode)])

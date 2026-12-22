@@ -23,6 +23,7 @@ interface ObpOptions {
   prompt_enhancements: string[];
   formats: Array<{ label: string; value: string }>;
   presets: string[];
+  own_presets: string[];
   preset_values: Record<string, Record<string, unknown>>;
 }
 
@@ -132,7 +133,10 @@ export const ImagePromptToolsPanel: React.FC<{
   config: ModelConfigPayload | null;
   onPrompt: (next: string | ((prev: string) => string)) => void;
   shownImage?: string;
-}> = ({ prompt, checkpoint, config, onPrompt, shownImage }) => {
+  /** One Button options while it writes every image's prompt; null when it does not. */
+  randomPrompt: Record<string, unknown> | null;
+  onRandomPrompt: (options: Record<string, unknown> | null) => void;
+}> = ({ prompt, checkpoint, config, onPrompt, shownImage, randomPrompt, onRandomPrompt }) => {
   const chatModelsInstalled = useAppStore((s) => s.bootstrap?.chat_models_installed);
   const visionModelInstalled = useAppStore((s) => s.bootstrap?.vision_model_installed);
   const { t } = useI18n();
@@ -140,11 +144,42 @@ export const ImagePromptToolsPanel: React.FC<{
 
   const [busy, setBusy] = useState(false);
   const [obpPresets, setObpPresets] = useState<string[]>(["Standard"]);
-  const [obpPreset, setObpPreset] = useState("Standard");
-  const [obpSubject, setObpSubject] = useState("");
-  const [obpInsanity, setObpInsanity] = useState(5);
+  // While One Button writes every prompt, its options live in the draft.
+  const [obpPreset, setObpPreset] = useState(String(randomPrompt?.preset ?? "Standard"));
+  const [obpSubject, setObpSubject] = useState(String(randomPrompt?.subject ?? ""));
+  const [obpName, setObpName] = useState("");
   const [obpOptions, setObpOptions] = useState<ObpOptions | null>(null);
-  const [obpOverrides, setObpOverrides] = useState<Record<string, unknown>>({});
+  const [obpOverrides, setObpOverrides] = useState<Record<string, unknown>>(() => {
+    const { preset: _preset, subject: _subject, ...rest } = randomPrompt || {};
+    return rest;
+  });
+  const obpInsanity = Number(
+    obpOverrides.insanity_level ?? obpOptions?.preset_values[obpPreset]?.insanitylevel ?? 5,
+  );
+  const obpRequest = { preset: obpPreset, subject: obpSubject, ...obpOverrides };
+  const everyImage = Boolean(randomPrompt);
+  const obpKey = JSON.stringify(obpRequest);
+  useEffect(() => {
+    if (everyImage) onRandomPrompt(JSON.parse(obpKey));
+    // Follows the options only; the callback is new on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [everyImage, obpKey]);
+
+  const changePresets = async (path: string, init: RequestInit, chosen: string) => {
+    try {
+      const options = await apiFetch<ObpOptions>(
+        `/api/v1/prompting/one-button/presets${path}`,
+        init,
+      );
+      setObpOptions(options);
+      setObpPresets(options.presets);
+      setObpPreset(chosen);
+      setObpOverrides({});
+      setObpName("");
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    }
+  };
   const [rewritePresets, setRewritePresets] = useState<Array<{ name: string; path: string }>>([]);
   const [rewritePreset, setRewritePreset] = useState("");
   const [rewritePreview, setRewritePreview] = useState("");
@@ -211,7 +246,6 @@ export const ImagePromptToolsPanel: React.FC<{
           step={1}
           defaultValue={5}
           onChange={(val) => {
-            setObpInsanity(val);
             setObpOverrides((cur) => ({ ...cur, insanity_level: val }));
           }}
         />
@@ -228,6 +262,49 @@ export const ImagePromptToolsPanel: React.FC<{
               onChange={(field, value) => setObpOverrides((cur) => ({ ...cur, [field]: value }))}
               t={t}
             />
+            <div className="flex gap-1.5 pt-1">
+              <input
+                type="text"
+                value={obpName}
+                onChange={(e) => setObpName(e.target.value)}
+                placeholder={t("Preset name")}
+                aria-label={t("Preset name")}
+                maxLength={60}
+                className="rf-input flex-1 min-w-0 px-2.5 py-1.5 text-xs"
+              />
+              <button
+                type="button"
+                disabled={!obpName.trim()}
+                onClick={() =>
+                  changePresets(
+                    "",
+                    {
+                      method: "POST",
+                      body: JSON.stringify({ name: obpName, options: obpRequest }),
+                    },
+                    obpName.trim().replace(/\s+/g, " "),
+                  )
+                }
+                className="rf-btn-secondary px-2.5 py-1.5 text-xs cursor-pointer disabled:opacity-50"
+              >
+                {t("Save preset")}
+              </button>
+            </div>
+            {obpOptions.own_presets.includes(obpPreset) && (
+              <button
+                type="button"
+                onClick={() =>
+                  changePresets(
+                    `/${encodeURIComponent(obpPreset)}`,
+                    { method: "DELETE" },
+                    "Standard",
+                  )
+                }
+                className="text-[0.6875rem] text-[var(--rf-danger)] hover:underline cursor-pointer"
+              >
+                {t("Delete preset {name}", { name: obpPreset })}
+              </button>
+            )}
           </CollapsibleSection>
         )}
         <button
@@ -238,12 +315,7 @@ export const ImagePromptToolsPanel: React.FC<{
             try {
               const res = await apiFetch<{ prompt: string }>("/api/v1/prompting/one-button", {
                 method: "POST",
-                body: JSON.stringify({
-                  preset: obpPreset,
-                  subject: obpSubject,
-                  checkpoint,
-                  ...obpOverrides,
-                }),
+                body: JSON.stringify({ ...obpRequest, checkpoint }),
               });
               onPrompt(res.prompt);
             } catch (err) {
@@ -257,6 +329,20 @@ export const ImagePromptToolsPanel: React.FC<{
           <Dices className="w-3.5 h-3.5" />
           {t("Generate random prompt")}
         </button>
+        <label className="flex items-start gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={everyImage}
+            onChange={(e) => onRandomPrompt(e.target.checked ? obpRequest : null)}
+            className="mt-0.5 accent-[var(--rf-accent)]"
+          />
+          <span>
+            {t("New random prompt for every image")}
+            <span className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+              {t("Generate uses these options instead of the typed prompt.")}
+            </span>
+          </span>
+        </label>
       </div>
 
       {/* Evolve / Variations */}

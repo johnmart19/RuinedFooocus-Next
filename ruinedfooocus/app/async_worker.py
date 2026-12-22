@@ -1723,6 +1723,10 @@ def worker():
                     break
                 if not (gen_data["generate_forever"] and not shared.state["interrupted"]):
                     break
+                # The next round goes on from the last seed; the same one would repeat
+                # its images.
+                last = tmp_data if isinstance(gen_data["prompt"], list) else gen_data
+                gen_data["seed"] = int(last["seed"]) + 1
 
             # Prepend preview-grid (maybe)
             if (

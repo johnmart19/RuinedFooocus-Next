@@ -225,6 +225,7 @@ export function buildGenerationPayload(
     styles: draft.selectedStyles,
     loras: draft.selectedLoras,
     auto_negative: caps.supportsNegative && draft.autoNegative,
+    random_prompt: draft.randomPrompt || undefined,
     comfy_template: draft.selectedWorkflow,
     comfy_template_options: comfyTemplateOptions,
     automatic_upscale: draft.upscaler,

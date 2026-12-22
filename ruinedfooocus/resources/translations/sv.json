@@ -4233,5 +4233,19 @@
   "styles.anime_golden_village": "Gyllene by",
   "styles.anime_clear_line_adventure": "Klarlinjeäventyr",
   "styles.anime_motion_ink": "Bläck i rörelse",
-  "styles.anime_pink_and_blue": "Rosa och blått"
+  "styles.anime_pink_and_blue": "Rosa och blått",
+  "desktop.click_to_add_them_to_your_prompt_click_again_to_remove_them": "Klicka för att lägga till dem i din prompt, klicka igen för att ta bort dem.",
+  "desktop.new_random_prompt_for_every_image": "Ny slumpmässig prompt för varje bild",
+  "desktop.generate_uses_these_options_instead_of_the_typed_prompt": "Generering använder dessa val i stället för den skrivna prompten.",
+  "desktop.one_button_writes_a_new_prompt_for_every_image_the_typed_prompt_is_not": "One Button skriver en ny prompt för varje bild; den skrivna prompten används inte.",
+  "desktop.turn_off": "Stäng av",
+  "desktop.save_preset": "Spara förinställning",
+  "desktop.delete_preset_name": "Ta bort förinställningen {name}",
+  "desktop.0_keeps_making_images_until_you_press_stop": "0 fortsätter skapa bilder tills du trycker på Stopp.",
+  "desktop.add_trigger_words_and_character_looks_when_generating": "Lägg till triggerord och karaktärens utseende vid generering",
+  "desktop.goes_in_front_of_your_prompt_what_you_write_yourself_wins_a_red_dress": "Hamnar före din prompt. Det du själv skriver gäller: en röd klänning ersätter de vanliga kläderna.",
+  "desktop.character_looks": "Karaktärens utseende",
+  "desktop.from_the_makers_page": "Från skaparens sida",
+  "desktop.use_the_makers_strength_value": "Använd skaparens styrka: {value}",
+  "desktop.makers_notes": "Skaparens anteckningar"
 }

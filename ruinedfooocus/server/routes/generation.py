@@ -1037,11 +1037,15 @@ def job_settings(payload: GenerationJobRequest):
         "seed": payload.seed,
         "seed_random": payload.random_seed,
         "image_number": payload.image_number,
+        "generate_forever": payload.image_number == 0,
         "style_selection": list(payload.styles),
         "loras": [[lora.name, f"{lora.strength} - {lora.name}"] for lora in payload.loras],
         "automatic_upscale": payload.automatic_upscale,
         "automatic_upscale_target": payload.automatic_upscale_target,
         "auto_negative": payload.auto_negative,
+        "random_prompt": payload.random_prompt.model_dump(exclude_none=True)
+        if payload.random_prompt
+        else None,
         audiocpp_pipeline.MODEL_KEY: audio_model,
         mesh_tools_pipeline.KEY: mesh_tool,
         "stream_audio": bool(payload.stream_audio and audio_model),

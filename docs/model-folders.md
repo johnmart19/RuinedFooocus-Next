@@ -496,9 +496,9 @@ replayed or subsequently edited embedding references remain editable in the prom
 the cards never relocate them. Repeated activation is idempotent. Multiple active
 resources retain their own weights and prompt destinations.
 
-LoRA weight appears only for a selected LoRA. Displaying its trigger words does
-not insert them into the prompt; **Append LoRA trigger words to the prompt** remains
-an explicit option. Known triggers come from local metadata or the existing text
+LoRA weight appears only for a selected LoRA. Its trigger words are
+buttons that add them to the prompt; **Add trigger words and character looks when
+generating** adds them by itself. Known triggers come from local metadata or the existing text
 sidecar cache. An absent LoRA trigger is shown as unknown rather than inferred
 from its filename. Active resources show attributed triggers and their targets.
 

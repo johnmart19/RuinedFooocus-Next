@@ -4233,5 +4233,19 @@
   "styles.anime_golden_village": "Pueblo dorado",
   "styles.anime_clear_line_adventure": "Aventura de línea clara",
   "styles.anime_motion_ink": "Tinta en movimiento",
-  "styles.anime_pink_and_blue": "Rosa y azul"
+  "styles.anime_pink_and_blue": "Rosa y azul",
+  "desktop.click_to_add_them_to_your_prompt_click_again_to_remove_them": "Haz clic para añadirlas a tu prompt y vuelve a hacer clic para quitarlas.",
+  "desktop.new_random_prompt_for_every_image": "Nuevo prompt aleatorio para cada imagen",
+  "desktop.generate_uses_these_options_instead_of_the_typed_prompt": "Generar usa estas opciones en lugar del prompt escrito.",
+  "desktop.one_button_writes_a_new_prompt_for_every_image_the_typed_prompt_is_not": "One Button escribe un prompt nuevo para cada imagen; el prompt escrito no se usa.",
+  "desktop.turn_off": "Desactivar",
+  "desktop.save_preset": "Guardar ajuste",
+  "desktop.delete_preset_name": "Eliminar el ajuste {name}",
+  "desktop.0_keeps_making_images_until_you_press_stop": "0 sigue creando imágenes hasta que pulses Detener.",
+  "desktop.add_trigger_words_and_character_looks_when_generating": "Añadir palabras clave y aspecto del personaje al generar",
+  "desktop.goes_in_front_of_your_prompt_what_you_write_yourself_wins_a_red_dress": "Va delante de tu prompt. Lo que escribas tú tiene prioridad: un vestido rojo sustituye la ropa habitual.",
+  "desktop.character_looks": "Aspecto del personaje",
+  "desktop.from_the_makers_page": "De la página del autor",
+  "desktop.use_the_makers_strength_value": "Usar la intensidad del autor: {value}",
+  "desktop.makers_notes": "Notas del autor"
 }
