@@ -4139,5 +4139,11 @@
   "library.reason_no_chat_model": "これを使うチャットモデルはインストールされていません",
   "library.reason_patch_unused": "インストール済みモデルのワークフローでは使われていません",
   "models.edit_models": "編集モデル",
-  "models.model_maker": "モデル作者"
+  "models.model_maker": "モデル作者",
+  "prompting.write_for": "対象モデル",
+  "prompting.creates_model": "作成のモデル",
+  "prompting.creates_model_named": "作成のモデル（{name}）",
+  "prompting.flux_dit": "FLUX / DiT",
+  "prompting.other_models": "その他のモデル（通常の文章）",
+  "prompting.describe_current": "現在の画像を説明"
 }

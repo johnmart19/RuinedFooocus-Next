@@ -4139,5 +4139,11 @@
   "library.reason_no_chat_model": "Ни одна установленная модель чата его не использует",
   "library.reason_patch_unused": "Ни один рабочий процесс установленных моделей его не использует",
   "models.edit_models": "Модели для редактирования",
-  "models.model_maker": "Автор модели"
+  "models.model_maker": "Автор модели",
+  "prompting.write_for": "Писать для",
+  "prompting.creates_model": "Модель из «Создать»",
+  "prompting.creates_model_named": "Модель из «Создать» ({name})",
+  "prompting.flux_dit": "FLUX / DiT",
+  "prompting.other_models": "Другие модели (обычные предложения)",
+  "prompting.describe_current": "Описать текущее изображение"
 }

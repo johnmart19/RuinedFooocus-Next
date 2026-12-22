@@ -4139,5 +4139,11 @@
   "library.reason_no_chat_model": "Aucun modèle de chat installé ne l'utilise",
   "library.reason_patch_unused": "Aucun workflow des modèles installés ne l'utilise",
   "models.edit_models": "Modèles de retouche",
-  "models.model_maker": "Auteur du modèle"
+  "models.model_maker": "Auteur du modèle",
+  "prompting.write_for": "Écrire pour",
+  "prompting.creates_model": "Modèle de Créer",
+  "prompting.creates_model_named": "Modèle de Créer ({name})",
+  "prompting.flux_dit": "FLUX / DiT",
+  "prompting.other_models": "Autres modèles (phrases simples)",
+  "prompting.describe_current": "Décrire l'image actuelle"
 }

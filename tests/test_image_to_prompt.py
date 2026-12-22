@@ -1,0 +1,138 @@
+"""Image to prompt: styles, targets and which vision model answers."""
+
+import unittest
+
+from ruinedfooocus.features.prompting import image_to_prompt as itp, prompt_targets as targets
+
+
+class StyleTests(unittest.TestCase):
+    def test_the_panels_names_are_known(self):
+        self.assertEqual(itp.normalize_style("Descriptive"), "detailed")
+        self.assertEqual(itp.normalize_style("Anime"), "tags")
+        self.assertEqual(itp.normalize_style("cinematic"), "cinematic")
+
+
+class TargetTests(unittest.TestCase):
+    def test_each_family_finds_its_target(self):
+        for family, key in {
+            "Anima": "anima",
+            "Illustrious": "illustrious",
+            "SDXL 1.0": "sdxl",
+            "Flux2": "flux",
+            "Ideogram46": "ideogram",
+            "QwenImage": "qwen",
+            "Krea2": "krea",
+            "ZImage": "zimage",
+            "SomethingNew": "natural",
+            None: "natural",
+        }.items():
+            self.assertEqual(targets.for_family(family).key, key, family)
+
+    def test_quality_tags_lead_once(self):
+        found = targets.finish("1girl, solo, best quality, blue hair", targets.BY_KEY["anima"])
+        self.assertEqual(found, "masterpiece, best quality, score_7, safe, 1girl, solo, blue hair")
+        self.assertEqual(targets.finish("A red fox.", targets.BY_KEY["flux"]), "A red fox.")
+
+
+class RankTests(unittest.TestCase):
+    def test_a_model_larger_than_the_card_comes_last(self):
+        from pathlib import Path
+        import tempfile
+        from unittest.mock import patch
+
+        folder = Path(tempfile.mkdtemp())
+        for name in ("Qwen4-35B.gguf", "MiniCPM-V.gguf"):
+            (folder / name).write_bytes(b"x")
+        sizes = {"Qwen4-35B.gguf": 28 * 1024**3, "MiniCPM-V.gguf": 1024**3}
+
+        class Stat:
+            def __init__(self, size):
+                self.st_size = size
+
+        with patch.object(Path, "stat", lambda self, **_k: Stat(sizes[self.name])):
+            rank = {name: itp._vlm_rank(name, folder / name, 24 * 1024**3) for name in sizes}
+        self.assertLess(rank["MiniCPM-V.gguf"], rank["Qwen4-35B.gguf"])
+
+
+class RouteTests(unittest.TestCase):
+    def setUp(self):
+        from pathlib import Path
+        import tempfile
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def picture(self, name):
+        from PIL import Image
+
+        path = self.folder / name
+        Image.new("RGB", (32, 32), "red").save(path)
+        return str(path)
+
+    def caption(self, answer, **values):
+        from unittest.mock import patch
+
+        from ruinedfooocus.features.image_processing import interrogate
+        from ruinedfooocus.server.routes import prompting
+        from ruinedfooocus.server.schemas import CaptionRequest
+
+        with patch.object(interrogate, "queued_caption", return_value=answer) as caption:
+            result = prompting.caption_image(CaptionRequest(**values))
+        return result["caption"], caption.call_args
+
+    def test_a_webp_is_described_for_the_chosen_model(self):
+        text, call = self.caption(
+            "A red square.", image_path=self.picture("a.webp"), style="detailed", target="ideogram"
+        )
+        self.assertEqual(text, "A red square.")
+        self.assertIn("double quotes", call.kwargs["extra_instructions"])
+
+    def test_tags_start_with_the_makers_quality_tags(self):
+        text, _ = self.caption(
+            "1girl, solo", image_path=self.picture("a.png"), style="tags", target="pony"
+        )
+        self.assertTrue(text.startswith("score_9, score_8_up"))
+        self.assertTrue(text.endswith("1girl, solo"))
+
+    def test_bad_requests_say_what_is_wrong(self):
+        from fastapi import HTTPException
+
+        picture = self.picture("a.png")
+        broken = self.folder / "broken.png"
+        broken.write_text("not a picture")
+        for values, words in (
+            ({"image_path": picture, "engine": "nope"}, "Unknown engine"),
+            ({"image_path": picture, "target": "nope"}, "Unknown target"),
+            ({"image_path": str(broken)}, "not a picture"),
+        ):
+            with self.subTest(words), self.assertRaises(HTTPException) as caught:
+                self.caption("x", **values)
+            self.assertIn(words, caught.exception.detail)
+        with self.assertRaises(HTTPException) as caught:
+            self.caption("", image_path=picture)
+        self.assertEqual(caught.exception.status_code, 400)
+
+
+class FallbackTests(unittest.TestCase):
+    def test_florence_answers_when_the_vision_model_does_not(self):
+        from unittest.mock import patch
+
+        from PIL import Image
+
+        from ruinedfooocus.features.image_processing import interrogate
+
+        with (
+            patch.object(itp, "resolve_vision_model", return_value="big.gguf"),
+            patch.object(itp, "installed_vision_models", return_value=[]),
+            patch.object(interrogate, "vlm_look", return_value=""),
+            patch.object(interrogate, "florence_look", return_value="A red square."),
+        ):
+            text = interrogate.auto_look(
+                Image.new("RGB", (8, 8)), "", None, style="detailed", anime_tagger=False
+            )
+        self.assertEqual(text, "A red square.")
+
+
+if __name__ == "__main__":
+    unittest.main()

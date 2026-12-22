@@ -272,35 +272,60 @@ def qwen_rewrite(payload: QwenRewriteRequest):
     }
 
 
+@router.get("/caption-options", dependencies=[Depends(require_owner_mode)])
+def caption_options():
+    """What Image to prompt can use: engines, prompt styles and installed vision models."""
+    from ruinedfooocus.features.prompting import image_to_prompt as itp, prompt_targets
+
+    models = itp.installed_vision_models()
+    return {
+        "engines": [{"value": value, "label": label} for label, value in itp.ENGINE_CHOICES],
+        "styles": [{"value": value, "label": label} for label, value in itp.PROMPT_STYLES],
+        "targets": [
+            {"value": t.key, "label": t.label, "families": t.families, "style": t.style}
+            for t in prompt_targets.TARGETS
+        ],
+        "vision_models": [{"value": path, "label": label} for label, path in models],
+    }
+
+
 @router.post("/caption", dependencies=[Depends(require_owner_mode)])
 def caption_image(payload: CaptionRequest):
-    import base64
-    import ruinedfooocus.app.api_runtime as api_runtime
-    import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.prompting.image_to_prompt import (
-        clean_prompt_output,
-        resolve_vision_model,
-        vlm_messages,
-    )
+    """A prompt for a picture: Danbooru tags for drawn characters, else words from the
+    best installed vision model."""
+    from PIL import Image, ImageOps, UnidentifiedImageError
+    from ruinedfooocus.features.image_processing import interrogate
+    from ruinedfooocus.features.prompting import image_to_prompt, prompt_targets
 
+    target = prompt_targets.BY_KEY.get(payload.target)
+    if payload.target and target is None:
+        raise HTTPException(400, f"Unknown target. Use one of {', '.join(prompt_targets.BY_KEY)}.")
+    extra = " ".join(part for part in (target and target.guide, payload.extra_instructions) if part)
     img_path = Path(payload.image_path).expanduser().resolve()
     if not img_path.is_file():
         raise HTTPException(404, "Source image not found.")
-    import mimetypes
-
-    raw_b64 = base64.b64encode(img_path.read_bytes()).decode("ascii")
-    mime = mimetypes.guess_type(img_path.name)[0] or "image/png"
-    image_part = {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{raw_b64}"}}
-    messages = vlm_messages(
-        image_part, style=payload.style, extra_instructions=payload.extra_instructions
-    )
-
-    model_name = resolve_vision_model(manager=shared.path_manager)
-    if not model_name:
-        raise HTTPException(400, "No compatible local vision model is installed.")
-    # Model IDs name the file, not its full path.
-    model_id, selected = api_runtime.resolve_model(f"vision/{Path(model_name).name}", "vision")
-    job = api_runtime.chat({"model": model_id, "messages": messages, "max_tokens": 384}, selected)
-    res = api_runtime.wait_for_result(job, timeout=300)
-    text = (res.get("choices") or [{}])[0].get("message", {}).get("content", "")
-    return {"caption": clean_prompt_output(text, style=payload.style)}
+    try:
+        # Opened here, not by llama.cpp: that reads no WebP, AVIF or HEIC.
+        with Image.open(img_path) as image:
+            picture = ImageOps.exif_transpose(image).convert("RGBA")
+    except (UnidentifiedImageError, OSError) as error:
+        raise HTTPException(400, f"{img_path.name} is not a picture RF can read.") from error
+    kind = "anime" if payload.style.strip().lower() == "anime" else payload.engine
+    if kind not in interrogate.looks:
+        raise HTTPException(400, f"Unknown engine {kind}. Use one of {list(interrogate.looks)}.")
+    try:
+        text = interrogate.queued_caption(
+            picture,
+            kind,
+            style=payload.style,
+            extra_instructions=extra,
+            vision_model=payload.vision_model,
+            detail=payload.detail,
+            anime_tagger=payload.anime_tagger,
+        )
+    except (ValueError, RuntimeError) as error:
+        raise HTTPException(400, str(error) or "The picture could not be described.") from error
+    if not (text or "").strip():
+        raise HTTPException(400, "The picture could not be described.")
+    tags = image_to_prompt.normalize_style(payload.style) == "tags"
+    return {"caption": prompt_targets.finish(text, target if tags else None) or text.strip()}

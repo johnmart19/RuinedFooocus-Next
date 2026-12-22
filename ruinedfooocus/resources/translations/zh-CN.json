@@ -4139,5 +4139,11 @@
   "library.reason_no_chat_model": "没有已安装的聊天模型使用它",
   "library.reason_patch_unused": "已安装模型的工作流均未使用它",
   "models.edit_models": "编辑模型",
-  "models.model_maker": "模型作者"
+  "models.model_maker": "模型作者",
+  "prompting.write_for": "目标模型",
+  "prompting.creates_model": "“创建”中的模型",
+  "prompting.creates_model_named": "“创建”中的模型（{name}）",
+  "prompting.flux_dit": "FLUX / DiT",
+  "prompting.other_models": "其他模型（普通句子）",
+  "prompting.describe_current": "描述当前图像"
 }

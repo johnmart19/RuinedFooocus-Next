@@ -7,6 +7,7 @@ workflows, with an optional local Chat. Every guide describes the current state 
 | ----------------------------------------------------------------- | -------------------------------------------------------------- |
 | Install, choose CUDA/ROCm/CPU, diagnose runtime failures          | [Runtimes and troubleshooting](runtime-and-troubleshooting.md) |
 | Create, edit, prompt, Chat and reuse Gallery results              | [User guide](user-guide.md)                                    |
+| Turn a picture into a prompt for a chosen model                   | [Image to prompt](image-to-prompt.md)                          |
 | Download a Chat candidate while using the active model            | [Chat preparation](chat-preparation.md)                        |
 | Create, edit and save an assistant or choose its startup persona  | [Chat assistants](chat-assistants.md)                          |
 | Save preferences, profiles and startup choices                    | [Settings](settings.md)                                        |

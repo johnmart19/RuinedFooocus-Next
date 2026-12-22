@@ -4139,5 +4139,11 @@
   "library.reason_no_chat_model": "Geen geïnstalleerd chatmodel gebruikt het",
   "library.reason_patch_unused": "Geen workflow van een geïnstalleerd model gebruikt het",
   "models.edit_models": "Bewerkingsmodellen",
-  "models.model_maker": "Modelmaker"
+  "models.model_maker": "Modelmaker",
+  "prompting.write_for": "Schrijven voor",
+  "prompting.creates_model": "Model van Maken",
+  "prompting.creates_model_named": "Model van Maken ({name})",
+  "prompting.flux_dit": "FLUX / DiT",
+  "prompting.other_models": "Andere modellen (gewone zinnen)",
+  "prompting.describe_current": "Huidige afbeelding beschrijven"
 }

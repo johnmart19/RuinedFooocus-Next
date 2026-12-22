@@ -149,8 +149,9 @@ def vlm_look(
     from ruinedfooocus.app.resource_lifecycle import service_pipeline
     from ruinedfooocus.features.chat.llama_models import local_models
     from ruinedfooocus.features.chat.llama_pipeline import pipeline as create_llama_pipeline
-    from ruinedfooocus.features.chat.llama_vision import image_content
+    from ruinedfooocus.features.chat.llama_vision import image_content, local_projector
     from ruinedfooocus.features.chat.model_preparation import capture_model, prepare_chat_request
+    from ruinedfooocus.features.chat.model_profiles import least_thinking
     from ruinedfooocus.features.prompting.image_to_prompt import (
         clean_prompt_output,
         resolve_vision_model,
@@ -169,9 +170,13 @@ def vlm_look(
                 "No local Vision LLM is installed. Install a vision GGUF + mmproj in Models, "
                 "or switch Engine to Auto / Florence-2."
             )
+        settings = dict(shared.settings.default_settings)
+        projector = local_projector(shared.path_manager, Path(chosen).name, chosen)
+        if projector:  # Installed by hand beside others: name the one made for this model.
+            settings["llama_mmproj"] = projector
         prepared = capture_model(
             chosen,
-            shared.settings.default_settings,
+            settings,
             shared.path_manager,
             vision=True,
             local=local_models(),
@@ -209,8 +214,11 @@ def vlm_look(
         parameters = {
             "stream": True,
             "_rf_task": "image_to_prompt",
-            "reasoning_effort": "none",
-            "max_tokens": max(256, int(prepared.settings.get("llm_hp_max_tokens", 384) or 384)),
+            "chat_template_kwargs": least_thinking(
+                getattr(llama.llm, "reasoning_capability", None)
+            ),
+            # Room for the little thinking a model may not switch off; it stops by itself.
+            "max_tokens": max(1024, int(prepared.settings.get("llm_hp_max_tokens", 384) or 384)),
             "temperature": 0.3,
             "messages": messages,
         }
@@ -286,8 +294,8 @@ def auto_look(
     )
 
     tags = _anime_tags(image) if anime_tagger else None
-    if tags is not None and normalize_style(style) == "tags":
-        return format_tags(tags)
+    if looks_anime(tags) and normalize_style(style) == "tags":
+        return format_tags(tags)  # A photo or a logo is not what it was trained on.
     identity = identity_hint(tags) if tags is not None else ""
     chosen = resolve_vision_model(
         vision_model,
@@ -301,7 +309,7 @@ def auto_look(
         chosen = installed_anime_vision(installed_vision_models(local=local_models())) or chosen
     if chosen:
         extra_instructions = _identity_instruction(extra_instructions, tags)
-        return vlm_look(
+        text = vlm_look(
             image,
             prompt,
             notify,
@@ -311,6 +319,9 @@ def auto_look(
             detail=detail,
             **kwargs,
         )
+        if text:
+            return text
+        logging.warning("%s gave no description; Florence-2 describes it.", Path(chosen).name)
     description = florence_look(image, prompt, notify, style=style)
     return f"{identity}, {description}" if identity and description else description
 

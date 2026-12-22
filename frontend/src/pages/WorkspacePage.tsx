@@ -539,6 +539,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
                 onConfigUpdated={handleConfigUpdated}
                 onResetSection={(section) => resetSection("images", section)}
                 onRetryRoute={() => setRouteRetry((n) => n + 1)}
+                shownImage={(results[selectedResultIdx] || results[0])?.path}
               />
             ) : (
               <MediaInspector

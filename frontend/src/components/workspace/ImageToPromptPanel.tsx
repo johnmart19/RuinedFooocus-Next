@@ -1,0 +1,270 @@
+import React, { useEffect, useState } from "react";
+import { Upload } from "lucide-react";
+import { apiFetch, uploadMedia } from "@/api/client";
+import { RfSelect } from "@/components/RfSelect";
+import { useI18n } from "@/i18n/useI18n";
+import { useAppStore } from "@/stores/useAppStore";
+
+interface CaptionOptions {
+  engines: Array<{ value: string; label: string }>;
+  styles: Array<{ value: string; label: string }>;
+  targets: Array<{ value: string; label: string; families: string[]; style: string }>;
+  vision_models: Array<{ value: string; label: string }>;
+}
+
+/** Engines that can name the character with the anime tagger. */
+const NAMES_CHARACTERS = ["auto", "vlm", "florence", "florence-large"];
+
+/** Turns a picture into a prompt: Danbooru tags with the character's name, or prose. */
+export const ImageToPromptPanel: React.FC<{
+  prompt: string;
+  onPrompt: (next: string) => void;
+  /** The family of the model chosen in Create: what the prompt is written for by default. */
+  family?: string | null;
+  /** Server path of the picture on the stage, to describe without an upload. */
+  shownImage?: string;
+  visionModelInstalled?: boolean | null;
+}> = ({ prompt, onPrompt, family, shownImage, visionModelInstalled }) => {
+  const { t } = useI18n();
+  const pushToast = useAppStore((s) => s.pushToast);
+  const [options, setOptions] = useState<CaptionOptions | null>(null);
+  const [engine, setEngine] = useState("auto");
+  // "" follows Create's model, and the style that model reads best.
+  const [chosenTarget, setChosenTarget] = useState("");
+  const [chosenStyle, setChosenStyle] = useState("");
+  const [visionModel, setVisionModel] = useState("Auto");
+  const [detail, setDetail] = useState("standard");
+  const [names, setNames] = useState(true);
+  const [extra, setExtra] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    apiFetch<CaptionOptions>("/api/v1/prompting/caption-options")
+      .then((found) => {
+        if (live) setOptions(found);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const targets = options?.targets ?? [];
+  const current = targets.find((item) =>
+    item.families.some((part) => (family ?? "").toLowerCase().includes(part)),
+  );
+  const target = targets.find((item) => item.value === (chosenTarget || current?.value));
+  const style = chosenStyle || target?.style || "tags";
+
+  const describe = async (picture: File | string) => {
+    setBusy(true);
+    try {
+      const path = typeof picture === "string" ? picture : (await uploadMedia(picture)).path;
+      const res = await apiFetch<{ caption: string }>("/api/v1/prompting/caption", {
+        method: "POST",
+        body: JSON.stringify({
+          image_path: path,
+          engine,
+          style,
+          vision_model: visionModel,
+          detail,
+          anime_tagger: names,
+          extra_instructions: extra,
+          target: target?.value ?? "",
+        }),
+      });
+      setResult(res.caption);
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Caption failed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const usesVision = engine === "auto" || engine === "vlm";
+  return (
+    <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
+      <div className="font-semibold text-[var(--rf-text-muted)]">{t("Image to prompt")}</div>
+      <label className="block space-y-1">
+        <span className="text-[var(--rf-text-muted)]">{t("Write for")}</span>
+        <RfSelect
+          size="sm"
+          value={chosenTarget}
+          onChange={(next) => {
+            setChosenTarget(next);
+            setChosenStyle("");
+          }}
+          options={[
+            {
+              value: "",
+              label: current
+                ? t("Create's model ({name})", { name: current.label })
+                : t("Create's model"),
+            },
+            ...targets.map(({ value, label }) => ({ value, label })),
+          ]}
+          className="w-full"
+        />
+      </label>
+      <label className="block space-y-1">
+        <span className="text-[var(--rf-text-muted)]">{t("Prompt style")}</span>
+        <RfSelect
+          size="sm"
+          value={style}
+          onChange={setChosenStyle}
+          options={options?.styles ?? [{ value: "tags", label: "Tags (Anime / Booru)" }]}
+          className="w-full"
+        />
+      </label>
+      <label className="block space-y-1">
+        <span className="text-[var(--rf-text-muted)]">{t("Engine")}</span>
+        <RfSelect
+          size="sm"
+          value={engine}
+          onChange={setEngine}
+          options={options?.engines ?? [{ value: "auto", label: "Auto" }]}
+          className="w-full"
+        />
+      </label>
+      {usesVision && (options?.vision_models.length ?? 0) > 1 && (
+        <label className="block space-y-1">
+          <span className="text-[var(--rf-text-muted)]">{t("Vision model")}</span>
+          <RfSelect
+            size="sm"
+            value={visionModel}
+            onChange={setVisionModel}
+            options={[
+              { value: "Auto", label: t("Auto (best installed)") },
+              ...(options?.vision_models ?? []),
+            ]}
+            className="w-full"
+          />
+        </label>
+      )}
+      {usesVision && visionModelInstalled === false && (
+        <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+          {t("This needs a local vision chat model, and none is installed yet.")}{" "}
+          <button
+            type="button"
+            onClick={() => useAppStore.getState().openModels("chat", true)}
+            className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+          >
+            {t("Browse models")}
+          </button>
+        </p>
+      )}
+      {usesVision && (
+        <label className="block space-y-1">
+          <span className="text-[var(--rf-text-muted)]">{t("Vision detail")}</span>
+          <RfSelect
+            size="sm"
+            value={detail}
+            onChange={setDetail}
+            options={[
+              { value: "standard", label: t("Standard (1024 px)") },
+              { value: "high", label: t("High detail (2048 px)") },
+            ]}
+            className="w-full"
+          />
+        </label>
+      )}
+      {NAMES_CHARACTERS.includes(engine) && (
+        <label className="flex items-start gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={names}
+            onChange={(event) => setNames(event.target.checked)}
+            className="mt-0.5"
+          />
+          <span>
+            {t("Recognize anime characters")}
+            <span className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+              {t(
+                "Names the character and series with the PixAI anime tagger (1.3 GB, downloaded once).",
+              )}
+            </span>
+          </span>
+        </label>
+      )}
+      {usesVision && (
+        <input
+          type="text"
+          value={extra}
+          onChange={(event) => setExtra(event.target.value)}
+          aria-label={t("Extra instructions (optional)")}
+          placeholder={t("e.g. Focus on outfit, pose, and lighting; ignore background")}
+          className="rf-input w-full px-2.5 py-1.5"
+        />
+      )}
+      <label
+        className={`rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 ${busy ? "opacity-60" : "cursor-pointer"}`}
+      >
+        <Upload className="w-3.5 h-3.5" />
+        <span>{busy ? t("Loading...") : t("Caption uploaded image")}</span>
+        <input
+          type="file"
+          accept="image/*"
+          disabled={busy}
+          className="hidden"
+          onChange={(event) => {
+            const picked = event.target.files?.[0];
+            event.target.value = "";
+            if (!picked) return;
+            setFile(picked);
+            void describe(picked);
+          }}
+        />
+      </label>
+      {shownImage && !busy && (
+        <button
+          type="button"
+          onClick={() => void describe(shownImage)}
+          className="rf-btn-secondary w-full py-1.5 cursor-pointer"
+        >
+          {t("Describe the current image")}
+        </button>
+      )}
+      {file && !busy && (
+        <button
+          type="button"
+          onClick={() => void describe(file)}
+          className="rf-btn-secondary w-full py-1.5 cursor-pointer truncate px-2"
+        >
+          {t("Describe image")}: {file.name}
+        </button>
+      )}
+      {result && (
+        <div className="space-y-1.5">
+          <textarea
+            value={result}
+            onChange={(event) => setResult(event.target.value)}
+            rows={5}
+            aria-label={t("Generated prompt")}
+            className="rf-input w-full p-2 text-[0.6875rem]"
+          />
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => onPrompt(result)}
+              className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+            >
+              {t("Apply to prompt")}
+            </button>
+            {prompt.trim() && (
+              <button
+                type="button"
+                onClick={() => onPrompt(`${prompt.trim()}, ${result}`)}
+                className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+              >
+                {t("Append to prompt")}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

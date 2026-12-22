@@ -97,6 +97,8 @@ export const ImageInspector: React.FC<{
   onConfigUpdated: (cfg: ModelConfigPayload) => void;
   /** Asks again which workflow Automatic runs, after it failed. */
   onRetryRoute?: () => void;
+  /** Server path of the picture on the stage. */
+  shownImage?: string;
   onResetSection: (section: string) => void;
 }> = ({
   bootstrap,
@@ -108,6 +110,7 @@ export const ImageInspector: React.FC<{
   onSelectCheckpoint,
   onConfigUpdated,
   onRetryRoute,
+  shownImage,
   onResetSection,
 }) => {
   const { t } = useI18n();
@@ -2331,6 +2334,7 @@ export const ImageInspector: React.FC<{
             prompt={draft.prompt}
             checkpoint={draft.checkpoint}
             config={activeConfig}
+            shownImage={shownImage}
             onPrompt={(next) =>
               onUpdateDraft((d) => ({
                 ...d,

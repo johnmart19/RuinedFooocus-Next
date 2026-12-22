@@ -239,6 +239,11 @@ class CaptionRequest(BaseModel):
     image_path: str
     style: str = "Descriptive"
     extra_instructions: str = ""
+    engine: str = "auto"  # auto, anime, vlm, florence, florence-large, brainblip or clip
+    vision_model: str = "Auto"
+    detail: Literal["standard", "high"] = "standard"
+    anime_tagger: bool = True  # name the characters it recognizes
+    target: str = ""  # the model to write for (prompt_targets.TARGETS); "" as it comes
 
 
 class DownloadStartRequest(BaseModel):

@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { Dices, Upload, Wand2 } from "lucide-react";
-import { apiFetch, uploadMedia } from "@/api/client";
+import { Dices, Wand2 } from "lucide-react";
+import { apiFetch } from "@/api/client";
 import type { ModelConfigPayload } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { EvolvePanel } from "@/components/create/EvolvePanel";
 import { QwenRewritePanel } from "@/components/create/QwenRewritePanel";
+import { ImageToPromptPanel } from "@/components/workspace/ImageToPromptPanel";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
@@ -130,7 +131,8 @@ export const ImagePromptToolsPanel: React.FC<{
   checkpoint: string;
   config: ModelConfigPayload | null;
   onPrompt: (next: string | ((prev: string) => string)) => void;
-}> = ({ prompt, checkpoint, config, onPrompt }) => {
+  shownImage?: string;
+}> = ({ prompt, checkpoint, config, onPrompt, shownImage }) => {
   const chatModelsInstalled = useAppStore((s) => s.bootstrap?.chat_models_installed);
   const visionModelInstalled = useAppStore((s) => s.bootstrap?.vision_model_installed);
   const { t } = useI18n();
@@ -146,8 +148,6 @@ export const ImagePromptToolsPanel: React.FC<{
   const [rewritePresets, setRewritePresets] = useState<Array<{ name: string; path: string }>>([]);
   const [rewritePreset, setRewritePreset] = useState("");
   const [rewritePreview, setRewritePreview] = useState("");
-  const [captionStyle, setCaptionStyle] = useState("Descriptive");
-  const [captionResult, setCaptionResult] = useState("");
   const [wildcardSearch, setWildcardSearch] = useState("");
   const [wildcards, setWildcards] = useState<WildcardItem[]>([]);
 
@@ -336,67 +336,13 @@ export const ImagePromptToolsPanel: React.FC<{
         )}
       </div>
 
-      {/* Image to Prompt Captioning */}
-      <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-        <div className="font-semibold text-[var(--rf-text-muted)]">{t("Image to prompt")}</div>
-        {visionModelInstalled === false && (
-          <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
-            {t("This needs a local vision chat model, and none is installed yet.")}{" "}
-            <button
-              type="button"
-              onClick={() => useAppStore.getState().openModels("chat", true)}
-              className="text-[var(--rf-accent)] hover:underline cursor-pointer"
-            >
-              {t("Browse models")}
-            </button>
-          </p>
-        )}
-        <RfSelect
-          size="sm"
-          value={captionStyle}
-          onChange={(val) => setCaptionStyle(val)}
-          options={["Descriptive", "Tags", "Anime"]}
-          className="w-full"
-        />
-        <label className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
-          <Upload className="w-3.5 h-3.5" />
-          <span>{t("Caption uploaded image")}</span>
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              setBusy(true);
-              try {
-                const up = await uploadMedia(file);
-                const res = await apiFetch<{ caption: string }>("/api/v1/prompting/caption", {
-                  method: "POST",
-                  body: JSON.stringify({ image_path: up.path, style: captionStyle }),
-                });
-                setCaptionResult(res.caption);
-              } catch (err) {
-                pushToast("error", err instanceof Error ? err.message : t("Caption failed"));
-              } finally {
-                setBusy(false);
-              }
-            }}
-          />
-        </label>
-        {captionResult && (
-          <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-[0.6875rem] space-y-1.5">
-            <div>{captionResult}</div>
-            <button
-              type="button"
-              onClick={() => onPrompt(captionResult)}
-              className="text-[var(--rf-accent)] hover:underline cursor-pointer"
-            >
-              {t("Apply to prompt")}
-            </button>
-          </div>
-        )}
-      </div>
+      <ImageToPromptPanel
+        prompt={prompt}
+        onPrompt={onPrompt}
+        family={config?.family}
+        shownImage={shownImage}
+        visionModelInstalled={visionModelInstalled}
+      />
 
       <CollapsibleSection title={t("Wildcards")} badgeCount={wildcards.length} defaultOpen={false}>
         {wildcards.length ? (

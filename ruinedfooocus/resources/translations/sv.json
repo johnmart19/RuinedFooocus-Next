@@ -4139,5 +4139,11 @@
   "library.reason_no_chat_model": "Ingen installerad chattmodell använder den",
   "library.reason_patch_unused": "Inget arbetsflöde för installerade modeller använder den",
   "models.edit_models": "Redigeringsmodeller",
-  "models.model_maker": "Modellskapare"
+  "models.model_maker": "Modellskapare",
+  "prompting.write_for": "Skriv för",
+  "prompting.creates_model": "Skapa-modellen",
+  "prompting.creates_model_named": "Skapa-modellen ({name})",
+  "prompting.flux_dit": "FLUX / DiT",
+  "prompting.other_models": "Andra modeller (vanliga meningar)",
+  "prompting.describe_current": "Beskriv den aktuella bilden"
 }

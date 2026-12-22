@@ -6,6 +6,23 @@ import re
 
 DEFAULT_STYLE = "tags"
 
+PROMPT_STYLES = (
+    ("Tags (Anime / Booru)", "tags"),
+    ("Detailed", "detailed"),
+    ("Concise", "concise"),
+    ("Cinematic", "cinematic"),
+    ("FLUX / DiT", "flux"),
+)
+ENGINE_CHOICES = (
+    ("Auto (Anime tagger / Vision LLM / Florence)", "auto"),
+    ("Anime tagger (PixAI, knows characters)", "anime"),
+    ("Vision LLM (Local)", "vlm"),
+    ("Florence-2", "florence"),
+    ("Florence-2 Large", "florence-large"),
+    ("BrainBLIP", "brainblip"),
+    ("CLIP", "clip"),
+)
+
 
 _SYSTEM_BASE = (
     "You are an expert AI image-to-prompt engineer. "
@@ -60,6 +77,12 @@ _BOILERPLATE_PREFIXES = (
 )
 
 _VLM_PRIORITY_HINTS = (
+    "joycaption",
+    "muse-glimmer",
+    "qwen4",
+    "gemma-4",
+    "gemma4",
+    "qwen3.8",
     "qwen3.5",
     "qwen3",
     "qwen2.5-vl",
@@ -75,8 +98,13 @@ _VLM_PRIORITY_HINTS = (
 )
 
 
+# What Create's panel calls them.
+_STYLE_NAMES = {"descriptive": "detailed", "anime": "tags"}
+
+
 def normalize_style(style):
     key = (style or DEFAULT_STYLE).strip().lower()
+    key = _STYLE_NAMES.get(key, key)
     if key not in _STYLE_INSTRUCTIONS:
         return DEFAULT_STYLE
     return key
@@ -151,7 +179,17 @@ def format_as_tags(text):
     return ", ".join(tags)
 
 
-def _vlm_rank(name, path):
+def _card_bytes():
+    """The GPU's memory, or None when it is not known."""
+    try:
+        from ruinedfooocus.app import resource_monitor
+
+        return (resource_monitor.sample().get("vram") or {}).get("total")
+    except Exception:
+        return None
+
+
+def _vlm_rank(name, path, card=None):
     lowered = Path(name).name.casefold()
     for idx, hint in enumerate(_VLM_PRIORITY_HINTS):
         if hint in lowered:
@@ -163,8 +201,10 @@ def _vlm_rank(name, path):
         size = Path(path).stat().st_size
     except OSError:
         size = 0
-    # Prefer recognized stronger vision families first, then larger GGUF files.
-    return (priority, -size, lowered)
+    # A model that does not fit the card (with its projector and 4K of context) answers
+    # from RAM, many times slower: last. Then stronger families, then larger files.
+    too_big = bool(card) and size * 1.15 + 1.5 * 1024**3 > card
+    return (too_big, priority, -size, lowered)
 
 
 def installed_vision_models(local=None, manager=None):
@@ -177,7 +217,7 @@ def installed_vision_models(local=None, manager=None):
         from ruinedfooocus.app.state import path_manager
 
         manager = path_manager
-    from ruinedfooocus.features.chat.llama_vision import vision_entry
+    from ruinedfooocus.features.chat.llama_vision import local_projector, vision_entry
 
     vision_roots = manager.paths.get("path_vision", [])
     if isinstance(vision_roots, str):
@@ -202,9 +242,15 @@ def installed_vision_models(local=None, manager=None):
                 ),
             )
         )
-        if has_catalogue_mmproj or in_vision_folder or sibling_mmproj:
+        if (
+            has_catalogue_mmproj
+            or in_vision_folder
+            or sibling_mmproj
+            or local_projector(manager, resolved.name, resolved)
+        ):
             matches.append((label, str(resolved)))
-    matches.sort(key=lambda item: _vlm_rank(item[0], item[1]))
+    card = _card_bytes()
+    matches.sort(key=lambda item: _vlm_rank(item[0], item[1], card))
     return matches
 
 

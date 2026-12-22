@@ -4139,5 +4139,11 @@
   "library.reason_no_chat_model": "Yüklü hiçbir sohbet modeli bunu kullanmıyor",
   "library.reason_patch_unused": "Yüklü modellerin hiçbir iş akışı bunu kullanmıyor",
   "models.edit_models": "Düzenleme modelleri",
-  "models.model_maker": "Model yapımcısı"
+  "models.model_maker": "Model yapımcısı",
+  "prompting.write_for": "Hedef model",
+  "prompting.creates_model": "Oluştur'daki model",
+  "prompting.creates_model_named": "Oluştur'daki model ({name})",
+  "prompting.flux_dit": "FLUX / DiT",
+  "prompting.other_models": "Diğer modeller (düz cümleler)",
+  "prompting.describe_current": "Geçerli görseli açıkla"
 }
