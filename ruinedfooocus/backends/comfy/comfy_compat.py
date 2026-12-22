@@ -8,7 +8,9 @@ import math
 import subprocess
 import sys
 import json
+import functools
 from functools import lru_cache
+import threading
 
 from ruinedfooocus.core.device_fallback import warn_cpu_fallback
 
@@ -106,6 +108,11 @@ def initialize_backend(launch_args):
 
         initialize_cpu_model_management()
     initialize_comfy_memory()
+    # Only now: imported before the memory controller starts, ComfyUI's module keeps an
+    # empty controller and every job fails.
+    import comfy.model_management
+
+    guard_loaded_models(comfy.model_management)
     if torch_platform.startswith("cu"):
         import comfy.model_management as management
 
@@ -345,6 +352,33 @@ def configure_comfy_runtime(launch_args, comfy_args):
         if not features
         else {PerformanceFeature(x.value) for x in features}
     )
+
+
+def guard_loaded_models(management):
+    """Let one thread at a time change ComfyUI's list of loaded models.
+
+    ComfyUI walks that list by index and assumes nobody else touches it. RF also unloads
+    from other threads (idle and pressure release), and a picture then failed with "list
+    index out of range" just before it was decoded. A list that still changed (a model
+    freed by the garbage collector) is walked once more."""
+    lock = threading.RLock()
+
+    def guarded(call):
+        @functools.wraps(call)
+        def run(*args, **kwargs):
+            with lock:
+                try:
+                    return call(*args, **kwargs)
+                except IndexError:
+                    return call(*args, **kwargs)
+
+        run.rf_guarded = True
+        return run
+
+    for name in ("free_memory", "load_models_gpu", "unload_all_models", "cleanup_models"):
+        call = getattr(management, name, None)
+        if call is not None and not getattr(call, "rf_guarded", False):
+            setattr(management, name, guarded(call))
 
 
 def initialize_comfy_memory():

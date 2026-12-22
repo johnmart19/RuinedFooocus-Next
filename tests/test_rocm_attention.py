@@ -69,5 +69,26 @@ class Conv3dTests(unittest.TestCase):
         self.assertFalse(compat.unfolds_too_much(large, weight, *strided))
 
 
+class LoadedModelsTests(unittest.TestCase):
+    def test_a_list_that_changes_while_it_is_walked_is_walked_again(self):
+        from types import SimpleNamespace
+
+        from ruinedfooocus.backends.comfy.comfy_compat import guard_loaded_models
+
+        calls = []
+
+        def free_memory(amount):
+            calls.append(amount)
+            if len(calls) == 1:
+                raise IndexError("list index out of range")
+            return ["freed"]
+
+        management = SimpleNamespace(free_memory=free_memory)
+        guard_loaded_models(management)
+        guard_loaded_models(management)  # Installed once, however often it is asked for.
+        self.assertEqual(management.free_memory(5), ["freed"])
+        self.assertEqual(calls, [5, 5])
+
+
 if __name__ == "__main__":
     unittest.main()
