@@ -4,8 +4,8 @@
 
 # RuinedFooocus
 
-RuinedFooocus is a local desktop app for making and editing images, with an optional
-local Chat. You pick a model, write a prompt and press **Generate**. Images are
+RuinedFooocus is a local desktop app for making and editing images, video, 3D
+models and audio, with an optional local Chat. You pick a model, write a prompt and press **Generate**. Images are
 made on your own GPU by [ComfyUI](https://github.com/comfyanonymous/ComfyUI), using
 ComfyUI's own official workflow for each model, so new models and their options
 arrive with ComfyUI updates. Chat runs GGUF models on
@@ -13,7 +13,7 @@ arrive with ComfyUI updates. Chat runs GGUF models on
 and your prompts stay there.
 
 This is the `tauri` branch: a Tauri desktop app with a React interface over a FastAPI
-backend. The current release is **15.12.2026**, the first release of the desktop app;
+backend. The current release is **22.12.2026** (desktop app 2.2.2);
 see the [update log](update_log.md). Development status and
 open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Next is a fork of
 [runew0lf/RuinedFooocus](https://github.com/runew0lf/RuinedFooocus), which builds on
@@ -42,10 +42,15 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
   ComfyUI workflow with that workflow's own sizes, steps, options, and input image,
   video or audio; **Automatic** picks the workflow for your inputs and says what is
   missing when none fits. Crop regions, box layouts, tone curves and palettes have
-  large visual editors with zoom. Styles, LoRAs (including
+  large visual editors with zoom. 256 styles with preview pictures, LoRAs (including
   Scheduled LoRA keyframes), embeddings, image prompts and other Power-ups, and a
-  2× or 4× upscale switch. One Button Prompt and wildcards write random prompts
-  without an LLM.
+  2× or 4× upscale switch. **Hires fix** makes clean pictures up to 4096×3072.
+  **Image to prompt** describes a picture for the model you choose. One Button Prompt
+  and wildcards write random prompts without an LLM. The **Queue** shows every running
+  and waiting job with its preview.
+- **3D characters**: give Pixal3D one picture that shows a character from all sides;
+  RF finds the front, side and back. **3D quality** sets the detail, and **Redraw the
+  face** repairs smeared eyes.
 - **Editor**: run any ComfyUI workflow on the current image (edit, inpaint with a
   painted mask, style reference, ControlNet, relight, upscale, background removal,
   depth...), plus RF's own tools: compose onto a new background, paint and crop on
@@ -72,8 +77,13 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
   and downloads from Civitai and Hugging Face. Downloads land in
   `models/<images|video|audio|3d>/<type>`. Drop any file into `models/autodetect`
   and it is moved to the right folder, recognised by its weights even when renamed.
-- **Chat**: local assistants with vision, file attachments, Markdown replies and
-  optional image actions. The same model can rewrite your prompts for Generate.
+  **Settings → Model Library** lists every file with what it belongs to, and its cleanup
+  can be undone.
+- **Chat**: local assistants with vision, file attachments and Markdown replies, by
+  text or by voice. Chat can make and edit pictures and make video, 3D and audio, look at
+  the result and try again. Conversations are kept, long ones are summarised to fit the
+  model, and memory notes carry over. The same model can rewrite your prompts for
+  Generate.
 - **Settings**: profiles, themes, interface languages, image and Chat runtimes,
   **API & Security** (API, MCP, network access, accounts and keys), Civitai API key
   and Hugging Face token for gated models, and maintenance, all searchable.
@@ -136,8 +146,8 @@ Your first image:
 2. The result and its settings appear in **Gallery**.
 
 For Chat, open **Chat**, **Download** the default
-[LFM3 1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) (about 1.1 GB) and
-**Load** it.
+[LFM3 1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) (about 1.1 GB) and send a
+message; the model loads by itself.
 
 Source updates are off by default. To update on every start, turn on
 **Automatically update RuinedFooocus** under Settings → Profiles & Storage →
@@ -243,9 +253,11 @@ API and MCP all hand work to one worker, which owns GPU memory and model loading
 | Topic                                     | Guide                                                           |
 | ----------------------------------------- | --------------------------------------------------------------- |
 | Creating, editing, Gallery and Chat       | [User guide](docs/user-guide.md)                                |
+| Turning a picture into a prompt           | [Image to prompt](docs/image-to-prompt.md)                      |
 | Installing, GPU runtimes, troubleshooting | [Runtime guide](docs/runtime-and-troubleshooting.md)            |
 | Settings, profiles and launch options     | [Settings](docs/settings.md)                                    |
 | Where model files go                      | [Model folders](docs/model-folders.md)                          |
+| API, MCP and Chat tools                   | [API, MCP and Chat tools](docs/api-and-mcp.md)                  |
 | Chat assistants                           | [Chat assistants](docs/chat-assistants.md)                      |
 | Themes and languages                      | [Themes](docs/themes.md) · [Localization](docs/localization.md) |
 | One Button lists, presets and wildcards   | [Prompt data](docs/prompt-data.md)                              |
