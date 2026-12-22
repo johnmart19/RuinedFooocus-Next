@@ -299,7 +299,7 @@ def models():
         "ComfyUI's workflow index says what runs, what it needs and where it goes",
     )
     steps = [
-        ("ComfyUI workflows", "267 in the pinned index", ORANGE),
+        ("ComfyUI workflows", "267 from ComfyUI, 11 by RF", ORANGE),
         ("Medium and task", "images · video · audio · 3d", GOLD),
         ("Files it needs", "downloaded to models/<medium>", RED),
         ("Your own files", "models/autodetect sorts them", TEAL),
@@ -315,7 +315,7 @@ def models():
     rows = [
         (
             "IMAGES",
-            "151 workflows",
+            "158 workflows",
             ORANGE,
             [
                 "Anima (default)",
@@ -335,7 +335,7 @@ def models():
         ),
         (
             "VIDEO",
-            "86 workflows",
+            "89 workflows",
             RED,
             [
                 "Wan 2.1 · 2.2",
@@ -349,7 +349,7 @@ def models():
         ),
         (
             "3D",
-            "14 workflows",
+            "15 workflows",
             GOLD,
             [
                 "Hunyuan3D 2.1",
@@ -411,7 +411,7 @@ def models():
     s += t(
         30,
         y + 12,
-        "Counts are ComfyUI workflows RF can run. Models with no ComfyUI workflow (SD 1.5, SD 2.x) are not offered.",
+        "Counts are the workflows RF can run. Models without one (SD 1.5, SD 2.x) are not offered.",
         11,
         FAINT,
     )

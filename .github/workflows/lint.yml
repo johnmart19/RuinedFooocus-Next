@@ -62,4 +62,5 @@ jobs:
       - run: npm ci --prefix tools/format --no-audit --no-fund --ignore-scripts
       # Annotations on the pull request; format_code.py repeats this check.
       - run: ruff check --output-format=github
+      - run: python tools/check_docs.py
       - run: python tools/format_code.py --check

@@ -181,7 +181,7 @@ Point at a control to read its hint.
   file name without folder or extension, in any case, or any part of it that matches only one installed LoRA
   (`<lora:realismenhancer>`); an ambiguous name lists the matching LoRAs. A LoRA selected as a card and typed in the
   prompt is applied once, with the prompt's weight. Each chosen LoRA
-  (**Models → LoRAs**) offers **Maker's presets**: the looks and outfits its Civitai page names. The one you choose
+  (**Images → Models → LoRAs**) offers **Maker's presets**: the looks and outfits its Civitai page names. The one you choose
   goes into your prompt, where you can edit it; what you take out stays out. Its other trigger words are buttons, and
   **Maker's notes** shows the page's text. A new LoRA starts at the maker's strength when the page names one, and the
   looks the page describes (hair, eyes, ears, horns, tail) are kept in any outfit.
@@ -435,7 +435,7 @@ only a private copy of the mesh.
 
 ### Audio with audio.cpp
 
-**Models → Audio → Download → audio.cpp** looks like the other download pages. A
+**Models → Download → Audio → audio.cpp** looks like the other download pages. A
 line at the top shows the installed audio.cpp version, its build and your GPU's
 memory, with **Install audio.cpp**, **Update audio.cpp** or **Reinstall**.
 
@@ -562,7 +562,7 @@ example **Decoding and saving the video...**.
 - **Save as...** beside **Save a copy** (on the stage and in the Gallery) converts a
   copy of a video to MP4, MKV, MOV or WebM, and audio, or a video's soundtrack, to WAV,
   MP3, FLAC, Ogg, Opus or M4A; the result itself is not changed. **Extract audio**
-  writes a video's soundtrack as WAV (or MP3/FLAC) to hand to Audio → Process; a
+  writes a video's soundtrack as WAV (or MP3/FLAC) to hand to Audio → Process & Clone; a
   video without sound says so.
 - **Export as...** in the 3D viewer writes a GLB result for other 3D tools, textures
   included where the format has them:
@@ -594,7 +594,7 @@ example **Decoding and saving the video...**.
 
 #### What the 3D models make, and Blender
 
-ComfyUI's 3D templates (Models → 3D) make:
+ComfyUI's 3D templates (Models → Download → 3D) make:
 
 - **Textured meshes** (Pixal3D or TRELLIS.2, one image in): a GLB with UVs and PBR
   textures (base colour, metallic/roughness/occlusion, normal). Blender opens it with
@@ -731,7 +731,7 @@ SigCLIP encoder, under the FLUX.1 [dev] non-commercial licence; PhotoMaker v1 fo
 Chat's Vision fallback captioners (Florence-2, BrainBLIP, the PixAI tagger; CLIP
 Interrogator's size is approximate) and the **Documents and RAG** embedding model in Settings show
 the same download sizes. No SDXL GLIGEN or hypernetwork is published to download: put
-your own file in models/gligen or models/hypernetworks and it is listed.
+your own file in models/images/gligen or models/images/hypernetworks and it is listed.
 
 - **ControlNet by model family.** Images lists only installed ControlNets the selected model can
   use (read from each file's tensors; a file it cannot tell stays listed), and offers the
@@ -769,8 +769,8 @@ your own file in models/gligen or models/hypernetworks and it is listed.
   the number of **Output layers**. Layers come out at the official workflow's size (longest side 640 px, the source's
   aspect kept). **Image number** still controls independent runs. Use PNG or EXR, keep upscaling off and describe the
   overall scene.
-- **Conditioning → GLIGEN Grounded Layout** and **Models → Components → Hypernetwork** appear for SDXL models when you
-  have put a file in `models/gligen` or `models/hypernetworks`. A GLIGEN layout is a list of boxes, each with the words
+- **Conditioning → GLIGEN Grounded Layout** and **Images → Models → Components → Hypernetwork** appear for SDXL models when you
+  have put a file in `models/images/gligen` or `models/images/hypernetworks`. A GLIGEN layout is a list of boxes, each with the words
   that belong in it.
 - An image dropped anywhere outside a field opens in the Editor.
 - **Prompt tools → Image to prompt** describes a picture you upload, or the current one with **Describe the current
@@ -820,7 +820,7 @@ Select a result to see its prompt and settings, and use:
 
 - **Reuse setup**: fills the workspace that made it with its prompt, model and settings.
 - **Open in Editor**: opens the original file in the Editor. A video, audio or 3D file opens with the tools for its kind.
-- **Make 3D** and **Animate** for a picture, **Texture** for a 3D model, **Audio → Process** for a video's sound.
+- **Make 3D** and **Animate** for a picture, **Texture** for a 3D model, **Audio → Process & Clone** for a video's sound.
 - **Save a copy**, **Save as...** (video and audio) and **Show in folder** (desktop app).
 - **Delete**: asks first, then removes the file.
 
@@ -829,7 +829,7 @@ Clear the thumbnails under [Settings → Maintenance](settings.md#cache-storage)
 
 ## Chat
 
-### Finding chat and vision models (Models → Chat → Discover)
+### Finding chat and vision models (Models → Download → Chat → Discover)
 
 - **Chat models** talk, write and use tools; **Vision models** are made to read pictures
   (Qwen-VL, SmolVLM, LLaVA...) and are kept apart, in the vision folder, for Chat's Vision

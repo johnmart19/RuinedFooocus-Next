@@ -8,6 +8,7 @@ Run every tool with the app's own interpreter (`venv/Scripts/python.exe` on Wind
 | `check_cpu.py [test_x.py ...]`                         | Smoke tests with private data and no GPU access (all `tests/test_*.py` by default)          |
 | `format_code.py [--check]`                             | Ruff and Prettier formatting of tracked source                                              |
 | `check_translations.py`                                | Check UI text extraction and the shipped translation catalogues                             |
+| `check_docs.py`                                        | Check links, files, options and menu directions in the guides against the app               |
 | `check_wheels.py`                                      | Check every pinned package publishes a wheel for each supported Python                      |
 | `update_template_classes.py`                           | Rebuild `resources/comfy_template_classes.json` from the installed ComfyUI template data    |
 | `comfy_coverage.py [--json f] [--only id ...]`         | Check every ComfyUI template option end to end on CPU (see below)                           |

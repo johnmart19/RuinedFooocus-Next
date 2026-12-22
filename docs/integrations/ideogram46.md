@@ -26,7 +26,7 @@ and
 at revision `d93b2476272e07ca999f8931ed950b7d8691c2ac`. The repository is gated under
 Ideogram's non-commercial license: accept it on Hugging Face, then run `hf auth login`
 or set `HF_TOKEN`. The download is checked against the size and hash. Without access,
-place the file in `models/diffusion_models`. The diffusers-format
+place the file in `models/images/diffusion_models`. The diffusers-format
 [Ideogram-4.6-dev-fp8](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-fp8) release
 is not a catalogue download; RF loads the ComfyUI single-file layout.
 

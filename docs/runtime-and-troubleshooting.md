@@ -13,9 +13,8 @@ The updater also prints a flushed status before checking the profile, packages o
 Git. Application/backend fetches stop after 10 seconds; failed updates report the
 reason and continue with installed source. First-use backend clones announce a
 separate 300-second deadline and publish only a completed checkout. Package/model
-installation has its own work and compatibility checks. See the
-[startup contract](integrations/startup.md) and
-measured stages and limits.
+installation has its own work and compatibility checks. The
+[startup contract](integrations/startup.md) has the stages and limits.
 Local model lists are ready before publisher artwork work starts in the background
 after the browser opens. **Models → Refresh** scans local files only and preserves
 search text, model selection, prompts and active adapters. It does not retry online
@@ -25,16 +24,17 @@ previews when a publisher is unavailable.
 RuinedFooocus needs Python 3.11–3.14 and Git. Python 3.10 remains a deprecated compatibility path and is end-of-life. Python 3.13 is suitable for new environments with matching GPU wheels; an existing Python 3.12 environment does not need replacing for this UI stack. The launchers create a
 `venv` folder, install the right PyTorch build for your GPU and start the web UI. Package installation can
 download several GB. The default image model is Anima; the page
-says what Generate downloads before the first image. Other models are under **Models → Images → Download**.
+says what Generate downloads before the first image. Other models are under **Models → Download → Images**.
 Optional prompt enhancement reuses the selected local Chat model. Retired GPT-2/SuperPrompt weights
 remain untouched; no separate enhancement model is installed.
 
-Chat and optional prompt enhancement default to [LFM3 1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF),
-using the official Q4_K_M GGUF (about 1.1 GB). In Chat, choose a model and click **Load**, or
+Chat and optional prompt enhancement default to an uncensored build of LFM3 1.7B
+([AtomicChat](https://huggingface.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF), Q4_K_M, about 1.1 GB);
+[the original from LiquidAI](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) can be downloaded too. In Chat, choose a model and click **Load**, or
 **Download & Load** for one you do not have; see [Chat preparation](chat-preparation.md).
 Your model choice is kept between starts.
 Known unsupported architectures are checked again on the worker using GGUF metadata, not just filenames.
-**Models → Chat → Download** has more chat and vision models, with sizes and what each can do. Projectors are parts of a
+**Models → Download → Chat** has more chat and vision models, with sizes and what each can do. Projectors are parts of a
 vision model, not Chat choices.
 Automatic projector pairing requires matching published weight and projector content; custom models can use an explicit pair.
 Text-only calls do not load a projector. Image input or enabled persistent vision selects the vision load, and temporary image review restores the prior mode.
@@ -59,11 +59,7 @@ checkpoint in the current profile and applies on the checkpoint's next load, wit
 Built-in components remain fixed.
 
 RuinedFooocus selects [Pillow 13.0.0](https://pillow.readthedocs.io/en/stable/releasenotes/13.0.0.html)
-and explicitly retains integer PNG output through 16-bit clipping.
-on Python 3.11+; Python 3.10 retains its latest compatible Pillow 12.3.0.
-The frontend contract records the
-exact guarded native assets and focused CPU checks. Package compatibility and
-CPU checks remain separate from rendered browser or device qualification.
+on Python 3.11 and newer, and Pillow 12.3.0 on Python 3.10.
 
 ### Windows
 
@@ -258,11 +254,8 @@ update, builds no backend selects any more are removed
 require a matching version, backend source, interpreter identity and intact recorded
 payload. Explicit CPU may reuse a tracked GPU wheel with every applicable offload
 disabled. Native llama.cpp binaries and SDKs use a separate cache and do not replace
-PyTorch. New native caches record publisher archive digests and extracted-file hashes. A
-legacy cache can be adopted against an independently verified offline manifest with
-`adopt_verified_cache`; an untracked binary remains usable by explicitly setting
-`LLAMA_SERVER` to its path, without claiming verified publisher provenance or deleting
-the old cache. An initialized xllamacpp device query runs before model-server creation;
+PyTorch. New native caches record publisher archive digests and extracted-file hashes. To
+use your own llama-server, set `LLAMA_SERVER` to its path. An initialized xllamacpp device query runs before model-server creation;
 a query failure stays visible, while an Auto result with no GPU explicitly disables all
 offload. Offline Auto can retain a verified cached CUDA/ROCm wheel when its real GPU is
 usable. This device check does not qualify a model workload. To switch PyTorch later,

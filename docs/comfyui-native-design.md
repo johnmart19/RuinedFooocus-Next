@@ -53,7 +53,7 @@ In the Editor:
 - A workflow is "installed" when every file its default graph loads is present;
   otherwise its missing files download on the first run.
 
-## Model browser (Models → By task)
+## Model browser (Models → Download → Recommended)
 
 - Pick a task: the templates for it, with picture, title, total size and how
   much is still missing.
@@ -125,7 +125,7 @@ model registry (`resources/model_catalogue`, `resources/model_metadata`).
 [audio.cpp](https://github.com/0xShug0/audio.cpp) runs audio models ComfyUI does
 not (`ruinedfooocus/backends/audiocpp/`):
 
-- **Runtime:** **Models → audio.cpp → Install** downloads audio.cpp's latest
+- **Runtime:** **Models → Download → Audio → audio.cpp → Install** downloads audio.cpp's latest
   official release for the PC (Vulkan build for AMD and Intel GPUs, found in the
   PCI scan even when PyTorch runs on the CPU, CUDA build with its CUDA runtime
   for NVIDIA: CUDA 13.3 from driver 580, CUDA 12.4 before it; otherwise CPU),
@@ -144,7 +144,7 @@ not (`ruinedfooocus/backends/audiocpp/`):
 - **Tasks:** all 18 spec task names have a place (`models.TASKS`), routed by the
   server's own task codes (audio.cpp `task_vocabulary.cpp`: `clone`→`clon`,
   `music`/`sfx`/`edit`→`gen`, `design`→`vdes`, `classify`→`cls`, `wake_word`→`wake`,
-  others unchanged). **Create → Audio** runs `tts`, `design`, `music`, `sfx`; the
+  others unchanged). **Audio → Generate** runs `tts`, `design`, `music`, `sfx`; the
   Editor's audio tools run `clone` (the open clip is the voice), `edit`, `sep`
   (one result per stem), `vc`/`svc` (target voice clip), `s2s`, `asr`, `align`
   (transcript in the prompt box), `diar`, `vad`, `classify`, `wake_word`, `turn`
@@ -431,7 +431,7 @@ way image models run through image templates.
   inputs the template takes (`positive`, `negative`, `width`, `steps`, `cfg`...).
   Create shows only those: Size needs `width`, the prompt box `positive`, the
   negative prompt `negative`; Styles show for prompted images and videos; Upscale,
-  Hires fix, PNG settings, output formats, native guidance and Power-ups are for
+  Hires fix, PNG settings, output formats, native guidance and **Conditioning** tools are for
   still images; Prompt tools need a prompt. A 3D template's frame rate (its
   turntable preview) is not offered. Before the first result the stage shows a
   hint for the chosen kind; results play in the stage (video player, waveform
@@ -567,7 +567,7 @@ way image models run through image templates.
 - **Gallery:** videos and audio carry their length; 3D models show their format.
   All four kinds play or render in the details panel and the slideshow, filter by
   kind, and open in the Editor.
-- **Models → By task:** ComfyUI's Video, Audio and 3D templates are listed and
+- **Models → Download → Recommended:** ComfyUI's Video, Audio and 3D templates are listed and
   downloaded like image templates; **Use in Create** opens their Create mode.
 - **API:** `POST /api/v1/generation/jobs` takes `video_length`, `video_frame_rate`,
   `audio_duration`, `media_image`, `media_video`, `media_audio`, `media_model` and
@@ -581,7 +581,7 @@ way image models run through image templates.
 
 ### VRAM
 
-By task's estimate adds working memory for a video's frames
+Its estimate adds working memory for a video's frames
 (`model_tasks.working_bytes`: ~0.55 GB per megapixel of each latent frame, four
 video frames per latent frame), so long or large clips show "uses system RAM".
 

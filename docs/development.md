@@ -243,7 +243,7 @@ in `frontend/package.json`, `src-tauri/Cargo.toml` and `tauri.conf.json`). Creat
 the release with its notes (`gh release create <tag> --target <branch>`); the tag
 starts `.github/workflows/desktop-release.yml`, which builds `RuinedFooocus.exe`,
 the MSI and NSIS installers, the portable zip with the app, the source zip and
-`SHA256SUMS.txt` on Windows and attaches them to the release. Run the workflow by
+`SHA256SUMS-windows.txt` on Windows and attaches them to the release. Run the workflow by
 hand (`gh workflow run desktop-release.yml --ref <branch>`) to build without
 releasing; the files are then a workflow artifact.
 

@@ -57,26 +57,26 @@ Gradio-based app and is not developed here.
 
 ## Source map
 
-| Path                                                         | Responsibility                                                                                                                       |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `ruinedfooocus/server/routes/generation.py`                  | Create jobs, model config (template options, sizes, sampling, layered), replay, PNG presets, defaults                                |
-| `ruinedfooocus/server/routes/editor.py`                      | Editor sessions, ComfyUI workflow list (`/workflows`) and runs, masks, image tools, guided workflows                                 |
-| `ruinedfooocus/server/routes/models.py`                      | Installed models, components, `/tasks` (By task browser), catalogue, Civitai/HF popular feeds, downloads, checkpoint inspect/convert |
-| `ruinedfooocus/server/routes/chat.py`                        | Chat models and projectors, assistants, completions, document attachments                                                            |
-| `ruinedfooocus/server/routes/settings.py`                    | Profiles, paths, compute choices, Civitai API key                                                                                    |
-| `ruinedfooocus/server/routes/system.py`                      | Health, bootstrap, hardware matrix and installs, maintenance                                                                         |
-| `ruinedfooocus/features/generation/comfy_templates.py`       | Choosing, binding and running ComfyUI templates (Create and Editor)                                                                  |
-| `ruinedfooocus/backends/comfy/template_classes.py`           | Template → ComfyUI model class map, rebuilt at backend start after an update                                                         |
-| `ruinedfooocus/core/media_files.py`                          | Video (audio, 3D) result files: kind, size, poster frame, settings sidecar                                                           |
-| `ruinedfooocus/features/models/model_tasks.py`               | Tasks and models for Models → By task                                                                                                |
-| `ruinedfooocus/packaging/package_plan.py`                    | Package installs; `pip check` scoped to RF's own packages                                                                            |
-| `frontend/src/pages/*.tsx`                                   | Workspace, Gallery, Models, Chat, Settings, and Editor views                                                                         |
-| `frontend/src/components/workspace/*.tsx`                    | Workspace header, stage preview, prompt dock, sampling table, and Image/Media inspectors                                             |
-| `frontend/src/lib/{workspaceCapabilities,requestBuilder}.ts` | Model-aware capability derivation, switch reconciliation, validation, and leak-free request builders                                 |
-| `frontend/src/stores/useWorkspaceStore.ts`                   | Isolated draft state across Images, Video, 3D, ComfyUI Audio, and Audio.cpp                                                          |
-| `frontend/src/components/editor/WorkflowPanel.tsx`           | Editor's ComfyUI workflow picker, options, mask and extra-image slots                                                                |
-| `frontend/src/components/models/TaskBrowser.tsx`             | Models → By task                                                                                                                     |
-| `frontend/src/components/chat/ChatMarkdown.tsx`              | Sanitised Markdown for Chat replies                                                                                                  |
+| Path                                                         | Responsibility                                                                                                                              |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ruinedfooocus/server/routes/generation.py`                  | Create jobs, model config (template options, sizes, sampling, layered), replay, PNG presets, defaults                                       |
+| `ruinedfooocus/server/routes/editor.py`                      | Editor sessions, ComfyUI workflow list (`/workflows`) and runs, masks, image tools, guided workflows                                        |
+| `ruinedfooocus/server/routes/models.py`                      | Installed models, components, `/tasks` (Download → Recommended), catalogue, Civitai/HF popular feeds, downloads, checkpoint inspect/convert |
+| `ruinedfooocus/server/routes/chat.py`                        | Chat models and projectors, assistants, completions, document attachments                                                                   |
+| `ruinedfooocus/server/routes/settings.py`                    | Profiles, paths, compute choices, Civitai API key                                                                                           |
+| `ruinedfooocus/server/routes/system.py`                      | Health, bootstrap, hardware matrix and installs, maintenance                                                                                |
+| `ruinedfooocus/features/generation/comfy_templates.py`       | Choosing, binding and running ComfyUI templates (Create and Editor)                                                                         |
+| `ruinedfooocus/backends/comfy/template_classes.py`           | Template → ComfyUI model class map, rebuilt at backend start after an update                                                                |
+| `ruinedfooocus/core/media_files.py`                          | Video (audio, 3D) result files: kind, size, poster frame, settings sidecar                                                                  |
+| `ruinedfooocus/features/models/model_tasks.py`               | Tasks and models for Models → Download → Recommended                                                                                        |
+| `ruinedfooocus/packaging/package_plan.py`                    | Package installs; `pip check` scoped to RF's own packages                                                                                   |
+| `frontend/src/pages/*.tsx`                                   | Workspace, Gallery, Models, Chat, Settings, and Editor views                                                                                |
+| `frontend/src/components/workspace/*.tsx`                    | Workspace header, stage preview, prompt dock, sampling table, and Image/Media inspectors                                                    |
+| `frontend/src/lib/{workspaceCapabilities,requestBuilder}.ts` | Model-aware capability derivation, switch reconciliation, validation, and leak-free request builders                                        |
+| `frontend/src/stores/useWorkspaceStore.ts`                   | Isolated draft state across Images, Video, 3D, ComfyUI Audio, and Audio.cpp                                                                 |
+| `frontend/src/components/editor/WorkflowPanel.tsx`           | Editor's ComfyUI workflow picker, options, mask and extra-image slots                                                                       |
+| `frontend/src/components/models/TaskBrowser.tsx`             | Models → Download → Recommended                                                                                                             |
+| `frontend/src/components/chat/ChatMarkdown.tsx`              | Sanitised Markdown for Chat replies                                                                                                         |
 
 ## Verified
 
@@ -129,13 +129,13 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   LoRA filter, `Download missing` component gating on both Inspector & Models, collapsed
   grouped `Wildcards` with counts & search, calm `3D` initial state without premature route
   alerts, single-source Download tab suppression on `Video`/`3D`, audio sample playback on
-  ACE-Step `By task` templates, real `24.0 GB` (`23.98 GiB`) GPU VRAM reporting in `By task`
+  ACE-Step templates, real `24.0 GB` (`23.98 GiB`) GPU VRAM reporting in Recommended
   and `audio.cpp` with amber over-budget indicators above `95%`, live online Civitai Image
   [`86/94` cached thumbnails], Civitai LoRA [`81/96`], and Hugging Face Chat [`11/60` +
   fallback] previews with zero broken `<img>` elements, and bounded live ROCm GPU generation
   of `anima-base-v1.0.safetensors` with `__colors__` wildcard in `34.09 s`, `+251.4 MB` peak
   and `+211.7 MB` post-run shared GPU memory delta).
-- **Models:** By task browser (live verified `Text to Image`, `Image Edit`, linked-canvas
+- **Models:** **Recommended** list (live verified `Text to Image`, `Image Edit`, linked-canvas
   templates fixed), catalogue downloads with progress and cancel, live popular feeds
   (Civitai Image models 94 items, Civitai LoRAs 96 items, Hugging Face Chat 60 items returning
   HTTP 200), `audio.cpp` catalogue sizes (`3` packages without published HF files return HTTP
@@ -170,8 +170,8 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   `LoadAudio`, 20 steps → 11.36 s, +1.2 MB shared memory,
   `2026-12-14_08-57-12_6904.flac` with `audio_info` 7.99 s, 44.1 kHz stereo).
 - **Audio and 3D:** ComfyUI `Audio templates` (`Music & SFX`, 15 templates) and
-  `3D templates` (`3D Model`, 12 templates) are listed in `Models → By task` and
-  `Models → ComfyUI Templates`. Verified live on RX 7900 XTX ROCm GPU:
+  `3D templates` (`3D Model`, 12 templates) are listed in `Models → Download → Recommended` and
+  `Models → Download → Recommended`. Verified live on RX 7900 XTX ROCm GPU:
   - Audio T2A (`ace_step_v1_3.5b.safetensors` via
     `audio_ace_step_1_t2a_instrumentals`, 8 s, 20 steps): 14.05 s, +244.6 MB peak
     shared memory, `.mp3` + `.mp3.json` sidecar, waveform playback in
@@ -226,7 +226,7 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   XTX from the Editor UI: FireRed VAD on a 2.7 s clip → one speech segment
   0.00–2.71 s; the Qwen3 forced aligner with its transcript and `en` → two timed
   spans covering the sentence.
-- **audio.cpp (2026-12-14):** installed from **Models → audio.cpp** (release
+- **audio.cpp (2026-12-14):** installed from **Models → Download → Audio → audio.cpp** (release
   v0.9.8-mr3-acemusic, Vulkan build, SHA-256 checked; 165 model families listed).
   Kokoro 82M Q8_0 from Create → Audio, voice `bm_george`: 9.7 s including server
   start, no shared-memory growth; Qwen3-ASR 0.6B transcribed results word for word
@@ -244,7 +244,7 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   voice and text.
 - **Editor and media workflows verified on RX 7900 XTX (2026-12-14):** Depth
   Anything 3 video depth 12 s; frame interpolation 25 → 49 frames at 48 fps in 8.6 s
-  (its model downloaded on the first run into `models/frame_interpolation`); SDPose
+  (its model downloaded on the first run into `models/video/frame_interpolation`); SDPose
   pose maps 34 s; Wan 2.1 Fun Control (reference image + control video, 77 frames at
   960×544) 19 min; RelayVSR 2x video upscale (`utility_relayvsr_video_x2_upscale`)
   on a 25-frame `640×352` clip → `1280×704` in `4.61 s` (+0.0 MB shared memory,

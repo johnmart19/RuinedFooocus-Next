@@ -37,24 +37,28 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
   <img src=".github/assets/workspace.svg" alt="The desktop app: Images, Video, 3D and Audio workspaces, Gallery, Models, Chat and Settings in one window" width="880" />
 </p>
 
-- **Images, Video, 3D and Audio**: one workspace each, with **Generate** and an
-  **Editor**. Write a prompt, pick a model and Generate. Each model runs its official
+- **Images, Video, 3D and Audio**: one workspace each, with a tab that makes new results
+  and a tab that edits them. Write a prompt, pick a model and Generate. Each model runs its official
   ComfyUI workflow with that workflow's own sizes, steps, options, and input image,
   video or audio; **Automatic** picks the workflow for your inputs and says what is
   missing when none fits. Crop regions, box layouts, tone curves and palettes have
-  large visual editors with zoom. 256 styles with preview pictures, LoRAs (including
-  Scheduled LoRA keyframes), embeddings, image prompts and other Power-ups, and a
-  2× or 4× upscale switch. **Hires fix** makes clean pictures up to 4096×3072.
+  large visual editors with zoom. 256 styles with preview pictures, embeddings, reference
+  images, ControlNet and image to image, and automatic upscaling. **Hires fix** makes clean
+  pictures up to 4096×3072, also in Turbo mode.
   **Image to prompt** describes a picture for the model you choose. One Button Prompt
   and wildcards write random prompts without an LLM. The **Queue** shows every running
   and waiting job with its preview.
+- **LoRAs**: RF reads each maker's trigger words, outfits and recommended strength from
+  Civitai and keeps the character's hair, eyes, ears and accessories in any clothes you ask
+  for. Put several characters in one picture, each on its own side with its own text, or
+  change a LoRA's strength while the picture is made (**Scheduled LoRA**).
 - **3D characters**: give Pixal3D one picture that shows a character from all sides;
   RF finds the front, side and back. **3D quality** sets the detail, and **Redraw the
   face** repairs smeared eyes.
-- **Editor**: run any ComfyUI workflow on the current image (edit, inpaint with a
+- **Edit & Inpaint** for images, and **Process** tabs for video, 3D and audio: run any ComfyUI workflow on the current image (edit, inpaint with a
   painted mask, style reference, ControlNet, relight, upscale, background removal,
-  depth...), plus RF's own tools: compose onto a new background, paint and crop on
-  layers, RGB curves, WeVisOne object detection/matting, and resize with AMD FSR. Each
+  depth...), plus RF's own tools: use a cutout as the mask, compose onto a new
+  background, paint and crop, RGB curves, WeVisOne object detection/matting, and resize with AMD FSR. Each
   step is recorded and **Undo** takes it back. Videos, audio and 3D models open with
   every ComfyUI workflow that takes them: video upscale, frame interpolation, video
   depth and inpainting, audio editing, music cover, 3D texturing.
@@ -65,16 +69,16 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
   mesh engine installed from **Settings → Hardware & Runtime**.
 - **Audio**: ComfyUI's music and audio workflows, plus text to speech with
   [audio.cpp](https://github.com/0xShug0/audio.cpp) (Kokoro, Qwen3-TTS and dozens
-  more), installed from **Models → audio.cpp**.
+  more), installed from **Models → Download → Audio → audio.cpp**.
 - **Gallery**: images, videos, audio (waveform player) and 3D models (meshes and
   Gaussian splats in an orbit viewer) with the settings that made them. Filter by
   All, Images, Videos, 3D or Music & audio, search them, reuse the settings, or open
   any of them in the Editor. Double-click a result for a large viewer with the rest
   in a strip below, and full screen.
-- **Models**: one tab each for Images, Video, 3D, Audio and Chat. **By task** lists
-  every task ComfyUI's workflows cover with the models that can do it and their
-  size; plus your installed checkpoints, LoRAs and embeddings with their pictures,
-  and downloads from Civitai and Hugging Face. Downloads land in
+- **Models**: **Installed** and **Download**, each with Images, Video, 3D, Audio and Chat.
+  **Recommended** lists the tasks ComfyUI's workflows cover with the models that can do
+  them and their size; Civitai and Hugging Face are searched too. **Compare on this PC**
+  shows the speed, GPU memory and pictures of two models side by side. Downloads land in
   `models/<images|video|audio|3d>/<type>`. Drop any file into `models/autodetect`
   and it is moved to the right folder, recognised by its weights even when renamed.
   **Settings → Model Library** lists every file with what it belongs to, and its cleanup
@@ -142,17 +146,18 @@ Your first image:
 1. In **Images**, write a prompt under the preview and select **Generate**. The
    default model, Anima, shows as "(not installed)", with a note under it of what
    the first Generate downloads (four files, about 5.4 GB) and the GPU memory it
-   needs; **Models → Components** lists the files. Generate shows the progress,
+   needs. Generate shows the progress,
    then makes the image. To pick another model first, open **Models → Download**.
 2. The result and its settings appear in **Gallery**.
 
-For Chat, open **Chat**, **Download** the default
-[LFM3 1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) (about 1.1 GB) and send a
-message; the model loads by itself.
+For Chat, open **Chat** and download the default model, an uncensored build of LFM3 1.7B
+([AtomicChat](https://huggingface.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF), about 1.1 GB);
+[the original from LiquidAI](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) is in the list
+too. Then send a message; the model loads by itself.
 
 Source updates are off by default. To update on every start, turn on
-**Automatically update RuinedFooocus** under Settings → Profiles & Storage →
-Startup preferences and save the profile; otherwise run `git pull` yourself.
+**Automatically update RuinedFooocus** under Settings → Connections & Keys →
+Startup & Server Defaults; otherwise run `git pull` yourself.
 
 ## Hardware
 
@@ -213,7 +218,7 @@ example `RuinedFooocus.bat --port 7861`.
 | `--api`, `--mcp`                       | Start the local API or MCP server (see below).                    |
 | `--guest`                              | A generation-only server without the Gallery, settings or Chat.   |
 
-[Settings, profiles and launch options](docs/settings.md) lists the rest.
+[Settings, profiles and launch options](docs/settings.md#launch-options) lists the rest.
 
 ## Local API and MCP
 

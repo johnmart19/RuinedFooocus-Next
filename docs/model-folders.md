@@ -45,7 +45,7 @@ models/
 - **Long paths on Windows.** Without Windows' long paths setting, a path over 259
   characters can't be opened. A move whose new path would be too long is skipped
   and reported; a download then goes to a shorter folder of the same type, or
-  explains how to turn long paths on (Settings → System → For developers).
+  explains how to turn long paths on (Windows Settings → System → For developers).
 
 ## Autodetect
 
@@ -90,7 +90,7 @@ restored. Downloads reject a missing custom root, including one removed after a
 request was queued. Automatic recovery rejects links/reparse points in owned
 folders and reports permission errors; it never recreates an absent data-root mount.
 Legacy aliases remain searchable without being recreated. Chat retrieval encoders
-use the separate `models/rag_embeddings` directory, not image textual inversions.
+use the separate `models/chat/rag_embeddings` directory, not image textual inversions.
 
 `geometry_estimation` holds Depth Anything 3 and the Lotus depth checkpoint that
 ControlNet depth preprocessing can use (with a compatible SD VAE). The `detection`
@@ -103,15 +103,15 @@ Any other model folder ComfyUI defines (for example `frame_interpolation`, and t
 ones later ComfyUI releases add) is `models/<name>`: RF registers it with ComfyUI
 and downloads template files there, without a setting of its own.
 
-`audio_cpp` holds audio.cpp's model packages (**Models → audio.cpp**), each in the
+`audio_cpp` holds audio.cpp's model packages (**Models → Download → Audio → audio.cpp**), each in the
 folder its audio.cpp spec names.
 
 `model_patches` holds the patches ComfyUI templates load (Anima LLLite, Z-Image Fun,
 Qwen DiffSynth) and Qwen Image 2.1 Union.
 
-Local GLIGEN weights use `models/gligen`; native nested Torch hypernetworks use
-`models/hypernetworks`. Their folders are set under **Settings → Profiles & Storage**. With a file there,
-Images shows **GLIGEN Grounded Layout** (Conditioning) and **Hypernetwork** (Models → Components) for SDXL models.
+Local GLIGEN weights use `models/images/gligen`; native nested Torch hypernetworks use
+`models/images/hypernetworks`. Their folders are set under **Settings → Profiles & Storage**. With a file there,
+Images shows **GLIGEN Grounded Layout** (Conditioning) and **Hypernetwork** (Images → Models → Components) for SDXL models.
 
 The image loader uses the pinned ComfyUI backend. The default layout follows
 its canonical `text_encoders`, `diffusion_models` and `embeddings` names while

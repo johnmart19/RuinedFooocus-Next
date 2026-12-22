@@ -10,8 +10,8 @@ persona accuracy, visual quality or device qualification.
 The app owns **text**, **Preview** or **Run** intent. A model argument cannot
 change that intent, choose another owner, change image settings, download a model
 or install a runtime. Prompt-only requests use text or an independently authorized
-Create prompt proposal; critique remains text. The schemas
-permit one tool call per turn and no automatic critique/regenerate cycle.
+Create prompt proposal; critique remains text. One tool
+runs at a time; with **Review** on, Chat looks at the result and may make it again.
 
 `generate_image` receives only the current visual prompt. Its validated request
 clears selected source, mask, controls and editor lineage. Captured negative
@@ -39,71 +39,20 @@ Document parsing never prepares a model or probes a GPU.
 
 ## Using image actions in Chat
 
-Chat captures three independent permissions for each submitted turn:
+The buttons above the conversation decide what the model may do.
 
-- **Image generation** allows one image action using captured Create settings.
-  It starts Off and resets for the next turn. Backend Text/Preview/Run intent
-  remains supported for existing explicit callers.
-- **Rewrite image prompts** allows rewording an explicitly supplied visual
-  prompt. It starts Off. Off preserves that target exactly, including spacing,
-  and bypasses later style/wildcard/OBP rewrites through the existing literal
-  prompt boundary. A new image request instead uses a bounded visual prompt
-  constructed from the current request, never the whole raw conversation or an
-  unrelated Create draft.
-- **Update Create prompt** allows a prompt proposal to update Create. It starts
-  Off, does not authorize image generation, and works with generation Off.
-  When generation is also On, the completed image action can carry its same
-  validated visual prompt as a proposal without making a second tool call.
+| Button                       | What it allows                                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| **Image**                    | Make and edit pictures with the settings of the Images page                                        |
+| **Draft only**               | Write the image prompt for the Images page without making the picture                              |
+| **Video**, **3D**, **Audio** | Make each kind when asked. A button without an installed model says so                             |
+| **Vision**                   | Read attached pictures                                                                             |
+| **Review**                   | Look at what Chat made and make it again when it does not fit. Needs **Image**, not **Draft only** |
 
-Existing explicit choices are retained; the legacy `enable_llm_tools` preference
-grants neither new prompt permission. A supplied prompt target is explicit;
-selecting a reference does not import its old prompt. A model argument cannot
-enable a permission or select the target. Older explicit RF image API calls keep
-their existing Preview/Run authorization and do not depend on Chat's toggles.
-
-`ChatPermissionSession.capture` creates the frozen `ChatToolPermissions` under
-the authenticated browser owner. Queues share its revocation fence, not mutable
-settings. A newer turn, Stop, permission revocation or conversation/assistant
-change invalidates prior publication. Validation, preparation, dispatch,
-execution and continuation publication recheck the same authority.
-
-Create proposals reuse `capture_draft`, `fence_event` and `prompt_preview`.
-The final browser callback checks the original text/revision, operation serial
-and control context immediately before painting. A changed draft stays intact
-with a pending **Apply result** / **Dismiss result** proposal. Apply captures
-fresh explicit intent; Undo restores only the accepted before-value while its
-after-value and accepted browser revision still match. Pending and Undo records
-belong to the browser transaction, and other Create inputs remain unchanged.
-Stop, conversation resets and source-context invalidation synchronously advance
-the browser's revocation epoch. Apply retains the proposal's original epoch,
-so clicking Apply before the server processes cancellation cannot renew a
-revoked ticket. A later newly captured turn receives the current epoch.
-
-**New image** ignores retained sources. **Previous generated image** uses the last
-owned typed image result, or the current image workspace selection when no such
-result is retained. **Uploaded image** adopts that upload through the same image
-workspace. Source revision, masks and ownership still have to match. Selecting a
-reference never gives the model filesystem authority or changes Create's prompt.
-
-Readiness, preparation, cancellation and errors appear beside the image action.
-**Stop reply** cancels this browser's pending image action, including before it
-queues. Changing its source, image denoise, Chat model or Create settings
-invalidates an older response. A cancelled, replaced or foreign
-result cannot enable **Open / Edit image**. A completed owned result enables that
-button, which deliberately opens the result for editing. It does not replace
-the current image merely because a Chat response finished. Normal assistants,
-avatars, model selection, reasoning, vision and bounded attachment retrieval stay
-in their existing Chat controls.
-
-Chat retains **Load**, **Import GGUF**, **Download**, **Cancel download** and
-**Unload**. Their availability follows selected versus active model state;
-detailed backend evidence remains available to its owning diagnostics paths.
-
-The assistant editor keeps **Save**, **Save as new** and **Cancel** together.
-**Use at startup** saves the selected assistant as the startup preference.
-**Model vision** enables image review; its separate **Vision model** selector
-appears when the active Chat model needs a reviewer. High detail sends a larger
-PNG and uses more memory; the model may resize it. Originals stay unchanged.
+`ChatPermissionSession` (`features/chat/image_tool_requests.py`) freezes these choices for each
+message. Stopping, a new message or another conversation withdraws them, so a late answer
+cannot start or publish anything. The model cannot switch a button on or choose a source it
+was not given. The [user guide](../user-guide.md#chat) says how to use it.
 
 ## Boundary and worker integration
 

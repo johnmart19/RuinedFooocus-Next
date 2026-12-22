@@ -43,8 +43,6 @@ publisher images. Corrupt current defaults are repaired through the existing
 static-thumbnail writer. Lookups are local, bounded and independent of weights,
 downloads and publisher requests.
 
-Adapter callers pass `fallback_cache_dir=cache_root` to `resource_card` or
-`resource_records`, separately from their per-kind metadata cache. The returned
-`fallback` path supports browser decode failure; `preview_is_default` identifies
-the initial fallback. Callers without that explicit root retain their existing
-Pillow fallback compatibility. Models UI owns localized labels and rendering.
+Callers pass `fallback_cache_dir=cache_root` to `resource_card`, separately from their
+per-kind metadata cache. The returned `fallback` path is shown when a picture cannot be
+read. Callers without it get a drawn placeholder. The Models page owns the translated labels.

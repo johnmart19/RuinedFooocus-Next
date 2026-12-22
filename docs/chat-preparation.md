@@ -5,7 +5,7 @@ Choose a model in the bar above the conversation. It lists the installed models 
 selected model too. Follow a download under **Downloads**, where you can pause or stop it.
 
 Choosing another model does not change the loaded one or the conversation until you load it or send a message.
-**Unload** frees the loaded model. More models are under **Models → Chat → Download**.
+**Unload** frees the loaded model. More models are under **Models → Download → Chat**.
 
 If a download or a check fails, the loaded model stays. If loading itself fails after the
 old model was replaced, no model is loaded and the message says so. Loading another model is
@@ -204,7 +204,7 @@ context leaves that room when 8K still fits; a chat model already filling the ca
 loaded again once. Chat turns keep the voice server running.
 
 Chat shows a microphone, a speaker, a voice-conversation button and a voice
-panel (sliders icon) once audio.cpp is installed (Models → Audio). The panel's
+panel (sliders icon) once audio.cpp is installed (Models → Download → Audio → audio.cpp). The panel's
 pickers list the installed speech models and recommended ones to download, each
 with what it does, its languages, size and VRAM; picking one that is not
 installed downloads it and selects it.
@@ -438,7 +438,7 @@ Transformers reference configurations specify 256 for MiniLM-L6 and 128 for both
 alternatives; this selector does not silently switch to those shorter limits or
 claim long-input quality/performance parity with another framework.
 
-Weights live under `models/rag_embeddings`, outside disposable cache. The default
+Weights live under `models/chat/rag_embeddings`, outside disposable cache. The default
 keeps its existing `<revision>` directory for migration compatibility;
 alternatives use `<model-name>/<revision>`. Complete external HF snapshots may be
 reused read-only. The copy-only legacy migration

@@ -280,7 +280,7 @@ request raises `PreparationConflict`. Capacity raises `PreparationBusy` rather
 than growing an unbounded queue. `submit(request, progress)` returns a subscriber
 with `request`, `result(timeout)`, `done()` and `cancel()`.
 `PathManager.preparation_request` captures the catalog/root as a request for
-callers composing preparation; `download_file` and `download_hub_file` submit it
+callers composing preparation; `download_file` submits it
 and block until preparation finishes.
 
 Progress callbacks receive `(received_bytes, total_bytes, bytes_per_second)` on

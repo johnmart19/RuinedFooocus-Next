@@ -66,7 +66,7 @@ workflow template.
 
 ### Edits through edit templates
 
-A native image edit (Image tools → Edit with a source image, the Editor's prompt
+A native image edit (**Images → Conditioning** with a source image and an edit model, the Editor's prompt
 edits, or `/v1/images/edits`) without a mask or guide hand-off runs the model's
 official edit template: among the templates of the file's ComfyUI class tagged Image
 Edit, the one taking the most of the supplied images (source first, then references),
@@ -89,7 +89,7 @@ with `ImageCompositeMasked` through a mask blurred by 16 px, so the seam is soft
 The Editor's **ComfyUI workflow** action runs any inpainting template directly; its
 mask handling is described in [ComfyUI-native design](../comfyui-native-design.md#tasks).
 
-Image to image (Image tools → Img2Img) runs the model's own text-to-image template:
+Image to image (**Images → Conditioning → Img2Img**) runs the model's own text-to-image template:
 `_use_source` VAE-encodes the source with the template's VAE in place of its empty
 latent and sets the template's denoise (KSampler or scheduler `denoise`, or a
 `SplitSigmasDenoise` on custom samplers' sigmas). Masks are refused there: models not
@@ -99,7 +99,7 @@ size (plus the outpaint margins).
 
 ### ControlNet
 
-Image tools → Canny, Sketch, Recolour, Control (a chosen control model) and Depth
+**Images → Conditioning** → Canny, Sketch, Recolour, Control (a chosen control model) and Depth
 first look for the model class's own control template (`control_template_for`):
 a template tagged ControlNet that edge-detects its single input with ComfyUI's
 `Canny` node, or for Depth a depth-control template that estimates depth itself
@@ -194,7 +194,7 @@ template data for the selected file's ComfyUI class:
 on `POST /v1/images/generations`; `GET /v1/rf/workflows?model=<checkpoint>` lists
 each runnable template's id, title, input image count and options.
 
-`CreatePage.tsx` renders dynamic template options from `/api/v1/generation/model-config`
+`WorkspacePage.tsx` renders dynamic template options from `/api/v1/generation/model-config`
 whenever the model, workflow, or performance preset changes.
 Choices go to the worker as `comfy_template_options`, kept per template id so each
 mode applies its own, are coerced to the schema (`option_value`) and bound into the

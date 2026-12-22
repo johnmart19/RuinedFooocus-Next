@@ -34,13 +34,13 @@
 <text x="50" y="434.75" font-size="14" font-weight="500" fill="#a8a8a8" textLength="51.48" lengthAdjust="spacingAndGlyphs">Settings</text>
 <rect x="12" y="748" width="199" height="1" fill="#2e2e2e"/>
 <text x="18" y="772" font-size="10" fill="#7a7a7a" textLength="58.7" lengthAdjust="spacingAndGlyphs">GPU memory</text>
-<text x="155.5" y="771" font-size="10" font-family="Consolas, monospace" fill="#7a7a7a" textLength="16.5" lengthAdjust="spacingAndGlyphs">2.8</text>
+<text x="155.5" y="771" font-size="10" font-family="Consolas, monospace" fill="#7a7a7a" textLength="16.5" lengthAdjust="spacingAndGlyphs">3.3</text>
 <text x="172" y="771" font-size="10" font-family="Consolas, monospace" fill="#7a7a7a" textLength="5.5" lengthAdjust="spacingAndGlyphs">/</text>
 <text x="177.5" y="771" font-size="10" font-family="Consolas, monospace" fill="#7a7a7a" textLength="11" lengthAdjust="spacingAndGlyphs">24</text>
 <text x="193.98" y="771" font-size="10" font-family="Consolas, monospace" fill="#7a7a7a" textLength="11.02" lengthAdjust="spacingAndGlyphs">GB</text>
 <rect x="18" y="778" width="187" height="6" rx="3" fill="#262626"/>
 <rect x="18" y="778" width="1.97" height="6" fill="#e05a1b"/>
-<rect x="19.97" y="778" width="19.97" height="6" fill="#7a7a7a"/>
+<rect x="19.97" y="778" width="23.58" height="6" fill="#7a7a7a"/>
 <rect x="18" y="799" width="8" height="8" rx="4" fill="#4ade80"/>
 <text x="32" y="808" font-size="12" fill="#a8a8a8" textLength="34.31" lengthAdjust="spacingAndGlyphs">ROCM</text>
 <rect x="120.56" y="793.83" width="57.94" height="18.33" rx="3.5" fill="#00bc80" fill-opacity="0.15" stroke="#00bd7b" stroke-opacity="0.3"/>

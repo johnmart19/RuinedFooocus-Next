@@ -33,7 +33,7 @@ typed mask in the P3 operation ticket.
 
 The existing SAM detector and renderer still own
 `SAM3_Detect.execute`, text encoding, union/instance output and cutout alpha.
-RT-DETR detection remains independent. `inpaint_utils.prepare_inpaint` applies
+RT-DETR detection remains independent. `inpaint_utils` applies
 one identical geometry plan to source and selection. The existing native SD/Flux
 conditioners still own `GrowMask` and `InpaintModelConditioning.encode`, including
 original latents, concat conditioning and noise masks. P4 introduces no sampler,
