@@ -593,7 +593,10 @@ def chat(payload, selected):
     if grounded:
         from ruinedfooocus.features.chat.rag_preparation import capture_chat_rag
 
-        rag = capture_chat_rag(attachments.files, prepared.settings)
+        from ruinedfooocus.features.chat.attachment_retrieval import needs_search
+
+        if needs_search(attachments.files):
+            rag = capture_chat_rag(attachments.files, prepared.settings)
 
     def check(job):
         if job.cancelled.is_set():

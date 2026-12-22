@@ -111,6 +111,12 @@ def passages(file):
         yield Passage(file.source, file.name, start, end, section, buffer.strip(), page)
 
 
+def needs_search(files):
+    """Whether the documents are too long to send whole. A short note goes to the model as
+    it is, without the search model (87 MB, which offline use may not have)."""
+    return sum(1 for file in files for _ in passages(file)) > _MAX_REFERENCES
+
+
 def prepare_passages(turn, question, check):
     terms = set(_TERMS.findall(question[:2048].casefold()))
     candidates = []
@@ -131,6 +137,8 @@ def prepare_passages(turn, question, check):
 def rank_passages(candidates, question, prepared, item, check):
     if not candidates:
         return ()
+    if prepared is None:  # Short documents: all of it, in its own order.
+        return tuple(sorted(candidates, key=lambda passage: (passage.source, passage.start)))
     from ruinedfooocus.core.preparation import preparation_service
     from txtai import Embeddings
 

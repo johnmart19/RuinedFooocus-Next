@@ -2,11 +2,11 @@
 
 ## PDF dependency contract
 
-The text-only PDF adapter uses pypdf 7.3.1, declared in `pip/modules.txt` and
+The text-only PDF adapter uses pypdf 7.4.1, declared in `pip/modules.txt` and
 `resources/document_parsers.json`. The official
-[PyPI version metadata](https://pypi.org/pypi/pypdf/7.3.1/json) declares Python >=3.10, BSD-3-Clause and one platform-independent
-pure-Python wheel, 437,077 bytes, SHA-256
-`2068a8b29c28e498eb1c1fe531c53ef8f9be323252cb42fb9b3d1d3190ea91c3`.
+[PyPI version metadata](https://pypi.org/pypi/pypdf/7.4.1/json) declares Python >=3.10, BSD-3-Clause and one platform-independent
+pure-Python wheel, 440,882 bytes, SHA-256
+`0704ea479dc0c794e559dfc90fa0855abf13b92dc3a8c67ceef09b77b822391a`.
 Python 3.10 additionally uses the already-declared typing-extensions dependency.
 No crypto, image, OCR, Brotli or font extras are requested.
 
@@ -21,8 +21,8 @@ warns that text extraction parses entire content streams and can consume excessi
 memory. The adapter must therefore combine input/page/decompression/output limits
 with a cancellable isolated process; file size alone is insufficient.
 Context7 ID `/py-pdf/pypdf/6.21.4` provided the narrow API lookup; the actual
-7.3.1 [reader](https://github.com/py-pdf/pypdf/blob/7.3.1/pypdf/_reader.py) and
-[configuration](https://github.com/py-pdf/pypdf/blob/7.3.1/pypdf/_configuration.py)
+7.4.1 [reader](https://github.com/py-pdf/pypdf/blob/7.4.1/pypdf/_reader.py) and
+[configuration](https://github.com/py-pdf/pypdf/blob/7.4.1/pypdf/_configuration.py)
 sources establish the shipped version's public configuration API.
 
 ## Capture, extraction and lifecycle

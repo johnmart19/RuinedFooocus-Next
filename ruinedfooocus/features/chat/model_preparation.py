@@ -323,11 +323,13 @@ def capture_chat_request(data, values, manager, local, *, launch_args=None):
         for url in urls
     )
     if (sources or attachments is not None) and not result.get("load_only"):
+        from ruinedfooocus.features.chat.attachment_retrieval import needs_search
         from ruinedfooocus.features.chat.rag_preparation import capture_chat_rag
 
-        result["_rag_preparation"] = capture_chat_rag(
-            sources or attachments.files, values, launch_args=launch_args
-        )
+        if sources or needs_search(attachments.files):
+            result["_rag_preparation"] = capture_chat_rag(
+                sources or attachments.files, values, launch_args=launch_args
+            )
     return result
 
 

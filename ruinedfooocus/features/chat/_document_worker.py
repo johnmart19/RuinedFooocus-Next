@@ -199,7 +199,9 @@ def main():
         try:
             import pypdf
 
-            if pypdf.__version__ != expected_version:
+            # Updates of the same major version keep the interface used here. The exact
+            # version was wanted once, and one update later no PDF could be read.
+            if pypdf.__version__.split(".")[0] != expected_version.split(".")[0]:
                 raise ImportError("Unsupported parser version")
         except ImportError:
             return {"error": "parser-unavailable"}
