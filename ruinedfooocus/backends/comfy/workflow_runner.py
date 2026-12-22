@@ -336,9 +336,10 @@ def run(
         _use_rf_output_folder(folder_paths)
         from ruinedfooocus.backends.comfy import vram_budget
 
-        # Other applications' VRAM, measured now: ComfyUI keeps out of it instead of
-        # the driver paging the overflow into shared system RAM.
-        vram_budget.apply()
+        # Other applications' VRAM, measured now and while it runs: ComfyUI keeps out of it
+        # instead of the driver paging the overflow into shared system RAM.
+        watch = vram_budget.Watch()
+        watch.__enter__()
         executor = _get_executor()
         previous = comfy.utils.PROGRESS_BAR_HOOK
         comfy.utils.set_progress_bar_global_hook(hook)
@@ -396,6 +397,7 @@ def run(
                         "OpenVINO image execution failed; too little free RAM to redo it on CPU."
                     )
         finally:
+            watch.__exit__()
             _server.free_before = frozenset()
             _server.events = previous_events
             comfy.utils.set_progress_bar_global_hook(previous)

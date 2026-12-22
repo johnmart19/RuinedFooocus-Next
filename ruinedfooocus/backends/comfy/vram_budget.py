@@ -19,6 +19,7 @@ import logging
 import os
 import platform
 import re
+import threading
 
 MARGIN = 512 * 1024 * 1024
 COUNTER = "\\GPU Process Memory(*)\\Dedicated Usage"
@@ -235,3 +236,46 @@ def apply(external=None):
         except Exception as error:  # The legacy reserve above still applies.
             logging.debug("DynamicVRAM headroom unchanged: %s", error)
     return reserve
+
+
+class Watch:
+    """Keep the reserve current while a workflow runs.
+
+    A game or a browser that opens during a run takes memory RF counted as free. The driver
+    then pages to system RAM and the whole desktop stutters until the run ends. Measuring
+    again each second lets ComfyUI give that memory back at its next step."""
+
+    INTERVAL = 1.0
+    CHANGE = 256 * 1024 * 1024
+
+    def __init__(self):
+        self._stop = threading.Event()
+        self._thread = None
+
+    def __enter__(self):
+        self.reserve = apply()
+        if self.reserve is not None and platform.system() == "Windows":
+            self._thread = threading.Thread(target=self._run, name="rf-vram-watch", daemon=True)
+            self._thread.start()
+        return self
+
+    def __exit__(self, *_):
+        self._stop.set()
+
+    def _run(self):
+        while not self._stop.wait(self.INTERVAL):
+            try:
+                self.step()
+            except Exception as error:  # Measuring never ends a run.
+                logging.debug("GPU memory was not measured: %s", error)
+                return
+
+    def step(self, external=None):
+        """Measure once; only a real change is passed on."""
+        external = external_dedicated_bytes() if external is None else external
+        if external is None:
+            return
+        if self._external is None or abs(external - self._external) >= self.CHANGE:
+            self._external, self.reserve = external, apply(external)
+
+    _external = None

@@ -92,6 +92,16 @@ class VramBudgetTests(unittest.TestCase):
         self.assertEqual(reserve, 2 * GIB + vram_budget.MARGIN)
         control.set_simple_vram_headroom.assert_not_called()
 
+    def test_the_watch_follows_other_programs_during_a_run(self):
+        _management, control = self.stand_ins()
+        watch = vram_budget.Watch()
+        watch.step(external=2 * GIB)
+        watch.step(external=2 * GIB + 100 * 1024**2)  # Too little to matter.
+        self.assertEqual(control.set_simple_vram_headroom.call_count, 1)
+        watch.step(external=6 * GIB)
+        self.assertEqual(watch.reserve, 6 * GIB + vram_budget.MARGIN)
+        control.set_simple_vram_headroom.assert_called_with(watch.reserve)
+
     def test_comfys_default_is_the_floor(self):
         _management, _ = self.stand_ins()
         self.assertEqual(vram_budget.apply(external=0), 700 * 1024**2)
