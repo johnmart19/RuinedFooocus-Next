@@ -492,6 +492,9 @@ export const SettingsPage: React.FC = () => {
                   {t(item.label)}
                 </button>
               ))}
+              <p className="hidden only:block px-2 py-1 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                {t("No matches")}
+              </p>
             </div>
           )}
         </div>

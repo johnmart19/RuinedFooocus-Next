@@ -291,7 +291,10 @@ def _describe(path):
                 "straight" if alpha else "none",
             )
     if not 0 < frame.width * frame.height <= MAX_PIXELS:
-        raise ValueError("The editor source exceeds the still-image pixel limit.")
+        raise ValueError(
+            f"This picture is too large for the Editor: {frame.width}x{frame.height}, at most "
+            f"{MAX_PIXELS:,} pixels in all."
+        )
     return frame
 
 

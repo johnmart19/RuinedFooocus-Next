@@ -950,6 +950,16 @@ export const ChatPage: React.FC = () => {
     }
   };
 
+  /** Upload a file for the message; a refused one (empty, too large) says why. */
+  const attach = async (file: File) => {
+    try {
+      return await uploadMedia(file);
+    } catch (err) {
+      pushToast("error", err instanceof Error ? t(err.message) : t("Failed"));
+      return null;
+    }
+  };
+
   const refreshVoice = async () => {
     const fresh = await apiFetch<VoiceStatus>("/api/v1/chat/voice").catch(() => null);
     setVoiceStatus(fresh);
@@ -2036,7 +2046,9 @@ export const ChatPage: React.FC = () => {
                       </span>
                       <button
                         type="button"
-                        onClick={() => replayInCreate({ prompt: m.promptProposal!.prompt })}
+                        onClick={() =>
+                          replayInCreate({ prompt: m.promptProposal!.prompt, prompt_only: true })
+                        }
                         className="rf-btn-secondary px-2.5 py-1 flex items-center gap-1 shrink-0 cursor-pointer"
                       >
                         <Wand2 className="w-3 h-3" />
@@ -2191,8 +2203,9 @@ export const ChatPage: React.FC = () => {
                   className="hidden"
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
-                    if (!file) return;
-                    const up = await uploadMedia(file);
+                    e.target.value = "";
+                    const up = file && (await attach(file));
+                    if (!up) return;
                     setImageNames((prev) => ({ ...prev, [up.path]: file.name }));
                     setAttachedImages((prev) => [...prev, up.path]);
                   }}
@@ -2206,8 +2219,9 @@ export const ChatPage: React.FC = () => {
                   className="hidden"
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
-                    if (!file) return;
-                    const up = await uploadMedia(file);
+                    e.target.value = "";
+                    const up = file && (await attach(file));
+                    if (!up) return;
                     setAttachedDocs((prev) => [...prev, { path: up.path, name: file.name }]);
                   }}
                 />
@@ -2382,7 +2396,10 @@ export const ChatPage: React.FC = () => {
       {assistantModalOpen && (
         <div
           className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setAssistantModalOpen(false)}
+          onClick={() => {
+            // A click beside the window must not throw away what was typed.
+            if (!editName.trim() && !editSystem.trim()) setAssistantModalOpen(false);
+          }}
         >
           <div
             className="rf-elevated rounded-2xl max-w-lg w-full border overflow-hidden text-xs"

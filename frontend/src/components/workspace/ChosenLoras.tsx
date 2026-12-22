@@ -126,7 +126,7 @@ export const ChosenLoras: React.FC<{
           setNotes((all) => ({ ...all, [name]: found }));
           // The maker's strength replaces RF's starting value, not one the user chose.
           const now = latest.current.loras.find((lora) => lora.name === name);
-          if (found.strength && now?.strength === STARTING_STRENGTH)
+          if (found.strength && now?.starting && now.strength === STARTING_STRENGTH)
             latest.current.change(name, { strength: found.strength });
         })
         .catch(() => asked.current.delete(name));

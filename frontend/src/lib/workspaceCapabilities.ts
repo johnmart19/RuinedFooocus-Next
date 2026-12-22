@@ -83,6 +83,8 @@ export interface WorkspaceDraft {
   selectedLoras: Array<{
     name: string;
     strength: number;
+    /** Just added: RF's starting strength may still give way to the maker's. */
+    starting?: boolean;
     place?: LoraPlace;
     prompt?: string;
     own_clothes?: boolean;
@@ -1313,6 +1315,12 @@ export function validateGeneration(
   if (invalid) issues.push({ field: "templateOptions", message: OPTION_VALUES_MESSAGE });
   if (caps.supportsSize && (draft.width < 64 || draft.height < 64)) {
     issues.push({ field: "size", message: "Width and height must be at least 64 px." });
+  }
+  if (caps.supportsSize && (draft.width > 16384 || draft.height > 16384)) {
+    issues.push({ field: "size", message: "Width and height can be at most 16384 px." });
+  }
+  if (draft.imageNumber > 64) {
+    issues.push({ field: "imageNumber", message: "The image number can be at most 64." });
   }
   if (caps.videoLengthRange && draft.videoLength > 0) {
     const { min, max } = caps.videoLengthRange;

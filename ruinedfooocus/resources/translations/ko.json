@@ -4280,5 +4280,10 @@
   "desktop.automatic_usual_outfit": "자동: 기본 의상",
   "desktop.character_only_your_own_clothes": "캐릭터만: 의상은 직접 지정",
   "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "프롬프트에 의상을 쓰세요. 예: white swimsuit, straw hat",
-  "desktop.usual_outfit_still_visible_set_the_strength_to_value": "기본 의상이 아직 보이나요? 강도를 {value}(으)로 설정"
+  "desktop.usual_outfit_still_visible_set_the_strength_to_value": "기본 의상이 아직 보이나요? 강도를 {value}(으)로 설정",
+  "desktop.width_and_height_can_be_at_most_16384_px": "너비와 높이는 최대 16384 px입니다.",
+  "desktop.the_image_number_can_be_at_most_64": "이미지 수는 최대 64입니다.",
+  "desktop.the_prompt_is_in_images": "프롬프트를 이미지에 넣었습니다.",
+  "desktop.uploaded_file_is_empty": "파일이 비어 있습니다.",
+  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "결과가 원본보다 작습니다. 이 모델은 자체 크기로 작업합니다. 업스케일로 확대하세요."
 }

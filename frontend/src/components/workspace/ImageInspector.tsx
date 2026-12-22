@@ -753,6 +753,7 @@ export const ImageInspector: React.FC<{
                   <input
                     type="number"
                     aria-label={t("Image number")}
+                    data-rf-field="imageNumber"
                     min={0}
                     max={64}
                     value={draft.imageNumber}
@@ -1615,7 +1616,10 @@ export const ImageInspector: React.FC<{
                               d,
                               active
                                 ? d.selectedLoras.filter((l) => l.name !== name)
-                                : [...d.selectedLoras, { name, strength: STARTING_STRENGTH }],
+                                : [
+                                    ...d.selectedLoras,
+                                    { name, strength: STARTING_STRENGTH, starting: true },
+                                  ],
                             ),
                           )
                         }

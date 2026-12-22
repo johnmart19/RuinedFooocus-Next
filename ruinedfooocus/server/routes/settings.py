@@ -106,11 +106,12 @@ def get_settings():
 @router.put("", dependencies=[Depends(require_owner_mode)])
 def update_settings(payload: SettingsUpdateRequest, request: Request):
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.core.settings_validation import validate_settings
+    from ruinedfooocus.core.settings_validation import refuse_unknown, validate_settings
 
     merged = dict(shared.settings.default_settings)
     merged.update(payload.values)
     try:
+        refuse_unknown(payload.values, shared.settings.default_settings)
         validated = validate_settings(merged)
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
@@ -254,14 +255,30 @@ def _fmt_path_value(val) -> str:
 @router.get("/paths", dependencies=[Depends(require_owner_mode)])
 def get_paths():
     import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.model_folders import media_roots
     from ruinedfooocus.core.paths import APP_ROOT, data_path
 
-    def _resolve_entry(val):
-        if isinstance(val, (list, tuple)):
-            return [str(shared.path_manager.get_abspath(x)) for x in val]
-        return str(shared.path_manager.get_abspath(val))
+    resolve = shared.path_manager.get_abspath
 
-    resolved = {k: _fmt_path_value(_resolve_entry(v)) for k, v in shared.path_manager.paths.items()}
+    def _folder(key, value):
+        """The folder, or where this type is really kept: models/loras is the older place
+        for what is now in models/images/loras, and need not exist."""
+        folder = Path(resolve(value))
+        if not key.startswith("path_") or folder.exists():
+            return str(folder)
+        if folder != Path(resolve(f"../models/{folder.name}/")):
+            return str(folder)
+        kept = [str(root) for root in media_roots(key[5:], resolve) if Path(root).is_dir()]
+        return " + ".join(kept) or str(folder)
+
+    def _resolve_entry(key, val):
+        if isinstance(val, (list, tuple)):
+            return [_folder(key, x) for x in val]
+        return _folder(key, val)
+
+    resolved = {
+        k: _fmt_path_value(_resolve_entry(k, v)) for k, v in shared.path_manager.paths.items()
+    }
     return {
         "app_root": str(APP_ROOT),
         "data_root": str(data_path()),

@@ -25,6 +25,51 @@ LIST_FIELDS = {
 REWRITE_REASONING = ("Low", "Medium", "High")
 
 
+# Settings that carry no feature prefix, beside the ones settings_schema describes.
+PLAIN_SETTINGS = frozenset(
+    """archive_folders aspect_ratios_selection auto_negative_prompt automatic_upscale base_model
+    base_model_name cfg clip_skip denoise language loras negative performance
+    performance_selection refiner_model resolution rembg_native_model sampler_name scheduler seed
+    seed_random shift steps_override style style_selection styles theme ui_language""".split()
+)
+SETTING_PREFIXES = (
+    "OBP_ audio_ automatic_ captions_ chat_ color_ comfy_ control_ custom_ default_ embedding_ "
+    "face_ gguf_ gallery_ gligen_ hidream_ hires_ hypernetwork_ image_ inpaint_ krea_ layered_ llama_ llm_ lora_ mask_ mcp_ meta_ model_ moss_ "
+    "native_ onebutton_ output_ path_ performance_ preset_ prompt_ qwen_ rag_ reference_adapter_ remote_ resolution_ save_ "
+    "sdcpp_ startup_ style_ t2i_ transform_ ui_ unload_ vae_ video_ voice_ wevisone_"
+).split()
+
+
+def refuse_unknown(changed, current):
+    """Refuse names that are no settings: they were saved, and answered with success."""
+    from ruinedfooocus.core import settings_schema as schema
+
+    known = {
+        *current,
+        *PLAIN_SETTINGS,
+        *LIST_FIELDS,
+        *schema.INTEGER_RANGES,
+        *schema.FLOAT_RANGES,
+        *schema.BOOLEAN_FIELDS,
+        *schema.ENUM_FIELDS,
+        *schema.COMPUTE_CHOICES,
+    }
+    unknown = sorted(
+        key
+        for key in changed
+        if key not in known and not key.startswith(tuple(SETTING_PREFIXES)) and "_shift" not in key
+    )
+    if not unknown:
+        return
+    import difflib
+
+    names = []
+    for key in unknown:
+        near = difflib.get_close_matches(key, sorted(known), n=1, cutoff=0.75)
+        names.append(f"'{key}'" + (f" (did you mean '{near[0]}'?)" if near else ""))
+    raise ValueError(f"Unknown setting {', '.join(names)}.")
+
+
 def validate_settings(values):
     values = dict(values)
     # Number components submit None (Auto) when cleared. Keep that sentinel,

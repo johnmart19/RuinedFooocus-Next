@@ -40,6 +40,7 @@ import { useI18n } from "@/i18n/useI18n";
 import { editorModels, filterCheckpointsForWorkspace } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { editOutcome } from "@/lib/editOutcome";
+import { readEditorDraft, saveEditorDraft } from "@/lib/editorDraft";
 import { sendImageTo, useHandoffTargets } from "@/lib/handoff";
 import { WorkflowPanel, type WorkflowChoice } from "@/components/editor/WorkflowPanel";
 import {
@@ -148,12 +149,19 @@ export const EditorPage: React.FC = () => {
   // A video, audio clip or 3D model open in the media editor (null: the image editor).
   const [mediaSource, setMediaSource] = useState<MediaSource | null>(null);
   const [snapshot, setSnapshot] = useState<EditorSnapshot | null>(null);
+  // The work from before a reload.
+  const [kept] = useState(readEditorDraft);
   /** What the last run says about its result ("Nothing was found..."), kept by Run. */
   const [notice, setNotice] = useState("");
   /** Another page's or program's job runs: this edit waits for it. */
-  const waits = useAppStore((s) =>
-    Object.values(s.jobs).some((job) => job.status === "running" && job.origin !== "editor"),
-  );
+  const waits = useAppStore((s) => {
+    const jobs = Object.values(s.jobs);
+    return (
+      jobs.some((job) => job.status === "running" && job.origin !== "editor") ||
+      (jobs.some((job) => job.origin === "editor" && job.status === "queued") &&
+        !jobs.some((job) => job.origin === "editor" && job.status === "running"))
+    );
+  });
   /** This page's own run, to stop it. */
   const ownJob = useAppStore((s) =>
     Object.values(s.jobs).find(
@@ -170,18 +178,20 @@ export const EditorPage: React.FC = () => {
       if (next) setSnapshot(next);
     });
   }, [sessionId]);
-  const [action, setAction] = useState<EditorAction>("template");
+  const [action, setAction] = useState<EditorAction>(
+    (kept.action as EditorAction | undefined) ?? "template",
+  );
   const [actionCategory, setActionCategory] = useState<
     "all" | "ai-edit" | "mask-cutout" | "restore-upscale" | "adjust-compose"
-  >("all");
-  const [prompt, setPrompt] = useState("");
-  const [negativePrompt, setNegativePrompt] = useState("");
-  const [checkpoint, setCheckpoint] = useState("");
-  const [strength, setStrength] = useState(0.55);
+  >((kept.actionCategory as undefined) ?? "all");
+  const [prompt, setPrompt] = useState(kept.prompt ?? "");
+  const [negativePrompt, setNegativePrompt] = useState(kept.negativePrompt ?? "");
+  const [checkpoint, setCheckpoint] = useState(kept.checkpoint ?? "");
+  const [strength, setStrength] = useState(kept.strength ?? 0.55);
 
   // Inpaint & Edit options
-  const [inpaintDenoise, setInpaintDenoise] = useState(1.0);
-  const [inpaintMaskGrow, setInpaintMaskGrow] = useState(20);
+  const [inpaintDenoise, setInpaintDenoise] = useState(kept.inpaintDenoise ?? 1.0);
+  const [inpaintMaskGrow, setInpaintMaskGrow] = useState(kept.inpaintMaskGrow ?? 20);
   const [imageResizeMode, setImageResizeMode] = useState("preserve");
   const [workflowChoice, setWorkflowChoice] = useState<WorkflowChoice | null>(null);
   const [kreaStyleLora, setKreaStyleLora] = useState("krea2_style_reference.safetensors");
@@ -239,11 +249,11 @@ export const EditorPage: React.FC = () => {
   const [detectMaxCount, setDetectMaxCount] = useState(100);
 
   // Outpaint margins
-  const [outpaintTop, setOutpaintTop] = useState(0);
-  const [outpaintBottom, setOutpaintBottom] = useState(0);
-  const [outpaintLeft, setOutpaintLeft] = useState(128);
-  const [outpaintRight, setOutpaintRight] = useState(128);
-  const [outpaintFeather, setOutpaintFeather] = useState(16);
+  const [outpaintTop, setOutpaintTop] = useState(kept.outpaint?.top ?? 0);
+  const [outpaintBottom, setOutpaintBottom] = useState(kept.outpaint?.bottom ?? 0);
+  const [outpaintLeft, setOutpaintLeft] = useState(kept.outpaint?.left ?? 128);
+  const [outpaintRight, setOutpaintRight] = useState(kept.outpaint?.right ?? 128);
+  const [outpaintFeather, setOutpaintFeather] = useState(kept.outpaint?.feather ?? 16);
 
   // Image Adjust / Shaders & Filters
   const [utilityType, setUtilityType] = useState("glsl-effect");
@@ -328,6 +338,47 @@ export const EditorPage: React.FC = () => {
 
   const [busy, setBusy] = useState(false);
   const [histogram, setHistogram] = useState<HistogramData | null>(null);
+
+  // Kept from the first picture on, so an unfinished start does not empty it.
+  const openId = snapshot?.session_id;
+  useEffect(() => {
+    if (!openId) return;
+    saveEditorDraft({
+      sessionId: openId,
+      action,
+      actionCategory,
+      prompt,
+      negativePrompt,
+      checkpoint,
+      strength,
+      inpaintDenoise,
+      inpaintMaskGrow,
+      outpaint: {
+        top: outpaintTop,
+        bottom: outpaintBottom,
+        left: outpaintLeft,
+        right: outpaintRight,
+        feather: outpaintFeather,
+      },
+      mask: maskData,
+    });
+  }, [
+    openId,
+    action,
+    actionCategory,
+    prompt,
+    negativePrompt,
+    checkpoint,
+    strength,
+    inpaintDenoise,
+    inpaintMaskGrow,
+    outpaintTop,
+    outpaintBottom,
+    outpaintLeft,
+    outpaintRight,
+    outpaintFeather,
+    maskData,
+  ]);
 
   useEffect(() => {
     apiFetch<EditorCapabilities>("/api/v1/editor/capabilities")
@@ -432,18 +483,28 @@ export const EditorPage: React.FC = () => {
   };
 
   // Open the image sent from another page, or inspect Gallery first to avoid a blind 404 session probe.
+  const openLatest = () => {
+    apiFetch<{ items?: GalleryItem[] }>("/api/v1/gallery?page_size=1&kind=image")
+      .then((res) => {
+        if (res.items && res.items.length > 0) {
+          void openSession("latest", undefined, true);
+        }
+      })
+      .catch(() => {});
+  };
   const openInitialSession = useEffectEvent((target: string | null, ready: boolean) => {
     if (target) {
       clearPendingEditorPath();
       void openSession("gallery", target);
     } else if (!snapshot && ready) {
-      apiFetch<{ items?: GalleryItem[] }>("/api/v1/gallery?page_size=1&kind=image")
-        .then((res) => {
-          if (res.items && res.items.length > 0) {
-            void openSession("latest", undefined, true);
-          }
+      if (!kept.sessionId) return openLatest();
+      apiFetch<EditorSnapshot>(`/api/v1/editor/sessions/${kept.sessionId}`)
+        .then((snap) => {
+          setSnapshot(snap);
+          if (kept.mask) setStartMask(kept.mask);
         })
-        .catch(() => {});
+        // The server was restarted: that session is gone, the latest picture opens.
+        .catch(openLatest);
     }
   });
 
@@ -1058,7 +1119,7 @@ export const EditorPage: React.FC = () => {
   return (
     <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
       {/* Left/Center Canvas Area */}
-      <div className="flex-1 min-w-0 min-h-[22rem] lg:min-h-0 flex flex-col p-3 md:p-4 gap-3">
+      <div className="flex-1 min-w-0 min-h-[36rem] lg:min-h-0 flex flex-col p-3 md:p-4 gap-3">
         {/* Source & History Bar */}
         <div className="rf-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           {sourceButtons}

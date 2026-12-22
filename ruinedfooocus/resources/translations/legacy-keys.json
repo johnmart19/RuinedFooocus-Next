@@ -4275,5 +4275,10 @@
   "Automatic: usual outfit": "desktop.automatic_usual_outfit",
   "Character only: your own clothes": "desktop.character_only_your_own_clothes",
   "Write the clothes in your prompt, for example: white swimsuit, straw hat.": "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat",
-  "Usual outfit still visible? Set the strength to {value}": "desktop.usual_outfit_still_visible_set_the_strength_to_value"
+  "Usual outfit still visible? Set the strength to {value}": "desktop.usual_outfit_still_visible_set_the_strength_to_value",
+  "Width and height can be at most 16384 px.": "desktop.width_and_height_can_be_at_most_16384_px",
+  "The image number can be at most 64.": "desktop.the_image_number_can_be_at_most_64",
+  "The prompt is in Images.": "desktop.the_prompt_is_in_images",
+  "Uploaded file is empty.": "desktop.uploaded_file_is_empty",
+  "The result is smaller than your picture: this model works at its own size. Use Upscale to enlarge it.": "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si"
 }

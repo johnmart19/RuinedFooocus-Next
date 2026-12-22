@@ -4280,5 +4280,10 @@
   "desktop.automatic_usual_outfit": "Automatycznie: zwykły strój",
   "desktop.character_only_your_own_clothes": "Tylko postać: własne ubranie",
   "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "Wpisz ubranie w prompcie, na przykład: white swimsuit, straw hat.",
-  "desktop.usual_outfit_still_visible_set_the_strength_to_value": "Zwykły strój wciąż widoczny? Ustaw siłę na {value}"
+  "desktop.usual_outfit_still_visible_set_the_strength_to_value": "Zwykły strój wciąż widoczny? Ustaw siłę na {value}",
+  "desktop.width_and_height_can_be_at_most_16384_px": "Szerokość i wysokość mogą wynosić najwyżej 16384 px.",
+  "desktop.the_image_number_can_be_at_most_64": "Liczba obrazów może wynosić najwyżej 64.",
+  "desktop.the_prompt_is_in_images": "Prompt jest w Obrazach.",
+  "desktop.uploaded_file_is_empty": "Plik jest pusty.",
+  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "Wynik jest mniejszy niż twój obraz: ten model pracuje we własnym rozmiarze. Powiększ go skalowaniem."
 }

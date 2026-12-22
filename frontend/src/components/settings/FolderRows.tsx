@@ -28,7 +28,7 @@ export const FolderRows: React.FC<{
     }
   };
   const choose = async (index: number) => {
-    const chosen = await pickFolder(resolved[index] || resolved[0]);
+    const chosen = await pickFolder((resolved[index] || resolved[0]).split(" + ")[0]);
     if (!chosen) return;
     if (!several) return save(chosen);
     if (folders.includes(chosen)) return;

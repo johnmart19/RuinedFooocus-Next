@@ -159,11 +159,13 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
       "success",
       replay.from_browser
         ? t("Model selected.")
-        : workspace === "images"
-          ? replay.pasted
-            ? t("Generation settings applied.")
-            : t("Loaded generation settings from image.")
-          : t("Loaded the settings this result was made with."),
+        : replay.prompt_only
+          ? t("The prompt is in Images.")
+          : workspace === "images"
+            ? replay.pasted
+              ? t("Generation settings applied.")
+              : t("Loaded generation settings from image.")
+            : t("Loaded the settings this result was made with."),
     );
   });
 
@@ -324,12 +326,18 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     [activeConfig, workspace, audioEngine, draft.checkpoint],
   );
   const validationIssues = useMemo(
-    () => [
-      // Automatic's workflow could not be worked out: nothing runs until Retry
-      // succeeds or a workflow is picked.
-      ...(routeIssue(decision) ? [routeIssue(decision)!] : []),
-      ...validateGeneration(draft, caps, activeConfig),
-    ],
+    () => {
+      const issues = validateGeneration(draft, caps, activeConfig);
+      const outOfRange = issues.filter((issue) => ["size", "imageNumber"].includes(issue.field));
+      return [
+        // An impossible size is also why the workflow check fails: it comes first.
+        ...outOfRange,
+        // Automatic's workflow could not be worked out: nothing runs until Retry
+        // succeeds or a workflow is picked.
+        ...(routeIssue(decision) ? [routeIssue(decision)!] : []),
+        ...issues.filter((issue) => !outOfRange.includes(issue)),
+      ];
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [draft, caps, activeConfig, routeState, decision.reason],
   );

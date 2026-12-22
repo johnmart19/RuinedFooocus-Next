@@ -119,7 +119,16 @@ is the stable one.
 1. `POST /api/v1/media/upload` with the file, then `POST /api/v1/editor/sessions` with
    `{"source": "upload", "path": "<the uploaded path>"}`.
 2. `POST /api/v1/editor/sessions/{session_id}/run` with `action`, `prompt`, `checkpoint` and
-   `strength`. For `"action": "inpaint"` add `mask_data`, a PNG as a data URL: white, or its
+   `strength` (above 0, at most 1). The actions:
+   - `edit` (an instruction, or image to image where a model has no edit workflow), `inpaint`,
+     `outpaint` (`options`: `left`, `right`, `top`, `bottom`, `feather`), `template` (`options`:
+     `template`, a ComfyUI workflow's name);
+   - `upscale` (`tool_resource`: the upscale model), `restore-seedvr2`, `rembg` (cut out),
+     `generate-background`, `detect`, `segment`, `depth-map`;
+   - `adjust-image`, `image-transform`, `image-color`, `image-mask`, `compose`,
+     `image-composite`, `image-grid`.
+
+   For `"action": "inpaint"` add `mask_data`, a PNG as a data URL: white, or its
    opaque part, is repainted. A small area is repainted on an enlarged cutout by itself.
    `options` takes `inpaint_denoise` (instead of `strength`) and `inpaint_mask_grow` in pixels.
 

@@ -1430,11 +1430,12 @@ def _process(gen_data):
                 ]
                 # And the saved size is the file's own, not the first pass.
                 prompt["width"], prompt["height"] = _pixel_size(x)
-            elif gen_data.get("hires_enabled") and "size_plan" not in prompt:
-                # A template's Hires pass enlarges the file: keep the first pass as
-                # the generation size (what Reuse asks for) and the file's own size.
+            elif media is None and "size_plan" not in prompt:
+                # A template's Hires pass enlarges the file, and some models only draw
+                # their own size (MiniMax H3: 4096): keep what was asked for as the
+                # generation size (what Reuse asks for) and save the file's own size.
                 pixel = _pixel_size(x)
-                if pixel != (prompt.get("width"), prompt.get("height")):
+                if all(pixel) and pixel != (prompt.get("width"), prompt.get("height")):
                     prompt["generation_width"] = prompt.get("width")
                     prompt["generation_height"] = prompt.get("height")
                     prompt["width"], prompt["height"] = pixel

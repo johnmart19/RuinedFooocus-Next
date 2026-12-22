@@ -156,6 +156,8 @@ def _ensure_ws_listener():
                     job_rec["progress"] = 1.0
                     job_rec["status_text"] = "Done"
                     job_rec["images"] = images
+                    if size := _picture_size(files):
+                        job_rec["width"], job_rec["height"] = size
                     job_rec["seed"] = seed
                     job_rec["finished_at"] = time.time()
                     duration_ms = int((job_rec["finished_at"] - job_rec["created_at"]) * 1000)
@@ -760,7 +762,7 @@ def get_generation_defaults():
 @router.put("/defaults", dependencies=[Depends(require_owner_mode)])
 def save_generation_defaults(payload: GenerationDefaultsUpdate):
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.core.settings_validation import validate_settings
+    from ruinedfooocus.core.settings_validation import refuse_unknown, validate_settings
 
     # Never save prompt text into defaults.
     disallowed = {"prompt", "negative_prompt", "negative"}
@@ -768,6 +770,7 @@ def save_generation_defaults(payload: GenerationDefaultsUpdate):
     merged = dict(shared.settings.default_settings)
     merged.update(cleaned)
     try:
+        refuse_unknown(cleaned, shared.settings.default_settings)
         validated = validate_settings(merged)
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
@@ -1308,6 +1311,19 @@ def submit_generation_job(payload: GenerationJobRequest, request: Request):
     return submit_job(payload, current_request_owner(request))
 
 
+def _picture_size(files) -> tuple[int, int] | None:
+    """The size of a job's one picture: a model may draw another one than was asked for."""
+    from PIL import Image
+
+    if len(files) != 1:
+        return None
+    try:
+        with Image.open(files[0]) as picture:
+            return picture.size
+    except (OSError, ValueError):  # A video, a sound or a 3D model.
+        return None
+
+
 def _first_seed(files) -> int | None:
     """The seed saved with a job's first picture (Create's "use last seed"); a
     batch's preview grid has none and is skipped."""
@@ -1702,6 +1718,19 @@ def replay_image_metadata(payload: ReplayRequest):
     setup["loras"] = [["", f"{weight} - {name}"] for name, weight in loras]
     if setup.get("steps") is not None:
         setup["custom_steps"] = setup["steps"]
+    from ruinedfooocus.features.generation import comfy_templates
+
+    template = setup.get("comfy_template")
+    chosen = (setup.get("comfy_template_options") or {}).get(template) or {}
+    if (
+        template
+        and setup.get("sampling_defaults_source")
+        and comfy_templates.few_step_mode(template, chosen)
+    ):
+        # Turbo's own steps and CFG come with its switch. As the user's values they
+        # stayed when Turbo was turned off: 30 steps at CFG 1.
+        for key in ("steps", "custom_steps", "cfg"):
+            setup.pop(key, None)
     # An upscaled or Hires image was generated smaller; Create needs that size.
     if setup.get("generation_width") and setup.get("generation_height"):
         setup["width"], setup["height"] = setup["generation_width"], setup["generation_height"]

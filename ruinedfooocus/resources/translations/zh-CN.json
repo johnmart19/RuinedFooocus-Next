@@ -4280,5 +4280,10 @@
   "desktop.automatic_usual_outfit": "自动：常用服装",
   "desktop.character_only_your_own_clothes": "仅角色：自选服装",
   "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "请在提示词中写出服装，例如：white swimsuit, straw hat。",
-  "desktop.usual_outfit_still_visible_set_the_strength_to_value": "仍能看到常用服装？将强度设为 {value}"
+  "desktop.usual_outfit_still_visible_set_the_strength_to_value": "仍能看到常用服装？将强度设为 {value}",
+  "desktop.width_and_height_can_be_at_most_16384_px": "宽度和高度最大为 16384 px。",
+  "desktop.the_image_number_can_be_at_most_64": "图像数量最多为 64。",
+  "desktop.the_prompt_is_in_images": "提示词已放入“图像”。",
+  "desktop.uploaded_file_is_empty": "文件为空。",
+  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "结果比原图小：该模型以自己的尺寸工作。可用放大功能放大。"
 }

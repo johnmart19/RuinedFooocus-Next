@@ -4280,5 +4280,10 @@
   "desktop.automatic_usual_outfit": "Otomatik: her zamanki kıyafet",
   "desktop.character_only_your_own_clothes": "Yalnızca karakter: kendi kıyafetin",
   "desktop.write_the_clothes_in_your_prompt_for_example_white_swimsuit_straw_hat": "Kıyafetleri isteme yazın, örneğin: white swimsuit, straw hat.",
-  "desktop.usual_outfit_still_visible_set_the_strength_to_value": "Her zamanki kıyafet hâlâ görünüyor mu? Gücü {value} yap"
+  "desktop.usual_outfit_still_visible_set_the_strength_to_value": "Her zamanki kıyafet hâlâ görünüyor mu? Gücü {value} yap",
+  "desktop.width_and_height_can_be_at_most_16384_px": "Genişlik ve yükseklik en fazla 16384 px olabilir.",
+  "desktop.the_image_number_can_be_at_most_64": "Görsel sayısı en fazla 64 olabilir.",
+  "desktop.the_prompt_is_in_images": "İstem Görseller sayfasında.",
+  "desktop.uploaded_file_is_empty": "Dosya boş.",
+  "desktop.the_result_is_smaller_than_your_picture_this_model_works_at_its_own_si": "Sonuç, görselinizden daha küçük: bu model kendi boyutunda çalışır. Büyütmek için yükseltmeyi kullanın."
 }

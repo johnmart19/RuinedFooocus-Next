@@ -592,11 +592,14 @@ def create_editor_session(payload: EditorSessionCreateRequest, request: Request)
 
     from ruinedfooocus.features.gallery.image_metadata import read_metadata
 
-    snapshot = default_store().start(
-        source_path,
-        provenance=read_metadata(str(source_path)) or {},
-        owner=owner,
-    )
+    try:
+        snapshot = default_store().start(
+            source_path,
+            provenance=read_metadata(str(source_path)) or {},
+            owner=owner,
+        )
+    except ValueError as error:  # Too large, or a kind of picture it cannot keep.
+        raise HTTPException(400, str(error)) from error
     return _enrich_snapshot(snapshot)
 
 
@@ -1033,8 +1036,20 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     return {
         "snapshot": enriched,
         "images": [{"path": str(p), "url": media_file_url(p)} for p in images],
-        "notice": _empty_vision_notice(action, images),
+        "notice": _empty_vision_notice(action, images)
+        or _smaller_notice(action, snap.current.frame.size, updated_snap.current.frame.size),
     }
+
+
+def _smaller_notice(action, before, after):
+    """An edit model that works at its own size (FLUX.2 Klein: a megapixel) returned a
+    smaller picture without a word."""
+    if action not in ("edit", "template") or after[0] * after[1] >= 0.95 * before[0] * before[1]:
+        return None
+    return (
+        "The result is smaller than your picture: this model works at its own size. "
+        "Use Upscale to enlarge it."
+    )
 
 
 def _empty_vision_notice(action, images):

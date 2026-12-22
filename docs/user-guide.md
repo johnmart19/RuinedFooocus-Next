@@ -1,6 +1,6 @@
 # User guide
 
-RuinedFooocus runs as a native **Tauri** desktop application (or over HTTP/WebSocket via `--listen`) backed by a local FastAPI + ComfyUI + audio.cpp server. The left navigation rail groups creative **Workspaces** (**Images**, **Video**, **3D**, **Audio**) alongside **Library & Tools** (**Gallery**, **Models**, **Chat**, **Settings**). On medium viewports (`~820 px`) the sidebar collapses cleanly to a compact icon rail; on very narrow windows navigation wraps above the workspace.
+RuinedFooocus runs as a native **Tauri** desktop application (or over HTTP/WebSocket via `--listen`) backed by a local FastAPI + ComfyUI + audio.cpp server. The left navigation rail groups creative **Workspaces** (**Images**, **Video**, **3D**, **Audio**) alongside **Library & Tools** (**Gallery**, **Models**, **Chat**, **Settings**). Drag the sidebar's edge to make it a compact icon rail; in windows narrower than 768 px the navigation moves above the workspace.
 
 Under each video, audio and 3D model, tags say what it works from: **Text prompt**, **Needs an image / a video / audio** (required, also shown in the model list) and **Optional image / video / audio**.
 
