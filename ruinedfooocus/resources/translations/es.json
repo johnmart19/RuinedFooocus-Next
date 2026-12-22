@@ -4154,5 +4154,12 @@
   "settings.kv_cache_precision": "Precisión de la caché KV",
   "settings.memory_mapping": "Mapeo de memoria",
   "settings.advanced_llama_cpp_options": "Opciones avanzadas de llama.cpp",
-  "settings.kv_cache_help": "Una precisión menor de la caché KV permite más contexto con la misma VRAM. El modelo se vuelve a cargar al cambiar una de estas opciones."
+  "settings.kv_cache_help": "Una precisión menor de la caché KV permite más contexto con la misma VRAM. El modelo se vuelve a cargar al cambiar una de estas opciones.",
+  "generation.refine_faces": "Refinar caras",
+  "generation.refine_faces_help": "Vuelve a dibujar cada cara por separado para lograr ojos y líneas más nítidos. Funciona con o sin Hires Fix; tarda medio minuto por cara, aproximadamente.",
+  "shell.queue": "Cola",
+  "shell.nothing_running": "No hay nada en marcha.",
+  "shell.started_elsewhere": "Iniciado por otro programa",
+  "editor.waiting_for_job": "Esperando a que termine otro trabajo...",
+  "shell.cancel_failed": "No se pudo cancelar."
 }

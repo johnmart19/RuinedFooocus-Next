@@ -4154,5 +4154,12 @@
   "settings.kv_cache_precision": "Precisão do cache KV",
   "settings.memory_mapping": "Mapeamento de memória",
   "settings.advanced_llama_cpp_options": "Opções avançadas do llama.cpp",
-  "settings.kv_cache_help": "Uma precisão menor do cache KV permite um contexto maior na mesma VRAM. O modelo é carregado de novo quando uma destas opções muda."
+  "settings.kv_cache_help": "Uma precisão menor do cache KV permite um contexto maior na mesma VRAM. O modelo é carregado de novo quando uma destas opções muda.",
+  "generation.refine_faces": "Refinar rostos",
+  "generation.refine_faces_help": "Redesenha cada rosto separadamente para olhos e linhas mais nítidos. Funciona com ou sem Hires Fix; leva cerca de meio minuto por rosto.",
+  "shell.queue": "Fila",
+  "shell.nothing_running": "Nada está em execução.",
+  "shell.started_elsewhere": "Iniciado por outro programa",
+  "editor.waiting_for_job": "Aguardando outra tarefa terminar...",
+  "shell.cancel_failed": "Falha ao cancelar."
 }

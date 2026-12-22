@@ -4154,5 +4154,12 @@
   "settings.kv_cache_precision": "KV キャッシュの精度",
   "settings.memory_mapping": "メモリマッピング",
   "settings.advanced_llama_cpp_options": "llama.cpp の詳細オプション",
-  "settings.kv_cache_help": "KV キャッシュの精度を下げると、同じ VRAM でより長いコンテキストを使えます。変更するとモデルを読み込み直します。"
+  "settings.kv_cache_help": "KV キャッシュの精度を下げると、同じ VRAM でより長いコンテキストを使えます。変更するとモデルを読み込み直します。",
+  "generation.refine_faces": "顔を精細化",
+  "generation.refine_faces_help": "顔を1つずつ描き直し、目や線をくっきりさせます。Hires Fix の有無にかかわらず使えます。1つの顔につき約30秒かかります。",
+  "shell.queue": "キュー",
+  "shell.nothing_running": "実行中のものはありません。",
+  "shell.started_elsewhere": "別のプログラムが開始",
+  "editor.waiting_for_job": "ほかのジョブの完了を待っています...",
+  "shell.cancel_failed": "キャンセルできませんでした。"
 }

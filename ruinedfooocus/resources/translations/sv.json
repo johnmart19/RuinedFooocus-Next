@@ -4154,5 +4154,12 @@
   "settings.kv_cache_precision": "KV-cachens precision",
   "settings.memory_mapping": "Minnesmappning",
   "settings.advanced_llama_cpp_options": "Avancerade llama.cpp-alternativ",
-  "settings.kv_cache_help": "Lägre precision i KV-cachen ger plats för längre kontext i samma VRAM. Modellen laddas om när något av detta ändras."
+  "settings.kv_cache_help": "Lägre precision i KV-cachen ger plats för längre kontext i samma VRAM. Modellen laddas om när något av detta ändras.",
+  "generation.refine_faces": "Förfina ansikten",
+  "generation.refine_faces_help": "Ritar om varje ansikte för sig för skarpare ögon och linjer. Fungerar med och utan Hires Fix; tar ungefär en halv minut per ansikte.",
+  "shell.queue": "Kö",
+  "shell.nothing_running": "Ingenting körs.",
+  "shell.started_elsewhere": "Startat av ett annat program",
+  "editor.waiting_for_job": "Väntar på att ett annat jobb ska bli klart...",
+  "shell.cancel_failed": "Det gick inte att avbryta."
 }

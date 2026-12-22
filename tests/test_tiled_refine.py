@@ -63,5 +63,85 @@ class TiledRefineTests(unittest.TestCase):
             self.assertEqual(conditions["text"], (1, 77, 64))
 
 
+class SpeedTests(unittest.TestCase):
+    def graph(self, cfg=4, **options):
+        from ruinedfooocus.features.generation import comfy_templates as ct
+
+        prompt = {
+            "1": {"class_type": "UNETLoader", "inputs": {}},
+            "2": {
+                "class_type": "CLIPTextEncode",
+                "inputs": {"clip": ["1", 1], "text": "a fox"},
+            },
+            "3": {
+                "class_type": "KSampler",
+                "inputs": {
+                    "model": ["1", 0],
+                    "positive": ["2", 0],
+                    "negative": ["2", 0],
+                    "latent_image": ["1", 3],
+                    "seed": 1,
+                    "steps": 30,
+                    "cfg": cfg,
+                    "denoise": 1,
+                },
+            },
+            "4": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["1", 2]}},
+        }
+        guidance = {
+            "hires_scale": 4,
+            "hires_steps": 20,
+            "hires_denoise": 0.3,
+            "hires_upscale_method": "bislerp",
+        }
+        ct._use_hires(prompt, guidance, 8, **options)
+        return prompt
+
+    def test_a_large_picture_is_refined_with_the_speed_lora(self):
+        prompt = self.graph(size=(1024, 768), fast="turbo.safetensors")
+        second = prompt["rf:hires-sample"]["inputs"]
+        self.assertEqual((second["steps"], second["cfg"]), (4, 1.0))
+        self.assertEqual(prompt["rf:hires-tiles"]["inputs"]["model"], ["rf:hires-speed", 0])
+        self.assertEqual(prompt["4"]["class_type"], "VAEDecodeTiled")
+        # The first pass, which makes the picture, is untouched.
+        self.assertEqual(prompt["3"]["inputs"]["steps"], 30)
+
+    def test_the_workflows_installed_speed_lora_is_found(self):
+        import sys
+        from unittest.mock import patch
+
+        from ruinedfooocus.backends.comfy.workflow_templates import Workflow
+        from ruinedfooocus.features.generation import comfy_templates as ct
+
+        flow = Workflow(
+            {
+                "1": {"class_type": "KSampler", "inputs": {}},
+                "2": {"class_type": "Lora", "inputs": {"lora_name": "anima-turbo.safetensors"}},
+            }
+        )
+        for installed, found in (
+            (["anima-turbo.safetensors"], "anima-turbo.safetensors"),
+            ([], None),
+        ):
+            folders = SimpleNamespace(get_filename_list=lambda _kind, names=installed: names)
+            with (
+                patch.object(ct, "workflow", return_value=flow),
+                patch.dict(sys.modules, {"folder_paths": folders}),
+            ):
+                self.assertEqual(ct.speed_lora("anima"), found)
+
+    def test_a_model_without_cfg_takes_few_steps_too(self):
+        second = self.graph(cfg=1, size=(1024, 768))["rf:hires-sample"]["inputs"]
+        self.assertEqual((second["steps"], second["cfg"]), (4, 1))
+        second = self.graph(size=(1024, 768))["rf:hires-sample"]["inputs"]
+        self.assertEqual((second["steps"], second["cfg"]), (20, 4))
+
+    def test_a_small_one_keeps_the_chosen_steps(self):
+        prompt = self.graph(size=(512, 384), fast="turbo.safetensors")
+        second = prompt["rf:hires-sample"]["inputs"]
+        self.assertEqual((second["steps"], second["cfg"]), (20, 4))
+        self.assertEqual(prompt["4"]["class_type"], "VAEDecode")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -23,7 +23,7 @@ client and conversation.
 | Need                                          | Start here                                                                                                                                      |
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Installation, device/Python/wheel eligibility | `ruinedfooocus/packaging/`, `app/bootstrap.py`                                                                                                  |
-| Native runtimes and ComfyUI adaptation        | `ruinedfooocus/backends/{comfy,llama,onnx}/`                                                                                                    |
+| Native runtimes and ComfyUI adaptation        | `ruinedfooocus/backends/{comfy,llama,audiocpp}/`                                                                                                |
 | Worker, APIs, runtime state                   | `ruinedfooocus/app/{async_worker,api_runtime,state}.py`                                                                                         |
 | Models, registry, components, resource cards  | `ruinedfooocus/features/models/`                                                                                                                |
 | Chat, tools, vision, prompt enhancement       | `features/chat/`, `features/prompting/` under `ruinedfooocus/`                                                                                  |

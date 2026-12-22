@@ -67,6 +67,8 @@ export interface WorkspaceDraft {
   upscaleTarget: string;
   upscaleFactor: string;
   hiresEnabled: boolean;
+  /** Draw each face again at full size and blend it back. */
+  faceDetail: boolean;
   hiresScale: number;
   hiresUpscaler: string;
   hiresSteps: number;
@@ -205,6 +207,7 @@ export function createDefaultDraft(defaults?: Record<string, unknown> | null): W
     upscaleTarget: "Generated image",
     upscaleFactor: "any",
     hiresEnabled: false,
+    faceDetail: false,
     hiresScale: 1.5,
     hiresUpscaler: "Latent",
     hiresSteps: 20,
@@ -1380,7 +1383,7 @@ export function countSectionOverrides(
   return {
     sampling: samplingOverrides,
     template: templateCount,
-    hires: draft.hiresEnabled ? 1 : 0,
+    hires: Number(draft.hiresEnabled) + Number(draft.faceDetail),
     upscale: draft.upscaler !== "Off" ? 1 : 0,
     conditioning: conditioningCount,
     guidance: guidanceCount,

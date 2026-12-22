@@ -1052,6 +1052,7 @@ def job_settings(payload: GenerationJobRequest):
         comfy_templates.OPTIONS_KEY: payload.comfy_template_options,
         "cn_selection": payload.cn_selection or "None",
         "hires_enabled": payload.hires_enabled,
+        "face_detail": payload.face_detail,
     }
     if payload.hires_enabled:
         if payload.hires_scale is not None:
@@ -1425,6 +1426,8 @@ def submit_job(payload: GenerationJobRequest, owner) -> dict:
                     "checkpoint": checkpoint,
                     "prompt": payload.prompt,
                     "origin": payload.origin or "api",
+                    "width": record.get("width"),
+                    "height": record.get("height"),
                 },
                 owner=owner,
             )

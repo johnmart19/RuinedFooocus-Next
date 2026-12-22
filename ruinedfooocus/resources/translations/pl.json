@@ -4154,5 +4154,12 @@
   "settings.kv_cache_precision": "Precyzja pamięci podręcznej KV",
   "settings.memory_mapping": "Mapowanie pamięci",
   "settings.advanced_llama_cpp_options": "Zaawansowane opcje llama.cpp",
-  "settings.kv_cache_help": "Niższa precyzja pamięci podręcznej KV mieści dłuższy kontekst w tej samej VRAM. Zmiana jednej z tych opcji ponownie ładuje model."
+  "settings.kv_cache_help": "Niższa precyzja pamięci podręcznej KV mieści dłuższy kontekst w tej samej VRAM. Zmiana jednej z tych opcji ponownie ładuje model.",
+  "generation.refine_faces": "Popraw twarze",
+  "generation.refine_faces_help": "Rysuje każdą twarz osobno, aby oczy i linie były ostrzejsze. Działa z Hires Fix i bez niego; zajmuje około pół minuty na twarz.",
+  "shell.queue": "Kolejka",
+  "shell.nothing_running": "Nic nie jest uruchomione.",
+  "shell.started_elsewhere": "Uruchomione przez inny program",
+  "editor.waiting_for_job": "Oczekiwanie na zakończenie innego zadania...",
+  "shell.cancel_failed": "Nie udało się anulować."
 }

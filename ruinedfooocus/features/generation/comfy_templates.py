@@ -952,11 +952,30 @@ SAMPLERS = ("KSampler", "SamplerCustom", "SamplerCustomAdvanced")
 # Pixels a model draws in one go before squares and wobbly lines appear: Nova Anime is
 # clean at 2048x1536 and broken at 3072x2304. The second pass works in tiles above it.
 WHOLE_MEGAPIXELS = 3.3
-HIRES_TILE = {"tile": 1152, "overlap": 192, "whole_up_to": WHOLE_MEGAPIXELS}
+HIRES_TILE = {"tile": 1152, "overlap": 128, "whole_up_to": WHOLE_MEGAPIXELS}
+# Steps a large refinement takes with the workflow's speed LoRA, which needs no CFG: a
+# light pass over 4096x3072 is 12 tiles x 4 passes instead of 12 x 2 x 20.
+SPEED_STEPS = 4
 CODER_TILE = {"tile_size": 1024, "overlap": 128, "temporal_size": 64, "temporal_overlap": 8}
 
 
-def _use_hires(prompt, guidance, seed, size=None):
+def speed_lora(template_id):
+    """The installed Turbo or Lightning LoRA a workflow brings, or None."""
+    import folder_paths
+
+    try:
+        nodes = workflow(template_id).prompt.values()
+        installed = set(folder_paths.get_filename_list("loras"))
+    except Exception as error:  # Only a speed-up: the picture is made without it.
+        print(f"No speed LoRA for refining: {error}")
+        return None
+    names = (node["inputs"].get("lora_name") for node in nodes)
+    return next(
+        (n for n in names if isinstance(n, str) and FEW_STEPS.search(n) and n in installed), None
+    )
+
+
+def _use_hires(prompt, guidance, seed, size=None, fast=None):
     """Add a second, upscaled sampling pass after the template's final sampler.
 
     The ComfyUI two-pass graph: the first result is upscaled (in latent space,
@@ -1076,6 +1095,16 @@ def _use_hires(prompt, guidance, seed, size=None):
         guider = json.loads(json.dumps(guider))
         nodes["rf:hires-guider"], owner["guider"] = guider, ["rf:hires-guider", 0]
         owner = guider["inputs"]
+    large = bool(size) and size[0] * size[1] * scale**2 > WHOLE_MEGAPIXELS * 1024 * 1024
+    if large and fast and sampler["class_type"] == "KSampler" and isinstance(owner["model"], list):
+        nodes["rf:hires-speed"] = {
+            "class_type": "LoraLoaderModelOnly",
+            "inputs": {"model": owner["model"], "lora_name": fast, "strength_model": 1.0},
+        }
+        owner.update(model=["rf:hires-speed", 0], cfg=1.0, steps=min(steps, SPEED_STEPS))
+    elif large and sampler["class_type"] == "KSampler" and owner.get("cfg") in (0, 1):
+        # Without CFG it is a few-step model already (Krea 2 Turbo).
+        owner["steps"] = min(steps, SPEED_STEPS)
     if isinstance(owner.get("model"), list):
         nodes["rf:hires-tiles"] = {
             "class_type": "RFTiledModel",
@@ -1084,13 +1113,65 @@ def _use_hires(prompt, guidance, seed, size=None):
         owner["model"] = ["rf:hires-tiles", 0]
     nodes["rf:hires-sample"] = second
     decode["samples"] = ["rf:hires-sample", 0]
-    if size and size[0] * size[1] * scale**2 > WHOLE_MEGAPIXELS * 1024 * 1024:
+    if large:
         # Whole, the decoder alone needs more memory than most cards have.
         coders = [(prompt[decodes[0]], "VAEDecode"), (nodes["rf:hires-scale"], "VAEEncode")]
         for node, kind in coders:
             if node["class_type"] == kind:
                 node["class_type"] = f"{kind}Tiled"
                 node["inputs"].update(CODER_TILE)
+    prompt.update(nodes)
+
+
+FACE_KEY = "face_detail"
+FACE_WORDS = ", close-up of the face, detailed eyes, finely detailed irises, clean lines"
+
+
+def _use_face_detail(prompt, data):
+    """Draw the faces of the decoded result again, one by one (rf_nodes.RFFaceDetail)."""
+    decodes = [k for k, n in prompt.items() if n["class_type"] in ("VAEDecode", "VAEDecodeTiled")]
+    decodes = [key for key in decodes if not key.startswith("rf:")]
+    if len(decodes) != 1:
+        raise ValueError("the template does not decode exactly one result")
+    decode = prompt[decodes[0]]["inputs"]
+    sampler = prompt.get(str(decode["samples"][0]))
+    if sampler is None or sampler["class_type"] not in SAMPLERS:
+        raise ValueError("the template's result does not come straight from a sampler")
+    source = sampler["inputs"]
+    guider = prompt.get(str((source.get("guider") or [None])[0]))
+    if guider is not None:
+        source = guider["inputs"]
+    positive = source.get("positive") or source.get("conditioning")
+    if not isinstance(source.get("model"), list) or not isinstance(positive, list):
+        raise ValueError("the template's sampler has no prompt to refine faces with")
+    nodes = {}
+    negative = source.get("negative") or positive
+    encoder = prompt.get(str(positive[0])) or {"inputs": {}}
+    if isinstance(encoder["inputs"].get("text"), str):
+        nodes["rf:face-prompt"] = json.loads(json.dumps(encoder))
+        nodes["rf:face-prompt"]["inputs"]["text"] += FACE_WORDS
+        positive = ["rf:face-prompt", positive[1]]
+    nodes["rf:faces"] = {
+        "class_type": "RFFaceDetail",
+        "inputs": {
+            "image": [decodes[0], 0],
+            "model": source["model"],
+            "positive": positive,
+            "negative": negative,
+            "vae": decode["vae"],
+            "seed": int(data.get("seed") or 0),
+            "cfg": source.get("cfg") or 1.0,
+            "sampler_name": sampler["inputs"].get("sampler_name")
+            or data.get("sampler_name")
+            or "euler",
+            "scheduler": sampler["inputs"].get("scheduler") or data.get("scheduler") or "simple",
+            "denoise": 0.3,
+        },
+    }
+    for node in prompt.values():
+        for name, value in node["inputs"].items():
+            if value == [decodes[0], 0]:
+                node["inputs"][name] = ["rf:faces", 0]
     prompt.update(nodes)
 
 
@@ -4217,7 +4298,13 @@ def compose(template_id, model_path, data, loras=(), components=None):
         (_use_inpaint if _masked(source) else _use_source)(prompt, source)
     if not media and data.get("hires_enabled", _settings().get("hires_enabled")):
         size = [int(data.get(side) or 0) for side in ("width", "height")]
-        _use_hires(prompt, guidance, int(data.get("seed") or 0), size)
+        # A workflow that already runs its speed LoRA keeps its own steps.
+        fast = (
+            None if few_step_mode(template_id, data.get(OPTIONS_KEY)) else speed_lora(template_id)
+        )
+        _use_hires(prompt, guidance, int(data.get("seed") or 0), size, fast)
+    if not media and data.get(FACE_KEY):
+        _use_face_detail(prompt, data)
     if str(data.get("sampler_name") or "") == "lcm":
         _use_lcm_noise(prompt, data, guidance)
     if media and template_kind(template_id) == "video":

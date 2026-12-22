@@ -162,6 +162,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           } else if (section === "hires") {
             patch = {
               hiresEnabled: false,
+              faceDetail: false,
               hiresScale: 1.5,
               hiresUpscaler: "Latent",
               hiresSteps: 20,

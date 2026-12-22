@@ -55,7 +55,11 @@ The right inspector of **Images → Generate** has four tabs. **Main** holds cor
 
 **Reuse settings from Civitai, Forge or A1111:** copy the generation data and paste it into the prompt box. **Use these settings** then sets the prompt, negative prompt, size, seed, model and sampling. If that model is not installed, the current one stays with its own steps and sampler.
 
-**Make a large picture:** turn on **Hires fix** with the seed of a picture you like. It draws the same picture, enlarges it and refines it. Above about 3 megapixels the refining works in overlapping tiles, so 4096×3072 stays clean and needs no more memory than a smaller one. Use an upscaler made for the kind of picture and a denoise of about 0.3.
+**Make a large picture:** turn on **Hires fix** with the seed of a picture you like. It draws the same picture, enlarges it and refines it. Above about 3 megapixels the refining works in overlapping tiles, so 4096×3072 stays clean and needs no more memory than a smaller one. When the workflow's speed LoRA is installed (Anima has one), the refining uses it with 4 steps: about 1½ minutes in total on an RX 7900 XTX. Use an upscaler made for the kind of picture and a denoise of about 0.3.
+
+**Refine faces** (in the Hires fix section, also without Hires fix) finds every face, draws it again on its own and blends it back: eyes and lines get sharper, also for small faces in a group. It works for drawings and photos. The face finder (11.5 MB) is downloaded the first time.
+
+**See what RF is doing:** the progress box at the bottom of the sidebar opens the **Queue**: every running and waiting job with its model, step, live preview and Stop, also jobs from the Editor, Chat or another program.
 
 **Save a size:** type a width and height, name it and click **Save size**. It is listed for that model family until you select it and remove it.
 

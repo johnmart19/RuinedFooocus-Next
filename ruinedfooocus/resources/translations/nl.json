@@ -4154,5 +4154,12 @@
   "settings.kv_cache_precision": "Precisie van de KV-cache",
   "settings.memory_mapping": "Geheugentoewijzing",
   "settings.advanced_llama_cpp_options": "Geavanceerde llama.cpp-opties",
-  "settings.kv_cache_help": "Met een lagere precisie van de KV-cache past er meer context in hetzelfde VRAM. Het model wordt opnieuw geladen als een van deze opties verandert."
+  "settings.kv_cache_help": "Met een lagere precisie van de KV-cache past er meer context in hetzelfde VRAM. Het model wordt opnieuw geladen als een van deze opties verandert.",
+  "generation.refine_faces": "Gezichten verfijnen",
+  "generation.refine_faces_help": "Tekent elk gezicht apart opnieuw voor scherpere ogen en lijnen. Werkt met en zonder Hires Fix; duurt ongeveer een halve minuut per gezicht.",
+  "shell.queue": "Wachtrij",
+  "shell.nothing_running": "Er is niets bezig.",
+  "shell.started_elsewhere": "Gestart door een ander programma",
+  "editor.waiting_for_job": "Wacht tot een andere taak klaar is...",
+  "shell.cancel_failed": "Annuleren mislukt."
 }

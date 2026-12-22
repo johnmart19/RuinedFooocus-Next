@@ -4149,5 +4149,12 @@
   "KV cache precision": "settings.kv_cache_precision",
   "Memory mapping": "settings.memory_mapping",
   "Advanced llama.cpp options": "settings.advanced_llama_cpp_options",
-  "A smaller KV cache precision fits a longer context in the same VRAM. The model loads again when one of these changes.": "settings.kv_cache_help"
+  "A smaller KV cache precision fits a longer context in the same VRAM. The model loads again when one of these changes.": "settings.kv_cache_help",
+  "Refine faces": "generation.refine_faces",
+  "Draws each face again on its own for sharper eyes and lines. Works with or without Hires Fix; takes about half a minute per face.": "generation.refine_faces_help",
+  "Queue": "shell.queue",
+  "Nothing is running.": "shell.nothing_running",
+  "Started by another program": "shell.started_elsewhere",
+  "Waiting for another job to finish...": "editor.waiting_for_job",
+  "Cancel failed.": "shell.cancel_failed"
 }

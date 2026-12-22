@@ -4154,5 +4154,12 @@
   "settings.kv_cache_precision": "Точность KV-кэша",
   "settings.memory_mapping": "Отображение в память",
   "settings.advanced_llama_cpp_options": "Дополнительные параметры llama.cpp",
-  "settings.kv_cache_help": "Меньшая точность KV-кэша вмещает более длинный контекст в ту же видеопамять. При изменении модель загружается заново."
+  "settings.kv_cache_help": "Меньшая точность KV-кэша вмещает более длинный контекст в ту же видеопамять. При изменении модель загружается заново.",
+  "generation.refine_faces": "Улучшить лица",
+  "generation.refine_faces_help": "Перерисовывает каждое лицо отдельно: глаза и линии становятся чётче. Работает с Hires Fix и без него; около полминуты на лицо.",
+  "shell.queue": "Очередь",
+  "shell.nothing_running": "Ничего не выполняется.",
+  "shell.started_elsewhere": "Запущено другой программой",
+  "editor.waiting_for_job": "Ожидание завершения другой задачи...",
+  "shell.cancel_failed": "Не удалось отменить."
 }

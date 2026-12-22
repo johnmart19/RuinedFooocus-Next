@@ -259,6 +259,103 @@ class RFTiledModel:
         return (patched,)
 
 
+def face_region(box, width, height, grow=1.7):
+    """A square around a face with some hair and neck, inside the picture:
+    (left, top, right, bottom)."""
+    side = min(max(box[2] - box[0], box[3] - box[1]) * grow, width, height)
+    side = max(int(side) // 8 * 8, 8)
+    left = min(max(round((box[0] + box[2] - side) / 2), 0), width - side)
+    top = min(max(round((box[1] + box[3] - side) / 2), 0), height - side)
+    return left, top, left + side, top + side
+
+
+class RFFaceDetail:
+    """Draw every face again at a size the model draws well, and blend it back in.
+
+    A face that fills a small part of a picture gets few pixels of the model's attention:
+    eyes come out soft or uneven. Alone at a megapixel or more it gets all of it.
+    """
+
+    CATEGORY = "RuinedFooocus/image"
+    RETURN_TYPES = ("IMAGE",)
+    FUNCTION = "refine"
+    MOST = 8  # faces per picture, largest first
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        import comfy.samplers
+
+        return {
+            "required": {
+                "image": ("IMAGE",),
+                "model": ("MODEL",),
+                "positive": ("CONDITIONING",),
+                "negative": ("CONDITIONING",),
+                "vae": ("VAE",),
+                "seed": ("INT", {"default": 0, "min": 0, "max": 2**64 - 1}),
+                "cfg": ("FLOAT", {"default": 4.0, "min": 0.0, "max": 100.0}),
+                "sampler_name": (comfy.samplers.KSampler.SAMPLERS,),
+                "scheduler": (comfy.samplers.KSampler.SCHEDULERS,),
+                "denoise": ("FLOAT", {"default": 0.3, "min": 0.0, "max": 1.0}),
+            }
+        }
+
+    def refine(self, image, model, positive, negative, vae, seed, cfg, **sampling):
+        from PIL import Image
+        from ruinedfooocus.features.image_processing.face_finder import find_faces
+
+        # All of these steps go into the light redraw. A model without CFG is a few-step one.
+        steps = 4 if cfg <= 1 else 10
+        image = image.clone()
+        for index in range(image.shape[0]):
+            pixels = (image[index, ..., :3].cpu().numpy() * 255).round().astype("uint8")
+            faces = find_faces(Image.fromarray(pixels))[: self.MOST]
+            print(f"Refine faces: {len(faces)} found.", flush=True)
+            for number, box in enumerate(faces):
+                region = face_region(box, image.shape[2], image.shape[1])
+                left, top, right, bottom = region
+                part = image[index : index + 1, top:bottom, left:right, :3]
+                drawn = self.draw(
+                    part, model, positive, negative, vae, seed + number, steps, cfg, **sampling
+                )
+                image[index : index + 1, top:bottom, left:right, :3] = drawn.to(part)
+        return (image,)
+
+    @staticmethod
+    def draw(part, model, positive, negative, vae, seed, steps, cfg, **sampling):
+        import comfy.utils
+        import nodes
+
+        side = part.shape[1]
+        work = min(max(side, 1024), 1792) // 64 * 64
+
+        def resize(pixels, size):
+            pixels = pixels.movedim(-1, 1)
+            return comfy.utils.common_upscale(pixels, size, size, "lanczos", "disabled").movedim(
+                1, -1
+            )
+
+        latent = nodes.VAEEncode().encode(vae, resize(part, work))[0]
+        latent = nodes.common_ksampler(
+            model,
+            seed,
+            steps,
+            cfg,
+            sampling["sampler_name"],
+            sampling["scheduler"],
+            positive,
+            negative,
+            latent,
+            denoise=sampling["denoise"],
+        )[0]
+        drawn = resize(nodes.VAEDecode().decode(vae, latent)[0][..., :3], side).to(part)
+        # The same colors as around it, and no visible edge.
+        drawn = drawn + part.mean((1, 2), keepdim=True) - drawn.mean((1, 2), keepdim=True)
+        fade = _ramp(side, False, False, max(side // 6, 1)).to(part)
+        weight = (fade[:, None] * fade)[None, ..., None]
+        return (part * (1 - weight) + drawn * weight).clamp(0, 1)
+
+
 class RFBlockMappedLora:
     """ComfyUI's LoRA loader for a LoRA trained on a model with fewer blocks (an
     Anima 28-block LoRA on the 40/52-block models): block indices are moved first."""
@@ -314,6 +411,7 @@ NODE_CLASS_MAPPINGS = {
     "RFVOIDTiledVAE": RFVOIDTiledVAE,
     "RFBlockMappedLora": RFBlockMappedLora,
     "RFTiledModel": RFTiledModel,
+    "RFFaceDetail": RFFaceDetail,
     "RFVideoDecode": RFVideoDecode,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -322,6 +420,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "RFVideoDecode": "Video decode for the free GPU memory (RuinedFooocus)",
     "RFBlockMappedLora": "LoRA for a model with more blocks (RuinedFooocus)",
     "RFTiledModel": "Large pictures in tiles (RuinedFooocus)",
+    "RFFaceDetail": "Refine faces (RuinedFooocus)",
 }
 
 

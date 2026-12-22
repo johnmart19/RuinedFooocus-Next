@@ -235,6 +235,7 @@ export function buildGenerationPayload(
         ? Number(draft.upscaleFactor)
         : undefined,
     hires_enabled: caps.supportsHires && draft.hiresEnabled,
+    face_detail: caps.supportsHires && draft.faceDetail,
     guidance,
     reference_images: draft.referenceImages.map((r) => r.path),
     img2img_image: draft.img2imgPath || undefined,

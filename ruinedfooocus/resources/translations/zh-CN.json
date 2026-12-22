@@ -4154,5 +4154,12 @@
   "settings.kv_cache_precision": "KV 缓存精度",
   "settings.memory_mapping": "内存映射",
   "settings.advanced_llama_cpp_options": "llama.cpp 高级选项",
-  "settings.kv_cache_help": "降低 KV 缓存精度可在相同显存中容纳更长的上下文。更改后会重新加载模型。"
+  "settings.kv_cache_help": "降低 KV 缓存精度可在相同显存中容纳更长的上下文。更改后会重新加载模型。",
+  "generation.refine_faces": "精修面部",
+  "generation.refine_faces_help": "逐个重绘面部，使眼睛和线条更清晰。无论是否启用 Hires Fix 都可使用；每张脸约需半分钟。",
+  "shell.queue": "队列",
+  "shell.nothing_running": "没有正在运行的任务。",
+  "shell.started_elsewhere": "由其他程序启动",
+  "editor.waiting_for_job": "正在等待其他任务完成...",
+  "shell.cancel_failed": "取消失败。"
 }

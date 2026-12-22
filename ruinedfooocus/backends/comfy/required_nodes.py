@@ -9,6 +9,12 @@ in step with the node names comfy_templates writes.
 
 GRAPH_EDIT_NODES = frozenset(
     {
+        # Large pictures in tiles and faces drawn again (rf_nodes.py)
+        "RFTiledModel",
+        "RFFaceDetail",
+        "LoraLoaderModelOnly",
+        "VAEDecodeTiled",
+        "VAEEncodeTiled",
         # 3D texturing run headless: the loaded mesh, and UVs for a mesh without them
         "Get3DComponents",
         "UnwrapMesh",
@@ -63,7 +69,6 @@ GRAPH_EDIT_NODES = frozenset(
         "CLIPLoaderGGUF",
         "VAELoaderGGUF",
         "VAELoader",
-        "LoraLoaderModelOnly",
         "LoraLoader",
         "HypernetworkLoader",
         "ModelSamplingDiscrete",
@@ -125,7 +130,6 @@ GRAPH_EDIT_NODES = frozenset(
         "LoadImageMask",
         "ResizeAndPadImage",
         "VAEDecode",
-        "VAEDecodeTiled",
         "VAEEncode",
-    }
+    },
 )

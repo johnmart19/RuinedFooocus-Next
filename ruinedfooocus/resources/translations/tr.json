@@ -4154,5 +4154,12 @@
   "settings.kv_cache_precision": "KV önbellek hassasiyeti",
   "settings.memory_mapping": "Bellek eşleme",
   "settings.advanced_llama_cpp_options": "Gelişmiş llama.cpp seçenekleri",
-  "settings.kv_cache_help": "Daha düşük KV önbellek hassasiyeti aynı VRAM'e daha uzun bağlam sığdırır. Bunlardan biri değişince model yeniden yüklenir."
+  "settings.kv_cache_help": "Daha düşük KV önbellek hassasiyeti aynı VRAM'e daha uzun bağlam sığdırır. Bunlardan biri değişince model yeniden yüklenir.",
+  "generation.refine_faces": "Yüzleri iyileştir",
+  "generation.refine_faces_help": "Daha keskin gözler ve çizgiler için her yüzü ayrı ayrı yeniden çizer. Hires Fix ile veya onsuz çalışır; yüz başına yaklaşık yarım dakika sürer.",
+  "shell.queue": "Kuyruk",
+  "shell.nothing_running": "Çalışan bir iş yok.",
+  "shell.started_elsewhere": "Başka bir program başlattı",
+  "editor.waiting_for_job": "Başka bir işin bitmesi bekleniyor...",
+  "shell.cancel_failed": "İptal edilemedi."
 }

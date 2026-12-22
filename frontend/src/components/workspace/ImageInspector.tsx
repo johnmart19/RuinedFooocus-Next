@@ -1017,6 +1017,22 @@ export const ImageInspector: React.FC<{
                   />
                   <span>{t("Enable two-pass Hires Fix")}</span>
                 </label>
+                <label className="flex items-start gap-2 text-xs cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.faceDetail}
+                    onChange={(e) => onUpdateDraft({ faceDetail: e.target.checked })}
+                    className="accent-[var(--rf-accent)] mt-0.5"
+                  />
+                  <span>
+                    {t("Refine faces")}
+                    <span className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+                      {t(
+                        "Draws each face again on its own for sharper eyes and lines. Works with or without Hires Fix; takes about half a minute per face.",
+                      )}
+                    </span>
+                  </span>
+                </label>
                 <SliderNumberField
                   label={t("Scale")}
                   unit="×"

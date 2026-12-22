@@ -110,6 +110,7 @@ class GenerationJobRequest(BaseModel):
     hires_steps: int | None = None
     hires_denoise: float | None = None
     hires_seed: int | None = None
+    face_detail: bool = False  # draw each face again at full size
 
     # ControlNet / Guidance / Reference Adapter / Layout / Hypernetwork / Refiner / Layered
     controlnet: dict[str, Any] | None = None

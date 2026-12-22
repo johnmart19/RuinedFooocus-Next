@@ -4154,5 +4154,12 @@
   "settings.kv_cache_precision": "KV 캐시 정밀도",
   "settings.memory_mapping": "메모리 매핑",
   "settings.advanced_llama_cpp_options": "llama.cpp 고급 옵션",
-  "settings.kv_cache_help": "KV 캐시 정밀도를 낮추면 같은 VRAM에서 더 긴 컨텍스트를 쓸 수 있습니다. 변경하면 모델을 다시 불러옵니다."
+  "settings.kv_cache_help": "KV 캐시 정밀도를 낮추면 같은 VRAM에서 더 긴 컨텍스트를 쓸 수 있습니다. 변경하면 모델을 다시 불러옵니다.",
+  "generation.refine_faces": "얼굴 다듬기",
+  "generation.refine_faces_help": "얼굴을 하나씩 다시 그려 눈과 선을 더 선명하게 합니다. Hires Fix 사용 여부와 관계없이 작동하며 얼굴당 약 30초가 걸립니다.",
+  "shell.queue": "대기열",
+  "shell.nothing_running": "실행 중인 작업이 없습니다.",
+  "shell.started_elsewhere": "다른 프로그램에서 시작함",
+  "editor.waiting_for_job": "다른 작업이 끝나기를 기다리는 중...",
+  "shell.cancel_failed": "취소하지 못했습니다."
 }
