@@ -717,7 +717,7 @@ SWITCHES = frozenset({"ComfySwitchNode", "ComfySoftSwitchNode"})
 PRIMITIVES = frozenset({"PrimitiveBoolean", "PrimitiveInt", "PrimitiveFloat", "PrimitiveString"})
 
 
-def _literal(prompt, value):
+def literal(prompt, value):
     """A constant behind ``value``: itself, or a primitive node's value."""
     if isinstance(value, list) and len(value) == 2 and str(value[0]) in prompt:
         node = prompt[str(value[0])]
@@ -740,7 +740,7 @@ def prune(prompt, outputs):
             node = prompt[str(reference[0])]
             if node["class_type"] not in SWITCHES:
                 return reference
-            known, switch = _literal(prompt, node["inputs"].get("switch"))
+            known, switch = literal(prompt, node["inputs"].get("switch"))
             if not known:
                 return reference
             reference = node["inputs"].get("on_true" if switch else "on_false")
