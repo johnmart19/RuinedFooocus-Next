@@ -369,6 +369,37 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
           )}
         </nav>
 
+        {/* On a phone the footer is hidden: its two panels open from here. */}
+        <div className="flex md:hidden items-center gap-1 shrink-0">
+          {activeJob && (activeJob.status === "running" || activeJob.status === "queued") && (
+            <button
+              data-jobs-trigger
+              type="button"
+              onClick={() => setJobsOpen(!jobsOpen)}
+              aria-expanded={jobsOpen}
+              aria-haspopup="dialog"
+              aria-label={t("Queue")}
+              className="min-h-9 px-2 rounded-lg border border-[var(--rf-border)] text-xs font-semibold text-[var(--rf-accent)] cursor-pointer"
+            >
+              {activeJob.progress != null ? `${Math.round(activeJob.progress * 100)}%` : "..."}
+            </button>
+          )}
+          {activeDownloadCount > 0 && (
+            <button
+              data-downloads-trigger
+              type="button"
+              onClick={() => setDownloadsOpen(!downloadsOpen)}
+              aria-expanded={downloadsOpen}
+              aria-haspopup="dialog"
+              aria-label={t("Downloads")}
+              className="flex items-center gap-1 min-h-9 px-2 rounded-lg border border-[var(--rf-border)] text-xs font-semibold text-[var(--rf-accent)] cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              {activeDownloadCount}
+            </button>
+          )}
+        </div>
+
         {/* Status Footer */}
         <div className="hidden md:flex flex-col gap-2 pt-3 border-t border-[var(--rf-border)]">
           {activeJob && (activeJob.status === "running" || activeJob.status === "queued") && (
