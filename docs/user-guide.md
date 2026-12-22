@@ -757,7 +757,9 @@ JSON example, configured folders, compatibility checks and exact replay.
   under your control.
 - Image to image with a Denoise slider, and **Native image edit** on checkpoints that can edit images
   (Qwen-Image, Mage Flow, Fibo 2, HiDream O1, MOSS with an edit format, Flux Kontext). Adding an image picks the
-  right one automatically; on other checkpoints it falls back to image to image.
+  right one automatically; on other checkpoints it falls back to image to image. A low Denoise (0.35) keeps the
+  picture and changes its rendering, 0.55 keeps the composition, 0.8 mostly follows the prompt. Lettering in the
+  source comes out garbled at low and middle values: paint it out first, or use an edit model.
 - With Qwen Image 2.1, load the source in **Main** and turn on **Localized edit**.
   Paint the region red and describe the change. **Paint guide** shows the region to Qwen;
   **Mask** also preserves the source outside the brush stroke. See

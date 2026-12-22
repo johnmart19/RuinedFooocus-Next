@@ -468,6 +468,16 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   AO moved to 1024), Pixal3D's 700k triangles to 70k in 126 s, Unwrap in 87 s,
   textured renders in 6 s, with no Sculta fallback; Sculta v0.4.7 installed from
   the app, Inspect in 113 ms, a 24.5 MB STEP and a 2 MB 3MF export.
+- **3D characters and large pictures (2026-12-22, RX 7900 XTX):** Pixal3D multi-view
+  with **3D quality: Best** built characters from one picture with all sides (Krea 2,
+  Ideogram 4.6, Nova Anime, JANKU) in about 6.5 minutes each, 170 to 190 MB. **Redraw
+  the face** mended the eyes of three of them in under a minute each. Anima, JANIMA,
+  WAI and PastelMix often repeat the front view or draw no profile; RF then says which
+  side is missing. 4K pictures through tiled refining had no visible seams with Klein,
+  Krea 2, Ideogram, WAI, Anima and MOSS. The anime tagger gives the same scores on the
+  graphics card as on the CPU (0.35 s instead of about 2.5 s). Hunyuan3D multi-view
+  used the same picture with all four sides: 80 s for a correct but plain shape without
+  colours, so Pixal3D is the one to use for characters.
 
 ## Open work
 

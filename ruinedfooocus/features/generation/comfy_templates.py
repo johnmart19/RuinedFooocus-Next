@@ -1759,7 +1759,8 @@ def _class_workflows(model_class, kind="image"):
                 -int(entry.get("usage") or 0),
                 template_id,
                 entry.get("title") or template_id,
-                len(image_loaders(template_id)),
+                # One picture shows every side a multi-view 3D workflow loads.
+                1 if takes_views(template_id) else len(image_loaders(template_id)),
             )
         )
     return tuple((template_id, title, images) for _, template_id, title, images in sorted(found))
@@ -4231,7 +4232,10 @@ def compose(template_id, model_path, data, loras=(), components=None):
             raise ValueError("this workflow needs an input video: add one")
         if specs["audios"] and not media_audio_name:
             raise ValueError("this workflow needs an input audio file: add one")
-        with_image = bool(media_image_name) and specs["optional_image"]
+        # All four sides are there, also those the workflow ships switched off.
+        with_image = bool(media_image_name) and (
+            specs["optional_image"] or bool(data.get(VIEWS_KEY))
+        )
         flow = workflow(template_id, with_image)
     else:
         flow = workflow(template_id)
