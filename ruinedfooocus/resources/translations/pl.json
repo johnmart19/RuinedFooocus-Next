@@ -4221,5 +4221,17 @@
   "mesh_tools.redraw_the_face": "Narysuj twarz od nowa",
   "mesh_tools.redraw_the_face_help": "Wyostrza twarz postaci: model obrazu rysuje głowę od nowa z przodu, a wynik jest nanoszony na teksturę. Kształt się nie zmienia. Opisz twarz i styl w prompcie.",
   "mesh_tools.face_model_help": "Wybierz taki, który dobrze rysuje styl postaci.",
-  "mesh_tools.face_strength_help": "Niskie wartości zachowują twarz i tylko ją wyostrzają; wysokie naprawiają też zepsute oczy."
+  "mesh_tools.face_strength_help": "Niskie wartości zachowują twarz i tylko ją wyostrzają; wysokie naprawiają też zepsute oczy.",
+  "styles.anime_lo_fi_night": "Noc lo-fi",
+  "styles.anime_lamplit_cafe": "Kawiarnia przy lampach",
+  "styles.anime_neon_rain": "Neonowy deszcz",
+  "styles.anime_lantern_snow": "Latarnie w śniegu",
+  "styles.anime_sunset_glow": "Blask zachodu",
+  "styles.anime_quiet_rain": "Cichy deszcz",
+  "styles.anime_deep_forest": "Głęboki las",
+  "styles.anime_sky_utopia": "Podniebna utopia",
+  "styles.anime_golden_village": "Złota wioska",
+  "styles.anime_clear_line_adventure": "Przygoda w czystej linii",
+  "styles.anime_motion_ink": "Tusz w ruchu",
+  "styles.anime_pink_and_blue": "Róż i błękit"
 }

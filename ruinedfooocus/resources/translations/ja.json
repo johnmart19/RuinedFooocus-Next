@@ -4221,5 +4221,17 @@
   "mesh_tools.redraw_the_face": "顔を描き直す",
   "mesh_tools.redraw_the_face_help": "キャラクターの顔をくっきりさせます。画像モデルが正面から頭部を描き直し、結果をテクスチャに描き込みます。形状は変わりません。顔と画風をプロンプトで説明してください。",
   "mesh_tools.face_model_help": "キャラクターの画風を得意とするモデルを選んでください。",
-  "mesh_tools.face_strength_help": "低い値では顔をそのままに鮮明にするだけです。高い値では崩れた目も直します。"
+  "mesh_tools.face_strength_help": "低い値では顔をそのままに鮮明にするだけです。高い値では崩れた目も直します。",
+  "styles.anime_lo_fi_night": "ローファイの夜",
+  "styles.anime_lamplit_cafe": "ランプの灯るカフェ",
+  "styles.anime_neon_rain": "ネオンの雨",
+  "styles.anime_lantern_snow": "雪と灯籠",
+  "styles.anime_sunset_glow": "夕焼け",
+  "styles.anime_quiet_rain": "静かな雨",
+  "styles.anime_deep_forest": "深い森",
+  "styles.anime_sky_utopia": "空の理想郷",
+  "styles.anime_golden_village": "黄金色の村",
+  "styles.anime_clear_line_adventure": "クリアラインの冒険",
+  "styles.anime_motion_ink": "躍動の墨線",
+  "styles.anime_pink_and_blue": "ピンクとブルー"
 }

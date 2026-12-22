@@ -4216,5 +4216,17 @@
   "Redraw the face": "mesh_tools.redraw_the_face",
   "Sharpens a character's face: an image model redraws the head from the front and the result is painted onto the texture. The shape stays. Describe the face and the style in the prompt.": "mesh_tools.redraw_the_face_help",
   "Choose one that draws the character's style well.": "mesh_tools.face_model_help",
-  "Low values keep the face as it is and only sharpen it; high values also mend broken eyes.": "mesh_tools.face_strength_help"
+  "Low values keep the face as it is and only sharpen it; high values also mend broken eyes.": "mesh_tools.face_strength_help",
+  "Lo-fi night": "styles.anime_lo_fi_night",
+  "Lamplit cafe": "styles.anime_lamplit_cafe",
+  "Neon rain": "styles.anime_neon_rain",
+  "Lantern snow": "styles.anime_lantern_snow",
+  "Sunset glow": "styles.anime_sunset_glow",
+  "Quiet rain": "styles.anime_quiet_rain",
+  "Deep forest": "styles.anime_deep_forest",
+  "Sky utopia": "styles.anime_sky_utopia",
+  "Golden village": "styles.anime_golden_village",
+  "Clear-line adventure": "styles.anime_clear_line_adventure",
+  "Motion ink": "styles.anime_motion_ink",
+  "Pink and blue": "styles.anime_pink_and_blue"
 }

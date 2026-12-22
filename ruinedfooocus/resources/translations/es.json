@@ -4221,5 +4221,17 @@
   "mesh_tools.redraw_the_face": "Redibujar la cara",
   "mesh_tools.redraw_the_face_help": "Da nitidez a la cara de un personaje: un modelo de imagen redibuja la cabeza de frente y el resultado se pinta en la textura. La forma no cambia. Describe la cara y el estilo en el prompt.",
   "mesh_tools.face_model_help": "Elige uno que dibuje bien el estilo del personaje.",
-  "mesh_tools.face_strength_help": "Los valores bajos conservan la cara y solo la afinan; los altos también reparan ojos defectuosos."
+  "mesh_tools.face_strength_help": "Los valores bajos conservan la cara y solo la afinan; los altos también reparan ojos defectuosos.",
+  "styles.anime_lo_fi_night": "Noche lo-fi",
+  "styles.anime_lamplit_cafe": "Café a la luz de lámparas",
+  "styles.anime_neon_rain": "Lluvia de neón",
+  "styles.anime_lantern_snow": "Faroles en la nieve",
+  "styles.anime_sunset_glow": "Brillo del ocaso",
+  "styles.anime_quiet_rain": "Lluvia tranquila",
+  "styles.anime_deep_forest": "Bosque profundo",
+  "styles.anime_sky_utopia": "Utopía celeste",
+  "styles.anime_golden_village": "Pueblo dorado",
+  "styles.anime_clear_line_adventure": "Aventura de línea clara",
+  "styles.anime_motion_ink": "Tinta en movimiento",
+  "styles.anime_pink_and_blue": "Rosa y azul"
 }

@@ -4221,5 +4221,17 @@
   "mesh_tools.redraw_the_face": "Redesenhar o rosto",
   "mesh_tools.redraw_the_face_help": "Deixa nítido o rosto de um personagem: um modelo de imagem redesenha a cabeça de frente e o resultado é pintado na textura. A forma permanece. Descreva o rosto e o estilo no prompt.",
   "mesh_tools.face_model_help": "Escolha um que desenhe bem o estilo do personagem.",
-  "mesh_tools.face_strength_help": "Valores baixos mantêm o rosto e só o deixam mais nítido; valores altos também consertam olhos defeituosos."
+  "mesh_tools.face_strength_help": "Valores baixos mantêm o rosto e só o deixam mais nítido; valores altos também consertam olhos defeituosos.",
+  "styles.anime_lo_fi_night": "Noite lo-fi",
+  "styles.anime_lamplit_cafe": "Café à luz de lampiões",
+  "styles.anime_neon_rain": "Chuva de neon",
+  "styles.anime_lantern_snow": "Lanternas na neve",
+  "styles.anime_sunset_glow": "Brilho do pôr do sol",
+  "styles.anime_quiet_rain": "Chuva calma",
+  "styles.anime_deep_forest": "Floresta profunda",
+  "styles.anime_sky_utopia": "Utopia celeste",
+  "styles.anime_golden_village": "Vila dourada",
+  "styles.anime_clear_line_adventure": "Aventura de linha clara",
+  "styles.anime_motion_ink": "Tinta em movimento",
+  "styles.anime_pink_and_blue": "Rosa e azul"
 }

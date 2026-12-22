@@ -4221,5 +4221,17 @@
   "mesh_tools.redraw_the_face": "Gezicht opnieuw tekenen",
   "mesh_tools.redraw_the_face_help": "Maakt het gezicht van een personage scherp: een beeldmodel tekent het hoofd van voren opnieuw en het resultaat wordt op de textuur geschilderd. De vorm blijft. Beschrijf het gezicht en de stijl in de prompt.",
   "mesh_tools.face_model_help": "Kies er een die de stijl van het personage goed tekent.",
-  "mesh_tools.face_strength_help": "Lage waarden laten het gezicht zoals het is en maken het alleen scherper; hoge waarden herstellen ook kapotte ogen."
+  "mesh_tools.face_strength_help": "Lage waarden laten het gezicht zoals het is en maken het alleen scherper; hoge waarden herstellen ook kapotte ogen.",
+  "styles.anime_lo_fi_night": "Lo-fi-nacht",
+  "styles.anime_lamplit_cafe": "Café bij lamplicht",
+  "styles.anime_neon_rain": "Neonregen",
+  "styles.anime_lantern_snow": "Lantaarns in de sneeuw",
+  "styles.anime_sunset_glow": "Avondgloed",
+  "styles.anime_quiet_rain": "Stille regen",
+  "styles.anime_deep_forest": "Diep bos",
+  "styles.anime_sky_utopia": "Hemelutopie",
+  "styles.anime_golden_village": "Gouden dorp",
+  "styles.anime_clear_line_adventure": "Klare-lijn-avontuur",
+  "styles.anime_motion_ink": "Inkt in beweging",
+  "styles.anime_pink_and_blue": "Roze en blauw"
 }

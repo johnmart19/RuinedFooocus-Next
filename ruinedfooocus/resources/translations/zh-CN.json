@@ -4221,5 +4221,17 @@
   "mesh_tools.redraw_the_face": "重绘面部",
   "mesh_tools.redraw_the_face_help": "让角色的面部变清晰：图像模型从正面重绘头部，再把结果绘制到贴图上。形状保持不变。请在提示词中描述面部和风格。",
   "mesh_tools.face_model_help": "选择擅长该角色风格的模型。",
-  "mesh_tools.face_strength_help": "较低的值保留原有面部，只使其更清晰；较高的值还能修复损坏的眼睛。"
+  "mesh_tools.face_strength_help": "较低的值保留原有面部，只使其更清晰；较高的值还能修复损坏的眼睛。",
+  "styles.anime_lo_fi_night": "低保真夜晚",
+  "styles.anime_lamplit_cafe": "灯光咖啡馆",
+  "styles.anime_neon_rain": "霓虹雨夜",
+  "styles.anime_lantern_snow": "雪夜灯笼",
+  "styles.anime_sunset_glow": "晚霞",
+  "styles.anime_quiet_rain": "静雨",
+  "styles.anime_deep_forest": "幽深森林",
+  "styles.anime_sky_utopia": "天空乌托邦",
+  "styles.anime_golden_village": "金色村庄",
+  "styles.anime_clear_line_adventure": "清线冒险",
+  "styles.anime_motion_ink": "动感墨线",
+  "styles.anime_pink_and_blue": "粉蓝双色"
 }

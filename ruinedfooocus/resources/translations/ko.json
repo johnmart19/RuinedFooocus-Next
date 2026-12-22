@@ -4221,5 +4221,17 @@
   "mesh_tools.redraw_the_face": "얼굴 다시 그리기",
   "mesh_tools.redraw_the_face_help": "캐릭터의 얼굴을 선명하게 만듭니다. 이미지 모델이 머리를 정면에서 다시 그리고 결과를 텍스처에 칠합니다. 형태는 그대로입니다. 프롬프트에 얼굴과 스타일을 설명하세요.",
   "mesh_tools.face_model_help": "캐릭터의 스타일을 잘 그리는 모델을 선택하세요.",
-  "mesh_tools.face_strength_help": "낮은 값은 얼굴을 유지하며 선명하게만 하고, 높은 값은 망가진 눈도 고칩니다."
+  "mesh_tools.face_strength_help": "낮은 값은 얼굴을 유지하며 선명하게만 하고, 높은 값은 망가진 눈도 고칩니다.",
+  "styles.anime_lo_fi_night": "로파이 밤",
+  "styles.anime_lamplit_cafe": "등불 켜진 카페",
+  "styles.anime_neon_rain": "네온 비",
+  "styles.anime_lantern_snow": "눈 속의 등불",
+  "styles.anime_sunset_glow": "노을빛",
+  "styles.anime_quiet_rain": "고요한 비",
+  "styles.anime_deep_forest": "깊은 숲",
+  "styles.anime_sky_utopia": "하늘 유토피아",
+  "styles.anime_golden_village": "황금빛 마을",
+  "styles.anime_clear_line_adventure": "클리어 라인 모험",
+  "styles.anime_motion_ink": "움직이는 잉크",
+  "styles.anime_pink_and_blue": "핑크와 블루"
 }

@@ -4221,5 +4221,17 @@
   "mesh_tools.redraw_the_face": "Yüzü yeniden çiz",
   "mesh_tools.redraw_the_face_help": "Karakterin yüzünü netleştirir: bir görüntü modeli başı önden yeniden çizer ve sonuç dokuya boyanır. Şekil değişmez. Yüzü ve stili istemde açıklayın.",
   "mesh_tools.face_model_help": "Karakterin stilini iyi çizen birini seçin.",
-  "mesh_tools.face_strength_help": "Düşük değerler yüzü korur ve yalnızca netleştirir; yüksek değerler bozuk gözleri de onarır."
+  "mesh_tools.face_strength_help": "Düşük değerler yüzü korur ve yalnızca netleştirir; yüksek değerler bozuk gözleri de onarır.",
+  "styles.anime_lo_fi_night": "Lo-fi gece",
+  "styles.anime_lamplit_cafe": "Lamba ışığında kafe",
+  "styles.anime_neon_rain": "Neon yağmuru",
+  "styles.anime_lantern_snow": "Karda fenerler",
+  "styles.anime_sunset_glow": "Gün batımı ışığı",
+  "styles.anime_quiet_rain": "Sessiz yağmur",
+  "styles.anime_deep_forest": "Derin orman",
+  "styles.anime_sky_utopia": "Gök ütopyası",
+  "styles.anime_golden_village": "Altın köy",
+  "styles.anime_clear_line_adventure": "Temiz çizgi macera",
+  "styles.anime_motion_ink": "Hareketli mürekkep",
+  "styles.anime_pink_and_blue": "Pembe ve mavi"
 }

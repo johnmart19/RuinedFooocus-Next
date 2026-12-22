@@ -79,6 +79,18 @@ Style: anime-deep-sea machine | I | a colossal mechanical dragon diving through 
 Style: anime-elegant script | I | a serene young woman with very long silver hair and a black high-collar dress seen from the chest up, soft white feathers falling, the only text is the title "Silent Wings" in flowing script
 Style: anime-storybook witch | NA | 1girl, solo, witch, long dark hair, huge witch hat, long dark dress, full moon, crooked house, looking at viewer, upper body
 Style: anime-cathedral frame | NA | 1girl, solo, long white hair, green eyes, halo, white frilled dress, angel wings, looking at viewer, upper body
+Style: anime-lo-fi night | AN | adult woman, solo, long hair, cozy sweater, sitting by a large window, steaming cup of tea
+Style: anime-lamplit cafe | AN | adult woman, solo, short black hair, comfortable sweater, sitting at a small wooden table in a small cafe, reading an open book, steaming cup of tea
+Style: anime-neon rain | A | a person with an umbrella seen from behind
+Style: anime-lantern snow | ANW | adult woman, solo, silver hair, red scarf, dark winter coat, upper body
+Style: anime-sunset glow | NA | adult woman, solo, short pink hair, dark red cardigan, standing on a bridge, looking back, wind
+Style: anime-quiet rain | A | a small distant woman with a yellow umbrella and a red raincoat, full body, from the side
+Style: anime-deep forest | A | a small cabin with lit windows beside a lake, no people
+Style: anime-sky utopia | I | an adult couple walking on a glass skybridge, no text
+Style: anime-golden village | I | an adult traveler with a cloak resting on a stone bridge, no text
+Style: anime-clear-line adventure | I | an adult adventurer man with brown hair and a teal cape on a cliff above a harbor town with windmills, no text
+Style: anime-motion ink | N | adult woman, solo, long side ponytail, headphones, loose hoodie, one hand behind head, looking up, from the side
+Style: anime-pink and blue | N | adult woman, solo, short hair, long coat, standing in the middle of an empty street, full body
 Style: artstyle-abstract | FK | music and rhythm, no text, no signature
 Style: artstyle-abstract expressionism | F | a storm, no text, no signature
 Style: artstyle-art deco | FK | an ocean liner in front of a skyline with sun rays, symmetrical, no people, no text, no signature

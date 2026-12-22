@@ -4221,5 +4221,17 @@
   "mesh_tools.redraw_the_face": "Redessiner le visage",
   "mesh_tools.redraw_the_face_help": "Rend net le visage d'un personnage : un modèle d'image redessine la tête de face et le résultat est peint sur la texture. La forme ne change pas. Décrivez le visage et le style dans le prompt.",
   "mesh_tools.face_model_help": "Choisissez-en un qui dessine bien le style du personnage.",
-  "mesh_tools.face_strength_help": "Les valeurs basses gardent le visage et l'affinent seulement ; les valeurs hautes réparent aussi les yeux abîmés."
+  "mesh_tools.face_strength_help": "Les valeurs basses gardent le visage et l'affinent seulement ; les valeurs hautes réparent aussi les yeux abîmés.",
+  "styles.anime_lo_fi_night": "Nuit lo-fi",
+  "styles.anime_lamplit_cafe": "Café aux lampes",
+  "styles.anime_neon_rain": "Pluie de néons",
+  "styles.anime_lantern_snow": "Lanternes sous la neige",
+  "styles.anime_sunset_glow": "Lueur du couchant",
+  "styles.anime_quiet_rain": "Pluie calme",
+  "styles.anime_deep_forest": "Forêt profonde",
+  "styles.anime_sky_utopia": "Utopie céleste",
+  "styles.anime_golden_village": "Village doré",
+  "styles.anime_clear_line_adventure": "Aventure en ligne claire",
+  "styles.anime_motion_ink": "Encre en mouvement",
+  "styles.anime_pink_and_blue": "Rose et bleu"
 }

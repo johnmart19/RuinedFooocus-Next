@@ -4221,5 +4221,17 @@
   "mesh_tools.redraw_the_face": "Rita om ansiktet",
   "mesh_tools.redraw_the_face_help": "Gör en figurs ansikte skarpt: en bildmodell ritar om huvudet framifrån och resultatet målas på texturen. Formen är kvar. Beskriv ansiktet och stilen i prompten.",
   "mesh_tools.face_model_help": "Välj en som ritar figurens stil bra.",
-  "mesh_tools.face_strength_help": "Låga värden behåller ansiktet och gör det bara skarpare; höga värden lagar även trasiga ögon."
+  "mesh_tools.face_strength_help": "Låga värden behåller ansiktet och gör det bara skarpare; höga värden lagar även trasiga ögon.",
+  "styles.anime_lo_fi_night": "Lo-fi-natt",
+  "styles.anime_lamplit_cafe": "Kafé i lampsken",
+  "styles.anime_neon_rain": "Neonregn",
+  "styles.anime_lantern_snow": "Lyktor i snö",
+  "styles.anime_sunset_glow": "Solnedgångsglöd",
+  "styles.anime_quiet_rain": "Stilla regn",
+  "styles.anime_deep_forest": "Djup skog",
+  "styles.anime_sky_utopia": "Himmelsutopi",
+  "styles.anime_golden_village": "Gyllene by",
+  "styles.anime_clear_line_adventure": "Klarlinjeäventyr",
+  "styles.anime_motion_ink": "Bläck i rörelse",
+  "styles.anime_pink_and_blue": "Rosa och blått"
 }
