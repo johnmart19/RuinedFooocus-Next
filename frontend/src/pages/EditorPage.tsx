@@ -639,7 +639,8 @@ export const EditorPage: React.FC = () => {
       }
     } else if (action === "inpaint") {
       options = {
-        inpaint_denoise: inpaintDenoise,
+        // An untouched strength is left to the app, which hears "slightly".
+        inpaint_denoise: byInstruction ? (editStrength ?? undefined) : inpaintDenoise,
         inpaint_mask_grow: inpaintMaskGrow,
         image_resize_mode: imageResizeMode,
       };
@@ -865,7 +866,7 @@ export const EditorPage: React.FC = () => {
             negative_prompt: negativePrompt,
             checkpoint,
             mask_data: sendsMask ? maskData : null,
-            strength: action === "edit" && byInstruction ? editStrength : strength,
+            strength: byInstruction ? editStrength : strength,
             upscale_width: action === "upscale" && upscaleWidth > 0 ? upscaleWidth : undefined,
             upscale_height: action === "upscale" && upscaleHeight > 0 ? upscaleHeight : undefined,
             tool_resource: toolResource,
@@ -1554,7 +1555,9 @@ export const EditorPage: React.FC = () => {
                     onChange={(e) => setEditStrength(Number(e.target.value))}
                     className="flex-1"
                   />
-                  <span className="w-10 text-right font-mono">{editStrength === null ? t("Auto") : editStrength.toFixed(2)}</span>
+                  <span className="w-10 text-right font-mono">
+                    {editStrength === null ? t("Auto") : editStrength.toFixed(2)}
+                  </span>
                 </label>
               </div>
             )}
@@ -1587,11 +1590,19 @@ export const EditorPage: React.FC = () => {
                     min={0.1}
                     max={1}
                     step={0.05}
-                    value={inpaintDenoise}
-                    onChange={(e) => setInpaintDenoise(Number(e.target.value))}
+                    value={byInstruction ? (editStrength ?? 1) : inpaintDenoise}
+                    onChange={(e) =>
+                      (byInstruction ? setEditStrength : setInpaintDenoise)(Number(e.target.value))
+                    }
                     className="flex-1"
                   />
-                  <span className="w-10 text-right font-mono">{inpaintDenoise.toFixed(2)}</span>
+                  <span className="w-10 text-right font-mono">
+                    {!byInstruction
+                      ? inpaintDenoise.toFixed(2)
+                      : editStrength === null
+                        ? t("Auto")
+                        : editStrength.toFixed(2)}
+                  </span>
                 </label>
                 <label className="flex items-center justify-between gap-2">
                   <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">

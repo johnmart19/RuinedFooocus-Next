@@ -967,6 +967,17 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     else:
         selected = {"kind": "image", "name": "", "family": "SDXL"}
 
+    if action == "inpaint" and "inpaint_denoise" not in api_payload:
+        from ruinedfooocus.features.generation import comfy_templates
+
+        model = selected.get("path") or selected.get("name")
+        if (
+            SUBTLE.search(payload.prompt)
+            and comfy_templates.instruction_edit_template_for(model)
+            and not comfy_templates.inpaint_template_for(model)
+        ):
+            api_payload["inpaint_denoise"] = SUBTLE_STRENGTH
+
     if (api_payload.get("controlnet") or {}).get("type") == "edit" and action != "template":
         from ruinedfooocus.features.generation import comfy_templates
 
