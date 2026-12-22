@@ -5377,6 +5377,22 @@ def sampling_used(prompt):
     return found
 
 
+# The language model that writes Ideogram's caption now and then ends it early. Its node
+# asks for another seed, which only this node needs: the picture keeps its own.
+MAGIC_PROMPT_FAILED = "magic prompt returned no valid JSON"
+MAGIC_PROMPT_TRIES = 3
+
+
+def reseed_magic_prompt(prompt):
+    """Give the workflow's magic prompt nodes another seed. False when it has none."""
+    nodes = [n for n in prompt.values() if "MagicPrompt" in str(n.get("class_type"))]
+    for node in nodes:
+        seed = node["inputs"].get("seed")
+        # A linked seed is the picture's: the node gets its own instead.
+        node["inputs"]["seed"] = (seed + 1) % 2**64 if isinstance(seed, int) else 1
+    return bool(nodes)
+
+
 class pipeline:
     """Generation through one official template; the worker drives it like any pipeline."""
 
@@ -5436,22 +5452,27 @@ class pipeline:
             except BaseException as error:
                 stopped.append(error)
 
-        try:
-            files = workflow_runner.run(
-                prompt,
-                outputs,
-                progress=progress,
-                check_cancelled=lambda: bool(stopped),
-                free_before=free_before(
-                    prompt, gen_data.get(MEDIA_KEY) or safe_template_kind(self.template_id)
-                ),
-                # What each node does, for the progress bar's text (the worker's).
-                stage=getattr(callback, "stage", None),
-            )
-        except workflow_runner.WorkflowError:
-            if stopped:
-                raise stopped[0] from None
-            raise
+        for attempt in range(1, MAGIC_PROMPT_TRIES + 1):
+            try:
+                files = workflow_runner.run(
+                    prompt,
+                    outputs,
+                    progress=progress,
+                    check_cancelled=lambda: bool(stopped),
+                    free_before=free_before(
+                        prompt, gen_data.get(MEDIA_KEY) or safe_template_kind(self.template_id)
+                    ),
+                    # What each node does, for the progress bar's text (the worker's).
+                    stage=getattr(callback, "stage", None),
+                )
+                break
+            except workflow_runner.WorkflowError as error:
+                if stopped:
+                    raise stopped[0] from None
+                again = attempt < MAGIC_PROMPT_TRIES and MAGIC_PROMPT_FAILED in str(error)
+                if not again or not reseed_magic_prompt(prompt):
+                    raise
+                print("The magic prompt was not usable; writing it again.", flush=True)
         from ruinedfooocus.core import media_files
 
         images = []
