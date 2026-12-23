@@ -4322,5 +4322,11 @@
   "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "未安裝按文字編輯的模型。推薦 FLUX.2 Klein：可在模型頁面取得。",
   "desktop.add_an_example_picture": "新增範例圖片",
   "desktop.another_example": "換一張範例",
-  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "該產品或人物的真實照片，模型就不必猜測。"
+  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "該產品或人物的真實照片，模型就不必猜測。",
+  "desktop.choose_where_the_space_goes": "請選擇在哪一側擴展。",
+  "desktop.where_should_the_space_go": "在哪一側擴展？",
+  "desktop.a_little": "少量",
+  "desktop.more": "較多",
+  "desktop.a_lot": "很多",
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "塗抹處沒有變化。請寫得更完整，或再執行一次。"
 }

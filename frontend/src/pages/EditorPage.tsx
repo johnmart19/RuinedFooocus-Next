@@ -38,10 +38,13 @@ import { EditTasks } from "@/components/editor/EditTasks";
 import {
   activeTask,
   betterPainted,
+  spaceMargins,
   takesExample,
   taskProblem,
   taskPrompt,
   type EditTask,
+  type SpaceAmount,
+  type SpaceSide,
 } from "@/lib/editTasks";
 import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
 import { downloadLabel } from "@/lib/toolDownloads";
@@ -195,6 +198,8 @@ export const EditorPage: React.FC = () => {
   );
   const task = activeTask(taskId, action);
   const [taskTexts, setTaskTexts] = useState<Record<string, string>>({});
+  const [spaceSides, setSpaceSides] = useState<SpaceSide[]>([]);
+  const [spaceAmount, setSpaceAmount] = useState<SpaceAmount>("more");
   const [example, setExample] = useState<{ path: string; url: string } | null>(null);
   const [actionCategory, setActionCategory] = useState<
     "all" | "ai-edit" | "mask-cutout" | "restore-upscale" | "adjust-compose"
@@ -770,6 +775,13 @@ export const EditorPage: React.FC = () => {
         wevisone_max_length: wevisoneMaxLength,
         ...(action === "wevisone-matte" ? { wevisone_output: wevisoneOutput } : {}),
       };
+    } else if (task?.id === "extend") {
+      const frame = snapshot.current.frame;
+      if (!spaceSides.length || !frame) {
+        pushToast("info", t("Choose where the space goes."));
+        return;
+      }
+      options = spaceMargins(spaceSides, spaceAmount, frame.width, frame.height);
     } else if (action === "outpaint") {
       if (outpaintTop + outpaintBottom + outpaintLeft + outpaintRight <= 0) {
         pushToast("warning", t("Set at least one outpaint border margin above 0."));
@@ -950,7 +962,8 @@ export const EditorPage: React.FC = () => {
       setStartMask(null);
       setSegmentPoints([]);
       setSegmentBoxes([]);
-      announce("success");
+      // A remark ("nothing changed") takes the place of "completed".
+      if (!res.notice) announce("success");
     } catch (err) {
       const aborted =
         (err instanceof DOMException && err.name === "AbortError") ||
@@ -1814,7 +1827,67 @@ export const EditorPage: React.FC = () => {
           </>
         )}
 
-        {action === "outpaint" && (
+        {task?.id === "extend" && (
+          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
+            <div className="font-semibold text-[var(--rf-text-muted)]">
+              {t("Where should the space go?")}
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {(
+                [
+                  ["top", "Top"],
+                  ["bottom", "Bottom"],
+                  ["left", "Left"],
+                  ["right", "Right"],
+                ] as const
+              ).map(([side, label]) => (
+                <button
+                  key={side}
+                  type="button"
+                  aria-pressed={spaceSides.includes(side)}
+                  onClick={() =>
+                    setSpaceSides(
+                      spaceSides.includes(side)
+                        ? spaceSides.filter((other) => other !== side)
+                        : [...spaceSides, side],
+                    )
+                  }
+                  className={`rounded-lg border px-1.5 py-1.5 cursor-pointer ${
+                    spaceSides.includes(side)
+                      ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)] font-medium"
+                      : "bg-[var(--rf-bg-input)] border-[var(--rf-border)]"
+                  }`}
+                >
+                  {t(label)}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  ["little", "A little"],
+                  ["more", "More"],
+                  ["lot", "A lot"],
+                ] as const
+              ).map(([amount, label]) => (
+                <button
+                  key={amount}
+                  type="button"
+                  aria-pressed={spaceAmount === amount}
+                  onClick={() => setSpaceAmount(amount)}
+                  className={`rounded-lg border px-1.5 py-1.5 cursor-pointer ${
+                    spaceAmount === amount
+                      ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)] font-medium"
+                      : "bg-[var(--rf-bg-input)] border-[var(--rf-border)]"
+                  }`}
+                >
+                  {t(label)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {action === "outpaint" && !task && (
           <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
             <div className="font-semibold text-[var(--rf-text-muted)]">
               {t("Outpaint margins (px)")}

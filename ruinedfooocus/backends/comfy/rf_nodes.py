@@ -596,9 +596,10 @@ def _one_movement(shift, sure):
     return moved.T.view(1, 2, height, width)
 
 
-def _whole_areas(found, apart, scale):
+def _whole_areas(found, apart, scale, most=None):
     """Each new piece as a rectangle whose sides cross nothing that differs between the two
-    pictures (``apart``, per pixel): a side that would cut through a letter moves outwards."""
+    pictures (``apart``, per pixel): a side that would cut through a letter moves outwards,
+    by at most ``most`` pixels; None when that is not enough."""
     import torch
     from scipy import ndimage
 
@@ -611,8 +612,13 @@ def _whole_areas(found, apart, scale):
     ]
     areas = differs & False
     for top, bottom, left, right in boxes:
-        moved = True
+        moved, start = True, (top, bottom, left, right)
         while moved:
+            if (
+                most
+                and max(start[0] - top, bottom - start[1], start[2] - left, right - start[3]) > most
+            ):
+                return None
             top, left = max(0, top), max(0, left)
             bottom, right = min(height, bottom), min(width, right)
             moved = False
@@ -703,6 +709,22 @@ def _finished(painted, found, scale):
     return torch.maximum(painted, _blurred(rest * (near > 0), max(0.5, 1.5 * scale)))
 
 
+def _to_a_clean_edge(area, old, drawn, scale):
+    """``area`` widened to a rectangle when its edge cuts through something that differs: with
+    only "22" of a date painted, the new date's C stood beside the old one."""
+    import torch.nn.functional as functional
+
+    change = drawn - old
+    slow = _as_light(_blurred(change, 40 * scale))
+    apart = _blurred((change - slow).abs().amax(1, keepdim=True), max(0.5, 1.5 * scale))
+    inside = (area > 0.5).to(area)
+    edge = functional.max_pool2d(inside, 5, 1, 2) - inside
+    if ((apart > 0.12) & (edge > 0)).sum() < 6:
+        return area
+    wider = _whole_areas(inside, apart, scale, most=260 * scale)
+    return area if wider is None else area.maximum(_blurred(wider, max(0.5, 1.5 * scale)))
+
+
 class RFKeepDetail:
     """An instruction edit mixed into the original without doubled lines.
 
@@ -746,6 +768,7 @@ class RFKeepDetail:
             better = (placed - old).abs().mean() < (new - old).abs().mean()
             area = _finished(painted.to(image).view(1, 1, height, width), found, scale)
             drawn = placed if better else new
+            area = _to_a_clean_edge(area, old, drawn, scale)
             # Where both show the same, the model is often a shade darker: a visible patch.
             same = known[0, 0] > 0.5
             if same.float().mean() > 0.05:

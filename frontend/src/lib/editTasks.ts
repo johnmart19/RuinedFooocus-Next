@@ -91,6 +91,30 @@ export function taskPrompt(task: EditTask | null, words: string, example = false
   return words;
 }
 
+export type SpaceSide = "top" | "bottom" | "left" | "right";
+export const SPACE_AMOUNTS = { little: 0.1, more: 0.25, lot: 0.5 } as const;
+export type SpaceAmount = keyof typeof SPACE_AMOUNTS;
+
+/** "Add space around" in words: the chosen sides grow by a part of the picture. */
+export function spaceMargins(
+  sides: readonly SpaceSide[],
+  amount: SpaceAmount,
+  width: number,
+  height: number,
+) {
+  const margin = (side: SpaceSide, length: number) =>
+    sides.includes(side)
+      ? Math.min(1024, Math.max(64, Math.round((length * SPACE_AMOUNTS[amount]) / 8) * 8))
+      : 0;
+  return {
+    top: margin("top", height),
+    bottom: margin("bottom", height),
+    left: margin("left", width),
+    right: margin("right", width),
+    feather: 16,
+  };
+}
+
 /** Whether a second picture can show how the new thing must look (this phone, this person). */
 export const takesExample = (task: EditTask | null): boolean =>
   task?.id === "part" || task?.id === "whole";

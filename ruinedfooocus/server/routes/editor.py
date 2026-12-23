@@ -1136,8 +1136,47 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         "snapshot": enriched,
         "images": [{"path": str(p), "url": media_file_url(p)} for p in images],
         "notice": _empty_vision_notice(action, images)
+        or (_unchanged_notice(snap.current.path, images, raw_mask) if mask_id else None)
         or _smaller_notice(action, snap.current.frame.size, updated_snap.current.frame.size),
     }
+
+
+def _unchanged_notice(before, images, mask):
+    """A painted edit whose place looks as before: the model did not do it, and "completed"
+    alone sends the user looking for the change."""
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    if not images:
+        return None
+    try:
+        import torch
+
+        from ruinedfooocus.backends.comfy.rf_nodes import _blurred
+
+        with Image.open(before) as old, Image.open(images[0]) as new:
+            old, new = old.convert("RGB"), new.convert("RGB")
+        with Image.open(io.BytesIO(mask)) as painted:
+            shape = painted.getchannel("A") if "A" in painted.getbands() else painted.convert("L")
+            box = shape.resize(old.size).getbbox()
+        if old.size != new.size or box is None:
+            return None
+        part = min(1.0, 1600 / max(box[2] - box[0], box[3] - box[1]))
+        size = [max(16, round(side * part)) for side in (box[2] - box[0], box[3] - box[1])]
+        old, new = (
+            torch.from_numpy(np.asarray(picture.crop(box).resize(size, 1), "float32") / 255)
+            .movedim(-1, 0)
+            .unsqueeze(0)
+            for picture in (old, new)
+        )
+        # A changed digit of small text reaches 0.27, the same text drawn again 0.06.
+        if _blurred(new - old, 2).abs().amax() > 0.15 or _blurred(new - old, 8).abs().amax() > 0.05:
+            return None
+    except Exception:  # A remark about the result never fails the edit.
+        return None
+    return "Nothing changed in the painted place. Say it in full, or run it again."
 
 
 def _smaller_notice(action, before, after):

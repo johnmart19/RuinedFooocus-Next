@@ -4322,5 +4322,11 @@
   "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "Brak modelu edytującego na podstawie słów. Dobry jest FLUX.2 Klein: pobierz go na stronie Modele.",
   "desktop.add_an_example_picture": "Dodaj obraz przykładowy",
   "desktop.another_example": "Inny przykład",
-  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "Zdjęcie dokładnie tego produktu lub osoby, aby model nie zgadywał."
+  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "Zdjęcie dokładnie tego produktu lub osoby, aby model nie zgadywał.",
+  "desktop.choose_where_the_space_goes": "Wybierz, gdzie dodać miejsce.",
+  "desktop.where_should_the_space_go": "Gdzie dodać miejsce?",
+  "desktop.a_little": "Trochę",
+  "desktop.more": "Więcej",
+  "desktop.a_lot": "Dużo",
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "W zamalowanym miejscu nic się nie zmieniło. Napisz pełniej lub uruchom ponownie."
 }

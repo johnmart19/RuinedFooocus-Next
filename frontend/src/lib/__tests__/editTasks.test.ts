@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { EDIT_TASKS, activeTask, betterPainted, taskProblem, taskPrompt } from "../editTasks.ts";
+import {
+  EDIT_TASKS,
+  activeTask,
+  betterPainted,
+  spaceMargins,
+  taskProblem,
+  taskPrompt,
+} from "../editTasks.ts";
 
 const task = (id: string) => EDIT_TASKS.find((item) => item.id === id)!;
 
@@ -33,5 +40,17 @@ describe("the Editor's simple start", () => {
     assert.equal(betterPainted(task("whole"), "Измени дату на 24 декабря"), true);
     assert.equal(betterPainted(task("whole"), "Make it evening"), false);
     assert.equal(betterPainted(task("part"), "Change the title"), false);
+  });
+
+  it("turns sides and an amount into margins", () => {
+    assert.deepEqual(spaceMargins(["bottom"], "more", 1672, 941), {
+      top: 0,
+      bottom: 232,
+      left: 0,
+      right: 0,
+      feather: 16,
+    });
+    assert.equal(spaceMargins(["left"], "lot", 4096, 4064).left, 1024);
+    assert.equal(spaceMargins(["top"], "little", 300, 200).top, 64);
   });
 });

@@ -66,6 +66,7 @@ def _fallback_aspect_presets(width, height, multiple):
     sizes = []
     for _, (w_ratio, h_ratio) in _STANDARD_RATIOS:
         scale = math.sqrt(total_pixels / (w_ratio * h_ratio))
+        scale = min(scale, 4096 / max(w_ratio, h_ratio))
         w = round(w_ratio * scale / multiple) * multiple
         h = round(h_ratio * scale / multiple) * multiple
         size = (w, h)
@@ -88,6 +89,10 @@ def _aspect_presets(width, height, multiple):
     sizes = []
     for ratio in ASPECT_RATIOS:
         size = tuple(ResolutionSelector.execute(ratio, megapixels, multiple).result)
+        if max(size) > 4096:
+            # A 16 megapixel model offered its square only: the same shape, as large as fits.
+            smaller = megapixels * (4096 / max(size)) ** 2
+            size = tuple(ResolutionSelector.execute(ratio, smaller, multiple).result)
         if size not in sizes and all(256 <= value <= 4096 for value in size):
             sizes.append(size)
     return tuple(sizes)

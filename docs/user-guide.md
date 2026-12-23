@@ -253,7 +253,7 @@ from Gallery. Before you open one, the Editor shows the newest Gallery image.
 | **Change the whole picture** | Say what changes: light, weather, style, clothes. What you don't mention stays                      |
 | **Remove something**         | Paint over it and name it                                                                           |
 | **Make it sharp**            | Nothing, or name what must stay: a blurry or small picture is drawn again, large and in fine detail |
-| **Add space around**         | Set the margins; the picture continues there                                                        |
+| **Add space around**         | Choose the sides and how much; the picture continues there                                          |
 | **Enlarge**                  | Pick an upscaler                                                                                    |
 | **Cut out the subject**      | Nothing: the background becomes transparent                                                         |
 

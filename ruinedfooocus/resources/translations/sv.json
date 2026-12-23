@@ -4322,5 +4322,11 @@
   "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "Ingen modell som redigerar med ord är installerad. FLUX.2 Klein är bra: hämta den på sidan Modeller.",
   "desktop.add_an_example_picture": "Lägg till en exempelbild",
   "desktop.another_example": "Ett annat exempel",
-  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "Ett foto av exakt den produkten eller personen, så att modellen slipper gissa."
+  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "Ett foto av exakt den produkten eller personen, så att modellen slipper gissa.",
+  "desktop.choose_where_the_space_goes": "Välj var platsen ska läggas till.",
+  "desktop.where_should_the_space_go": "Var ska platsen läggas till?",
+  "desktop.a_little": "Lite",
+  "desktop.more": "Mer",
+  "desktop.a_lot": "Mycket",
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "Inget ändrades på det målade stället. Skriv ut det helt eller kör igen."
 }

@@ -4322,5 +4322,11 @@
   "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "Немає моделі, що редагує за описом. Підійде FLUX.2 Klein: завантажте її на сторінці моделей.",
   "desktop.add_an_example_picture": "Додати картинку-зразок",
   "desktop.another_example": "Інший зразок",
-  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "Фото саме цього предмета чи людини, щоб модель не вгадувала."
+  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "Фото саме цього предмета чи людини, щоб модель не вгадувала.",
+  "desktop.choose_where_the_space_goes": "Виберіть, де додати місце.",
+  "desktop.where_should_the_space_go": "Де додати місце?",
+  "desktop.a_little": "Трохи",
+  "desktop.more": "Більше",
+  "desktop.a_lot": "Багато",
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "На зафарбованому місці нічого не змінилося. Напишіть докладніше або запустіть ще раз."
 }

@@ -244,6 +244,31 @@ class LimitedEditTests(unittest.TestCase):
         self.assertGreater(len(encoded), 28_000_000)
         self.assertEqual(decode_image(encoded).size, (3000, 2600))
 
+    def test_a_large_square_model_offers_wide_sizes_too(self):
+        from ruinedfooocus.features.models.native_resolutions import _fallback_aspect_presets
+
+        sizes = _fallback_aspect_presets(4096, 4096, 32)
+        self.assertIn((4096, 4096), sizes)
+        self.assertIn((4096, 2304), sizes)
+        self.assertTrue(all(max(size) <= 4096 for size in sizes))
+
+    def test_a_painted_edge_moves_out_of_a_letter_it_would_cut(self):
+        import torch
+
+        from ruinedfooocus.backends.comfy.rf_nodes import _to_a_clean_edge
+
+        old = torch.full((1, 3, 400, 1600), 0.1)
+        drawn = old.clone()
+        drawn[..., 180:220, 700:760] = 0.9  # a new letter, half outside the painted area
+        area = torch.zeros((1, 1, 400, 1600))
+        area[..., 160:240, 600:730] = 1
+        wider = _to_a_clean_edge(area, old, drawn, 1.0)
+        self.assertGreater(float(wider[..., 182:218, 702:758].min()), 0.9)
+        self.assertEqual(float(wider[..., 1100:].max()), 0.0)
+        area[..., 700:730] = 0
+        drawn[..., 180:220, 700:760] = 0.1
+        self.assertIs(_to_a_clean_edge(area, old, drawn, 1.0), area)
+
     def test_only_models_that_edit_by_instruction_take_part(self):
         index = {"edit": {"tags": ["Image Edit"]}, "style": {"tags": ["Style Reference"]}}
         with patch.object(ct, "template_index", return_value=index):

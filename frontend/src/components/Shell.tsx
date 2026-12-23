@@ -151,7 +151,9 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const isGuest = Boolean(bootstrap?.health?.guest);
   // The browser may last have shown a page that guests don't have.
   useEffect(() => {
-    if (isGuest && activeTab !== "images") setTab("images");
+    if (!isGuest) return;
+    if (activeTab !== "images") setTab("images");
+    useWorkspaceStore.getState().setWorkspaceTask("images", "generate");
   }, [isGuest, activeTab, setTab]);
   const workspaceNav = isGuest
     ? WORKSPACE_NAV_ITEMS.filter((i) => i.id === "images")

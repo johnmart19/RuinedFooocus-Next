@@ -4322,5 +4322,11 @@
   "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "Aucun modèle qui modifie d'après des mots n'est installé. FLUX.2 Klein convient bien : voir la page Modèles.",
   "desktop.add_an_example_picture": "Ajouter une image d'exemple",
   "desktop.another_example": "Autre exemple",
-  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "Une photo du produit ou de la personne exacts, pour que le modèle ne devine pas."
+  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "Une photo du produit ou de la personne exacts, pour que le modèle ne devine pas.",
+  "desktop.choose_where_the_space_goes": "Choisissez où ajouter l'espace.",
+  "desktop.where_should_the_space_go": "Où ajouter l'espace ?",
+  "desktop.a_little": "Un peu",
+  "desktop.more": "Plus",
+  "desktop.a_lot": "Beaucoup",
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "Rien n'a changé à l'endroit peint. Écrivez-le en entier ou relancez."
 }

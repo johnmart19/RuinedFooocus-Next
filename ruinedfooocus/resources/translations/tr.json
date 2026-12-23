@@ -4322,5 +4322,11 @@
   "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "Sözle düzenleyen bir model yüklü değil. FLUX.2 Klein iyi bir seçim: Modeller sayfasından alın.",
   "desktop.add_an_example_picture": "Örnek resim ekle",
   "desktop.another_example": "Başka örnek",
-  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "Tam o ürünün veya kişinin fotoğrafı, böylece model tahmin etmez."
+  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "Tam o ürünün veya kişinin fotoğrafı, böylece model tahmin etmez.",
+  "desktop.choose_where_the_space_goes": "Alanın nereye ekleneceğini seçin.",
+  "desktop.where_should_the_space_go": "Alan nereye eklensin?",
+  "desktop.a_little": "Biraz",
+  "desktop.more": "Daha fazla",
+  "desktop.a_lot": "Çok",
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "Boyanan yerde hiçbir şey değişmedi. Tam olarak yazın veya yeniden çalıştırın."
 }
