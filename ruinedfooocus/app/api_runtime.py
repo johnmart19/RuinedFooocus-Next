@@ -658,8 +658,11 @@ def chat(payload, selected):
         pipeline = pipelines.update({"task_type": "llama"})
         model = str(prepared.model)
         vision = pipeline.turn_vision(model, has_images, prepared.settings)
-        if pipeline.llm is None or pipeline.model_settings != pipeline.current_model_settings(
-            model, vision=vision, values=prepared.settings
+        if (
+            pipeline.llm is None
+            or pipeline.model_settings
+            != pipeline.current_model_settings(model, vision=vision, values=prepared.settings)
+            or pipeline.left_the_card()
         ):
             pipeline.load_base_model(
                 model,

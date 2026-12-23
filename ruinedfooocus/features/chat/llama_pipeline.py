@@ -631,6 +631,19 @@ class pipeline:
             load.emit(phase="failed", message="The selected model could not be initialized.")
             raise
 
+    def left_the_card(self):
+        """Whether Windows moved part of the loaded model to system memory and it can go
+        back now (see backends.llama.slipped)."""
+        if self.llm is None:
+            return False
+        from ruinedfooocus.backends.llama import slipped
+
+        try:
+            return slipped.check(self.llm, next(iter(self.loaded_paths or ()), ""))
+        except Exception as error:  # Measuring never stops a reply.
+            print(f"[Chat] Graphics memory was not measured: {error}")
+            return False
+
     def _initialize_model(
         self, model=None, progress=None, *, vision=False, prepared=None, runtime_load
     ):
@@ -1396,6 +1409,7 @@ class pipeline:
                 vision=needs_vision,
                 values=prepared.settings if prepared is not None else None,
             )
+            or self.left_the_card()
         ):
             if self.llm is not None and isinstance(self.model_settings, tuple):
                 wanted = self.current_model_settings(
@@ -1408,7 +1422,7 @@ class pipeline:
                     for old, new in zip(self.model_settings, wanted, strict=False)
                     if old != new
                 ]
-                print(f"[Chat] Reloading the chat model: {'; '.join(changed) or 'source changed'}")
+                print(f"[Chat] Reloading the chat model: {'; '.join(changed) or 'same settings'}")
 
             def download_progress(received, total, speed):
                 worker.add_result(gen_data["task_id"], "download", (received, total, speed))
