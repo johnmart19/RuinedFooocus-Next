@@ -4450,5 +4450,7 @@
   "polish.lists_mature_models_and_shows_mature_previews_with": "Incluye modelos para adultos y muestra sus vistas previas sin desenfoque.",
   "polish.stopping": "Deteniendo...",
   "polish.slower_name_is_running": "Más lento: {name} está en marcha",
-  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} está en marcha. RF hace pausas frecuentes para dejarle la tarjeta gráfica, así que los resultados tardan más."
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} está en marcha. RF hace pausas frecuentes para dejarle la tarjeta gráfica, así que los resultados tardan más.",
+  "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Lee el modelo inicial en la RAM libre al iniciar RF para que la primera imagen empiece antes. No usa memoria gráfica.",
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF no puede abrir este archivo porque su carpeta no es una de las de RF. Vuelve a elegir el archivo."
 }

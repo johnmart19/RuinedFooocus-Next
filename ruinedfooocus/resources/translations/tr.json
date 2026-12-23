@@ -4450,5 +4450,7 @@
   "polish.lists_mature_models_and_shows_mature_previews_with": "Yetişkin modellerini listeler ve önizlemelerini bulanıklaştırmadan gösterir.",
   "polish.stopping": "Durduruluyor...",
   "polish.slower_name_is_running": "Daha yavaş: {name} çalışıyor",
-  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} çalışıyor. RF, ekran kartını ona bırakmak için sık sık duraklar; bu yüzden sonuçlar daha uzun sürer."
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} çalışıyor. RF, ekran kartını ona bırakmak için sık sık duraklar; bu yüzden sonuçlar daha uzun sürer.",
+  "polish.reads_the_start_model_into_free_ram_when_rf_starts": "RF başlarken başlangıç modelini boş RAM’e okur; böylece ilk resim daha erken başlar. Grafik belleği kullanmaz.",
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF bu dosyayı açamıyor, çünkü klasörü RF’nin klasörlerinden biri değil. Dosyayı yeniden seçin."
 }

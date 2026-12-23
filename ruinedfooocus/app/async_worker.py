@@ -61,7 +61,6 @@ pipelines = _PipelineDispatcher()
 task_lock = threading.Lock()
 api_jobs = {}
 _active_job = None
-_startup_preloaded = False
 
 
 # Image-pipeline settings that an audio.cpp run does not use.
@@ -1625,53 +1624,6 @@ def _process(gen_data):
     return res
 
 
-def preload_startup_model():
-    if not settings.default_settings.get("preload_image_model", False):
-        return
-    try:
-        from ruinedfooocus.features.models.component_profiles import snapshot_request
-
-        request = snapshot_request(
-            {"base_model_name": settings.default_settings.get("base_model")},
-            shared.models,
-            settings.default_settings,
-            shared.path_manager,
-        )
-        captured_source = any(key in request for key in ("_local_diffusers_bundle",))
-        if captured_source:
-            from ruinedfooocus.features.generation.image_preparation import capture_image_assets
-
-            request = capture_image_assets(
-                request,
-                shared.path_manager,
-                {},
-                offline=True,
-                models=shared.models,
-                values=settings.default_settings,
-            )
-        pipeline = pipelines.update(request)
-        if pipeline is not None:
-            pipeline.load_base_model(
-                request["base_model_name"],
-                **(
-                    {"component_overrides": request["image_component_overrides"]}
-                    if "image_component_overrides" in request
-                    else {}
-                ),
-                **(
-                    {"prepared_data": request}
-                    if captured_source
-                    and "sdxl" in pipeline.pipeline_type
-                    and "sdcpp" not in pipeline.pipeline_type
-                    else {}
-                ),
-            )
-    except Exception as error:
-        # A missing/broken startup model must not prevent later requests.
-        print(f"Startup model: {describe_error(error)}")
-        traceback.print_exc()
-
-
 def worker():
     global _active_job
 
@@ -2551,17 +2503,8 @@ def start_worker():
 
 
 def _worker_entry():
-    global _startup_preloaded, worker_thread
+    global worker_thread
     try:
-        if not _startup_preloaded and settings.default_settings.get("preload_image_model", False):
-            from ruinedfooocus.app.resource_lifecycle import JobIdentity, WorkItem
-
-            _startup_preloaded = True
-            startup = WorkItem(
-                JobIdentity(0, "startup-preload", ("internal", "startup")), threading.Event()
-            )
-            with job_scope(startup), service_scope("image", shared.state, item=startup):
-                preload_startup_model()
         worker()
     except BaseException:
         item = _active_job

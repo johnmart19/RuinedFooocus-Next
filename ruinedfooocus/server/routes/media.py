@@ -95,7 +95,10 @@ def _resolve_allowed_file(raw_path: str) -> Path:
     from ruinedfooocus.features.chat.assistants import is_own_picture
 
     if not any(candidate.is_relative_to(root) for root in roots) and not is_own_picture(candidate):
-        raise HTTPException(403, "Access to this path is outside allowed media roots.")
+        raise HTTPException(
+            403,
+            "RF can't open this file, because its folder is not one of RF's. Choose the file again.",
+        )
     from ruinedfooocus.server.security_policy import guest_may_read
 
     if not guest_may_read(candidate):

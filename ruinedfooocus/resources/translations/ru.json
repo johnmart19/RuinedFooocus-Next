@@ -4450,5 +4450,7 @@
   "polish.lists_mature_models_and_shows_mature_previews_with": "Показывает в списках модели для взрослых и их превью без размытия.",
   "polish.stopping": "Останавливаю...",
   "polish.slower_name_is_running": "Медленнее: запущена {name}",
-  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "Запущена {name}. RF часто делает паузы, чтобы уступить ей видеокарту, поэтому результаты готовятся дольше."
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "Запущена {name}. RF часто делает паузы, чтобы уступить ей видеокарту, поэтому результаты готовятся дольше.",
+  "polish.reads_the_start_model_into_free_ram_when_rf_starts": "При запуске RF читает стартовую модель в свободную оперативную память, чтобы первая картинка началась раньше. Видеопамять не используется.",
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF не может открыть этот файл: его папка не входит в папки RF. Выберите файл ещё раз."
 }

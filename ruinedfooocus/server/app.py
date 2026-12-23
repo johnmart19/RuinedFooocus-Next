@@ -298,14 +298,14 @@ def run_server(args=None):
         if not shared.models.offline:
             shared.models.start_metadata_updates()
         shared.models.start_inbox_sorting()
+        if shared.settings.default_settings.get("preload_image_model", False):
+            from ruinedfooocus.app import warm_start
+
+            warm_start.preload(shared.settings.default_settings.get("base_model"))
         if shared.shared_cache.get("browser") is not None:
             shared.shared_cache["browser"].update_images(only_if_uninitialized=True)
 
     threading.Thread(target=scan_in_background, name="rf-startup-scans", daemon=True).start()
-    if shared.settings.default_settings.get("preload_image_model", False):
-        threading.Thread(
-            target=worker.preload_startup_model, name="rf-preload-model", daemon=True
-        ).start()
 
     app = create_server_app(cfg, install_legacy_routes=True)
     ready_payload = {

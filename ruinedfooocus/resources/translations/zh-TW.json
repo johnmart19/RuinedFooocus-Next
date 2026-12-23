@@ -4450,5 +4450,7 @@
   "polish.lists_mature_models_and_shows_mature_previews_with": "列出成人模型，並以不模糊的方式顯示其預覽。",
   "polish.stopping": "正在停止...",
   "polish.slower_name_is_running": "速度變慢：{name} 正在執行",
-  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} 正在執行。RF 會經常暫停，把顯示卡讓給它，因此產生結果需要更長時間。"
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} 正在執行。RF 會經常暫停，把顯示卡讓給它，因此產生結果需要更長時間。",
+  "polish.reads_the_start_model_into_free_ram_when_rf_starts": "RF 啟動時將起始模型讀入可用記憶體，讓第一張圖片更早開始。不佔用顯示記憶體。",
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF 無法開啟此檔案，因為它所在的資料夾不屬於 RF。請重新選擇檔案。"
 }

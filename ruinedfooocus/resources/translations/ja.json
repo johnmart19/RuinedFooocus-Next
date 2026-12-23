@@ -4450,5 +4450,7 @@
   "polish.lists_mature_models_and_shows_mature_previews_with": "成人向けモデルも一覧に出し、プレビューをぼかさずに表示します。",
   "polish.stopping": "停止しています...",
   "polish.slower_name_is_running": "{name} の実行中のため低速です",
-  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} を実行中です。RF はグラフィックカードを譲るためにこまめに休止するので、結果が出るまで時間がかかります。"
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} を実行中です。RF はグラフィックカードを譲るためにこまめに休止するので、結果が出るまで時間がかかります。",
+  "polish.reads_the_start_model_into_free_ram_when_rf_starts": "RF の起動時に開始モデルを空き RAM に読み込み、最初の画像を早く始められるようにします。グラフィックメモリは使いません。",
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "このファイルのフォルダーは RF のフォルダーではないため、開けません。ファイルを選び直してください。"
 }

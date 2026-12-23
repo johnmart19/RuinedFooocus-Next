@@ -4450,5 +4450,7 @@
   "polish.lists_mature_models_and_shows_mature_previews_with": "Lists mature models and shows mature previews without blur.",
   "polish.stopping": "Stopping...",
   "polish.slower_name_is_running": "Slower: {name} is running",
-  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} is running. RF pauses often to leave it the graphics card, so results take longer."
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} is running. RF pauses often to leave it the graphics card, so results take longer.",
+  "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Reads the start model into free RAM when RF starts, so the first picture begins sooner. Uses no graphics memory.",
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF can't open this file, because its folder is not one of RF's. Choose the file again."
 }

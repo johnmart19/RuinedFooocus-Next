@@ -58,7 +58,8 @@ a fresh one. In new tests prefer a `stand_in_module` helper (as in
 
 The interface initializes the native memory configuration and model folders before
 accepting work. The worker imports the pipeline selected by the first job in that
-service. An explicit image preload still runs on the image worker at startup. Keep model
+service. An explicit image preload only reads the model's files into free RAM, in the
+background (`app/warm_start.py`). Keep model
 and pipeline loading in the owning service so opening the UI or using Chat alone avoids
 unrelated work.
 

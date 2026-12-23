@@ -4450,5 +4450,7 @@
   "polish.lists_mature_models_and_shows_mature_previews_with": "Visar även vuxenmodeller och deras förhandsbilder utan oskärpa.",
   "polish.stopping": "Stoppar...",
   "polish.slower_name_is_running": "Långsammare: {name} körs",
-  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} körs. RF pausar ofta för att lämna grafikkortet åt det, så resultaten tar längre tid."
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} körs. RF pausar ofta för att lämna grafikkortet åt det, så resultaten tar längre tid.",
+  "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Läser startmodellen till ledigt RAM när RF startar, så att den första bilden börjar tidigare. Använder inget grafikminne.",
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF kan inte öppna filen, eftersom dess mapp inte är en av RF:s. Välj filen igen."
 }

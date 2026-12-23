@@ -4450,5 +4450,7 @@
   "polish.lists_mature_models_and_shows_mature_previews_with": "列出成人模型，并以不模糊的方式显示其预览。",
   "polish.stopping": "正在停止...",
   "polish.slower_name_is_running": "速度变慢：{name} 正在运行",
-  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} 正在运行。RF 会经常暂停，把显卡让给它，因此出结果需要更长时间。"
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} 正在运行。RF 会经常暂停，把显卡让给它，因此出结果需要更长时间。",
+  "polish.reads_the_start_model_into_free_ram_when_rf_starts": "RF 启动时将起始模型读入空闲内存，让第一张图片更早开始。不占用显存。",
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF 无法打开此文件，因为它所在的文件夹不属于 RF。请重新选择文件。"
 }

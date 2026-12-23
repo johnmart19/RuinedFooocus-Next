@@ -4450,5 +4450,7 @@
   "polish.lists_mature_models_and_shows_mature_previews_with": "Elenca i modelli per adulti e mostra le anteprime senza sfocatura.",
   "polish.stopping": "Interruzione...",
   "polish.slower_name_is_running": "Più lento: {name} è in esecuzione",
-  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} è in esecuzione. RF fa spesso delle pause per lasciargli la scheda grafica, quindi i risultati richiedono più tempo."
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} è in esecuzione. RF fa spesso delle pause per lasciargli la scheda grafica, quindi i risultati richiedono più tempo.",
+  "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Legge il modello iniziale nella RAM libera all’avvio di RF, così la prima immagine parte prima. Non usa memoria grafica.",
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF non può aprire questo file perché la sua cartella non è tra quelle di RF. Scegli di nuovo il file."
 }

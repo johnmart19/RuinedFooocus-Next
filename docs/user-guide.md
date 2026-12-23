@@ -967,8 +967,10 @@ the window is in the background.
   image utility devices and CPU recovery.
   Captioning and Chat text embeddings explain their CPU route
   separately in auxiliary fallback reasons.
-- Model weights load on demand. **Settings → Hardware & Runtime → ComfyUI Compute & Memory Settings → Preload image model** optionally
-  loads the selected image model during startup.
+- Model weights load on demand. **Settings → Hardware & Runtime → ComfyUI Compute & Memory Settings → Preload image model** reads
+  the start model, its text encoder and VAE into free RAM after RF has started, so the first
+  picture need not wait for the disk. It uses no graphics memory, and reads nothing when less
+  than a quarter of the RAM would stay free, beside a game or with **Fast disk** on.
 - **Settings → API & Security** opens RF to your network, turns on the API and MCP, and manages
   accounts (owner or guest), API keys, live connections and blocked addresses. For a single run,
   `--listen` with `--auth user/password` (or `RF_UI_AUTH`) does the same for the network, `--guest`

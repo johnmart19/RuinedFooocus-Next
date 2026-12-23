@@ -1175,12 +1175,20 @@ export const SettingsPage: React.FC = () => {
               <div className="flex flex-wrap gap-4 pt-1">
                 {(
                   [
-                    ["preload_image_model", "Preload image model"],
-                    ["gguf_patch_on_device", "GGUF patch on device"],
-                    ["cpu_everywhere", "Force CPU everywhere"],
+                    [
+                      "preload_image_model",
+                      "Preload image model",
+                      "Reads the start model into free RAM when RF starts, so the first picture begins sooner. Uses no graphics memory.",
+                    ],
+                    ["gguf_patch_on_device", "GGUF patch on device", ""],
+                    ["cpu_everywhere", "Force CPU everywhere", ""],
                   ] as const
-                ).map(([key, label]) => (
-                  <label key={key} className="flex items-center gap-2 cursor-pointer">
+                ).map(([key, label, hint]) => (
+                  <label
+                    key={key}
+                    title={hint ? t(hint) : undefined}
+                    className="flex items-center gap-2 cursor-pointer"
+                  >
                     <input
                       type="checkbox"
                       checked={Boolean(vals[key])}

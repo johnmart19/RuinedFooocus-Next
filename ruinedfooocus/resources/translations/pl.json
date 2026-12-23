@@ -4450,5 +4450,7 @@
   "polish.lists_mature_models_and_shows_mature_previews_with": "Pokazuje też modele dla dorosłych, a ich podglądy bez rozmycia.",
   "polish.stopping": "Zatrzymywanie...",
   "polish.slower_name_is_running": "Wolniej: działa {name}",
-  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "Działa {name}. RF często robi przerwy, aby zostawić mu kartę graficzną, więc wyniki trwają dłużej."
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "Działa {name}. RF często robi przerwy, aby zostawić mu kartę graficzną, więc wyniki trwają dłużej.",
+  "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Wczytuje model startowy do wolnej pamięci RAM przy uruchamianiu RF, dzięki czemu pierwszy obraz zaczyna się szybciej. Nie używa pamięci graficznej.",
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF nie może otworzyć tego pliku, ponieważ jego folder nie należy do folderów RF. Wybierz plik ponownie."
 }

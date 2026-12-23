@@ -44,19 +44,19 @@ def safetensors_damaged(path) -> bool:
         return True
 
 
-def damaged_model_files(prompt) -> list[str]:
-    """Names of the .safetensors files a failed prompt used that look damaged."""
+def installed_model_files(prompt) -> dict[Path, str]:
+    """The model files a prompt names that are installed, each with its name there."""
     try:
         import folder_paths
     except ImportError:
-        return []
+        return {}
     names = {
         value
         for node in (prompt or {}).values()
         for value in (node.get("inputs") or {}).values()
-        if isinstance(value, str) and value.lower().endswith((".safetensors", ".sft"))
+        if isinstance(value, str) and value.lower().endswith((".safetensors", ".sft", ".gguf"))
     }
-    damaged = []
+    found = {}
     for name in sorted(names):
         for folder in list(getattr(folder_paths, "folder_names_and_paths", {})):
             try:
@@ -64,10 +64,18 @@ def damaged_model_files(prompt) -> list[str]:
             except Exception:
                 full = None
             if full:
-                if safetensors_damaged(Path(full)):
-                    damaged.append(name)
+                found[Path(full)] = name
                 break
-    return damaged
+    return found
+
+
+def damaged_model_files(prompt) -> list[str]:
+    """Names of the .safetensors files a failed prompt used that look damaged."""
+    return [
+        name
+        for path, name in installed_model_files(prompt).items()
+        if path.suffix.lower() != ".gguf" and safetensors_damaged(path)
+    ]
 
 
 class WorkflowError(RuntimeError):
