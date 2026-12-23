@@ -684,13 +684,21 @@ def _switched_off(payload):
     on = set(payload.media_tools or ())
     if payload.image_tool_mode != "text" or payload.update_create_prompt:
         on.add("image")
-    off = [f'"{localize(name, locale)}"' for kind, name in names.items() if kind not in on]
+    named = {kind: f'"{localize(name, locale)}"' for kind, name in names.items()}
+    off = [name for kind, name in named.items() if kind not in on]
     if not off:
         return ""
+    # Told only what is off, models refused the kinds that are on too.
+    can = (
+        f"The user has turned on {', '.join(named[kind] for kind in names if kind in on)}: when "
+        "asked for that, call its tool right away, and never say that it has to be turned on. "
+        if on
+        else ""
+    )
     return (
-        f'These switches are off now, under "Can make" in the message box: {", ".join(off)}. '
-        "You can't make those yourself. If the user asks you to draw or make one, don't write code or a drawing in "
-        "characters: say in one sentence, in the user's language, which switch to turn on."
+        f'{can}These switches are off now, under "Can make" in the message box: {", ".join(off)}. '
+        "You can't make those yourself. If the user asks you to draw or make something of a kind that is off, don't "
+        "write code or a drawing in characters: say in one sentence, in the user's language, which switch to turn on."
     )
 
 
