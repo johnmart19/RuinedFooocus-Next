@@ -2437,6 +2437,7 @@ export const EditorPage: React.FC = () => {
                   />
                   <span className="w-10 text-right font-mono">{shaderAmount.toFixed(2)}</span>
                 </label>
+                {shaderEffect === "levels" && (<>
                 <label className="flex items-center gap-2">
                   <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
                     {t("Gamma")}
@@ -2478,6 +2479,8 @@ export const EditorPage: React.FC = () => {
                     />
                   </label>
                 </div>
+                </>)}
+                {shaderEffect === "posterize" && (
                 <label className="flex items-center justify-between gap-2">
                   <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Levels")}</span>
                   <input
@@ -2489,6 +2492,7 @@ export const EditorPage: React.FC = () => {
                     className="rf-input w-20 px-2 py-1"
                   />
                 </label>
+                )}
               </>
             ) : (
               <>

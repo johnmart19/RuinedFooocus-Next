@@ -4428,5 +4428,10 @@
   "polish.tint": "Matiz verde-magenta",
   "polish.hue_shift": "Cambiar tono",
   "polish.sepia": "Sepia",
-  "polish.vignette": "Viñeta"
+  "polish.vignette": "Viñeta",
+  "polish.make_it_again_now_with_that_fix_call_the_same_tool": "Hazlo de nuevo con esa corrección: llama a la misma herramienta con la petición completa corregida.",
+  "polish.chat_checks_its_result": "El chat revisa su resultado",
+  "polish.chat_makes_it_again": "El chat lo hace de nuevo",
+  "polish.it_fits_your_request": "Se ajusta a tu petición.",
+  "polish.not_right_yet": "Aún no está bien:"
 }

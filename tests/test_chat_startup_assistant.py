@@ -19,6 +19,16 @@ class StartupAssistantTests(unittest.TestCase):
         app.dependency_overrides[require_owner_mode] = lambda: "owner"
         self.client = TestClient(app)
 
+    def test_only_the_picture_of_a_saved_assistant_is_served(self):
+        from ruinedfooocus.core.paths import data_path
+        from ruinedfooocus.features.chat.assistants import is_own_picture
+
+        home = data_path("assistants").resolve() / "assistant-1"
+        picture = "avatar-" + "a" * 64 + ".png"
+        self.assertTrue(is_own_picture(home / picture))
+        self.assertFalse(is_own_picture(home / "info.json"))
+        self.assertFalse(is_own_picture(home.parent.parent / picture))
+
     def test_startup_assistant_is_saved_and_a_missing_one_is_ignored(self):
         settings = SimpleNamespace(default_settings={}, save_settings=mock.Mock())
         with mock.patch.object(shared, "settings", settings, create=True):

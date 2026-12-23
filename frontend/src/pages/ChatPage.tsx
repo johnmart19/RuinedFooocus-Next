@@ -52,8 +52,11 @@ import {
   deleteChat,
   forgetEarlierJobs,
   loadChats,
+  needsRepair,
   newChatId,
   saveChat,
+  sentByPage,
+  verdictWords,
   type SavedChat,
 } from "@/lib/chatHistory";
 
@@ -78,6 +81,8 @@ interface ChatMsg {
   summary?: boolean;
   /** Summarized by a compaction: still shown, no longer sent to the model. */
   compacted?: boolean;
+  /** Sent by the page itself, see sentByPage. */
+  auto?: boolean;
 }
 
 interface VisionReviewerOption {
@@ -521,6 +526,11 @@ export const ChatPage: React.FC = () => {
   }, [messages]);
 
   const currentAssistantObj = assistants.find((a) => a.identity === selectedAssistant);
+  // General chat keeps the plain icon.
+  const assistantPicture =
+    selectedAssistant !== "__normal__" && currentAssistantObj?.avatar_url
+      ? `${mediaUrl(currentAssistantObj.avatar_url)}&thumb=1`
+      : "";
   // Whether the chosen model reads pictures itself: only then (or for a file RF does
   // not know, when projectors exist) does picking a projector mean anything.
   const selectedVision = (() => {
@@ -711,7 +721,11 @@ export const ChatPage: React.FC = () => {
   const handleDeleteAssistant = async () => {
     if (!editIdentity || !editIdentity.startsWith("user:")) return;
     if (
-      !window.confirm(t("Delete the assistant {name} and what it remembers? This cannot be undone.", { name: editName }))
+      !window.confirm(
+        t("Delete the assistant {name} and what it remembers? This cannot be undone.", {
+          name: editName,
+        }),
+      )
     )
       return;
     try {
@@ -781,7 +795,8 @@ export const ChatPage: React.FC = () => {
     historyForApi: ChatMsg[],
     imgs: string[],
     docs: Array<{ path: string; name: string }>,
-  ) => {
+  ): Promise<string> => {
+    stoppedRef.current = false;
     setMessages([...historyForApi, { role: "assistant", content: "" }]);
     setStreaming(true);
 
@@ -948,6 +963,7 @@ export const ChatPage: React.FC = () => {
       } else if (voiceModeRef.current) {
         void startListening();
       }
+      return accumulated;
     } catch (err) {
       const reason = err instanceof Error ? err.message : t("Chat request failed.");
       // The reply says why it stopped, so no empty bubble is left behind.
@@ -958,6 +974,7 @@ export const ChatPage: React.FC = () => {
         return next;
       });
       pushToast("error", reason);
+      return "";
     } finally {
       setStreaming(false);
     }
@@ -1182,6 +1199,7 @@ export const ChatPage: React.FC = () => {
     messagesRef.current = messages;
   }, [messages]);
   const mediaReviewsRef = useRef(0);
+  const stoppedRef = useRef(false);
   // Jobs in a restored chat were reviewed when they finished: never again.
   const [restoredJobs] = useState(() => new Set<number>(chatJobIds(messages)));
   const reviewedJobsRef = useRef(restoredJobs);
@@ -1219,8 +1237,25 @@ export const ChatPage: React.FC = () => {
             { kind },
           ),
           images: [preview.path],
+          auto: true,
         };
-        await streamCompletion([...messagesRef.current, review], [preview.path], []);
+        const asked = [...messagesRef.current, review];
+        const verdict = await streamCompletion(asked, [preview.path], []);
+        if (needsRepair(verdict) && !stoppedRef.current) {
+          // It named the mistake and left the repair to the user: ask for it once.
+          const repair: ChatMsg = {
+            role: "user",
+            content: t(
+              "Make it again now with that fix: call the same tool with the complete corrected request.",
+            ),
+            auto: true,
+          };
+          await streamCompletion(
+            [...asked, { role: "assistant", content: verdict }, repair],
+            [],
+            [],
+          );
+        }
       } catch (error) {
         pushToast(
           "error",
@@ -1998,6 +2033,26 @@ export const ChatPage: React.FC = () => {
               </summary>
               <div className="mt-2 whitespace-pre-wrap leading-relaxed">{m.content}</div>
             </details>
+          ) : m.role === "user" && sentByPage(m) ? (
+            <details
+              key={idx}
+              className="max-w-3xl 2xl:max-w-5xl text-xs text-[var(--rf-text-muted)]"
+            >
+              <summary className="cursor-pointer select-none">
+                {m.images?.length ? t("Chat checks its result") : t("Chat makes it again")}
+              </summary>
+              <div className="mt-2 space-y-2">
+                {m.images?.map((picture) => (
+                  <img
+                    key={picture}
+                    src={mediaUrl(picture)}
+                    alt={t("Chat checks its result")}
+                    className="max-h-64 max-w-full rounded-lg border border-[var(--rf-border)]"
+                  />
+                ))}
+                <div>{m.content}</div>
+              </div>
+            </details>
           ) : (
             <div
               key={idx}
@@ -2006,10 +2061,10 @@ export const ChatPage: React.FC = () => {
               <div className="w-8 h-8 rounded-lg rf-panel flex items-center justify-center shrink-0">
                 {m.role === "user" ? (
                   <User className="w-4 h-4" />
-                ) : currentAssistantObj?.avatar_url ? (
+                ) : assistantPicture ? (
                   <img
-                    src={mediaUrl(currentAssistantObj.avatar_url)}
-                    alt={currentAssistantObj.name}
+                    src={assistantPicture}
+                    alt={currentAssistantObj?.name ?? ""}
                     className="size-full rounded-lg object-cover"
                   />
                 ) : (
@@ -2040,7 +2095,13 @@ export const ChatPage: React.FC = () => {
                   {m.content || m.reasoning
                     ? m.role === "assistant"
                       ? renderMessageContent(
-                          m.content,
+                          idx > 0 && sentByPage(messages[idx - 1])
+                            ? verdictWords(
+                                m.content,
+                                t("It fits your request."),
+                                t("Not right yet:"),
+                              )
+                            : m.content,
                           m.reasoning,
                           handleOpenImageInEditor,
                           t("Thinking process"),
@@ -2348,7 +2409,10 @@ export const ChatPage: React.FC = () => {
             </div>
             {streaming ? (
               <button
-                onClick={() => apiFetch("/api/v1/chat/stop", { method: "POST" })}
+                onClick={() => {
+                  stoppedRef.current = true;
+                  void apiFetch("/api/v1/chat/stop", { method: "POST" });
+                }}
                 aria-label={t("Stop")}
                 title={t("Stop")}
                 className="bg-[var(--rf-danger)] text-white p-2 rounded-lg cursor-pointer"
@@ -2477,9 +2541,9 @@ export const ChatPage: React.FC = () => {
                   {t("Avatar (optional)")}
                 </label>
                 <div className="flex items-center gap-2">
-                  {(editAvatarData || (editIdentity && currentAssistantObj?.avatar_url)) && (
+                  {(editAvatarData || (editIdentity && assistantPicture)) && (
                     <img
-                      src={editAvatarData || mediaUrl(currentAssistantObj?.avatar_url || "")}
+                      src={editAvatarData || assistantPicture}
                       alt=""
                       className="w-9 h-9 rounded-lg object-cover"
                     />

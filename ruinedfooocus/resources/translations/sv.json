@@ -4428,5 +4428,10 @@
   "polish.tint": "Ton",
   "polish.hue_shift": "Förskjut nyans",
   "polish.sepia": "Sepia",
-  "polish.vignette": "Vinjett"
+  "polish.vignette": "Vinjett",
+  "polish.make_it_again_now_with_that_fix_call_the_same_tool": "Gör om det nu med den rättningen: anropa samma verktyg med hela den rättade begäran.",
+  "polish.chat_checks_its_result": "Chatten kontrollerar sitt resultat",
+  "polish.chat_makes_it_again": "Chatten gör om det",
+  "polish.it_fits_your_request": "Det stämmer med din begäran.",
+  "polish.not_right_yet": "Inte rätt än:"
 }

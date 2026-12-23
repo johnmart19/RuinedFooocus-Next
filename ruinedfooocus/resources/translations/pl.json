@@ -4428,5 +4428,10 @@
   "polish.tint": "Odcień",
   "polish.hue_shift": "Przesuń barwę",
   "polish.sepia": "Sepia",
-  "polish.vignette": "Winieta"
+  "polish.vignette": "Winieta",
+  "polish.make_it_again_now_with_that_fix_call_the_same_tool": "Zrób to teraz ponownie z tą poprawką: wywołaj to samo narzędzie z pełnym poprawionym poleceniem.",
+  "polish.chat_checks_its_result": "Czat sprawdza swój wynik",
+  "polish.chat_makes_it_again": "Czat robi to ponownie",
+  "polish.it_fits_your_request": "Zgadza się z prośbą.",
+  "polish.not_right_yet": "Jeszcze nie tak:"
 }

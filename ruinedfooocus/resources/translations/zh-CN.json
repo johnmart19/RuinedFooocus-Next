@@ -4428,5 +4428,10 @@
   "polish.tint": "色调",
   "polish.hue_shift": "色相偏移",
   "polish.sepia": "怀旧棕褐",
-  "polish.vignette": "暗角"
+  "polish.vignette": "暗角",
+  "polish.make_it_again_now_with_that_fix_call_the_same_tool": "现在按该修正重新制作：用完整的修正后请求调用同一工具。",
+  "polish.chat_checks_its_result": "聊天检查自己的结果",
+  "polish.chat_makes_it_again": "聊天重新制作",
+  "polish.it_fits_your_request": "符合你的要求。",
+  "polish.not_right_yet": "还不对："
 }

@@ -72,6 +72,26 @@ export function chatJobIds(messages: Array<{ content: string }>): number[] {
   );
 }
 
+/** A turn the page sent itself (the check of a finished video or 3D model, or asking
+ * for the repair), not something the user wrote. */
+export function sentByPage(message: { auto?: boolean; images?: string[] }): boolean {
+  return !!message.auto || /[\\/]chat-reviews[\\/]/.test(message.images?.[0] ?? "");
+}
+
+/** The verdict of a check in words: the model answers MATCH or FIX: and what to change. */
+export function verdictWords(reply: string, fits: string, wrong: string): string {
+  const said = /^[\s*_#`]*(MATCH|FIX)\b[\s*_`:.]*/i.exec(reply);
+  if (!said) return reply;
+  const rest = reply.slice(said[0].length);
+  const verdict = said[1].toUpperCase() === "MATCH" ? fits : wrong;
+  return rest ? `**${verdict}** ${rest}` : `**${verdict}**`;
+}
+
+/** The check found a mistake, yet the model only described it: no new job started. */
+export function needsRepair(reply: string): boolean {
+  return /^[\s*_#`]*FIX\b/i.test(reply) && !chatJobIds([{ content: reply }]).length;
+}
+
 /** A chat saved in an earlier backend run: its job cards would show whatever job
  * now has that number, so they say the job is no longer available instead. */
 export function forgetEarlierJobs<M extends { content: string }>(messages: M[]): M[] {

@@ -92,7 +92,9 @@ def _resolve_allowed_file(raw_path: str) -> Path:
     if not candidate.is_file():
         raise HTTPException(404, "File not found.")
     roots = _allowed_roots()
-    if not any(candidate.is_relative_to(root) for root in roots):
+    from ruinedfooocus.features.chat.assistants import is_own_picture
+
+    if not any(candidate.is_relative_to(root) for root in roots) and not is_own_picture(candidate):
         raise HTTPException(403, "Access to this path is outside allowed media roots.")
     from ruinedfooocus.server.security_policy import guest_may_read
 

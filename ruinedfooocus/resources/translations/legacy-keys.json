@@ -4424,5 +4424,10 @@
   "Tint": "polish.tint",
   "Hue shift": "polish.hue_shift",
   "Sepia": "polish.sepia",
-  "Vignette": "polish.vignette"
+  "Vignette": "polish.vignette",
+  "Make it again now with that fix: call the same tool with the complete corrected request.": "polish.make_it_again_now_with_that_fix_call_the_same_tool",
+  "Chat checks its result": "polish.chat_checks_its_result",
+  "Chat makes it again": "polish.chat_makes_it_again",
+  "It fits your request.": "polish.it_fits_your_request",
+  "Not right yet:": "polish.not_right_yet"
 }

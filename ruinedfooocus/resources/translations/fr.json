@@ -4428,5 +4428,10 @@
   "polish.tint": "Teinte vert-magenta",
   "polish.hue_shift": "Décaler la teinte",
   "polish.sepia": "Sépia",
-  "polish.vignette": "Vignettage"
+  "polish.vignette": "Vignettage",
+  "polish.make_it_again_now_with_that_fix_call_the_same_tool": "Refais-le maintenant avec cette correction : appelle le même outil avec la demande complète corrigée.",
+  "polish.chat_checks_its_result": "Le chat vérifie son résultat",
+  "polish.chat_makes_it_again": "Le chat le refait",
+  "polish.it_fits_your_request": "Cela correspond à votre demande.",
+  "polish.not_right_yet": "Pas encore correct :"
 }

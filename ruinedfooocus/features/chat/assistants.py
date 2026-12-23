@@ -69,6 +69,14 @@ def user_assistant_path(identity):
     return path
 
 
+def is_own_picture(path):
+    """Whether this is the picture of a saved assistant (its definition is not served)."""
+    path = Path(path)
+    return bool(_AVATAR_FILE.fullmatch(path.name)) and (
+        path.parent.parent == data_path("assistants").resolve()
+    )
+
+
 def assistant_revision(identity):
     path = _saved_path(identity)
     if identity == "__normal__" and not path.exists():

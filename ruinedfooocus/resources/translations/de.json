@@ -4428,5 +4428,10 @@
   "polish.tint": "Farbstich",
   "polish.hue_shift": "Farbton verschieben",
   "polish.sepia": "Sepia",
-  "polish.vignette": "Vignette"
+  "polish.vignette": "Vignette",
+  "polish.make_it_again_now_with_that_fix_call_the_same_tool": "Mach es jetzt mit dieser Korrektur neu: Ruf dasselbe Werkzeug mit der vollständigen, korrigierten Anfrage auf.",
+  "polish.chat_checks_its_result": "Der Chat prüft sein Ergebnis",
+  "polish.chat_makes_it_again": "Der Chat macht es neu",
+  "polish.it_fits_your_request": "Es passt zu Ihrer Anfrage.",
+  "polish.not_right_yet": "Noch nicht richtig:"
 }

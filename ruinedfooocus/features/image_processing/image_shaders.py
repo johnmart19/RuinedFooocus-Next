@@ -42,12 +42,10 @@ SIGNED_EFFECTS = frozenset(
 
 
 def page_choices():
-    """What the Editor lists. Levels needs its own black and white points: the page has
-    only Amount, and with that alone it changes nothing."""
+    """What the Editor lists, with each effect's lowest amount."""
     return [
         {"value": name, "label": label, "min": amount_range(name)[0]}
         for name, label in EFFECTS.items()
-        if name != "levels"
     ]
 
 

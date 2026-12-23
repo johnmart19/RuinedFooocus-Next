@@ -4428,5 +4428,10 @@
   "polish.tint": "색조",
   "polish.hue_shift": "색상 이동",
   "polish.sepia": "세피아",
-  "polish.vignette": "비네트"
+  "polish.vignette": "비네트",
+  "polish.make_it_again_now_with_that_fix_call_the_same_tool": "그 수정 사항으로 지금 다시 만드세요. 같은 도구를 고친 전체 요청으로 호출하세요.",
+  "polish.chat_checks_its_result": "채팅이 결과를 확인합니다",
+  "polish.chat_makes_it_again": "채팅이 다시 만듭니다",
+  "polish.it_fits_your_request": "요청에 맞습니다.",
+  "polish.not_right_yet": "아직 맞지 않습니다:"
 }

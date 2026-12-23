@@ -4428,5 +4428,10 @@
   "polish.tint": "Відтінок",
   "polish.hue_shift": "Зсув тону",
   "polish.sepia": "Сепія",
-  "polish.vignette": "Віньєтка"
+  "polish.vignette": "Віньєтка",
+  "polish.make_it_again_now_with_that_fix_call_the_same_tool": "Зроби заново з цим виправленням: виклич той самий інструмент із повним виправленим запитом.",
+  "polish.chat_checks_its_result": "Чат перевіряє свій результат",
+  "polish.chat_makes_it_again": "Чат робить заново",
+  "polish.it_fits_your_request": "Відповідає запиту.",
+  "polish.not_right_yet": "Поки не те:"
 }

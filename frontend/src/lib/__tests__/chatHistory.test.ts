@@ -74,3 +74,26 @@ test("the title is the first request, shortened", () => {
   );
   assert.equal(history.chatTitle([message("user", "z".repeat(80))]).length, 60);
 });
+
+test("a check that found a mistake but made nothing new asks for the repair", () => {
+  assert.equal(history.needsRepair("FIX: one paper boat, no people"), true);
+  assert.equal(history.needsRepair("**FIX:** a red boat"), true);
+  assert.equal(history.needsRepair("FIX: a red boat\n\n[[rf-job:7]]"), false);
+  assert.equal(history.needsRepair("MATCH\nThe boat floats."), false);
+  assert.equal(history.needsRepair("Fixing nothing"), false);
+});
+
+test("turns the page sent itself are known, also in chats saved before", () => {
+  assert.equal(history.sentByPage({ images: ["D:\\uploads\\chat-reviews\\a-review.png"] }), true);
+  assert.equal(history.sentByPage({ auto: true }), true);
+  assert.equal(history.sentByPage({ images: ["/uploads/cat.png"] }), false);
+  assert.equal(history.sentByPage({}), false);
+});
+
+test("the verdict of a check is shown in words", () => {
+  const words = (reply: string) => history.verdictWords(reply, "Fits.", "Not yet:");
+  assert.equal(words("MATCH\nThe boat floats."), "**Fits.** The boat floats.");
+  assert.equal(words("**FIX:** a red boat"), "**Not yet:** a red boat");
+  assert.equal(words("MATCH"), "**Fits.**");
+  assert.equal(words("The boat floats."), "The boat floats.");
+});

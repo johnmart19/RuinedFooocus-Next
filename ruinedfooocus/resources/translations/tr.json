@@ -4428,5 +4428,10 @@
   "polish.tint": "Renk tonu",
   "polish.hue_shift": "Ton kaydırma",
   "polish.sepia": "Sepya",
-  "polish.vignette": "Vinyet"
+  "polish.vignette": "Vinyet",
+  "polish.make_it_again_now_with_that_fix_call_the_same_tool": "Şimdi bu düzeltmeyle yeniden yap: aynı aracı düzeltilmiş isteğin tamamıyla çağır.",
+  "polish.chat_checks_its_result": "Sohbet sonucunu kontrol ediyor",
+  "polish.chat_makes_it_again": "Sohbet yeniden yapıyor",
+  "polish.it_fits_your_request": "İsteğinize uyuyor.",
+  "polish.not_right_yet": "Henüz doğru değil:"
 }

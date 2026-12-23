@@ -4428,5 +4428,10 @@
   "polish.tint": "色かぶり",
   "polish.hue_shift": "色相をずらす",
   "polish.sepia": "セピア",
-  "polish.vignette": "周辺減光"
+  "polish.vignette": "周辺減光",
+  "polish.make_it_again_now_with_that_fix_call_the_same_tool": "その修正で今すぐ作り直してください。同じツールを、修正した完全な依頼で呼び出してください。",
+  "polish.chat_checks_its_result": "チャットが結果を確認しています",
+  "polish.chat_makes_it_again": "チャットが作り直しています",
+  "polish.it_fits_your_request": "ご要望どおりです。",
+  "polish.not_right_yet": "まだ正しくありません："
 }

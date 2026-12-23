@@ -4428,5 +4428,10 @@
   "polish.tint": "Tint",
   "polish.hue_shift": "Kleurtoon verschuiven",
   "polish.sepia": "Sepia",
-  "polish.vignette": "Vignet"
+  "polish.vignette": "Vignet",
+  "polish.make_it_again_now_with_that_fix_call_the_same_tool": "Maak het nu opnieuw met die verbetering: roep hetzelfde hulpmiddel aan met het volledige verbeterde verzoek.",
+  "polish.chat_checks_its_result": "Chat controleert het resultaat",
+  "polish.chat_makes_it_again": "Chat maakt het opnieuw",
+  "polish.it_fits_your_request": "Het past bij je verzoek.",
+  "polish.not_right_yet": "Nog niet goed:"
 }
