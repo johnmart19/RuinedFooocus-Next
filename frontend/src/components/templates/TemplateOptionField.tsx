@@ -8,7 +8,12 @@ import { StructuredSummary } from "@/components/templates/VisualEditor";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
-import { LANGUAGE_OPTIONS, languageLabel } from "@/lib/languages";
+import {
+  LANGUAGE_OPTIONS,
+  languageChoices,
+  languageLabel,
+  languageValue,
+} from "@/lib/languages";
 import { useAppStore } from "@/stores/useAppStore";
 import { optionProblem } from "@/lib/workspaceCapabilities";
 import { readableInfo } from "@/lib/optionInfo";
@@ -57,6 +62,8 @@ export interface TemplateOptionLike {
   choice_labels?: Record<string, string>;
   /** Text options: values to offer (a family's language codes); others allowed. */
   suggestions?: string[];
+  /** False: the model needs the language named, so "Auto" would be a wrong promise. */
+  finds_language?: boolean;
   min?: number | null;
   max?: number | null;
   /** The value must be greater than min, not equal to it. */
@@ -524,12 +531,9 @@ export function TemplateOptionField({
         // The model's own languages by name; Auto lets the model decide.
         <RfSelect
           size="sm"
-          value={String(value ?? "")}
+          value={languageValue(option, value)}
           onChange={(next) => onChange(next === "" ? undefined : next)}
-          options={[
-            { value: "", label: t("Auto") },
-            ...option.suggestions.map((code) => ({ value: code, label: choiceLabel(code) })),
-          ]}
+          options={languageChoices(option, t("Auto"), choiceLabel)}
           className="w-full"
         />
       ) : option.multiline ? (

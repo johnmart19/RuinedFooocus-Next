@@ -1777,6 +1777,7 @@ def model_settings(package_id: str) -> dict | None:
 
                 page = str(request_locale() or "en").split("-")[0].lower()
                 option["default"] = page if page in known else option["default"]
+                option["finds_language"] = False  # The page offers no "Auto" then.
                 option["info"] = (
                     "This model can't find the language itself: choose the one that is spoken."
                 )

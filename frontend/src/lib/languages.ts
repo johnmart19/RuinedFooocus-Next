@@ -57,3 +57,28 @@ export function languageSummary(
   const short = names.length <= 2 ? full : `${names.length} ${t("languages")}`;
   return { short, full };
 }
+
+/**
+ * A model's languages for a menu. "Auto" stands for the model's own word for it ("auto",
+ * or nothing sent) and is left out where the model needs the language named: Whisper
+ * without one turned a Russian recording into two English words.
+ */
+export function languageChoices(
+  option: { default?: unknown; suggestions?: string[]; finds_language?: boolean },
+  auto: string,
+  label: (code: string) => string,
+): { value: string; label: string }[] {
+  const codes = (option.suggestions ?? []).filter((code) => code !== "auto");
+  const named = codes.map((code) => ({ value: code, label: label(code) }));
+  if (option.finds_language === false) return named;
+  return [{ value: option.default === "auto" ? "auto" : "", label: auto }, ...named];
+}
+
+/** The menu's current value: what was chosen, else what the model starts with. */
+export function languageValue(
+  option: { default?: unknown; finds_language?: boolean },
+  value: unknown,
+): string {
+  const starts = option.default === "auto" || option.finds_language === false;
+  return String(value || (starts ? option.default : "") || "");
+}
