@@ -2105,7 +2105,7 @@ def _image_operation(
         "krea_style_strength",
         "edit_strength",
         "edit_keep",
-        "edit_unmixed",
+        "edit_areas",
     ):
         if payload.get(key) is not None:
             data[key] = payload[key]

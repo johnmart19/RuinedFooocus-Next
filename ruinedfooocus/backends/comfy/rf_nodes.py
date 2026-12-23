@@ -499,15 +499,15 @@ def _edges(x):
     return torch.cat([across, down], 1)
 
 
-def _on_the_card(work, *pictures):
+def _on_the_card(work, *pictures, **options):
     """``work`` on the graphics card, 15 s faster than on the processor, or there if it fails."""
     try:
         import comfy.model_management
 
         device = comfy.model_management.get_torch_device()
-        return work(*(picture.to(device) for picture in pictures)).to(pictures[0])
+        return work(*(picture.to(device) for picture in pictures), **options).to(pictures[0])
     except (ImportError, RuntimeError):
-        return work(*pictures)
+        return work(*pictures, **options)
 
 
 # Largest difference of a patch of about 13 pixels that is still the same content: small
@@ -596,7 +596,39 @@ def _one_movement(shift, sure):
     return moved.T.view(1, 2, height, width)
 
 
-def _new_content(old, new):
+def _whole_areas(found, apart, scale):
+    """Each new piece as a rectangle whose sides cross nothing that differs between the two
+    pictures (``apart``, per pixel): a side that would cut through a letter moves outwards."""
+    import torch
+    from scipy import ndimage
+
+    room, step, line = max(2, round(12 * scale)), max(1, round(4 * scale)), max(1, round(2 * scale))
+    differs = apart[0, 0].cpu().numpy() > 0.12
+    height, width = differs.shape
+    boxes = [
+        [down.start - room, down.stop + room, across.start - room, across.stop + room]
+        for down, across in ndimage.find_objects(ndimage.label(found[0, 0].cpu().numpy() > 0.5)[0])
+    ]
+    areas = differs & False
+    for top, bottom, left, right in boxes:
+        moved = True
+        while moved:
+            top, left = max(0, top), max(0, left)
+            bottom, right = min(height, bottom), min(width, right)
+            moved = False
+            if top > 0 and differs[max(0, top - line) : top + line, left:right].any():
+                top, moved = top - step, True
+            if bottom < height and differs[bottom - line : bottom + line, left:right].any():
+                bottom, moved = bottom + step, True
+            if left > 0 and differs[top:bottom, max(0, left - line) : left + line].any():
+                left, moved = left - step, True
+            if right < width and differs[top:bottom, right - line : right + line].any():
+                right, moved = right + step, True
+        areas[top:bottom, left:right] = True
+    return torch.from_numpy(areas).to(found)[None, None]
+
+
+def _new_content(old, new, areas=False):
     """How an edit relates to the original, as one picture of four maps: where it shows
     something else (0 to 1), where it surely shows the same, and by how much of its width and
     height each place has moved.
@@ -624,7 +656,8 @@ def _new_content(old, new):
     if shift.abs().max() < 0.7:
         shift = torch.zeros_like(shift)  # Moving by parts of a pixel only softens edges.
     grow = max(1, round(6 * scale))
-    found, near = (least > SAME_CONTENT).to(new), (least > 0.13).to(new)
+    # Where a new text or shape was asked for, a weaker sign of it is enough.
+    found, near = (least > (0.22 if areas else SAME_CONTENT)).to(new), (least > 0.13).to(new)
     # An object that took on a new colour is taken whole, thin lines included: its pixels
     # are followed from any part that was found.
     change = _moved(new, shift) - old
@@ -639,7 +672,13 @@ def _new_content(old, new):
     line = max(1, round(65 * scale))
     joined = functional.max_pool2d(found, (1, 2 * line + 1), 1, (0, line))
     found = 1 - functional.max_pool2d(1 - joined, (1, 2 * line + 1), 1, (0, line))
-    found = _blurred(functional.max_pool2d(found, 2 * grow + 1, 1, grow), max(0.5, 1.5 * scale))
+    if areas:
+        slow = _as_light(_blurred(change, 40 * scale))
+        apart = _blurred((change - slow).abs().amax(1, keepdim=True), max(0.5, 1.5 * scale))
+        found = _whole_areas(found, apart, scale)
+    else:
+        found = functional.max_pool2d(found, 2 * grow + 1, 1, grow)
+    found = _blurred(found, max(0.5, 1.5 * scale))
     known = _blurred((least < 0.06).to(new), max(0.5, 1.5 * scale)) * (1 - found)
     maps = torch.cat([found, known, shift[:, :1] / width, shift[:, 1:] / height], 1)
     return functional.interpolate(maps, size=size, mode="bilinear") if smaller < 1 else maps
@@ -666,17 +705,19 @@ class RFKeepDetail:
                 "left": place,
                 "top": place,
                 "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01}),
-            }
+            },
+            "optional": {"areas": ("BOOLEAN", {"default": False})},
         }
 
-    def keep(self, image, original, left, top, strength):
+    def keep(self, image, original, left, top, strength, areas=False):
         import torch
 
         height, width = image.shape[1:3]
         original = original[:1, top : top + height, left : left + width, :3].to(image)
         old, new = original.movedim(-1, 1), image[..., :3].movedim(-1, 1)
         scale = max(height, width) / 1600
-        found, known, across, down = _on_the_card(_new_content, old, new).split(1, 1)
+        maps = _on_the_card(_new_content, old, new, areas=areas)
+        found, known, across, down = maps.split(1, 1)
         new = _moved(new, torch.cat([across * width, down * height], 1))  # Back in place.
         lines_old, lines_new = _blurred(_edges(old), 4 * scale), _blurred(_edges(new), 4 * scale)
         reach, least = 16 * scale, 1e-5
@@ -691,7 +732,7 @@ class RFKeepDetail:
         rest = 1 - found
         if strength == 1 and rest.min() == 1 and _blurred(new - old, 40 * scale).abs().max() < 0.05:
             return (image,)  # Too small a change to recognise: never undo what was asked for.
-        same = same.maximum(known) * rest
+        same = rest if areas else same.maximum(known) * rest
         if strength == 1 and same.mean() < 0.6:
             return (image,)  # Drawn anew: old lines would show through as ghosts.
         # New content does not count as light, or its colour would glow around it.

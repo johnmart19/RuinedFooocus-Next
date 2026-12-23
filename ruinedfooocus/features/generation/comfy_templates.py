@@ -820,6 +820,7 @@ def _restore_unpainted(prompt, nodes, pixels, mask, whole=None, extended=None):
                             "left": left,
                             "top": top,
                             "strength": whole["strength"],
+                            "areas": bool(whole.get("areas")),
                         },
                     }
                 if extended:
@@ -2873,8 +2874,8 @@ def limited_edit(data, source=None):
     model = _model_path(data, get_effective_image_plan(data))
     if not instruction_edit_template_for(model):
         return None
-    mixed = strength < 1 or not data.get("edit_unmixed")
-    return {"mask": None, "grow": 0, "strength": strength, "keep": mixed}
+    areas = strength == 1 and bool(data.get("edit_areas"))
+    return {"mask": None, "grow": 0, "strength": strength, "keep": True, "areas": areas}
 
 
 # An outpaint by instruction: the new sides are marked, and the model is told to fill them.
@@ -2926,6 +2927,7 @@ def _staged_limited_edit(image, limit, stage):
     back = {"image": stage(image), "mask": stage(seam), "box": box}
     if limit["keep"]:
         back["strength"] = limit["strength"]
+        back["areas"] = limit.get("areas", False)
     return image.crop(box), back
 
 

@@ -83,7 +83,7 @@ def _one_change(prompt):
 
 
 def _new_shapes(prompt):
-    """Text, numbers, sizes or places: shown exactly as the model drew them."""
+    """Text, numbers, sizes or places: a changed place is then taken as a whole area."""
     return bool(NEW_TEXT.search(prompt) or RESHAPED.search(prompt))
 
 
@@ -1021,8 +1021,8 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
             subtle = keep_rest and payload.strength is None and _slight_change(payload.prompt)
             api_payload["edit_strength"] = SUBTLE_STRENGTH if subtle else payload.strength or 1.0
             api_payload["edit_keep"] = keep_rest
-            # At the picture's own size, but not combined with it.
-            api_payload["edit_unmixed"] = keep_rest and _new_shapes(payload.prompt)
+            # The changed places whole from the new picture, the rest from the original.
+            api_payload["edit_areas"] = keep_rest and _new_shapes(payload.prompt)
             # At a low strength a picture bleached as a whole would show as a gray haze.
             keep_rest = keep_rest or (
                 api_payload["edit_strength"] < 1 and _one_change(payload.prompt)

@@ -137,8 +137,9 @@ class LimitedEditTests(unittest.TestCase):
             small, large = Image.new("RGB", (448, 446)), Image.new("RGB", (1672, 941))
             self.assertIsNone(ct.limited_edit({**data, "input_image": small}))
             self.assertTrue(ct.limited_edit({**data, "input_image": large})["keep"])
-            text = {**data, "input_image": large, "edit_unmixed": True}
-            self.assertFalse(ct.limited_edit(text)["keep"])  # still put back at its size
+            text = {**data, "input_image": large, "edit_areas": True}
+            self.assertTrue(ct.limited_edit(text)["areas"])
+            self.assertFalse(ct.limited_edit({**text, "edit_strength": 0.4})["areas"])
 
     def test_a_slight_change_is_the_request_itself_not_a_word_of_a_description(self):
         from ruinedfooocus.server.routes.editor import _slight_change
@@ -151,7 +152,26 @@ class LimitedEditTests(unittest.TestCase):
         long = "Restore this picture in a neon style with ice, snow and lightning. " * 4
         self.assertFalse(_slight_change(long + "Shrink the scene a little."))
 
-    def test_a_new_size_is_shown_as_the_model_drew_it(self):
+    def test_a_new_word_is_taken_whole_and_the_rest_stays_sharp(self):
+        import torch
+
+        from ruinedfooocus.backends.comfy.rf_nodes import RFKeepDetail, _blurred
+
+        noise = torch.rand((1, 400, 800, 1), generator=torch.Generator().manual_seed(3))
+        old = 0.2 + 0.1 * noise.repeat_interleave(2, 1).repeat_interleave(2, 2).expand(
+            -1, -1, -1, 3
+        )
+        old = old.clone()
+        old[:, 300:340, 600:1000] = 0.2
+        drawn = _blurred(old.movedim(-1, 1), 3).movedim(1, -1)  # softer all over, as models draw
+        for start in range(620, 960, 60):
+            old[:, 305:335, start : start + 8] = 0.95
+            drawn[:, 316:324, start - 12 : start + 28] = 0.95  # another letter in its place
+        (result,) = RFKeepDetail().keep(drawn, old, 0, 0, 1.0, areas=True)
+        self.assertLess(float((result - drawn).abs()[:, 305:335, 615:940].max()), 0.05)
+        self.assertGreater(float(result[:, 500:700].std() / old[:, 500:700].std()), 0.95)
+
+    def test_a_new_size_is_taken_as_a_whole_area(self):
         from ruinedfooocus.server.routes.editor import _new_shapes
 
         self.assertTrue(_new_shapes("Make the X a little bigger."))
