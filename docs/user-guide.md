@@ -675,7 +675,10 @@ the memory meter in the sidebar shows what it holds):
 - **A game is running** (Windows): RF's models go one minute after the last job. A
   game is a full-screen program that holds more than 1 GB of the card; it still counts
   while you have switched away. RF also keeps 2 GB of a 24 GB card more free for it,
-  and gives way to it on the graphics card and the processor.
+  and gives way to it on the graphics card and the processor: pictures and videos are
+  made in short turns with pauses for the game, so they take about twice as long.
+  The environment variable `RF_GAME_SHARE` sets RF's part of the time (0.5 by default,
+  1 turns the pauses off).
 - **The system is low on RAM** while RF keeps models in system memory.
 - **Idle** for the minutes set in Settings (`unload_idle_minutes`, 15 by default;
   0 turns this off).

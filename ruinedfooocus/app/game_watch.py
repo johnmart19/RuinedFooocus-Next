@@ -9,6 +9,7 @@ import os
 import sys
 
 GIB = 1024**3
+WATCHES = sys.platform == "win32"
 HOLDS = 1.0 * GIB
 DESKTOP = frozenset(("explorer.exe", "dwm.exe", "chrome.exe", "msedge.exe", "firefox.exe"))
 _game: dict = {"pid": None, "name": None}

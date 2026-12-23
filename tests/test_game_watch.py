@@ -108,5 +108,72 @@ class GameTests(unittest.TestCase):
         graphics_priority._lowered.clear()
 
 
+class PaceTests(unittest.TestCase):
+    """RF works in short turns beside a game, and at full speed without one."""
+
+    def run_layers(self, layers, seconds, game="GTA5.exe", share=0.5):
+        import torch
+
+        from ruinedfooocus.backends.comfy.pacing import Pace
+
+        now, pauses = [0.0], []
+
+        def sleep(length):
+            pauses.append(round(length, 4))
+            now[0] += length
+
+        pace = Pace(lambda: None, lambda: game, share, clock=lambda: now[0], sleep=sleep)
+        layer = torch.nn.Linear(2, 2)
+        for _ in range(layers):
+            pace(layer)
+            now[0] += seconds
+        return now[0], pauses
+
+    def test_half_of_the_time_is_left_to_the_game(self):
+        took, pauses = self.run_layers(101, 0.006)
+        self.assertEqual(set(pauses), {0.006})
+        self.assertAlmostEqual(took, 1.2, delta=0.02)
+
+    def test_small_layers_share_one_turn(self):
+        took, pauses = self.run_layers(601, 0.0005)
+        self.assertEqual(max(pauses), 0.006)
+        self.assertLess(len(pauses), 70)
+        self.assertAlmostEqual(took, 0.6, delta=0.03)
+
+    def test_a_smaller_share_pauses_longer_and_never_too_long(self):
+        self.assertEqual(set(self.run_layers(10, 0.01, share=0.25)[1]), {0.03})
+        self.assertEqual(set(self.run_layers(4, 2.0)[1]), {0.25})
+
+    def test_nothing_waits_without_a_game(self):
+        self.assertEqual(self.run_layers(50, 0.02, game=None)[1], [])
+
+    def test_the_share_can_be_set_and_nonsense_is_ignored(self):
+        from ruinedfooocus.backends.comfy import pacing
+
+        for text, share in (("0.25", 0.25), ("0", 0.1), ("7", 1.0), ("half", 0.5), ("nan", 0.5)):
+            with patch.dict("os.environ", {"RF_GAME_SHARE": text}):
+                self.assertEqual(pacing.wanted_share(), share)
+
+    def test_a_run_is_paced_and_the_hook_goes_away_afterwards(self):
+        import torch
+        from torch.nn.modules import module as torch_module
+
+        from ruinedfooocus.backends.comfy import pacing
+
+        waits = []
+        with (
+            patch.object(game_watch, "WATCHES", True),
+            patch.object(game_watch, "running", return_value="GTA5.exe"),
+            patch.object(torch.cuda, "is_available", return_value=True),
+            patch.object(pacing, "_wait_for_card", side_effect=lambda: waits.append(1)),
+        ):
+            before = len(torch_module._global_forward_hooks)
+            handle = pacing.start()
+            torch.nn.Linear(2, 2)(torch.ones(1, 2))
+            handle.remove()
+        self.assertEqual(len(waits), 1)
+        self.assertEqual(len(torch_module._global_forward_hooks), before)
+
+
 if __name__ == "__main__":
     unittest.main()

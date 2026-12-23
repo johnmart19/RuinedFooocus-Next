@@ -389,7 +389,7 @@ def run(
 
     with _lock:
         _use_rf_output_folder(folder_paths)
-        from ruinedfooocus.backends.comfy import vram_budget
+        from ruinedfooocus.backends.comfy import pacing, vram_budget
 
         # Other applications' VRAM, measured now and while it runs: ComfyUI keeps out of it
         # instead of the driver paging the overflow into shared system RAM.
@@ -434,7 +434,9 @@ def run(
                     forward(event, data)
 
             _server.events = on_event
+        paced = None
         try:
+            paced = pacing.start()
             # A client id makes the executor announce each node it starts.
             _server.free_before = frozenset(str(node) for node in free_before)
             extra = {"client_id": "rf"} if free_before or stage is not None else {}
@@ -456,6 +458,8 @@ def run(
                         "OpenVINO image execution failed; too little free RAM to redo it on CPU."
                     )
         finally:
+            if paced is not None:
+                paced.remove()
             watch.__exit__()
             _server.free_before = frozenset()
             _server.events = previous_events
