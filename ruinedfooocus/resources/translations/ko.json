@@ -4365,5 +4365,7 @@
   "desktop.img2img_kept_use_edit": "한 가지만 정확히 바꾸고 나머지를 유지하려면 \"편집 및 인페인트\"를 사용하세요.",
   "chat_speed.loading_title": "채팅 모델 불러오기",
   "chat_speed.loading_fast": "빠름(RAM 64 GB 이상)",
-  "chat_speed.loading_help": "채팅 모델 파일을 매핑하지 않고 그래픽 카드로 바로 복사합니다. 이 PC에서는 약 3분의 1 빨랐습니다(17 GB, 11초에서 8초). RAM 64 GB 이상과 NVMe 드라이브가 있는 PC용이며, RAM이 적으면 PC 전체가 느려질 수 있습니다. 사용한 모델은 어느 쪽이든 여유 RAM에 남습니다. 모델을 다시 불러올 때 적용됩니다."
+  "chat_speed.loading_help": "채팅 모델 파일을 매핑하지 않고 그래픽 카드로 바로 복사합니다. 이 PC에서는 약 3분의 1 빨랐습니다(17 GB, 11초에서 8초). RAM 64 GB 이상과 NVMe 드라이브가 있는 PC용이며, RAM이 적으면 PC 전체가 느려질 수 있습니다. 사용한 모델은 어느 쪽이든 여유 RAM에 남습니다. 모델을 다시 불러올 때 적용됩니다.",
+  "desktop.from_image": "이미지에서",
+  "desktop.choose_a_picture": "그림 선택"
 }

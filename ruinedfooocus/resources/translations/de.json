@@ -436,7 +436,7 @@
   "common.lora_id_weight": "LoRA {id} Gewicht",
   "common.lora_folders": "LoRA-Ordner",
   "common.lora_trigger_words": "LoRA-Schlüsselwörter",
-  "common.main": "Hauptbereich",
+  "common.main": "Allgemein",
   "common.merge_needs_a_name": "Zusammenführung benötigt einen Namen",
   "common.model": "Modell",
   "common.model_name": "Modellname",
@@ -661,7 +661,7 @@
   "models.download_missing": "Fehlende herunterladen",
   "models.component_locations_and_sources": "Speicherorte und Quellen der Komponenten",
   "models.selected_components": "Ausgewählte Komponenten",
-  "prompting.prompt_tools": "Prompt-Werkzeuge",
+  "prompting.prompt_tools": "Prompt-Hilfe",
   "prompting.random_prompt": "Zufälliger Prompt",
   "prompting.append_prompt": "Prompt anhängen",
   "prompting.replace_typed_prompts_when_generating": "Eingegebene Prompts beim Generieren ersetzen",
@@ -4365,5 +4365,7 @@
   "desktop.img2img_kept_use_edit": "Um genau eine Sache zu ändern und den Rest zu behalten, nutzen Sie „Bearbeiten & Inpaint“.",
   "chat_speed.loading_title": "Chat-Modelle laden",
   "chat_speed.loading_fast": "Schnell (ab 64 GB RAM)",
-  "chat_speed.loading_help": "Kopiert Chat-Modelle direkt auf die Grafikkarte, statt ihre Dateien einzublenden: hier etwa ein Drittel schneller (17 GB in 8 s statt 11 s). Für PCs mit mindestens 64 GB RAM und NVMe-Laufwerk; mit weniger RAM kann der ganze PC langsamer werden. Schon benutzte Modelle bleiben in beiden Fällen im freien RAM. Gilt, wenn ein Modell neu geladen wird."
+  "chat_speed.loading_help": "Kopiert Chat-Modelle direkt auf die Grafikkarte, statt ihre Dateien einzublenden: hier etwa ein Drittel schneller (17 GB in 8 s statt 11 s). Für PCs mit mindestens 64 GB RAM und NVMe-Laufwerk; mit weniger RAM kann der ganze PC langsamer werden. Schon benutzte Modelle bleiben in beiden Fällen im freien RAM. Gilt, wenn ein Modell neu geladen wird.",
+  "desktop.from_image": "Vom Bild",
+  "desktop.choose_a_picture": "Bild wählen"
 }

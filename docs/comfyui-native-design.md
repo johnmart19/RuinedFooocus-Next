@@ -431,7 +431,7 @@ way image models run through image templates.
   inputs the template takes (`positive`, `negative`, `width`, `steps`, `cfg`...).
   Create shows only those: Size needs `width`, the prompt box `positive`, the
   negative prompt `negative`; Styles show for prompted images and videos; Upscale,
-  Hires fix, PNG settings, output formats, native guidance and **Conditioning** tools are for
+  Hires fix, PNG settings, output formats, native guidance and **From image** tools are for
   still images; Prompt tools need a prompt. A 3D template's frame rate (its
   turntable preview) is not offered. Before the first result the stage shows a
   hint for the chosen kind; results play in the stage (video player, waveform

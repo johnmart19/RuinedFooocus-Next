@@ -497,7 +497,7 @@ export const ImageInspector: React.FC<{
             [
               ["main", t("Main"), 0],
               ["models", t("Models"), counts.models],
-              ["conditioning", t("Conditioning"), counts.conditioning],
+              ["conditioning", t("From image"), counts.conditioning],
               ["prompt", t("Prompt tools"), 0],
             ] as Array<[InspectorTab, string, number]>
           ).map(([id, label, count]) => (

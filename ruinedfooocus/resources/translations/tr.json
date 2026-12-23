@@ -4365,5 +4365,7 @@
   "desktop.img2img_kept_use_edit": "Tek bir şeyi değiştirip gerisini korumak için \"Düzenle ve Boya\" kullanın.",
   "chat_speed.loading_title": "Sohbet modellerini yükleme",
   "chat_speed.loading_fast": "Hızlı (64 GB RAM veya üstü)",
-  "chat_speed.loading_help": "Sohbet modellerini, dosyalarını eşlemek yerine doğrudan ekran kartına kopyalar: burada yaklaşık üçte bir daha hızlı (17 GB, 11 sn yerine 8 sn). 64 GB ve üzeri RAM ile NVMe diski olan bilgisayarlar içindir; daha az RAM ile tüm bilgisayar yavaşlayabilir. Kullanılmış modeller her iki durumda da boş RAM’de kalır. Model yeniden yüklendiğinde geçerli olur."
+  "chat_speed.loading_help": "Sohbet modellerini, dosyalarını eşlemek yerine doğrudan ekran kartına kopyalar: burada yaklaşık üçte bir daha hızlı (17 GB, 11 sn yerine 8 sn). 64 GB ve üzeri RAM ile NVMe diski olan bilgisayarlar içindir; daha az RAM ile tüm bilgisayar yavaşlayabilir. Kullanılmış modeller her iki durumda da boş RAM’de kalır. Model yeniden yüklendiğinde geçerli olur.",
+  "desktop.from_image": "Resimden",
+  "desktop.choose_a_picture": "Resim seç"
 }

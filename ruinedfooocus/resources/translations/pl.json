@@ -661,7 +661,7 @@
   "models.download_missing": "Pobierz brakujące",
   "models.component_locations_and_sources": "Lokalizacje i źródła komponentów",
   "models.selected_components": "Wybrane komponenty",
-  "prompting.prompt_tools": "Narzędzia promptu",
+  "prompting.prompt_tools": "Prompt",
   "prompting.random_prompt": "Losowy prompt",
   "prompting.append_prompt": "Dołącz do promptu",
   "prompting.replace_typed_prompts_when_generating": "Zastępuj wpisane prompty podczas generowania",
@@ -4365,5 +4365,7 @@
   "desktop.img2img_kept_use_edit": "Aby zmienić dokładnie jedną rzecz i zachować resztę, użyj „Edycja i Inpaint”.",
   "chat_speed.loading_title": "Wczytywanie modeli czatu",
   "chat_speed.loading_fast": "Szybkie (od 64 GB RAM)",
-  "chat_speed.loading_help": "Kopiuje modele czatu prosto na kartę graficzną zamiast mapować pliki: tutaj o około jedną trzecią szybciej (17 GB w 8 s zamiast 11 s). Dla komputerów z co najmniej 64 GB RAM i dyskiem NVMe; przy mniejszej ilości RAM może spowolnić cały komputer. Użyte wcześniej modele i tak zostają w wolnej pamięci RAM. Działa przy ponownym wczytaniu modelu."
+  "chat_speed.loading_help": "Kopiuje modele czatu prosto na kartę graficzną zamiast mapować pliki: tutaj o około jedną trzecią szybciej (17 GB w 8 s zamiast 11 s). Dla komputerów z co najmniej 64 GB RAM i dyskiem NVMe; przy mniejszej ilości RAM może spowolnić cały komputer. Użyte wcześniej modele i tak zostają w wolnej pamięci RAM. Działa przy ponownym wczytaniu modelu.",
+  "desktop.from_image": "Z obrazu",
+  "desktop.choose_a_picture": "Wybierz obraz"
 }

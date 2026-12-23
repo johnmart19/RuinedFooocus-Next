@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # What each page shows first, in English (frontend/src/pages).
 PLACES = {
     "Models": {"Installed", "Download", "Refresh", "Sort into media folders"},
-    "Images": {"Generate", "Edit & Inpaint", "Main", "Models", "Conditioning", "Prompt tools"},
+    "Images": {"Generate", "Edit & Inpaint", "Main", "Models", "From image", "Prompt tools"},
     "Video": {"Generate", "Process & Edit"},
     "3D": {"Generate", "Process & Texture"},
     "Audio": {"Generate", "Process & Clone", "ComfyUI Audio", "Audio"},

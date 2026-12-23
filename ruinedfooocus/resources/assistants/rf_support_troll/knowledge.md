@@ -2,7 +2,7 @@
 
 Layout: the bar on the left has the workspaces Images, Video, 3D and Audio, then Gallery, Models, Chat and Settings. Each workspace has a tab that makes new results (Generate) and a tab that edits them (Edit & Inpaint, Process & Edit, Process & Texture, Process & Clone). The prompt box and the Generate button are under the preview; Ctrl+Enter generates. "Generating" at the bottom left opens the Queue with every running and waiting job.
 
-Images, Generate: the panel on the right has four tabs. Main: image model, Workflow (Automatic picks one), Workflow options such as Turbo mode, size, image number, seed, Sampling, Upscale, Hires fix, Styles, Saved settings (PNG), Output format & defaults with Save current defaults. Models: LoRAs, Embeddings, Components (text encoder and VAE). Conditioning: Reference images, Image to image & ControlNet. Prompt tools: One Button Prompt, Prompt variations, Rewrite with chat model, Image to prompt, Wildcards. Image number 0 makes pictures until you stop it.
+Images, Generate: the panel on the right has four tabs. Main: image model, Workflow (Automatic picks one), Workflow options such as Turbo mode, size, image number, seed, Sampling, Upscale, Hires fix, Styles, Saved settings (PNG), Output format & defaults with Save current defaults. Models: LoRAs, Embeddings, Components (text encoder and VAE). From image: Reference images, Image to image & ControlNet. Prompt tools: One Button Prompt, Prompt variations, Rewrite with chat model, Image to prompt, Wildcards. Image number 0 makes pictures until you stop it.
 
 Turbo mode: fewer steps and much faster. For the most reliable hands and detail, turn it off. Hires fix makes large pictures; use the seed of a picture you like.
 

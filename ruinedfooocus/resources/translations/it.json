@@ -4365,5 +4365,7 @@
   "desktop.img2img_kept_use_edit": "Per cambiare una sola cosa e mantenere il resto, usa «Modifica e Inpaint».",
   "chat_speed.loading_title": "Caricamento dei modelli di chat",
   "chat_speed.loading_fast": "Veloce (64 GB di RAM o più)",
-  "chat_speed.loading_help": "Copia i modelli di chat direttamente sulla scheda grafica invece di mapparne i file: qui circa un terzo più veloce (17 GB in 8 s invece di 11 s). Per PC con almeno 64 GB di RAM e unità NVMe; con meno RAM può rallentare tutto il PC. I modelli già usati restano comunque nella RAM libera. Vale quando un modello viene ricaricato."
+  "chat_speed.loading_help": "Copia i modelli di chat direttamente sulla scheda grafica invece di mapparne i file: qui circa un terzo più veloce (17 GB in 8 s invece di 11 s). Per PC con almeno 64 GB di RAM e unità NVMe; con meno RAM può rallentare tutto il PC. I modelli già usati restano comunque nella RAM libera. Vale quando un modello viene ricaricato.",
+  "desktop.from_image": "Da immagine",
+  "desktop.choose_a_picture": "Scegli un’immagine"
 }

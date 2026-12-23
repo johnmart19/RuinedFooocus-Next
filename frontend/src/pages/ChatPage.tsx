@@ -2460,20 +2460,30 @@ export const ChatPage: React.FC = () => {
                 <label className="block text-[var(--rf-text-muted)] mb-1">
                   {t("Avatar (optional)")}
                 </label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                      if (typeof reader.result === "string") setEditAvatarData(reader.result);
-                    };
-                    reader.readAsDataURL(file);
-                  }}
-                  className="text-xs"
-                />
+                <div className="flex items-center gap-2">
+                  {editAvatarData && (
+                    <img src={editAvatarData} alt="" className="w-9 h-9 rounded-lg object-cover" />
+                  )}
+                  <label className="rf-btn-secondary px-2.5 py-1.5 cursor-pointer flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5" />
+                    {t("Choose a picture")}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          if (typeof reader.result === "string") setEditAvatarData(reader.result);
+                        };
+                        reader.readAsDataURL(file);
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
             </div>
             <div className="px-4 py-3 border-t flex items-center justify-between gap-2">

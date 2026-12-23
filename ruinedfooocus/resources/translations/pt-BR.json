@@ -661,7 +661,7 @@
   "models.download_missing": "Baixar ausentes",
   "models.component_locations_and_sources": "Locais e fontes dos componentes",
   "models.selected_components": "Componentes selecionados",
-  "prompting.prompt_tools": "Ferramentas de prompt",
+  "prompting.prompt_tools": "Ajuda de prompt",
   "prompting.random_prompt": "Prompt aleatório",
   "prompting.append_prompt": "Acrescentar prompt",
   "prompting.replace_typed_prompts_when_generating": "Substituir prompts digitados ao gerar",
@@ -4365,5 +4365,7 @@
   "desktop.img2img_kept_use_edit": "Para mudar só uma coisa e manter o resto, use \"Editar e Inpaint\".",
   "chat_speed.loading_title": "Carregamento de modelos de chat",
   "chat_speed.loading_fast": "Rápido (64 GB de RAM ou mais)",
-  "chat_speed.loading_help": "Copia os modelos de chat direto para a placa de vídeo em vez de mapear os arquivos: aqui cerca de um terço mais rápido (17 GB em 8 s em vez de 11 s). Para PCs com 64 GB de RAM ou mais e unidade NVMe; com menos RAM, pode deixar o PC todo lento. Modelos já usados ficam na RAM livre de qualquer forma. Vale quando um modelo é carregado de novo."
+  "chat_speed.loading_help": "Copia os modelos de chat direto para a placa de vídeo em vez de mapear os arquivos: aqui cerca de um terço mais rápido (17 GB em 8 s em vez de 11 s). Para PCs com 64 GB de RAM ou mais e unidade NVMe; com menos RAM, pode deixar o PC todo lento. Modelos já usados ficam na RAM livre de qualquer forma. Vale quando um modelo é carregado de novo.",
+  "desktop.from_image": "De imagem",
+  "desktop.choose_a_picture": "Escolher uma imagem"
 }

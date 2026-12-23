@@ -4365,5 +4365,7 @@
   "desktop.img2img_kept_use_edit": "若只想精確修改一處並保留其餘部分，請使用「編輯與重繪」。",
   "chat_speed.loading_title": "載入聊天模型",
   "chat_speed.loading_fast": "快速（64 GB 記憶體或以上）",
-  "chat_speed.loading_help": "直接把聊天模型複製到顯示卡，而不是映射檔案：在此電腦上快約三分之一（17 GB 由 11 秒降到 8 秒）。適合 64 GB 以上記憶體並使用 NVMe 硬碟的電腦；記憶體較少時可能拖慢整台電腦。用過的模型在兩種方式下都會留在空閒記憶體中。重新載入模型時生效。"
+  "chat_speed.loading_help": "直接把聊天模型複製到顯示卡，而不是映射檔案：在此電腦上快約三分之一（17 GB 由 11 秒降到 8 秒）。適合 64 GB 以上記憶體並使用 NVMe 硬碟的電腦；記憶體較少時可能拖慢整台電腦。用過的模型在兩種方式下都會留在空閒記憶體中。重新載入模型時生效。",
+  "desktop.from_image": "來自圖片",
+  "desktop.choose_a_picture": "選擇圖片"
 }

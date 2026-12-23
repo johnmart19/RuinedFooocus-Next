@@ -66,7 +66,7 @@ workflow template.
 
 ### Edits through edit templates
 
-A native image edit (**Images → Conditioning** with a source image and an edit model, the Editor's prompt
+A native image edit (**Images → From image** with a source image and an edit model, the Editor's prompt
 edits, or `/v1/images/edits`) without a mask or guide hand-off runs the model's
 official edit template: among the templates of the file's ComfyUI class tagged Image
 Edit, the one taking the most of the supplied images (source first, then references),
@@ -89,7 +89,7 @@ with `ImageCompositeMasked` through a mask blurred by 16 px, so the seam is soft
 The Editor's **ComfyUI workflow** action runs any inpainting template directly; its
 mask handling is described in [ComfyUI-native design](../comfyui-native-design.md#tasks).
 
-Image to image (**Images → Conditioning → Img2Img**) runs the model's own text-to-image template:
+Image to image (**Images → From image → Img2Img**) runs the model's own text-to-image template:
 `_use_source` VAE-encodes the source with the template's VAE in place of its empty
 latent and sets the template's denoise (KSampler or scheduler `denoise`, or a
 `SplitSigmasDenoise` on custom samplers' sigmas). Masks are refused there: models not
@@ -99,7 +99,7 @@ size (plus the outpaint margins).
 
 ### ControlNet
 
-**Images → Conditioning** → Canny, Sketch, Recolour, Control (a chosen control model) and Depth
+**Images → From image** → Canny, Sketch, Recolour, Control (a chosen control model) and Depth
 first look for the model class's own control template (`control_template_for`):
 a template tagged ControlNet that edge-detects its single input with ComfyUI's
 `Canny` node, or for Depth a depth-control template that estimates depth itself

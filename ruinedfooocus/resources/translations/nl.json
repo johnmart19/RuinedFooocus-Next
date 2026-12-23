@@ -4365,5 +4365,7 @@
   "desktop.img2img_kept_use_edit": "Gebruik \"Bewerken & Inpaint\" om precies één ding te veranderen en de rest te behouden.",
   "chat_speed.loading_title": "Chatmodellen laden",
   "chat_speed.loading_fast": "Snel (64 GB RAM of meer)",
-  "chat_speed.loading_help": "Kopieert chatmodellen rechtstreeks naar de grafische kaart in plaats van hun bestanden te mappen: hier ongeveer een derde sneller (17 GB in 8 s in plaats van 11 s). Voor pc’s met 64 GB RAM of meer en een NVMe-schijf; met minder RAM kan de hele pc trager worden. Eerder gebruikte modellen blijven in beide gevallen in het vrije RAM. Geldt wanneer een model opnieuw laadt."
+  "chat_speed.loading_help": "Kopieert chatmodellen rechtstreeks naar de grafische kaart in plaats van hun bestanden te mappen: hier ongeveer een derde sneller (17 GB in 8 s in plaats van 11 s). Voor pc’s met 64 GB RAM of meer en een NVMe-schijf; met minder RAM kan de hele pc trager worden. Eerder gebruikte modellen blijven in beide gevallen in het vrije RAM. Geldt wanneer een model opnieuw laadt.",
+  "desktop.from_image": "Vanuit beeld",
+  "desktop.choose_a_picture": "Kies een afbeelding"
 }

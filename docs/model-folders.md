@@ -111,7 +111,7 @@ Qwen DiffSynth) and Qwen Image 2.1 Union.
 
 Local GLIGEN weights use `models/images/gligen`; native nested Torch hypernetworks use
 `models/images/hypernetworks`. Their folders are set under **Settings → Profiles & Storage**. With a file there,
-Images shows **GLIGEN Grounded Layout** (Conditioning) and **Hypernetwork** (Images → Models → Components) for SDXL models.
+Images shows **GLIGEN Grounded Layout** (From image) and **Hypernetwork** (Images → Models → Components) for SDXL models.
 
 The image loader uses the pinned ComfyUI backend. The default layout follows
 its canonical `text_encoders`, `diffusion_models` and `embeddings` names while
@@ -211,7 +211,7 @@ classification remain separate from local installation and hardware qualificatio
 The shared service retains atomic publication, resume, integrity checks and file
 leases.
 
-**Images → Conditioning** lists installed ControlNet and T2I adapter files from the ordered
+**Images → From image** lists installed ControlNet and T2I adapter files from the ordered
 `controlnet` roots, including the existing `t2i_adapter` alias. Safetensors headers are
 matched to the pinned native loader branches; torch containers stay explicitly
 unverified until selected and loaded with the native safe reader. Filenames and

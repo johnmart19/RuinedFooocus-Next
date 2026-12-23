@@ -4365,5 +4365,7 @@
   "desktop.img2img_kept_use_edit": "To change one thing exactly and keep the rest, use Edit & Inpaint.",
   "chat_speed.loading_title": "Loading chat models",
   "chat_speed.loading_fast": "Fast (64 GB RAM or more)",
-  "chat_speed.loading_help": "Copies chat models straight to the graphics card instead of mapping their files: about a third faster here (17 GB in 8 s instead of 11 s). For PCs with 64 GB of RAM or more and an NVMe drive; with less RAM it can slow the whole PC down. Models used before stay in free RAM either way. Applies when a model loads again."
+  "chat_speed.loading_help": "Copies chat models straight to the graphics card instead of mapping their files: about a third faster here (17 GB in 8 s instead of 11 s). For PCs with 64 GB of RAM or more and an NVMe drive; with less RAM it can slow the whole PC down. Models used before stay in free RAM either way. Applies when a model loads again.",
+  "desktop.from_image": "From image",
+  "desktop.choose_a_picture": "Choose a picture"
 }

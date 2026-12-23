@@ -6,7 +6,7 @@ Under each video, audio and 3D model, tags say what it works from: **Text prompt
 
 Each workspace pairs a **Generate** tab with its dedicated processing/editing tab:
 
-- **Images**: **Generate** starts new images or conditioned runs (`Model`, `Size`, `Upscale`, `Hires fix`, `Styles`, `Sampling`, `LoRAs`, `Conditioning`, `Prompt tools`), while **Edit & Inpaint** opens the interactive mask/painting/upscale/utility Editor (`EditorPage`).
+- **Images**: **Generate** starts new images or conditioned runs (`Model`, `Size`, `Upscale`, `Hires fix`, `Styles`, `Sampling`, `LoRAs`, `From image`, `Prompt tools`), while **Edit & Inpaint** opens the interactive mask/painting/upscale/utility Editor (`EditorPage`).
 - **Video**: **Generate** configures ComfyUI video models (frames/FPS sliders with duration readout, start image, input video/audio dropzones, spatial size, sampling), while **Process & Edit** opens multi-workflow video tools (`Depth Anything 3`, interpolation, inpainting, outpainting, pose, character replacement, ASR).
 - **3D**: **Generate** configures 3D generators such as TripoSplat (surfacing a centered input dropzone with inline validation when an image is required), while **Process & Texture** handles 3D mesh texturing workflows (`UltraTex`) with interactive 3D viewport previews.
 - **Audio**: A top engine switcher cleanly separates **ComfyUI Audio** (ACE-Step music/SFX creation and editing/cover workflows) from **Audio.cpp** (Kokoro 82M TTS, Fish Audio Drama 3, music/SFX, cloning with reference-voice upload, separation stems, and ASR speech recognition).
@@ -55,7 +55,7 @@ The right inspector of **Images → Generate** has four tabs:
 
 - **Main**: image model, **Workflow** and **Workflow options**, size, image number and seed, **Sampling**, **Sampling & model guidance** (CFG guidance, PAG, sampling shift, resize mode, FreeU, differential diffusion, tiled VAE), **Upscale**, **Hires fix**, **Styles**, **Saved settings (PNG)** and **Output format & defaults** with **Save current defaults**. **Qwen Layered** appears for layered models.
 - **Models**: installed **Models**, **LoRAs** (with **Only LoRAs that fit this model** and **Scheduled LoRA**), **Embeddings** and **Components** (the model's text encoders and VAE, **Download missing**, and for SDXL a local YAML recipe, **SDXL Refiner** and **Hypernetwork**). Lists show as **Cards** or **Compact**.
-- **Conditioning**: **Reference images**, **Image to image & ControlNet**, **Reference adapter** and **GLIGEN Grounded Layout**.
+- **From image**: **Reference images**, **Image to image & ControlNet**, **Reference adapter** and **GLIGEN Grounded Layout**.
 - **Prompt tools**: **One Button Prompt**, **Prompt variations**, **Qwen Image 2.1 prompt enhancement**, **Rewrite with chat model**, **Image to prompt** and **Wildcards**.
 
 A tab shows only what the selected model uses. Sections that can be folded show how many of their settings you changed, with a button that resets them.
@@ -112,7 +112,7 @@ Point at a control to read its hint.
   ComfyUI template (for example magic prompt, turbo mode, prompt enhancement). They
   apply when Generate runs the template. Its **Workflow** list picks any official
   ComfyUI template for the model (for example relight or depth control); images come
-  from **Conditioning**. Automatic picks one from the request and names it ("Automatic ·
+  under **From image**. Automatic picks one from the request and names it ("Automatic ·
   Text to image"); only that workflow's options show and are sent, and options you
   set for another of the model's workflows come back when your inputs change back.
   A workflow that reads input images says which are missing and takes you to them.
@@ -242,7 +242,7 @@ with every checkpoint or text encoder. Adding a reference edits prompt text only
 ## Image tools
 
 **Images → Edit & Inpaint** and the workspaces' **Process** tabs hold the tools below.
-**Images → Conditioning** has the image inputs of a new generation.
+**Images → From image** has the image inputs of a new generation.
 
 ### Editing images
 
@@ -714,7 +714,7 @@ the memory meter in the sidebar shows what it holds):
 Where to find less common controls:
 
 - Checkpoint tools: **Models → Installed**, select a checkpoint.
-- PhotoMaker references: **Images → Conditioning → Reference adapter**.
+- PhotoMaker references: **Images → From image → Reference adapter**.
 - YAML checkpoint recipes: **Images → Models → Components**.
 - **Chat model diagnostics**, **Documents and RAG**, **Refresh chat runtime** and **Reasoning defaults**:
   **Settings → Hardware & Runtime**.
@@ -730,7 +730,7 @@ The workspaces show each model's own guidance options and hide the ones that do 
   to learn their scale). A Hires image saves its Hires settings and both sizes
   (the file's, and the first pass as `generation_width/height`), so **Reuse setup** makes
   the same image again.
-- **Conditioning → Image to image & ControlNet:** Canny thresholds for the Canny presets; for the Depth presets,
+- **From image → Image to image & ControlNet:** Canny thresholds for the Canny presets; for the Depth presets,
   whether the image is a photo (estimate depth with Depth Anything 3 small/base or Lotus, at a
   chosen resolution) or already a depth map. **Control recipe → union** picks the Union control type;
   **alimama-inpaint** (Qwen Image, with the **ControlNet / T2I adapter** preset) takes its own source
@@ -774,7 +774,7 @@ your own file in models/images/gligen or models/images/hypernetworks and it is l
 - **Size** lists the selected model's recommended sizes, your saved sizes and **Custom...**, with **Width**, **Height**
   and a button that swaps them. **Follow model recommended size** changes the size with the model; choosing a size
   turns it off. PNGs keep the size they were made at.
-- **Conditioning → Image to image & ControlNet** starts from an **Input image**. **Tool preset** says how it is used:
+- **From image → Image to image & ControlNet** starts from an **Input image**. **Tool preset** says how it is used:
   - **Img2Img** redraws it. A low **Denoise** (0.35) keeps the picture, 0.8 mostly follows the prompt.
   - **Native image edit** follows an instruction, with models that can edit (Qwen Image, Mage Flow, Fibo 2,
     HiDream O1, MOSS with an edit format, Flux Kontext).
@@ -796,7 +796,7 @@ your own file in models/images/gligen or models/images/hypernetworks and it is l
   the number of **Output layers**. Layers come out at the official workflow's size (longest side 640 px, the source's
   aspect kept). **Image number** still controls independent runs. Use PNG or EXR, keep upscaling off and describe the
   overall scene.
-- **Conditioning → GLIGEN Grounded Layout** and **Images → Models → Components → Hypernetwork** appear for SDXL models when you
+- **From image → GLIGEN Grounded Layout** and **Images → Models → Components → Hypernetwork** appear for SDXL models when you
   have put a file in `models/images/gligen` or `models/images/hypernetworks`. A GLIGEN layout is a list of boxes, each with the words
   that belong in it.
 - An image dropped anywhere outside a field opens in the Editor.
@@ -809,7 +809,7 @@ your own file in models/images/gligen or models/images/hypernetworks and it is l
 - **Sampling** lets you edit Steps, CFG, Sampler, Scheduler and Clip skip directly.
   Editing a value switches to **Own settings**. Use the reset button beside a
   changed value to restore its model default.
-- **Conditioning → Reference adapter** adds a separate reference image: Redux for Flux or PhotoMaker for SDXL. Choose
+- **From image → Reference adapter** adds a separate reference image: Redux for Flux or PhotoMaker for SDXL. Choose
   an adapter; those you do not have are offered as downloads. Redux also needs a vision encoder. PhotoMaker needs
   the word `photomaker` in the prompt, such as `portrait of person photomaker`. The reference does not turn on image to
   image or change the size. **Reuse setup** asks for a new reference.
