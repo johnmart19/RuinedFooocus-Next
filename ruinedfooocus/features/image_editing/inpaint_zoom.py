@@ -58,6 +58,16 @@ def region(mask, grow=0, denoise=1.0, least=0):
     return box
 
 
+def blanked(image, mask, grow, color):
+    """The picture with the painted area, grown like the repainted one, in one plain colour."""
+    area = mask.convert("L").point(lambda value: 255 if value > 127 else 0)
+    for _ in range(max(1, grow // 4)):
+        area = area.filter(ImageFilter.MaxFilter(9))
+    result = image.convert("RGB")
+    result.paste(color, (0, 0), area)
+    return result
+
+
 def without_strokes(image, mask):
     """The picture without the lettering in the painted area, or as it is when more than thin
     strokes are painted. Small letters a model was told to remove came back as other letters, as

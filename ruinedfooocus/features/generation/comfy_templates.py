@@ -954,7 +954,8 @@ class StepPace:
     same steps did before, and the whole PC stutters. ``best`` is kept for the session."""
 
     best = {}
-    SLOWER, AT_LEAST, START = 6, 8.0, 15.0
+    # The first step also loads the models: 23 s were too few, and a good run started again.
+    SLOWER, AT_LEAST, START = 6, 8.0, 60.0
 
     def __init__(self, key, clock=time.monotonic):
         self.key, self.clock, self.stage = key, clock, 0
@@ -973,7 +974,6 @@ class StepPace:
             return self.slipped
         key, took = (*self.key, self.stage, total), now - last
         best = self.best.get(key)
-        # The first step also prepares the model.
         limit = max(self.AT_LEAST, self.SLOWER * best) + first * self.START if best else None
         if limit is not None and took > limit:
             self.slipped = True
@@ -2904,7 +2904,7 @@ def limited_edit(data, source=None):
             "strength": strength,
             "keep": True,
             "painted": strength == 1,
-            "removal": bool(REMOVAL.match(str(data.get("prompt") or ""))),
+            "removal": strength == 1 and _is_removal(data),
         }
     strength, keep = float(data.get("edit_strength") or 1), bool(data.get("edit_keep"))
     if not edit_request(data) or (strength == 1 and not keep):
@@ -2922,6 +2922,20 @@ def limited_edit(data, source=None):
 # An outpaint by instruction: the new sides are marked, and the model is told to fill them.
 # Gray was often taken for a wall or a sky and left as it was.
 BLANK_SIDES = (255, 0, 255)
+
+
+def _is_removal(data):
+    """A painted "Remove ...": the place is emptied before the model looks. It clings to what it
+    sees, and told to remove a bicycle it took away one wheel."""
+    return bool(REMOVAL.match(str(data.get("prompt") or data.get("positive_prompt") or "")))
+
+
+REMOVAL_INSTRUCTION = (
+    "Replace the solid magenta area with a natural continuation of what is around it: the same "
+    "background, surfaces, light, perspective and style go on without a visible border. Nothing "
+    "stands there: no object, person, shadow or text. No magenta remains. Keep the rest of the "
+    "picture exactly as it is."
+)
 
 
 def _outpaint_instruction(margins, prompt):
@@ -2975,7 +2989,11 @@ def _staged_limited_edit(image, limit, stage):
         back["painted"] = limit.get("painted", False)
     part = image.crop(box)
     if limit.get("removal") and limit["mask"] is not None:
-        part = inpaint_zoom.without_strokes(part, mask.crop(box))
+        clean = inpaint_zoom.without_strokes(part, mask.crop(box))
+        back["emptied"] = clean is part
+        if clean is part:
+            clean = inpaint_zoom.blanked(part, mask.crop(box), limit["grow"], BLANK_SIDES)
+        part = clean
     return part, back
 
 
@@ -6264,6 +6282,8 @@ def staged_sources(data):
             if limit.get("margins"):
                 words = _outpaint_instruction(limit["margins"], data.get("positive_prompt"))
                 data = {**data, "positive_prompt": words}
+            elif back.pop("emptied", False):
+                data = {**data, "positive_prompt": REMOVAL_INSTRUCTION}
             yield {
                 **data,
                 EDIT_KEY: [stage(part), *(stage(image) for image in others)],
@@ -6465,6 +6485,8 @@ class pipeline:
                     print("The card ran out of room and slowed down: starting again.", flush=True)
                     _use_less_memory(prompt)
                     workflow_runner.release()
+                    if name_stage is not None:
+                        name_stage("Too little graphics memory: starting again with less", 0, 0)
                     continue
                 if "out of memory" in str(error).lower():
                     if attempt < MAGIC_PROMPT_TRIES and _use_less_memory(prompt):

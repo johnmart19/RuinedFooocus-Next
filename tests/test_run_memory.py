@@ -102,8 +102,13 @@ class StepPaceTests(unittest.TestCase):
 
     def test_steps_ten_times_slower_than_before_are_noticed(self):
         self.assertIsNone(self.run_steps(6.4, 2.3, 2.3, 2.3))
-        self.assertEqual(self.run_steps(34.6, 23.5, 23.8, 23.0), 1)
+        self.assertEqual(self.run_steps(34.6, 23.5, 23.8, 23.0), 2)
         self.assertEqual(self.run_steps(7.0, 23.5, 23.8, 23.0), 2)
+        self.assertEqual(self.run_steps(90.0, 23.5), 1)
+
+    def test_loading_the_models_in_the_first_step_is_not_a_full_card(self):
+        self.assertIsNone(self.run_steps(4.8, 2.1, 2.1, 2.0))
+        self.assertIsNone(self.run_steps(35.0, 3.6, 3.7, 3.6))
 
     def test_a_slow_model_and_a_busy_moment_are_left_alone(self):
         self.assertIsNone(self.run_steps(40, 19, 19, 19))
