@@ -4739,5 +4739,10 @@
   "desktop.the_model_chosen_in_images_name": "「画像」で選んだモデル ({name})",
   "desktop.this_result_has_no_file_to_use": "この結果には使えるファイルがありません。",
   "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "残りを保つようモデルに頼みます。確実にするには「{tool}」を使ってください。塗った範囲の外は変わりません。",
-  "desktop.the_model_chosen_in_images": "「画像」で選んだモデル"
+  "desktop.the_model_chosen_in_images": "「画像」で選んだモデル",
+  "desktop.models_vision_parts": "画像認識パーツ",
+  "desktop.models_vision_part": "画像認識パーツ",
+  "desktop.models_speed_up_parts": "高速化パーツ",
+  "desktop.models_speed_up_part": "高速化パーツ",
+  "desktop.models_tool_models": "ツール用モデル"
 }

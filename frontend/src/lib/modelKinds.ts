@@ -1,0 +1,76 @@
+const KIND_LABELS: Record<string, string> = {
+  checkpoints: "Image model",
+  diffusion_models: "Image model",
+  loras: "LoRA",
+  embeddings: "Embedding",
+  vae: "VAE",
+  text_encoders: "Text encoder",
+  controlnets: "ControlNet",
+  clip_vision: "CLIP vision",
+  upscalers: "Upscaler",
+  model_patches: "Model patch",
+  hypernetworks: "Hypernetwork",
+  audio_encoders: "Audio encoder",
+  llm: "Chat model",
+  chat: "Chat model",
+  audio_cpp: "Audio.cpp model",
+  frame_interpolation: "Frame interpolation",
+  chat_vision: "Vision part",
+  chat_speed: "Speed-up part",
+  tools: "Tool model",
+};
+
+const MODEL_LABELS: Record<string, string> = {
+  images: "Image model",
+  video: "Video model",
+  "3d": "3D model",
+  audio: "Audio model",
+};
+
+/** What an installed file is ("LoRA", "Video model"), by its kind and its tab. */
+export const kindLabel = (kind: string, media: string): string =>
+  (["checkpoints", "diffusion_models"].includes(kind) && MODEL_LABELS[media]) ||
+  KIND_LABELS[kind] ||
+  kind;
+
+/** The type filter's names, in the order they are offered. */
+const PLURALS: Record<string, string> = {
+  checkpoints: "Checkpoints",
+  chat: "Chat models",
+  audio_cpp: "audio.cpp models",
+  loras: "LoRAs",
+  embeddings: "Embeddings",
+  text_encoders: "Text Encoders",
+  vae: "VAE",
+  controlnets: "ControlNets",
+  model_patches: "Model patches",
+  hypernetworks: "Hypernetworks",
+  clip_vision: "CLIP vision",
+  audio_encoders: "Audio encoders",
+  upscalers: "Upscalers",
+  frame_interpolation: "Frame interpolation",
+  chat_vision: "Vision parts",
+  chat_speed: "Speed-up parts",
+  tools: "Tool models",
+};
+
+const MODEL_PLURALS: Record<string, string> = {
+  video: "Video models",
+  "3d": "3D models",
+  audio: "Audio models",
+};
+
+/** The types among these models with how many there are of each. */
+export function kindChoices(models: Array<{ kind: string }>, media: string) {
+  const counts = new Map<string, number>();
+  for (const { kind } of models) counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  const order = Object.keys(PLURALS);
+  const place = (kind: string) => (order.includes(kind) ? order.indexOf(kind) : order.length);
+  return [...counts]
+    .sort(([a], [b]) => place(a) - place(b))
+    .map(([value, count]) => ({
+      value,
+      count,
+      label: (value === "checkpoints" && MODEL_PLURALS[media]) || PLURALS[value] || value,
+    }));
+}

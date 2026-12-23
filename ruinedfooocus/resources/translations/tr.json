@@ -4739,5 +4739,10 @@
   "desktop.the_model_chosen_in_images_name": "Görsellerde seçilen model ({name})",
   "desktop.this_result_has_no_file_to_use": "Bu sonucun kullanılacak dosyası yok.",
   "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "Modelden geri kalanı korumasını ister. Emin olmak için \"{tool}\" kullanın: boyanan alanın dışında hiçbir şey değişmez.",
-  "desktop.the_model_chosen_in_images": "Görsellerde seçilen model"
+  "desktop.the_model_chosen_in_images": "Görsellerde seçilen model",
+  "desktop.models_vision_parts": "Görme parçaları",
+  "desktop.models_vision_part": "Görme parçası",
+  "desktop.models_speed_up_parts": "Hızlandırma parçaları",
+  "desktop.models_speed_up_part": "Hızlandırma parçası",
+  "desktop.models_tool_models": "Araç modelleri"
 }

@@ -4739,5 +4739,10 @@
   "desktop.the_model_chosen_in_images_name": "在「圖像」中選擇的模型 ({name})",
   "desktop.this_result_has_no_file_to_use": "此結果沒有可用的檔案。",
   "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "要求模型保留其餘部分。若要確保，請使用「{tool}」：塗抹區域之外不會改變。",
-  "desktop.the_model_chosen_in_images": "在「圖像」中選擇的模型"
+  "desktop.the_model_chosen_in_images": "在「圖像」中選擇的模型",
+  "desktop.models_vision_parts": "視覺元件",
+  "desktop.models_vision_part": "視覺元件",
+  "desktop.models_speed_up_parts": "加速元件",
+  "desktop.models_speed_up_part": "加速元件",
+  "desktop.models_tool_models": "工具模型"
 }

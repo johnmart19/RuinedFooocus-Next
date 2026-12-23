@@ -4739,5 +4739,10 @@
   "desktop.the_model_chosen_in_images_name": "Das in „Bilder“ gewählte Modell ({name})",
   "desktop.this_result_has_no_file_to_use": "Dieses Ergebnis hat keine Datei, die man verwenden kann.",
   "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "Bittet das Modell, den Rest zu behalten. Um sicherzugehen, nutzen Sie „{tool}“: außerhalb der bemalten Stelle ändert sich nichts.",
-  "desktop.the_model_chosen_in_images": "Das in „Bilder“ gewählte Modell"
+  "desktop.the_model_chosen_in_images": "Das in „Bilder“ gewählte Modell",
+  "desktop.models_vision_parts": "Bilderkennungsteile",
+  "desktop.models_vision_part": "Bilderkennungsteil",
+  "desktop.models_speed_up_parts": "Beschleunigungsteile",
+  "desktop.models_speed_up_part": "Beschleunigungsteil",
+  "desktop.models_tool_models": "Werkzeugmodelle"
 }

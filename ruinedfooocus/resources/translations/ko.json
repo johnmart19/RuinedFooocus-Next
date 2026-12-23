@@ -4739,5 +4739,10 @@
   "desktop.the_model_chosen_in_images_name": "이미지에서 선택한 모델({name})",
   "desktop.this_result_has_no_file_to_use": "이 결과에는 사용할 파일이 없습니다.",
   "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "나머지를 그대로 두도록 모델에 요청합니다. 확실히 하려면 \"{tool}\"을(를) 사용하세요. 칠한 영역 밖은 바뀌지 않습니다.",
-  "desktop.the_model_chosen_in_images": "이미지에서 선택한 모델"
+  "desktop.the_model_chosen_in_images": "이미지에서 선택한 모델",
+  "desktop.models_vision_parts": "비전 부품",
+  "desktop.models_vision_part": "비전 부품",
+  "desktop.models_speed_up_parts": "가속 부품",
+  "desktop.models_speed_up_part": "가속 부품",
+  "desktop.models_tool_models": "도구 모델"
 }

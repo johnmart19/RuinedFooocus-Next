@@ -58,7 +58,7 @@ export function ListState({
         <EmptyState
           icon={CircleAlert}
           title={t("The list could not be loaded")}
-          description={error}
+          description={t(error)}
         >
           <button
             type="button"

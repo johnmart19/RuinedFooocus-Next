@@ -29,6 +29,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useI18n } from "@/i18n/useI18n";
+import { kindChoices } from "@/lib/modelKinds";
 import { formatSize } from "@/lib/formatSize";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -54,49 +55,6 @@ const MEDIA_TABS: Array<{ value: ModelMedia; label: string }> = [
   { value: "audio", label: "Audio" },
   { value: "chat", label: "Chat" },
 ];
-
-/** The types each media's models come in. */
-const INSTALLED_KINDS: Record<ModelMedia, Array<{ value: string; label: string }>> = {
-  images: [
-    { value: "all", label: "All types" },
-    { value: "checkpoints", label: "Checkpoints" },
-    { value: "loras", label: "LoRAs" },
-    { value: "embeddings", label: "Embeddings" },
-    { value: "text_encoders", label: "Text Encoders" },
-    { value: "vae", label: "VAE" },
-    { value: "controlnets", label: "ControlNets" },
-    { value: "model_patches", label: "Model patches" },
-    { value: "hypernetworks", label: "Hypernetworks" },
-    { value: "clip_vision", label: "CLIP vision" },
-    { value: "upscalers", label: "Upscalers" },
-  ],
-  video: [
-    { value: "all", label: "All types" },
-    { value: "checkpoints", label: "Video models" },
-    { value: "loras", label: "LoRAs" },
-    { value: "text_encoders", label: "Text Encoders" },
-    { value: "vae", label: "VAE" },
-    { value: "clip_vision", label: "CLIP vision" },
-    { value: "upscalers", label: "Upscalers" },
-    { value: "frame_interpolation", label: "Frame interpolation" },
-  ],
-  "3d": [
-    { value: "all", label: "All types" },
-    { value: "checkpoints", label: "3D models" },
-    { value: "loras", label: "LoRAs" },
-    { value: "vae", label: "VAE" },
-    { value: "clip_vision", label: "CLIP vision" },
-  ],
-  audio: [
-    { value: "all", label: "All types" },
-    { value: "checkpoints", label: "Audio models" },
-    { value: "loras", label: "LoRAs" },
-    { value: "text_encoders", label: "Text Encoders" },
-    { value: "vae", label: "VAE" },
-    { value: "audio_encoders", label: "Audio encoders" },
-  ],
-  chat: [{ value: "chat", label: "Chat (GGUF)" }],
-};
 
 /** Where each media's models can be downloaded from. */
 const MEDIA_SOURCES: Record<ModelMedia, DownloadTabSource[]> = {
@@ -151,7 +109,10 @@ export const ModelsPage: React.FC = () => {
   const [query, setQuery] = useState("");
   const [installed, setInstalled] = useState<InstalledModelItem[]>([]);
   const wanted = query.trim().toLowerCase();
-  const shownModels = wanted
+  // Only the types this tab really has, so no choice leads to an empty page.
+  const kinds = kindChoices(installed, media);
+  const shownKind = kinds.some((choice) => choice.value === kind) ? kind : "all";
+  const found = wanted
     ? installed.filter((item) =>
         [item.name, item.display_name, item.civitai_name, ...item.trigger_words]
           .join(" ")
@@ -159,6 +120,8 @@ export const ModelsPage: React.FC = () => {
           .includes(wanted),
       )
     : installed;
+  const shownModels =
+    shownKind === "all" ? found : found.filter((item) => item.kind === shownKind);
   const [catalogue, setCatalogue] = useState<CatalogueModelItem[]>([]);
   const [popular, setPopular] = useState<PopularPayload | null>(null);
   const [popularCategory, setPopularCategory] = useState("");
@@ -208,7 +171,7 @@ export const ModelsPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await apiFetch<{ items: InstalledModelItem[] }>(
-        `/api/v1/models/installed?kind=${encodeURIComponent(kind)}&media=${media}`,
+        `/api/v1/models/installed?kind=all&media=${media}`,
       );
       if (request !== browseRequest.current) return;
       setInstalled(res.items ?? []);
@@ -298,11 +261,11 @@ export const ModelsPage: React.FC = () => {
     }
   });
 
-  // Reload when the view changes; `kind` filters the installed list inside loadInstalled.
+  // Reload when the view changes; the type filter only narrows what is loaded.
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- the loaders raise their loading flag before fetching
     loadView(subTab, downloadSource, catalogueCategory);
-  }, [subTab, kind, media, downloadSource, catalogueCategory]);
+  }, [subTab, media, downloadSource, catalogueCategory]);
 
   // A new media tab starts on all of its types and its first download source.
   const chooseMedia = (next: ModelMedia) => {
@@ -312,10 +275,11 @@ export const ModelsPage: React.FC = () => {
       setSelectedModel(null);
     }
     setMedia(next);
-    setKind(next === "chat" ? "chat" : "all");
+    setKind("all");
     setDownloadSource(MEDIA_SOURCES[next][0]);
     setPopularCategory("");
     setPopularSort("");
+    setPopularBase(""); // An image model's LoRAs are not for video.
     if (next === "chat") setCatalogueCategory("chat");
     else if (catalogueCategory === "chat") setCatalogueCategory("all");
   };
@@ -411,15 +375,6 @@ export const ModelsPage: React.FC = () => {
   const activeCount = Object.values(downloads).filter(
     (item) => item.status === "downloading" || item.status === "paused",
   ).length;
-
-  // The installed models' classes: the For model menu of Civitai and Components.
-  const installedFamilies = Array.from(
-    new Set(
-      installed
-        .filter((item) => item.kind === "checkpoints" && item.family)
-        .map((item) => String(item.family)),
-    ),
-  ).sort();
 
   const refreshCurrent = async () => {
     if (subTab === "installed") {
@@ -602,13 +557,16 @@ export const ModelsPage: React.FC = () => {
                 {t("Sort into media folders")}
               </button>
             )}
-            {INSTALLED_KINDS[media].length > 1 && (
+            {kinds.length > 1 && (
               <RfSelect
                 size="sm"
                 ariaLabel={t("Type")}
-                value={kind}
+                value={shownKind}
                 onChange={(val) => setKind(val)}
-                options={INSTALLED_KINDS[media].map((k) => ({ value: k.value, label: t(k.label) }))}
+                options={[
+                  { value: "all", label: `${t("All types")} (${installed.length})` },
+                  ...kinds.map((k) => ({ value: k.value, label: `${t(k.label)} (${k.count})` })),
+                ]}
                 className="min-w-[8.75rem]"
               />
             )}
@@ -665,9 +623,9 @@ export const ModelsPage: React.FC = () => {
               base={popularBase}
               sort={popularSort}
               period={popularPeriod}
-              families={installedFamilies}
               mature={includeMature}
               paid={includePaid}
+              searching={Boolean(wanted)}
               onCategory={(val) => {
                 setPopularCategory(val);
                 loadPopular(downloadSource, val);
@@ -706,6 +664,15 @@ export const ModelsPage: React.FC = () => {
                   icon={SearchX}
                   title={t("No installed models match the current filter.")}
                 >
+                  {found.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setKind("all")}
+                      className="rf-btn-primary min-h-8 cursor-pointer px-3 text-xs"
+                    >
+                      {`${t("All types")} (${found.length})`}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setQuery("")}

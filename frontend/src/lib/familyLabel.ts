@@ -13,6 +13,8 @@ const NAMES: Record<string, string> = {
   FluxInpaint: "FLUX.1 Fill",
   FluxSchnell: "FLUX.1 schnell",
   Flux2: "FLUX.2",
+  Flux2Klein9B: "FLUX.2 Klein 9B",
+  Flux2Klein4B: "FLUX.2 Klein 4B",
   Flux3: "FLUX.3",
   GenmoMochi: "Mochi",
   HiDream: "HiDream",

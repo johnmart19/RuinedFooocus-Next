@@ -3,7 +3,7 @@ import { Download, Loader2, Play, ShieldCheck, X } from "lucide-react";
 import { apiFetch } from "@/api/client";
 import type { InstalledModelItem } from "@/api/types";
 import { ModelCompare } from "@/components/models/ModelCompare";
-import { kindLabel } from "@/components/models/modelKinds";
+import { kindLabel } from "@/lib/modelKinds";
 import { useCloseOnEscape } from "@/components/models/useCloseOnEscape";
 import { RfSelect } from "@/components/RfSelect";
 import { Badge } from "@/components/ui/Badge";

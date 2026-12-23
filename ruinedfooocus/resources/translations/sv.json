@@ -4739,5 +4739,10 @@
   "desktop.the_model_chosen_in_images_name": "Modellen som valts i Bilder ({name})",
   "desktop.this_result_has_no_file_to_use": "Resultatet har ingen fil att använda.",
   "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "Ber modellen behålla resten. För säkerhets skull, använd ”{tool}”: inget utanför det målade området ändras.",
-  "desktop.the_model_chosen_in_images": "Modellen som valts i Bilder"
+  "desktop.the_model_chosen_in_images": "Modellen som valts i Bilder",
+  "desktop.models_vision_parts": "Bildtolkningsdelar",
+  "desktop.models_vision_part": "Bildtolkningsdel",
+  "desktop.models_speed_up_parts": "Snabbhetsdelar",
+  "desktop.models_speed_up_part": "Snabbhetsdel",
+  "desktop.models_tool_models": "Verktygsmodeller"
 }

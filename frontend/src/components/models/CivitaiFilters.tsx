@@ -22,9 +22,9 @@ export function CivitaiFilters({
   base,
   sort,
   period,
-  families,
   mature,
   paid,
+  searching,
   onCategory,
   onBase,
   onSort,
@@ -37,10 +37,10 @@ export function CivitaiFilters({
   base: string;
   sort: string;
   period: string;
-  /** The families of the installed models. */
-  families: string[];
   mature: boolean;
   paid: boolean;
+  /** Words are searched for: over all time, whatever the period says. */
+  searching: boolean;
   onCategory: (value: string) => void;
   onBase: (value: string) => void;
   onSort: (value: string) => void;
@@ -51,7 +51,8 @@ export function CivitaiFilters({
   const { t } = useI18n();
   // A family asked for by a link (Settings > Model Library) is listed even when no
   // model of it is installed yet.
-  const bases = base && !families.includes(base) ? [...families, base] : families;
+  const listed = payload.made_for ?? [];
+  const bases = base && !listed.includes(base) ? [...listed, base] : listed;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <FilterChips
@@ -89,7 +90,8 @@ export function CivitaiFilters({
         <RfSelect
           size="sm"
           ariaLabel={t("Period")}
-          value={period}
+          value={searching ? "All time" : period}
+          disabled={searching}
           onChange={onPeriod}
           options={payload.periods || []}
           className="min-w-[6.875rem]"

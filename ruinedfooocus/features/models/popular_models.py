@@ -79,6 +79,9 @@ _EXTRA_FAMILIES = {
     "qwen21": "QwenImage21",
     "flux3": "Flux3",
     "flux2": "Flux2",
+    "flux2d": "Flux2",
+    "flux2klein9bbase": "Flux2Klein9B",
+    "flux2klein4bbase": "Flux2Klein4B",
     "ideogram": "Ideogram4",
     "ideogram40": "Ideogram4",
     "ideogram46": "Ideogram4",
@@ -99,7 +102,11 @@ _EXTRA_FAMILIES = {
     "ltxv23": "LTXAV",
     "ltxv25": "LTXAV",
 }
+# Families of the names above, and the installed model's class they are for as well.
+_SAME_CLASS = {"Flux2Klein9B": "Flux2", "Flux2Klein4B": "Flux2", "Ideogram4": "Ideogram46"}
 _locks, _locks_guard = {}, threading.Lock()
+# Searches of the last minutes: they are not worth a file each.
+_searches = {}
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._ ()+-]")
 
 
@@ -149,8 +156,9 @@ def _thumbnail_url(url, video=None):
     return civitai_still_url(url, THUMBNAIL_WIDTH, video=video)
 
 
-def parse_civitai(items, category, *, include_mature=False):
-    """Listed models this application can run, each with one verifiable file."""
+def parse_civitai(items, category, *, include_mature=False, wanted=None):
+    """Listed models this application can run, each with one verifiable file (``wanted``:
+    of the version made for that model class)."""
     entries = []
     for item in items if isinstance(items, list) else []:
         if not isinstance(item, dict) or item.get("type") not in _CIVITAI_TYPES[category]:
@@ -163,6 +171,7 @@ def parse_civitai(items, category, *, include_mature=False):
             for version in versions
             if version.get("availability", "Public") == "Public"
             and ((family := supported_family(version.get("baseModel"))) or category in _FAMILY_FREE)
+            and made_for(family, wanted)
             for file in sorted(
                 (f for f in version.get("files") or [] if isinstance(f, dict)),
                 key=lambda file: not file.get("primary"),
@@ -385,6 +394,20 @@ def resolve_civitai_download(url):
     raise ValueError("This Civitai version has no verified model or workflow file RF can download.")
 
 
+def made_for(family, wanted):
+    """Whether a file of this family is for the model class ``wanted`` ("media:..." and
+    None: any)."""
+    if not wanted or wanted.startswith("media:"):
+        return True
+    return wanted in (family, _SAME_CLASS.get(family))
+
+
+def listed_classes(cache_dir=None):
+    """The model classes Civitai has a base model for."""
+    families = {supported_family(name) for name in civitai_base_models(cache_dir)} - {None}
+    return sorted(families | {_SAME_CLASS[f] for f in families if f in _SAME_CLASS})
+
+
 def civitai_base_models(cache_dir=None):
     """Civitai's base-model names ("SDXL 1.0", "Anima"...), read from its enums once a
     day and kept on disk; [] when never read."""
@@ -416,11 +439,13 @@ def base_models_for(model_class, cache_dir=None):
             if (family := supported_family(name)) and class_media(family) == medium
         ]
     return [
-        name for name in civitai_base_models(cache_dir) if supported_family(name) == model_class
+        name
+        for name in civitai_base_models(cache_dir)
+        if made_for(supported_family(name), model_class)
     ]
 
 
-def query(source, category, sort, period, *, include_mature=False, bases=()):
+def query(source, category, sort, period, *, include_mature=False, bases=(), text=""):
     """One request to a public listing; returns its raw item list."""
     if source == "Civitai":
         params = dict(
@@ -432,6 +457,9 @@ def query(source, category, sort, period, *, include_mature=False, bases=()):
         )
         if bases:
             params["baseModels"] = list(bases)
+        if text:
+            # A period would leave out most of what the words find.
+            params.update(query=text, period=PERIODS["All time"])
         data = _get_json("https://civitai.com/api/v1/models", params)
         return data.get("items") if isinstance(data, dict) else []
     return _get_json(
@@ -624,10 +652,12 @@ def load(
     fetch_items=None,
     now=None,
     base=None,
+    text="",
 ):
     """The list for one selection: fresh when possible, otherwise the last good one.
 
-    ``base`` (a ComfyUI model class) lists only what is made for that model.
+    ``base`` (a ComfyUI model class) lists only what is made for that model. ``text``
+    searches the whole site, over all time, in the chosen order (Civitai, online).
 
     Returns `entries`, `fetched` (UTC text or None), `stale` and `error`. Artwork
     is fetched separately by `fetch_artwork`, so a list never waits for pictures.
@@ -636,6 +666,8 @@ def load(
     if source == "ComfyUI":
         return _templates(category, sort)
     now = time.time() if now is None else now
+    if text and source == "Civitai" and not (offline if is_offline is None else is_offline)():
+        return _search(text, category, sort, include_mature, base, cache_dir, now)
     path = _cache_file(cache_dir, source, category, sort, period, include_mature, base)
     saved = _saved(path)
     blocked = (offline if is_offline is None else is_offline)()
@@ -678,15 +710,10 @@ def load(
                 )
             )
             entries = (
-                parse_civitai(items, category, include_mature=include_mature)
+                parse_civitai(items, category, include_mature=include_mature, wanted=base)
                 if source == "Civitai"
                 else parse_huggingface(items)
             )
-            if base:
-                # Only what is made for that model (Civitai's base names can be wider).
-                entries = [
-                    e for e in entries if (base.startswith("media:") or e.get("family") == base)
-                ]
             fetched = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
             path.parent.mkdir(parents=True, exist_ok=True)
             temporary = path.with_suffix(".tmp")
@@ -702,6 +729,44 @@ def load(
             stale=bool(saved),
             error=f"The {source} list could not be refreshed: {str(error)[:160]}",
         )
+
+
+def _search(text, category, sort, include_mature, base, cache_dir, now):
+    """What Civitai finds for these words."""
+    key = (text.casefold(), category, sort, bool(include_mature), base)
+    asked, entries = _searches.get(key, (0, None))
+    if entries is None or not 0 <= now - asked < 600:
+        try:
+            items = query(
+                "Civitai",
+                category,
+                sort,
+                "All time",
+                include_mature=include_mature,
+                bases=base_models_for(base, cache_dir) if base else (),
+                text=text,
+            )
+        except Exception as error:
+            message = f"Civitai could not be searched: {str(error)[:160]}"
+            return dict(entries=[], fetched=None, stale=False, error=message)
+        entries = parse_civitai(items, category, include_mature=include_mature, wanted=base)
+        # Civitai mixes in what only mentions the words: named so first, each in the order
+        # that was asked for.
+        words = text.casefold().split()
+        by = {"Most downloaded": "downloads", "Highest rated": "likes", "Newest": "published"}[sort]
+        entries.sort(
+            key=lambda entry: (
+                all(word in str(entry.get("name")).casefold() for word in words),
+                bool(entry.get(by)),
+                entry.get(by) or 0,
+            ),
+            reverse=True,
+        )
+        while len(_searches) >= 20:
+            _searches.pop(next(iter(_searches)), None)
+        _searches[key] = (now, entries)
+    fetched = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    return dict(entries=entries, fetched=fetched, stale=False, error="")
 
 
 def _templates(category, sort):

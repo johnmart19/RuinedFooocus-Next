@@ -4735,5 +4735,10 @@
   "The model chosen in Images ({name})": "desktop.the_model_chosen_in_images_name",
   "This result has no file to use.": "desktop.this_result_has_no_file_to_use",
   "Asks the model to keep the rest. To be sure, use \"{tool}\": nothing outside the painted area changes.": "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_",
-  "The model chosen in Images": "desktop.the_model_chosen_in_images"
+  "The model chosen in Images": "desktop.the_model_chosen_in_images",
+  "Vision parts": "desktop.models_vision_parts",
+  "Vision part": "desktop.models_vision_part",
+  "Speed-up parts": "desktop.models_speed_up_parts",
+  "Speed-up part": "desktop.models_speed_up_part",
+  "Tool models": "desktop.models_tool_models"
 }

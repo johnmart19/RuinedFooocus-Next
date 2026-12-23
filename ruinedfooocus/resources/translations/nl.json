@@ -4739,5 +4739,10 @@
   "desktop.the_model_chosen_in_images_name": "Het model gekozen bij Afbeeldingen ({name})",
   "desktop.this_result_has_no_file_to_use": "Dit resultaat heeft geen bestand om te gebruiken.",
   "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "Vraagt het model de rest te behouden. Gebruik voor de zekerheid \"{tool}\": buiten het geschilderde gebied verandert niets.",
-  "desktop.the_model_chosen_in_images": "Het model gekozen bij Afbeeldingen"
+  "desktop.the_model_chosen_in_images": "Het model gekozen bij Afbeeldingen",
+  "desktop.models_vision_parts": "Beeldherkenningsdelen",
+  "desktop.models_vision_part": "Beeldherkenningsdeel",
+  "desktop.models_speed_up_parts": "Versnellingsdelen",
+  "desktop.models_speed_up_part": "Versnellingsdeel",
+  "desktop.models_tool_models": "Hulpmiddelmodellen"
 }

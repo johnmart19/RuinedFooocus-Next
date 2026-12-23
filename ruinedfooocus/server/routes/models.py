@@ -428,7 +428,8 @@ def list_installed_models(
         "all",
         description=(
             "all | checkpoints | loras | embeddings | upscalers | controlnets | vae | "
-            "text_encoders | hypernetworks | chat"
+            "text_encoders | clip_vision | model_patches | hypernetworks | audio_encoders | "
+            "frame_interpolation | chat | audio_cpp | chat_vision | chat_speed | tools"
         ),
     ),
     q: str = Query("", description="Search filter"),
@@ -439,6 +440,8 @@ def list_installed_models(
     if guest and kind not in ("all", *GUEST_KINDS):
         return {"items": [], "total": 0}
     items = installed_items(kind, q, media)
+    if not guest:
+        items += _helper_files(kind, q, media)
     # A LoRA Civitai doesn't know: the family the last Model Library scan read from it.
     if any(item["kind"] == "loras" and not item["family"] for item in items):
         import ruinedfooocus.app.state as shared
@@ -454,6 +457,54 @@ def list_installed_models(
     if guest:
         items = [{**item, "path": item["name"]} for item in items if item["kind"] in GUEST_KINDS]
     return {"items": items, "total": len(items)}
+
+
+def _helper_files(kind, q, media):
+    """Model files that belong to other models or tools: Chat's vision and speed-up parts,
+    background removal and face finding. Listed so that everything on the disk is seen."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.chat.gguf_metadata import is_projector
+    from ruinedfooocus.features.chat.gguf_split import part_names
+    from ruinedfooocus.features.chat.llama_models import local_models
+
+    found = []
+    if media in ("all", "chat"):
+        whole = [Path(path) for path in local_models().values()]
+        listed = {path.with_name(name) for path in whole for name in part_names(path)}
+        for key in ("path_llm", "path_vision"):
+            folders = shared.path_manager.paths.get(key) or []
+            for folder in [folders] if isinstance(folders, str) else folders:
+                for path in shared.path_manager.get_abspath(folder).rglob("*.gguf"):
+                    path = path.resolve()
+                    if path not in listed:
+                        listed.add(path)
+                        found.append(("chat_vision" if is_projector(path) else "chat_speed", path))
+    if media in ("all", "images"):
+        for category in ("background_removal", "detection"):
+            for _name, path in _local_category_files(shared.path_manager, category):
+                found.append(("tools", path))
+    rows = []
+    for item_kind, path in sorted(found, key=lambda row: (row[0], row[1].name.casefold())):
+        if kind not in ("all", item_kind) or q.strip().casefold() not in path.name.casefold():
+            continue
+        try:
+            size = path.stat().st_size
+        except OSError:  # Moved or deleted meanwhile.
+            continue
+        rows.append(
+            {
+                "kind": item_kind,
+                "name": path.name,
+                "display_name": path.name,
+                "family": None,
+                "path": str(path),
+                "size_bytes": size,
+                "preview_url": None,
+                "trigger_words": [],
+                "media": "images" if item_kind == "tools" else "chat",
+            }
+        )
+    return rows
 
 
 def installed_items(kind="all", q="", media="all"):
@@ -1338,7 +1389,12 @@ def get_popular_models(
 
     if source not in popular_models.SOURCES:
         raise HTTPException(400, f"Choose one of {popular_models.SOURCES}")
-    cat = category or popular_models.CATEGORIES[source][0]
+    categories = {name: list(values) for name, values in popular_models.CATEGORIES.items()}
+    if media == "video":  # Civitai has next to nothing else for video models.
+        categories["Civitai"] = categories["Civitai"][:2]
+    cat = category or categories[source][0]
+    query = q.strip()
+    searched = bool(query) and source == "Civitai" and not shared.models.offline
     sort_name = sort or next(iter(popular_models.SORTS[source]))
     cache_dir = configured_cache_root(shared.path_manager) / "popular"
 
@@ -1356,6 +1412,7 @@ def get_popular_models(
                 include_mature=include_mature,
                 # The Video tab asks Civitai for video base models, not its overall top.
                 base=base or ("media:video" if media == "video" else None),
+                text=query if searched else "",
             )
             raw_items = loaded.get("entries") or []
             status = loaded.get("error") or (
@@ -1378,7 +1435,7 @@ def get_popular_models(
         except Exception as error:
             raw_items, status = [], str(error)
 
-    query = q.strip().casefold()
+    query = "" if searched else query.casefold()  # The site has found them by the words.
     items = []
     for item in raw_items:
         title = str(item.get("title") or item.get("name") or item.get("filename") or "")
@@ -1451,11 +1508,21 @@ def get_popular_models(
         "sort": sort_name,
         "status": status,
         "sources": list(popular_models.SOURCES),
-        "categories": {k: list(v) for k, v in popular_models.CATEGORIES.items()},
+        "categories": categories,
+        "made_for": _made_for(media, cache_dir) if source == "Civitai" else [],
         "sorts": {k: list(v.keys()) for k, v in popular_models.SORTS.items()},
         "periods": list(popular_models.PERIODS.keys()),
         "items": items[:100],
     }
+
+
+def _made_for(media, cache_dir):
+    """The installed models' classes that Civitai lists something for."""
+    from ruinedfooocus.features.models import popular_models
+
+    listed = set(popular_models.listed_classes(cache_dir))
+    items = installed_items("checkpoints", "", "video" if media == "video" else "images")
+    return sorted({item["family"] for item in items if item["family"] in listed})
 
 
 @router.post("/popular/download", dependencies=[Depends(require_owner_mode)])

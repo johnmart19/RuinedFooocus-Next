@@ -4739,5 +4739,10 @@
   "desktop.the_model_chosen_in_images_name": "Le modèle choisi dans Images ({name})",
   "desktop.this_result_has_no_file_to_use": "Ce résultat n’a aucun fichier à utiliser.",
   "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "Demande au modèle de conserver le reste. Pour en être sûr, utilisez « {tool} » : rien ne change hors de la zone peinte.",
-  "desktop.the_model_chosen_in_images": "Le modèle choisi dans Images"
+  "desktop.the_model_chosen_in_images": "Le modèle choisi dans Images",
+  "desktop.models_vision_parts": "Parties de vision",
+  "desktop.models_vision_part": "Partie de vision",
+  "desktop.models_speed_up_parts": "Parties d'accélération",
+  "desktop.models_speed_up_part": "Partie d'accélération",
+  "desktop.models_tool_models": "Modèles d'outils"
 }

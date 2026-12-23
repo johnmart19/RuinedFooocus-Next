@@ -4739,5 +4739,10 @@
   "desktop.the_model_chosen_in_images_name": "Il modello scelto in Immagini ({name})",
   "desktop.this_result_has_no_file_to_use": "Questo risultato non ha un file da usare.",
   "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "Chiede al modello di mantenere il resto. Per sicurezza usa «{tool}»: fuori dall’area dipinta non cambia nulla.",
-  "desktop.the_model_chosen_in_images": "Il modello scelto in Immagini"
+  "desktop.the_model_chosen_in_images": "Il modello scelto in Immagini",
+  "desktop.models_vision_parts": "Parti per la visione",
+  "desktop.models_vision_part": "Parte per la visione",
+  "desktop.models_speed_up_parts": "Parti di accelerazione",
+  "desktop.models_speed_up_part": "Parte di accelerazione",
+  "desktop.models_tool_models": "Modelli degli strumenti"
 }

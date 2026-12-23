@@ -145,10 +145,13 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     headers.set("Content-Type", "application/json");
   }
   const url = path.startsWith("http") ? path : `${getApiBaseUrl()}${path}`;
-  const resp = await fetch(url, {
-    ...init,
-    headers,
-    credentials: "include",
+  const resp = await fetch(url, { ...init, headers, credentials: "include" }).catch((err) => {
+    // The browser's own words for a lost connection ("Failed to fetch") help nobody.
+    if (err instanceof TypeError)
+      throw new Error(
+        "RuinedFooocus does not answer. Check that it is still running, then try again.",
+      );
+    throw err;
   });
   if (resp.status === 401 && !path.startsWith("/api/v1/auth/") && onUnauthorized) {
     onUnauthorized();

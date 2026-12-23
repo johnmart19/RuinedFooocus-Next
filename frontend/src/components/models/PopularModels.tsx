@@ -16,6 +16,8 @@ export interface PopularPayload {
   categories: Record<string, string[]>;
   sorts: Record<string, string[]>;
   periods: string[];
+  /** Civitai: the installed models' classes it lists something for. */
+  made_for?: string[];
   items: Array<Record<string, unknown>>;
 }
 

@@ -1,7 +1,7 @@
 import { mediaUrl } from "@/api/client";
 import type { InstalledModelItem } from "@/api/types";
 import { MODEL_GRID, ModelCard } from "@/components/models/ModelCard";
-import { kindLabel } from "@/components/models/modelKinds";
+import { kindLabel } from "@/lib/modelKinds";
 import { ModelPlaceholder } from "@/components/models/ModelPlaceholder";
 import { useI18n } from "@/i18n/useI18n";
 import { familyLabel } from "@/lib/familyLabel";
