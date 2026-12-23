@@ -4399,5 +4399,6 @@
   "editor_tools.add_at_least_one_more_picture_for_a_grid": "Añade al menos una imagen más para la cuadrícula.",
   "editor_tools.paint_the_mask_in_the_picture_first": "Pinta primero la máscara en la imagen.",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Nada cambió: ajusta primero los valores de esta herramienta.",
-  "editor_tools.picture_effects": "Efectos de imagen"
+  "editor_tools.picture_effects": "Efectos de imagen",
+  "editor_tools.already_in_gallery": "Ya está en la galería: {name}"
 }

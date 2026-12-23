@@ -476,6 +476,8 @@ export interface InstalledModelItem {
   path: string;
   size_bytes: number | null;
   preview_url: string | null;
+  /** Its only previews are rated mature: blurred until pointed at. */
+  mature_preview?: boolean;
   trigger_words: string[];
   civitai_name?: string | null;
 }

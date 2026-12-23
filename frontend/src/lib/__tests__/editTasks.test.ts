@@ -27,7 +27,10 @@ describe("the Editor's simple start", () => {
   });
 
   it("writes the request the user need not know", () => {
-    assert.match(taskPrompt(task("remove"), "the lamp"), /^Remove the lamp completely, .* background/);
+    assert.match(
+      taskPrompt(task("remove"), "the lamp"),
+      /^Remove the lamp completely, .* background/,
+    );
     assert.match(taskPrompt(task("redraw"), ""), /^Restore/);
     assert.match(taskPrompt(task("redraw"), "Keep the hat."), /text\. Keep the hat\.$/);
     assert.equal(taskPrompt(null, "as typed"), "as typed");

@@ -51,7 +51,10 @@ export const VoiceSettings: React.FC<{
           method: "POST",
         });
         setDownloading(model.name);
-        pushToast("info", t("Downloading {name}. Follow it under Downloads.", { name: model.name }));
+        pushToast(
+          "info",
+          t("Downloading {name}. Follow it under Downloads.", { name: model.name }),
+        );
         // Checked every few seconds until the status lists it as installed.
         const poll = async () => {
           const fresh = await onRefresh();

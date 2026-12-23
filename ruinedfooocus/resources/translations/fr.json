@@ -4399,5 +4399,6 @@
   "editor_tools.add_at_least_one_more_picture_for_a_grid": "Ajoutez au moins une autre image pour une grille.",
   "editor_tools.paint_the_mask_in_the_picture_first": "Peignez d’abord le masque dans l’image.",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Rien n’a changé : réglez d’abord les valeurs de cet outil.",
-  "editor_tools.picture_effects": "Effets d’image"
+  "editor_tools.picture_effects": "Effets d’image",
+  "editor_tools.already_in_gallery": "Déjà dans la galerie : {name}"
 }

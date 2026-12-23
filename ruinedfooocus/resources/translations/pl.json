@@ -4399,5 +4399,6 @@
   "editor_tools.add_at_least_one_more_picture_for_a_grid": "Dodaj co najmniej jeszcze jeden obraz do siatki.",
   "editor_tools.paint_the_mask_in_the_picture_first": "Najpierw namaluj maskę na obrazie.",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Nic się nie zmieniło: najpierw ustaw wartości tego narzędzia.",
-  "editor_tools.picture_effects": "Efekty obrazu"
+  "editor_tools.picture_effects": "Efekty obrazu",
+  "editor_tools.already_in_gallery": "Już w galerii: {name}"
 }

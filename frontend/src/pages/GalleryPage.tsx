@@ -33,6 +33,7 @@ import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { SettingsList } from "@/components/gallery/SettingsList";
+import { toolResult } from "@/lib/editorTools";
 import { modelName } from "@/lib/modelName";
 import { latestOnly } from "@/lib/latest";
 import { selectionOnPage, type GallerySelection } from "@/lib/gallerySelection";
@@ -533,7 +534,10 @@ export const GalleryPage: React.FC = () => {
                   <div className="p-2">
                     <div className="text-[0.6875rem] font-medium truncate">{item.filename}</div>
                     <div className="text-[0.625rem] text-[var(--rf-text-dim)] truncate">
-                      {modelName(item.model) || `${item.width || "?"}×${item.height || "?"}`}
+                      {(toolResult(String(item.model ?? "")) &&
+                        t(toolResult(String(item.model)))) ||
+                        modelName(item.model) ||
+                        `${item.width || "?"}×${item.height || "?"}`}
                     </div>
                   </div>
                 </button>

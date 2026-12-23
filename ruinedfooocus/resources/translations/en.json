@@ -4399,5 +4399,6 @@
   "editor_tools.add_at_least_one_more_picture_for_a_grid": "Add at least one more picture for a grid.",
   "editor_tools.paint_the_mask_in_the_picture_first": "Paint the mask in the picture first.",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Nothing changed: set the values of this tool first.",
-  "editor_tools.picture_effects": "Picture effects"
+  "editor_tools.picture_effects": "Picture effects",
+  "editor_tools.already_in_gallery": "Already in the Gallery: {name}"
 }

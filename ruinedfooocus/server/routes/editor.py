@@ -707,6 +707,15 @@ def editor_save_to_gallery(session_id: str, request: Request):
     _, snap = _session(session_id, owner)
     outputs_dir = Path(shared.path_manager.model_paths["temp_outputs_path"]).resolve()
     outputs_dir.mkdir(parents=True, exist_ok=True)
+    current = Path(snap.current.path).resolve()
+    if current.is_relative_to(outputs_dir):
+        # A tool's result is stored there when it is made: no second copy.
+        return {
+            "path": str(current),
+            "filename": current.name,
+            "url": media_file_url(current),
+            "already": True,
+        }
     target = outputs_dir / f"rf-edit-{uuid.uuid4().hex[:10]}.png"
     with Image.open(snap.current.path) as img:
         img.load()

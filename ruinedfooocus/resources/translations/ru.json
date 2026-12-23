@@ -4399,5 +4399,6 @@
   "editor_tools.add_at_least_one_more_picture_for_a_grid": "Для сетки добавьте ещё хотя бы одну картинку.",
   "editor_tools.paint_the_mask_in_the_picture_first": "Сначала закрасьте маску на картинке.",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Ничего не изменилось: сначала задайте значения инструмента.",
-  "editor_tools.picture_effects": "Эффекты картинки"
+  "editor_tools.picture_effects": "Эффекты картинки",
+  "editor_tools.already_in_gallery": "Уже в галерее: {name}"
 }

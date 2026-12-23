@@ -1114,7 +1114,7 @@ export const ModelsPage: React.FC = () => {
                           onError={(e) => {
                             e.currentTarget.style.display = "none";
                           }}
-                          className="relative w-full h-full object-cover"
+                          className={`relative w-full h-full object-cover ${item.mature_preview ? "rf-mature" : ""}`}
                         />
                       )}
                       <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white">
@@ -1156,7 +1156,7 @@ export const ModelsPage: React.FC = () => {
                           onError={(e) => {
                             e.currentTarget.style.display = "none";
                           }}
-                          className="relative w-full h-full object-cover"
+                          className={`relative w-full h-full object-cover ${item.mature_preview ? "rf-mature" : ""}`}
                         />
                       )}
                     </div>

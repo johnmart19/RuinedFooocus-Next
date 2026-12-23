@@ -34,6 +34,25 @@ const MASKS: Record<string, string> = {
   channel: "From a color channel",
   invert: "Swap inside and outside",
 };
+/** What the Gallery calls a tool's result; it is saved with the tool's id as its model. */
+const RESULTS: Record<string, string> = {
+  "image-mask": "Make or change a mask",
+  "image-transform": "Resize, crop, turn",
+  "image-color": "Colors and text",
+  "image-grid": "Image grid",
+  "image-composite": "Put on a background",
+  "image-curves": "RGB curves",
+  "glsl-effect": "Picture effects",
+  "image-blur": "Blur image",
+  "image-sharpen": "Sharpen image",
+  "adjust-brightness": "Adjust brightness",
+  "adjust-contrast": "Adjust contrast",
+  rembg: "Remove background",
+  detect: "Detect objects (RT-DETR)",
+  segment: "Segment (SAM)",
+};
+export const toolResult = (model: string): string => RESULTS[model] ?? "";
+
 export const TOOL_CHOICES = { TRANSFORMS, FITS, FLIPS, BORDERS, COLORS, MASKS };
 
 // "sdr-to-hdr" writes HDR files only and is chosen with the output format in Images.

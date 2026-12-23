@@ -4399,5 +4399,6 @@
   "editor_tools.add_at_least_one_more_picture_for_a_grid": "Voeg voor een raster minstens één beeld toe.",
   "editor_tools.paint_the_mask_in_the_picture_first": "Schilder eerst het masker in het beeld.",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Er is niets veranderd: stel eerst de waarden van dit hulpmiddel in.",
-  "editor_tools.picture_effects": "Beeldeffecten"
+  "editor_tools.picture_effects": "Beeldeffecten",
+  "editor_tools.already_in_gallery": "Staat al in de galerij: {name}"
 }

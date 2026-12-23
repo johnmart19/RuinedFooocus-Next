@@ -997,11 +997,18 @@ export const EditorPage: React.FC = () => {
   const handleSaveToGallery = async () => {
     if (!snapshot || busy) return null;
     try {
-      const saved = await apiFetch<{ path: string; filename: string; url: string }>(
-        `/api/v1/editor/sessions/${snapshot.session_id}/save-to-gallery`,
-        { method: "POST" },
+      const saved = await apiFetch<{
+        path: string;
+        filename: string;
+        url: string;
+        already?: boolean;
+      }>(`/api/v1/editor/sessions/${snapshot.session_id}/save-to-gallery`, { method: "POST" });
+      pushToast(
+        "success",
+        saved.already
+          ? t("Already in the Gallery: {name}", { name: saved.filename })
+          : `${t("Saved to Gallery")}: ${saved.filename}`,
       );
-      pushToast("success", `${t("Saved to Gallery")}: ${saved.filename}`);
       return saved;
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Save to Gallery failed.");

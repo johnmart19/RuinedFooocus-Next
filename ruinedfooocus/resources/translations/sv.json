@@ -4399,5 +4399,6 @@
   "editor_tools.add_at_least_one_more_picture_for_a_grid": "Lägg till minst en bild till för ett rutnät.",
   "editor_tools.paint_the_mask_in_the_picture_first": "Måla masken i bilden först.",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Inget ändrades: ställ först in verktygets värden.",
-  "editor_tools.picture_effects": "Bildeffekter"
+  "editor_tools.picture_effects": "Bildeffekter",
+  "editor_tools.already_in_gallery": "Finns redan i galleriet: {name}"
 }

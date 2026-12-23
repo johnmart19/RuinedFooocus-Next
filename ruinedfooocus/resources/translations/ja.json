@@ -4399,5 +4399,6 @@
   "editor_tools.add_at_least_one_more_picture_for_a_grid": "グリッドには画像をもう1枚以上追加してください。",
   "editor_tools.paint_the_mask_in_the_picture_first": "先に画像にマスクを塗ってください。",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "変わっていません。先にこのツールの値を設定してください。",
-  "editor_tools.picture_effects": "画像エフェクト"
+  "editor_tools.picture_effects": "画像エフェクト",
+  "editor_tools.already_in_gallery": "すでにギャラリーにあります：{name}"
 }

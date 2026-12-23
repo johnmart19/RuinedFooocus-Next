@@ -1588,7 +1588,7 @@ export const ImageInspector: React.FC<{
                                 onError={(e) => {
                                   e.currentTarget.style.display = "none";
                                 }}
-                                className="relative w-full h-full object-cover"
+                                className={`relative w-full h-full object-cover ${"mature_preview" in info && info.mature_preview ? "rf-mature" : ""}`}
                               />
                             )}
                             {cardView && info?.family && (
@@ -1743,7 +1743,7 @@ export const ImageInspector: React.FC<{
                               onError={(e) => {
                                 e.currentTarget.style.display = "none";
                               }}
-                              className="relative w-full h-full object-cover"
+                              className={`relative w-full h-full object-cover ${"mature_preview" in meta && meta.mature_preview ? "rf-mature" : ""}`}
                             />
                           )}
                           {cardView && meta?.family && (
@@ -1851,7 +1851,7 @@ export const ImageInspector: React.FC<{
                                 onError={(e) => {
                                   e.currentTarget.style.display = "none";
                                 }}
-                                className="relative w-full h-full object-cover"
+                                className={`relative w-full h-full object-cover ${"mature_preview" in embInfo && embInfo.mature_preview ? "rf-mature" : ""}`}
                               />
                             )}
                             {cardView && sessionEntry && (

@@ -4399,5 +4399,6 @@
   "editor_tools.add_at_least_one_more_picture_for_a_grid": "请至少再添加一张图片以生成网格。",
   "editor_tools.paint_the_mask_in_the_picture_first": "请先在图片上涂抹蒙版。",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "没有变化：请先设置此工具的数值。",
-  "editor_tools.picture_effects": "图片效果"
+  "editor_tools.picture_effects": "图片效果",
+  "editor_tools.already_in_gallery": "已在图库中：{name}"
 }

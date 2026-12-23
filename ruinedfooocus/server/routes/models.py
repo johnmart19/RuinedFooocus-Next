@@ -360,6 +360,19 @@ def _preview_for_model(
     return None
 
 
+def _mature_preview(meta, path):
+    """Whether Civitai has no picture for this model rated for everyone (levels 1 and 2):
+    its preview is blurred until pointed at. The user's own preview file is shown as it is."""
+    from ruinedfooocus.features.models.model_previews import local_preview
+
+    levels = [
+        image.get("nsfwLevel") or 1
+        for image in meta.get("images") or []
+        if isinstance(image, dict) and image.get("type", "image") == "image"
+    ]
+    return bool(levels) and min(levels) > 2 and not local_preview(path)
+
+
 GUEST_KINDS = ("checkpoints", "loras", "embeddings")
 
 
@@ -503,6 +516,7 @@ def installed_items(kind="all", q="", media="all"):
                         cache_root=cache_root,
                     )
                     or default_url,
+                    "mature_preview": _mature_preview(meta, path),
                     "trigger_words": clean_trigger_words(meta.get("trainedWords")),
                     "civitai_name": meta.get("model", {}).get("name")
                     if isinstance(meta.get("model"), dict)
