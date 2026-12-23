@@ -129,6 +129,22 @@ def _process_vram(pids):
     return used
 
 
+def _own_vram(torch) -> int:
+    """What this process holds on the card, by its own count: under WSL the driver tells
+    nobody which process uses the memory, and RF's own models passed for another program's."""
+    held = 0
+    try:
+        held += int(torch.cuda.memory_reserved())
+    except Exception:
+        pass
+    aimdo = sys.modules.get("comfy_aimdo.control")  # ComfyUI's DynamicVRAM weights.
+    try:
+        held += int(aimdo.get_total_vram_usage()) if aimdo is not None else 0
+    except Exception:
+        pass
+    return held
+
+
 def _device_vram(roles):
     """The GPU's memory where Windows' counters do not exist: the driver's own free and
     total (CUDA, ROCm, Intel XPU)."""
@@ -141,6 +157,8 @@ def _device_vram(roles):
         else:
             return None
         used = _process_vram(roles)
+        if os.getpid() in roles and not used.get(os.getpid()):
+            used = {**used, os.getpid(): min(_own_vram(torch), int(total) - int(free))}
     except Exception:
         return None
     by_role = {}

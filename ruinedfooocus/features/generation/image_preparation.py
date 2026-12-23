@@ -590,9 +590,9 @@ def image_readiness(data):
         if not present:
             missing[path] = request.expected_size
             if captured.offline:
-                reason = f"Offline mode: image {item.role} is missing: {item.name}."
+                reason = f"Offline mode: image {item.role} is missing: {path.name}."
             elif not reason and not request.url:
-                reason = f"The selected local image {item.role} is missing: {item.name}. Install it locally."
+                reason = f"The selected local image {item.role} is missing: {path.name}. Install it locally."
             elif not reason:
                 url = urlparse(request.url)
                 if url.scheme != "https" and not (
@@ -1424,7 +1424,9 @@ def prepare_image_assets(data, *, check_cancelled, progress=None, service=prepar
             check_cancelled()
             if item.signature is not None and not item.request.destination.is_file():
                 if captured.offline:
-                    raise ValueError(f"Offline mode: image {item.role} is missing: {item.name}.")
+                    raise ValueError(
+                        f"Offline mode: image {item.role} is missing: {item.request.destination.name}."
+                    )
                 raise FileNotFoundError(
                     f"Captured image {item.role} was removed after submission: {item.name}. Choose it again."
                 )
@@ -1443,7 +1445,9 @@ def prepare_image_assets(data, *, check_cancelled, progress=None, service=prepar
             ):
                 continue
             if captured.offline and not item.request.destination.is_file():
-                raise ValueError(f"Offline mode: image {item.role} is missing: {item.name}.")
+                raise ValueError(
+                    f"Offline mode: image {item.role} is missing: {item.request.destination.name}."
+                )
             if item.signature is not None:
                 raise FileNotFoundError(
                     f"Captured image {item.role} was removed after submission: {item.name}. Choose it again."

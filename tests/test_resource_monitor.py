@@ -68,6 +68,29 @@ class LinuxGpuTests(unittest.TestCase):
         self.assertEqual(vram["rf_by_role"], {"chat": 6 * GIB})
         self.assertEqual(vram["others"], 3 * GIB)
 
+    def test_under_wsl_rf_counts_its_own_models(self):
+        import os
+        import sys
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from ruinedfooocus.app import resource_monitor as monitor
+
+        cuda = SimpleNamespace(
+            is_available=lambda: True,
+            mem_get_info=lambda: (14 * GIB, 24 * GIB),
+            memory_reserved=lambda: 2 * GIB,
+        )
+        weights = SimpleNamespace(get_total_vram_usage=lambda: 5 * GIB)
+        modules = {"torch": SimpleNamespace(cuda=cuda), "comfy_aimdo.control": weights}
+        with (
+            patch.object(sys, "platform", "linux"),
+            patch.dict(sys.modules, modules),
+            patch.object(monitor, "_process_vram", return_value={}),
+        ):
+            vram = monitor._vram({os.getpid(): "app"})
+        self.assertEqual((vram["rf"], vram["others"]), (7 * GIB, 3 * GIB))
+
     def test_nvidia_smi_rows_are_summed_per_process(self):
         import shutil
         import subprocess
