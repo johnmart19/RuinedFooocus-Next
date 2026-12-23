@@ -4347,5 +4347,8 @@
   "This document has too much text: at most 4 MB.": "chat.this_document_has_too_much_text_at_most_4_mb",
   "This document is too large: at most 64 MB.": "chat.this_document_is_too_large_at_most_64_mb",
   "Stays for your next questions, until you remove it.": "chat.stays_for_your_next_questions_until_you_remove_it",
-  "The context is full. Start a new chat, or choose a larger context window in Settings.": "chat.the_context_is_full_start_a_new_chat"
+  "The context is full. Start a new chat, or choose a larger context window in Settings.": "chat.the_context_is_full_start_a_new_chat",
+  "It is still there. Paint all of it and run it again, or choose \"Best quality\".": "desktop.edit_notice_still_there_best",
+  "It is still there. Paint all of it and run it again.": "desktop.edit_notice_still_there",
+  "Nothing changed in the painted place. Choose \"Best quality\": it takes minutes, but it also changes small text.": "desktop.edit_notice_nothing_changed_best"
 }

@@ -4351,5 +4351,8 @@
   "chat.this_document_has_too_much_text_at_most_4_mb": "Bu belgede çok fazla metin var: en fazla 4 MB.",
   "chat.this_document_is_too_large_at_most_64_mb": "Bu belge çok büyük: en fazla 64 MB.",
   "chat.stays_for_your_next_questions_until_you_remove_it": "Siz kaldırana kadar sonraki sorularınız için kalır.",
-  "chat.the_context_is_full_start_a_new_chat": "Bağlam doldu. Yeni bir sohbet başlatın veya Ayarlar'dan daha büyük bir bağlam penceresi seçin."
+  "chat.the_context_is_full_start_a_new_chat": "Bağlam doldu. Yeni bir sohbet başlatın veya Ayarlar'dan daha büyük bir bağlam penceresi seçin.",
+  "desktop.edit_notice_still_there_best": "Hâlâ orada. Tamamını boyayıp yeniden çalıştırın ya da \"En iyi kalite\" seçeneğini seçin.",
+  "desktop.edit_notice_still_there": "Hâlâ orada. Tamamını boyayıp yeniden çalıştırın.",
+  "desktop.edit_notice_nothing_changed_best": "Boyanan yerde hiçbir şey değişmedi. \"En iyi kalite\" seçeneğini seçin: dakikalar sürer ama küçük metni de değiştirir."
 }

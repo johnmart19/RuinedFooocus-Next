@@ -4351,5 +4351,8 @@
   "chat.this_document_has_too_much_text_at_most_4_mb": "Questo documento ha troppo testo: al massimo 4 MB.",
   "chat.this_document_is_too_large_at_most_64_mb": "Questo documento è troppo grande: al massimo 64 MB.",
   "chat.stays_for_your_next_questions_until_you_remove_it": "Resta per le prossime domande, finché non lo rimuovi.",
-  "chat.the_context_is_full_start_a_new_chat": "Il contesto è pieno. Inizia una nuova chat o scegli una finestra di contesto più grande nelle Impostazioni."
+  "chat.the_context_is_full_start_a_new_chat": "Il contesto è pieno. Inizia una nuova chat o scegli una finestra di contesto più grande nelle Impostazioni.",
+  "desktop.edit_notice_still_there_best": "È ancora lì. Dipingilo per intero e riprova, oppure scegli «Qualità migliore».",
+  "desktop.edit_notice_still_there": "È ancora lì. Dipingilo per intero e riprova.",
+  "desktop.edit_notice_nothing_changed_best": "Nella zona dipinta non è cambiato nulla. Scegli «Qualità migliore»: richiede minuti, ma cambia anche il testo piccolo."
 }

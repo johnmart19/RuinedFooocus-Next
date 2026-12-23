@@ -4351,5 +4351,8 @@
   "chat.this_document_has_too_much_text_at_most_4_mb": "此文件文字過多：最多 4 MB。",
   "chat.this_document_is_too_large_at_most_64_mb": "此文件過大：最多 64 MB。",
   "chat.stays_for_your_next_questions_until_you_remove_it": "會保留用於後續問題，直到你將其移除。",
-  "chat.the_context_is_full_start_a_new_chat": "上下文已滿。請開始新聊天，或在設定中選擇更大的上下文視窗。"
+  "chat.the_context_is_full_start_a_new_chat": "上下文已滿。請開始新聊天，或在設定中選擇更大的上下文視窗。",
+  "desktop.edit_notice_still_there_best": "它還在。請塗滿整個物體後再執行，或選擇「最佳品質」。",
+  "desktop.edit_notice_still_there": "它還在。請塗滿整個物體後再執行。",
+  "desktop.edit_notice_nothing_changed_best": "塗抹處沒有變化。請選擇「最佳品質」：需要幾分鐘，但也能修改小字。"
 }

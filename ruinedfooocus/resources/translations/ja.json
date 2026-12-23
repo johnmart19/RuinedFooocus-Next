@@ -4351,5 +4351,8 @@
   "chat.this_document_has_too_much_text_at_most_4_mb": "この文書は文字が多すぎます（最大4 MB）。",
   "chat.this_document_is_too_large_at_most_64_mb": "この文書は大きすぎます（最大64 MB）。",
   "chat.stays_for_your_next_questions_until_you_remove_it": "削除するまで、次の質問でも使われます。",
-  "chat.the_context_is_full_start_a_new_chat": "コンテキストがいっぱいです。新しいチャットを始めるか、設定でコンテキストウィンドウを大きくしてください。"
+  "chat.the_context_is_full_start_a_new_chat": "コンテキストがいっぱいです。新しいチャットを始めるか、設定でコンテキストウィンドウを大きくしてください。",
+  "desktop.edit_notice_still_there_best": "まだ残っています。全体を塗ってもう一度実行するか、「最高品質」を選んでください。",
+  "desktop.edit_notice_still_there": "まだ残っています。全体を塗ってもう一度実行してください。",
+  "desktop.edit_notice_nothing_changed_best": "塗った場所は変わっていません。「最高品質」を選んでください。数分かかりますが、小さな文字も変えられます。"
 }

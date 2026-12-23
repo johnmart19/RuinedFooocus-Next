@@ -4351,5 +4351,8 @@
   "chat.this_document_has_too_much_text_at_most_4_mb": "Ce document contient trop de texte : 4 Mo au maximum.",
   "chat.this_document_is_too_large_at_most_64_mb": "Ce document est trop volumineux : 64 Mo au maximum.",
   "chat.stays_for_your_next_questions_until_you_remove_it": "Reste pour vos prochaines questions, jusqu'à ce que vous le retiriez.",
-  "chat.the_context_is_full_start_a_new_chat": "Le contexte est plein. Commencez une nouvelle discussion ou choisissez une fenêtre de contexte plus grande dans les réglages."
+  "chat.the_context_is_full_start_a_new_chat": "Le contexte est plein. Commencez une nouvelle discussion ou choisissez une fenêtre de contexte plus grande dans les réglages.",
+  "desktop.edit_notice_still_there_best": "C'est toujours là. Peignez-le en entier et relancez, ou choisissez « Meilleure qualité ».",
+  "desktop.edit_notice_still_there": "C'est toujours là. Peignez-le en entier et relancez.",
+  "desktop.edit_notice_nothing_changed_best": "Rien n'a changé à l'endroit peint. Choisissez « Meilleure qualité » : cela prend des minutes, mais change aussi les petits textes."
 }

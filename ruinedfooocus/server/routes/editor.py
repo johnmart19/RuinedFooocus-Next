@@ -64,6 +64,7 @@ KEEP_REST = (
     "and mood of the picture, the people, the objects, the other text and the other colors."
 )
 # Text to write, in quotes or as a number: one new digit is easily taken for the old one.
+REMOVAL = re.compile(r"\s*(remove|erase|delete)\b", re.I)
 NEW_TEXT = re.compile(r"[\"“”„«»].+?[\"“”«»]|\d", re.S)
 # A new size or place is new content however small it is: mixed in lightly, both would show.
 RESHAPED = re.compile(
@@ -1083,7 +1084,12 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         if generation.was_stopped(job):
             raise HTTPException(409, "The edit was stopped.") from error
         # Any job failure is reported with its reason, not a bare 500.
-        raise HTTPException(500, str(error) or type(error).__name__) from error
+        from ruinedfooocus.core.task_errors import describe_error, device_failed
+
+        reason = str(error) or type(error).__name__
+        raise HTTPException(
+            500, describe_error(error) if device_failed(error) else reason
+        ) from error
 
     images = _result_images(result)
     if compose_manual_record and images:
@@ -1136,14 +1142,52 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         "snapshot": enriched,
         "images": [{"path": str(p), "url": media_file_url(p)} for p in images],
         "notice": _empty_vision_notice(action, images)
-        or (_unchanged_notice(snap.current.path, images, raw_mask) if mask_id else None)
+        or (
+            _unchanged_notice(
+                snap.current.path,
+                images,
+                raw_mask,
+                prompt=payload.prompt or "",
+                better=_better_model((selected or {}).get("name")),
+            )
+            if mask_id
+            else None
+        )
         or _smaller_notice(action, snap.current.frame.size, updated_snap.current.frame.size),
     }
 
 
-def _unchanged_notice(before, images, mask):
-    """A painted edit whose place looks as before: the model did not do it, and "completed"
-    alone sends the user looking for the change."""
+def _better_model(used):
+    """Whether "Best quality" is installed and was not the model used."""
+    from ruinedfooocus.features.chat.image_tool_requests import edit_models
+    from ruinedfooocus.features.image_editing.edit_tasks import suggested_models
+
+    try:
+        best = suggested_models(edit_models())["best"]
+    except Exception:  # A remark about the result never fails the edit.
+        return False
+    return bool(used and best) and Path(best).name != Path(used).name
+
+
+def _same_outline(old, new):
+    """Whether two pictures ([1, 3, height, width]) show the same thing in the same place:
+    letters drawn again as other letters reach 0.98, another content stays under 0.1."""
+    import torch
+
+    from ruinedfooocus.backends.comfy.rf_nodes import _blurred
+
+    lines = [
+        _blurred((gray - _blurred(gray, 6)).abs(), 3).flatten()
+        for gray in (picture.mean(1, keepdim=True) for picture in (old, new))
+    ]
+    if lines[0].std() < 1e-4 or lines[1].mean() < 0.5 * lines[0].mean():
+        return False
+    return bool(torch.corrcoef(torch.stack(lines))[0, 1] > 0.7)
+
+
+def _unchanged_notice(before, images, mask, *, prompt="", better=False):
+    """A painted edit whose place looks as before, or still shows what was to go: the model
+    did not do it, and "completed" alone sends the user looking for the change."""
     import io
 
     import numpy as np
@@ -1173,9 +1217,20 @@ def _unchanged_notice(before, images, mask):
         )
         # A changed digit of small text reaches 0.27, the same text drawn again 0.06.
         if _blurred(new - old, 2).abs().amax() > 0.15 or _blurred(new - old, 8).abs().amax() > 0.05:
-            return None
+            if not (REMOVAL.match(prompt) and _same_outline(old, new)):
+                return None
+            if better:
+                return (
+                    'It is still there. Paint all of it and run it again, or choose "Best quality".'
+                )
+            return "It is still there. Paint all of it and run it again."
     except Exception:  # A remark about the result never fails the edit.
         return None
+    if better:
+        return (
+            'Nothing changed in the painted place. Choose "Best quality": it takes minutes, '
+            "but it also changes small text."
+        )
     return "Nothing changed in the painted place. Say it in full, or run it again."
 
 
