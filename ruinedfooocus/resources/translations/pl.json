@@ -4404,5 +4404,9 @@
   "editor_tools.cutout_keeps": "Zostawia to, co najbardziej się wyróżnia, a resztę robi przezroczystą. Aby wybrać samemu: Wszystkie narzędzia i ustawienia, Segmentuj (SAM).",
   "gallery.no_settings_to_reuse": "Ten obraz nie powstał tutaj z promptu: nie ma ustawień do ponownego użycia.",
   "prompting.tokens_needs_model_loaded": "„Tokeny” wymagają wczytanego modelu obrazu: najpierw utwórz nim obraz albo użyj „Słów”.",
-  "media.needs_several_views": "Wymaga obrazu z widokiem z przodu, z boku i z tyłu"
+  "media.needs_several_views": "Wymaga obrazu z widokiem z przodu, z boku i z tyłu",
+  "editor_tools.what_the_tool_found_your_picture_itself_is_unchang": "To znalazło narzędzie. Sam obraz jest bez zmian.",
+  "editor_tools.back_to_my_picture": "Wróć do mojego obrazu",
+  "editor_tools.continue_with_this_one": "Kontynuuj z tym",
+  "audio.choose_spoken_language": "Ten model sam nie rozpozna języka: wybierz ten, w którym mówią."
 }

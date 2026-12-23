@@ -4404,5 +4404,9 @@
   "editor_tools.cutout_keeps": "Behåller det som sticker ut mest och gör resten genomskinligt. Välj själv: Alla verktyg och inställningar, Segmentera (SAM).",
   "gallery.no_settings_to_reuse": "Den här bilden gjordes inte från en prompt här: den har inga inställningar att återanvända.",
   "prompting.tokens_needs_model_loaded": "\"Tokens\" kräver att bildmodellen är inläst: gör en bild med den först eller använd \"Ord\".",
-  "media.needs_several_views": "Kräver en bild med fram-, sid- och bakvy"
+  "media.needs_several_views": "Kräver en bild med fram-, sid- och bakvy",
+  "editor_tools.what_the_tool_found_your_picture_itself_is_unchang": "Det här hittade verktyget. Själva bilden är oförändrad.",
+  "editor_tools.back_to_my_picture": "Tillbaka till min bild",
+  "editor_tools.continue_with_this_one": "Fortsätt med den här",
+  "audio.choose_spoken_language": "Den här modellen hittar inte språket själv: välj det som talas."
 }

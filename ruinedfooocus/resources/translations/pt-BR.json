@@ -4404,5 +4404,9 @@
   "editor_tools.cutout_keeps": "Mantém o que mais se destaca e deixa o resto transparente. Para escolher: Todas as ferramentas e ajustes, Segmentar (SAM).",
   "gallery.no_settings_to_reuse": "Esta imagem não foi feita aqui a partir de um prompt: não há configurações para reutilizar.",
   "prompting.tokens_needs_model_loaded": "\"Tokens\" precisa do modelo de imagem carregado: faça primeiro uma imagem com ele ou use \"Palavras\".",
-  "media.needs_several_views": "Precisa de uma imagem com vistas de frente, lado e costas"
+  "media.needs_several_views": "Precisa de uma imagem com vistas de frente, lado e costas",
+  "editor_tools.what_the_tool_found_your_picture_itself_is_unchang": "O que a ferramenta encontrou. Sua imagem não mudou.",
+  "editor_tools.back_to_my_picture": "Voltar à minha imagem",
+  "editor_tools.continue_with_this_one": "Continuar com esta",
+  "audio.choose_spoken_language": "Este modelo não detecta o idioma: escolha o que é falado."
 }

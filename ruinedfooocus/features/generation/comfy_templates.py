@@ -597,7 +597,7 @@ def media_settings(model, picked=""):
         "accepts": accepts,
         "ways": ways,
         # A 3D model built from several sides fails on a picture that shows one.
-        "needs_views": takes_views(picked or fields["template"]),
+        "needs_views": takes_views(picked or fields.get("template")),
     }
 
 

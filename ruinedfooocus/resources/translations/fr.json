@@ -4404,5 +4404,9 @@
   "editor_tools.cutout_keeps": "Garde ce qui ressort le plus et rend le reste transparent. Pour choisir vous-même : Tous les outils et réglages, Segmenter (SAM).",
   "gallery.no_settings_to_reuse": "Cette image n’a pas été créée ici à partir d’un prompt : elle n’a aucun réglage à réutiliser.",
   "prompting.tokens_needs_model_loaded": "« Tokens » nécessite le modèle d’image chargé : créez d’abord une image avec lui, ou utilisez « Mots ».",
-  "media.needs_several_views": "Nécessite une image avec vues de face, de côté et de dos"
+  "media.needs_several_views": "Nécessite une image avec vues de face, de côté et de dos",
+  "editor_tools.what_the_tool_found_your_picture_itself_is_unchang": "Ce que l’outil a trouvé. Votre image elle-même est inchangée.",
+  "editor_tools.back_to_my_picture": "Revenir à mon image",
+  "editor_tools.continue_with_this_one": "Continuer avec celle-ci",
+  "audio.choose_spoken_language": "Ce modèle ne détecte pas la langue : choisissez celle qui est parlée."
 }

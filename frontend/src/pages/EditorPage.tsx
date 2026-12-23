@@ -167,6 +167,8 @@ export const EditorPage: React.FC = () => {
   const [kept] = useState(readEditorDraft);
   /** What the last run says about its result ("Nothing was found..."), kept by Run. */
   const [notice, setNotice] = useState("");
+  // What a tool drew beside the picture (boxes, a depth map), which stays as it is.
+  const [beside, setBeside] = useState<{ path: string; url: string } | null>(null);
   /** Another page's or program's job runs: this edit waits for it. */
   const waits = useAppStore((s) => {
     const jobs = Object.values(s.jobs);
@@ -535,6 +537,7 @@ export const EditorPage: React.FC = () => {
         body: JSON.stringify({ source, path }),
       });
       setSnapshot(snap);
+      setBeside(null);
       setMediaSource(null);
       setHistogram(null);
       setSegmentPoints([]);
@@ -944,25 +947,28 @@ export const EditorPage: React.FC = () => {
     setNotice("");
     useAppStore.getState().setEditorBusy(true);
     try {
-      const res = await apiFetch<{ snapshot: EditorSnapshot; notice?: string | null }>(
-        `/api/v1/editor/sessions/${snapshot.session_id}/run`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            action: apiAction,
-            prompt: taskPrompt(task, prompt, Boolean(exampleSent)),
-            // A task hides this field: words left in it must not count unseen.
-            negative_prompt: task ? "" : negativePrompt,
-            checkpoint,
-            mask_data: sendsMask ? maskData : null,
-            strength: byInstruction ? editStrength : strength,
-            upscale_width: action === "upscale" && upscaleWidth > 0 ? upscaleWidth : undefined,
-            upscale_height: action === "upscale" && upscaleHeight > 0 ? upscaleHeight : undefined,
-            tool_resource: toolResource,
-            options: exampleSent ? { ...options, reference_images: [exampleSent.path] } : options,
-          }),
-        },
-      );
+      const res = await apiFetch<{
+        snapshot: EditorSnapshot;
+        images?: Array<{ path: string; url: string }>;
+        notice?: string | null;
+      }>(`/api/v1/editor/sessions/${snapshot.session_id}/run`, {
+        method: "POST",
+        body: JSON.stringify({
+          action: apiAction,
+          prompt: taskPrompt(task, prompt, Boolean(exampleSent)),
+          // A task hides this field: words left in it must not count unseen.
+          negative_prompt: task ? "" : negativePrompt,
+          checkpoint,
+          mask_data: sendsMask ? maskData : null,
+          strength: byInstruction ? editStrength : strength,
+          upscale_width: action === "upscale" && upscaleWidth > 0 ? upscaleWidth : undefined,
+          upscale_height: action === "upscale" && upscaleHeight > 0 ? upscaleHeight : undefined,
+          tool_resource: toolResource,
+          options: exampleSent ? { ...options, reference_images: [exampleSent.path] } : options,
+        }),
+      });
+      const kept = res.snapshot.current_url === snapshot.current_url;
+      setBeside((kept && !res.notice && res.images?.[0]) || null);
       setSnapshot(res.snapshot);
       setNotice(res.notice ? t(res.notice) : "");
       if (res.notice) pushToast("info", t(res.notice));
@@ -1332,7 +1338,34 @@ export const EditorPage: React.FC = () => {
           </div>
         </div>
 
-        {snapshot ? (
+        {snapshot && beside ? (
+          <div className="rf-panel rounded-xl flex-1 min-h-64 flex flex-col gap-2 p-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="flex-1 min-w-40 text-[var(--rf-text-muted)]">
+                {t("What the tool found. Your picture itself is unchanged.")}
+              </span>
+              <button
+                type="button"
+                onClick={() => setBeside(null)}
+                className="rf-btn-primary px-2.5 py-1.5 cursor-pointer"
+              >
+                {t("Back to my picture")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void openSession("gallery", beside.path)}
+                className="rf-btn-secondary px-2.5 py-1.5 cursor-pointer"
+              >
+                {t("Continue with this one")}
+              </button>
+            </div>
+            <img
+              src={mediaUrl(beside.url)}
+              alt={t("What the tool found. Your picture itself is unchanged.")}
+              className="flex-1 min-h-0 w-full object-contain"
+            />
+          </div>
+        ) : snapshot ? (
           <EditorCanvas
             imageUrl={mediaUrl(snapshot.current_url)}
             originalUrl={mediaUrl(snapshot.original_url)}

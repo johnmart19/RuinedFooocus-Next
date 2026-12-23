@@ -4404,5 +4404,9 @@
   "editor_tools.cutout_keeps": "Behält, was am meisten hervorsticht, und macht den Rest transparent. Selbst wählen: Alle Werkzeuge und Einstellungen, Segmentieren (SAM).",
   "gallery.no_settings_to_reuse": "Dieses Bild wurde hier nicht aus einem Prompt erstellt: Es hat keine Einstellungen zum Wiederverwenden.",
   "prompting.tokens_needs_model_loaded": "„Tokens“ braucht das gewählte Bildmodell geladen: Erstellen Sie zuerst ein Bild damit oder nutzen Sie „Wörter“.",
-  "media.needs_several_views": "Braucht ein Bild mit Vorder-, Seiten- und Rückansicht"
+  "media.needs_several_views": "Braucht ein Bild mit Vorder-, Seiten- und Rückansicht",
+  "editor_tools.what_the_tool_found_your_picture_itself_is_unchang": "Das hat das Werkzeug gefunden. Ihr Bild selbst ist unverändert.",
+  "editor_tools.back_to_my_picture": "Zurück zu meinem Bild",
+  "editor_tools.continue_with_this_one": "Mit diesem weitermachen",
+  "audio.choose_spoken_language": "Dieses Modell erkennt die Sprache nicht selbst: Wählen Sie die gesprochene."
 }

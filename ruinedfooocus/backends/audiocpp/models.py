@@ -1764,6 +1764,22 @@ def model_settings(package_id: str) -> dict | None:
                 field="language",
             ),
         )
+    if task == "asr":
+        # On English a Russian recording came back as "Good evening." and nothing else.
+        for option in options:
+            if option["name"] != "language":
+                continue
+            known = [*option["choices"], *languages]
+            if "auto" in (*known, option["default"]):
+                option["default"] = "auto"
+            else:
+                from ruinedfooocus.core.translation_manager import request_locale
+
+                page = str(request_locale() or "en").split("-")[0].lower()
+                option["default"] = page if page in known else option["default"]
+                option["info"] = (
+                    "This model can't find the language itself: choose the one that is spoken."
+                )
     spoken = next((v for k, v in PACKAGE_LANGUAGES.items() if clean_id.startswith(k)), None)
     if spoken:
         for option in options:

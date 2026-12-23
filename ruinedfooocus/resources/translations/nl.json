@@ -4404,5 +4404,9 @@
   "editor_tools.cutout_keeps": "Houdt wat het meest opvalt en maakt de rest transparant. Zelf kiezen: Alle gereedschappen en instellingen, Segmenteren (SAM).",
   "gallery.no_settings_to_reuse": "Dit beeld is hier niet met een prompt gemaakt: er zijn geen instellingen om opnieuw te gebruiken.",
   "prompting.tokens_needs_model_loaded": "\"Tokens\" vereist dat het gekozen beeldmodel geladen is: maak er eerst een beeld mee of gebruik \"Woorden\".",
-  "media.needs_several_views": "Vereist één beeld met voor-, zij- en achteraanzicht"
+  "media.needs_several_views": "Vereist één beeld met voor-, zij- en achteraanzicht",
+  "editor_tools.what_the_tool_found_your_picture_itself_is_unchang": "Wat het hulpmiddel vond. Je beeld zelf is niet veranderd.",
+  "editor_tools.back_to_my_picture": "Terug naar mijn beeld",
+  "editor_tools.continue_with_this_one": "Hiermee verdergaan",
+  "audio.choose_spoken_language": "Dit model herkent de taal niet zelf: kies de gesproken taal."
 }

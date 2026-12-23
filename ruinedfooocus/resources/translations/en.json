@@ -4404,5 +4404,9 @@
   "editor_tools.cutout_keeps": "Keeps what stands out most and makes the rest transparent. To choose yourself: All tools and settings, Segment (SAM).",
   "gallery.no_settings_to_reuse": "This picture was not made from a prompt here: it has no settings to use again.",
   "prompting.tokens_needs_model_loaded": "Tokens needs the chosen image model loaded: make one picture with it first, or use Words.",
-  "media.needs_several_views": "Needs one picture with front, side and back views"
+  "media.needs_several_views": "Needs one picture with front, side and back views",
+  "editor_tools.what_the_tool_found_your_picture_itself_is_unchang": "What the tool found. Your picture itself is unchanged.",
+  "editor_tools.back_to_my_picture": "Back to my picture",
+  "editor_tools.continue_with_this_one": "Continue with this one",
+  "audio.choose_spoken_language": "This model can't find the language itself: choose the one that is spoken."
 }

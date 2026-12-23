@@ -4404,5 +4404,9 @@
   "editor_tools.cutout_keeps": "En belirgin olanı tutar, gerisini saydam yapar. Kendiniz seçmek için: Tüm araçlar ve ayarlar, Bölütle (SAM).",
   "gallery.no_settings_to_reuse": "Bu resim burada bir komuttan yapılmadı: yeniden kullanılacak ayarı yok.",
   "prompting.tokens_needs_model_loaded": "\"Tokenlar\" için seçili görsel modeli yüklü olmalı: önce onunla bir resim yapın ya da \"Kelimeler\"i kullanın.",
-  "media.needs_several_views": "Ön, yan ve arka görünümlü tek resim gerekir"
+  "media.needs_several_views": "Ön, yan ve arka görünümlü tek resim gerekir",
+  "editor_tools.what_the_tool_found_your_picture_itself_is_unchang": "Aracın bulduğu bu. Resminiz değişmedi.",
+  "editor_tools.back_to_my_picture": "Resmime dön",
+  "editor_tools.continue_with_this_one": "Bununla devam et",
+  "audio.choose_spoken_language": "Bu model dili kendisi bulamaz: konuşulan dili seçin."
 }

@@ -4404,5 +4404,9 @@
   "editor_tools.cutout_keeps": "保留最突出的内容，其余变为透明。自行选择：所有工具和设置，分割 (SAM)。",
   "gallery.no_settings_to_reuse": "此图片不是在这里用提示词生成的：没有可重复使用的设置。",
   "prompting.tokens_needs_model_loaded": "“词元”需要已加载所选图像模型：请先用它生成一张图片，或使用“单词”。",
-  "media.needs_several_views": "需要一张包含正面、侧面和背面的图片"
+  "media.needs_several_views": "需要一张包含正面、侧面和背面的图片",
+  "editor_tools.what_the_tool_found_your_picture_itself_is_unchang": "工具找到的内容。你的图片本身没有改变。",
+  "editor_tools.back_to_my_picture": "返回我的图片",
+  "editor_tools.continue_with_this_one": "用这张继续",
+  "audio.choose_spoken_language": "此模型无法自动识别语言：请选择所说的语言。"
 }

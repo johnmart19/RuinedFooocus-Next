@@ -4404,5 +4404,9 @@
   "editor_tools.cutout_keeps": "いちばん目立つものを残し、残りを透明にします。自分で選ぶには：すべてのツールと設定、セグメント (SAM)。",
   "gallery.no_settings_to_reuse": "この画像はここでプロンプトから作られたものではないため、再利用できる設定がありません。",
   "prompting.tokens_needs_model_loaded": "「トークン」には選んだ画像モデルの読み込みが必要です。先に1枚作るか「単語」を使ってください。",
-  "media.needs_several_views": "正面・側面・背面が入った1枚の画像が必要"
+  "media.needs_several_views": "正面・側面・背面が入った1枚の画像が必要",
+  "editor_tools.what_the_tool_found_your_picture_itself_is_unchang": "ツールの結果です。元の画像は変わっていません。",
+  "editor_tools.back_to_my_picture": "元の画像に戻る",
+  "editor_tools.continue_with_this_one": "これで続ける",
+  "audio.choose_spoken_language": "このモデルは言語を自動判別できません。話されている言語を選んでください。"
 }
