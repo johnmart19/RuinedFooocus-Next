@@ -22,6 +22,11 @@ document.addEventListener("beforeinput", (event) => {
     event.preventDefault();
     const whole = event.data.split(/[.,]/)[0];
     if (whole) document.execCommand("insertText", false, whole);
+    // 0 images means "until Stop": 0.9 is a slip for one, not a wish for that.
+    if (field.dataset.rfField === "imageNumber" && Number(field.value) === 0) {
+      field.select();
+      document.execCommand("insertText", false, "1");
+    }
     fractionOf = field;
   } else if (fractionOf === field && event.inputType === "insertText") {
     event.preventDefault();

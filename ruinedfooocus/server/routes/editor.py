@@ -1008,6 +1008,10 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
             api_payload["edit_keep"] = keep_rest
             # New text shows exactly as the model drew it, at the picture's own size.
             api_payload["edit_unmixed"] = keep_rest and bool(QUOTED.search(payload.prompt))
+            # At a low strength a picture bleached as a whole would show as a gray haze.
+            keep_rest = keep_rest or (
+                api_payload["edit_strength"] < 1 and _one_change(payload.prompt)
+            )
         if by_instruction and keep_rest:
             api_payload["prompt"] = f"{payload.prompt.strip().rstrip('.')}. {KEEP_REST}"
         # A native edit where the model has one, otherwise image-to-image.
