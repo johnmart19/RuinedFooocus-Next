@@ -4437,5 +4437,7 @@
   "polish.delete_the_profile_name_with_its_settings_folder_l": "Supprimer le profil {name} avec ses réglages, sa liste de dossiers et les souvenirs du chat ? Les modèles et les images restent.",
   "polish.this_profile_is_in_use_switch_to_another_one_first": "Ce profil est utilisé. Passez d’abord à un autre.",
   "polish.similar_words": "Mots similaires",
-  "polish.wilder_ideas_one_button": "Idées plus folles (One Button)"
+  "polish.wilder_ideas_one_button": "Idées plus folles (One Button)",
+  "polish.create_with_this_model": "Créer avec ce modèle",
+  "polish.create_with_this_lora": "Créer avec ce LoRA"
 }

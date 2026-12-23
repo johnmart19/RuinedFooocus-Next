@@ -14,11 +14,13 @@ import {
   FolderTree,
   LayoutGrid,
   List,
+  Play,
 } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import type { CatalogueModelItem, InstalledModelItem } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
+import { canUseModel, createWithModel } from "@/lib/handoff";
 import { useAppStore } from "@/stores/useAppStore";
 import { AudioCppBrowser } from "@/components/models/AudioCppBrowser";
 import { ChatDiscover } from "@/components/models/ChatDiscover";
@@ -210,6 +212,15 @@ export const ModelsPage: React.FC = () => {
   const [kind, setKind] = useState("all");
   const [query, setQuery] = useState("");
   const [installed, setInstalled] = useState<InstalledModelItem[]>([]);
+  const wanted = query.trim().toLowerCase();
+  const shownModels = wanted
+    ? installed.filter((item) =>
+        [item.name, item.display_name, item.civitai_name, ...item.trigger_words]
+          .join(" ")
+          .toLowerCase()
+          .includes(wanted),
+      )
+    : installed;
   const [catalogue, setCatalogue] = useState<CatalogueModelItem[]>([]);
   // The quantization chosen on each Recommended chat model's card, by model name.
   const [catalogueChoice, setCatalogueChoice] = useState<Record<string, string>>({});
@@ -268,7 +279,7 @@ export const ModelsPage: React.FC = () => {
     setLoading(true);
     try {
       const res = await apiFetch<{ items: InstalledModelItem[] }>(
-        `/api/v1/models/installed?kind=${encodeURIComponent(kind)}&media=${media}&q=${encodeURIComponent(query)}`,
+        `/api/v1/models/installed?kind=${encodeURIComponent(kind)}&media=${media}`,
       );
       if (request !== browseRequest.current) return;
       setInstalled(res.items ?? []);
@@ -429,8 +440,8 @@ export const ModelsPage: React.FC = () => {
 
   // Searching runs a moment after typing stops.
   const searchView = useEffectEvent(() => {
-    if (subTab === "installed") loadInstalled();
-    else if (downloadSource === "Catalogue") loadCatalogue();
+    if (subTab === "installed") return; // Filtered below, as you type.
+    if (downloadSource === "Catalogue") loadCatalogue();
     // The task view and audio.cpp's list filter on the client as you type.
     else if (!SELF_LISTING.includes(downloadSource)) loadPopular();
   });
@@ -1071,11 +1082,11 @@ export const ModelsPage: React.FC = () => {
               </p>
             ) : null)}
           {subTab === "installed" ? (
-            installed.length === 0 && loading ? (
+            shownModels.length === 0 && loading ? (
               <p role="status" className="py-12 text-center text-xs text-[var(--rf-text-dim)]">
                 {t("Loading...")}
               </p>
-            ) : installed.length === 0 ? (
+            ) : shownModels.length === 0 ? (
               <div className="py-12 text-center text-xs text-[var(--rf-text-dim)] space-y-2">
                 <div>{t("No installed models match the current filter.")}</div>
                 {query && (
@@ -1090,7 +1101,7 @@ export const ModelsPage: React.FC = () => {
               </div>
             ) : cardView ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7 gap-3 items-stretch">
-                {installed.map((item) => (
+                {shownModels.map((item) => (
                   <button
                     key={`${item.kind}-${item.name}-${item.path}`}
                     onClick={() => selectModel(item)}
@@ -1133,7 +1144,7 @@ export const ModelsPage: React.FC = () => {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
-                {installed.map((item) => (
+                {shownModels.map((item) => (
                   <button
                     key={`${item.kind}-${item.name}-${item.path}`}
                     onClick={() => selectModel(item)}
@@ -1471,6 +1482,20 @@ export const ModelsPage: React.FC = () => {
               </div>
             )}
 
+            {canUseModel(selectedModel, media) && (
+              <button
+                onClick={() => createWithModel(selectedModel, installed)}
+                className="rf-btn-primary w-full py-1.5 px-3 flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>
+                  {selectedModel.kind === "loras"
+                    ? t("Create with this LoRA")
+                    : t("Create with this model")}
+                </span>
+              </button>
+            )}
+
             {selectedModel.kind === "checkpoints" && (
               <>
                 <div className="space-y-2">
@@ -1485,7 +1510,7 @@ export const ModelsPage: React.FC = () => {
                         setSelectedModel(null);
                         setSubTab("download");
                       }}
-                      className="rf-btn-primary w-full py-1.5 px-3 flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="rf-btn-secondary w-full py-1.5 px-3 flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>{t("Find LoRAs for this model")}</span>

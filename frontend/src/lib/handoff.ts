@@ -1,5 +1,7 @@
 import { apiFetch } from "@/api/client";
-import type { GalleryItem } from "@/api/types";
+import type { GalleryItem, InstalledModelItem } from "@/api/types";
+import { STARTING_STRENGTH } from "@/components/workspace/ChosenLoras";
+import { baseFamily, withLoras } from "@/lib/draftLoras";
 import { imageInputModels, type HandoffFile } from "@/lib/handoffRules";
 import type { WorkspaceDraft } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
@@ -40,6 +42,59 @@ export function sendImageTo(workspace: "3d" | "video", image: HandoffFile) {
   store.updateDraft(workspace, patch);
   store.setWorkspaceTask(workspace, "generate");
   app.setTab(workspace);
+}
+
+const PAGES = { image: "images", video: "video", "3d": "3d" } as const;
+
+/** Whether Models can hand this model or LoRA to the page that uses it. */
+export function canUseModel(model: InstalledModelItem, media: string): boolean {
+  if (model.kind === "loras") return media === "images";
+  const known = useAppStore.getState().bootstrap?.checkpoints || [];
+  return (
+    model.kind === "checkpoints" &&
+    known.some((c) => c.value === model.name && !c.edit_only && c.kind! in PAGES)
+  );
+}
+
+/** Open Generate with this model, or with this LoRA on a model it fits. */
+export function createWithModel(model: InstalledModelItem, installed: InstalledModelItem[]) {
+  const app = useAppStore.getState();
+  const store = useWorkspaceStore.getState();
+  const known = app.bootstrap?.checkpoints || [];
+  let page: "images" | "video" | "3d" = "images";
+  const take = (checkpoint: string) =>
+    store.updateDraft(page, { checkpoint, selectedWorkflow: "", templateValues: {} });
+  if (model.kind === "loras") {
+    const fits = (name: string) =>
+      installed.some(
+        (m) =>
+          m.kind === "checkpoints" &&
+          m.name === name &&
+          baseFamily(m.family) === baseFamily(model.family),
+      );
+    if (model.family && !fits(store.drafts.images.checkpoint)) {
+      const other = known.find((c) => c.kind === "image" && !c.edit_only && fits(c.value));
+      if (other) {
+        take(other.value);
+        // LoRAs of the model before don't fit this one.
+        store.updateDraft("images", (draft) => withLoras(draft, []));
+      }
+    }
+    store.updateDraft("images", (draft) =>
+      draft.selectedLoras.some((lora) => lora.name === model.name)
+        ? draft
+        : withLoras(draft, [
+            ...draft.selectedLoras,
+            { name: model.name, strength: STARTING_STRENGTH, starting: true },
+          ]),
+    );
+  } else {
+    const entry = known.find((c) => c.value === model.name);
+    page = PAGES[(entry?.kind ?? "image") as keyof typeof PAGES] ?? "images";
+    take(model.name);
+  }
+  store.setWorkspaceTask(page, "generate");
+  app.setTab(page);
 }
 
 /** Open 3D → Process & Texture with this mesh, a texturing workflow selected. */

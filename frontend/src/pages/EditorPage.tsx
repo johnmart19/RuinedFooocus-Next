@@ -519,12 +519,16 @@ export const EditorPage: React.FC = () => {
     }
   };
 
+  // The newest request wins: restoring the last picture right after a start answered
+  // after an upload and put the old picture back.
+  const openingRef = useRef(0);
   const openSession = async (
     source: "latest" | "gallery" | "upload",
     path?: string,
     silent = false,
     keepWords = false,
   ) => {
+    const opening = ++openingRef.current;
     const kind = path ? mediaKindOf(path) : null;
     if (path && kind) {
       setMediaSource({ path, url: path, filename: path.split(/[\\/]/).pop() || path, kind });
@@ -535,6 +539,7 @@ export const EditorPage: React.FC = () => {
         method: "POST",
         body: JSON.stringify({ source, path }),
       });
+      if (opening !== openingRef.current) return;
       setSnapshot(snap);
       setBeside(null);
       setMediaSource(null);

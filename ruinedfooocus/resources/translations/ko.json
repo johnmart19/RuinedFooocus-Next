@@ -4437,5 +4437,7 @@
   "polish.delete_the_profile_name_with_its_settings_folder_l": "프로필 {name}을(를) 설정, 폴더 목록, 채팅 기억과 함께 삭제할까요? 모델과 그림은 남습니다.",
   "polish.this_profile_is_in_use_switch_to_another_one_first": "사용 중인 프로필입니다. 먼저 다른 프로필로 바꾸세요.",
   "polish.similar_words": "비슷한 단어",
-  "polish.wilder_ideas_one_button": "더 자유로운 아이디어 (One Button)"
+  "polish.wilder_ideas_one_button": "더 자유로운 아이디어 (One Button)",
+  "polish.create_with_this_model": "이 모델로 만들기",
+  "polish.create_with_this_lora": "이 LoRA로 만들기"
 }

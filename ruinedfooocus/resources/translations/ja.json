@@ -4437,5 +4437,7 @@
   "polish.delete_the_profile_name_with_its_settings_folder_l": "プロファイル「{name}」を設定、フォルダー一覧、チャットの記憶ごと削除しますか？モデルと画像は残ります。",
   "polish.this_profile_is_in_use_switch_to_another_one_first": "このプロファイルは使用中です。先に別のものに切り替えてください。",
   "polish.similar_words": "似た言葉",
-  "polish.wilder_ideas_one_button": "もっと自由な発想 (One Button)"
+  "polish.wilder_ideas_one_button": "もっと自由な発想 (One Button)",
+  "polish.create_with_this_model": "このモデルで作成",
+  "polish.create_with_this_lora": "この LoRA で作成"
 }

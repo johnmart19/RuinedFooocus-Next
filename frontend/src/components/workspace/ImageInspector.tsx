@@ -1,3 +1,4 @@
+import { LORA_KEYWORDS, withLoras } from "@/lib/draftLoras";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeftRight,
@@ -71,19 +72,6 @@ const CONDITIONING_FIELDS = ["refAdapterImg", "gligenBoxes", "workflowInputs"];
 
 type InspectorTab = "main" | "models" | "conditioning" | "prompt";
 /** The style that adds the chosen LoRAs' trigger words (style_catalog.py). */
-const LORA_KEYWORDS = "LoRA keywords";
-
-/** The draft with these LoRAs. The first one turns the automatic words on, removing the
- * last one turns them off; between those the checkbox decides. */
-const withLoras = (d: WorkspaceDraft, selectedLoras: WorkspaceDraft["selectedLoras"]) => {
-  const others = d.selectedStyles.filter((name) => name !== LORA_KEYWORDS);
-  const selectedStyles = !selectedLoras.length
-    ? others
-    : d.selectedLoras.length
-      ? d.selectedStyles
-      : [...others, LORA_KEYWORDS];
-  return { ...d, selectedLoras, selectedStyles };
-};
 
 type EmbeddingTargetChoice = "auto" | "positive" | "negative";
 

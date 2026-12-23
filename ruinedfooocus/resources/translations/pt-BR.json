@@ -4437,5 +4437,7 @@
   "polish.delete_the_profile_name_with_its_settings_folder_l": "Excluir o perfil {name} com configurações, lista de pastas e memórias do chat? Modelos e imagens ficam.",
   "polish.this_profile_is_in_use_switch_to_another_one_first": "Este perfil está em uso. Mude para outro primeiro.",
   "polish.similar_words": "Palavras parecidas",
-  "polish.wilder_ideas_one_button": "Ideias mais ousadas (One Button)"
+  "polish.wilder_ideas_one_button": "Ideias mais ousadas (One Button)",
+  "polish.create_with_this_model": "Criar com este modelo",
+  "polish.create_with_this_lora": "Criar com este LoRA"
 }

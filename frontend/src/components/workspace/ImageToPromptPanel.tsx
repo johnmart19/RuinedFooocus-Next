@@ -43,8 +43,11 @@ export const ImageToPromptPanel: React.FC<{
 
   useEffect(() => {
     if (!busy) return;
-    setSeconds(0);
-    const timer = window.setInterval(() => setSeconds((n) => n + 1), 1000);
+    const started = Date.now();
+    const timer = window.setInterval(
+      () => setSeconds(Math.round((Date.now() - started) / 1000)),
+      1000,
+    );
     return () => window.clearInterval(timer);
   }, [busy]);
 
@@ -68,6 +71,7 @@ export const ImageToPromptPanel: React.FC<{
   const style = chosenStyle || target?.style || "tags";
 
   const describe = async (picture: File | string) => {
+    setSeconds(0);
     setBusy(true);
     try {
       const path = typeof picture === "string" ? picture : (await uploadMedia(picture)).path;

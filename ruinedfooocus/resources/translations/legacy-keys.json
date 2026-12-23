@@ -4433,5 +4433,7 @@
   "Delete the profile {name} with its settings, folder list and Chat memories? Models and pictures stay.": "polish.delete_the_profile_name_with_its_settings_folder_l",
   "This profile is in use. Switch to another one first.": "polish.this_profile_is_in_use_switch_to_another_one_first",
   "Similar words": "polish.similar_words",
-  "Wilder ideas (One Button)": "polish.wilder_ideas_one_button"
+  "Wilder ideas (One Button)": "polish.wilder_ideas_one_button",
+  "Create with this model": "polish.create_with_this_model",
+  "Create with this LoRA": "polish.create_with_this_lora"
 }

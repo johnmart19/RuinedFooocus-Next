@@ -4437,5 +4437,7 @@
   "polish.delete_the_profile_name_with_its_settings_folder_l": "Ta bort profilen {name} med inställningar, mapplista och chattminnen? Modeller och bilder finns kvar.",
   "polish.this_profile_is_in_use_switch_to_another_one_first": "Profilen används. Byt till en annan först.",
   "polish.similar_words": "Liknande ord",
-  "polish.wilder_ideas_one_button": "Vildare idéer (One Button)"
+  "polish.wilder_ideas_one_button": "Vildare idéer (One Button)",
+  "polish.create_with_this_model": "Skapa med den här modellen",
+  "polish.create_with_this_lora": "Skapa med den här LoRA:n"
 }

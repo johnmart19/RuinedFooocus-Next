@@ -4437,5 +4437,7 @@
   "polish.delete_the_profile_name_with_its_settings_folder_l": "刪除設定檔 {name} 及其設定、資料夾清單和聊天記憶？模型和圖片會保留。",
   "polish.this_profile_is_in_use_switch_to_another_one_first": "此設定檔正在使用。請先切換到其他設定檔。",
   "polish.similar_words": "相似的詞",
-  "polish.wilder_ideas_one_button": "更大膽的想法 (One Button)"
+  "polish.wilder_ideas_one_button": "更大膽的想法 (One Button)",
+  "polish.create_with_this_model": "用此模型創作",
+  "polish.create_with_this_lora": "用此 LoRA 創作"
 }

@@ -4437,5 +4437,7 @@
   "polish.delete_the_profile_name_with_its_settings_folder_l": "{name} profili ayarları, klasör listesi ve sohbet anılarıyla silinsin mi? Modeller ve resimler kalır.",
   "polish.this_profile_is_in_use_switch_to_another_one_first": "Bu profil kullanımda. Önce başka birine geçin.",
   "polish.similar_words": "Benzer sözcükler",
-  "polish.wilder_ideas_one_button": "Daha çılgın fikirler (One Button)"
+  "polish.wilder_ideas_one_button": "Daha çılgın fikirler (One Button)",
+  "polish.create_with_this_model": "Bu modelle oluştur",
+  "polish.create_with_this_lora": "Bu LoRA ile oluştur"
 }
