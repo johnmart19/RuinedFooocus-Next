@@ -108,6 +108,14 @@ def room(total):
 _calmed: dict[int, int] = {}
 
 
+def _draws_on_processor():
+    management = sys.modules.get("comfy.model_management")
+    try:
+        return management is not None and management.get_torch_device().type == "cpu"
+    except Exception:
+        return False
+
+
 def calm_processor(pids, game):
     """Let the game go first on the processor too: it can use nearly all of it, and an
     encoder or chat model that runs there takes its frames. Back to normal afterwards."""
@@ -115,7 +123,10 @@ def calm_processor(pids, game):
         return
     import psutil
 
-    for pid in set(pids) if game else list(_calmed):
+    # RF itself hardly uses the processor while the card draws, but it hands the card each
+    # piece of work: made to wait there, it would only be slow.
+    pids = set(pids) if _draws_on_processor() else set(pids) - {os.getpid()}
+    for pid in pids if game else list(_calmed):
         try:
             process = psutil.Process(pid)
             if game and pid not in _calmed:

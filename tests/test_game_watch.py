@@ -79,6 +79,14 @@ class GameTests(unittest.TestCase):
             self.assertEqual(process.nice(), psutil.NORMAL_PRIORITY_CLASS)
         finally:
             engine.communicate(b"\n")
+        # RF itself only when it draws on the processor.
+        import os
+
+        rf = psutil.Process()
+        before = rf.nice()
+        with patch.object(game_watch, "_draws_on_processor", return_value=False):
+            game_watch.calm_processor([os.getpid()], "GTA5.exe")
+        self.assertEqual(rf.nice(), before)
         # An engine that is gone is forgotten.
         game_watch.calm_processor([engine.pid], "GTA5.exe")
         self.assertEqual(game_watch._calmed, {})
@@ -111,23 +119,38 @@ class GameTests(unittest.TestCase):
 class PaceTests(unittest.TestCase):
     """RF works in short turns beside a game, and at full speed without one."""
 
-    def run_layers(self, layers, seconds, game="GTA5.exe", share=0.5):
+    def run_layers(self, layers, seconds, game="GTA5.exe", share=0.5, waiting=0.0):
+        """Layers of ``seconds`` on the card; ``waiting``: the game's part of each turn."""
         import torch
 
         from ruinedfooocus.backends.comfy.pacing import Pace
 
-        now, pauses = [0.0], []
+        now, work, pauses = [0.0], [0.0], []
+
+        class Card:
+            def mark(self):
+                return work[0]
+
+            def finish(self, begun):
+                now[0] += waiting
+                return work[0] - begun
 
         def sleep(length):
             pauses.append(round(length, 4))
             now[0] += length
 
-        pace = Pace(lambda: None, lambda: game, share, clock=lambda: now[0], sleep=sleep)
+        pace = Pace(Card(), lambda: game, share, sleep=sleep)
         layer = torch.nn.Linear(2, 2)
         for _ in range(layers):
-            pace(layer)
             now[0] += seconds
+            work[0] += seconds
+            pace(layer)
         return now[0], pauses
+
+    def test_waiting_for_the_game_neither_shrinks_turns_nor_lengthens_pauses(self):
+        _, calm = self.run_layers(601, 0.0005)
+        _, busy = self.run_layers(601, 0.0005, waiting=0.04)
+        self.assertEqual(calm, busy)
 
     def test_half_of_the_time_is_left_to_the_game(self):
         took, pauses = self.run_layers(101, 0.006)
@@ -142,7 +165,7 @@ class PaceTests(unittest.TestCase):
 
     def test_a_smaller_share_pauses_longer_and_never_too_long(self):
         self.assertEqual(set(self.run_layers(10, 0.01, share=0.25)[1]), {0.03})
-        self.assertEqual(set(self.run_layers(4, 2.0)[1]), {0.25})
+        self.assertEqual(set(self.run_layers(4, 2.0)[1]), {0.05})
 
     def test_nothing_waits_without_a_game(self):
         self.assertEqual(self.run_layers(50, 0.02, game=None)[1], [])
@@ -165,7 +188,7 @@ class PaceTests(unittest.TestCase):
             patch.object(game_watch, "WATCHES", True),
             patch.object(game_watch, "running", return_value="GTA5.exe"),
             patch.object(torch.cuda, "is_available", return_value=True),
-            patch.object(pacing, "_wait_for_card", side_effect=lambda: waits.append(1)),
+            patch.object(pacing.Card, "mark", side_effect=lambda: waits.append(1)),
         ):
             before = len(torch_module._global_forward_hooks)
             handle = pacing.start()

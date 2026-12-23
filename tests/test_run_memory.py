@@ -110,6 +110,24 @@ class StepPaceTests(unittest.TestCase):
         self.assertIsNone(self.run_steps(4.8, 2.1, 2.1, 2.0))
         self.assertIsNone(self.run_steps(35.0, 3.6, 3.7, 3.6))
 
+    def test_steps_beside_a_game_are_neither_judged_nor_remembered(self):
+        # RF took its own pauses for a full card and drew the picture again.
+        now = [0.0]
+        pace = ct.StepPace(("anima", "t2i", (4, 4)), clock=lambda: now[0])
+        pace.begin(1)
+        for value, seconds, shared in (
+            (1, 5, False),
+            (2, 1, False),
+            (3, 20, True),
+            (4, 30, True),
+            (5, 25, False),  # The game ended during this step.
+            (6, 1, False),
+        ):
+            now[0] += seconds
+            self.assertFalse(pace.step(value, 30, shared=shared), value)
+        now[0] += 20
+        self.assertTrue(pace.step(7, 30))
+
     def test_a_slow_model_and_a_busy_moment_are_left_alone(self):
         self.assertIsNone(self.run_steps(40, 19, 19, 19))
         self.assertIsNone(self.run_steps(45, 25, 19, 40))

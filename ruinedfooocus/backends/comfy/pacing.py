@@ -12,7 +12,8 @@ import time
 SHARE = 0.5
 # Work this long between two pauses: well under one frame of a game at 60 frames a second.
 BURST_SECONDS = 0.006
-LONGEST_PAUSE = 0.25
+# Loading a model is not drawing: a pause as long as it made the first step take 54 s.
+LONGEST_PAUSE = 0.05
 
 
 def wanted_share():
@@ -24,19 +25,39 @@ def wanted_share():
     return min(1.0, max(0.1, share)) if share == share else SHARE
 
 
-class Pace:
-    """Called after each layer; ``wait`` returns when the card has done what it was given."""
+class Card:
+    """Times RF's own work with the card's clock. A clock here also counted the waiting
+    while the game drew: turns shrank, pauses grew, and a step took ten times as long."""
 
-    def __init__(self, wait, game, share=SHARE, clock=time.perf_counter, sleep=time.sleep):
-        self.wait, self.game, self.share = wait, game, share
-        self.clock, self.sleep = clock, sleep
-        self.since = None
+    def mark(self):
+        import torch
+
+        # Blocking: the thread sleeps while it waits instead of keeping the processor busy.
+        event = torch.cuda.Event(enable_timing=True, blocking=True)
+        event.record()
+        return event
+
+    def finish(self, begun):
+        """Wait for everything since ``begun``; the seconds the card took for it."""
+        end = self.mark()
+        end.synchronize()
+        try:
+            return begun.elapsed_time(end) / 1000
+        except RuntimeError:  # A driver without timers: turns of a fixed number of layers.
+            return BURST_SECONDS
+
+
+class Pace:
+    """Called after each layer: ends RF's turn on the card when it has lasted long enough."""
+
+    def __init__(self, card, game, share=SHARE, sleep=time.sleep):
+        self.card, self.game, self.share, self.sleep = card, game, share, sleep
         # Layers per turn: many small ones or a single large one, whatever fills it.
-        self.layers, self.done = 1, 0
+        self.begun, self.layers, self.done = None, 1, 0
 
     def __call__(self, module=None, args=None, output=None):
         if not self.game():
-            self.since, self.layers, self.done = None, 1, 0
+            self.begun, self.layers, self.done = None, 1, 0
             return
         weight = getattr(module, "weight", None)
         if module is not None and getattr(weight, "ndim", 0) < 2:
@@ -44,25 +65,13 @@ class Pace:
         self.done += 1
         if self.done < self.layers:
             return  # Waiting after every small layer would cost more than the layers.
-        self.wait()
-        now, layers, self.done = self.clock(), self.done, 0
-        if self.since is None:
-            self.since = now
-            return
-        worked = max(now - self.since, 1e-6)
-        # At most twice as many as last time: the next layers may be larger ones.
-        self.layers = max(1, min(layers * 2, round(layers * BURST_SECONDS / worked)))
-        self.sleep(min(LONGEST_PAUSE, worked * (1 / self.share - 1)))
-        self.since = self.clock()
-
-
-def _wait_for_card():
-    import torch
-
-    # A blocking event sleeps; synchronize() would keep a processor thread spinning.
-    event = torch.cuda.Event(blocking=True)
-    event.record()
-    event.synchronize()
+        layers, self.done = self.done, 0
+        if self.begun is not None:
+            worked = max(self.card.finish(self.begun), 1e-6)
+            # At most twice as many as last time: the next layers may be larger ones.
+            self.layers = max(1, min(layers * 2, round(layers * BURST_SECONDS / worked)))
+            self.sleep(min(LONGEST_PAUSE, worked * (1 / self.share - 1)))
+        self.begun = self.card.mark()
 
 
 def start():
@@ -76,4 +85,4 @@ def start():
         return None
     from torch.nn.modules.module import register_module_forward_hook
 
-    return register_module_forward_hook(Pace(_wait_for_card, game_watch.running, share))
+    return register_module_forward_hook(Pace(Card(), game_watch.running, share))

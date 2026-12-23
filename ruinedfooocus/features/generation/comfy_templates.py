@@ -962,17 +962,20 @@ class StepPace:
     def __init__(self, key, clock=time.monotonic):
         self.key, self.clock, self.stage = key, clock, 0
         self.last, self.value, self.slipped = None, 0, False
+        self.shared = False
 
     def begin(self, stage):
         self.stage, self.last, self.value = stage, self.clock(), 0
 
-    def step(self, value, total):
-        """After step ``value`` of ``total``; True once the run has slipped."""
+    def step(self, value, total, shared=False):
+        """After step ``value`` of ``total``; True once the run has slipped. ``shared``: a
+        game has the card too. Such steps are slow by themselves and tell nothing."""
         now, last, first = self.clock(), self.last, value <= 1
         if value <= self.value:
             return self.slipped
         self.last, self.value = now, value
-        if last is None:
+        shared, self.shared = shared or self.shared, shared
+        if last is None or shared:
             return self.slipped
         key, took = (*self.key, self.stage, total), now - last
         best = self.best.get(key)
@@ -6465,6 +6468,7 @@ class pipeline:
             return self._run(gen_data, callback, prompt, outputs)
 
     def _run(self, gen_data, callback, prompt, outputs):
+        from ruinedfooocus.app import game_watch
         from ruinedfooocus.features.generation import layered
 
         layered_plan = gen_data.get(layered.KEY)
@@ -6500,7 +6504,7 @@ class pipeline:
                 stopped.append(error)
                 return
             if retries:
-                pace.step(value, total or steps)
+                pace.step(value, total or steps, shared=game_watch.running() is not None)
 
         retries = 1  # A run that slipped into system RAM is started again once.
         for attempt in range(1, MAGIC_PROMPT_TRIES + 1):
