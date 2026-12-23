@@ -1623,8 +1623,8 @@ def _capture_inpaint(payload, source):
         return extended, data
 
     size = source.size if size is None else size
-    if min(size) < 64 or max(size) > 2048:
-        raise ValueError("Masked image dimensions must be between 64 and 2048 pixels per side.")
+    if min(size) < 64 or max(size) > 4096:
+        raise ValueError("Masked image dimensions must be between 64 and 4096 pixels per side.")
     if mode == "preserve" and size != source.size:
         raise ValueError("Choose pad or crop to change the size of a masked edit.")
     try:
@@ -1845,7 +1845,9 @@ def _image_operation(
     references = payload.get("reference_images") or []
     if not isinstance(references, list) or len(references) > 15:
         raise ValueError("Use at most 15 additional reference images.")
-    if references and input_image is None:
+    # A painted edit's first picture is the painted one; the others show how it must look.
+    primary = source if painting and input_image is None else input_image
+    if references and primary is None:
         raise ValueError("Additional references require a primary input image.")
     if references and family == "QwenImage21" and not qwen_reference_edit:
         raise ValueError("Qwen Image 2.1 references require the native image edit operation.")
@@ -2030,7 +2032,7 @@ def _image_operation(
 
     references = normalize_reference_images(
         references,
-        input_image,
+        primary,
         family,
         values["moss_image_edit_format"],
     )
@@ -2038,6 +2040,7 @@ def _image_operation(
         references
         and family in ("QwenImage", "Flux2", "Flux2Klein4B", "Flux2Klein9B")
         and (control or {}).get("type") != "edit"
+        and not painting
     ):
         raise ValueError(
             "Ordered references for this checkpoint require the native image edit operation."

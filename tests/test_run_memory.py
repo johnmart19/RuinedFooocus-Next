@@ -84,6 +84,32 @@ class WorkingMemoryTests(unittest.TestCase):
         self.assertFalse(ct._use_less_memory(prompt))
 
 
+class StepPaceTests(unittest.TestCase):
+    """A run that slips into system RAM freezes the PC: it is noticed by its steps."""
+
+    def run_steps(self, *seconds):
+        now = [0.0]
+        pace = ct.StepPace(("klein", "edit", (5, 3)), clock=lambda: now[0])
+        pace.begin(1)
+        for value, took in enumerate(seconds, 1):
+            now[0] += took
+            if pace.step(value, 4):
+                return value
+        return None
+
+    def setUp(self):
+        ct.StepPace.best.clear()
+
+    def test_steps_ten_times_slower_than_before_are_noticed(self):
+        self.assertIsNone(self.run_steps(6.4, 2.3, 2.3, 2.3))
+        self.assertEqual(self.run_steps(34.6, 23.5, 23.8, 23.0), 1)
+        self.assertEqual(self.run_steps(7.0, 23.5, 23.8, 23.0), 2)
+
+    def test_a_slow_model_and_a_busy_moment_are_left_alone(self):
+        self.assertIsNone(self.run_steps(40, 19, 19, 19))
+        self.assertIsNone(self.run_steps(45, 25, 19, 40))
+
+
 class ModelsInRamTests(unittest.TestCase):
     """Weights that are not on the card: from RAM, or from the disk on a small PC."""
 

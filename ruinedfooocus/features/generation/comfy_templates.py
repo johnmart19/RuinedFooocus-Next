@@ -13,6 +13,7 @@ from contextlib import contextmanager
 from functools import lru_cache, cache
 import copy
 import json
+import time
 import re
 import sys
 from pathlib import Path
@@ -946,6 +947,39 @@ def _drop_spare_references(prompt, loaders):
         if pictures and pictures <= loaders:
             _relink(prompt, [key, 0], node["inputs"]["conditioning"])
             prompt.pop(key)
+
+
+class StepPace:
+    """Notices a run that slipped into system RAM: its steps take many times longer than the
+    same steps did before, and the whole PC stutters. ``best`` is kept for the session."""
+
+    best = {}
+    SLOWER, AT_LEAST, START = 6, 8.0, 15.0
+
+    def __init__(self, key, clock=time.monotonic):
+        self.key, self.clock, self.stage = key, clock, 0
+        self.last, self.value, self.slipped = None, 0, False
+
+    def begin(self, stage):
+        self.stage, self.last, self.value = stage, self.clock(), 0
+
+    def step(self, value, total):
+        """After step ``value`` of ``total``; True once the run has slipped."""
+        now, last, first = self.clock(), self.last, value <= 1
+        if value <= self.value:
+            return self.slipped
+        self.last, self.value = now, value
+        if last is None:
+            return self.slipped
+        key, took = (*self.key, self.stage, total), now - last
+        best = self.best.get(key)
+        # The first step also prepares the model.
+        limit = max(self.AT_LEAST, self.SLOWER * best) + first * self.START if best else None
+        if limit is not None and took > limit:
+            self.slipped = True
+        elif not first:
+            self.best[key] = min(took, best or took)
+        return self.slipped
 
 
 def _use_less_memory(prompt):
@@ -4886,6 +4920,10 @@ def compose(template_id, model_path, data, loras=(), components=None):
     for key, image in zip(loaders, images, strict=False):
         prompt[key]["inputs"]["image"] = image
     _drop_spare_references(prompt, unused)
+    if len(set(images)) > 1:
+        # Two pictures kept in the cache left too little of a 24 GB card for the steps:
+        # 23 s each instead of 2, and a PC that hardly answered.
+        _use_less_memory(prompt)
     if data.get(VIEWS_KEY):
         _use_views(prompt, media_image_name, data[VIEWS_KEY])
     elif media_image_name:
@@ -6361,6 +6399,15 @@ class pipeline:
 
         steps = int(gen_data.get("steps") or 1)
         stopped = []
+        size = tuple(int(gen_data.get(side) or 0) // 256 for side in ("width", "height"))
+        pace = StepPace((str(getattr(self, "model_path", "")), self.template_id, size))
+        name_stage = getattr(callback, "stage", None)
+
+        def stage(kind, number, count):
+            if number:
+                pace.begin(number)
+            if name_stage is not None:
+                name_stage(kind, number, count)
 
         status = getattr(callback, "status", None)
 
@@ -6378,24 +6425,34 @@ class pipeline:
                 callback(value, 0, 0, total or steps, preview)
             except BaseException as error:
                 stopped.append(error)
+                return
+            if retries:
+                pace.step(value, total or steps)
 
+        retries = 1  # A run that slipped into system RAM is started again once.
         for attempt in range(1, MAGIC_PROMPT_TRIES + 1):
             try:
                 files = workflow_runner.run(
                     prompt,
                     outputs,
                     progress=progress,
-                    check_cancelled=lambda: bool(stopped),
+                    check_cancelled=lambda: bool(stopped) or pace.slipped,
                     free_before=free_before(
                         prompt, gen_data.get(MEDIA_KEY) or safe_template_kind(self.template_id)
                     ),
                     # What each node does, for the progress bar's text (the worker's).
-                    stage=getattr(callback, "stage", None),
+                    stage=stage,
                 )
                 break
             except workflow_runner.WorkflowError as error:
                 if stopped:
                     raise stopped[0] from None
+                if pace.slipped and retries:
+                    retries, pace.slipped = 0, False
+                    print("The card ran out of room and slowed down: starting again.", flush=True)
+                    _use_less_memory(prompt)
+                    workflow_runner.release()
+                    continue
                 if "out of memory" in str(error).lower():
                     if attempt < MAGIC_PROMPT_TRIES and _use_less_memory(prompt):
                         print("Too little free GPU memory: again without the cache.", flush=True)

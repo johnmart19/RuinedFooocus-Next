@@ -103,6 +103,19 @@ SUBTLE = re.compile(
 SUBTLE_STRENGTH = 0.35
 
 
+def _inline_picture(value):
+    """A picture as the image job takes it: inline already, or an uploaded file's path."""
+    if value.startswith("data:image/") or not Path(value).suffix:
+        return value
+    import io
+
+    from ruinedfooocus.server.routes.generation import _load_pil
+
+    buffer = io.BytesIO()
+    _load_pil(value).save(buffer, format="PNG")
+    return base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
 def _session(session_id, owner):
     """(store, snapshot) of an open Editor session; 404 or 403 with the reason otherwise."""
     from ruinedfooocus.features.gallery.editor_session import default_store
@@ -843,7 +856,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         api_payload["size"] = f"{payload.upscale_width}x{payload.upscale_height}"
 
     if extra:
-        api_payload["reference_images"] = extra
+        api_payload["reference_images"] = [_inline_picture(item) for item in extra]
 
     compose_manual_record = None
     if action == "upscale":

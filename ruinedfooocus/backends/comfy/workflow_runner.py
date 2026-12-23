@@ -383,6 +383,9 @@ def run(
             _synchronize(comfy.model_management)
             image = preview[1] if isinstance(preview, tuple) and len(preview) > 1 else None
             progress(value, total, image, writes_text(prompt, node_id))
+            # Stop, or a run that slipped into system RAM: not one more step of it.
+            if check_cancelled is not None and check_cancelled():
+                comfy.model_management.interrupt_current_processing(True)
 
     with _lock:
         _use_rf_output_folder(folder_paths)
