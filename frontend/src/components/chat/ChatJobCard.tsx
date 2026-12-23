@@ -99,12 +99,9 @@ export function ChatJobCard({
         return (
           <div key={item.path} className="space-y-1.5">
             {MODEL.test(name) ? (
-              <Model3DPreview
-                path={item.path}
-                url={url}
-                filename={item.filename}
-                className="h-72"
-              />
+              <div className="h-96">
+                <Model3DPreview path={item.path} url={url} filename={item.filename} fill />
+              </div>
             ) : AUDIO.test(name) ? (
               <AudioPreview url={url} filename={item.filename} />
             ) : VIDEO.test(name) && !/\.gif$/i.test(name) ? (

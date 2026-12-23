@@ -88,16 +88,25 @@ export function withThoughtOpened(reply: string): string {
 
 /** The verdict of a check in words: the model answers MATCH or FIX: and what to change. */
 export function verdictWords(reply: string, fits: string, wrong: string): string {
-  const said = /^[\s*_#`]*(MATCH|FIX)\b[\s*_`:.]*/i.exec(reply);
+  const [thought, answer] = splitThought(reply);
+  const said = /^[\s*_#`]*(MATCH|FIX)\b[\s*_`:.]*/i.exec(answer);
   if (!said) return reply;
-  const rest = reply.slice(said[0].length);
-  const verdict = said[1].toUpperCase() === "MATCH" ? fits : wrong;
-  return rest ? `**${verdict}** ${rest}` : `**${verdict}**`;
+  const rest = answer.slice(said[0].length);
+  const verdict = `**${said[1].toUpperCase() === "MATCH" ? fits : wrong}**`;
+  return thought + (rest ? `${verdict} ${rest}` : verdict);
+}
+
+/** A reply's thoughts (with their tags) and what it says after them. */
+function splitThought(reply: string): [string, string] {
+  const end = reply.lastIndexOf("</think>");
+  const at = end < 0 ? 0 : end + "</think>".length;
+  return [reply.slice(0, at), reply.slice(at)];
 }
 
 /** The check found a mistake, yet the model only described it: no new job started. */
 export function needsRepair(reply: string): boolean {
-  return /^[\s*_#`]*FIX\b/i.test(reply) && !chatJobIds([{ content: reply }]).length;
+  const [, said] = splitThought(reply);
+  return /^[\s*_#`]*FIX\b/i.test(said) && !chatJobIds([{ content: reply }]).length;
 }
 
 /** A chat saved in an earlier backend run: its job cards would show whatever job

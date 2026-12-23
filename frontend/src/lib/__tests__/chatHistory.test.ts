@@ -104,3 +104,12 @@ test("a thought that was only closed is shown as a thought", () => {
   assert.equal(withThoughtOpened("<think>Hm</think>9 boats."), "<think>Hm</think>9 boats.");
   assert.equal(withThoughtOpened("9 boats."), "9 boats.");
 });
+
+test("a verdict after a thought still counts", () => {
+  assert.equal(history.needsRepair("<think>Two people?</think>\n\nFIX: one boat"), true);
+  assert.equal(history.needsRepair("<think>FIX it?</think>MATCH"), false);
+  assert.equal(
+    history.verdictWords("<think>Hm</think>\n\nMATCH\nA dragon.", "Fits.", "Not yet:"),
+    "<think>Hm</think>**Fits.** A dragon.",
+  );
+});
