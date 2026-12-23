@@ -590,6 +590,10 @@ class PathManager:
         if destination is None:
             folder = self.get_model_download_folder(info["path"].removeprefix("path_"))
             destination = folder / info["filename"]
+        chosen = Path(destination)
+        if chosen.is_file():
+            # A model linked into the folder: the file itself, wherever it is.
+            destination = chosen.resolve()
         # Explicit destinations may select a secondary configured root. Capture
         # that root so a queued transfer cannot revive it after it disappears.
         root = next(
@@ -604,7 +608,7 @@ class PathManager:
             # Chat files follow the publisher's current Hugging Face file.
             from ruinedfooocus.features.chat.live_sources import follow_live_source
 
-            info = follow_live_source(info, destination)
+            info = follow_live_source(info, chosen)
         return PreparationRequest(
             info["url"],
             destination,
