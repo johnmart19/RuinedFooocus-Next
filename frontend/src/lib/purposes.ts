@@ -2,11 +2,7 @@
 export type Purpose = "text" | "photo" | "anime" | "quick";
 
 export const PURPOSES: Array<{ id: Purpose; label: string; hint: string }> = [
-  {
-    id: "text",
-    label: "With text",
-    hint: "Banners, posters, logos: this model spells words right.",
-  },
+  { id: "text", label: "Banner, poster", hint: "Best at writing the words you ask for." },
   { id: "photo", label: "Photo", hint: "Looks like a real photo." },
   { id: "anime", label: "Anime", hint: "Drawn, in anime style." },
   { id: "quick", label: "Quick", hint: "A first try in seconds." },
@@ -16,6 +12,9 @@ export const PURPOSES: Array<{ id: Purpose; label: string; hint: string }> = [
 export function offeredPurposes(models: Partial<Record<Purpose, string>> | undefined) {
   return PURPOSES.filter((purpose) => models?.[purpose.id]);
 }
+
+/** The size a banner starts with: wide, and drawn in about half a minute. */
+export const BANNER_SIZE = { aspectRatio: "Custom...", width: 2752, height: 1536 } as const;
 
 /** A size's shape in one word, or null for a text that names no size. */
 export function sizeShape(label: string): string | null {

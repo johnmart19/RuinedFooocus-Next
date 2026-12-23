@@ -4337,5 +4337,10 @@
   "desktop.a_first_try_in_seconds": "幾秒內先試一張。",
   "desktop.square": "方形",
   "desktop.wide_for_banners": "寬幅，適合橫幅",
-  "desktop.tall_for_phones": "豎長，適合手機"
+  "desktop.tall_for_phones": "豎長，適合手機",
+  "desktop.banner_poster": "橫幅、海報",
+  "desktop.best_at_writing_the_words_you_ask_for": "最擅長寫出您要的文字。",
+  "desktop.what_should_the_picture_be_one_click_picks_the_model": "想要什麼樣的圖片？點一下即可選好模型。",
+  "desktop.improve_my_prompt_first": "先優化我的提示詞",
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "語言模型會先思考您的文字並補充細節，再開始繪製。最多會多花幾分鐘。"
 }

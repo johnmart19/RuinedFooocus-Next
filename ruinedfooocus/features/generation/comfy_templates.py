@@ -3440,6 +3440,8 @@ TYPED_TITLE = re.compile(r"^(?:Int|Float|Boolean|Bool|Text|String)\s*\((.+)\)$",
 
 # Misspellings in shipped templates' labels; only the label shown changes.
 LABEL_TYPOS = {"Setps": "Steps"}
+# Labels only their author understands ("PE": prompt enhancer).
+PLAIN_LABELS = {"enable pe": "Improve my prompt first"}
 
 
 def _control_label(control):
@@ -3449,6 +3451,7 @@ def _control_label(control):
         label = match.group(1).strip()
     for wrong, right in LABEL_TYPOS.items():
         label = re.sub(rf"\b{wrong}\b", right, label)
+    label = PLAIN_LABELS.get(label.lower(), label)
     return label[:1].upper() + label[1:].lower() if label else label
 
 
@@ -3603,6 +3606,7 @@ def _with_mesh_quality(template_id, chosen):
 # The UI translates each text by its English wording: a new one needs an entry in
 # every catalogue (tests/test_option_help_translations.py checks).
 OPTION_HELP = {
+    "improve my prompt first": "A language model thinks your words through and adds detail before drawing. Takes up to a few minutes longer.",
     "turbo mode": "Uses the workflow's speed LoRA: a few steps instead of the usual ~30, much faster with a little less detail.",
     "enable turbo mode": "Uses the workflow's speed LoRA: a few steps instead of the usual ~30, much faster with a little less detail.",
     "prompt enhance": "Rewrites your prompt with the workflow's language model before it generates.",

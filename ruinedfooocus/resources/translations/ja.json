@@ -4337,5 +4337,10 @@
   "desktop.a_first_try_in_seconds": "数秒で試し描き。",
   "desktop.square": "正方形",
   "desktop.wide_for_banners": "横長、バナー向け",
-  "desktop.tall_for_phones": "縦長、スマホ向け"
+  "desktop.tall_for_phones": "縦長、スマホ向け",
+  "desktop.banner_poster": "バナー、ポスター",
+  "desktop.best_at_writing_the_words_you_ask_for": "指定した文字を書くのが最も得意です。",
+  "desktop.what_should_the_picture_be_one_click_picks_the_model": "どんな画像にしますか？クリックひとつでモデルを選びます。",
+  "desktop.improve_my_prompt_first": "先にプロンプトを改善する",
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "描く前に言語モデルが言葉を考え、細部を補います。最大で数分長くかかります。"
 }

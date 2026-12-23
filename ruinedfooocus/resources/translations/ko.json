@@ -4337,5 +4337,10 @@
   "desktop.a_first_try_in_seconds": "몇 초 만에 첫 시도.",
   "desktop.square": "정사각형",
   "desktop.wide_for_banners": "가로로 김, 배너용",
-  "desktop.tall_for_phones": "세로로 김, 휴대폰용"
+  "desktop.tall_for_phones": "세로로 김, 휴대폰용",
+  "desktop.banner_poster": "배너, 포스터",
+  "desktop.best_at_writing_the_words_you_ask_for": "요청한 글자를 가장 잘 씁니다.",
+  "desktop.what_should_the_picture_be_one_click_picks_the_model": "어떤 그림을 만들까요? 한 번 클릭하면 모델이 선택됩니다.",
+  "desktop.improve_my_prompt_first": "먼저 프롬프트 다듬기",
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "그리기 전에 언어 모델이 글을 살펴보고 세부를 더합니다. 최대 몇 분 더 걸립니다."
 }

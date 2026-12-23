@@ -661,7 +661,7 @@
   "models.download_missing": "Скачать недостающие",
   "models.component_locations_and_sources": "Расположение и источники компонентов",
   "models.selected_components": "Выбранные компоненты",
-  "prompting.prompt_tools": "Инструменты промптов",
+  "prompting.prompt_tools": "Промпт",
   "prompting.random_prompt": "Случайный промпт",
   "prompting.append_prompt": "Дополнить промпт",
   "prompting.replace_typed_prompts_when_generating": "Заменять введённые промпты при генерации",
@@ -2746,7 +2746,7 @@
   "desktop.uploading": "Загрузка...",
   "desktop.drop_file_here_or_click_to_upload": "Перетащите файл сюда или нажмите для загрузки",
   "desktop.save_failed": "Не удалось сохранить.",
-  "desktop.conditioning": "Кондиционирование",
+  "desktop.conditioning": "Условия",
   "desktop.browse_models": "Обзор моделей",
   "desktop.workflow_options": "Параметры рабочего процесса",
   "desktop.scale": "Масштаб",
@@ -4337,5 +4337,10 @@
   "desktop.a_first_try_in_seconds": "Первая проба за секунды.",
   "desktop.square": "Квадрат",
   "desktop.wide_for_banners": "Широкий, для баннеров",
-  "desktop.tall_for_phones": "Высокий, для телефонов"
+  "desktop.tall_for_phones": "Высокий, для телефонов",
+  "desktop.banner_poster": "Баннер, постер",
+  "desktop.best_at_writing_the_words_you_ask_for": "Лучше всех пишет нужные слова.",
+  "desktop.what_should_the_picture_be_one_click_picks_the_model": "Что нарисовать? Один щелчок выберет модель.",
+  "desktop.improve_my_prompt_first": "Сначала улучшить мой промпт",
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Языковая модель обдумает ваши слова и добавит деталей перед рисованием. Дольше на срок до нескольких минут."
 }

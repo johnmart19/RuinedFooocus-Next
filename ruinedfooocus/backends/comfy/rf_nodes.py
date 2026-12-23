@@ -705,8 +705,11 @@ def _finished(painted, found, scale):
     near = functional.interpolate(near, size=painted.shape[2:], mode="nearest")
     labels, _ = ndimage.label((found[0, 0] > 0.5).cpu().numpy())
     touched = set(labels[(painted[0, 0] > 0.5).cpu().numpy()].flat) - {0}
-    rest = torch.from_numpy(np.isin(labels, list(touched))).to(painted)[None, None]
-    return torch.maximum(painted, _blurred(rest * (near > 0), max(0.5, 1.5 * scale)))
+    # What goes on beyond the reach is no object but a change of light over the picture: cut
+    # off there, it stood beside a camera as a gray patch.
+    beyond = set(labels[(near[0, 0] == 0).cpu().numpy()].flat)
+    rest = torch.from_numpy(np.isin(labels, list(touched - beyond))).to(painted)[None, None]
+    return torch.maximum(painted, _blurred(rest, max(0.5, 1.5 * scale)))
 
 
 def _to_a_clean_edge(area, old, drawn, scale):

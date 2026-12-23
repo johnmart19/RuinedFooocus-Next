@@ -252,6 +252,18 @@ class LimitedEditTests(unittest.TestCase):
         self.assertIn((4096, 2304), sizes)
         self.assertTrue(all(max(size) <= 4096 for size in sizes))
 
+    def test_only_an_object_that_ends_nearby_is_finished(self):
+        import torch
+
+        from ruinedfooocus.backends.comfy.rf_nodes import _finished
+
+        painted, found = torch.zeros((1, 1, 400, 1600)), torch.zeros((1, 1, 400, 1600))
+        painted[..., 180:220, 600:700] = 1
+        found[..., 190:210, 660:740] = 1  # a bar painted without its end
+        self.assertGreater(float(_finished(painted, found, 1.0)[..., 195:205, 705:735].min()), 0.9)
+        found[..., 190:210, 660:1300] = 1  # light that changes over half the picture
+        self.assertEqual(float(_finished(painted, found, 1.0)[..., 710:].max()), 0.0)
+
     def test_a_painted_edge_moves_out_of_a_letter_it_would_cut(self):
         import torch
 

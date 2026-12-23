@@ -4337,5 +4337,10 @@
   "desktop.a_first_try_in_seconds": "Saniyeler içinde ilk deneme.",
   "desktop.square": "Kare",
   "desktop.wide_for_banners": "Geniş, afişler için",
-  "desktop.tall_for_phones": "Uzun, telefonlar için"
+  "desktop.tall_for_phones": "Uzun, telefonlar için",
+  "desktop.banner_poster": "Afiş, poster",
+  "desktop.best_at_writing_the_words_you_ask_for": "İstediğiniz sözcükleri en iyi yazan model.",
+  "desktop.what_should_the_picture_be_one_click_picks_the_model": "Resim ne olsun? Tek tıklama modeli seçer.",
+  "desktop.improve_my_prompt_first": "Önce istemimi geliştir",
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Çizmeden önce bir dil modeli sözlerinizi düşünür ve ayrıntı ekler. Birkaç dakikaya kadar uzun sürer."
 }

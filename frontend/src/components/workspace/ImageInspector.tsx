@@ -12,7 +12,7 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { offeredPurposes, sizeShape } from "@/lib/purposes";
+import { BANNER_SIZE, offeredPurposes, sizeShape } from "@/lib/purposes";
 import { apiFetch, mediaUrl, pickFile, uploadMedia } from "@/api/client";
 import type { BootstrapPayload, InstalledModelItem, ModelConfigPayload } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
@@ -536,9 +536,13 @@ export const ImageInspector: React.FC<{
                           type="button"
                           aria-pressed={chosen}
                           title={t(purpose.hint)}
-                          onClick={() =>
-                            onSelectCheckpoint(bootstrap!.models_by_purpose![purpose.id]!)
-                          }
+                          onClick={() => {
+                            const wide = purpose.id === "text";
+                            onUpdateDraft(
+                              wide ? { ...BANNER_SIZE, followSize: false } : { followSize: true },
+                            );
+                            onSelectCheckpoint(bootstrap!.models_by_purpose![purpose.id]!);
+                          }}
                           className={`rounded-lg border px-1.5 py-1.5 text-xs cursor-pointer ${
                             chosen
                               ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)] font-medium"
@@ -550,11 +554,12 @@ export const ImageInspector: React.FC<{
                       );
                     })}
                   </div>
-                  {chosenPurpose && (
-                    <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
-                      {t(chosenPurpose.hint)}
-                    </p>
-                  )}
+                  <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+                    {t(
+                      chosenPurpose?.hint ??
+                        "What should the picture be? One click picks the model.",
+                    )}
+                  </p>
                 </div>
               )}
               <RfSelect

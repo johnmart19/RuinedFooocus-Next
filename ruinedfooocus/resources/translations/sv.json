@@ -4337,5 +4337,10 @@
   "desktop.a_first_try_in_seconds": "Ett första försök på några sekunder.",
   "desktop.square": "Kvadrat",
   "desktop.wide_for_banners": "Bred, för banderoller",
-  "desktop.tall_for_phones": "Hög, för mobiler"
+  "desktop.tall_for_phones": "Hög, för mobiler",
+  "desktop.banner_poster": "Banderoll, affisch",
+  "desktop.best_at_writing_the_words_you_ask_for": "Bäst på att skriva orden du ber om.",
+  "desktop.what_should_the_picture_be_one_click_picks_the_model": "Vad ska bilden vara? Ett klick väljer modellen.",
+  "desktop.improve_my_prompt_first": "Förbättra min prompt först",
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "En språkmodell tänker igenom dina ord och lägger till detaljer innan den ritar. Tar upp till några minuter längre."
 }

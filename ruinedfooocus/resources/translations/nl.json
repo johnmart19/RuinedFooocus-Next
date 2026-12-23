@@ -4337,5 +4337,10 @@
   "desktop.a_first_try_in_seconds": "Een eerste poging in seconden.",
   "desktop.square": "Vierkant",
   "desktop.wide_for_banners": "Breed, voor banners",
-  "desktop.tall_for_phones": "Hoog, voor telefoons"
+  "desktop.tall_for_phones": "Hoog, voor telefoons",
+  "desktop.banner_poster": "Banner, poster",
+  "desktop.best_at_writing_the_words_you_ask_for": "Schrijft de gevraagde woorden het best.",
+  "desktop.what_should_the_picture_be_one_click_picks_the_model": "Wat moet de afbeelding worden? Eén klik kiest het model.",
+  "desktop.improve_my_prompt_first": "Eerst mijn prompt verbeteren",
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Een taalmodel denkt je woorden door en voegt details toe voordat er getekend wordt. Duurt tot enkele minuten langer."
 }
