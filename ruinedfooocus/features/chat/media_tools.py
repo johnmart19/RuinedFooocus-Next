@@ -457,6 +457,26 @@ def _speaks(model, models, args):
     return model
 
 
+def _closest(name, models):
+    """The installed model a slightly wrong name means: small models write
+    "hunyuan3d-dit-v2-fp16" for "hunyuan3d-dit-v2_fp16". None when it is another model."""
+    import difflib
+
+    def plain(value):
+        value = re.sub(r"\.(?:safetensors|gguf|ckpt|pth?|sft)$", "", str(value or "").lower())
+        return re.sub(r"[^a-z0-9]+", "", value)
+
+    wanted = plain(name)
+    if len(wanted) < 4:
+        return None
+    names = {plain(value): model for value, model in models.items()}
+    if wanted in names:
+        return names[wanted]
+    near = difflib.get_close_matches(wanted, names, n=2, cutoff=0.9)
+    # Two that are equally near (v2 and v3) would be a guess.
+    return names[near[0]] if len(near) == 1 else None
+
+
 def start(name, arguments, *, attached=(), owner=None, latest=True):
     """Validate one media tool call and queue its job; returns the job id. With
     latest=False (MCP and other outside callers) a picture is only one they sent,
@@ -469,7 +489,7 @@ def start(name, arguments, *, attached=(), owner=None, latest=True):
     except (TypeError, ValueError) as error:
         raise MediaToolError("The tool arguments are not valid JSON.") from error
     models = {m["value"]: m for m in installed(media)}
-    model = models.get(args.get("model"))
+    model = models.get(args.get("model")) or _closest(args.get("model"), models)
     if model is None:
         place = {"video": "Video", "3d": "3D", "audio": "Audio"}.get(media, media)
         if not models:

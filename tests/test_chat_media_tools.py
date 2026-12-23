@@ -40,6 +40,25 @@ class MediaToolTests(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    def test_a_slightly_wrong_model_name_still_means_the_model(self):
+        models = {
+            "hunyuan3d-dit-v2_fp16.safetensors": "one",
+            "hunyuan3d-dit-v2-mv_fp16.safetensors": "views",
+            "pixal3d_multiview_int8_convrot.safetensors": "pixal",
+        }
+        self.assertEqual(media_tools._closest("hunyuan3d-dit-v2-fp16.safetensors", models), "one")
+        self.assertEqual(media_tools._closest("Pixal3D multiview int8 convrot", models), "pixal")
+        for other in ("trellis2.safetensors", "", None):
+            self.assertIsNone(media_tools._closest(other, models))
+
+    def test_asking_for_sound_counts_as_asking_for_media(self):
+        from ruinedfooocus.features.chat.image_tool_requests import asks_for_media
+
+        for text in ("Say this as an audio file: Ready.", "Озвучь этот текст", "Read this aloud"):
+            self.assertTrue(asks_for_media(text), text)
+        for text in ("Hi.", "Say hi to me.", "What is the capital of Norway?"):
+            self.assertFalse(asks_for_media(text), text)
+
     def test_chat_offers_only_the_media_switched_on(self):
         names = [tool["function"]["name"] for tool in media_tools.schemas(["3d"])]
         self.assertEqual(names, ["generate_3d"])

@@ -405,11 +405,18 @@ def asks_about_picture(message) -> bool:
     return bool(_LOOK.search(text) and re.search(_PICTURE, text, re.I) and not _MAKE.search(text))
 
 
+# Without the words for sound a small model got no audio tool, and said it had made the file.
+_OTHER_MEDIA = (
+    r"|video|видео|відео|3d|song|music|audio|speech|\bsound|read (?:it|this|that|out)|out loud|aloud|"
+    r"voice ?over|песн|пісн|музык|музик|аудио|аудіо|озвуч|вслух|вголос|звук|musik|lied|vorles|"
+    r"música|canción|musique|chanson|musica|canzone|音楽|音声|音频|音樂|音乐|음악|음성|muzyk|muziek|müzik|ses"
+    r"(?:li| dosya)"
+)
+
+
 def asks_for_media(message) -> bool:
     text = str(message or "")
-    return bool(
-        _MAKE.search(text) or re.search(_PICTURE + r"|video|видео|відео|song|3d", text, re.I)
-    )
+    return bool(_MAKE.search(text) or re.search(_PICTURE + _OTHER_MEDIA, text, re.I))
 
 
 _SEVERAL = re.compile(
