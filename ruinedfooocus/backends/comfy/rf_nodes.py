@@ -625,6 +625,11 @@ def _new_content(old, new):
         shift = torch.zeros_like(shift)  # Moving by parts of a pixel only softens edges.
     grow = max(1, round(6 * scale))
     found, near = (least > SAME_CONTENT).to(new), (least > 0.13).to(new)
+    # An object that took on a new colour is taken whole, thin lines included: its pixels
+    # are followed from any part that was found.
+    change = _moved(new, shift) - old
+    tint = (change - change.mean(1, keepdim=True)).abs().amax(1, keepdim=True)
+    near = torch.maximum(near, functional.max_pool2d((tint > 0.12).to(new), 5, 1, 2))
     for _ in range(max(size)):  # From a certain spot over the rest of that digit or shape.
         wider = functional.max_pool2d(found, 7, 1, 3) * near
         if torch.equal(wider, found):

@@ -146,15 +146,18 @@ class LimitedEditTests(unittest.TestCase):
         self.assertTrue(_slight_change("Make the sky slightly brighter."))
         self.assertFalse(_slight_change("Make the sky brighter."))
         self.assertFalse(_slight_change('Change the sign a little: "OPEN"'))
+        self.assertFalse(_slight_change("Make the X a little bigger."))
+        self.assertFalse(_slight_change("Сделай шляпу чуть больше."))
         long = "Restore this picture in a neon style with ice, snow and lightning. " * 4
         self.assertFalse(_slight_change(long + "Shrink the scene a little."))
 
     def test_text_in_quotes_is_recognised(self):
-        from ruinedfooocus.server.routes.editor import QUOTED
+        from ruinedfooocus.server.routes.editor import NEW_TEXT
 
-        self.assertTrue(QUOTED.search('Change the date to "24 DEC 2026".'))
-        self.assertTrue(QUOTED.search("Напиши «Привет» на вывеске"))
-        self.assertFalse(QUOTED.search("Don't touch the girl's hat"))
+        self.assertTrue(NEW_TEXT.search('Change the sign to "OPEN".'))
+        self.assertTrue(NEW_TEXT.search("Change the date to 24 DEC 2026."))
+        self.assertTrue(NEW_TEXT.search("Напиши «Привет» на вывеске"))
+        self.assertFalse(NEW_TEXT.search("Don't touch the girl's hat"))
 
     def test_only_models_that_edit_by_instruction_take_part(self):
         index = {"edit": {"tags": ["Image Edit"]}, "style": {"tags": ["Style Reference"]}}

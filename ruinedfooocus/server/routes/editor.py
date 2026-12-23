@@ -63,8 +63,18 @@ KEEP_REST = (
     "Only this changes. Everything that is not mentioned stays exactly the same: the lighting "
     "and mood of the picture, the people, the objects, the other text and the other colors."
 )
-# Text to write, in quotes: one new digit is easily taken for the old one drawn again.
-QUOTED = re.compile(r"[\"“”„«»].+?[\"“”«»]", re.S)
+# Text to write, in quotes or as a number: one new digit is easily taken for the old one.
+NEW_TEXT = re.compile(r"[\"“”„«»].+?[\"“”«»]|\d", re.S)
+# A new size or place is new content however small it is: mixed in lightly, both would show.
+RESHAPED = re.compile(
+    r"\b(big|bigger|large|larger|small|smaller|tall|taller|wide|wider|narrower|long|longer|"
+    r"short|shorter|thick|thicker|thinner|closer|move|rotate|turn|tilt|shift|zoom|resize|"
+    r"больше|меньше|выше|ниже|шире|длиннее|короче|крупнее|сдвинь|поверни|подвинь|увеличь|уменьши|"
+    r"більше|менше|вище|нижче|ширше|довше|коротше|посунь|збільш|зменш|"
+    r"größer|kleiner|länger|kürzer|breiter|grande|pequeño|mayor|menor|grand|petit|"
+    r"maior|większ\w+|mniejsz\w+|piccolo)\b",
+    re.I,
+)
 
 
 def _one_change(prompt):
@@ -75,7 +85,8 @@ def _one_change(prompt):
 def _slight_change(prompt):
     """ "Slightly", "a little" as the request itself, not one of the many words of a
     description: "shrink the scene a little" once made a whole redraw nearly invisible."""
-    return _one_change(prompt) and not QUOTED.search(prompt) and bool(SUBTLE.search(prompt))
+    new = NEW_TEXT.search(prompt) or RESHAPED.search(prompt)
+    return _one_change(prompt) and not new and bool(SUBTLE.search(prompt))
 
 
 # Words for a small change, and how strongly it then shows.
@@ -1007,7 +1018,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
             api_payload["edit_strength"] = SUBTLE_STRENGTH if subtle else payload.strength or 1.0
             api_payload["edit_keep"] = keep_rest
             # New text shows exactly as the model drew it, at the picture's own size.
-            api_payload["edit_unmixed"] = keep_rest and bool(QUOTED.search(payload.prompt))
+            api_payload["edit_unmixed"] = keep_rest and bool(NEW_TEXT.search(payload.prompt))
             # At a low strength a picture bleached as a whole would show as a gray haze.
             keep_rest = keep_rest or (
                 api_payload["edit_strength"] < 1 and _one_change(payload.prompt)
