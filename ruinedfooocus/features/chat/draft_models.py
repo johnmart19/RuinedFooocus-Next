@@ -16,6 +16,7 @@ base drafter also pairs with an abliterated variant.
 import re
 from functools import lru_cache
 from pathlib import Path
+from ruinedfooocus.core.remembered import remembered
 
 # GGUF architecture -> llama.cpp's --spec-type for it. DFlash-2 and DSpark files
 # report "dflash" too; draft-dflash picks the right head from the drafter.
@@ -44,12 +45,17 @@ _NAME_KEYS = {
 }
 
 
-@lru_cache(maxsize=512)
-def _header(path, signature):
+@remembered("names")
+def _names(path, signature):
     from ruinedfooocus.features.models.gguf_metadata import read_scalar_strings
 
+    return read_scalar_strings(path, _NAME_KEYS, max_string_bytes=1024)
+
+
+@lru_cache(maxsize=512)
+def _header(path, signature):
     try:
-        return read_scalar_strings(path, _NAME_KEYS, max_string_bytes=1024)
+        return _names(path, signature)
     except (OSError, ValueError):
         return {}
 

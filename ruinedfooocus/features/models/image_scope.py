@@ -6,6 +6,7 @@ while ComfyUI is not loaded yet.
 """
 
 from pathlib import Path
+from ruinedfooocus.core.remembered import remembered
 
 
 _RETIRED_FAMILIES = frozenset(
@@ -73,6 +74,13 @@ def without_template(family):
 _CLASSES = {"at": -1e9, "value": None}
 
 
+@remembered("classes")
+def _supported_classes():
+    from comfy import supported_models
+
+    return sorted({model.__name__ for model in supported_models.models})
+
+
 def _comfy_classes():
     """(ComfyUI's model classes, those with an image workflow), re-read each minute."""
     import time
@@ -81,12 +89,10 @@ def _comfy_classes():
     if now - _CLASSES["at"] < 60:
         return _CLASSES["value"]
     try:
-        from comfy import supported_models
-
         from ruinedfooocus.backends.comfy import template_classes
 
         value = (
-            {model.__name__ for model in supported_models.models},
+            set(_supported_classes()),
             {row.get("class") for row in template_classes.load().values()},
         )
     except Exception:

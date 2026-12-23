@@ -285,6 +285,10 @@ def run_server(args=None):
     display_host = "127.0.0.1" if host in ("0.0.0.0", "::") else host
     local_url = f"http://{display_host}:{port}/"
 
+    from ruinedfooocus.core import remembered
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+
+    remembered.activate(configured_cache_root(shared.path_manager))
     worker.start_worker()
     generation._ensure_ws_listener()
     shared.models.update_all_models()

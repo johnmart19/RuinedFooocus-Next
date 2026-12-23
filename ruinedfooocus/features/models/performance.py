@@ -1,12 +1,20 @@
 from ruinedfooocus.core.paths import data_path
 import sys
 from ruinedfooocus.core.config_io import load_json, save_json
+from ruinedfooocus.core.remembered import remembered
 
 MODEL_DEFAULT_SELECTIONS = ("Model Defaults", "Model settings", "Model defaults")
 
 
 class UnavailableModelRecipe(ValueError):
     """The model can load, but Auto cannot select a supported sampling recipe."""
+
+
+@remembered("samplers")
+def _sampling_names():
+    from comfy.samplers import KSampler
+
+    return [list(KSampler.SAMPLERS), list(KSampler.SCHEDULERS)]
 
 
 class PerformanceSettings:
@@ -101,9 +109,10 @@ class PerformanceSettings:
     def sampling_choices(*, required=False):
         """ComfyUI's own sampler and scheduler names."""
         current = getattr(sys.modules.get("comfy.samplers"), "KSampler", None)
-        if current is None:
-            from comfy.samplers import KSampler as current
-        return tuple(current.SAMPLERS), tuple(current.SCHEDULERS)
+        samplers, schedulers = _sampling_names()  # Kept for the next start.
+        if current is not None:
+            samplers, schedulers = current.SAMPLERS, current.SCHEDULERS
+        return tuple(samplers), tuple(schedulers)
 
     def named(self, name):
         """``name`` as a job can use it. A retired preset that is no longer stored gives

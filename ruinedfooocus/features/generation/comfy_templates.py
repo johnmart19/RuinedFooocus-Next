@@ -20,6 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ruinedfooocus.core.remembered import remembered
 from ruinedfooocus.backends.comfy import workflow_runner, workflow_templates as wt
 from ruinedfooocus.features.image_processing import turnaround
 
@@ -129,6 +130,7 @@ def output_kinds(prompt, outputs) -> list:
 
 
 @cache
+@remembered("kind")
 def template_kind(template_id, with_image=False):
     """What the template makes: image, video, audio or 3d, read from its save node."""
     flow = workflow(template_id, with_image)
@@ -149,6 +151,40 @@ def _input_loaders(template_id, with_image=False):
     )
 
 
+@remembered("media")
+def _media_loader_specs(template_id):
+    try:
+        kind = template_kind(template_id)
+    except wt.TemplateError:  # It makes text only: known for good, unlike a missing ComfyUI.
+        return None
+    if kind == "image" or kind not in RUNNABLE_KINDS:
+        return None
+    loaders = _input_loaders(template_id)
+    if set(loaders) - {"LoadImage", "LoadVideo", "LoadAudio"}:
+        return None
+    images = loaders.count("LoadImage")
+    videos = loaders.count("LoadVideo")
+    audios = loaders.count("LoadAudio")
+    if images > 1 and takes_views(template_id):
+        images = 1
+    if images > 1 or videos > 1 or audios > 1:
+        return None
+    optional = False
+    if not images:
+        document = template_document(template_id)
+        optional = (
+            bool(wt.bypassed(document, "LoadImage"))
+            and _input_loaders(template_id, True).count("LoadImage") == 1
+        )
+    return {
+        "kind": kind,
+        "images": images,
+        "optional_image": optional,
+        "videos": videos,
+        "audios": audios,
+    }
+
+
 @cache
 def media_loader_specs(template_id):
     """Input requirements for a video, audio or 3D template Create can run, else None.
@@ -158,35 +194,9 @@ def media_loader_specs(template_id):
     each side of a character takes one picture that shows them all (``_use_views``).
     """
     try:
-        kind = template_kind(template_id)
-        if kind == "image" or kind not in RUNNABLE_KINDS:
-            return None
-        loaders = _input_loaders(template_id)
-        if set(loaders) - {"LoadImage", "LoadVideo", "LoadAudio"}:
-            return None
-        images = loaders.count("LoadImage")
-        videos = loaders.count("LoadVideo")
-        audios = loaders.count("LoadAudio")
-        if images > 1 and takes_views(template_id):
-            images = 1
-        if images > 1 or videos > 1 or audios > 1:
-            return None
-        optional = False
-        if not images:
-            document = template_document(template_id)
-            optional = (
-                bool(wt.bypassed(document, "LoadImage"))
-                and _input_loaders(template_id, True).count("LoadImage") == 1
-            )
+        return _media_loader_specs(template_id)
     except Exception:  # ComfyUI not loaded or a node missing: not runnable here.
         return None
-    return {
-        "kind": kind,
-        "images": images,
-        "optional_image": optional,
-        "videos": videos,
-        "audios": audios,
-    }
 
 
 @cache
@@ -230,20 +240,30 @@ def from_prompt(template_id):
     )
 
 
-@lru_cache(maxsize=1)
+@remembered("files")
+def _files_of(template_id):
+    try:
+        flow = workflow(template_id)
+    except wt.TemplateError:
+        return None
+    prompt = wt.prune(flow.prompt, flow.outputs)
+    return sorted(
+        {
+            value
+            for node in prompt.values()
+            for value in node["inputs"].values()
+            if isinstance(value, str) and value.endswith(MODEL_FILE_SUFFIXES)
+        }
+    )
+
+
 def _loaded_files(template_id):
     """Model files the converted graph loads; optional branches that are off don't count."""
     try:
-        flow = workflow(template_id)
-        prompt = wt.prune(flow.prompt, flow.outputs)
+        files = _files_of(template_id)
+        return None if files is None else set(files)
     except Exception:  # ComfyUI not loaded here: the caller counts the listed files.
         return None
-    return {
-        value
-        for node in prompt.values()
-        for value in node["inputs"].values()
-        if isinstance(value, str) and value.endswith(MODEL_FILE_SUFFIXES)
-    }
 
 
 def _rank_template_models(include):
@@ -312,6 +332,7 @@ def _resolve(model):
 
 
 @lru_cache(maxsize=256)
+@remembered("class")
 def _class_of(path, mtime_ns, size):
     from ruinedfooocus.features.models.model_architecture import inspect_tensor_model
 

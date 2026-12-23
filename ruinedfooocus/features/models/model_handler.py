@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 import numpy as np
 
+from ruinedfooocus.core.remembered import remembered
 from ruinedfooocus.app.state import translate as t
 from ruinedfooocus.core.config_io import save_json
 from ruinedfooocus.features.models.model_identity import file_signature
@@ -15,6 +16,14 @@ from ruinedfooocus.core.model_formats import (
     NATIVE_TORCH_SUFFIXES,
     SAFETENSORS_SUFFIXES,
 )
+
+
+@remembered("base")
+def _known_base(*signature):
+    base = Models._detect_checkpoint_base(Path(signature[-1]))
+    if base is None:  # May change once the backend is installed: not kept.
+        raise LookupError("unknown model")
+    return base
 
 
 class Models:
@@ -735,12 +744,20 @@ class Models:
             return None
         if key in Models._base_cache:
             return Models._base_cache[key]
-        base = Models._detect_checkpoint_base(path)
+        base = Models._remembered_base(*key[1], str(path))
         if base is not None:  # Unknown results may change once the backend is installed.
             if len(Models._base_cache) >= 512:
                 Models._base_cache.clear()
             Models._base_cache[key] = base
         return base
+
+    @staticmethod
+    def _remembered_base(*signature):
+        """Kept between starts, unless nothing was recognized."""
+        try:
+            return _known_base(*signature)
+        except LookupError:
+            return None
 
     @staticmethod
     def _detect_checkpoint_base(path):

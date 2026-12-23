@@ -9,6 +9,7 @@ import functools
 import re
 
 from ruinedfooocus.core.model_folders import MEDIA, media_of
+from ruinedfooocus.core.remembered import remembered
 
 # Words that name a video, audio or 3D family. (?<![a-z]) and (?![a-z]) stand for word
 # edges that also break at "_" and digits, as file names use them: wan_motion, wan2.1.
@@ -138,6 +139,7 @@ def template_file_media() -> dict:
 
 
 @functools.lru_cache(maxsize=2)
+@remembered("file media")
 def _template_file_media(root_text: str, _stamp: float) -> dict:
     from pathlib import Path
 
