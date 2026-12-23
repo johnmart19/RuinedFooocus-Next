@@ -4319,5 +4319,8 @@
   "desktop.paint_the_place": "Plek schilderen",
   "desktop.quick": "Snel",
   "desktop.best_quality_takes_minutes": "Beste kwaliteit, duurt minuten",
-  "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "Er is geen model dat op woorden bewerkt. FLUX.2 Klein is goed: haal het op de pagina Modellen."
+  "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "Er is geen model dat op woorden bewerkt. FLUX.2 Klein is goed: haal het op de pagina Modellen.",
+  "desktop.add_an_example_picture": "Voorbeeldafbeelding toevoegen",
+  "desktop.another_example": "Ander voorbeeld",
+  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "Een foto van precies dat product of die persoon, zodat het model niet hoeft te raden."
 }

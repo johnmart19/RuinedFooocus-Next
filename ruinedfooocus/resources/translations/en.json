@@ -4319,5 +4319,8 @@
   "desktop.paint_the_place": "Paint the place",
   "desktop.quick": "Quick",
   "desktop.best_quality_takes_minutes": "Best quality, takes minutes",
-  "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "No model that edits by words is installed. FLUX.2 Klein is a good one: get it on the Models page."
+  "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "No model that edits by words is installed. FLUX.2 Klein is a good one: get it on the Models page.",
+  "desktop.add_an_example_picture": "Add an example picture",
+  "desktop.another_example": "Another example",
+  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "A photo of the exact product or person, so the model need not guess."
 }

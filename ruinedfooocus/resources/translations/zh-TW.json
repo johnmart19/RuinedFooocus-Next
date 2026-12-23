@@ -4319,5 +4319,8 @@
   "desktop.paint_the_place": "塗抹該處",
   "desktop.quick": "快速",
   "desktop.best_quality_takes_minutes": "最佳品質，需數分鐘",
-  "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "未安裝按文字編輯的模型。推薦 FLUX.2 Klein：可在模型頁面取得。"
+  "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "未安裝按文字編輯的模型。推薦 FLUX.2 Klein：可在模型頁面取得。",
+  "desktop.add_an_example_picture": "新增範例圖片",
+  "desktop.another_example": "換一張範例",
+  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "該產品或人物的真實照片，模型就不必猜測。"
 }

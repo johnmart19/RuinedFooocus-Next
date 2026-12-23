@@ -42,6 +42,20 @@ def outpaint_margins(data):
     return tuple(map(int, margins))
 
 
+def fit_outpaint(image, borders):
+    """(picture, borders) made smaller together where the extended canvas would be too large:
+    a 4096 px picture could get no space around it at all."""
+    sides = ("left", "top", "right", "bottom")
+    left, top, right, bottom = (int(borders.get(side) or 0) for side in sides)
+    width, height = image.width + left + right, image.height + top + bottom
+    part = min(1.0, OUTPAINT_MAX_SIDE / max(width, height))
+    if part == 1:
+        return image, borders
+    size = (max(1, int(image.width * part)), max(1, int(image.height * part)))
+    fitted = {side: int((borders.get(side) or 0) * part) for side in sides}
+    return image.resize(size, 1), {**borders, **fitted}  # 1: Lanczos
+
+
 def outpaint_size(source_size, margins):
     left, top, right, bottom = margins
     width, height = source_size[0] + left + right, source_size[1] + top + bottom

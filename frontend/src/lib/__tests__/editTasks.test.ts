@@ -24,6 +24,8 @@ describe("the Editor's simple start", () => {
     assert.match(taskPrompt(task("redraw"), ""), /^Restore/);
     assert.match(taskPrompt(task("redraw"), "Keep the hat."), /text\. Keep the hat\.$/);
     assert.equal(taskPrompt(null, "as typed"), "as typed");
+    assert.match(taskPrompt(task("part"), "Use this phone.", true), /^Use this phone\. .*second/);
+    assert.equal(taskPrompt(task("part"), "Use this phone.", false), "Use this phone.");
   });
 
   it("points to painting for a word, not for the light", () => {

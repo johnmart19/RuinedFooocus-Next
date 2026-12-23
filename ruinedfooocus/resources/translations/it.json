@@ -4319,5 +4319,8 @@
   "desktop.paint_the_place": "Dipingi il punto",
   "desktop.quick": "Veloce",
   "desktop.best_quality_takes_minutes": "Qualità migliore, richiede minuti",
-  "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "Nessun modello che modifica a parole è installato. FLUX.2 Klein va bene: lo trovi nella pagina Modelli."
+  "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "Nessun modello che modifica a parole è installato. FLUX.2 Klein va bene: lo trovi nella pagina Modelli.",
+  "desktop.add_an_example_picture": "Aggiungi un'immagine di esempio",
+  "desktop.another_example": "Altro esempio",
+  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "Una foto del prodotto o della persona esatti, così il modello non deve indovinare."
 }

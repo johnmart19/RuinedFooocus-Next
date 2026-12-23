@@ -261,6 +261,9 @@ from Gallery. Before you open one, the Editor shows the newest Gallery image.
 paint exactly: an object that changed only partly under the brush is finished. For a word or a text, always paint the
 place: in a whole picture the model often changes the wrong one.
 
+**Add an example picture** (Change a part, Change the whole picture) shows the model what the new thing must look like:
+a photo of the exact product or person. Without one the model invents it.
+
 **All tools and settings** shows every tool:
 
 1. Choose an **Image action**. The buttons **All**, **AI Edit**, **Mask & Cutout**, **Restore & Upscale** and

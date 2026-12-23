@@ -823,6 +823,13 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     action = payload.action
     opts = dict(payload.options or {})
     keep_rest = bool(opts.pop("keep_rest", False))
+    # Pictures that show how something must look ("this phone"), after the edited one; a
+    # ComfyUI workflow that takes several images gets the others the same way.
+    extra = opts.pop("reference_images", None) or []
+    if not isinstance(extra, list) or not all(isinstance(item, str) for item in extra):
+        raise HTTPException(400, "reference_images must be a list of images.")
+    if extra and action not in ("template", "edit", "inpaint"):
+        raise HTTPException(400, f"{action} takes no reference_images.")
     if action == "generate-background":
         return _generate_background(session_id, payload, snap, owner)
 
@@ -834,6 +841,9 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     }
     if payload.upscale_width and payload.upscale_height:
         api_payload["size"] = f"{payload.upscale_width}x{payload.upscale_height}"
+
+    if extra:
+        api_payload["reference_images"] = extra
 
     compose_manual_record = None
     if action == "upscale":
@@ -852,12 +862,6 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
             api_payload["controlnet"] = {"type": "edit"}
         api_payload["workflow"] = template
         api_payload["as_is"] = bool(opts.pop("as_is", False))
-        # Workflows that take several images get the others after the current one.
-        extra = opts.pop("reference_images", None) or []
-        if not isinstance(extra, list) or not all(isinstance(item, str) for item in extra):
-            raise HTTPException(400, "reference_images must be a list of images.")
-        if extra:
-            api_payload["reference_images"] = extra
         if opts:
             api_payload["model_options"] = {template: opts}
     elif action == "rembg":

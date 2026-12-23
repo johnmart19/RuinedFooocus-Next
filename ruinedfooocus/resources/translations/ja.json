@@ -4319,5 +4319,8 @@
   "desktop.paint_the_place": "場所を塗る",
   "desktop.quick": "速い",
   "desktop.best_quality_takes_minutes": "最高品質（数分）",
-  "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "言葉で編集するモデルがありません。FLUX.2 Klein がおすすめです。モデルのページから入手できます。"
+  "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "言葉で編集するモデルがありません。FLUX.2 Klein がおすすめです。モデルのページから入手できます。",
+  "desktop.add_an_example_picture": "見本の画像を追加",
+  "desktop.another_example": "別の見本",
+  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "実物の製品や人物の写真。モデルが推測しなくて済みます。"
 }

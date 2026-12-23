@@ -4319,5 +4319,8 @@
   "desktop.paint_the_place": "부분 칠하기",
   "desktop.quick": "빠름",
   "desktop.best_quality_takes_minutes": "최고 품질, 몇 분 소요",
-  "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "말로 편집하는 모델이 없습니다. FLUX.2 Klein을 추천합니다. 모델 페이지에서 받으세요."
+  "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "말로 편집하는 모델이 없습니다. FLUX.2 Klein을 추천합니다. 모델 페이지에서 받으세요.",
+  "desktop.add_an_example_picture": "예시 그림 추가",
+  "desktop.another_example": "다른 예시",
+  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "정확한 제품이나 인물의 사진. 모델이 추측할 필요가 없습니다."
 }

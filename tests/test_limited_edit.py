@@ -219,6 +219,31 @@ class LimitedEditTests(unittest.TestCase):
         found = ct.roles(SimpleNamespace(prompt=prompt, controls=[], outputs=["3"]))
         self.assertEqual((found["width"].node, found["height"].widget), ("1", "height"))
 
+    def test_a_large_picture_can_get_space_around_it(self):
+        from ruinedfooocus.features.image_editing.inpaint_utils import fit_outpaint, outpaint_size
+
+        borders = {"left": 128, "right": 128, "top": 0, "bottom": 512, "feather": 16}
+        image, fitted = fit_outpaint(Image.new("RGB", (4096, 4064)), borders)
+        margins = [fitted[side] for side in ("left", "top", "right", "bottom")]
+        _, height = outpaint_size(image.size, margins)  # raised before
+        self.assertGreater(height, 4000)
+        self.assertAlmostEqual(image.width / image.height, 4096 / 4064, places=2)
+        self.assertGreater(fitted["bottom"], 400)
+        small = Image.new("RGB", (800, 600))
+        self.assertIs(fit_outpaint(small, borders)[0], small)
+
+    def test_a_large_sharp_picture_is_read_again(self):
+        import base64
+        import io
+
+        from ruinedfooocus.app.api_runtime import decode_image
+
+        buffer = io.BytesIO()
+        Image.effect_noise((3000, 2600), 90).convert("RGB").save(buffer, "BMP")
+        encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+        self.assertGreater(len(encoded), 28_000_000)
+        self.assertEqual(decode_image(encoded).size, (3000, 2600))
+
     def test_only_models_that_edit_by_instruction_take_part(self):
         index = {"edit": {"tags": ["Image Edit"]}, "style": {"tags": ["Style Reference"]}}
         with patch.object(ct, "template_index", return_value=index):

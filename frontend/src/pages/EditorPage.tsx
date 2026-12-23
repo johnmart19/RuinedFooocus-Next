@@ -35,7 +35,14 @@ import {
 } from "@/components/editor/EditorCanvas";
 import { RfSelect } from "@/components/RfSelect";
 import { EditTasks } from "@/components/editor/EditTasks";
-import { activeTask, betterPainted, taskProblem, taskPrompt, type EditTask } from "@/lib/editTasks";
+import {
+  activeTask,
+  betterPainted,
+  takesExample,
+  taskProblem,
+  taskPrompt,
+  type EditTask,
+} from "@/lib/editTasks";
 import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
 import { downloadLabel } from "@/lib/toolDownloads";
 import { useI18n } from "@/i18n/useI18n";
@@ -187,6 +194,8 @@ export const EditorPage: React.FC = () => {
     kept.task === undefined ? (kept.action ? null : "part") : kept.task,
   );
   const task = activeTask(taskId, action);
+  const [taskTexts, setTaskTexts] = useState<Record<string, string>>({});
+  const [example, setExample] = useState<{ path: string; url: string } | null>(null);
   const [actionCategory, setActionCategory] = useState<
     "all" | "ai-edit" | "mask-cutout" | "restore-upscale" | "adjust-compose"
   >((kept.actionCategory as undefined) ?? "all");
@@ -206,6 +215,7 @@ export const EditorPage: React.FC = () => {
   /** The model follows an instruction (FLUX.2 Klein, MiniMax H3): it has no denoise; its
    * strength mixes the result with the original, and a painted area limits it. */
   const [byInstruction, setByInstruction] = useState(false);
+  const exampleSent = byInstruction && takesExample(task) ? example : null;
   const [editStrength, setEditStrength] = useState<number | null>(kept.editStrength ?? null);
   const [keepRest, setKeepRest] = useState(kept.keepRest ?? true);
   // Model-specific edit options (Krea 2's style LoRA) need the model's family.
@@ -420,6 +430,14 @@ export const EditorPage: React.FC = () => {
 
   const suggested = capabilities?.edit_models;
   const pickTask = (next: EditTask) => {
+    // Each task has its own words: "the lamp" to remove is no wish for the next one.
+    if (next.id !== taskId) {
+      setTaskTexts({ ...taskTexts, [taskId ?? "tools"]: prompt });
+      // "Paint the place" keeps the request it was offered for.
+      if (!(next.id === "part" && betterPainted(task, prompt))) {
+        setPrompt(taskTexts[next.id] ?? "");
+      }
+    }
     setTaskId(next.id);
     setAction(next.action);
     setKeepRest(next.id !== "redraw");
@@ -494,6 +512,7 @@ export const EditorPage: React.FC = () => {
     source: "latest" | "gallery" | "upload",
     path?: string,
     silent = false,
+    keepWords = false,
   ) => {
     const kind = path ? mediaKindOf(path) : null;
     if (path && kind) {
@@ -511,6 +530,12 @@ export const EditorPage: React.FC = () => {
       setSegmentPoints([]);
       setMaskData(null);
       setStartMask(null);
+      if (!keepWords) {
+        // A new picture: words about the last one would be sent unseen.
+        setPrompt("");
+        setTaskTexts({});
+        setExample(null);
+      }
     } catch (err) {
       if (!silent) {
         pushToast("error", err instanceof Error ? err.message : "Could not open Editor image.");
@@ -531,7 +556,7 @@ export const EditorPage: React.FC = () => {
   const openInitialSession = useEffectEvent((target: string | null, ready: boolean) => {
     if (target) {
       clearPendingEditorPath();
-      void openSession("gallery", target);
+      void openSession("gallery", target, false, true);
     } else if (!snapshot && ready) {
       if (!kept.sessionId) return openLatest();
       apiFetch<EditorSnapshot>(`/api/v1/editor/sessions/${kept.sessionId}`)
@@ -894,7 +919,7 @@ export const EditorPage: React.FC = () => {
           method: "POST",
           body: JSON.stringify({
             action: apiAction,
-            prompt: taskPrompt(task, prompt),
+            prompt: taskPrompt(task, prompt, Boolean(exampleSent)),
             // A task hides this field: words left in it must not count unseen.
             negative_prompt: task ? "" : negativePrompt,
             checkpoint,
@@ -903,7 +928,7 @@ export const EditorPage: React.FC = () => {
             upscale_width: action === "upscale" && upscaleWidth > 0 ? upscaleWidth : undefined,
             upscale_height: action === "upscale" && upscaleHeight > 0 ? upscaleHeight : undefined,
             tool_resource: toolResource,
-            options,
+            options: exampleSent ? { ...options, reference_images: [exampleSent.path] } : options,
           }),
         },
       );
@@ -1584,6 +1609,50 @@ export const EditorPage: React.FC = () => {
                   placeholder={t(task?.example ?? "Describe what to change, outpaint, or fill...")}
                   className="rf-input w-full px-3 py-2 text-xs"
                 />
+                {takesExample(task) && byInstruction && (
+                  <div className="flex items-center gap-2 text-xs">
+                    {example && (
+                      <img
+                        src={mediaUrl(example.url)}
+                        alt=""
+                        className="w-12 h-12 rounded-lg object-cover border border-[var(--rf-border)]"
+                      />
+                    )}
+                    <label className="rf-btn-secondary px-2.5 py-1.5 cursor-pointer flex items-center gap-1.5">
+                      <Upload className="w-3.5 h-3.5" />
+                      {t(example ? "Another example" : "Add an example picture")}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (!file) return;
+                          uploadMedia(file)
+                            .then((media) => setExample({ path: media.path, url: media.url }))
+                            .catch((err) =>
+                              pushToast("error", err instanceof Error ? err.message : t("Failed")),
+                            );
+                        }}
+                      />
+                    </label>
+                    {example ? (
+                      <button
+                        type="button"
+                        aria-label={t("Remove")}
+                        onClick={() => setExample(null)}
+                        className="p-1 cursor-pointer text-[var(--rf-text-muted)]"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                        {t("A photo of the exact product or person, so the model need not guess.")}
+                      </span>
+                    )}
+                  </div>
+                )}
                 {betterPainted(task, prompt) && (
                   <div className="rf-panel rounded-xl p-3 space-y-2 text-xs">
                     <p>

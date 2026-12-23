@@ -4319,5 +4319,8 @@
   "desktop.paint_the_place": "Yeri boya",
   "desktop.quick": "Hızlı",
   "desktop.best_quality_takes_minutes": "En iyi kalite, dakikalar sürer",
-  "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "Sözle düzenleyen bir model yüklü değil. FLUX.2 Klein iyi bir seçim: Modeller sayfasından alın."
+  "desktop.no_model_that_edits_by_words_is_installed_flux_2_klein_is_a_good_one_g": "Sözle düzenleyen bir model yüklü değil. FLUX.2 Klein iyi bir seçim: Modeller sayfasından alın.",
+  "desktop.add_an_example_picture": "Örnek resim ekle",
+  "desktop.another_example": "Başka örnek",
+  "desktop.a_photo_of_the_exact_product_or_person_so_the_model_need_not_guess": "Tam o ürünün veya kişinin fotoğrafı, böylece model tahmin etmez."
 }

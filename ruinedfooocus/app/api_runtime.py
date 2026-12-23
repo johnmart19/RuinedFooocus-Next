@@ -848,6 +848,11 @@ def chat_completion(llm, data, job, model_id, *, attachment_sources=None, contex
     return result
 
 
+# Base64 of the largest picture RF takes (16 megapixels, four channels, not compressed). The
+# API holds its callers to less; RF's own 24 MB PNG of a sharpened picture was refused here.
+MAX_ENCODED_IMAGE = 90_000_000
+
+
 def decode_image(
     encoded,
     preserve_alpha=False,
@@ -859,7 +864,7 @@ def decode_image(
     require_8bit=False,
 ):
     """Decode bounded inline images without fetching caller-controlled URLs."""
-    if not isinstance(encoded, str) or len(encoded) > 28000000:
+    if not isinstance(encoded, str) or len(encoded) > MAX_ENCODED_IMAGE:
         raise ValueError("Input image exceeds the size limit.")
     import base64
     import io
@@ -915,7 +920,7 @@ def _decode_adjustment_image(encoded):
     from pathlib import Path
     from ruinedfooocus.features.image_processing.native_image_formats import read_image
 
-    if not isinstance(encoded, str) or len(encoded) > 28000000:
+    if not isinstance(encoded, str) or len(encoded) > MAX_ENCODED_IMAGE:
         raise ValueError("Input image exceeds the size limit.")
     try:
         raw = base64.b64decode(
@@ -1029,6 +1034,13 @@ def _editor_payload(payload, *, owner=None):
         return base64.b64encode(buffer.getvalue()).decode("ascii")
 
     source = bound.get("main_view") or bound["input_image"]
+    if isinstance(payload.get("borders"), dict) and any(
+        payload["borders"].get(side) for side in ("left", "top", "right", "bottom")
+    ):
+        from ruinedfooocus.features.image_editing.inpaint_utils import fit_outpaint
+
+        source, borders = fit_outpaint(source, payload["borders"])
+        payload = {**payload, "borders": borders}
     result = dict(payload, input_image=encoded(source), _editor_source=bound["image_source"])
     if context.get("mask_id") is not None:
         layer = bound["inpaint_view"]["layers"][0].copy()

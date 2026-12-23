@@ -79,14 +79,21 @@ export const activeTask = (id: string | null | undefined, action: string): EditT
   EDIT_TASKS.find((task) => task.id === id && task.action === action) ?? null;
 
 /** What is sent for the user's words. */
-export function taskPrompt(task: EditTask | null, words: string): string {
+export function taskPrompt(task: EditTask | null, words: string, example = false): string {
   const text = words.trim();
+  if (example && takesExample(task) && text) {
+    return `${text.replace(/[.\s]+$/, "")}. It must look exactly like the one in the second picture: the same shape, parts, colors and lettering.`;
+  }
   if (task?.id === "remove" && text) {
     return `Remove this from the picture: ${text}. Fill its place with the background around it.`;
   }
   if (task?.request) return text ? `${task.request} ${text}` : task.request;
   return words;
 }
+
+/** Whether a second picture can show how the new thing must look (this phone, this person). */
+export const takesExample = (task: EditTask | null): boolean =>
+  task?.id === "part" || task?.id === "whole";
 
 /** Why the task can't start yet, or null. */
 export function taskProblem(task: EditTask | null, words: string, mask: string | null) {
