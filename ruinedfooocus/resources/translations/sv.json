@@ -4448,5 +4448,7 @@
   "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "Behåller det som sticker ut mest och gör resten genomskinligt. Måla över något för att bara behålla det.",
   "polish.show_mature_content": "Visa vuxeninnehåll",
   "polish.lists_mature_models_and_shows_mature_previews_with": "Visar även vuxenmodeller och deras förhandsbilder utan oskärpa.",
-  "polish.stopping": "Stoppar..."
+  "polish.stopping": "Stoppar...",
+  "polish.slower_name_is_running": "Långsammare: {name} körs",
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} körs. RF pausar ofta för att lämna grafikkortet åt det, så resultaten tar längre tid."
 }

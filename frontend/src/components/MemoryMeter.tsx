@@ -19,6 +19,9 @@ interface Resources {
   busy: boolean;
   idle_seconds: number | null;
   unload_idle_minutes: number;
+  /** A game RF gives way to, and RF's part of the card's time beside it (1: all). */
+  game?: string | null;
+  game_share?: number;
 }
 
 const GB = 1024 ** 3;
@@ -72,8 +75,18 @@ export function MemoryMeter() {
       `${t("RAM")}: RF ${gb(data.ram.rf)} GB · ${t("free")} ${gb(data.ram.available)} / ${gb(data.ram.total)} GB`,
     );
   }
-  if (data && data.unload_idle_minutes > 0) {
+  // Beside a game they go sooner (GAME_IDLE_SECONDS in resource_monitor.py).
+  if (data && !data.game && data.unload_idle_minutes > 0) {
     lines.push(t("Idle models are freed after {n} minutes.", { n: data.unload_idle_minutes }));
+  }
+
+  const game = (data?.game_share ?? 1) < 1 ? data?.game?.replace(/\.exe$/i, "") : null;
+  if (game) {
+    lines.push(
+      t("{name} is running. RF pauses often to leave it the graphics card, so results take longer.", {
+        name: game,
+      }),
+    );
   }
 
   return (
@@ -93,6 +106,11 @@ export function MemoryMeter() {
         <div className="h-full bg-[var(--rf-accent)]" style={{ width: `${rfShare}%` }} />
         <div className="h-full bg-[var(--rf-text-dim)]" style={{ width: `${otherShare}%` }} />
       </div>
+      {game && (
+        <div className="hidden nav-wide:block mt-1 truncate text-[0.625rem] text-[var(--rf-text-dim)]">
+          {t("Slower: {name} is running", { name: game })}
+        </div>
+      )}
     </div>
   );
 }

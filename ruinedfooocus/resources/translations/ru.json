@@ -4448,5 +4448,7 @@
   "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "Оставляет самое заметное, остальное делает прозрачным. Закрасьте что-то, чтобы оставить только это.",
   "polish.show_mature_content": "Показывать контент для взрослых",
   "polish.lists_mature_models_and_shows_mature_previews_with": "Показывает в списках модели для взрослых и их превью без размытия.",
-  "polish.stopping": "Останавливаю..."
+  "polish.stopping": "Останавливаю...",
+  "polish.slower_name_is_running": "Медленнее: запущена {name}",
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "Запущена {name}. RF часто делает паузы, чтобы уступить ей видеокарту, поэтому результаты готовятся дольше."
 }

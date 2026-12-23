@@ -4448,5 +4448,7 @@
   "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "Houdt wat het meest opvalt en maakt de rest doorzichtig. Schilder over iets om alleen dat te houden.",
   "polish.show_mature_content": "Inhoud voor volwassenen tonen",
   "polish.lists_mature_models_and_shows_mature_previews_with": "Toont ook modellen voor volwassenen, met voorbeelden zonder vervaging.",
-  "polish.stopping": "Stoppen..."
+  "polish.stopping": "Stoppen...",
+  "polish.slower_name_is_running": "Langzamer: {name} is actief",
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} is actief. RF pauzeert vaak om de grafische kaart vrij te laten, dus resultaten duren langer."
 }

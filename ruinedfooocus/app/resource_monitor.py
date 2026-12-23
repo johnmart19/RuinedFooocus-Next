@@ -396,8 +396,11 @@ def status() -> dict:
     if last is None:
         last = sample()
     now = time.time()
+    from ruinedfooocus.backends.comfy.pacing import wanted_share
+
     return {
         **last,
+        "game_share": wanted_share(),
         "idle_seconds": None if idle_since is None else round(now - idle_since),
         "unload_idle_minutes": idle_minutes_setting(),
         "last_release": released,

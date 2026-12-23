@@ -4448,5 +4448,7 @@
   "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "En çok öne çıkanı tutar, kalanı saydam yapar. Yalnızca onu tutmak için bir şeyin üzerini boyayın.",
   "polish.show_mature_content": "Yetişkin içeriğini göster",
   "polish.lists_mature_models_and_shows_mature_previews_with": "Yetişkin modellerini listeler ve önizlemelerini bulanıklaştırmadan gösterir.",
-  "polish.stopping": "Durduruluyor..."
+  "polish.stopping": "Durduruluyor...",
+  "polish.slower_name_is_running": "Daha yavaş: {name} çalışıyor",
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} çalışıyor. RF, ekran kartını ona bırakmak için sık sık duraklar; bu yüzden sonuçlar daha uzun sürer."
 }

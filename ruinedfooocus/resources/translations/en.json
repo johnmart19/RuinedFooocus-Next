@@ -4448,5 +4448,7 @@
   "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "Keeps what stands out most and makes the rest transparent. Paint over something to keep only that.",
   "polish.show_mature_content": "Show mature content",
   "polish.lists_mature_models_and_shows_mature_previews_with": "Lists mature models and shows mature previews without blur.",
-  "polish.stopping": "Stopping..."
+  "polish.stopping": "Stopping...",
+  "polish.slower_name_is_running": "Slower: {name} is running",
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} is running. RF pauses often to leave it the graphics card, so results take longer."
 }

@@ -4448,5 +4448,7 @@
   "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "Garde ce qui ressort le plus et rend le reste transparent. Peignez sur un élément pour ne garder que lui.",
   "polish.show_mature_content": "Afficher le contenu pour adultes",
   "polish.lists_mature_models_and_shows_mature_previews_with": "Liste les modèles pour adultes et montre leurs aperçus sans flou.",
-  "polish.stopping": "Arrêt en cours..."
+  "polish.stopping": "Arrêt en cours...",
+  "polish.slower_name_is_running": "Plus lent : {name} est en cours",
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} est en cours. RF fait souvent des pauses pour lui laisser la carte graphique ; les résultats prennent donc plus de temps."
 }

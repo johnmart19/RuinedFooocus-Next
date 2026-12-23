@@ -4448,5 +4448,7 @@
   "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "가장 눈에 띄는 것을 남기고 나머지는 투명하게 합니다. 무언가를 칠하면 그것만 남깁니다.",
   "polish.show_mature_content": "성인용 콘텐츠 표시",
   "polish.lists_mature_models_and_shows_mature_previews_with": "성인용 모델도 목록에 넣고 미리보기를 흐리지 않게 보여 줍니다.",
-  "polish.stopping": "중지하는 중..."
+  "polish.stopping": "중지하는 중...",
+  "polish.slower_name_is_running": "느려짐: {name} 실행 중",
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} 실행 중입니다. RF가 그래픽 카드를 양보하려고 자주 멈추므로 결과가 나오기까지 더 오래 걸립니다."
 }

@@ -4448,5 +4448,7 @@
   "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "Zostawia to, co najbardziej się wyróżnia, a resztę czyni przezroczystą. Zamaluj coś, aby zostawić tylko to.",
   "polish.show_mature_content": "Pokazuj treści dla dorosłych",
   "polish.lists_mature_models_and_shows_mature_previews_with": "Pokazuje też modele dla dorosłych, a ich podglądy bez rozmycia.",
-  "polish.stopping": "Zatrzymywanie..."
+  "polish.stopping": "Zatrzymywanie...",
+  "polish.slower_name_is_running": "Wolniej: działa {name}",
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "Działa {name}. RF często robi przerwy, aby zostawić mu kartę graficzną, więc wyniki trwają dłużej."
 }

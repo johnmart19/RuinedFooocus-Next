@@ -4448,5 +4448,7 @@
   "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "Tiene ciò che risalta di più e rende trasparente il resto. Dipingi su qualcosa per tenere solo quello.",
   "polish.show_mature_content": "Mostra contenuti per adulti",
   "polish.lists_mature_models_and_shows_mature_previews_with": "Elenca i modelli per adulti e mostra le anteprime senza sfocatura.",
-  "polish.stopping": "Interruzione..."
+  "polish.stopping": "Interruzione...",
+  "polish.slower_name_is_running": "Più lento: {name} è in esecuzione",
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} è in esecuzione. RF fa spesso delle pause per lasciargli la scheda grafica, quindi i risultati richiedono più tempo."
 }

@@ -4448,5 +4448,7 @@
   "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "Залишає найпомітніше, решту робить прозорим. Зафарбуйте щось, щоб залишити тільки це.",
   "polish.show_mature_content": "Показувати контент для дорослих",
   "polish.lists_mature_models_and_shows_mature_previews_with": "Показує в списках моделі для дорослих та їхні прев’ю без розмиття.",
-  "polish.stopping": "Зупиняю..."
+  "polish.stopping": "Зупиняю...",
+  "polish.slower_name_is_running": "Повільніше: запущено {name}",
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "Запущено {name}. RF часто робить паузи, щоб поступитися відеокартою, тому результати готуються довше."
 }

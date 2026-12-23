@@ -4448,5 +4448,7 @@
   "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "Behält, was am meisten auffällt, und macht den Rest durchsichtig. Übermalen Sie etwas, um nur das zu behalten.",
   "polish.show_mature_content": "Inhalte für Erwachsene anzeigen",
   "polish.lists_mature_models_and_shows_mature_previews_with": "Listet Modelle für Erwachsene und zeigt deren Vorschauen ohne Unschärfe.",
-  "polish.stopping": "Wird angehalten..."
+  "polish.stopping": "Wird angehalten...",
+  "polish.slower_name_is_running": "Langsamer: {name} läuft",
+  "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} läuft. RF macht oft Pausen, um die Grafikkarte dafür frei zu lassen; Ergebnisse dauern daher länger."
 }
