@@ -1,11 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ModelConfigPayload } from "../../api/types.ts";
-import { loraMatchesFamily, wildcardItemFromRaw } from "../resourceHelpers.ts";
+import { closestSize, loraMatchesFamily, wildcardItemFromRaw } from "../resourceHelpers.ts";
 import { routeRequestKey } from "../routePreview.ts";
 import { createDefaultDraft } from "../workspaceCapabilities.ts";
 
 describe("resourceHelpers", () => {
+  it("gives a video the shape of its start picture", () => {
+    const sizes = ["1280x704 (16:9 · ComfyUI preset)", "952x952 (1:1)", "712x1264 (9:16)", "Custom..."];
+    assert.equal(closestSize(1024, 1024, sizes)?.width, 952);
+    assert.equal(closestSize(1080, 1920, sizes)?.height, 1264);
+    assert.equal(closestSize(1920, 1080, sizes)?.aspectRatio, sizes[0]);
+    assert.equal(closestSize(0, 0, sizes), null);
+  });
+
   it("matches LoRA families across normalized variants and SDXL derivatives", () => {
     assert.equal(loraMatchesFamily("SDXL 1.0", "SDXL"), true);
     assert.equal(loraMatchesFamily("Pony", "SDXL"), true);

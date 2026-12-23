@@ -971,7 +971,26 @@ def _video_canvas(shared, checkpoint, payload):
         canvas = comfy_templates.template_canvas(template)
     except Exception:  # No template data: the saved size, as before.
         return None
-    return canvas[:2] if canvas else None
+    if not canvas:
+        return None
+    try:
+        return _shape_of(payload.media_image, *canvas[:2])
+    except Exception as error:  # An unreadable picture fails later, with its reason.
+        print(f"The start picture's size was not read: {error}")
+        return canvas[:2]
+
+
+def _shape_of(picture, width, height):
+    """As many pixels in the shape of the start picture: a square one lost its head and
+    feet in a wide video."""
+    if not picture:
+        return width, height
+    with_size = _load_pil(picture).size
+    ratio = min(3.0, max(1 / 3, with_size[0] / with_size[1]))
+    if abs(ratio / (width / height) - 1) < 0.05:
+        return width, height
+    across = (width * height * ratio) ** 0.5
+    return tuple(max(32, round(side / 32) * 32) for side in (across, across / ratio))
 
 
 def _edits_by_instruction(path) -> bool:

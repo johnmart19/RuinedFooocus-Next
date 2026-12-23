@@ -108,3 +108,25 @@ export function wildcardItemFromRaw(fileOrStem: string): WildcardItem {
     group,
   };
 }
+
+/** The preset whose shape is closest to a picture's, so a video doesn't cut its top and
+ * bottom off. The model's own first size wins a tie. */
+export function closestSize(
+  width: number,
+  height: number,
+  resolutions: string[],
+): { aspectRatio: string; width: number; height: number } | null {
+  let best: { aspectRatio: string; width: number; height: number } | null = null;
+  let least = Infinity;
+  for (const label of resolutions) {
+    const size = /^(\d+)\s*[×x]\s*(\d+)/i.exec(label);
+    if (!size || !width || !height) continue;
+    const [w, h] = [Number(size[1]), Number(size[2])];
+    const off = Math.abs(Math.log(w / h / (width / height)));
+    if (off < least - 0.02) {
+      least = off;
+      best = { aspectRatio: label, width: w, height: h };
+    }
+  }
+  return best;
+}

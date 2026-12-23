@@ -1,5 +1,6 @@
+import { closestSize } from "@/lib/resourceHelpers";
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { apiFetch } from "@/api/client";
+import { apiFetch, mediaUrl } from "@/api/client";
 import type { GeneratedImageItem, GenerationJob, ModelConfigPayload } from "@/api/types";
 import { MediaEditor } from "@/components/editor/MediaEditor";
 import { ImageInspector } from "@/components/workspace/ImageInspector";
@@ -325,6 +326,33 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
         : null;
     return unresolvedConfig(storedConfig, last, routeState, decision.reason);
   }, [storedConfig, route, routeState, confirmed, draft.checkpoint, decision.reason]);
+  // A video takes the shape of its start picture until a size is chosen by hand.
+  const fitToPicture = useEffectEvent((size: ReturnType<typeof closestSize>) => {
+    if (size && draft.followSize && size.aspectRatio !== draft.aspectRatio)
+      updateDraft(workspace, size);
+  });
+  const startPicture = workspace === "video" ? (draft.startImage?.path ?? "") : "";
+  const videoSizes = activeConfig?.resolutions;
+  const ownSize = activeConfig?.recommendedResolution;
+  const { followSize } = draft;
+  useEffect(() => {
+    if (workspace !== "video" || !followSize || !videoSizes?.length) return;
+    if (!startPicture) {
+      const own = videoSizes.find((label) => label === ownSize);
+      const size = own?.match(/^(\d+)\s*[×x]\s*(\d+)/i);
+      if (own && size)
+        fitToPicture({ aspectRatio: own, width: Number(size[1]), height: Number(size[2]) });
+      return;
+    }
+    const picture = new Image();
+    picture.onload = () =>
+      fitToPicture(closestSize(picture.naturalWidth, picture.naturalHeight, videoSizes));
+    picture.src = mediaUrl(startPicture);
+    return () => {
+      picture.onload = null;
+    };
+  }, [workspace, startPicture, followSize, videoSizes, ownSize]);
+
   const caps = useMemo(
     () => deriveCapabilities(activeConfig, workspace, audioEngine, draft.checkpoint),
     [activeConfig, workspace, audioEngine, draft.checkpoint],
