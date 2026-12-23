@@ -4440,5 +4440,7 @@
   "polish.wilder_ideas_one_button": "更大膽的想法 (One Button)",
   "polish.create_with_this_model": "用此模型創作",
   "polish.create_with_this_lora": "用此 LoRA 創作",
-  "polish.searching_a_long_document_needs_a_small_search_mod": "搜尋長文件需要一個小型搜尋模型，只需下載一次（約 90 MB）。請開啟線上模式後重新提問。"
+  "polish.searching_a_long_document_needs_a_small_search_mod": "搜尋長文件需要一個小型搜尋模型，只需下載一次（約 90 MB）。請開啟線上模式後重新提問。",
+  "polish.this_model_can_t_read_reference_images_choose_one_": "此模型無法讀取參考圖。請選擇能編輯圖片的模型，例如 FLUX.2 Klein，或在「圖生圖」中加入圖片。",
+  "polish.the_model_looks_at_these_while_it_draws_say_what_t": "模型繪製時會參考這些圖片。請寫明要保留什麼，例如「同一個女孩騎自行車」。"
 }

@@ -4440,5 +4440,7 @@
   "polish.wilder_ideas_one_button": "Śmielsze pomysły (One Button)",
   "polish.create_with_this_model": "Twórz z tym modelem",
   "polish.create_with_this_lora": "Twórz z tą LoRA",
-  "polish.searching_a_long_document_needs_a_small_search_mod": "Przeszukanie długiego dokumentu wymaga małego modelu wyszukiwania, pobieranego raz (około 90 MB). Włącz tryb online i zapytaj ponownie."
+  "polish.searching_a_long_document_needs_a_small_search_mod": "Przeszukanie długiego dokumentu wymaga małego modelu wyszukiwania, pobieranego raz (około 90 MB). Włącz tryb online i zapytaj ponownie.",
+  "polish.this_model_can_t_read_reference_images_choose_one_": "Ten model nie czyta obrazów referencyjnych. Wybierz taki, który edytuje obrazy, np. FLUX.2 Klein, albo dodaj obraz w sekcji Obraz do obrazu.",
+  "polish.the_model_looks_at_these_while_it_draws_say_what_t": "Model patrzy na nie podczas rysowania. Napisz, co zachować, na przykład „ta sama dziewczyna na rowerze”."
 }

@@ -4440,5 +4440,7 @@
   "polish.wilder_ideas_one_button": "Idées plus folles (One Button)",
   "polish.create_with_this_model": "Créer avec ce modèle",
   "polish.create_with_this_lora": "Créer avec ce LoRA",
-  "polish.searching_a_long_document_needs_a_small_search_mod": "Chercher dans un long document demande un petit modèle de recherche, téléchargé une fois (environ 90 Mo). Activez le mode en ligne et redemandez."
+  "polish.searching_a_long_document_needs_a_small_search_mod": "Chercher dans un long document demande un petit modèle de recherche, téléchargé une fois (environ 90 Mo). Activez le mode en ligne et redemandez.",
+  "polish.this_model_can_t_read_reference_images_choose_one_": "Ce modèle ne lit pas les images de référence. Choisissez-en un qui modifie des images, comme FLUX.2 Klein, ou ajoutez l’image sous Image vers image.",
+  "polish.the_model_looks_at_these_while_it_draws_say_what_t": "Le modèle les regarde en dessinant. Dites ce qu’il faut en garder, par exemple « la même fille à vélo »."
 }

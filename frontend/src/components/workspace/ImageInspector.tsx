@@ -2167,6 +2167,11 @@ export const ImageInspector: React.FC<{
                   }}
                 />
               </label>
+              <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                {t(
+                  'The model looks at these while it draws. Say what to keep from them, for example "the same girl on a bicycle".',
+                )}
+              </p>
               {draft.referenceImages.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {draft.referenceImages.map((ref, idx) => (

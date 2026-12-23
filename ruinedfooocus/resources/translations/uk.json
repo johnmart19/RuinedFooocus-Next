@@ -4440,5 +4440,7 @@
   "polish.wilder_ideas_one_button": "Сміливіші ідеї (One Button)",
   "polish.create_with_this_model": "Створювати з цією моделлю",
   "polish.create_with_this_lora": "Створювати з цією LoRA",
-  "polish.searching_a_long_document_needs_a_small_search_mod": "Для пошуку в довгому документі потрібна невелика модель, вона завантажується один раз (близько 90 МБ). Увімкніть онлайн-режим і запитайте ще раз."
+  "polish.searching_a_long_document_needs_a_small_search_mod": "Для пошуку в довгому документі потрібна невелика модель, вона завантажується один раз (близько 90 МБ). Увімкніть онлайн-режим і запитайте ще раз.",
+  "polish.this_model_can_t_read_reference_images_choose_one_": "Ця модель не вміє читати референси. Виберіть модель для редагування зображень, наприклад FLUX.2 Klein, або додайте картинку в «Зображення в зображення».",
+  "polish.the_model_looks_at_these_while_it_draws_say_what_t": "Модель дивиться на них, коли малює. Напишіть, що зберегти, наприклад «та сама дівчина на велосипеді»."
 }

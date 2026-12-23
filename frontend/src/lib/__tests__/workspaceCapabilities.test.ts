@@ -459,7 +459,7 @@ describe("deriveCapabilities and stale guard", () => {
     assert.equal(g.lcm_noise, 0.4);
   });
 
-  it("reference images on Automatic need an input image", () => {
+  it("reference images on Automatic need a model that reads them", () => {
     const cfg = makeBaseConfig({
       checkpoint: "krea2.safetensors",
       family: "Krea2",
@@ -473,8 +473,8 @@ describe("deriveCapabilities and stale guard", () => {
       { path: "D:/in/style.png", url: "/u/1" },
     ] as WorkspaceDraft["referenceImages"];
     const issue = validateGeneration(draft, caps, cfg).find((i) => i.field === "workflowInputs");
-    assert.ok(issue, "references alone are refused, not dropped");
-    draft.img2imgPath = "D:/in/source.png";
+    assert.ok(issue, "a model without an edit workflow would not see them");
+    cfg.templates.modes = ["Text to Image", "Style Reference"];
     assert.equal(
       validateGeneration(draft, caps, cfg).some((i) => i.field === "workflowInputs"),
       false,

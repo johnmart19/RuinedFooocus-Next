@@ -4440,5 +4440,7 @@
   "polish.wilder_ideas_one_button": "Wildere ideeën (One Button)",
   "polish.create_with_this_model": "Maken met dit model",
   "polish.create_with_this_lora": "Maken met deze LoRA",
-  "polish.searching_a_long_document_needs_a_small_search_mod": "Zoeken in een lang document vraagt een klein zoekmodel, eenmalig te downloaden (ongeveer 90 MB). Zet de onlinemodus aan en vraag het opnieuw."
+  "polish.searching_a_long_document_needs_a_small_search_mod": "Zoeken in een lang document vraagt een klein zoekmodel, eenmalig te downloaden (ongeveer 90 MB). Zet de onlinemodus aan en vraag het opnieuw.",
+  "polish.this_model_can_t_read_reference_images_choose_one_": "Dit model kan geen referentiebeelden lezen. Kies er een dat beelden bewerkt, zoals FLUX.2 Klein, of voeg het beeld toe onder Beeld naar beeld.",
+  "polish.the_model_looks_at_these_while_it_draws_say_what_t": "Het model kijkt ernaar tijdens het tekenen. Zeg wat moet blijven, bijvoorbeeld \"hetzelfde meisje op een fiets\"."
 }

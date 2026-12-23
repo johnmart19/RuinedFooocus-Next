@@ -1012,6 +1012,32 @@ def _check_names(payload, shared):
             raise HTTPException(400, f"Unknown {field} '{value}'. {hint}")
 
 
+def _draw_from_references(gen_data, payload):
+    """Reference images go to the model's own edit workflow, after an input image if there
+    is one. Text to image, which Automatic ran, never looked at them."""
+    from ruinedfooocus.features.generation import comfy_templates
+
+    if payload.comfy_template or payload.cn_selection not in (None, "", "None"):
+        # A picked workflow or a ControlNet decides what it does with the pictures.
+        if gen_data.get("input_image") is None:
+            gen_data["input_image"], *rest = gen_data["reference_images"]
+            gen_data["reference_images"] = rest
+        return
+    pictures = gen_data["reference_images"]
+    if gen_data.get("input_image") is not None:
+        pictures = [gen_data["input_image"], *pictures]
+    if not comfy_templates.edit_template_for(gen_data["base_model_name"], len(pictures)):
+        raise HTTPException(
+            400,
+            "This model can't read reference images. Choose one that edits pictures, "
+            "such as FLUX.2 Klein, or add the picture under Image to image.",
+        )
+    gen_data["input_image"], *gen_data["reference_images"] = pictures
+    gen_data["controlnet"] = {"type": "edit"}
+    for key in ("cn_selection", "cn_type", "cn_strength"):
+        gen_data.pop(key, None)
+
+
 def job_settings(payload: GenerationJobRequest):
     """A Create job's settings from the request and the saved defaults."""
     import ruinedfooocus.app.state as shared
@@ -1187,17 +1213,8 @@ def job_settings(payload: GenerationJobRequest):
     if payload.scheduled_lora:
         gen_data.update(payload.scheduled_lora)
 
-    if payload.reference_images and not (payload.img2img_image or payload.controlnet):
-        # They were dropped without a word: only an edit takes them.
-        raise HTTPException(
-            400,
-            "reference_images go with an input image: send the first picture as img2img_image.",
-        )
     if payload.reference_images:
-        refs = [_load_pil(p) for p in payload.reference_images]
-        gen_data["reference_images"] = refs
-        if "input_image" not in gen_data and refs:
-            gen_data["input_image"] = refs[0]
+        gen_data["reference_images"] = [_load_pil(p) for p in payload.reference_images]
 
     if payload.img2img_image:
         gen_data["input_image"] = _load_pil(payload.img2img_image)
@@ -1208,6 +1225,9 @@ def job_settings(payload: GenerationJobRequest):
         gen_data["cn_type"] = payload.cn_type or "Img2Img"
         if payload.img2img_strength is not None:
             gen_data["cn_strength"] = payload.img2img_strength
+
+    if gen_data.get("reference_images") and not payload.controlnet:
+        _draw_from_references(gen_data, payload)
 
     if gen_data.get("cn_selection") == "Custom...":
         gen_data.setdefault("cn_type", payload.cn_type or "Img2Img")
