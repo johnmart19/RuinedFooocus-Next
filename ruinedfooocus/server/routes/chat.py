@@ -1052,6 +1052,15 @@ def _conversation_image(history, image_paths, manager):
     return None
 
 
+def _media_picture(media_tools, history, image_paths, manager):
+    """The picture a video or 3D model starts from, or None. With only the Video switch on
+    it was not looked up: "a video of this dragon" showed another animal."""
+    if not {"video", "3d"} & set(media_tools or ()):
+        return None
+    shown = _conversation_image(history, image_paths, manager)
+    return str(shown) if shown is not None else None
+
+
 def _editor_context(path, owner):
     """An Editor session on ``path``, so Chat may edit, upscale or inspect it."""
     from ruinedfooocus.features.gallery.editor_session import default_store
@@ -1161,6 +1170,10 @@ def _image_chat_stream(
                 # A chat model that cannot see asks this one what the picture shows
                 # (LFM3 otherwise described a picture it never saw).
                 gen_data["inspect_reviewer"] = reviewer
+    if not reviewing and (
+        shown := _media_picture(payload.media_tools, history, image_paths, shared.path_manager)
+    ):
+        gen_data["_chat_picture"] = shown
     if payload.max_tokens:
         gen_data["max_tokens"] = payload.max_tokens
     if payload.reasoning_effort:

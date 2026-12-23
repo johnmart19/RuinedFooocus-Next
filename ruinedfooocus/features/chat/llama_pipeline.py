@@ -1949,7 +1949,11 @@ class pipeline:
                             # Only this chat's picture: "a small dragon" was built from the
                             # newest picture on disk, a chair.
                             attached=gen_data.get("chat_image_paths")
-                            or [p for p in (gen_data.get("_tool_source_path"),) if p],
+                            or [
+                                gen_data[key]
+                                for key in ("_tool_source_path", "_chat_picture")
+                                if gen_data.get(key)
+                            ][:1],
                             owner=gen_data.get("_chat_owner"),
                             latest=False,
                         )

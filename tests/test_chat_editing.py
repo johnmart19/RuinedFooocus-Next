@@ -24,6 +24,17 @@ class ConversationImageTests(unittest.TestCase):
 
         return _conversation_image(history, attached, self.manager)
 
+    def test_a_video_finds_the_picture_of_the_chat_without_the_image_switch(self):
+        from ruinedfooocus.server.routes import chat
+
+        with patch.object(chat, "_conversation_image", return_value=Path("dragon.png")):
+            for tools in (["video"], ["3d", "audio"]):
+                self.assertEqual(chat._media_picture(tools, [], [], None), "dragon.png")
+            for tools in (["audio"], [], None):
+                self.assertIsNone(chat._media_picture(tools, [], [], None))
+        with patch.object(chat, "_conversation_image", return_value=None):
+            self.assertIsNone(chat._media_picture(["video"], [], [], None))
+
     def test_an_attached_picture_comes_first(self):
         attached = self.picture(self.root, "upload.png")
         self.assertEqual(self.find([], [attached]), attached)
