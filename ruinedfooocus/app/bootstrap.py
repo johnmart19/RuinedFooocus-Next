@@ -156,6 +156,8 @@ def prepare_environment(skip_install=False):
             os.environ["TORCH_PLATFORM"] = select_cuda_nightly(
                 os_platform, os.environ.get("TORCH_PLATFORM")
             )
+        # What the user chose (or saved in Settings), before RF's own choice goes there too.
+        chosen_platform = os.environ.get("TORCH_PLATFORM") or ""
         installed_rocm = inspect_installed_rocm(
             os_platform, repair=REINSTALL_ALL or REINSTALL_TORCH or args.rocm10
         )
@@ -318,7 +320,11 @@ def prepare_environment(skip_install=False):
                     from ruinedfooocus.core.paths import startup_marker
                     from ruinedfooocus.packaging import wsl_rocm
 
-                    if not wsl_rocm.accepted(args, marker=startup_marker(wsl_rocm.MARKER)):
+                    if not wsl_rocm.accepted(
+                        args,
+                        marker=startup_marker(wsl_rocm.MARKER),
+                        environ={"TORCH_PLATFORM": chosen_platform},
+                    ):
                         raise RuntimeError(wsl_rocm.REFUSED)
                 visible = guest_device_inventory(matching) if guest else None
                 if guest:

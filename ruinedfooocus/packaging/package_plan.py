@@ -545,7 +545,10 @@ def preserved_torch_commands(installed):
         if version is None:
             raise RuntimeError(f"Installed vendor stack has no {name} companion")
         local = version.partition("+")[2]
-        if local.startswith("rocm") or name.startswith("rocm-sdk-") or name == "rocm":
+        # AMD's triton is "3.9.0+git0a6e13e6.rocm10.2.0": taken for PyPI's, it stopped every
+        # start after the first install on Linux.
+        amd = any(part.startswith("rocm") for part in local.split("."))
+        if amd or name.startswith("rocm-sdk-") or name == "rocm":
             index = "https://stable.repo.amd.com/rocm/whl-next/"
         elif local.startswith("cu") or local in ("cpu", "xpu"):
             index = "https://download.pytorch.org/whl/" + local
