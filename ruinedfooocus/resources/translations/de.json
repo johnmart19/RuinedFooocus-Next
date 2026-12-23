@@ -4328,5 +4328,14 @@
   "desktop.a_little": "Etwas",
   "desktop.more": "Mehr",
   "desktop.a_lot": "Viel",
-  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "An der übermalten Stelle hat sich nichts geändert. Schreibe es ausführlicher oder starte noch einmal."
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "An der übermalten Stelle hat sich nichts geändert. Schreibe es ausführlicher oder starte noch einmal.",
+  "desktop.with_text": "Mit Text",
+  "desktop.photo": "Foto",
+  "desktop.banners_posters_logos_this_model_spells_words_right": "Banner, Poster, Logos: Dieses Modell schreibt Wörter richtig.",
+  "desktop.looks_like_a_real_photo": "Sieht aus wie ein echtes Foto.",
+  "desktop.drawn_in_anime_style": "Gezeichnet, im Anime-Stil.",
+  "desktop.a_first_try_in_seconds": "Ein erster Versuch in Sekunden.",
+  "desktop.square": "Quadratisch",
+  "desktop.wide_for_banners": "Breit, für Banner",
+  "desktop.tall_for_phones": "Hoch, für Handys"
 }

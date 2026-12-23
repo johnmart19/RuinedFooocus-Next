@@ -4328,5 +4328,14 @@
   "desktop.a_little": "Трохи",
   "desktop.more": "Більше",
   "desktop.a_lot": "Багато",
-  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "На зафарбованому місці нічого не змінилося. Напишіть докладніше або запустіть ще раз."
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "На зафарбованому місці нічого не змінилося. Напишіть докладніше або запустіть ще раз.",
+  "desktop.with_text": "З текстом",
+  "desktop.photo": "Фото",
+  "desktop.banners_posters_logos_this_model_spells_words_right": "Банери, постери, логотипи: ця модель пише слова без помилок.",
+  "desktop.looks_like_a_real_photo": "Виглядає як справжнє фото.",
+  "desktop.drawn_in_anime_style": "Малюнок у стилі аніме.",
+  "desktop.a_first_try_in_seconds": "Перша спроба за секунди.",
+  "desktop.square": "Квадрат",
+  "desktop.wide_for_banners": "Широкий, для банерів",
+  "desktop.tall_for_phones": "Високий, для телефонів"
 }

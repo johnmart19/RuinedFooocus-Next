@@ -306,6 +306,7 @@ def get_bootstrap(request: Request):
         "default_image_url": media_file_url(init_img) if init_img.is_file() else None,
         "defaults": defaults if not guest else {},
         "checkpoints": ckpt_choices,
+        "models_by_purpose": _models_by_purpose(ckpt_choices),
         "selected_checkpoint": selected_ckpt or "",
         "loras": loras,
         "embeddings": embeddings,
@@ -976,6 +977,22 @@ def _gpu_memory():
         }
     except Exception:  # Report what was freed even when the device cannot be asked.
         return None
+
+
+def _models_by_purpose(choices):
+    """The installed model for a picture with text, a photo, anime, or a quick try."""
+    from ruinedfooocus.features.chat.image_tool_requests import image_models
+    from ruinedfooocus.features.image_editing.edit_tasks import models_by_purpose
+
+    drawing = {
+        choice["value"]
+        for choice in choices
+        if choice.get("kind") == "image" and not choice.get("edit_only")
+    }
+    try:
+        return models_by_purpose([row for row in image_models(limit=64) if row[0] in drawing])
+    except Exception:  # Only a suggestion: the list of models stays.
+        return {}
 
 
 def _default_checkpoint(shared, defaults, checkpoints=None):

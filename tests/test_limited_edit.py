@@ -269,6 +269,23 @@ class LimitedEditTests(unittest.TestCase):
         drawn[..., 180:220, 700:760] = 0.1
         self.assertIs(_to_a_clean_edge(area, old, drawn, 1.0), area)
 
+    def test_each_purpose_names_an_installed_model(self):
+        from ruinedfooocus.features.image_editing.edit_tasks import models_by_purpose
+
+        found = models_by_purpose(
+            [
+                ("anima-base-v1.0.safetensors", "Anima"),
+                ("flux-2-klein-9b-kv-fp8.safetensors", "Flux2Klein9B"),
+                ("krea2_turbo_fp8_scaled.safetensors", "Krea2"),
+                ("minimax_h3_image_pruned.safetensors", "MiniMaxH3Image"),
+            ]
+        )
+        self.assertTrue(found["text"].startswith("minimax"))
+        self.assertTrue(found["photo"].startswith("krea2_turbo"))
+        self.assertTrue(found["anime"].startswith("anima"))
+        self.assertTrue(found["quick"].startswith("flux-2-klein"))
+        self.assertEqual(models_by_purpose([("sd_xl_base.safetensors", "SDXL")]), {})
+
     def test_only_models_that_edit_by_instruction_take_part(self):
         index = {"edit": {"tags": ["Image Edit"]}, "style": {"tags": ["Style Reference"]}}
         with patch.object(ct, "template_index", return_value=index):

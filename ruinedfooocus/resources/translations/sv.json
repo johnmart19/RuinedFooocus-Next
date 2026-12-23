@@ -4328,5 +4328,14 @@
   "desktop.a_little": "Lite",
   "desktop.more": "Mer",
   "desktop.a_lot": "Mycket",
-  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "Inget ändrades på det målade stället. Skriv ut det helt eller kör igen."
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "Inget ändrades på det målade stället. Skriv ut det helt eller kör igen.",
+  "desktop.with_text": "Med text",
+  "desktop.photo": "Foto",
+  "desktop.banners_posters_logos_this_model_spells_words_right": "Banderoller, affischer, logotyper: modellen stavar rätt.",
+  "desktop.looks_like_a_real_photo": "Ser ut som ett riktigt foto.",
+  "desktop.drawn_in_anime_style": "Tecknad, i animestil.",
+  "desktop.a_first_try_in_seconds": "Ett första försök på några sekunder.",
+  "desktop.square": "Kvadrat",
+  "desktop.wide_for_banners": "Bred, för banderoller",
+  "desktop.tall_for_phones": "Hög, för mobiler"
 }

@@ -12,6 +12,7 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { offeredPurposes, sizeShape } from "@/lib/purposes";
 import { apiFetch, mediaUrl, pickFile, uploadMedia } from "@/api/client";
 import type { BootstrapPayload, InstalledModelItem, ModelConfigPayload } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
@@ -221,6 +222,10 @@ export const ImageInspector: React.FC<{
   const activeConfig =
     !caps.isConfigStale && config?.checkpoint === draft.checkpoint ? config : null;
   const models = generateModels(bootstrap?.checkpoints, "images", "comfyui");
+  const purposes = offeredPurposes(bootstrap?.models_by_purpose);
+  const chosenPurpose = purposes.find(
+    (purpose) => draft.checkpoint === bootstrap?.models_by_purpose?.[purpose.id],
+  );
   const counts = countSectionOverrides(draft, activeConfig);
 
   const resolutions = activeConfig?.resolutions || bootstrap?.resolutions || [];
@@ -519,6 +524,39 @@ export const ImageInspector: React.FC<{
                   </button>
                 )}
               </div>
+              {purposes.length > 1 && (
+                <div className="space-y-1">
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {purposes.map((purpose) => {
+                      const chosen =
+                        draft.checkpoint === bootstrap?.models_by_purpose?.[purpose.id];
+                      return (
+                        <button
+                          key={purpose.id}
+                          type="button"
+                          aria-pressed={chosen}
+                          title={t(purpose.hint)}
+                          onClick={() =>
+                            onSelectCheckpoint(bootstrap!.models_by_purpose![purpose.id]!)
+                          }
+                          className={`rounded-lg border px-1.5 py-1.5 text-xs cursor-pointer ${
+                            chosen
+                              ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)] font-medium"
+                              : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] hover:border-[var(--rf-accent)]"
+                          }`}
+                        >
+                          {t(purpose.label)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {chosenPurpose && (
+                    <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+                      {t(chosenPurpose.hint)}
+                    </p>
+                  )}
+                </div>
+              )}
               <RfSelect
                 value={draft.checkpoint}
                 onChange={onSelectCheckpoint}
@@ -662,7 +700,13 @@ export const ImageInspector: React.FC<{
                 size="sm"
                 value={draft.aspectRatio}
                 onChange={handleResolutionPick}
-                options={resolutions}
+                options={resolutions.map((size) => {
+                  const shape = sizeShape(size);
+                  const plain = size
+                    .replace(" · ComfyUI preset", "")
+                    .replace(" (ComfyUI preset)", "");
+                  return { value: size, label: shape ? `${plain} · ${t(shape)}` : t(plain) };
+                })}
                 className="w-full"
               />
               <div className="flex items-center gap-2">

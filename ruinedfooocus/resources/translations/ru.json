@@ -4328,5 +4328,14 @@
   "desktop.a_little": "Немного",
   "desktop.more": "Больше",
   "desktop.a_lot": "Много",
-  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "На закрашенном месте ничего не изменилось. Напишите подробнее или запустите ещё раз."
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "На закрашенном месте ничего не изменилось. Напишите подробнее или запустите ещё раз.",
+  "desktop.with_text": "С текстом",
+  "desktop.photo": "Фото",
+  "desktop.banners_posters_logos_this_model_spells_words_right": "Баннеры, постеры, логотипы: эта модель пишет слова без ошибок.",
+  "desktop.looks_like_a_real_photo": "Выглядит как настоящая фотография.",
+  "desktop.drawn_in_anime_style": "Рисунок в стиле аниме.",
+  "desktop.a_first_try_in_seconds": "Первая проба за секунды.",
+  "desktop.square": "Квадрат",
+  "desktop.wide_for_banners": "Широкий, для баннеров",
+  "desktop.tall_for_phones": "Высокий, для телефонов"
 }

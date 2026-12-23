@@ -4328,5 +4328,14 @@
   "desktop.a_little": "Biraz",
   "desktop.more": "Daha fazla",
   "desktop.a_lot": "Çok",
-  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "Boyanan yerde hiçbir şey değişmedi. Tam olarak yazın veya yeniden çalıştırın."
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "Boyanan yerde hiçbir şey değişmedi. Tam olarak yazın veya yeniden çalıştırın.",
+  "desktop.with_text": "Yazılı",
+  "desktop.photo": "Fotoğraf",
+  "desktop.banners_posters_logos_this_model_spells_words_right": "Afişler, posterler, logolar: bu model sözcükleri doğru yazar.",
+  "desktop.looks_like_a_real_photo": "Gerçek bir fotoğraf gibi görünür.",
+  "desktop.drawn_in_anime_style": "Anime tarzında çizim.",
+  "desktop.a_first_try_in_seconds": "Saniyeler içinde ilk deneme.",
+  "desktop.square": "Kare",
+  "desktop.wide_for_banners": "Geniş, afişler için",
+  "desktop.tall_for_phones": "Uzun, telefonlar için"
 }

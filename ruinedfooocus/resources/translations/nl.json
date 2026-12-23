@@ -4328,5 +4328,14 @@
   "desktop.a_little": "Een beetje",
   "desktop.more": "Meer",
   "desktop.a_lot": "Veel",
-  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "Op de geschilderde plek is niets veranderd. Schrijf het voluit of voer het opnieuw uit."
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "Op de geschilderde plek is niets veranderd. Schrijf het voluit of voer het opnieuw uit.",
+  "desktop.with_text": "Met tekst",
+  "desktop.photo": "Foto",
+  "desktop.banners_posters_logos_this_model_spells_words_right": "Banners, posters, logo's: dit model schrijft woorden goed.",
+  "desktop.looks_like_a_real_photo": "Lijkt op een echte foto.",
+  "desktop.drawn_in_anime_style": "Getekend, in animestijl.",
+  "desktop.a_first_try_in_seconds": "Een eerste poging in seconden.",
+  "desktop.square": "Vierkant",
+  "desktop.wide_for_banners": "Breed, voor banners",
+  "desktop.tall_for_phones": "Hoog, voor telefoons"
 }

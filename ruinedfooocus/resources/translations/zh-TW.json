@@ -4328,5 +4328,14 @@
   "desktop.a_little": "少量",
   "desktop.more": "較多",
   "desktop.a_lot": "很多",
-  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "塗抹處沒有變化。請寫得更完整，或再執行一次。"
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "塗抹處沒有變化。請寫得更完整，或再執行一次。",
+  "desktop.with_text": "帶文字",
+  "desktop.photo": "照片",
+  "desktop.banners_posters_logos_this_model_spells_words_right": "橫幅、海報、標誌：此模型能正確寫出文字。",
+  "desktop.looks_like_a_real_photo": "看起來像真實照片。",
+  "desktop.drawn_in_anime_style": "動漫風格的繪畫。",
+  "desktop.a_first_try_in_seconds": "幾秒內先試一張。",
+  "desktop.square": "方形",
+  "desktop.wide_for_banners": "寬幅，適合橫幅",
+  "desktop.tall_for_phones": "豎長，適合手機"
 }

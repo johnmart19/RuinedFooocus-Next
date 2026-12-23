@@ -4328,5 +4328,14 @@
   "desktop.a_little": "A little",
   "desktop.more": "More",
   "desktop.a_lot": "A lot",
-  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "Nothing changed in the painted place. Say it in full, or run it again."
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "Nothing changed in the painted place. Say it in full, or run it again.",
+  "desktop.with_text": "With text",
+  "desktop.photo": "Photo",
+  "desktop.banners_posters_logos_this_model_spells_words_right": "Banners, posters, logos: this model spells words right.",
+  "desktop.looks_like_a_real_photo": "Looks like a real photo.",
+  "desktop.drawn_in_anime_style": "Drawn, in anime style.",
+  "desktop.a_first_try_in_seconds": "A first try in seconds.",
+  "desktop.square": "Square",
+  "desktop.wide_for_banners": "Wide, for banners",
+  "desktop.tall_for_phones": "Tall, for phones"
 }

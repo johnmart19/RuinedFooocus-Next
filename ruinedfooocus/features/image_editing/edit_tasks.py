@@ -18,3 +18,24 @@ def suggested_models(models):
     best = _first(names, THOROUGH)
     quick = _first(names, QUICK) or next((name for name in names if name != best), None)
     return {"quick": quick or best, "best": best or quick}
+
+
+# What a new picture should be, and the model files that do it best, first choice first.
+MADE_FOR = {
+    "text": (*THOROUGH, "ideogram", "qwen_image_2", "qwen-image-2"),
+    "photo": ("krea2_turbo", "krea2", "krea-2", "z_image", "z-image", "flux"),
+    "anime": ("anima-base", "anima", "illustrious", "noobai", "pony"),
+    "quick": ("klein", "z_image_turbo", "z-image-turbo", "schnell", "turbo"),
+}
+
+
+def models_by_purpose(models):
+    """{"text", "photo", "anime", "quick"}: the installed model for each, where there is one.
+    ``models``: [(name, family)] of models that draw from a prompt."""
+    found = {}
+    for purpose, words in MADE_FOR.items():
+        named = [(f"{name} {family}".lower(), name) for name, family in models]
+        name = next((name for word in words for text, name in named if word in text), None)
+        if name:
+            found[purpose] = name
+    return found

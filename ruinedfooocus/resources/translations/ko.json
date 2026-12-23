@@ -4328,5 +4328,14 @@
   "desktop.a_little": "조금",
   "desktop.more": "더 많이",
   "desktop.a_lot": "많이",
-  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "칠한 부분이 바뀌지 않았습니다. 더 자세히 쓰거나 다시 실행하세요."
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "칠한 부분이 바뀌지 않았습니다. 더 자세히 쓰거나 다시 실행하세요.",
+  "desktop.with_text": "글자 포함",
+  "desktop.photo": "사진",
+  "desktop.banners_posters_logos_this_model_spells_words_right": "배너, 포스터, 로고: 글자를 정확히 쓰는 모델입니다.",
+  "desktop.looks_like_a_real_photo": "실제 사진처럼 보입니다.",
+  "desktop.drawn_in_anime_style": "애니메 스타일 그림.",
+  "desktop.a_first_try_in_seconds": "몇 초 만에 첫 시도.",
+  "desktop.square": "정사각형",
+  "desktop.wide_for_banners": "가로로 김, 배너용",
+  "desktop.tall_for_phones": "세로로 김, 휴대폰용"
 }

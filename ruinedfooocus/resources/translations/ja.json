@@ -4328,5 +4328,14 @@
   "desktop.a_little": "少し",
   "desktop.more": "多め",
   "desktop.a_lot": "たくさん",
-  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "塗った場所は変わりませんでした。詳しく書くか、もう一度実行してください。"
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "塗った場所は変わりませんでした。詳しく書くか、もう一度実行してください。",
+  "desktop.with_text": "文字入り",
+  "desktop.photo": "写真",
+  "desktop.banners_posters_logos_this_model_spells_words_right": "バナー、ポスター、ロゴ向け。文字を正しく書けるモデルです。",
+  "desktop.looks_like_a_real_photo": "本物の写真のように見えます。",
+  "desktop.drawn_in_anime_style": "アニメ風のイラスト。",
+  "desktop.a_first_try_in_seconds": "数秒で試し描き。",
+  "desktop.square": "正方形",
+  "desktop.wide_for_banners": "横長、バナー向け",
+  "desktop.tall_for_phones": "縦長、スマホ向け"
 }

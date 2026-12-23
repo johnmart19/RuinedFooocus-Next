@@ -4328,5 +4328,14 @@
   "desktop.a_little": "少量",
   "desktop.more": "较多",
   "desktop.a_lot": "很多",
-  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "涂抹处没有变化。请写得更完整，或再运行一次。"
+  "desktop.nothing_changed_in_the_painted_place_say_it_in_full_or_run_it_again": "涂抹处没有变化。请写得更完整，或再运行一次。",
+  "desktop.with_text": "带文字",
+  "desktop.photo": "照片",
+  "desktop.banners_posters_logos_this_model_spells_words_right": "横幅、海报、标志：此模型能正确写出文字。",
+  "desktop.looks_like_a_real_photo": "看起来像真实照片。",
+  "desktop.drawn_in_anime_style": "动漫风格的绘画。",
+  "desktop.a_first_try_in_seconds": "几秒内先试一张。",
+  "desktop.square": "方形",
+  "desktop.wide_for_banners": "宽幅，适合横幅",
+  "desktop.tall_for_phones": "竖长，适合手机"
 }
