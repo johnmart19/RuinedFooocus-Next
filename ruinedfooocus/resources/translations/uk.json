@@ -4439,5 +4439,6 @@
   "polish.similar_words": "Схожі слова",
   "polish.wilder_ideas_one_button": "Сміливіші ідеї (One Button)",
   "polish.create_with_this_model": "Створювати з цією моделлю",
-  "polish.create_with_this_lora": "Створювати з цією LoRA"
+  "polish.create_with_this_lora": "Створювати з цією LoRA",
+  "polish.searching_a_long_document_needs_a_small_search_mod": "Для пошуку в довгому документі потрібна невелика модель, вона завантажується один раз (близько 90 МБ). Увімкніть онлайн-режим і запитайте ще раз."
 }

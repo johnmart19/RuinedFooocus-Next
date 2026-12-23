@@ -4439,5 +4439,6 @@
   "polish.similar_words": "비슷한 단어",
   "polish.wilder_ideas_one_button": "더 자유로운 아이디어 (One Button)",
   "polish.create_with_this_model": "이 모델로 만들기",
-  "polish.create_with_this_lora": "이 LoRA로 만들기"
+  "polish.create_with_this_lora": "이 LoRA로 만들기",
+  "polish.searching_a_long_document_needs_a_small_search_mod": "긴 문서를 검색하려면 작은 검색 모델이 필요합니다(약 90MB, 한 번만 다운로드). 온라인 모드를 켜고 다시 질문하세요."
 }

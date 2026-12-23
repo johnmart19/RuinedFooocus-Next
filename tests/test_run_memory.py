@@ -118,7 +118,7 @@ class StepPaceTests(unittest.TestCase):
 class ModelsInRamTests(unittest.TestCase):
     """Weights that are not on the card: from RAM, or from the disk on a small PC."""
 
-    def keeps(self, ram, **flags):
+    def keeps(self, ram, windows=True, **flags):
         import sys
         from unittest.mock import patch
 
@@ -131,7 +131,7 @@ class ModelsInRamTests(unittest.TestCase):
             return True
 
         memory = SimpleNamespace(read_tensor_file_slice_into=read)
-        manager = SimpleNamespace(DISABLE_PINNED_MEMORY=True)
+        manager = SimpleNamespace(DISABLE_PINNED_MEMORY=windows, WINDOWS=windows)
         args = SimpleNamespace(**{"fast_disk": False, "disable_fast_disk": False, **flags})
         package = SimpleNamespace(memory_management=memory, model_management=manager)
         modules = {
@@ -157,6 +157,13 @@ class ModelsInRamTests(unittest.TestCase):
         self.assertEqual(calls, [])
         in_ram = SimpleNamespace(device=SimpleNamespace(type="cpu"))
         self.assertTrue(memory.read_tensor_file_slice_into(tensor, in_ram))
+
+    def test_linux_fills_its_pinned_ram_from_the_file_cache_too(self):
+        kept, memory, calls = self.keeps(64, windows=False)
+        self.assertTrue(kept)
+        in_ram = SimpleNamespace(device=SimpleNamespace(type="cpu"))
+        self.assertFalse(memory.read_tensor_file_slice_into(SimpleNamespace(), in_ram))
+        self.assertEqual(calls, [])
 
 
 if __name__ == "__main__":

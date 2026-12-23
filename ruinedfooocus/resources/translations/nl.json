@@ -4439,5 +4439,6 @@
   "polish.similar_words": "Vergelijkbare woorden",
   "polish.wilder_ideas_one_button": "Wildere ideeën (One Button)",
   "polish.create_with_this_model": "Maken met dit model",
-  "polish.create_with_this_lora": "Maken met deze LoRA"
+  "polish.create_with_this_lora": "Maken met deze LoRA",
+  "polish.searching_a_long_document_needs_a_small_search_mod": "Zoeken in een lang document vraagt een klein zoekmodel, eenmalig te downloaden (ongeveer 90 MB). Zet de onlinemodus aan en vraag het opnieuw."
 }

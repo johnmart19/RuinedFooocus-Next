@@ -4435,5 +4435,6 @@
   "Similar words": "polish.similar_words",
   "Wilder ideas (One Button)": "polish.wilder_ideas_one_button",
   "Create with this model": "polish.create_with_this_model",
-  "Create with this LoRA": "polish.create_with_this_lora"
+  "Create with this LoRA": "polish.create_with_this_lora",
+  "Searching a long document needs a small search model, downloaded once (about 90 MB). Turn on Online mode and ask again.": "polish.searching_a_long_document_needs_a_small_search_mod"
 }

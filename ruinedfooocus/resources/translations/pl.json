@@ -4439,5 +4439,6 @@
   "polish.similar_words": "Podobne słowa",
   "polish.wilder_ideas_one_button": "Śmielsze pomysły (One Button)",
   "polish.create_with_this_model": "Twórz z tym modelem",
-  "polish.create_with_this_lora": "Twórz z tą LoRA"
+  "polish.create_with_this_lora": "Twórz z tą LoRA",
+  "polish.searching_a_long_document_needs_a_small_search_mod": "Przeszukanie długiego dokumentu wymaga małego modelu wyszukiwania, pobieranego raz (około 90 MB). Włącz tryb online i zapytaj ponownie."
 }

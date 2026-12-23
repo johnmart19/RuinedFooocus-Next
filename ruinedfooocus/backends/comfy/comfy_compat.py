@@ -690,19 +690,21 @@ def configure_rocm_linear():
     return True
 
 
-def through_file_cache(read):
+def through_file_cache(read, into_ram=False):
     """Weights that are not on the card come from the system's file cache.
 
     Without pinned RAM ComfyUI reads them straight from the disk again at every step, past
     the cache: 400 MB from the SSD every few seconds with 100 GB of RAM free, and minutes
     per step from a slow disk. Declining here makes it copy from the mapped file, which
-    stays in RAM for as long as nothing else needs the memory."""
+    stays in RAM for as long as nothing else needs the memory. ``into_ram``: also for the
+    pinned RAM it fills first (Linux), which it gives back after the prompt is encoded."""
     from functools import wraps
 
     @wraps(read)
     def cached(tensor, destination, stream=None, destination2=None):
         packed = hasattr(tensor, "_qdata")  # ComfyUI calls back here for its contents.
-        if packed or (destination is not None and destination.device.type == "cpu"):
+        fills_ram = destination is not None and destination.device.type == "cpu"
+        if packed or (fills_ram and not into_ram):
             return read(tensor, destination, stream=stream, destination2=destination2)
         return False
 
@@ -715,14 +717,16 @@ RAM_FOR_MODELS = 24 * 1024**3
 
 
 def keep_weights_in_ram(total_ram=None):
-    """On Windows with AMD, where RAM is not pinned (see configure_comfy_runtime). The "Fast
-    disk" setting decides; Auto keeps models in RAM on a PC that has enough of it."""
+    """On AMD cards. The "Fast disk" setting decides; Auto keeps models in RAM on a PC that
+    has enough of it. Windows pins no RAM (see configure_comfy_runtime); Linux does, and
+    read an 8 GB text encoder from the disk again for every new prompt."""
     import comfy.memory_management as memory
     import comfy.model_management as management
     from comfy.cli_args import args
 
     read = memory.read_tensor_file_slice_into
-    if not management.DISABLE_PINNED_MEMORY or getattr(read, "_rf_cached", False):
+    linux = not management.WINDOWS
+    if getattr(read, "_rf_cached", False) or not (linux or management.DISABLE_PINNED_MEMORY):
         return False
     if total_ram is None:
         import psutil
@@ -730,7 +734,7 @@ def keep_weights_in_ram(total_ram=None):
         total_ram = psutil.virtual_memory().total
     if args.fast_disk or (not args.disable_fast_disk and total_ram < RAM_FOR_MODELS):
         return False
-    memory.read_tensor_file_slice_into = through_file_cache(read)
+    memory.read_tensor_file_slice_into = through_file_cache(read, into_ram=linux)
     return True
 
 

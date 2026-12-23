@@ -4439,5 +4439,6 @@
   "polish.similar_words": "Parole simili",
   "polish.wilder_ideas_one_button": "Idee più audaci (One Button)",
   "polish.create_with_this_model": "Crea con questo modello",
-  "polish.create_with_this_lora": "Crea con questo LoRA"
+  "polish.create_with_this_lora": "Crea con questo LoRA",
+  "polish.searching_a_long_document_needs_a_small_search_mod": "Per cercare in un documento lungo serve un piccolo modello di ricerca, scaricato una volta (circa 90 MB). Attiva la modalità online e chiedi di nuovo."
 }

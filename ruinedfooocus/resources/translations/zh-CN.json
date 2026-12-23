@@ -4439,5 +4439,6 @@
   "polish.similar_words": "相似的词",
   "polish.wilder_ideas_one_button": "更大胆的想法 (One Button)",
   "polish.create_with_this_model": "用此模型创作",
-  "polish.create_with_this_lora": "用此 LoRA 创作"
+  "polish.create_with_this_lora": "用此 LoRA 创作",
+  "polish.searching_a_long_document_needs_a_small_search_mod": "搜索长文档需要一个小型搜索模型，只需下载一次（约 90 MB）。请开启在线模式后重新提问。"
 }

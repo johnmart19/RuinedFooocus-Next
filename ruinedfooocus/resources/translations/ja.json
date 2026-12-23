@@ -4439,5 +4439,6 @@
   "polish.similar_words": "似た言葉",
   "polish.wilder_ideas_one_button": "もっと自由な発想 (One Button)",
   "polish.create_with_this_model": "このモデルで作成",
-  "polish.create_with_this_lora": "この LoRA で作成"
+  "polish.create_with_this_lora": "この LoRA で作成",
+  "polish.searching_a_long_document_needs_a_small_search_mod": "長い文書の検索には小さな検索モデルが必要です（約90 MB、ダウンロードは一度だけ）。オンラインモードにして、もう一度質問してください。"
 }

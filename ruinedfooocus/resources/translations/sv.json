@@ -4439,5 +4439,6 @@
   "polish.similar_words": "Liknande ord",
   "polish.wilder_ideas_one_button": "Vildare idéer (One Button)",
   "polish.create_with_this_model": "Skapa med den här modellen",
-  "polish.create_with_this_lora": "Skapa med den här LoRA:n"
+  "polish.create_with_this_lora": "Skapa med den här LoRA:n",
+  "polish.searching_a_long_document_needs_a_small_search_mod": "Att söka i ett långt dokument kräver en liten sökmodell som laddas ner en gång (cirka 90 MB). Slå på onlineläget och fråga igen."
 }

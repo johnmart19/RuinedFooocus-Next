@@ -186,8 +186,9 @@ def prepare_rag(prepared, *, cancelled=None, progress=None, service=preparation_
     if cancelled is not None and cancelled.is_set():
         raise CancelledError()
     if prepared.settings["offline"] and not prepared.present:
-        raise RuntimeError(
-            "The Chat context embedding model is incomplete; prepare it online before using RAG offline."
+        raise ValueError(
+            "Searching a long document needs a small search model, downloaded once (about 90 MB). "
+            "Turn on Online mode and ask again."
         )
     missing = []
     for artifact in prepared.artifacts:

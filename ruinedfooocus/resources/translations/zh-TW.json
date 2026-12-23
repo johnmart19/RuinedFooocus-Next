@@ -4439,5 +4439,6 @@
   "polish.similar_words": "相似的詞",
   "polish.wilder_ideas_one_button": "更大膽的想法 (One Button)",
   "polish.create_with_this_model": "用此模型創作",
-  "polish.create_with_this_lora": "用此 LoRA 創作"
+  "polish.create_with_this_lora": "用此 LoRA 創作",
+  "polish.searching_a_long_document_needs_a_small_search_mod": "搜尋長文件需要一個小型搜尋模型，只需下載一次（約 90 MB）。請開啟線上模式後重新提問。"
 }

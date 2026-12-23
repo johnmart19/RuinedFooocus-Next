@@ -4439,5 +4439,6 @@
   "polish.similar_words": "Benzer sözcükler",
   "polish.wilder_ideas_one_button": "Daha çılgın fikirler (One Button)",
   "polish.create_with_this_model": "Bu modelle oluştur",
-  "polish.create_with_this_lora": "Bu LoRA ile oluştur"
+  "polish.create_with_this_lora": "Bu LoRA ile oluştur",
+  "polish.searching_a_long_document_needs_a_small_search_mod": "Uzun bir belgede arama için bir kez indirilen küçük bir arama modeli gerekir (yaklaşık 90 MB). Çevrimiçi modu açıp yeniden sorun."
 }
