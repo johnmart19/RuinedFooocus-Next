@@ -1056,7 +1056,6 @@
   "settings.auto_permits_native_compilation_when_supported_disabled_opts_out_does_not_install_a_compiler": "Otomatik seçeneği desteklendiğinde yerel derlemeye izin verir; Devre dışı seçeneği bunu kapatır. Bir derleyici kurmaz.",
   "settings.native_cuda_graphs": "Yerel CUDA grafikleri",
   "settings.text_encoder_after_encoding": "Kodlamadan sonra metin kodlayıcı",
-  "settings.text_encoder_after_encoding_info": "Auto, 8 GB ve üzeri metin kodlayıcıları örneklemeden önce sistem RAM'ine taşır; böylece büyük görüntülerde GPU difüzyon modeline kalır. Bir sonraki görüntüde yeniden yüklenirler. Bir sonraki görüntüden itibaren geçerlidir.",
   "settings.flash_attention_not_installed": "Flash attention bu bilgisayarda yüklü değil; seçmenin bir etkisi olmaz.",
   "settings.sage_attention_not_installed": "Sage attention bu bilgisayarda yüklü değil; seçmenin bir etkisi olmaz.",
   "settings.ck_attention_not_installed": "Composable Kernel (CK) attention bu bilgisayarda yüklü değil; seçmenin bir etkisi olmaz.",
@@ -4451,5 +4450,6 @@
   "polish.slower_name_is_running": "Daha yavaş: {name} çalışıyor",
   "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} çalışıyor. RF, ekran kartını ona bırakmak için sık sık duraklar; bu yüzden sonuçlar daha uzun sürer.",
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "RF başlarken başlangıç modelini boş RAM’e okur; böylece ilk resim daha erken başlar. Grafik belleği kullanmaz.",
-  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF bu dosyayı açamıyor, çünkü klasörü RF’nin klasörlerinden biri değil. Dosyayı yeniden seçin."
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF bu dosyayı açamıyor, çünkü klasörü RF’nin klasörlerinden biri değil. Dosyayı yeniden seçin.",
+  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Otomatik, ekran kartının yarısından azı boşken metin kodlayıcılarını örneklemeden önce karttan çıkarır. Sonraki istem onları yeniden yükler. Sonraki resimden itibaren geçerlidir."
 }

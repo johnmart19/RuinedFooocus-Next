@@ -1056,7 +1056,6 @@
   "settings.auto_permits_native_compilation_when_supported_disabled_opts_out_does_not_install_a_compiler": "Automatisch staat native compilatie toe indien ondersteund; Uitgeschakeld ziet hiervan af. Installeert geen compiler.",
   "settings.native_cuda_graphs": "Native CUDA-grafen",
   "settings.text_encoder_after_encoding": "Tekstencoder na het coderen",
-  "settings.text_encoder_after_encoding_info": "Auto verplaatst tekstencoders van 8 GB of meer vóór het samplen naar het systeemgeheugen, zodat grote afbeeldingen de GPU aan het diffusiemodel laten; ze worden bij de volgende afbeelding opnieuw geladen. Geldt vanaf de volgende afbeelding.",
   "settings.flash_attention_not_installed": "Flash attention is niet geïnstalleerd op deze pc; kiezen heeft geen effect.",
   "settings.sage_attention_not_installed": "Sage attention is niet geïnstalleerd op deze pc; kiezen heeft geen effect.",
   "settings.ck_attention_not_installed": "Composable Kernel (CK) attention is niet geïnstalleerd op deze pc; kiezen heeft geen effect.",
@@ -4451,5 +4450,6 @@
   "polish.slower_name_is_running": "Langzamer: {name} is actief",
   "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} is actief. RF pauzeert vaak om de grafische kaart vrij te laten, dus resultaten duren langer.",
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Leest het startmodel bij het starten van RF in vrij RAM, zodat de eerste afbeelding eerder begint. Gebruikt geen grafisch geheugen.",
-  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF kan dit bestand niet openen, omdat de map niet bij RF hoort. Kies het bestand opnieuw."
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF kan dit bestand niet openen, omdat de map niet bij RF hoort. Kies het bestand opnieuw.",
+  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Auto haalt tekst-encoders vóór het samplen van de grafische kaart als minder dan de helft vrij is. De volgende prompt laadt ze opnieuw. Geldt vanaf de volgende afbeelding."
 }

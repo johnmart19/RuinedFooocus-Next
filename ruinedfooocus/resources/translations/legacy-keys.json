@@ -1052,7 +1052,6 @@
   "Native CUDA graphs": "settings.native_cuda_graphs",
   "Auto follows the backend; Disabled opts out. No effect on unsupported devices.": "settings.auto_follows_the_backend_disabled_opts_out_no_effect_on_unsupported_devices",
   "Text encoder after encoding": "settings.text_encoder_after_encoding",
-  "Auto moves text encoders of 8 GB or more to system RAM before sampling, so large images keep the GPU to the diffusion model; they reload on the next image. Applies from the next image.": "settings.text_encoder_after_encoding_info",
   "Flash attention is not installed on this PC; choosing it has no effect.": "settings.flash_attention_not_installed",
   "Sage attention is not installed on this PC; choosing it has no effect.": "settings.sage_attention_not_installed",
   "Composable Kernel (CK) attention is not installed on this PC; choosing it has no effect.": "settings.ck_attention_not_installed",
@@ -4447,5 +4446,6 @@
   "Slower: {name} is running": "polish.slower_name_is_running",
   "{name} is running. RF pauses often to leave it the graphics card, so results take longer.": "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr",
   "Reads the start model into free RAM when RF starts, so the first picture begins sooner. Uses no graphics memory.": "polish.reads_the_start_model_into_free_ram_when_rf_starts",
-  "RF can't open this file, because its folder is not one of RF's. Choose the file again.": "polish.rf_can_t_open_this_file_because_its_folder_is_not_"
+  "RF can't open this file, because its folder is not one of RF's. Choose the file again.": "polish.rf_can_t_open_this_file_because_its_folder_is_not_",
+  "Auto takes text encoders off the graphics card before sampling when less than half of it is free. The next prompt loads them again. Applies from the next image.": "polish.auto_takes_text_encoders_off_the_graphics_card_bef"
 }

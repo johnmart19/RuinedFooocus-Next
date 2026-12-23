@@ -1056,7 +1056,6 @@
   "settings.auto_permits_native_compilation_when_supported_disabled_opts_out_does_not_install_a_compiler": "「自動」在支援時允許原生編譯；「停用」則退出不使用。此設定不會安裝編譯器。",
   "settings.native_cuda_graphs": "原生 CUDA 圖 (CUDA graphs)",
   "settings.text_encoder_after_encoding": "編碼後的文字編碼器",
-  "settings.text_encoder_after_encoding_info": "自動模式會在取樣前把 8 GB 以上的文字編碼器移到系統記憶體，讓大圖把 GPU 留給擴散模型；下一張圖像時會重新載入。從下一張圖像開始生效。",
   "settings.flash_attention_not_installed": "此電腦未安裝 Flash attention，選擇它不會生效。",
   "settings.sage_attention_not_installed": "此電腦未安裝 Sage attention，選擇它不會生效。",
   "settings.ck_attention_not_installed": "此電腦未安裝 Composable Kernel (CK) attention，選擇它不會生效。",
@@ -4451,5 +4450,6 @@
   "polish.slower_name_is_running": "速度變慢：{name} 正在執行",
   "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} 正在執行。RF 會經常暫停，把顯示卡讓給它，因此產生結果需要更長時間。",
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "RF 啟動時將起始模型讀入可用記憶體，讓第一張圖片更早開始。不佔用顯示記憶體。",
-  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF 無法開啟此檔案，因為它所在的資料夾不屬於 RF。請重新選擇檔案。"
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF 無法開啟此檔案，因為它所在的資料夾不屬於 RF。請重新選擇檔案。",
+  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "自動：顯示卡可用記憶體不足一半時，在取樣前將文字編碼器移出顯示卡。下一個提示詞會重新載入它們。從下一張圖片起生效。"
 }

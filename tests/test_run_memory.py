@@ -2,7 +2,7 @@
 
 import unittest
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from ruinedfooocus.backends.comfy import workflow_runner as runner
 from ruinedfooocus.features.generation import comfy_templates as ct
@@ -38,6 +38,16 @@ class RunMemoryTests(unittest.TestCase):
         card = management(20, [self.encoder, self.image_model])
         self.assertFalse(runner._clear_encoders(card))
         card.free_memory.assert_not_called()
+
+    def test_the_setting_decides_over_the_free_memory(self):
+        for choice, free, cleared in (
+            ("Keep on GPU", 2, False),
+            ("Offload after encoding", 23, True),
+        ):
+            card = management(free, [self.encoder, self.image_model])
+            with patch.object(runner, "_encoder_choice", return_value=choice):
+                self.assertEqual(runner._clear_encoders(card), cleared)
+            self.assertEqual(card.free_memory.called, cleared)
 
     def test_nothing_happens_without_an_encoder(self):
         card = management(1, [self.image_model])

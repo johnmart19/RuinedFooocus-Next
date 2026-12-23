@@ -278,13 +278,26 @@ def writes_text(prompt, node_id=None):
 ROOM_FOR_ENCODERS = 0.5
 
 
+def _encoder_choice():
+    try:
+        import ruinedfooocus.app.state as shared
+
+        return shared.settings.default_settings.get("image_text_encoder_residency") or "Auto"
+    except Exception:  # Without the app (a test, a tool).
+        return "Auto"
+
+
 def _clear_encoders(management):
     """Take the text encoders off the card before sampling starts.
 
     ComfyUI pushes them out piece by piece while the image model fills the card. On Windows
     the AMD driver then sometimes parks data every step needs in system RAM, with gigabytes
     of the card free: 18 s per step instead of 2, and the whole desktop froze for up to half
-    a second at a time."""
+    a second at a time. The setting "Text encoder after encoding" can keep them, or always
+    take them off."""
+    choice = _encoder_choice()
+    if choice == "Keep on GPU":
+        return False
     models = [m for m in management.current_loaded_models if m.model is not None]
     encoders = [m for m in models if hasattr(m.model.model, "encode_token_weights")]
     if not encoders:
@@ -292,7 +305,7 @@ def _clear_encoders(management):
     device = management.get_torch_device()
     total = management.get_total_memory(device)
     free = management.get_free_memory(device) - management.extra_reserved_memory()
-    if total and free / total > ROOM_FOR_ENCODERS:
+    if choice == "Auto" and total and free / total > ROOM_FOR_ENCODERS:
         return False
     management.free_memory(1e30, device, keep_loaded=[m for m in models if m not in encoders])
     management.soft_empty_cache()

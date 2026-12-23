@@ -1056,7 +1056,6 @@
   "settings.auto_permits_native_compilation_when_supported_disabled_opts_out_does_not_install_a_compiler": "Auto zezwala na natywną kompilację, gdy jest obsługiwana; Wyłączone rezygnuje z niej. Nie instaluje kompilatora.",
   "settings.native_cuda_graphs": "Natywne grafy CUDA",
   "settings.text_encoder_after_encoding": "Koder tekstu po kodowaniu",
-  "settings.text_encoder_after_encoding_info": "Auto przenosi kodery tekstu o rozmiarze od 8 GB do pamięci RAM przed próbkowaniem, aby duże obrazy zostawiały GPU modelowi dyfuzji; są wczytywane ponownie przy następnym obrazie. Działa od następnego obrazu.",
   "settings.flash_attention_not_installed": "Flash attention nie jest zainstalowane na tym komputerze; wybranie go nic nie zmienia.",
   "settings.sage_attention_not_installed": "Sage attention nie jest zainstalowane na tym komputerze; wybranie go nic nie zmienia.",
   "settings.ck_attention_not_installed": "Uwaga Composable Kernel (CK) nie jest zainstalowana na tym komputerze; wybranie jej nic nie zmienia.",
@@ -4451,5 +4450,6 @@
   "polish.slower_name_is_running": "Wolniej: działa {name}",
   "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "Działa {name}. RF często robi przerwy, aby zostawić mu kartę graficzną, więc wyniki trwają dłużej.",
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Wczytuje model startowy do wolnej pamięci RAM przy uruchamianiu RF, dzięki czemu pierwszy obraz zaczyna się szybciej. Nie używa pamięci graficznej.",
-  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF nie może otworzyć tego pliku, ponieważ jego folder nie należy do folderów RF. Wybierz plik ponownie."
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF nie może otworzyć tego pliku, ponieważ jego folder nie należy do folderów RF. Wybierz plik ponownie.",
+  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Auto usuwa enkodery tekstu z karty graficznej przed próbkowaniem, gdy wolna jest mniej niż połowa jej pamięci. Następny prompt wczytuje je ponownie. Działa od następnego obrazu."
 }

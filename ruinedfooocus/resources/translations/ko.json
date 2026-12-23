@@ -1056,7 +1056,6 @@
   "settings.auto_permits_native_compilation_when_supported_disabled_opts_out_does_not_install_a_compiler": "자동은 지원되는 경우 네이티브 컴파일을 허용하며, 비활성화는 사용하지 않습니다. 컴파일러를 별도로 설치하지는 않습니다.",
   "settings.native_cuda_graphs": "네이티브 CUDA 그래프",
   "settings.text_encoder_after_encoding": "인코딩 후 텍스트 인코더",
-  "settings.text_encoder_after_encoding_info": "Auto는 8 GB 이상의 텍스트 인코더를 샘플링 전에 시스템 RAM으로 옮겨 큰 이미지에서 GPU를 확산 모델에 쓰게 합니다. 다음 이미지에서 다시 불러옵니다. 다음 이미지부터 적용됩니다.",
   "settings.flash_attention_not_installed": "이 PC에는 Flash attention이 설치되어 있지 않아 선택해도 효과가 없습니다.",
   "settings.sage_attention_not_installed": "이 PC에는 Sage attention이 설치되어 있지 않아 선택해도 효과가 없습니다.",
   "settings.ck_attention_not_installed": "이 PC에는 Composable Kernel(CK) attention이 설치되어 있지 않아 선택해도 효과가 없습니다.",
@@ -4451,5 +4450,6 @@
   "polish.slower_name_is_running": "느려짐: {name} 실행 중",
   "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} 실행 중입니다. RF가 그래픽 카드를 양보하려고 자주 멈추므로 결과가 나오기까지 더 오래 걸립니다.",
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "RF가 시작될 때 시작 모델을 여유 RAM에 읽어 두어 첫 이미지가 더 빨리 시작됩니다. 그래픽 메모리는 사용하지 않습니다.",
-  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "이 파일의 폴더가 RF의 폴더가 아니어서 열 수 없습니다. 파일을 다시 선택하세요."
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "이 파일의 폴더가 RF의 폴더가 아니어서 열 수 없습니다. 파일을 다시 선택하세요.",
+  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "자동은 그래픽 카드의 여유가 절반보다 적을 때 샘플링 전에 텍스트 인코더를 내립니다. 다음 프롬프트에서 다시 불러옵니다. 다음 이미지부터 적용됩니다."
 }

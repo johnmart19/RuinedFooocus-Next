@@ -1056,7 +1056,6 @@
   "settings.auto_permits_native_compilation_when_supported_disabled_opts_out_does_not_install_a_compiler": "Automático permite compilação nativa quando suportada; Desativado opta por não usar. Não instala um compilador.",
   "settings.native_cuda_graphs": "CUDA Graphs nativos",
   "settings.text_encoder_after_encoding": "Codificador de texto após a codificação",
-  "settings.text_encoder_after_encoding_info": "Auto move codificadores de texto de 8 GB ou mais para a RAM antes da amostragem, para que imagens grandes deixem a GPU para o modelo de difusão; eles são recarregados na próxima imagem. Vale a partir da próxima imagem.",
   "settings.flash_attention_not_installed": "Flash attention não está instalado neste PC; escolhê-lo não tem efeito.",
   "settings.sage_attention_not_installed": "Sage attention não está instalado neste PC; escolhê-lo não tem efeito.",
   "settings.ck_attention_not_installed": "A atenção Composable Kernel (CK) não está instalada neste PC; escolhê-la não tem efeito.",
@@ -4451,5 +4450,6 @@
   "polish.slower_name_is_running": "Mais lento: {name} está em execução",
   "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} está em execução. O RF faz pausas frequentes para deixar a placa de vídeo livre, por isso os resultados demoram mais.",
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Lê o modelo inicial para a RAM livre quando o RF inicia, para a primeira imagem começar mais cedo. Não usa memória de vídeo.",
-  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "O RF não consegue abrir este arquivo, porque a pasta dele não é uma das pastas do RF. Escolha o arquivo novamente."
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "O RF não consegue abrir este arquivo, porque a pasta dele não é uma das pastas do RF. Escolha o arquivo novamente.",
+  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "O modo Auto tira os codificadores de texto da placa de vídeo antes da amostragem quando menos da metade está livre. O próximo prompt os carrega de novo. Vale a partir da próxima imagem."
 }

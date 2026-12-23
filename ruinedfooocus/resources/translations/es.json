@@ -1056,7 +1056,6 @@
   "settings.auto_permits_native_compilation_when_supported_disabled_opts_out_does_not_install_a_compiler": "Auto permite la compilación nativa cuando es compatible; Desactivado la omite. No instala ningún compilador.",
   "settings.native_cuda_graphs": "Grafos CUDA nativos",
   "settings.text_encoder_after_encoding": "Codificador de texto tras codificar",
-  "settings.text_encoder_after_encoding_info": "Auto mueve los codificadores de texto de 8 GB o más a la RAM antes del muestreo, para que las imágenes grandes dejen la GPU al modelo de difusión; se vuelven a cargar en la siguiente imagen. Se aplica desde la siguiente imagen.",
   "settings.flash_attention_not_installed": "Flash attention no está instalado en este PC; elegirlo no tiene efecto.",
   "settings.sage_attention_not_installed": "Sage attention no está instalado en este PC; elegirlo no tiene efecto.",
   "settings.ck_attention_not_installed": "La atención Composable Kernel (CK) no está instalada en este PC; elegirla no tiene efecto.",
@@ -4451,5 +4450,6 @@
   "polish.slower_name_is_running": "Más lento: {name} está en marcha",
   "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} está en marcha. RF hace pausas frecuentes para dejarle la tarjeta gráfica, así que los resultados tardan más.",
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Lee el modelo inicial en la RAM libre al iniciar RF para que la primera imagen empiece antes. No usa memoria gráfica.",
-  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF no puede abrir este archivo porque su carpeta no es una de las de RF. Vuelve a elegir el archivo."
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF no puede abrir este archivo porque su carpeta no es una de las de RF. Vuelve a elegir el archivo.",
+  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Auto retira los codificadores de texto de la tarjeta gráfica antes del muestreo cuando queda libre menos de la mitad. El siguiente prompt los vuelve a cargar. Se aplica desde la próxima imagen."
 }

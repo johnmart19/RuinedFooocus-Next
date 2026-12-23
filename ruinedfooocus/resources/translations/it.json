@@ -1056,7 +1056,6 @@
   "settings.auto_permits_native_compilation_when_supported_disabled_opts_out_does_not_install_a_compiler": "Auto consente la compilazione nativa quando supportata; Disabilitato la esclude. Non installa alcun compilatore.",
   "settings.native_cuda_graphs": "Grafi CUDA nativi",
   "settings.text_encoder_after_encoding": "Encoder di testo dopo la codifica",
-  "settings.text_encoder_after_encoding_info": "Auto sposta gli encoder di testo da 8 GB in su nella RAM prima del campionamento, così le immagini grandi lasciano la GPU al modello di diffusione; vengono ricaricati all'immagine successiva. Si applica dall'immagine successiva.",
   "settings.flash_attention_not_installed": "Flash attention non è installato su questo PC; sceglierlo non ha effetto.",
   "settings.sage_attention_not_installed": "Sage attention non è installato su questo PC; sceglierlo non ha effetto.",
   "settings.ck_attention_not_installed": "L'attention Composable Kernel (CK) non è installata su questo PC; sceglierla non ha effetto.",
@@ -4451,5 +4450,6 @@
   "polish.slower_name_is_running": "Più lento: {name} è in esecuzione",
   "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} è in esecuzione. RF fa spesso delle pause per lasciargli la scheda grafica, quindi i risultati richiedono più tempo.",
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Legge il modello iniziale nella RAM libera all’avvio di RF, così la prima immagine parte prima. Non usa memoria grafica.",
-  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF non può aprire questo file perché la sua cartella non è tra quelle di RF. Scegli di nuovo il file."
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF non può aprire questo file perché la sua cartella non è tra quelle di RF. Scegli di nuovo il file.",
+  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Auto toglie gli encoder di testo dalla scheda grafica prima del campionamento quando ne è libera meno della metà. Il prompt successivo li ricarica. Vale dalla prossima immagine."
 }

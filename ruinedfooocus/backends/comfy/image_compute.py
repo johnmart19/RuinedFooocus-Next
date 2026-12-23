@@ -79,7 +79,7 @@ ADVANCED_CONTROLS = (
     (
         "image_text_encoder_residency",
         "Text encoder after encoding",
-        "Auto moves text encoders of 8 GB or more to system RAM before sampling, so large images keep the GPU to the diffusion model; they reload on the next image. Applies from the next image.",
+        "Auto takes text encoders off the graphics card before sampling when less than half of it is free. The next prompt loads them again. Applies from the next image.",
     ),
 )
 # Labels for the remaining compute settings, shown on the Settings page.

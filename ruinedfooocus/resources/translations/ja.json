@@ -1056,7 +1056,6 @@
   "settings.auto_permits_native_compilation_when_supported_disabled_opts_out_does_not_install_a_compiler": "自動はサポートされている場合にネイティブコンパイルを許可し、無効にするとオプトアウトします。コンパイラのインストールは行いません。",
   "settings.native_cuda_graphs": "ネイティブCUDAグラフ",
   "settings.text_encoder_after_encoding": "エンコード後のテキストエンコーダー",
-  "settings.text_encoder_after_encoding_info": "Auto は 8 GB 以上のテキストエンコーダーをサンプリング前にシステム RAM へ移し、大きな画像で GPU を拡散モデルに使わせます。次の画像で再読み込みされます。次の画像から適用されます。",
   "settings.flash_attention_not_installed": "この PC には Flash attention がインストールされていないため、選んでも効果はありません。",
   "settings.sage_attention_not_installed": "この PC には Sage attention がインストールされていないため、選んでも効果はありません。",
   "settings.ck_attention_not_installed": "この PC には Composable Kernel (CK) attention がインストールされていないため、選んでも効果はありません。",
@@ -4451,5 +4450,6 @@
   "polish.slower_name_is_running": "{name} の実行中のため低速です",
   "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} を実行中です。RF はグラフィックカードを譲るためにこまめに休止するので、結果が出るまで時間がかかります。",
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "RF の起動時に開始モデルを空き RAM に読み込み、最初の画像を早く始められるようにします。グラフィックメモリは使いません。",
-  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "このファイルのフォルダーは RF のフォルダーではないため、開けません。ファイルを選び直してください。"
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "このファイルのフォルダーは RF のフォルダーではないため、開けません。ファイルを選び直してください。",
+  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "自動では、グラフィックカードの空きが半分未満のとき、サンプリング前にテキストエンコーダーを外します。次のプロンプトで再び読み込みます。次の画像から適用されます。"
 }

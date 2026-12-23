@@ -1056,7 +1056,6 @@
   "settings.auto_permits_native_compilation_when_supported_disabled_opts_out_does_not_install_a_compiler": "Auto erlaubt native Kompilierung, sofern unterstützt; Deaktiviert schaltet sie aus. Installiert keinen Compiler.",
   "settings.native_cuda_graphs": "Native CUDA-Graphen",
   "settings.text_encoder_after_encoding": "Text-Encoder nach dem Kodieren",
-  "settings.text_encoder_after_encoding_info": "Auto verschiebt Text-Encoder ab 8 GB vor dem Sampling in den Arbeitsspeicher, damit große Bilder die GPU für das Diffusionsmodell nutzen; beim nächsten Bild werden sie neu geladen. Gilt ab dem nächsten Bild.",
   "settings.flash_attention_not_installed": "Flash-Attention ist auf diesem PC nicht installiert; die Auswahl hat keine Wirkung.",
   "settings.sage_attention_not_installed": "Sage-Attention ist auf diesem PC nicht installiert; die Auswahl hat keine Wirkung.",
   "settings.ck_attention_not_installed": "Composable-Kernel-Attention (CK) ist auf diesem PC nicht installiert; die Auswahl hat keine Wirkung.",
@@ -4451,5 +4450,6 @@
   "polish.slower_name_is_running": "Langsamer: {name} läuft",
   "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} läuft. RF macht oft Pausen, um die Grafikkarte dafür frei zu lassen; Ergebnisse dauern daher länger.",
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Liest das Startmodell beim Start von RF in freien Arbeitsspeicher, damit das erste Bild früher beginnt. Belegt keinen Grafikspeicher.",
-  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF kann diese Datei nicht öffnen, weil ihr Ordner nicht zu RF gehört. Wählen Sie die Datei erneut aus."
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF kann diese Datei nicht öffnen, weil ihr Ordner nicht zu RF gehört. Wählen Sie die Datei erneut aus.",
+  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Auto nimmt Textencoder vor dem Sampling von der Grafikkarte, wenn weniger als die Hälfte davon frei ist. Der nächste Prompt lädt sie wieder. Gilt ab dem nächsten Bild."
 }

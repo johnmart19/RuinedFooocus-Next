@@ -1056,7 +1056,6 @@
   "settings.auto_permits_native_compilation_when_supported_disabled_opts_out_does_not_install_a_compiler": "Auto autorise la compilation native lorsqu’elle est prise en charge ; Désactivé la refuse. N’installe pas de compilateur.",
   "settings.native_cuda_graphs": "Graphes CUDA natifs",
   "settings.text_encoder_after_encoding": "Encodeur de texte après l'encodage",
-  "settings.text_encoder_after_encoding_info": "Auto déplace les encodeurs de texte de 8 Go ou plus vers la RAM avant l'échantillonnage, afin que les grandes images laissent le GPU au modèle de diffusion ; ils sont rechargés à l'image suivante. S'applique dès l'image suivante.",
   "settings.flash_attention_not_installed": "Flash attention n'est pas installé sur ce PC ; le choisir n'a aucun effet.",
   "settings.sage_attention_not_installed": "Sage attention n'est pas installé sur ce PC ; le choisir n'a aucun effet.",
   "settings.ck_attention_not_installed": "L'attention Composable Kernel (CK) n'est pas installée sur ce PC ; la choisir n'a aucun effet.",
@@ -4451,5 +4450,6 @@
   "polish.slower_name_is_running": "Plus lent : {name} est en cours",
   "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} est en cours. RF fait souvent des pauses pour lui laisser la carte graphique ; les résultats prennent donc plus de temps.",
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Lit le modèle de départ dans la RAM libre au lancement de RF, pour que la première image commence plus tôt. N’utilise pas de mémoire graphique.",
-  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF ne peut pas ouvrir ce fichier, car son dossier ne fait pas partie de ceux de RF. Choisissez à nouveau le fichier."
+  "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF ne peut pas ouvrir ce fichier, car son dossier ne fait pas partie de ceux de RF. Choisissez à nouveau le fichier.",
+  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Auto retire les encodeurs de texte de la carte graphique avant l’échantillonnage quand moins de la moitié est libre. Le prompt suivant les recharge. S’applique dès la prochaine image."
 }

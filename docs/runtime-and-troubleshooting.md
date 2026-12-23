@@ -571,14 +571,14 @@ apply system tuning. No device execution or real-model qualification is implied.
 - **Settings → Hardware & Runtime → ComfyUI Compute & Memory Settings** has precision, attention, upcasting and native compiler/graph choices. Auto follows ComfyUI. CLI choices take priority. Flash requires its package. CK is Comfy Kitchen attention. CPU ignores saved FP16/BF16 precision overrides.
 - On CUDA or ROCm, choose **Sage** and restart, or launch with `--use-sage-attention`. Online startup installs missing SageAttention and Triton wheels when dependency installation is enabled. Existing packages take priority. If setup or import fails, RF logs the reason and uses Auto for that launch.
 - **Text encoder after encoding** (same section) applies from the next image without a
-  restart. Auto moves text encoders of 8 GB or more (for example Ideogram's 9.9 GB
-  Qwen3-VL 8B) to system RAM once the prompt is encoded, so sampling has the GPU to
-  itself; the next image loads the encoder back. On Windows the AMD driver pages
+  restart. Auto takes text encoders off the graphics card once the prompt is encoded
+  when less than half of the card is free for the run, so sampling has the GPU to
+  itself; the next prompt loads the encoder back. On Windows the AMD driver pages
   overflowing GPU memory into shared system memory instead of reporting
   out-of-memory, which made a 3840×2160 Ideogram 4.6 image take 513 s with 3 GB
   spilled; with the encoder offloaded it took 251.6 s with no spill, and 1024×1024
   images took 13.6–15.7 s including the reload (RX 7900 XTX). **Keep on
-  GPU** skips the reload when everything fits; **Offload after encoding** applies to
+  GPU** leaves them there unless ComfyUI itself needs the room; **Offload after encoding** applies to
   every encoder.
 
 WSL native ROCm Chat with LFM3 also passed. NVIDIA, Intel and native-Linux hardware
