@@ -1,8 +1,12 @@
 """ComfyUI updates: only a real fault rejects one, and a wrong rejection is forgotten."""
 
+from pathlib import Path
+import tempfile
 import unittest
+from unittest import mock
 
 from ruinedfooocus.packaging import native_channels as channels
+from ruinedfooocus.packaging import package_plan
 from ruinedfooocus.packaging.native_sources import required_builtin_nodes
 
 REPOS = [{"name": "ComfyUI", "hash": "pin"}]
@@ -33,6 +37,30 @@ class NativeUpdateTests(unittest.TestCase):
         targets = {"ComfyUI": channels.Target("new", "v2")}
         entry = channels.record(state, "stable", targets, ok=True)["repos"]["ComfyUI"]
         self.assertEqual((entry["last_good"], entry["rejected"]), ("new", {}))
+
+    def test_an_update_keeps_the_versions_the_api_was_tested_with(self):
+        class Planned(Exception):
+            pass
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name, text in (
+                ("repositories/ComfyUI/requirements.txt", "aiohttp\n"),
+                ("pip/modules.txt", "pillow\n"),
+                ("requirements_api_versions.txt", "httpx2==2.18.1\n"),
+            ):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text, encoding="utf-8", newline="\n")
+            with (
+                mock.patch.object(
+                    package_plan.subprocess, "check_output", side_effect=["rev\n", b"aiohttp\n"]
+                ),
+                mock.patch.object(package_plan, "resolve_packages", side_effect=Planned) as resolve,
+                self.assertRaises(Planned),
+            ):
+                package_plan.bootstrap_plan(root, "rev", "cpu", [], candidate=None)
+        asked = [line for layer in resolve.call_args.args[0] for line in layer.requirements]
+        self.assertIn("httpx2==2.18.1", asked)
 
 
 if __name__ == "__main__":

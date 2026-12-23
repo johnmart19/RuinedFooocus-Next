@@ -375,7 +375,6 @@ def prepare_environment(skip_install=False):
                 candidate=candidate,
                 adapters=adapters,
                 installed=installed_torch if preserve else None,
-                api=args.api,
                 admission_evidence=evidence,
                 openvino=args.openvino_image,
             )

@@ -567,7 +567,6 @@ def bootstrap_plan(
     candidate,
     adapters=(),
     installed=None,
-    api=False,
     admission_evidence=(),
     openvino=False,
 ):
@@ -609,16 +608,17 @@ def bootstrap_plan(
         )
     ]
     overlay = [defer_to_core(base, layer) for layer in overlay]
-    if api:
-        overlay.append(
-            read_layer(
-                root / "requirements_api_versions.txt",
-                identity="rf-api",
-                source="RuinedFooocus/requirements_api_versions.txt",
-                revision="sha256-content",
-                license="GPL-3.0",
-            )
+    # Also when the API is off: other packages bring httpx2 in, and a newer one than the
+    # API's stopped the next offline start with --api.
+    overlay.append(
+        read_layer(
+            root / "requirements_api_versions.txt",
+            identity="rf-api",
+            source="RuinedFooocus/requirements_api_versions.txt",
+            revision="sha256-content",
+            license="GPL-3.0",
         )
+    )
     if openvino:
         from ruinedfooocus.packaging.openvino_runtime import VERSION
 
