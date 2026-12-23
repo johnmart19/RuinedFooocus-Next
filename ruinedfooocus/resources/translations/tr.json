@@ -4433,5 +4433,7 @@
   "polish.chat_checks_its_result": "Sohbet sonucunu kontrol ediyor",
   "polish.chat_makes_it_again": "Sohbet yeniden yapıyor",
   "polish.it_fits_your_request": "İsteğinize uyuyor.",
-  "polish.not_right_yet": "Henüz doğru değil:"
+  "polish.not_right_yet": "Henüz doğru değil:",
+  "polish.delete_the_profile_name_with_its_settings_folder_l": "{name} profili ayarları, klasör listesi ve sohbet anılarıyla silinsin mi? Modeller ve resimler kalır.",
+  "polish.this_profile_is_in_use_switch_to_another_one_first": "Bu profil kullanımda. Önce başka birine geçin."
 }

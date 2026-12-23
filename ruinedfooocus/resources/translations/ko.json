@@ -4433,5 +4433,7 @@
   "polish.chat_checks_its_result": "채팅이 결과를 확인합니다",
   "polish.chat_makes_it_again": "채팅이 다시 만듭니다",
   "polish.it_fits_your_request": "요청에 맞습니다.",
-  "polish.not_right_yet": "아직 맞지 않습니다:"
+  "polish.not_right_yet": "아직 맞지 않습니다:",
+  "polish.delete_the_profile_name_with_its_settings_folder_l": "프로필 {name}을(를) 설정, 폴더 목록, 채팅 기억과 함께 삭제할까요? 모델과 그림은 남습니다.",
+  "polish.this_profile_is_in_use_switch_to_another_one_first": "사용 중인 프로필입니다. 먼저 다른 프로필로 바꾸세요."
 }

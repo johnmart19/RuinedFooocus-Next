@@ -4433,5 +4433,7 @@
   "polish.chat_checks_its_result": "Der Chat prüft sein Ergebnis",
   "polish.chat_makes_it_again": "Der Chat macht es neu",
   "polish.it_fits_your_request": "Es passt zu Ihrer Anfrage.",
-  "polish.not_right_yet": "Noch nicht richtig:"
+  "polish.not_right_yet": "Noch nicht richtig:",
+  "polish.delete_the_profile_name_with_its_settings_folder_l": "Das Profil {name} mit Einstellungen, Ordnerliste und Chat-Erinnerungen löschen? Modelle und Bilder bleiben.",
+  "polish.this_profile_is_in_use_switch_to_another_one_first": "Dieses Profil wird gerade verwendet. Wechseln Sie zuerst zu einem anderen."
 }

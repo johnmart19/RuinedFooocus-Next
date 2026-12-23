@@ -4433,5 +4433,7 @@
   "polish.chat_checks_its_result": "Chatten kontrollerar sitt resultat",
   "polish.chat_makes_it_again": "Chatten gör om det",
   "polish.it_fits_your_request": "Det stämmer med din begäran.",
-  "polish.not_right_yet": "Inte rätt än:"
+  "polish.not_right_yet": "Inte rätt än:",
+  "polish.delete_the_profile_name_with_its_settings_folder_l": "Ta bort profilen {name} med inställningar, mapplista och chattminnen? Modeller och bilder finns kvar.",
+  "polish.this_profile_is_in_use_switch_to_another_one_first": "Profilen används. Byt till en annan först."
 }

@@ -4433,5 +4433,7 @@
   "polish.chat_checks_its_result": "チャットが結果を確認しています",
   "polish.chat_makes_it_again": "チャットが作り直しています",
   "polish.it_fits_your_request": "ご要望どおりです。",
-  "polish.not_right_yet": "まだ正しくありません："
+  "polish.not_right_yet": "まだ正しくありません：",
+  "polish.delete_the_profile_name_with_its_settings_folder_l": "プロファイル「{name}」を設定、フォルダー一覧、チャットの記憶ごと削除しますか？モデルと画像は残ります。",
+  "polish.this_profile_is_in_use_switch_to_another_one_first": "このプロファイルは使用中です。先に別のものに切り替えてください。"
 }

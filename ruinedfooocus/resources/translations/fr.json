@@ -4433,5 +4433,7 @@
   "polish.chat_checks_its_result": "Le chat vérifie son résultat",
   "polish.chat_makes_it_again": "Le chat le refait",
   "polish.it_fits_your_request": "Cela correspond à votre demande.",
-  "polish.not_right_yet": "Pas encore correct :"
+  "polish.not_right_yet": "Pas encore correct :",
+  "polish.delete_the_profile_name_with_its_settings_folder_l": "Supprimer le profil {name} avec ses réglages, sa liste de dossiers et les souvenirs du chat ? Les modèles et les images restent.",
+  "polish.this_profile_is_in_use_switch_to_another_one_first": "Ce profil est utilisé. Passez d’abord à un autre."
 }

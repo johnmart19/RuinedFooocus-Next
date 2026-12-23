@@ -656,6 +656,15 @@ export const SettingsPage: React.FC = () => {
                       {canDelete && (
                         <button
                           onClick={async () => {
+                            if (
+                              !window.confirm(
+                                t(
+                                  "Delete the profile {name} with its settings, folder list and Chat memories? Models and pictures stay.",
+                                  { name: p },
+                                ),
+                              )
+                            )
+                              return;
                             try {
                               await apiFetch("/api/v1/settings/profiles", {
                                 method: "POST",

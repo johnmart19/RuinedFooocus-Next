@@ -4433,5 +4433,7 @@
   "polish.chat_checks_its_result": "Чат перевіряє свій результат",
   "polish.chat_makes_it_again": "Чат робить заново",
   "polish.it_fits_your_request": "Відповідає запиту.",
-  "polish.not_right_yet": "Поки не те:"
+  "polish.not_right_yet": "Поки не те:",
+  "polish.delete_the_profile_name_with_its_settings_folder_l": "Видалити профіль {name} разом із налаштуваннями, списком папок і спогадами чату? Моделі та зображення залишаться.",
+  "polish.this_profile_is_in_use_switch_to_another_one_first": "Цей профіль зараз використовується. Спершу перемкніться на інший."
 }

@@ -4429,5 +4429,7 @@
   "Chat checks its result": "polish.chat_checks_its_result",
   "Chat makes it again": "polish.chat_makes_it_again",
   "It fits your request.": "polish.it_fits_your_request",
-  "Not right yet:": "polish.not_right_yet"
+  "Not right yet:": "polish.not_right_yet",
+  "Delete the profile {name} with its settings, folder list and Chat memories? Models and pictures stay.": "polish.delete_the_profile_name_with_its_settings_folder_l",
+  "This profile is in use. Switch to another one first.": "polish.this_profile_is_in_use_switch_to_another_one_first"
 }

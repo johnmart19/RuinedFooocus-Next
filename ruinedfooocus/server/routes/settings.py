@@ -1,5 +1,6 @@
 """Settings, profiles, and folder configuration routes."""
 
+import shutil
 from pathlib import Path
 from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -175,11 +176,21 @@ def manage_profile(payload: ProfileActionRequest):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.app.arguments import args
     from ruinedfooocus.core.paths import settings_path
-    from ruinedfooocus.core.profile_store import ensure_profile_folder, save_profile
+    from ruinedfooocus.core.profile_store import (
+        ensure_profile_folder,
+        profile_name,
+        save_profile,
+        selected_profile,
+        use_next_launch,
+    )
 
     name = payload.name.strip()
-    if not name or any(ch in name for ch in ("/", "\\", "..")):
+    if not name or ".." in name or len(name) > 80:
         raise HTTPException(400, "Invalid profile name.")
+    try:
+        profile_name(name)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
 
     if payload.action == "create":
         target = settings_path(None if name == "default" else name)
@@ -212,6 +223,12 @@ def manage_profile(payload: ProfileActionRequest):
             },
             on_change=shared.update_cfg,
         )
+        # Its own folders too: before, the old profile's stayed in use and a change
+        # to them was written into the old profile.
+        shared.path_manager.name = args.settings
+        shared.path_manager.set_settings_path(args.settings)
+        shared.path_manager.paths = shared.path_manager.load_paths()
+        _use_folders(shared)
         return {
             "active_profile": name,
             "profiles": _available_profiles(),
@@ -224,16 +241,16 @@ def manage_profile(payload: ProfileActionRequest):
         target = settings_path(name)
         if not target.exists():
             raise HTTPException(404, f"Profile '{name}' not found.")
-        target.unlink()
-        try:
-            target.parent.rmdir()
-        except OSError:
-            pass
+        if name == getattr(args, "settings", None):
+            raise HTTPException(400, "This profile is in use. Switch to another one first.")
+        if selected_profile(None) == name:
+            use_next_launch(None)
+        # With its folder list and Chat memories: a new profile of this name must not
+        # find them.
+        shutil.rmtree(target.parent)
         return {"profiles": _available_profiles()}
 
     if payload.action == "use_next_launch":
-        from ruinedfooocus.core.profile_store import selected_profile, use_next_launch
-
         try:
             use_next_launch(None if name == "default" else name)
         except ValueError as error:
@@ -290,11 +307,25 @@ def get_paths():
     }
 
 
+def _use_folders(shared):
+    """Find models in the path manager's current folders."""
+    from ruinedfooocus.backends.comfy.model_paths import register_image_model_paths
+    from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
+
+    shared.path_manager.model_paths = shared.path_manager.get_model_paths()
+    shared.path_manager.refresh_upscalers()
+    try:
+        register_image_model_paths(shared.path_manager)
+    except Exception as error:
+        print(f"Could not hand the model folders to ComfyUI: {error}")
+    shared.models.set_folders(shared.path_manager)
+    shared.models.update_all_models()
+    invalidate_model_catalogue()
+
+
 @router.put("/paths", dependencies=[Depends(require_owner_mode)])
 def update_paths(payload: PathsUpdateRequest):
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.backends.comfy.model_paths import register_image_model_paths
-    from ruinedfooocus.features.chat.llama_models import invalidate_model_catalogue
 
     current = dict(shared.path_manager.paths)
     changed_model_paths = False
@@ -309,15 +340,7 @@ def update_paths(payload: PathsUpdateRequest):
     shared.path_manager.paths = current
     shared.path_manager.save_paths()
     if changed_model_paths:
-        shared.path_manager.model_paths = shared.path_manager.get_model_paths()
-        shared.path_manager.refresh_upscalers()
-        try:
-            register_image_model_paths(shared.path_manager)
-        except Exception:
-            pass
-        shared.models.set_folders(shared.path_manager)
-        shared.models.update_all_models()
-        invalidate_model_catalogue()
+        _use_folders(shared)
     return {"saved": True, "paths": current}
 
 
