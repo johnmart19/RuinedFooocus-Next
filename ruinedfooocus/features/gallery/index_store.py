@@ -78,6 +78,42 @@ KIND_ROWS = {
     "audio": _suffix_filter(suffixes=media_files.AUDIO_SUFFIXES | media_files.MIDI_SUFFIXES),
     "3d": _suffix_filter(suffixes=media_files.MODEL_3D_SUFFIXES),
 }
+
+
+def _values(data, found):
+    """Every text and number inside this metadata, also in JSON kept as text; no names of
+    fields, which would find every picture."""
+    if isinstance(data, dict):
+        for value in data.values():
+            _values(value, found)
+    elif isinstance(data, list):
+        for value in data:
+            _values(value, found)
+    elif isinstance(data, str):
+        if data[:1] in "{[":
+            try:
+                return _values(json.loads(data), found)
+            except ValueError:
+                pass
+        found.append(data)
+    elif data is not None and not isinstance(data, bool):
+        found.append(str(data))
+
+
+def matches(raw, path, words):
+    """SQLite function: whether a file's name or metadata has all these words (lower case, one per line).
+    SQLite's LIKE compares only Latin letters without case, and sees other scripts as
+    \\uXXXX codes, so a Ukrainian or Japanese prompt was never found."""
+    found = [str(path or "")]
+    if raw:
+        try:
+            _values(json.loads(raw), found)
+        except ValueError:
+            found.append(raw)
+    text = "\n".join(found).casefold()
+    return all(word in text for word in words.split("\n"))
+
+
 _LOCKS = {}
 _LOCKS_GUARD = threading.Lock()
 

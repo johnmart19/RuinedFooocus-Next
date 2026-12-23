@@ -37,6 +37,7 @@ def list_gallery(
         IMAGE_ROWS,
         KIND_ROWS,
         index_connection,
+        matches,
     )
     from ruinedfooocus.integrations.media_paths import media_file_url
 
@@ -48,15 +49,14 @@ def list_gallery(
     clauses = [KIND_ROWS.get(kind, IMAGE_ROWS)]
     params: list[object] = []
     if q.strip():
-        clauses.append("(json LIKE ? OR fullpath LIKE ? OR path LIKE ?)")
-        like = f"%{q.strip()}%"
-        params.extend([like, like, like])
+        clauses.append("rf_matches(json, path, ?)")
+        params.append("\n".join(q.casefold().split()))
     if folder.strip():
         resolved_folder = str(Path(folder.strip()).expanduser().resolve())
         prefix_os = resolved_folder.rstrip("\\/") + os.sep
         prefix_posix = resolved_folder.replace("\\", "/").rstrip("/") + "/"
-        clauses.append("(fullpath = ? OR fullpath LIKE ? OR fullpath LIKE ?)")
-        params.extend([resolved_folder, f"{prefix_os}%", f"{prefix_posix}%"])
+        clauses.append("(fullpath = ? OR instr(fullpath, ?) = 1 OR instr(fullpath, ?) = 1)")
+        params.extend([resolved_folder, prefix_os, prefix_posix])
     where_sql = " AND ".join(clauses)
     order_sql = {
         "oldest": "COALESCE(mtime_ns, 0) ASC, rowid ASC",
@@ -64,6 +64,7 @@ def list_gallery(
     }.get(sort, "COALESCE(mtime_ns, 0) DESC, rowid DESC")
 
     with index_connection(browser) as conn:
+        conn.create_function("rf_matches", 3, matches, deterministic=True)
         total = conn.execute(f"SELECT count(*) FROM images WHERE {where_sql}", params).fetchone()[0]
         if (
             total == 0
