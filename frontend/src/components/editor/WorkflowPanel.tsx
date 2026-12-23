@@ -11,6 +11,9 @@ import { panelSelection } from "@/lib/workflowPanel";
 import { OptionGroups } from "@/components/templates/OptionGroups";
 import { OptionList } from "@/components/templates/OptionList";
 import { X } from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { IconButton } from "@/components/ui/IconButton";
 
 export interface WorkflowOption extends TemplateOptionLike {
   advanced?: boolean;
@@ -163,24 +166,34 @@ export function WorkflowPanel({
   };
 
   return (
-    <div className="space-y-2">
-      <label className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Workflow")}</label>
-      <RfSelect
-        size="sm"
-        value={template}
-        onChange={(next) => {
-          if (rows.some((item) => item.template === next)) {
-            setTemplate(next);
-            setValues({});
-            setExtras([]);
-          }
-        }}
-        searchable
-        options={rows.map((item) => ({ value: item.template, label: label(item) }))}
-        className="w-full"
-      />
+    <div className="space-y-3">
+      <div className="space-y-1">
+        <span className="rf-label block">{t("Workflow")}</span>
+        <RfSelect
+          size="sm"
+          ariaLabel={t("Workflow")}
+          value={template}
+          onChange={(next) => {
+            if (rows.some((item) => item.template === next)) {
+              setTemplate(next);
+              setValues({});
+              setExtras([]);
+            }
+          }}
+          searchable
+          options={rows.map((item) => ({ value: item.template, label: label(item) }))}
+          className="w-full"
+        />
+      </div>
+      {row && row.tasks.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {row.tasks.map((task) => (
+            <Badge key={task}>{t(task)}</Badge>
+          ))}
+        </div>
+      )}
       {row && !row.installed && (
-        <p className="text-xs text-[var(--rf-text-muted)]">
+        <p className="rf-hint">
           {t("Its missing files download when it first runs; follow them under Downloads.")}
           {downloadCost(row.download_bytes, row.vram_bytes, t) && (
             <span className="block mt-0.5 font-medium text-[var(--rf-text)]">
@@ -190,24 +203,18 @@ export function WorkflowPanel({
         </p>
       )}
       {row?.model && (
-        <p className="text-xs text-[var(--rf-text-muted)]">
+        <p className="rf-hint">
           {t("Runs its own model:")} {row.model}
         </p>
       )}
-      {row?.mask && (
-        <p className="text-xs text-[var(--rf-text-muted)]">
-          {t("Paint the area to change on the image.")}
-        </p>
-      )}
+      {row?.mask && <p className="rf-hint">{t("Paint the area to change on the image.")}</p>}
       {extraSlots > 0 && (
         <div className="space-y-1">
-          <p className="text-xs text-[var(--rf-text-muted)]">
-            {t("This workflow also takes these images:")}
-          </p>
+          <p className="rf-label">{t("This workflow also takes these images:")}</p>
           {Array.from({ length: extraSlots }, (_, index) => (
             <div key={index} className="flex items-center gap-1">
               <label
-                className="flex-1 min-w-0 flex items-center gap-2 text-xs cursor-pointer rf-input px-2 py-1"
+                className="flex-1 min-w-0 flex min-h-9 items-center gap-2 text-xs cursor-pointer rf-input px-2 py-1"
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
@@ -230,28 +237,15 @@ export function WorkflowPanel({
                 />
               </label>
               {extras[index] && (
-                <button
-                  type="button"
+                <IconButton
+                  icon={X}
+                  label={`${t("Remove")} ${t("Image")} ${index + 2}`}
                   onClick={() =>
                     setExtras((current) => current.map((item, i) => (i === index ? "" : item)))
                   }
-                  aria-label={`${t("Remove")} ${t("Image")} ${index + 2}`}
-                  title={t("Remove")}
-                  className="rf-btn-secondary p-1 cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
+                />
               )}
             </div>
-          ))}
-        </div>
-      )}
-      {row && row.tasks.length > 0 && (
-        <div className="flex flex-wrap gap-1 text-xs">
-          {row.tasks.map((task) => (
-            <span key={task} className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)]">
-              {t(task)}
-            </span>
           ))}
         </div>
       )}
@@ -270,12 +264,12 @@ export function WorkflowPanel({
         source={source}
       />
       {shown.some((option) => option.advanced) && (
-        <details className="text-xs">
-          <summary className="cursor-pointer text-[var(--rf-text-muted)]">{t("Advanced")}</summary>
-          <div className="space-y-2 pt-2">
-            <OptionGroups options={shown.filter((option) => option.advanced)} render={control} />
-          </div>
-        </details>
+        <CollapsibleSection
+          title={t("Advanced options")}
+          badgeCount={shown.filter((option) => option.advanced && option.name in values).length}
+        >
+          <OptionGroups options={shown.filter((option) => option.advanced)} render={control} />
+        </CollapsibleSection>
       )}
     </div>
   );

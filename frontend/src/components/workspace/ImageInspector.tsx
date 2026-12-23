@@ -1,26 +1,12 @@
 import { LATENT_DENOISE, UPSCALER_DENOISE, hiresStart, withHiresUpscaler } from "@/lib/hiresStart";
 import { LORA_KEYWORDS, withLoras } from "@/lib/draftLoras";
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  ArrowLeftRight,
-  Boxes,
-  Dices,
-  ImagePlus,
-  Layers,
-  LayoutGrid,
-  List,
-  RotateCcw,
-  Save,
-  Search,
-  X,
-  Download,
-} from "lucide-react";
+import { Boxes, ImagePlus, Layers, RotateCcw, Save, Search, X, Download } from "lucide-react";
 import { StarterOffer } from "@/components/workspace/StarterOffer";
 import {
   BANNER_SIZE,
   PURPOSES,
   offeredPurposes,
-  sizeShape,
   type Purpose,
   type Starters,
 } from "@/lib/purposes";
@@ -28,6 +14,7 @@ import { apiFetch, mediaUrl, pickFile, uploadMedia } from "@/api/client";
 import type { BootstrapPayload, InstalledModelItem, ModelConfigPayload } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { downloadLabel } from "@/lib/toolDownloads";
+import { familyLabel } from "@/lib/familyLabel";
 import { formatSize } from "@/lib/formatSize";
 import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
 import { ComponentSlots } from "@/components/create/ComponentSlots";
@@ -42,13 +29,20 @@ import { TemplateOptionField } from "@/components/templates/TemplateOptionField"
 import { OptionList } from "@/components/templates/OptionList";
 import { RouteStatus } from "@/components/workspace/RouteStatus";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
+import { Badge } from "@/components/ui/Badge";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { IconButton } from "@/components/ui/IconButton";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { ChosenLoras, STARTING_STRENGTH } from "@/components/workspace/ChosenLoras";
+import { splitExpert } from "@/components/workspace/expertOptions";
 import { SavedSizeRow } from "@/components/workspace/SavedSizeRow";
 import { ImagePromptToolsPanel } from "@/components/workspace/ImagePromptToolsPanel";
 import { SamplingPanel } from "@/components/workspace/SamplingPanel";
+import { SeedField } from "@/components/workspace/SeedField";
+import { SettingsList } from "@/components/workspace/SettingsList";
+import { SizeFields } from "@/components/workspace/SizeFields";
+import { WorkflowPicker } from "@/components/workspace/WorkflowPicker";
 import { useI18n } from "@/i18n/useI18n";
 import {
   activeReader,
@@ -138,10 +132,11 @@ export const ImageInspector: React.FC<{
     [...caps.primaryTemplateOptions, ...caps.advancedTemplateOptions],
     draft.templateValues,
   );
-  const primaryOptions = shownOptions(caps.primaryTemplateOptions, templateRead);
-  const advancedOptions = shownOptions(caps.advancedTemplateOptions, templateRead);
+  const { common: primaryOptions, expert } = splitExpert(
+    shownOptions(caps.primaryTemplateOptions, templateRead),
+  );
+  const advancedOptions = [...expert, ...shownOptions(caps.advancedTemplateOptions, templateRead)];
   const pushToast = useAppStore((s) => s.pushToast);
-  const setTab = useAppStore((s) => s.setTab);
 
   const [tab, setInspectorTab] = useState<InspectorTab>("main");
   // "Go to the missing input": switch to the tab that holds the field.
@@ -366,6 +361,16 @@ export const ImageInspector: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bootstrap?.loras, loraSearch, loraInfo, matchingLoras, currentFamily, loraFit]);
 
+  const search = {
+    models: { value: modelSearch, set: setModelSearch, hint: t("Search models...") },
+    loras: { value: loraSearch, set: setLoraSearch, hint: t("Search LoRAs...") },
+    embeddings: {
+      value: embeddingSearch,
+      set: setEmbeddingSearch,
+      hint: t("Search embeddings..."),
+    },
+  }[modelsSubTab === "components" ? "models" : modelsSubTab];
+
   const filteredEmbeddings = useMemo(() => {
     const q = embeddingSearch.trim().toLowerCase();
     return (bootstrap?.embeddings || [])
@@ -380,18 +385,6 @@ export const ImageInspector: React.FC<{
       width: cfg.recommendedSize?.[0] ?? draft.width,
       height: cfg.recommendedSize?.[1] ?? draft.height,
     });
-  };
-
-  const handleResolutionPick = (val: string) => {
-    const patch: Partial<WorkspaceDraft> = { aspectRatio: val, followSize: false };
-    if (val !== "Custom...") {
-      const match = val.match(/^(\d+)\s*[×x]\s*(\d+)/i);
-      if (match) {
-        patch.width = Number(match[1]);
-        patch.height = Number(match[2]);
-      }
-    }
-    onUpdateDraft(patch);
   };
 
   const activateEmbedding = (name: string) => {
@@ -434,6 +427,43 @@ export const ImageInspector: React.FC<{
       delete next[name];
       return next;
     });
+  };
+
+  const bakeStyles = async () => {
+    try {
+      const baked = await apiFetch<{ prompt: string; negative_prompt: string }>(
+        "/api/v1/prompting/styles/bake",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            prompt: draft.prompt,
+            negative_prompt: draft.negativePrompt,
+            styles: draft.selectedStyles,
+          }),
+        },
+      );
+      onUpdateDraft({
+        prompt: baked.prompt,
+        negativePrompt: baked.negative_prompt,
+        selectedStyles: [],
+      });
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    }
+  };
+
+  const addReferences = async (files: File[]) => {
+    try {
+      for (const file of files) {
+        const up = await uploadMedia(file);
+        onUpdateDraft((d) => ({
+          ...d,
+          referenceImages: [...d.referenceImages, { path: up.path, url: mediaUrl(up.url) }],
+        }));
+      }
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Upload failed"));
+    }
   };
 
   const handleSaveDefaults = async () => {
@@ -515,26 +545,27 @@ export const ImageInspector: React.FC<{
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3">
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-5">
         {tab === "main" && (
           <>
             {/* Model & Workflow */}
             <div className="space-y-2" data-rf-field="checkpoint config">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                  {t("Image model")}
-                </label>
-                {bootstrap && models.length === 0 && (
+                <h3 className="rf-heading flex min-w-0 items-center gap-2">
+                  <span className="truncate">{t("Image model")}</span>
+                  {activeConfig?.family && activeConfig.family !== "Unknown" && (
+                    <Badge>{familyLabel(activeConfig.family)}</Badge>
+                  )}
+                </h3>
+                {bootstrap && !isGuest && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setTab("models");
-                      setModelsSubTab("models");
-                    }}
-                    className="text-xs text-[var(--rf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
+                    onClick={() => useAppStore.getState().openModels("images", true)}
+                    title={t("Every model ComfyUI offers for this, with its size, to download")}
+                    className="flex min-h-6 shrink-0 cursor-pointer items-center gap-1 text-xs text-[var(--rf-accent-text)] hover:underline"
                   >
-                    <Boxes className="w-3 h-3" />
-                    {t("Browse models")}
+                    <Boxes className="h-3 w-3" />
+                    {models.length === 0 ? t("Browse models") : t("More models")}
                   </button>
                 )}
               </div>
@@ -562,10 +593,10 @@ export const ImageInspector: React.FC<{
                             );
                             onSelectCheckpoint(bootstrap!.models_by_purpose![purpose.id]!);
                           }}
-                          className={`rounded-lg border px-1.5 py-1.5 text-xs cursor-pointer ${
+                          className={`min-h-10 cursor-pointer rounded-lg border px-1.5 py-1 text-[0.8125rem] leading-tight ${
                             chosen
-                              ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)] font-medium"
-                              : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] hover:border-[var(--rf-accent)]"
+                              ? "border-[var(--rf-accent)] bg-[var(--rf-accent-soft)] font-medium"
+                              : "border-[var(--rf-border-strong)] bg-[var(--rf-bg-input)] hover:border-[var(--rf-edge)]"
                           }`}
                         >
                           {t(purpose.label)}
@@ -576,7 +607,7 @@ export const ImageInspector: React.FC<{
                       );
                     })}
                   </div>
-                  <p className="text-xs text-[var(--rf-text-muted)]">
+                  <p className="rf-hint">
                     {t(
                       chosenPurpose?.hint ??
                         "What should the picture be? One click picks the model.",
@@ -592,6 +623,7 @@ export const ImageInspector: React.FC<{
                 </div>
               )}
               <RfSelect
+                ariaLabel={t("Image model")}
                 value={draft.checkpoint}
                 onChange={onSelectCheckpoint}
                 searchable
@@ -613,7 +645,7 @@ export const ImageInspector: React.FC<{
               {(activeConfig?.first_use?.files.length ?? 0) > 0 && (
                 // A new install's default (or any model not downloaded yet): say what
                 // Generate fetches before it runs, and what it needs.
-                <p className="text-xs text-[var(--rf-text-dim)] leading-snug">
+                <p className="rf-hint">
                   {[
                     activeConfig?.first_use?.missing_bytes != null
                       ? t("Generate first downloads {count} files ({size}).", {
@@ -633,91 +665,17 @@ export const ImageInspector: React.FC<{
                     .join(" ")}
                 </p>
               )}
-              {caps.supportsWorkflowTemplates && activeConfig && (
-                <div className="space-y-2 pt-1">
-                  <label className="text-xs font-semibold text-[var(--rf-text-muted)] block">
-                    {t("Workflow")}
-                  </label>
-                  <RfSelect
-                    value={draft.selectedWorkflow}
-                    onChange={(val) => onUpdateDraft({ selectedWorkflow: val })}
-                    options={activeConfig.templates.workflows.map((w) => ({
-                      value: w.value,
-                      // Automatic names the workflow it will run for these inputs.
-                      label:
-                        !w.value && activeConfig.templates.active_mode
-                          ? `${w.label} · ${activeConfig.templates.active_mode}`
-                          : w.label,
-                    }))}
-                    className="w-full"
-                  />
-                  <RouteStatus
-                    state={activeConfig.templates.route_state}
-                    error={activeConfig.templates.route_error}
-                    onRetry={onRetryRoute}
-                  />
-                </div>
+              {activeConfig?.templates.route_state === "failed" && (
+                <RouteStatus
+                  state="failed"
+                  error={activeConfig.templates.route_error}
+                  onRetry={onRetryRoute}
+                />
               )}
             </div>
 
-            {(primaryOptions.length > 0 || advancedOptions.length > 0) && (
-              <CollapsibleSection
-                title={t("Workflow options")}
-                fields={["templateOptions"]}
-                badgeCount={counts.template}
-                defaultOpen={primaryOptions.length > 0}
-                onReset={() => onResetSection("template")}
-              >
-                {/* While Automatic's workflow is being worked out (or could not
-                    be), the last confirmed settings show but cannot be changed. */}
-                <div
-                  inert={Boolean(activeConfig?.templates.route_state)}
-                  className={`space-y-3 ${activeConfig?.templates.route_state ? "opacity-50" : ""}`}
-                >
-                  <OptionList
-                    options={primaryOptions}
-                    idOf={(opt) => optionId(opt)}
-                    value={(opt) => draftValueOf(draft.templateValues, opt)}
-                    onChange={(opt, val) =>
-                      onUpdateDraft({
-                        templateValues: setTemplateOptionValue(
-                          useWorkspaceStore.getState().drafts.images.templateValues,
-                          opt,
-                          val,
-                        ),
-                      })
-                    }
-                    source={draft.img2imgUrl || draft.referenceImages[0]?.url || null}
-                  />
-                  {advancedOptions.length > 0 && (
-                    <CollapsibleSection title={t("Advanced options")}>
-                      <OptionGroups
-                        options={advancedOptions}
-                        render={(opt) => (
-                          <TemplateOptionField
-                            key={optionId(opt)}
-                            option={opt}
-                            value={getTemplateOptionValue(draft.templateValues, opt)}
-                            onChange={(val) =>
-                              onUpdateDraft({
-                                templateValues: setTemplateOptionValue(
-                                  draft.templateValues,
-                                  opt,
-                                  val,
-                                ),
-                              })
-                            }
-                          />
-                        )}
-                      />
-                    </CollapsibleSection>
-                  )}
-                </div>
-              </CollapsibleSection>
-            )}
-
             {caps.supportsLayered && (
-              <div className="rf-panel rounded-xl p-3">
+              <div data-rf-field="layerSource">
                 <LayeredPanel
                   layers={draft.qwenLayerCount}
                   onLayers={(qwenLayerCount) => onUpdateDraft({ qwenLayerCount })}
@@ -727,71 +685,14 @@ export const ImageInspector: React.FC<{
               </div>
             )}
 
-            {/* Size & Aspect Ratio */}
-            <div className="rf-panel rounded-xl p-3 space-y-2.5">
-              <div className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Size")}</div>
-              <RfSelect
-                size="sm"
-                value={draft.aspectRatio}
-                onChange={handleResolutionPick}
-                options={resolutions.map((size) => {
-                  const shape = sizeShape(size);
-                  const plain = size
-                    .replace(" · ComfyUI preset", "")
-                    .replace(" (ComfyUI preset)", "");
-                  return { value: size, label: shape ? `${plain} · ${t(shape)}` : t(plain) };
-                })}
-                className="w-full"
-              />
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={64}
-                  max={8192}
-                  step={8}
-                  value={draft.width}
-                  onChange={(e) =>
-                    onUpdateDraft({
-                      aspectRatio: "Custom...",
-                      followSize: false,
-                      width: Number(e.target.value),
-                    })
-                  }
-                  className="rf-input w-full px-2.5 py-1.5 text-xs"
-                  aria-label={t("Width")}
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    onUpdateDraft({
-                      aspectRatio: "Custom...",
-                      followSize: false,
-                      width: draft.height,
-                      height: draft.width,
-                    })
-                  }
-                  className="rf-btn-secondary p-1.5 shrink-0 cursor-pointer"
-                  title={t("Swap width and height")}
-                >
-                  <ArrowLeftRight className="w-3.5 h-3.5" />
-                </button>
-                <input
-                  type="number"
-                  min={64}
-                  max={8192}
-                  step={8}
-                  value={draft.height}
-                  onChange={(e) =>
-                    onUpdateDraft({
-                      aspectRatio: "Custom...",
-                      followSize: false,
-                      height: Number(e.target.value),
-                    })
-                  }
-                  className="rf-input w-full px-2.5 py-1.5 text-xs"
-                  aria-label={t("Height")}
-                />
-              </div>
+            <SizeFields
+              aspectRatio={draft.aspectRatio}
+              width={draft.width}
+              height={draft.height}
+              resolutions={resolutions}
+              recommended={activeConfig?.recommendedResolution}
+              onChange={onUpdateDraft}
+            >
               <SavedSizeRow
                 family={activeConfig?.family}
                 checkpoint={draft.checkpoint}
@@ -807,7 +708,7 @@ export const ImageInspector: React.FC<{
                   if (selection !== "Custom...") pick();
                 }}
               />
-              <label className="flex items-center gap-2 text-xs text-[var(--rf-text-muted)] cursor-pointer">
+              <label className="flex items-center gap-2 text-[0.8125rem] text-[var(--rf-text-muted)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={draft.followSize}
@@ -816,665 +717,670 @@ export const ImageInspector: React.FC<{
                     onUpdateDraft({ followSize: checked });
                     if (checked) applyRecommendedSize(activeConfig);
                   }}
-                  className="accent-[var(--rf-accent)]"
                 />
-                {t("Follow model recommended size")}
+                {t("Use model recommended size")}
               </label>
-            </div>
+            </SizeFields>
 
-            {/* Image Count & Seed */}
-            <div className="rf-panel rounded-xl p-3 space-y-2.5">
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
-                    {t("Image number")}
-                  </label>
-                  <input
-                    type="number"
-                    aria-label={t("Image number")}
-                    data-rf-field="imageNumber"
-                    min={0}
-                    max={64}
-                    value={draft.imageNumber}
-                    title={t("0 keeps making images until you press Stop.")}
-                    onChange={(e) => {
-                      // "2." on the way to 2.5 is no number yet: leave the field alone.
-                      if (e.target.validity.badInput) return;
-                      onUpdateDraft({
-                        imageNumber: Math.max(0, Math.round(Number(e.target.value))),
-                      });
-                    }}
-                    className="rf-input w-full px-2.5 py-1.5 text-xs"
-                  />
-                  {draft.imageNumber === 0 && (
-                    <span className="block mt-1 text-xs text-[var(--rf-text-muted)]">
-                      {t("0 keeps making images until you press Stop.")}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
-                    {t("Seed")}
-                  </label>
-                  <div className="flex items-stretch gap-1">
-                    {/* A random seed shows "Random", not a stale number that reads as
-                        the seed this run will use. */}
-                    <input
-                      type="number"
-                      aria-label={t("Seed")}
-                      value={draft.randomSeed ? "" : draft.seed}
-                      placeholder={draft.randomSeed ? t("Random") : undefined}
-                      disabled={draft.randomSeed}
-                      onChange={(e) => onUpdateDraft({ seed: Number(e.target.value) })}
-                      className="rf-input w-full min-w-0 px-2.5 py-1.5 text-xs disabled:opacity-60"
-                    />
-                    <button
-                      type="button"
-                      aria-pressed={draft.randomSeed}
-                      onClick={() => onUpdateDraft({ randomSeed: !draft.randomSeed })}
-                      title={t("Random seed")}
-                      className={`px-2 rounded border cursor-pointer shrink-0 ${
-                        draft.randomSeed
-                          ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)]"
-                          : "rf-btn-secondary"
-                      }`}
-                    >
-                      <Dices className="w-3.5 h-3.5" />
-                    </button>
-                    {lastSeed !== null && Number.isFinite(lastSeed) && (
-                      <button
-                        type="button"
-                        onClick={() => onUpdateDraft({ seed: lastSeed, randomSeed: false })}
-                        title={t("Reuse last seed")}
-                        className="px-2 rounded border rf-btn-secondary cursor-pointer shrink-0"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Sampling */}
-            <SamplingPanel
-              checkpoint={draft.checkpoint}
-              config={activeConfig}
-              performancePreset={draft.performancePreset}
-              workflow={draft.selectedWorkflow}
-              turbo={turboIsOn(
-                [...caps.primaryTemplateOptions, ...caps.advancedTemplateOptions],
-                draft.templateValues,
-              )}
-              onPerformanceChange={(performancePreset) => onUpdateDraft({ performancePreset })}
-              onConfigUpdated={onConfigUpdated}
-            />
-
-            {/* Sampling & Model Guidance (capability-gated) */}
-            <CollapsibleSection
-              title={t("Sampling & model guidance")}
-              badgeCount={counts.guidance}
-              onReset={() => onResetSection("guidance")}
-            >
-              {caps.supportsUsesCfg && cfgModes.length > 1 && (
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
-                      {t("CFG guidance")}
-                    </label>
-                    <RfSelect
-                      size="sm"
-                      value={draft.cfgGuidanceMode}
-                      onChange={(cfgGuidanceMode) => onUpdateDraft({ cfgGuidanceMode })}
-                      options={cfgModes}
-                      className="w-full"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
-                      {t("PAG scale")}
-                    </label>
-                    <input
-                      type="number"
-                      placeholder={t("Off")}
-                      step={0.5}
-                      value={draft.pagScale}
-                      onChange={(e) => onUpdateDraft({ pagScale: e.target.value })}
-                      className="rf-input w-full px-2 py-1 text-xs"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-2">
-                {caps.supportsSamplingShift && (
-                  <div>
-                    <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
-                      {t("Sampling shift")}
-                    </label>
-                    <input
-                      type="number"
-                      placeholder={t("Auto")}
-                      step={0.1}
-                      value={draft.samplingShift}
-                      onChange={(e) => onUpdateDraft({ samplingShift: e.target.value })}
-                      className="rf-input w-full px-2 py-1 text-xs"
-                    />
-                  </div>
-                )}
-                <div className={caps.supportsSamplingShift ? "" : "col-span-2"}>
-                  <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
-                    {t("Resize mode")}
-                  </label>
-                  <RfSelect
-                    size="sm"
-                    value={draft.imageResizeMode}
-                    onChange={(imageResizeMode) => onUpdateDraft({ imageResizeMode })}
-                    options={[
-                      { value: "preserve", label: "Preserve" },
-                      { value: "pad", label: "Pad" },
-                      { value: "crop", label: "Crop" },
-                    ]}
-                    className="w-full"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-3 text-xs">
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={draft.freeuV2}
-                    onChange={(e) => onUpdateDraft({ freeuV2: e.target.checked })}
-                    className="accent-[var(--rf-accent)]"
-                  />
-                  <span>FreeU v2</span>
-                </label>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={draft.diffDiffusion}
-                    onChange={(e) => onUpdateDraft({ diffDiffusion: e.target.checked })}
-                    className="accent-[var(--rf-accent)]"
-                  />
-                  <span>{t("Differential diffusion")}</span>
-                </label>
-                {caps.supportsTiledVae && (
-                  <label className="flex items-center gap-1.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={draft.vaeTiled}
-                      onChange={(e) => onUpdateDraft({ vaeTiled: e.target.checked })}
-                      className="accent-[var(--rf-accent)]"
-                    />
-                    <span>Tiled VAE</span>
-                  </label>
-                )}
-              </div>
-
-              {caps.supportsTiledVae && draft.vaeTiled && (
-                <GuidanceFields
-                  fields={guidanceFieldList}
-                  group="vae"
-                  values={draft.guidanceValues}
-                  onChange={(k, v) =>
-                    onUpdateDraft((d) => ({
-                      ...d,
-                      guidanceValues: { ...d.guidanceValues, [k]: v },
-                    }))
-                  }
-                />
-              )}
-
-              <GuidanceFields
-                fields={guidanceFieldList}
-                group="model"
-                values={draft.guidanceValues}
-                onChange={(k, v) =>
-                  onUpdateDraft((d) => ({ ...d, guidanceValues: { ...d.guidanceValues, [k]: v } }))
-                }
-              />
-
-              {caps.isLcmSampler && (
-                <GuidanceFields
-                  fields={guidanceFieldList}
-                  group="lcm"
-                  values={draft.guidanceValues}
-                  onChange={(k, v) =>
-                    onUpdateDraft((d) => ({
-                      ...d,
-                      guidanceValues: { ...d.guidanceValues, [k]: v },
-                    }))
-                  }
-                />
-              )}
-            </CollapsibleSection>
-
-            {/* Upscale (with wider non-truncating factor dropdown) */}
-            <div className="rf-panel rounded-xl p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                  {t("Upscale")}
-                </label>
-                {counts.upscale > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => onResetSection("upscale")}
-                    className="text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
-                  >
-                    {t("Reset")}
-                  </button>
-                )}
-              </div>
-              <div className="flex gap-2">
-                <RfSelect
-                  size="sm"
-                  value={draft.upscaleFactor}
-                  onChange={(val) => {
-                    const allowed = bootstrap?.upscaler_factors?.[val];
+            <div className="grid grid-cols-2 gap-3">
+              <div className="min-w-0 space-y-1.5">
+                <span className="rf-label block">{t("Number of images")}</span>
+                <input
+                  type="number"
+                  aria-label={t("Number of images")}
+                  data-rf-field="imageNumber"
+                  min={0}
+                  max={64}
+                  value={draft.imageNumber}
+                  title={t("0 keeps making images until you press Stop.")}
+                  onChange={(e) => {
+                    // "2." on the way to 2.5 is no number yet: leave the field alone.
+                    if (e.target.validity.badInput) return;
                     onUpdateDraft({
-                      upscaleFactor: val,
-                      upscaler:
-                        allowed && draft.upscaler !== "Off" && !allowed.includes(draft.upscaler)
-                          ? "Off"
-                          : draft.upscaler,
+                      imageNumber: Math.max(0, Math.round(Number(e.target.value))),
                     });
                   }}
-                  options={[
-                    { value: "any", label: t("Any factor") },
-                    { value: "2", label: "2×" },
-                    { value: "4", label: "4×" },
-                  ]}
-                  className="min-w-[7.5rem] shrink-0"
+                  className="rf-input h-8 w-full px-2.5 text-[0.8125rem] tabular-nums"
                 />
-                <RfSelect
-                  size="sm"
-                  value={draft.upscaler}
-                  onChange={(upscaler) => onUpdateDraft({ upscaler })}
-                  options={(bootstrap?.upscalers || ["Off"])
-                    .filter(
-                      (name) =>
-                        name === "Off" ||
-                        draft.upscaleFactor === "any" ||
-                        (bootstrap?.upscaler_factors?.[draft.upscaleFactor] || []).includes(name),
-                    )
-                    .map(upscalerOption)}
-                  className="flex-1 min-w-0"
-                />
+                {draft.imageNumber === 0 && (
+                  <span className="rf-hint block">
+                    {t("0 keeps making images until you press Stop.")}
+                  </span>
+                )}
               </div>
-              {draft.upscaler !== "Off" && Boolean(draft.img2imgPath) && (
-                <div className="space-y-1">
-                  <label className="text-xs text-[var(--rf-text-muted)] block">
-                    {t("Upscale target")}
-                  </label>
-                  <RfSelect
-                    size="sm"
-                    value={draft.upscaleTarget}
-                    onChange={(upscaleTarget) => onUpdateDraft({ upscaleTarget })}
-                    options={[
-                      { value: "Generated image", label: t("Generated image") },
-                      { value: "Input image only", label: t("Input image only") },
-                    ]}
-                    className="w-full"
-                  />
-                </div>
-              )}
+              <SeedField
+                seed={draft.seed}
+                random={draft.randomSeed}
+                lastSeed={lastSeed}
+                onChange={onUpdateDraft}
+              />
             </div>
 
-            {/* Hires Fix */}
-            {caps.supportsHires && (
-              <CollapsibleSection
-                title={
-                  draft.hiresEnabled ? `${t("Hires fix")} (${draft.hiresScale}×)` : t("Hires fix")
-                }
-                badgeCount={counts.hires}
-                onReset={() => onResetSection("hires")}
+            {primaryOptions.length > 0 && (
+              // While Automatic's workflow is being worked out (or could not be), the last
+              // confirmed settings show but cannot be changed.
+              <div
+                data-rf-field="templateOptions"
+                inert={Boolean(activeConfig?.templates.route_state)}
+                className={`space-y-3 transition-opacity ${
+                  activeConfig?.templates.route_state ? "opacity-50 delay-500" : ""
+                }`}
               >
-                <label className="flex items-center gap-2 text-xs cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={draft.hiresEnabled}
-                    onChange={(e) =>
-                      onUpdateDraft((d) =>
-                        e.target.checked
-                          ? {
-                              ...d,
-                              ...hiresStart(d, hiresChoices, bootstrap?.upscaler_downloads),
-                              hiresEnabled: true,
-                            }
-                          : { ...d, hiresEnabled: false },
-                      )
-                    }
-                    className="accent-[var(--rf-accent)]"
-                  />
-                  <span>{t("Enable two-pass Hires Fix")}</span>
-                </label>
-                <label className="flex items-start gap-2 text-xs cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={draft.faceDetail}
-                    onChange={(e) => onUpdateDraft({ faceDetail: e.target.checked })}
-                    className="accent-[var(--rf-accent)] mt-0.5"
-                  />
-                  <span>
-                    {t("Refine faces")}
-                    <span className="block text-xs text-[var(--rf-text-dim)]">
-                      {t(
-                        "Draws each face again on its own for sharper eyes and lines. Works with or without Hires Fix; takes about half a minute per face.",
-                      )}
-                    </span>
-                  </span>
-                </label>
-                <SliderNumberField
-                  label={t("Scale")}
-                  unit="×"
-                  value={draft.hiresScale}
-                  min={1.05}
-                  max={4}
-                  step={0.05}
-                  defaultValue={1.5}
-                  onChange={(hiresScale) => onUpdateDraft({ hiresScale })}
-                />
-                <SliderNumberField
-                  label={t("Denoise")}
-                  value={draft.hiresDenoise}
-                  min={0.05}
-                  max={1}
-                  step={0.05}
-                  defaultValue={
-                    draft.hiresUpscaler === "Latent" ? LATENT_DENOISE : UPSCALER_DENOISE
-                  }
-                  onChange={(hiresDenoise) => onUpdateDraft({ hiresDenoise })}
-                />
-                {draft.hiresUpscaler !== "Latent" && (
-                  <p className="text-xs text-[var(--rf-text-dim)]">
-                    {t("0.3 keeps faces and lines as they are; higher values draw them anew.")}
-                  </p>
-                )}
-                <SliderNumberField
-                  label={t("Steps")}
-                  value={draft.hiresSteps}
-                  min={1}
-                  max={200}
-                  step={1}
-                  defaultValue={20}
-                  onChange={(hiresSteps) => onUpdateDraft({ hiresSteps })}
-                />
-                <div className="space-y-1">
-                  <label className="text-xs text-[var(--rf-text-muted)] block">
-                    {t("Upscaler")}
-                  </label>
-                  <RfSelect
-                    size="sm"
-                    value={draft.hiresUpscaler}
-                    onChange={(hiresUpscaler) =>
-                      onUpdateDraft((d) => ({ ...d, ...withHiresUpscaler(d, hiresUpscaler) }))
-                    }
-                    options={hiresChoices.map(upscalerOption)}
-                    className="w-full"
-                  />
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="rf-heading">{t("Model options")}</h3>
+                  {counts.template > 0 && (
+                    <IconButton
+                      icon={RotateCcw}
+                      label={t("Reset section")}
+                      onClick={() => onResetSection("template")}
+                    />
+                  )}
                 </div>
-                <GuidanceFields
-                  fields={guidanceFieldList}
-                  group="hires"
-                  values={draft.guidanceValues}
-                  onChange={(key, val) =>
-                    onUpdateDraft((d) => ({
-                      ...d,
-                      guidanceValues: { ...d.guidanceValues, [key]: val },
-                    }))
+                <OptionList
+                  options={primaryOptions}
+                  idOf={(opt) => optionId(opt)}
+                  value={(opt) => draftValueOf(draft.templateValues, opt)}
+                  onChange={(opt, val) =>
+                    onUpdateDraft({
+                      templateValues: setTemplateOptionValue(
+                        useWorkspaceStore.getState().drafts.images.templateValues,
+                        opt,
+                        val,
+                      ),
+                    })
                   }
+                  source={draft.img2imgUrl || draft.referenceImages[0]?.url || null}
                 />
-              </CollapsibleSection>
+              </div>
             )}
 
-            {/* Styles */}
-            <CollapsibleSection
-              title={`${t("Styles")} (${draft.selectedStyles.length})`}
-              badgeCount={draft.selectedStyles.length}
-              defaultOpen
-              onReset={() => onUpdateDraft({ selectedStyles: [] })}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="rf-segmented !p-0.5 text-xs">
-                  {(["cards", "compact"] as const).map((mode) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setStyleViewMode(mode)}
-                      data-active={styleViewMode === mode ? "true" : "false"}
-                      className="rf-segmented-btn !min-h-[22px] !px-2 !text-xs capitalize"
-                    >
-                      {t(mode === "cards" ? "Cards" : "Compact")}
-                    </button>
-                  ))}
+            <SettingsList>
+              {/* Styles */}
+              <CollapsibleSection
+                title={t("Styles")}
+                subtitle={draft.selectedStyles.map(styleName).join(", ") || t("None")}
+                badgeCount={draft.selectedStyles.length}
+                onReset={() => onUpdateDraft({ selectedStyles: [] })}
+              >
+                <div className="flex items-center gap-2">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--rf-text-dim)]" />
+                    <input
+                      type="text"
+                      value={styleSearch}
+                      onChange={(e) => setStyleSearch(e.target.value)}
+                      placeholder={t("Search styles...")}
+                      className="rf-input w-full h-8 pl-8 pr-2.5 text-[0.8125rem]"
+                    />
+                  </div>
+                  <div className="rf-segmented shrink-0">
+                    {(["cards", "compact"] as const).map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setStyleViewMode(mode)}
+                        data-active={styleViewMode === mode ? "true" : "false"}
+                        className="rf-segmented-btn"
+                      >
+                        {t(mode === "cards" ? "Cards" : "Compact")}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 {draft.selectedStyles.length > 0 && (
                   <button
                     type="button"
-                    onClick={async () => {
-                      const baked = await apiFetch<{ prompt: string; negative_prompt: string }>(
-                        "/api/v1/prompting/styles/bake",
-                        {
-                          method: "POST",
-                          body: JSON.stringify({
-                            prompt: draft.prompt,
-                            negative_prompt: draft.negativePrompt,
-                            styles: draft.selectedStyles,
-                          }),
-                        },
-                      );
-                      onUpdateDraft({
-                        prompt: baked.prompt,
-                        negativePrompt: baked.negative_prompt,
-                        selectedStyles: [],
-                      });
-                    }}
-                    className="text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
+                    onClick={() => void bakeStyles()}
+                    className="min-h-6 cursor-pointer text-xs text-[var(--rf-accent-text)] hover:underline"
                   >
                     {t("Bake into prompt")}
                   </button>
                 )}
-              </div>
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[var(--rf-text-dim)]" />
-                <input
-                  type="text"
-                  value={styleSearch}
-                  onChange={(e) => setStyleSearch(e.target.value)}
-                  placeholder={t("Search styles...")}
-                  className="rf-input w-full pl-8 pr-2.5 py-1 text-xs"
-                />
-              </div>
-              <div
-                className={`${styleViewMode === "cards" ? "max-h-96" : "max-h-52"} overflow-y-auto space-y-2 pr-1`}
-              >
-                {Object.entries(groupedStyles).map(([cat, list]) => (
-                  <div key={cat}>
-                    <div className="text-xs uppercase tracking-wider text-[var(--rf-text-dim)] mb-1">
-                      {t(cat)}
-                    </div>
-                    {styleViewMode === "cards" ? (
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {list.map((s) => {
-                          const active = draft.selectedStyles.includes(s);
-                          const info = styleCatalog[s];
-                          const short = styleName(s);
-                          const preview = info?.preview_url ? mediaUrl(info.preview_url) : "";
-                          return (
-                            <button
-                              key={s}
-                              type="button"
-                              onClick={() =>
-                                onUpdateDraft({
-                                  selectedStyles: active
-                                    ? draft.selectedStyles.filter((x) => x !== s)
-                                    : [...draft.selectedStyles, s],
-                                })
-                              }
-                              title={s}
-                              className={`rounded-lg overflow-hidden border text-left transition-colors cursor-pointer ${
-                                active
-                                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-text)]"
-                                  : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:border-[var(--rf-border-strong)]"
-                              }`}
-                            >
-                              {preview && (
-                                <div className="aspect-[4/3] w-full bg-[var(--rf-bg-sidebar)] overflow-hidden">
-                                  <img
-                                    src={preview}
-                                    alt={t(short)}
-                                    loading="lazy"
-                                    onError={(e) => {
-                                      e.currentTarget.style.display = "none";
-                                    }}
-                                    className="w-full h-full object-cover"
-                                  />
+                <div
+                  className={`${styleViewMode === "cards" ? "max-h-96" : "max-h-52"} overflow-y-auto space-y-2 pr-1`}
+                >
+                  {Object.entries(groupedStyles).map(([cat, list]) => (
+                    <div key={cat}>
+                      <div className="rf-label mb-1.5">{t(cat)}</div>
+                      {styleViewMode === "cards" ? (
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {list.map((s) => {
+                            const active = draft.selectedStyles.includes(s);
+                            const info = styleCatalog[s];
+                            const short = styleName(s);
+                            const preview = info?.preview_url ? mediaUrl(info.preview_url) : "";
+                            return (
+                              <button
+                                key={s}
+                                type="button"
+                                onClick={() =>
+                                  onUpdateDraft({
+                                    selectedStyles: active
+                                      ? draft.selectedStyles.filter((x) => x !== s)
+                                      : [...draft.selectedStyles, s],
+                                  })
+                                }
+                                title={s}
+                                className={`rounded-lg overflow-hidden border text-left transition-colors cursor-pointer ${
+                                  active
+                                    ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-text)]"
+                                    : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:border-[var(--rf-border-strong)]"
+                                }`}
+                              >
+                                {preview && (
+                                  <div className="aspect-[4/3] w-full bg-[var(--rf-bg-sidebar)] overflow-hidden">
+                                    <img
+                                      src={preview}
+                                      alt={t(short)}
+                                      loading="lazy"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = "none";
+                                      }}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  </div>
+                                )}
+                                <div className="px-1.5 py-1 text-xs leading-tight truncate font-medium">
+                                  {t(short)}
                                 </div>
-                              )}
-                              <div className="px-1.5 py-1 text-xs leading-tight truncate font-medium">
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap gap-1">
+                          {list.map((s) => {
+                            const active = draft.selectedStyles.includes(s);
+                            const short = styleName(s);
+                            return (
+                              <button
+                                key={s}
+                                type="button"
+                                onClick={() =>
+                                  onUpdateDraft({
+                                    selectedStyles: active
+                                      ? draft.selectedStyles.filter((x) => x !== s)
+                                      : [...draft.selectedStyles, s],
+                                  })
+                                }
+                                className={`min-h-7 cursor-pointer rounded-md border px-2 text-xs ${
+                                  active
+                                    ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)]"
+                                    : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
+                                }`}
+                              >
                                 {t(short)}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="flex flex-wrap gap-1">
-                        {list.map((s) => {
-                          const active = draft.selectedStyles.includes(s);
-                          const short = styleName(s);
-                          return (
-                            <button
-                              key={s}
-                              type="button"
-                              onClick={() =>
-                                onUpdateDraft({
-                                  selectedStyles: active
-                                    ? draft.selectedStyles.filter((x) => x !== s)
-                                    : [...draft.selectedStyles, s],
-                                })
-                              }
-                              className={`px-2 py-0.5 rounded text-xs border cursor-pointer ${
-                                active
-                                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)]"
-                                  : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
-                              }`}
-                            >
-                              {t(short)}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </CollapsibleSection>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </CollapsibleSection>
 
-            <SavedSettingsPanel
-              value={draft.savedSettings}
-              onChange={(savedSettings) => onUpdateDraft({ savedSettings })}
-            />
-
-            {/* Output Format & Defaults */}
-            <CollapsibleSection
-              title={t("Output format & defaults")}
-              badgeCount={counts.extras}
-              onReset={() => onResetSection("extras")}
-            >
-              {caps.supportsNegative && (
-                <label className="flex items-center gap-2 text-xs cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={draft.autoNegative}
-                    onChange={(e) => onUpdateDraft({ autoNegative: e.target.checked })}
-                    className="accent-[var(--rf-accent)]"
+              <CollapsibleSection
+                title={t("Upscale")}
+                subtitle={draft.upscaler === "Off" ? t("Off") : draft.upscaler}
+                badgeCount={counts.upscale}
+                onReset={() => onResetSection("upscale")}
+              >
+                <div className="flex gap-2">
+                  <RfSelect
+                    size="sm"
+                    value={draft.upscaleFactor}
+                    onChange={(val) => {
+                      const allowed = bootstrap?.upscaler_factors?.[val];
+                      onUpdateDraft({
+                        upscaleFactor: val,
+                        upscaler:
+                          allowed && draft.upscaler !== "Off" && !allowed.includes(draft.upscaler)
+                            ? "Off"
+                            : draft.upscaler,
+                      });
+                    }}
+                    options={[
+                      { value: "any", label: t("Any factor") },
+                      { value: "2", label: "2×" },
+                      { value: "4", label: "4×" },
+                    ]}
+                    className="min-w-[7.5rem] shrink-0"
                   />
-                  <span>{t("Automatic negative prompt")}</span>
-                </label>
-              )}
-
-              <div>
-                <label className="block text-xs text-[var(--rf-text-muted)] mb-1">
-                  {t("Output format")}
-                </label>
-                <RfSelect
-                  size="sm"
-                  value={draft.outputFormat}
-                  onChange={(outputFormat) =>
-                    onUpdateDraft({
-                      outputFormat,
-                      outputBitDepth: "",
-                      outputColorSpace: "",
-                    })
-                  }
-                  options={Object.keys(outputFormats).map((kind) => ({
-                    value: kind,
-                    label: kind === "png" ? t("PNG (with metadata)") : kind.toUpperCase(),
-                  }))}
-                  className="w-full"
-                />
-              </div>
-
-              {outputFormatOptions && (
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-xs text-[var(--rf-text-muted)] mb-1">
-                      {t("Bit depth")}
-                    </label>
+                  <RfSelect
+                    size="sm"
+                    value={draft.upscaler}
+                    onChange={(upscaler) => onUpdateDraft({ upscaler })}
+                    options={(bootstrap?.upscalers || ["Off"])
+                      .filter(
+                        (name) =>
+                          name === "Off" ||
+                          draft.upscaleFactor === "any" ||
+                          (bootstrap?.upscaler_factors?.[draft.upscaleFactor] || []).includes(name),
+                      )
+                      .map(upscalerOption)}
+                    className="flex-1 min-w-0"
+                  />
+                </div>
+                {draft.upscaler !== "Off" && Boolean(draft.img2imgPath) && (
+                  <div className="space-y-1">
+                    <label className="rf-label block">{t("Upscale target")}</label>
                     <RfSelect
                       size="sm"
-                      value={draft.outputBitDepth || outputFormatOptions.bit_depths[0]}
-                      onChange={(outputBitDepth) => onUpdateDraft({ outputBitDepth })}
-                      options={outputFormatOptions.bit_depths}
+                      value={draft.upscaleTarget}
+                      onChange={(upscaleTarget) => onUpdateDraft({ upscaleTarget })}
+                      options={[
+                        { value: "Generated image", label: t("Generated image") },
+                        { value: "Input image only", label: t("Input image only") },
+                      ]}
                       className="w-full"
                     />
                   </div>
-                  {outputFormatOptions.color_spaces.length > 1 && (
-                    <div>
-                      <label className="block text-xs text-[var(--rf-text-muted)] mb-1">
-                        {t("Colour space")}
-                      </label>
-                      <RfSelect
-                        size="sm"
-                        value={draft.outputColorSpace || outputFormatOptions.color_spaces[0]}
-                        onChange={(outputColorSpace) => onUpdateDraft({ outputColorSpace })}
-                        options={outputFormatOptions.color_spaces}
-                        className="w-full"
+                )}
+              </CollapsibleSection>
+
+              {/* Hires Fix */}
+              {caps.supportsHires && (
+                <CollapsibleSection
+                  title={t("More detail and faces (Hires Fix)")}
+                  subtitle={draft.hiresEnabled ? `${draft.hiresScale}×` : undefined}
+                  badgeCount={counts.hires}
+                  onReset={() => onResetSection("hires")}
+                >
+                  <label className="flex items-center gap-2 text-[0.8125rem] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draft.hiresEnabled}
+                      onChange={(e) =>
+                        onUpdateDraft((d) =>
+                          e.target.checked
+                            ? {
+                                ...d,
+                                ...hiresStart(d, hiresChoices, bootstrap?.upscaler_downloads),
+                                hiresEnabled: true,
+                              }
+                            : { ...d, hiresEnabled: false },
+                        )
+                      }
+                    />
+                    <span>{t("Enable two-pass Hires Fix")}</span>
+                  </label>
+                  <label className="flex items-start gap-2 text-[0.8125rem] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draft.faceDetail}
+                      onChange={(e) => onUpdateDraft({ faceDetail: e.target.checked })}
+                      className="accent-[var(--rf-accent)] mt-0.5"
+                    />
+                    <span>
+                      {t("Refine faces")}
+                      <span className="rf-hint block">
+                        {t(
+                          "Draws each face again on its own for sharper eyes and lines. Works with or without Hires Fix; takes about half a minute per face.",
+                        )}
+                      </span>
+                    </span>
+                  </label>
+                  {(draft.hiresEnabled || draft.faceDetail) && (
+                    <>
+                      <SliderNumberField
+                        label={t("Scale")}
+                        unit="×"
+                        value={draft.hiresScale}
+                        min={1.05}
+                        max={4}
+                        step={0.05}
+                        defaultValue={1.5}
+                        onChange={(hiresScale) => onUpdateDraft({ hiresScale })}
                       />
-                    </div>
+                      <SliderNumberField
+                        label={t("Denoise")}
+                        value={draft.hiresDenoise}
+                        min={0.05}
+                        max={1}
+                        step={0.05}
+                        defaultValue={
+                          draft.hiresUpscaler === "Latent" ? LATENT_DENOISE : UPSCALER_DENOISE
+                        }
+                        onChange={(hiresDenoise) => onUpdateDraft({ hiresDenoise })}
+                      />
+                      {draft.hiresUpscaler !== "Latent" && (
+                        <p className="rf-hint">
+                          {t(
+                            "0.3 keeps faces and lines as they are; higher values draw them anew.",
+                          )}
+                        </p>
+                      )}
+                      <SliderNumberField
+                        label={t("Steps")}
+                        value={draft.hiresSteps}
+                        min={1}
+                        max={200}
+                        step={1}
+                        defaultValue={20}
+                        onChange={(hiresSteps) => onUpdateDraft({ hiresSteps })}
+                      />
+                      <div className="space-y-1">
+                        <label className="rf-label block">{t("Upscaler")}</label>
+                        <RfSelect
+                          size="sm"
+                          value={draft.hiresUpscaler}
+                          onChange={(hiresUpscaler) =>
+                            onUpdateDraft((d) => ({ ...d, ...withHiresUpscaler(d, hiresUpscaler) }))
+                          }
+                          options={hiresChoices.map(upscalerOption)}
+                          className="w-full"
+                        />
+                      </div>
+                      <GuidanceFields
+                        fields={guidanceFieldList}
+                        group="hires"
+                        values={draft.guidanceValues}
+                        onChange={(key, val) =>
+                          onUpdateDraft((d) => ({
+                            ...d,
+                            guidanceValues: { ...d.guidanceValues, [key]: val },
+                          }))
+                        }
+                      />
+                    </>
                   )}
-                </div>
+                </CollapsibleSection>
               )}
 
-              {draft.outputFormat === "avif" && (
-                <SliderNumberField
-                  label={t("AVIF quality (CRF)")}
-                  value={draft.outputCrf}
-                  min={1}
-                  max={63}
-                  step={1}
-                  defaultValue={18}
-                  onChange={(outputCrf) => onUpdateDraft({ outputCrf })}
+              {advancedOptions.length > 0 && (
+                <CollapsibleSection
+                  title={t("Advanced model options")}
+                  fields={primaryOptions.length ? [] : ["templateOptions"]}
+                  badgeCount={primaryOptions.length ? 0 : counts.template}
+                  onReset={() => onResetSection("template")}
+                >
+                  <div
+                    inert={Boolean(activeConfig?.templates.route_state)}
+                    className={`space-y-3 transition-opacity ${
+                      activeConfig?.templates.route_state ? "opacity-50 delay-500" : ""
+                    }`}
+                  >
+                    <OptionGroups
+                      options={advancedOptions}
+                      render={(opt) => (
+                        <TemplateOptionField
+                          key={optionId(opt)}
+                          option={opt}
+                          value={getTemplateOptionValue(draft.templateValues, opt)}
+                          onChange={(val) =>
+                            onUpdateDraft({
+                              templateValues: setTemplateOptionValue(
+                                draft.templateValues,
+                                opt,
+                                val,
+                              ),
+                            })
+                          }
+                        />
+                      )}
+                    />
+                  </div>
+                </CollapsibleSection>
+              )}
+
+              {/* Sampling */}
+              <SamplingPanel
+                checkpoint={draft.checkpoint}
+                config={activeConfig}
+                performancePreset={draft.performancePreset}
+                workflow={draft.selectedWorkflow}
+                turbo={turboIsOn(
+                  [...caps.primaryTemplateOptions, ...caps.advancedTemplateOptions],
+                  draft.templateValues,
+                )}
+                onPerformanceChange={(performancePreset) => onUpdateDraft({ performancePreset })}
+                onConfigUpdated={onConfigUpdated}
+              />
+
+              {caps.supportsWorkflowTemplates && activeConfig && (
+                <WorkflowPicker
+                  templates={activeConfig.templates}
+                  value={draft.selectedWorkflow}
+                  onChange={(selectedWorkflow) => onUpdateDraft({ selectedWorkflow })}
+                  onRetry={onRetryRoute}
                 />
               )}
 
-              <button
-                type="button"
-                onClick={() => void handleSaveDefaults()}
-                className="rf-btn-secondary w-full py-2 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              {/* Sampling & Model Guidance (capability-gated) */}
+              <CollapsibleSection
+                title={t("Expert settings")}
+                badgeCount={counts.guidance}
+                onReset={() => onResetSection("guidance")}
               >
-                <Save className="w-3.5 h-3.5" />
-                {t("Save current defaults")}
-              </button>
-            </CollapsibleSection>
+                {caps.supportsUsesCfg && cfgModes.length > 1 && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="rf-label mb-1.5 block">{t("CFG guidance")}</label>
+                      <RfSelect
+                        size="sm"
+                        value={draft.cfgGuidanceMode}
+                        onChange={(cfgGuidanceMode) => onUpdateDraft({ cfgGuidanceMode })}
+                        options={cfgModes}
+                        className="w-full"
+                      />
+                    </div>
+                    <div>
+                      <label className="rf-label mb-1.5 block">{t("PAG scale")}</label>
+                      <input
+                        type="number"
+                        placeholder={t("Off")}
+                        step={0.5}
+                        value={draft.pagScale}
+                        onChange={(e) => onUpdateDraft({ pagScale: e.target.value })}
+                        className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  {caps.supportsSamplingShift && (
+                    <div>
+                      <label className="rf-label mb-1.5 block">{t("Sampling shift")}</label>
+                      <input
+                        type="number"
+                        placeholder={t("Auto")}
+                        step={0.1}
+                        value={draft.samplingShift}
+                        onChange={(e) => onUpdateDraft({ samplingShift: e.target.value })}
+                        className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
+                      />
+                    </div>
+                  )}
+                  <div className={caps.supportsSamplingShift ? "" : "col-span-2"}>
+                    <label className="rf-label mb-1.5 block">{t("Resize mode")}</label>
+                    <RfSelect
+                      size="sm"
+                      value={draft.imageResizeMode}
+                      onChange={(imageResizeMode) => onUpdateDraft({ imageResizeMode })}
+                      options={[
+                        { value: "preserve", label: "Preserve" },
+                        { value: "pad", label: "Pad" },
+                        { value: "crop", label: "Crop" },
+                      ]}
+                      className="w-full"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-3 text-xs">
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draft.freeuV2}
+                      onChange={(e) => onUpdateDraft({ freeuV2: e.target.checked })}
+                    />
+                    <span>FreeU v2</span>
+                  </label>
+                  <label className="flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draft.diffDiffusion}
+                      onChange={(e) => onUpdateDraft({ diffDiffusion: e.target.checked })}
+                    />
+                    <span>{t("Differential diffusion")}</span>
+                  </label>
+                  {caps.supportsTiledVae && (
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={draft.vaeTiled}
+                        onChange={(e) => onUpdateDraft({ vaeTiled: e.target.checked })}
+                      />
+                      <span>Tiled VAE</span>
+                    </label>
+                  )}
+                </div>
+
+                {caps.supportsTiledVae && draft.vaeTiled && (
+                  <GuidanceFields
+                    fields={guidanceFieldList}
+                    group="vae"
+                    values={draft.guidanceValues}
+                    onChange={(k, v) =>
+                      onUpdateDraft((d) => ({
+                        ...d,
+                        guidanceValues: { ...d.guidanceValues, [k]: v },
+                      }))
+                    }
+                  />
+                )}
+
+                <GuidanceFields
+                  fields={guidanceFieldList}
+                  group="model"
+                  values={draft.guidanceValues}
+                  onChange={(k, v) =>
+                    onUpdateDraft((d) => ({
+                      ...d,
+                      guidanceValues: { ...d.guidanceValues, [k]: v },
+                    }))
+                  }
+                />
+
+                {caps.isLcmSampler && (
+                  <GuidanceFields
+                    fields={guidanceFieldList}
+                    group="lcm"
+                    values={draft.guidanceValues}
+                    onChange={(k, v) =>
+                      onUpdateDraft((d) => ({
+                        ...d,
+                        guidanceValues: { ...d.guidanceValues, [k]: v },
+                      }))
+                    }
+                  />
+                )}
+              </CollapsibleSection>
+
+              <SavedSettingsPanel
+                value={draft.savedSettings}
+                onChange={(savedSettings) => onUpdateDraft({ savedSettings })}
+              />
+
+              {/* Output Format & Defaults */}
+              <CollapsibleSection
+                title={t("Output format & defaults")}
+                badgeCount={counts.extras}
+                onReset={() => onResetSection("extras")}
+              >
+                {caps.supportsNegative && (
+                  <label className="flex items-center gap-2 text-[0.8125rem] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draft.autoNegative}
+                      onChange={(e) => onUpdateDraft({ autoNegative: e.target.checked })}
+                    />
+                    <span>{t("Automatic negative prompt")}</span>
+                  </label>
+                )}
+
+                <div>
+                  <label className="rf-label mb-1.5 block">{t("Output format")}</label>
+                  <RfSelect
+                    size="sm"
+                    value={draft.outputFormat}
+                    onChange={(outputFormat) =>
+                      onUpdateDraft({
+                        outputFormat,
+                        outputBitDepth: "",
+                        outputColorSpace: "",
+                      })
+                    }
+                    options={Object.keys(outputFormats).map((kind) => ({
+                      value: kind,
+                      label: kind === "png" ? t("PNG (with metadata)") : kind.toUpperCase(),
+                    }))}
+                    className="w-full"
+                  />
+                </div>
+
+                {outputFormatOptions && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="rf-label mb-1.5 block">{t("Bit depth")}</label>
+                      <RfSelect
+                        size="sm"
+                        value={draft.outputBitDepth || outputFormatOptions.bit_depths[0]}
+                        onChange={(outputBitDepth) => onUpdateDraft({ outputBitDepth })}
+                        options={outputFormatOptions.bit_depths}
+                        className="w-full"
+                      />
+                    </div>
+                    {outputFormatOptions.color_spaces.length > 1 && (
+                      <div>
+                        <label className="rf-label mb-1.5 block">{t("Colour space")}</label>
+                        <RfSelect
+                          size="sm"
+                          value={draft.outputColorSpace || outputFormatOptions.color_spaces[0]}
+                          onChange={(outputColorSpace) => onUpdateDraft({ outputColorSpace })}
+                          options={outputFormatOptions.color_spaces}
+                          className="w-full"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {draft.outputFormat === "avif" && (
+                  <SliderNumberField
+                    label={t("AVIF quality (CRF)")}
+                    value={draft.outputCrf}
+                    min={1}
+                    max={63}
+                    step={1}
+                    defaultValue={18}
+                    onChange={(outputCrf) => onUpdateDraft({ outputCrf })}
+                  />
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => void handleSaveDefaults()}
+                  className="rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  {t("Save current defaults")}
+                </button>
+              </CollapsibleSection>
+            </SettingsList>
           </>
         )}
 
         {tab === "models" && (
           <div className="space-y-3">
-            <div className="flex gap-1 bg-[var(--rf-bg-input)] p-1 rounded-lg border border-[var(--rf-border)] text-xs">
+            <div
+              className="rf-segmented rf-segmented-fill"
+              role="group"
+              aria-label={t("Models")}
+              onKeyDown={onSegmentedKeyDown}
+            >
               {(
                 [
                   ["models", t("Models")],
@@ -1487,11 +1393,9 @@ export const ImageInspector: React.FC<{
                   key={id}
                   type="button"
                   onClick={() => setModelsSubTab(id)}
-                  className={`flex-1 py-1 rounded text-center cursor-pointer ${
-                    modelsSubTab === id
-                      ? "bg-[var(--rf-surface)] text-[var(--rf-text)] font-medium"
-                      : "text-[var(--rf-text-muted)]"
-                  }`}
+                  aria-pressed={modelsSubTab === id}
+                  data-active={modelsSubTab === id ? "true" : "false"}
+                  className="rf-segmented-btn"
                 >
                   {label}
                 </button>
@@ -1499,55 +1403,51 @@ export const ImageInspector: React.FC<{
             </div>
 
             {modelsSubTab !== "components" && (
-              <div className="flex items-center justify-between gap-2">
-                {modelsSubTab === "loras" ? (
-                  <label className="flex items-center gap-1.5 text-xs text-[var(--rf-text-muted)] cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={matchingLoras}
-                      onChange={(event) => setMatchingLoras(event.target.checked)}
-                    />
-                    <span>{t("Only LoRAs that fit this model")}</span>
-                  </label>
-                ) : (
-                  <span />
-                )}
+              <div className="flex items-center gap-2">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--rf-text-dim)]" />
+                  <input
+                    type="text"
+                    value={search.value}
+                    onChange={(e) => search.set(e.target.value)}
+                    placeholder={search.hint}
+                    aria-label={search.hint}
+                    className="rf-input h-8 w-full pl-8 pr-2.5 text-[0.8125rem]"
+                  />
+                </div>
                 <div className="rf-segmented shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("cards")}
-                    data-active={cardView ? "true" : "false"}
-                    title={t("Cards")}
-                    className="rf-segmented-btn px-2 py-1 text-xs flex items-center gap-1"
-                  >
-                    <LayoutGrid className="w-3 h-3" />
-                    <span>{t("Cards")}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("compact")}
-                    data-active={!cardView ? "true" : "false"}
-                    title={t("Compact")}
-                    className="rf-segmented-btn px-2 py-1 text-xs flex items-center gap-1"
-                  >
-                    <List className="w-3 h-3" />
-                    <span>{t("Compact")}</span>
-                  </button>
+                  {(
+                    [
+                      ["cards", t("Cards")],
+                      ["compact", t("Compact")],
+                    ] as const
+                  ).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setViewMode(mode)}
+                      aria-pressed={resourceView === mode}
+                      data-active={resourceView === mode ? "true" : "false"}
+                      className="rf-segmented-btn"
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
+            {modelsSubTab === "loras" && (
+              <label className="flex cursor-pointer select-none items-center gap-2 text-[0.8125rem] text-[var(--rf-text-muted)]">
+                <input
+                  type="checkbox"
+                  checked={matchingLoras}
+                  onChange={(event) => setMatchingLoras(event.target.checked)}
+                />
+                <span>{t("Only LoRAs that fit this model")}</span>
+              </label>
+            )}
             {modelsSubTab === "models" && (
               <div className="space-y-2">
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[var(--rf-text-dim)]" />
-                  <input
-                    type="text"
-                    value={modelSearch}
-                    onChange={(e) => setModelSearch(e.target.value)}
-                    placeholder={t("Search models...")}
-                    className="rf-input w-full pl-8 pr-2.5 py-1.5 text-xs"
-                  />
-                </div>
                 {models.length === 0 && (
                   <div className="text-xs text-[var(--rf-text-dim)]">
                     {t("No image models installed")}
@@ -1612,7 +1512,7 @@ export const ImageInspector: React.FC<{
                             className={`min-w-0 flex-1 ${cardView ? "px-2 py-1.5 flex flex-col justify-between gap-0.5" : ""}`}
                           >
                             <span
-                              className={`block text-xs font-medium ${cardView ? "line-clamp-2" : "truncate"}`}
+                              className={`text-[0.8125rem] font-medium leading-snug ${cardView ? "line-clamp-2 wrap-anywhere" : "block truncate"}`}
                             >
                               {title}
                             </span>
@@ -1641,7 +1541,7 @@ export const ImageInspector: React.FC<{
                 />
 
                 {draft.selectedLoras.length > 0 && (
-                  <label className="flex items-start gap-2 text-xs cursor-pointer">
+                  <label className="flex items-start gap-2 text-[0.8125rem] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={draft.selectedStyles.includes(LORA_KEYWORDS)}
@@ -1653,11 +1553,11 @@ export const ImageInspector: React.FC<{
                             : d.selectedStyles.filter((name) => name !== LORA_KEYWORDS),
                         }))
                       }
-                      className="mt-0.5 accent-[var(--rf-accent)]"
+                      className="mt-0.5"
                     />
                     <span>
                       {t("Add trigger words and character looks when generating")}
-                      <span className="block text-xs text-[var(--rf-text-dim)]">
+                      <span className="rf-hint block">
                         {t(
                           "Goes in front of your prompt. What you write yourself wins: a red dress replaces the usual clothes.",
                         )}
@@ -1665,17 +1565,6 @@ export const ImageInspector: React.FC<{
                     </span>
                   </label>
                 )}
-
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[var(--rf-text-dim)]" />
-                  <input
-                    type="text"
-                    value={loraSearch}
-                    onChange={(e) => setLoraSearch(e.target.value)}
-                    placeholder={t("Search LoRAs...")}
-                    className="rf-input w-full pl-8 pr-2.5 py-1.5 text-xs"
-                  />
-                </div>
 
                 {activeConfig?.family && filteredLoras.length > 0 && (
                   <button
@@ -1686,13 +1575,18 @@ export const ImageInspector: React.FC<{
                         base: activeConfig.family,
                       })
                     }
-                    className="text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
+                    className="min-h-6 text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                   >
                     {t("More LoRAs for {model} on Civitai", { model: activeConfig.family })}
                   </button>
                 )}
                 <div className={resourceGrid}>
-                  {filteredLoras.length === 0 && (
+                  {!installedInfo && filteredLoras.length === 0 && (
+                    <p role="status" className="rf-hint col-span-full">
+                      {t("Loading...")}
+                    </p>
+                  )}
+                  {installedInfo && filteredLoras.length === 0 && (
                     <p className="col-span-full text-xs text-[var(--rf-text-muted)]">
                       {matchingLoras ? t("No matching LoRAs for this model.") : t("No results")}{" "}
                       <button
@@ -1764,7 +1658,7 @@ export const ImageInspector: React.FC<{
                           )}
                           {matchingLoras && fitFor(name) === "unknown" && (
                             <span
-                              className="absolute top-1 right-1 px-1 py-0.5 rounded bg-amber-500/80 text-xs text-black"
+                              className="absolute top-1 right-1 px-1 py-0.5 rounded bg-black/70 text-xs text-white"
                               title={t("Its layers could not be read; it may not fit this model.")}
                             >
                               {t("Not checked")}
@@ -1775,7 +1669,7 @@ export const ImageInspector: React.FC<{
                           className={`min-w-0 flex-1 ${cardView ? "px-2 py-1.5 space-y-0.5" : ""}`}
                         >
                           <span
-                            className={`block text-xs font-medium ${cardView ? "line-clamp-2" : "truncate"}`}
+                            className={`text-[0.8125rem] font-medium leading-snug ${cardView ? "line-clamp-2 wrap-anywhere" : "block truncate"}`}
                           >
                             {meta?.display_name || name}
                           </span>
@@ -1805,16 +1699,6 @@ export const ImageInspector: React.FC<{
 
             {modelsSubTab === "embeddings" && (
               <div className="space-y-2">
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-[var(--rf-text-dim)]" />
-                  <input
-                    type="text"
-                    value={embeddingSearch}
-                    onChange={(e) => setEmbeddingSearch(e.target.value)}
-                    placeholder={t("Search embeddings...")}
-                    className="rf-input w-full pl-8 pr-2.5 py-1.5 text-xs"
-                  />
-                </div>
                 <div className={resourceGrid}>
                   {filteredEmbeddings.length === 0 && (
                     <div className="col-span-full text-xs text-[var(--rf-text-dim)]">
@@ -1866,7 +1750,7 @@ export const ImageInspector: React.FC<{
                               />
                             )}
                             {cardView && sessionEntry && (
-                              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] text-xs">
+                              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-xs">
                                 {sessionEntry.target === "negative" ? t("Negative") : t("Positive")}
                               </span>
                             )}
@@ -1909,7 +1793,7 @@ export const ImageInspector: React.FC<{
                           <button
                             type="button"
                             onClick={() => activateEmbedding(name)}
-                            className="rf-btn-secondary px-2 py-1 text-xs cursor-pointer shrink-0"
+                            className="rf-btn-secondary px-2 min-h-8 py-1 text-[0.8125rem] cursor-pointer shrink-0"
                           >
                             {t("Activate")}
                           </button>
@@ -1917,7 +1801,7 @@ export const ImageInspector: React.FC<{
                             <button
                               type="button"
                               onClick={() => removeEmbedding(name)}
-                              className="rf-btn-secondary px-2 py-1 text-xs cursor-pointer shrink-0"
+                              className="rf-btn-secondary px-2 min-h-8 py-1 text-[0.8125rem] cursor-pointer shrink-0"
                             >
                               {t("Remove")}
                             </button>
@@ -1932,12 +1816,9 @@ export const ImageInspector: React.FC<{
 
             {modelsSubTab === "components" && (
               <div className="space-y-3">
-                <div className="rf-panel rounded-xl p-3 space-y-2 text-xs">
+                <div className="space-y-2 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold flex items-center gap-1.5">
-                      <Layers className="w-3.5 h-3.5" />
-                      {t("Checkpoint components")}
-                    </span>
+                    <h3 className="rf-heading">{t("Checkpoint components")}</h3>
                     {draft.checkpoint &&
                       activeConfig?.components?.rows?.some(
                         (row) => row.download_available === true && Boolean(row.location),
@@ -1965,7 +1846,7 @@ export const ImageInspector: React.FC<{
                               setComponentDownloadPending(false);
                             }
                           }}
-                          className="text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
+                          className="min-h-6 text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                         >
                           {missingComponentBytes > 0
                             ? t("Download missing ({size})", {
@@ -2011,17 +1892,15 @@ export const ImageInspector: React.FC<{
                 </div>
 
                 {caps.supportsYamlRecipe && (
-                  <div className="rf-panel rounded-xl p-3 space-y-2 text-xs">
-                    <div className="font-semibold text-[var(--rf-text-muted)]">
-                      {t("Local YAML checkpoint recipe")}
-                    </div>
+                  <div className="space-y-2 text-xs">
+                    <div className="rf-heading">{t("Local YAML checkpoint recipe")}</div>
                     <div className="flex items-center gap-1.5">
                       <input
                         type="text"
                         value={draft.modelRecipePath}
                         onChange={(e) => onUpdateDraft({ modelRecipePath: e.target.value })}
                         placeholder="/path/to/checkpoint.yaml"
-                        className="rf-input flex-1 min-w-0 px-2.5 py-1.5 text-xs"
+                        className="rf-input flex-1 min-w-0 min-h-8 px-2.5 py-1 text-[0.8125rem]"
                       />
                       <button
                         type="button"
@@ -2032,19 +1911,16 @@ export const ImageInspector: React.FC<{
                           );
                           if (chosen) onUpdateDraft({ modelRecipePath: chosen });
                         }}
-                        className="rf-btn-secondary px-2 py-1.5 text-xs cursor-pointer shrink-0"
+                        className="rf-btn-secondary px-2 min-h-8 py-1 text-[0.8125rem] cursor-pointer shrink-0"
                       >
                         {t("Browse")}
                       </button>
                       {draft.modelRecipePath.trim() && (
-                        <button
-                          type="button"
+                        <IconButton
+                          icon={X}
+                          label={t("Clear")}
                           onClick={() => onUpdateDraft({ modelRecipePath: "" })}
-                          className="p-1 text-[var(--rf-danger)] cursor-pointer"
-                          title={t("Clear")}
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
+                        />
                       )}
                     </div>
                     {draft.modelRecipePath.trim() && (
@@ -2074,10 +1950,8 @@ export const ImageInspector: React.FC<{
               >
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
-                      SDXL Refiner
-                    </label>
                     <ToolModelSelect
+                      label="SDXL Refiner"
                       value={draft.refinerModel}
                       onChange={(refinerModel) => onUpdateDraft({ refinerModel })}
                       installed={[
@@ -2092,9 +1966,7 @@ export const ImageInspector: React.FC<{
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
-                      {t("Switch at")}
-                    </label>
+                    <label className="rf-label mb-1.5 block">{t("Switch at")}</label>
                     <input
                       type="number"
                       min={0.1}
@@ -2102,7 +1974,7 @@ export const ImageInspector: React.FC<{
                       step={0.05}
                       value={draft.refinerSwitch}
                       onChange={(e) => onUpdateDraft({ refinerSwitch: Number(e.target.value) })}
-                      className="rf-input w-full px-2 py-1 text-xs"
+                      className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
                     />
                   </div>
                 </div>
@@ -2157,14 +2029,14 @@ export const ImageInspector: React.FC<{
         )}
 
         {tab === "conditioning" && (
-          <div className="space-y-3 text-xs">
+          <SettingsList>
             {/* Reference Images */}
             <CollapsibleSection
               title={t("Reference images")}
               badgeCount={draft.referenceImages.length}
               onReset={() => onUpdateDraft({ referenceImages: [] })}
             >
-              <label className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
+              <label className="rf-btn-secondary min-h-8 w-full py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer">
                 <ImagePlus className="w-3.5 h-3.5" />
                 <span>{t("Add reference image")}</span>
                 <input
@@ -2172,22 +2044,14 @@ export const ImageInspector: React.FC<{
                   accept="image/*"
                   multiple
                   className="hidden"
-                  onChange={async (e) => {
+                  onChange={(e) => {
                     const files = Array.from(e.target.files || []);
-                    for (const file of files) {
-                      const up = await uploadMedia(file);
-                      onUpdateDraft((d) => ({
-                        ...d,
-                        referenceImages: [
-                          ...d.referenceImages,
-                          { path: up.path, url: mediaUrl(up.url) },
-                        ],
-                      }));
-                    }
+                    e.target.value = "";
+                    void addReferences(files);
                   }}
                 />
               </label>
-              <p className="text-xs text-[var(--rf-text-dim)]">
+              <p className="rf-hint">
                 {t(
                   'The model looks at these while it draws. Say what to keep from them, for example "the same girl on a bicycle".',
                 )}
@@ -2208,9 +2072,11 @@ export const ImageInspector: React.FC<{
                             referenceImages: draft.referenceImages.filter((_, i) => i !== idx),
                           })
                         }
-                        className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--rf-danger)] text-white flex items-center justify-center text-xs cursor-pointer"
+                        aria-label={`${t("Remove")}: ${idx + 1}`}
+                        title={t("Remove")}
+                        className="absolute right-0.5 top-0.5 grid h-6 w-6 cursor-pointer place-items-center rounded-md bg-black/70 text-white"
                       >
-                        ×
+                        <X className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   ))}
@@ -2245,15 +2111,13 @@ export const ImageInspector: React.FC<{
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
-                    {t("Tool preset")}
-                  </label>
+                  <label className="rf-label mb-1.5 block">{t("Tool preset")}</label>
                   <RfSelect
                     size="sm"
                     value={draft.cnSelection}
                     onChange={(cnSelection) => onUpdateDraft({ cnSelection })}
                     options={[
-                      { value: "None", label: "None" },
+                      { value: "None", label: t("None") },
                       ...(activeConfig?.controlnet_presets || bootstrap?.controlnet_presets || [])
                         .filter((p) => p !== "None")
                         .map((p) => ({
@@ -2265,9 +2129,7 @@ export const ImageInspector: React.FC<{
                   />
                 </div>
                 <div>
-                  <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
-                    {t("Control recipe")}
-                  </label>
+                  <label className="rf-label mb-1.5 block">{t("Control recipe")}</label>
                   <RfSelect
                     size="sm"
                     value={draft.controlRecipe}
@@ -2289,10 +2151,8 @@ export const ImageInspector: React.FC<{
               {((activeConfig?.controlnet_models || []).length > 0 ||
                 (controlDownloads?.length ?? 0) > 0) && (
                 <div>
-                  <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
-                    {t("ControlNet model")}
-                  </label>
                   <ToolModelSelect
+                    label={t("ControlNet model")}
                     value={draft.cnModel}
                     onChange={(cnModel) => onUpdateDraft({ cnModel })}
                     installed={[
@@ -2325,7 +2185,7 @@ export const ImageInspector: React.FC<{
                 onChange={(val) => onUpdateDraft({ img2imgStrength: val, cnStrength: val })}
               />
               {draft.cnSelection === "None" && draft.img2imgPath && (
-                <p className="text-xs text-[var(--rf-text-dim)]">
+                <p className="rf-hint">
                   {t(keptAt(draft.img2imgStrength))}{" "}
                   {!isGuest &&
                     t("To change one thing exactly and keep the rest, use Edit & Inpaint.")}
@@ -2387,6 +2247,7 @@ export const ImageInspector: React.FC<{
                       onChange={(refAdapterImg) => onUpdateDraft({ refAdapterImg })}
                     />
                     <ToolModelSelect
+                      label={t("Reference adapter")}
                       value={draft.refAdapterModel}
                       onChange={(refAdapterModel) => onUpdateDraft({ refAdapterModel })}
                       installed={[
@@ -2399,7 +2260,7 @@ export const ImageInspector: React.FC<{
                       onDownloaded={(refAdapterModel) => onUpdateDraft({ refAdapterModel })}
                     />
                     {draft.refAdapterMode === "photomaker" ? (
-                      <p className="text-xs text-[var(--rf-text-dim)]">
+                      <p className="rf-hint">
                         {t(
                           "PhotoMaker uses its native identity encoding. Include photomaker in your prompt.",
                         )}
@@ -2407,6 +2268,7 @@ export const ImageInspector: React.FC<{
                     ) : (
                       <>
                         <ToolModelSelect
+                          label={t("Vision model")}
                           value={draft.refAdapterVision}
                           onChange={(refAdapterVision) => onUpdateDraft({ refAdapterVision })}
                           installed={[
@@ -2474,7 +2336,7 @@ export const ImageInspector: React.FC<{
                                 ),
                               })
                             }
-                            className="rf-input flex-1 px-2 py-1 text-xs"
+                            className="rf-input flex-1 min-h-8 px-2.5 py-1 text-[0.8125rem]"
                           />
                           <button
                             type="button"
@@ -2483,7 +2345,9 @@ export const ImageInspector: React.FC<{
                                 gligenBoxes: draft.gligenBoxes.filter((_, i) => i !== idx),
                               })
                             }
-                            className="p-1 text-[var(--rf-danger)] cursor-pointer"
+                            aria-label={t("Remove")}
+                            title={t("Remove")}
+                            className="rf-btn-ghost grid h-8 w-8 shrink-0 cursor-pointer place-items-center"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -2504,7 +2368,7 @@ export const ImageInspector: React.FC<{
                                   ),
                                 })
                               }
-                              className="rf-input px-1.5 py-0.5"
+                              className="rf-input min-h-8 px-2 py-1 text-[0.8125rem]"
                               title={dim}
                             />
                           ))}
@@ -2521,7 +2385,7 @@ export const ImageInspector: React.FC<{
                           ],
                         })
                       }
-                      className="rf-btn-secondary w-full py-1 text-xs cursor-pointer"
+                      className="rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] cursor-pointer"
                     >
                       {t("+ Add bounding box")}
                     </button>
@@ -2529,7 +2393,7 @@ export const ImageInspector: React.FC<{
                 )}
               </CollapsibleSection>
             )}
-          </div>
+          </SettingsList>
         )}
 
         {tab === "prompt" && (

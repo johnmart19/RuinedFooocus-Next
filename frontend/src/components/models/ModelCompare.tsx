@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Gauge, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import type { GenerationJob, InstalledModelItem } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { useI18n } from "@/i18n/useI18n";
 import { counterpart, RUNS, speedChange, type CompareResult } from "@/lib/compareModels";
 import { useAppStore } from "@/stores/useAppStore";
@@ -105,12 +106,8 @@ export const ModelCompare: React.FC<{
 
   const change = results ? speedChange(results[0].seconds, results[1].seconds) : 0;
   return (
-    <div className="rf-panel rounded-lg p-2.5 space-y-2">
-      <div className="font-semibold text-[var(--rf-text-muted)] flex items-center gap-1.5">
-        <Gauge className="w-3.5 h-3.5" />
-        <span>{t("Compare on this PC")}</span>
-      </div>
-      <p className="text-xs text-[var(--rf-text-dim)]">
+    <CollapsibleSection title={t("Compare on this PC")}>
+      <p className="rf-hint">
         {t("Draws the same picture twice with each model and compares time and GPU memory.")}
       </p>
       <RfSelect
@@ -132,7 +129,7 @@ export const ModelCompare: React.FC<{
         type="button"
         disabled={Boolean(running)}
         onClick={() => void compare()}
-        className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+        className="rf-btn-secondary flex min-h-9 w-full cursor-pointer items-center justify-center gap-1.5 px-3"
       >
         {running && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
         <span className="truncate">
@@ -145,7 +142,11 @@ export const ModelCompare: React.FC<{
             {results.map((result, index) => (
               <figure key={index} className="min-w-0 space-y-1">
                 {result.image && (
-                  <img src={mediaUrl(result.image)} alt="" className="w-full rounded" />
+                  <img
+                    src={mediaUrl(result.image)}
+                    alt={index ? other : model.name}
+                    className="w-full rounded-lg"
+                  />
                 )}
                 <figcaption className="text-xs">
                   <div className="truncate" title={index ? other : model.name}>
@@ -168,6 +169,6 @@ export const ModelCompare: React.FC<{
           </p>
         </>
       )}
-    </div>
+    </CollapsibleSection>
   );
 };

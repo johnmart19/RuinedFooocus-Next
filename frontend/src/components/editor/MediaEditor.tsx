@@ -4,16 +4,19 @@ import { TimedResult, type TimedDetails } from "@/components/media/TimedResult";
 import { OptionGroups } from "@/components/templates/OptionGroups";
 import { PlayWhileGenerating, StreamingStatus } from "@/components/media/StreamPlayback";
 import {
+  Box,
   Copy,
   Download,
   FileMusic,
   FolderOpen,
   Loader2,
+  Music,
   Play,
   RefreshCw,
   Sparkles,
   Square,
   Upload,
+  Video,
   Wand2,
   X,
 } from "lucide-react";
@@ -28,7 +31,11 @@ import { HandoffActions } from "@/components/media/HandoffActions";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { TemplateOptionField } from "@/components/templates/TemplateOptionField";
 import { OptionList } from "@/components/templates/OptionList";
+import { ToolField, UploadButton } from "@/components/editor/ToolField";
+import { Badge } from "@/components/ui/Badge";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { IconButton } from "@/components/ui/IconButton";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { GalleryPickerDialog } from "@/components/ui/GalleryPicker";
 import { JobProgressBar } from "@/components/ui/JobProgressBar";
@@ -43,6 +50,7 @@ import {
 import { optionId, shownOptions } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { cancelJob } from "@/lib/stopJob";
+import { useFileDrop } from "@/hooks/useFileDrop";
 import { useResultActions } from "@/hooks/useResultActions";
 import { ScultaRuntimePanel } from "@/components/settings/ScultaRuntimePanel";
 import { cancelSculta, isScultaTemplate, runSculta } from "@/lib/sculta";
@@ -90,6 +98,14 @@ const ACCEPT_BY_KIND: Record<MediaKind, string> = {
   audio: "audio/*,video/*",
   "3d": ".glb,.gltf,.obj,.ply,.stl,.fbx,.3mf,.spz,.splat,.ksplat,.sog",
 };
+
+const KIND_ICONS = { video: Video, audio: Music, "3d": Box } as const;
+const KIND_TITLES: Record<MediaKind, string> = {
+  video: "Choose a video",
+  audio: "Choose an audio file",
+  "3d": "Choose a 3D model",
+};
+const QUIET = "rf-btn-ghost flex h-8 cursor-pointer items-center gap-1.5 px-2.5 text-xs";
 
 /** The Editor's source player: transcript timestamps seek it. */
 const SOURCE_CHANNEL = "editor-source";
@@ -340,6 +356,33 @@ export function MediaEditor({
 
   const openGallery = () => setGalleryOpen(true);
 
+  const uploadSource = async (file: File) => {
+    try {
+      const up = await uploadMedia(file);
+      onSource({
+        path: up.path,
+        url: mediaUrl(up.url),
+        filename: up.filename || file.name,
+        kind: effectiveKind,
+      });
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Upload failed"));
+    }
+  };
+  const drop = useFileDrop({
+    accept: ACCEPT_BY_KIND[effectiveKind],
+    onFile: (file) => void uploadSource(file),
+    onRefuse: (file) =>
+      pushToast(
+        "error",
+        t("{name} cannot be used here: {label} takes {accept}.", {
+          name: file.name,
+          label: t(sourceRole.label),
+          accept: ACCEPT_BY_KIND[effectiveKind],
+        }),
+      ),
+  });
+
   const validationError = validateMediaWorkflow(row, {
     sourceKind: effectiveKind,
     sourcePath: source?.path || "",
@@ -448,101 +491,92 @@ export function MediaEditor({
       <div
         className={`min-w-0 space-y-3 pr-1 shrink-0 lg:shrink lg:flex-1 lg:min-h-0 lg:overflow-y-auto ${expandMesh ? "lg:flex lg:flex-col" : ""}`}
       >
-        {/* Source Bar */}
-        <div className="rf-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="font-semibold text-[var(--rf-text-muted)] shrink-0">
-              {t("Source")}:
-            </span>
-            <span className="truncate text-[var(--rf-text)]" title={source?.filename}>
-              {source ? source.filename : t("No file selected")}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5 max-w-full">
-            <button
-              type="button"
-              onClick={() => void openLatest()}
-              className="rf-btn-secondary px-2.5 py-1 flex items-center gap-1 cursor-pointer"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              {t("Latest generated")}
-            </button>
-            <button
-              type="button"
-              onClick={() => openGallery()}
-              className="rf-btn-secondary px-2.5 py-1 flex items-center gap-1 cursor-pointer"
-            >
-              <FolderOpen className="w-3.5 h-3.5" />
-              {t("Choose from Gallery")}
-            </button>
-            <label className="rf-btn-secondary px-2.5 py-1 flex items-center gap-1 cursor-pointer">
-              <Upload className="w-3.5 h-3.5" />
-              {t("Upload")}
-              <input
-                type="file"
+        {source ? (
+          <>
+            <div className="rf-panel rounded-xl px-2 py-1.5 flex flex-wrap items-center gap-1 text-xs">
+              <span className="min-w-32 flex-1 truncate px-1.5 font-medium" title={source.filename}>
+                {source.filename}
+              </span>
+              <UploadButton
                 accept={ACCEPT_BY_KIND[effectiveKind]}
-                className="hidden"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (!file) return;
-                  try {
-                    const up = await uploadMedia(file);
-                    onSource({
-                      path: up.path,
-                      url: mediaUrl(up.url),
-                      filename: up.filename || file.name,
-                      kind: effectiveKind,
-                    });
-                  } catch (err) {
-                    pushToast("error", err instanceof Error ? err.message : t("Upload failed"));
-                  }
-                }}
-              />
-            </label>
-            {source && (
+                onFile={(file) => void uploadSource(file)}
+                className={QUIET}
+              >
+                <Upload className="w-3.5 h-3.5" />
+                {t("Upload")}
+              </UploadButton>
               <button
                 type="button"
-                onClick={() => onSource(null)}
-                className="rf-btn-secondary px-2 py-1 cursor-pointer"
-                title={t("Clear")}
+                onClick={openGallery}
+                title={t("Choose from Gallery")}
+                className={QUIET}
               >
-                <X className="w-3.5 h-3.5" />
+                <FolderOpen className="w-3.5 h-3.5" />
+                {t("Gallery")}
               </button>
-            )}
-          </div>
-        </div>
-
-        {/* Source Preview or Dropzone */}
-        <section
-          className={`rf-panel rounded-xl p-3 space-y-2 ${expandMesh ? "h-[min(52vh,28rem)] min-h-[16rem] lg:h-auto lg:flex-1" : ""}`}
-        >
-          {source ? (
-            <MediaView item={source} seekChannel={SOURCE_CHANNEL} fill={expandMesh} />
-          ) : (
-            <div className="py-4 max-w-md mx-auto space-y-1.5">
-              <MediaDropZone
-                kind={effectiveKind}
-                label={t(sourceRole.label)}
-                accept={ACCEPT_BY_KIND[effectiveKind]}
-                value={null}
-                onChooseFromGallery={() => openGallery()}
-                onChange={(next) => {
-                  if (!next) return;
-                  onSource({
-                    path: next.path,
-                    url: next.url,
-                    filename: next.filename || next.path.split(/[\\/]/).pop() || next.path,
-                    kind: effectiveKind,
-                  });
-                }}
-              />
-              {sourceRole.hint && (
-                <p className="text-xs text-[var(--rf-text-muted)]">{t(sourceRole.hint)}</p>
-              )}
+              <button type="button" onClick={() => void openLatest()} className={QUIET}>
+                <Sparkles className="w-3.5 h-3.5" />
+                {t("Latest generated")}
+              </button>
+              <IconButton icon={X} label={t("Clear")} onClick={() => onSource(null)} />
             </div>
-          )}
-        </section>
+            <section
+              // The audio and 3D players bring their own frame.
+              className={`${source.kind === "video" ? "rf-panel rounded-xl p-3" : ""} ${expandMesh ? "h-[min(52vh,28rem)] min-h-[16rem] lg:h-auto lg:flex-1" : ""}`}
+            >
+              <MediaView item={source} seekChannel={SOURCE_CHANNEL} fill={expandMesh} />
+            </section>
+          </>
+        ) : (
+          <section
+            {...drop.handlers}
+            className={`rf-panel flex min-h-80 items-center justify-center rounded-xl transition-shadow lg:min-h-full ${
+              drop.dragging ? "ring-2 ring-inset ring-[var(--rf-accent)]" : ""
+            }`}
+          >
+            <EmptyState
+              icon={KIND_ICONS[effectiveKind]}
+              title={t(
+                sourceRole.label === "Select or drop source media"
+                  ? KIND_TITLES[effectiveKind]
+                  : sourceRole.label,
+              )}
+              description={
+                <>
+                  {t("Upload one, take one from the Gallery, or drop a file here.")}
+                  {sourceRole.hint && (
+                    <span className="rf-hint mt-2 block">{t(sourceRole.hint)}</span>
+                  )}
+                </>
+              }
+            >
+              <UploadButton
+                accept={ACCEPT_BY_KIND[effectiveKind]}
+                onFile={(file) => void uploadSource(file)}
+                className="rf-btn-primary flex h-10 cursor-pointer items-center gap-2 px-4 text-sm"
+              >
+                <Upload className="w-4 h-4" />
+                {t("Upload")}
+              </UploadButton>
+              <button
+                type="button"
+                onClick={openGallery}
+                className="rf-btn-secondary flex h-10 cursor-pointer items-center gap-2 px-4 text-sm"
+              >
+                <FolderOpen className="w-4 h-4" />
+                {t("Choose from Gallery")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void openLatest()}
+                className="rf-btn-secondary flex h-10 cursor-pointer items-center gap-2 px-4 text-sm"
+              >
+                <Sparkles className="w-4 h-4" />
+                {t("Latest generated")}
+              </button>
+            </EmptyState>
+          </section>
+        )}
 
         {running && liveProgress && (
           <section className="rf-panel rounded-xl p-3 space-y-1.5">
@@ -550,7 +584,7 @@ export function MediaEditor({
               <span className="font-medium truncate" role="status">
                 {liveProgress.status_text || t("Running...")}
               </span>
-              <span className="text-[var(--rf-accent-text)] font-mono">
+              <span className="tabular-nums text-[var(--rf-text-muted)]">
                 {liveProgress.progress != null && `${Math.round(liveProgress.progress * 100)}%`}
               </span>
             </div>
@@ -560,7 +594,10 @@ export function MediaEditor({
         <StreamingStatus jobId={job ? Number(job.job_id) : null} />
 
         {job?.status === "failed" && job.error && (
-          <section className="rf-panel rounded-xl p-3 text-xs border border-[var(--rf-danger)] space-y-1">
+          <section
+            role="alert"
+            className="rf-panel rounded-xl p-3 text-xs border-[var(--rf-danger)] space-y-1"
+          >
             <div className="font-semibold text-[var(--rf-danger)]">{t("Failed")}</div>
             <div className="text-[var(--rf-text-muted)] whitespace-pre-wrap break-words">
               {job.error}
@@ -571,7 +608,7 @@ export function MediaEditor({
         {transcript && (
           <section className="rf-panel rounded-xl p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-[var(--rf-text-muted)]">
+              <span className="rf-heading">
                 {jobRow && isScultaTemplate(jobRow.template)
                   ? `${t("Result")} · ${t(jobRow.title)}`
                   : jobRow?.tasks[0] === "Speech Recognition" ||
@@ -579,12 +616,8 @@ export function MediaEditor({
                     ? t("Recognized text")
                     : `${t("Result")} · ${t(jobRow.tasks[0] || "")}`}
               </span>
-              <button
-                type="button"
-                onClick={() => void actions.copy(transcript)}
-                className="rf-btn-secondary px-2 py-1 flex items-center gap-1 cursor-pointer"
-              >
-                <Copy className="w-3 h-3" />
+              <button type="button" onClick={() => void actions.copy(transcript)} className={QUIET}>
+                <Copy className="w-3.5 h-3.5" />
                 {t("Copy")}
               </button>
             </div>
@@ -598,11 +631,11 @@ export function MediaEditor({
 
         {results.map((item) => (
           <section key={item.path} className="rf-panel rounded-xl p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-semibold text-[var(--rf-text-muted)] truncate">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="rf-heading min-w-0 truncate" title={item.filename}>
                 {t("Result")} · {item.filename}
               </span>
-              <div className="flex flex-wrap justify-end gap-1.5">
+              <div className="flex flex-wrap items-center gap-1">
                 {(item.kind === "video" ||
                   item.kind === "audio" ||
                   // STEP is for CAD programs: no workflow opens it.
@@ -617,24 +650,20 @@ export function MediaEditor({
                         kind: item.kind as MediaKind,
                       })
                     }
-                    className="rf-btn-secondary px-2 py-1 flex items-center gap-1 cursor-pointer"
+                    className={QUIET}
                   >
-                    <RefreshCw className="w-3 h-3" />
+                    <RefreshCw className="w-3.5 h-3.5" />
                     {t("Edit this result")}
                   </button>
                 )}
                 <HandoffActions
                   file={item}
                   kind={item.kind}
-                  buttonClassName="rf-btn-secondary px-2 py-1 flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                  iconClassName="w-3 h-3"
+                  buttonClassName={QUIET}
+                  iconClassName="w-3.5 h-3.5"
                 />
-                <a
-                  href={mediaUrl(item.url)}
-                  download={item.filename}
-                  className="rf-btn-secondary px-2 py-1 flex items-center gap-1"
-                >
-                  <Download className="w-3 h-3" />
+                <a href={mediaUrl(item.url)} download={item.filename} className={QUIET}>
+                  <Download className="w-3.5 h-3.5" />
                   {t("Download")}
                 </a>
                 {(item.kind === "video" || item.kind === "audio") && (
@@ -648,11 +677,9 @@ export function MediaEditor({
       </div>
 
       {/* Right Workflow Inspector */}
-      <aside className="rf-elevated rounded-xl p-3.5 lg:w-[24.5rem] shrink-0 lg:overflow-y-auto space-y-3 border border-[var(--rf-border)]">
+      <aside className="rf-elevated rounded-xl p-4 lg:pb-0 lg:w-[24.5rem] shrink-0 lg:overflow-y-auto space-y-4">
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-            {t("Workflow")}
-          </label>
+          <h2 className="rf-heading">{t("What do you want to do?")}</h2>
           {workflows === null ? (
             <p className="text-xs text-[var(--rf-text-muted)] flex items-center gap-1.5">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -666,7 +693,7 @@ export function MediaEditor({
             </p>
           ) : (
             <RfSelect
-              size="sm"
+              ariaLabel={t("Workflow")}
               value={activeTemplate}
               searchable
               onChange={(next) => {
@@ -683,7 +710,7 @@ export function MediaEditor({
             />
           )}
           {effectiveKind === "3d" && allWorkflows?.some((w) => w.source_extensions?.length) && (
-            <p className="text-xs text-[var(--rf-text-muted)]">
+            <p className="rf-hint">
               {t("Format")}:{" "}
               {Array.from(
                 new Set(
@@ -694,15 +721,11 @@ export function MediaEditor({
                 .join(", ")}
             </p>
           )}
-          {row?.description && (
-            <p className="text-xs text-[var(--rf-text-muted)]">{row.description}</p>
-          )}
+          {row?.description && <p className="rf-hint">{t(row.description)}</p>}
           {row && row.tasks.length > 0 && (
-            <div className="flex flex-wrap gap-1 text-xs">
+            <div className="flex flex-wrap gap-1">
               {row.tasks.map((task) => (
-                <span key={task} className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)]">
-                  {t(task)}
-                </span>
+                <Badge key={task}>{t(task)}</Badge>
               ))}
             </div>
           )}
@@ -710,7 +733,7 @@ export function MediaEditor({
             <ScultaRuntimePanel compact onInstalled={() => setReloads((n) => n + 1)} />
           )}
           {row && !row.installed && !isScultaTemplate(row.template) && row.missing.length > 0 && (
-            <p className="text-xs text-[var(--rf-text-muted)]">
+            <p className="rf-hint [overflow-wrap:anywhere]">
               {t("Downloads on the first run:")} {row.missing.join(", ")}
               {downloadCost(row.download_bytes, row.vram_bytes, t) && (
                 <span className="block mt-0.5 font-medium text-[var(--rf-text)]">
@@ -722,32 +745,36 @@ export function MediaEditor({
         </div>
 
         {row?.prompt && (
-          <div className="space-y-1.5">
-            <textarea
-              rows={3}
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder={
-                row.prompt_hint
-                  ? t(row.prompt_hint)
-                  : row.prompt_role === "transcript"
-                    ? t("Transcript to align with the audio")
-                    : row.template.endsWith("@clone")
-                      ? t("Text to speak in this voice")
-                      : t("Describe the change")
-              }
-              className="rf-input w-full px-2.5 py-1.5 text-xs resize-y"
-            />
-            {row.negative && (
+          <>
+            <ToolField label={t("Prompt")} stacked>
               <textarea
-                rows={1}
-                value={negative}
-                onChange={(e) => setNegative(e.target.value)}
-                placeholder={t("Negative prompt (optional)")}
-                className="rf-input w-full px-2.5 py-1.5 text-xs resize-y"
+                rows={3}
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                placeholder={
+                  row.prompt_hint
+                    ? t(row.prompt_hint)
+                    : row.prompt_role === "transcript"
+                      ? t("Transcript to align with the audio")
+                      : row.template.endsWith("@clone")
+                        ? t("Text to speak in this voice")
+                        : t("Describe the change")
+                }
+                className="rf-input block w-full px-3 py-2 text-xs resize-y"
               />
+            </ToolField>
+            {row.negative && (
+              <ToolField label={t("Negative prompt")} stacked>
+                <textarea
+                  rows={1}
+                  value={negative}
+                  onChange={(e) => setNegative(e.target.value)}
+                  placeholder={t("What should not be in it (optional)")}
+                  className="rf-input block w-full px-3 py-2 text-xs resize-y"
+                />
+              </ToolField>
             )}
-          </div>
+          </>
         )}
 
         {row?.voice_ref && (
@@ -826,10 +853,9 @@ export function MediaEditor({
           </CollapsibleSection>
         )}
 
-        <div className="space-y-1.5 pt-1">
-          {row && validationError && !running && (
-            <p className="text-xs text-[var(--rf-text-muted)]">{t(validationError)}</p>
-          )}
+        {/* Always in reach, however long the settings are. */}
+        <div className="-mx-4 space-y-2 border-t border-[var(--rf-border)] bg-[var(--rf-bg-elevated)] px-4 py-3 lg:sticky lg:bottom-0 lg:z-10">
+          {row && validationError && !running && <p className="rf-hint">{t(validationError)}</p>}
           {running ? (
             <button
               type="button"
@@ -839,7 +865,7 @@ export function MediaEditor({
                 if (job?.engine === "sculta") void cancelSculta(jobId).catch(() => undefined);
                 else void cancelJob(jobId).catch(() => undefined);
               }}
-              className="w-full py-2 rounded-lg bg-[var(--rf-danger)] text-[#141414] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
+              className="rf-btn-danger h-10 w-full font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               <Square className="w-4 h-4 fill-current" />
               {t("Stop")}
@@ -852,7 +878,7 @@ export function MediaEditor({
                 Boolean(row && !row.installed && isScultaTemplate(row.template))
               }
               onClick={() => void run()}
-              className="w-full rf-btn-primary py-2 text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="rf-btn-primary h-10 w-full text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               {row?.prompt ? <Wand2 className="w-4 h-4" /> : <Play className="w-4 h-4" />}
               {t("Run")}

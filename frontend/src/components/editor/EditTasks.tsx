@@ -1,4 +1,5 @@
 import { Brush, Eraser, Expand, Maximize2, Scissors, Sparkles, Wand2 } from "lucide-react";
+import { ToolToggle } from "@/components/editor/ToolField";
 import { useI18n } from "@/i18n/useI18n";
 import { EDIT_TASKS, type EditTask, type EditTaskId } from "@/lib/editTasks";
 
@@ -23,33 +24,26 @@ export function EditTasks({
   const { t } = useI18n();
   return (
     <div className="space-y-2">
-      <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
-        {t("What do you want to do?")}
-      </div>
+      <h2 className="rf-heading">{t("What do you want to do?")}</h2>
       <div className="grid grid-cols-2 gap-1.5">
         {EDIT_TASKS.map((item) => {
           const Icon = ICONS[item.id];
           const chosen = task?.id === item.id;
           return (
-            <button
+            <ToolToggle
               key={item.id}
-              type="button"
-              aria-pressed={chosen}
+              pressed={chosen}
               title={t(item.hint)}
               onClick={() => onPick(item)}
-              className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs text-left cursor-pointer transition-colors ${
-                chosen
-                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)] font-medium"
-                  : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] hover:border-[var(--rf-accent)]"
-              }`}
+              className="flex min-h-10 items-center gap-2 text-left"
             >
               <Icon className="w-4 h-4 shrink-0" />
               <span>{t(item.label)}</span>
-            </button>
+            </ToolToggle>
           );
         })}
       </div>
-      {task && <p className="text-xs text-[var(--rf-text-muted)]">{t(task.hint)}</p>}
+      {task && <p className="rf-hint">{t(task.hint)}</p>}
     </div>
   );
 }

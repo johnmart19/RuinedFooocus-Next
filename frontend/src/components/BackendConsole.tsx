@@ -29,7 +29,7 @@ import { useAppStore } from "@/stores/useAppStore";
 
 const LEVEL_ROW_CLASS: Record<ConsoleLevel, string> = {
   error: "bg-[var(--rf-danger)]/10 text-[var(--rf-danger)]",
-  warn: "bg-amber-500/10 text-[var(--rf-warning,#f59e0b)]",
+  warn: "bg-[color-mix(in_srgb,var(--rf-warning)_10%,transparent)] text-[var(--rf-warning)]",
   progress: "text-[var(--rf-accent-text)]",
   success: "text-[var(--rf-success,#4ade80)]",
   info: "text-[var(--rf-text)]/90",
@@ -602,7 +602,7 @@ export const BackendConsole: React.FC<{
                 {entry.level === "warn" && !hasExplicitWarnPrefix(entry.text) && (
                   <span
                     aria-hidden="true"
-                    className="select-none inline-block mr-1.5 px-1 rounded bg-amber-500/20 text-xs font-semibold uppercase tracking-wide align-baseline"
+                    className="select-none inline-block mr-1.5 px-1 rounded bg-[color-mix(in_srgb,var(--rf-warning)_20%,transparent)] text-xs font-semibold align-baseline"
                   >
                     {t("WARN")}
                   </span>

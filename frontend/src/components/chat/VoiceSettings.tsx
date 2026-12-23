@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
+import { Field } from "@/components/ui/Field";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import type { VoiceModel, VoicePrefs, VoiceStatus } from "@/lib/voicePrefs";
@@ -82,15 +83,13 @@ export const VoiceSettings: React.FC<{
   const asr = status.models.asr.find((m) => m.id === prefs.asr);
   const tts = status.models.tts.find((m) => m.id === prefs.tts);
   const autoAsr = status.models.asr.find((m) => m.installed);
-  const row = "space-y-1";
-  const note = "text-xs text-[var(--rf-text-dim)] leading-snug";
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 text-xs">
-      <div className={row}>
-        <div className="font-medium">{t("Speech recognition")}</div>
+    <div className="space-y-4">
+      <Field label={t("Speech recognition")} hint={(asr ?? autoAsr)?.description}>
         <RfSelect
           size="sm"
+          className="w-full"
           ariaLabel={t("Speech recognition")}
           value={prefs.asr}
           onChange={(value) => void pick("asr", value)}
@@ -99,12 +98,22 @@ export const VoiceSettings: React.FC<{
             ...status.models.asr.map((m) => ({ value: m.id, label: label(m) })),
           ]}
         />
-        <div className={note}>{(asr ?? autoAsr)?.description}</div>
-      </div>
-      <div className={row}>
-        <div className="font-medium">{t("Spoken language")}</div>
+      </Field>
+      <Field
+        label={t("Spoken language")}
+        hint={
+          prefs.language === "auto"
+            ? t(
+                "Speak any language or mix them; a model that cannot find the language uses the app's.",
+              )
+            : t("Speech is recognised as {language}; replies read words with no clue in it.", {
+                language: languageName(prefs.language),
+              })
+        }
+      >
         <RfSelect
           size="sm"
+          className="w-full"
           ariaLabel={t("Spoken language")}
           value={prefs.language}
           onChange={(value) => set({ language: value })}
@@ -113,20 +122,20 @@ export const VoiceSettings: React.FC<{
             ...status.languages.map((code) => ({ value: code, label: languageName(code) })),
           ]}
         />
-        <div className={note}>
-          {prefs.language === "auto"
-            ? t(
-                "Speak any language or mix them; a model that cannot find the language uses the app's.",
-              )
-            : t("Speech is recognised as {language}; replies read words with no clue in it.", {
-                language: languageName(prefs.language),
-              })}
-        </div>
-      </div>
-      <div className={row}>
-        <div className="font-medium">{t("Voice model")}</div>
+      </Field>
+      <Field
+        label={t("Voice model")}
+        hint={
+          tts
+            ? `${tts.description} ${t("Speaks: {languages}", {
+                languages: tts.app_languages.map(languageName).join(", "),
+              })}`
+            : t("Each language of a reply is read by an installed model that speaks it.")
+        }
+      >
         <RfSelect
           size="sm"
+          className="w-full"
           ariaLabel={t("Voice model")}
           value={prefs.tts}
           onChange={(value) => void pick("tts", value)}
@@ -135,18 +144,16 @@ export const VoiceSettings: React.FC<{
             ...status.models.tts.map((m) => ({ value: m.id, label: label(m) })),
           ]}
         />
-        <div className={note}>
-          {tts
-            ? `${tts.description} ${t("Speaks: {languages}", {
-                languages: tts.app_languages.map(languageName).join(", "),
-              })}`
-            : t("Each language of a reply is read by an installed model that speaks it.")}
-        </div>
-      </div>
-      <div className={row}>
-        <div className="font-medium">{t("Voice")}</div>
+      </Field>
+      <Field
+        label={t("Voice")}
+        hint={t(
+          "Female or male picks a voice of each language; a named voice is that model's own.",
+        )}
+      >
         <RfSelect
           size="sm"
+          className="w-full"
           ariaLabel={t("Voice")}
           value={prefs.voice}
           onChange={(value) => set({ voice: value })}
@@ -157,12 +164,9 @@ export const VoiceSettings: React.FC<{
             ...(tts?.voices ?? []).map((voice) => ({ value: voice, label: voice })),
           ]}
         />
-        <div className={note}>
-          {t("Female or male picks a voice of each language; a named voice is that model's own.")}
-        </div>
-      </div>
+      </Field>
       {downloading && (
-        <div className={`${note} sm:col-span-2`}>
+        <div className="rf-hint" role="status">
           {t("Downloading {name}…", { name: downloading })}
         </div>
       )}

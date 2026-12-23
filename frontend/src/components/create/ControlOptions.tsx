@@ -10,7 +10,7 @@ import { downloadLabel } from "@/lib/toolDownloads";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
-const labelClass = "text-xs text-[var(--rf-text-muted)] block mb-1";
+const labelClass = "rf-label mb-1.5 block";
 
 function ImagePick({
   label,
@@ -174,7 +174,7 @@ export function ControlOptions({
                   step={depth?.resolution.step ?? 14}
                   value={value.depth_resolution}
                   onChange={(e) => set("depth_resolution", Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
+                  className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
                 />
               </div>
             </>
@@ -182,8 +182,8 @@ export function ControlOptions({
           {value.depth_preprocess === "auto" && value.depth_model === "lotus" && (
             <>
               <div>
-                <label className={labelClass}>{t("Lotus depth model")}</label>
                 <ToolModelSelect
+                  label={t("Lotus depth model")}
                   value={value.depth_lotus_model}
                   onChange={(v) => set("depth_lotus_model", v)}
                   installed={[
@@ -232,7 +232,7 @@ export function ControlOptions({
       {recipe === "alimama-inpaint" && (
         <div className="space-y-2">
           {type !== "control" && (
-            <div className="text-xs text-[var(--rf-warning,orange)]">
+            <div className="text-xs text-[var(--rf-warning)]">
               {t("AliMama inpainting needs the ControlNet / T2I adapter tool preset.")}
             </div>
           )}
@@ -259,7 +259,7 @@ export function ControlOptions({
                 step={0.05}
                 value={value.inpaint_denoise}
                 onChange={(e) => set("inpaint_denoise", Number(e.target.value))}
-                className="rf-input w-full px-2 py-1"
+                className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
               />
             </div>
           </div>
@@ -297,7 +297,7 @@ export function ControlOptions({
                     step={8}
                     value={value[`outpaint_${edge}`]}
                     onChange={(e) => set(`outpaint_${edge}`, Number(e.target.value))}
-                    className="rf-input w-full px-1.5 py-1"
+                    className="rf-input w-full min-h-8 px-2 py-1 text-[0.8125rem]"
                   />
                 </div>
               ))}

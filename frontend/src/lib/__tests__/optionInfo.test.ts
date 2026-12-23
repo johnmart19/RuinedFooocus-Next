@@ -7,7 +7,7 @@ describe("readable option descriptions", () => {
     const voice = readableInfo(
       "Built-in voice ID; structured voice input (CLI --voice-id) takes precedence.",
     );
-    assert.equal(voice.short, "Built-in voice ID; structured voice input takes precedence.");
+    assert.equal(voice.short, "Built-in voice ID.");
     const language = readableInfo(
       "Language selection precedence: voice-style language, transcript language (CLI --language), request-option language, then voice prefix. Must match the first voice in a blend.",
     );

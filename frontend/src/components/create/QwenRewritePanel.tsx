@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { apiFetch } from "@/api/client";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -42,11 +43,8 @@ export function QwenRewritePanel({
   };
 
   return (
-    <div className="rf-panel rounded-xl p-3 space-y-2.5">
-      <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
-        {t("Qwen Image 2.1 prompt enhancement")}
-      </div>
-      <p className="text-xs text-[var(--rf-text-muted)]">
+    <CollapsibleSection title={t("Qwen Image 2.1 prompt enhancement")}>
+      <p className="rf-hint">
         {t(
           "Uses Qwen's official rewriter for text-to-image or Native image edit. The first preview may download the 8.8 GB model for that mode.",
         )}
@@ -60,13 +58,13 @@ export function QwenRewritePanel({
           step={64}
           value={maxTokens}
           onChange={(e) => setMaxTokens(Number(e.target.value))}
-          className="w-full accent-[var(--rf-accent)]"
+          className="w-full"
         />
       </label>
       <button
         disabled={busy || !prompt.trim()}
         onClick={() => void preview()}
-        className="rf-btn-secondary w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+        className="rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
       >
         <Sparkles className={`w-3.5 h-3.5 ${busy ? "animate-pulse" : ""}`} />
         {t("Preview Qwen rewrite")}
@@ -107,6 +105,6 @@ export function QwenRewritePanel({
           </div>
         </div>
       )}
-    </div>
+    </CollapsibleSection>
   );
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { ImageUp, X } from "lucide-react";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { useFileDrop } from "@/hooks/useFileDrop";
@@ -35,7 +37,7 @@ export function SavedSettingsPanel({
 }) {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(value));
   const [presets, setPresets] = useState<PngPreset[] | null>(null);
 
   useEffect(() => {
@@ -71,15 +73,12 @@ export function SavedSettingsPanel({
   });
 
   return (
-    <div className="rf-panel rounded-xl p-3 space-y-2.5">
-      <button
-        onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between text-xs font-semibold text-[var(--rf-text-muted)] cursor-pointer"
-      >
-        <span>{t("Saved settings (PNG)")}</span>
-        {value && <span className="text-[var(--rf-accent-text)] font-normal">{t("Active")}</span>}
-      </button>
-
+    <CollapsibleSection
+      title={t("Saved settings (PNG)")}
+      subtitle={value ? t("Active") : undefined}
+      open={open}
+      onToggle={setOpen}
+    >
       {value && (
         <div className="flex items-center gap-2 bg-[var(--rf-accent-soft)] border border-[var(--rf-accent)] rounded-lg p-1.5">
           <img src={mediaUrl(value.url)} alt="" className="w-10 h-10 rounded object-cover" />
@@ -89,13 +88,7 @@ export function SavedSettingsPanel({
               {t("Saved PNG settings are active. Clear the preset to use your current controls.")}
             </div>
           </div>
-          <button
-            onClick={() => onChange(null)}
-            title={t("Clear")}
-            className="p-1 rounded rf-btn-secondary cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          <IconButton icon={X} label={t("Clear")} onClick={() => onChange(null)} />
         </div>
       )}
 
@@ -111,7 +104,6 @@ export function SavedSettingsPanel({
                   // Without any group the PNG would do nothing: the last one stays.
                   disabled={mode === bit}
                   onChange={() => onChange({ ...value, mode: mode ^ bit })}
-                  className="accent-[var(--rf-accent)]"
                 />
                 <span>{t(label)}</span>
               </label>
@@ -122,14 +114,14 @@ export function SavedSettingsPanel({
 
       {open && (
         <>
-          <p className="text-xs text-[var(--rf-text-muted)]">
+          <p className="rf-hint">
             {t(
               "Reuse model/LoRAs, sampling and size from a saved RuinedFooocus PNG while writing new prompts. These settings stay active until cleared.",
             )}
           </p>
           <label
             {...drop.handlers}
-            className={`rf-btn-secondary w-full py-2 text-xs flex items-center justify-center gap-1.5 cursor-pointer border border-dashed ${
+            className={`rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer border border-dashed ${
               drop.dragging ? "border-[var(--rf-accent)] bg-[var(--rf-accent-soft)]" : ""
             }`}
           >
@@ -149,6 +141,7 @@ export function SavedSettingsPanel({
             <div className="grid grid-cols-3 gap-1.5">
               {presets.map((preset) => (
                 <button
+                  type="button"
                   key={preset.path}
                   onClick={() =>
                     onChange({ path: preset.path, name: preset.name, url: preset.thumbnail_url })
@@ -171,6 +164,6 @@ export function SavedSettingsPanel({
           )}
         </>
       )}
-    </div>
+    </CollapsibleSection>
   );
 }

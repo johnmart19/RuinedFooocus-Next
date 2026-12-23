@@ -300,6 +300,8 @@ export interface MediaRange {
 
 export interface MediaSettings {
   kind: "video" | "audio" | "3d";
+  /** One picture that shows every side of the subject. */
+  needs_views?: boolean;
   template: string;
   length: MediaRange | null;
   frame_rate: MediaRange | null;

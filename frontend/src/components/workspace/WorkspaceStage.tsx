@@ -1,38 +1,47 @@
 import React, { useCallback, useState } from "react";
 import { StreamingStatus } from "@/components/media/StreamPlayback";
 import {
+  AlertCircle,
   Box,
   Copy,
   CornerDownLeft,
   Download,
   Film,
   FolderOpen,
+  Image as ImageIcon,
+  ImageOff,
   Maximize2,
-  Mic,
   Music,
   PenTool,
   Sparkles,
+  X,
 } from "lucide-react";
 import { mediaUrl } from "@/api/client";
-import type { GeneratedImageItem, GenerationJob } from "@/api/types";
+import type { GeneratedImageItem, GenerationJob, ModelConfigPayload } from "@/api/types";
 import { AudioPreview } from "@/components/media/AudioPreview";
 import { ConvertSave } from "@/components/media/ConvertSave";
 import { HandoffActions } from "@/components/media/HandoffActions";
 import { MidiPlayer } from "@/components/media/MidiPlayer";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { Lightbox } from "@/components/ui/Lightbox";
-import { MediaDropZone, type DropMediaValue } from "@/components/ui/MediaDropZone";
+import { IconButton } from "@/components/ui/IconButton";
+import { StageStart } from "@/components/workspace/StageStart";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
 import { jobDuration, splitPace } from "@/lib/jobs";
-import type { DerivedCapabilities, WorkspaceDraft } from "@/lib/workspaceCapabilities";
+import type {
+  DerivedCapabilities,
+  ValidationIssue,
+  WorkspaceDraft,
+} from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
-import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { JobProgressBar } from "@/components/ui/JobProgressBar";
 
 export const WorkspaceStage: React.FC<{
   caps: DerivedCapabilities;
   draft: WorkspaceDraft;
+  config: ModelConfigPayload | null;
+  issue: ValidationIssue | null;
   activeJob: GenerationJob | null;
   isRunning: boolean;
   defaultImageUrl: string | null;
@@ -47,6 +56,8 @@ export const WorkspaceStage: React.FC<{
 }> = ({
   caps,
   draft,
+  config,
+  issue,
   activeJob,
   isRunning,
   defaultImageUrl,
@@ -59,204 +70,64 @@ export const WorkspaceStage: React.FC<{
   noModels = false,
 }) => {
   const { t } = useI18n();
-  const openModels = useAppStore((s) => s.openModels);
   const isGuest = useAppStore((s) => Boolean(s.bootstrap?.health?.guest));
   const actions = useResultActions();
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const closeLightbox = useCallback(() => setLightboxUrl(null), []);
-  const [stageFallbackFor, setStageFallbackFor] = useState<{
-    url: string | null;
-    mode: "primary" | "default" | "empty";
-  }>({ url: null, mode: "primary" });
+  // A picture that could not be loaded, and a failure notice the user closed.
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  const [closedFailure, setClosedFailure] = useState<number | null>(null);
 
   const activeItem = results[selectedResultIdx] || results[0] || null;
+  const isPicture = Boolean(activeItem && (!activeItem.kind || activeItem.kind === "image"));
   const stageImageUrl = isRunning
     ? // The step preview is a backend path like a result: through mediaUrl it gets
-      // the backend's address and token (a bare path fell back to the logo).
+      // the backend's address and token.
       activeJob?.preview_url
       ? mediaUrl(activeJob.preview_url)
       : null
-    : activeItem && (!activeItem.kind || activeItem.kind === "image")
-      ? mediaUrl(activeItem.url || activeItem.path)
-      : caps.isImage
-        ? defaultImageUrl
-          ? mediaUrl(defaultImageUrl)
-          : null
-        : null;
+    : isPicture
+      ? mediaUrl(activeItem!.url || activeItem!.path)
+      : null;
+  const resolvedStageUrl = stageImageUrl === brokenUrl ? null : stageImageUrl;
+  const failure =
+    !isRunning && activeJob?.status === "failed" && activeJob.job_id !== closedFailure
+      ? activeJob
+      : null;
 
-  const fallbackMode = stageFallbackFor.url === stageImageUrl ? stageFallbackFor.mode : "primary";
-  const resolvedStageUrl =
-    fallbackMode === "empty"
-      ? null
-      : fallbackMode === "default"
-        ? "/init_image.png"
-        : stageImageUrl;
-
-  const setWorkspaceTask = useWorkspaceStore((s) => s.setWorkspaceTask);
   const renderEmptyState = () => {
     // A job without a picture yet: no "click Generate" while it downloads or loads.
     if (isRunning) {
       return (
-        <div className="text-center text-sm text-[var(--rf-text-dim)] space-y-2 max-w-md px-4">
-          <Sparkles className="w-10 h-10 mx-auto opacity-30 motion-safe:animate-pulse" />
-          <div>{t("The result appears here. The bar below shows what is happening now.")}</div>
+        <div className="max-w-md space-y-3 px-4 pb-16 text-center">
+          <Sparkles className="mx-auto h-8 w-8 text-[var(--rf-text-dim)] motion-safe:animate-pulse" />
+          <p className="text-sm text-[var(--rf-text-muted)]">
+            {t("The result appears here. The bar below shows what is happening now.")}
+          </p>
         </div>
       );
     }
-    // Nothing to run yet: the way to get a model, not "click Generate".
-    if (noModels && !caps.isImage) {
-      const Icon =
-        caps.workspace === "audio"
-          ? caps.isAudioCpp
-            ? Mic
-            : Music
-          : caps.workspace === "3d"
-            ? Box
-            : Film;
+    if (activeItem) {
       return (
-        <div className="text-center text-sm text-[var(--rf-text-dim)] space-y-3 max-w-md px-4">
-          <Icon className="w-10 h-10 mx-auto opacity-30" />
-          <div>
-            {caps.workspace === "audio"
-              ? caps.isAudioCpp
-                ? t(
-                    "No Audio.cpp model is installed yet. Download one to make speech, music or sound.",
-                  )
-                : t("No ComfyUI audio model is installed yet. Download one to make music or sound.")
-              : caps.workspace === "3d"
-                ? t("No 3D model is installed yet. Download one to turn pictures into 3D.")
-                : t("No video model is installed yet. Download one to make clips.")}
-          </div>
-          <button
-            type="button"
-            onClick={() =>
-              openModels(caps.workspace, true, caps.isAudioCpp ? "AudioCpp" : undefined)
-            }
-            className="rf-btn-primary min-h-8 px-3 text-xs inline-flex items-center gap-1.5"
-          >
-            <Download className="w-3.5 h-3.5" />
-            {t("Browse models")}
-          </button>
-        </div>
-      );
-    }
-    if (!caps.supportsPrompt && caps.requiresMediaImage) {
-      return (
-        <div className="w-full max-w-sm space-y-3">
-          <div className="text-center text-sm text-[var(--rf-text-muted)]">
-            {draft.startImage
-              ? caps.workspace === "3d"
-                ? t("Input image ready. Click Generate to make a 3D model.")
-                : t("Input image ready. Click Generate to run this workflow.")
-              : caps.workspace === "3d"
-                ? t("Add an input image and click Generate to make a 3D model.")
-                : t("Add an input image to run this workflow.")}
-          </div>
-          <MediaDropZone
-            kind="image"
-            label={t("Input image")}
-            accept="image/*"
-            field="startImage"
-            pickFromGallery
-            required
-            value={draft.startImage as DropMediaValue | null}
-            onChange={(next) => onUpdateDraft({ startImage: next })}
-          />
-        </div>
-      );
-    }
-    if (!caps.supportsPrompt && caps.requiresMediaVideo) {
-      return (
-        <div className="w-full max-w-sm space-y-3">
-          <div className="text-center text-sm text-[var(--rf-text-muted)]">
-            {draft.inputVideo
-              ? t("Source video ready. Click Generate to process it.")
-              : t("Add a source video to process with this model.")}
-          </div>
-          <MediaDropZone
-            kind="video"
-            label={t("Input video")}
-            accept="video/*"
-            field="inputVideo"
-            pickFromGallery
-            required
-            value={draft.inputVideo as DropMediaValue | null}
-            onChange={(next) => onUpdateDraft({ inputVideo: next })}
-          />
-        </div>
-      );
-    }
-    if (caps.workspace === "audio") {
-      // What this run makes, and the way to work from an existing recording
-      // (clone a voice, edit or separate audio), instead of a blank page.
-      return (
-        <div className="text-center text-sm text-[var(--rf-text-dim)] space-y-3 max-w-md px-4">
-          {caps.isAudioCpp ? (
-            <Mic className="w-10 h-10 mx-auto opacity-30" />
-          ) : (
-            <Music className="w-10 h-10 mx-auto opacity-30" />
-          )}
-          <div>
-            {caps.isAudioCpp
-              ? t("Enter text and click Generate to synthesize audio with Audio.cpp.")
-              : t("Describe the sound or music and click Generate.")}
-          </div>
-          {!caps.isAudioCpp && draft.audioDuration > 0 && (
-            <div className="text-xs text-[var(--rf-text-muted)]">
-              {t("{seconds} s of audio; change the length under Audio.", {
-                seconds: draft.audioDuration,
-              })}
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={() => setWorkspaceTask(caps.workspace, "process")}
-            className="rf-btn-secondary min-h-8 px-3 text-xs inline-flex items-center gap-1.5"
-          >
-            {caps.isAudioCpp ? t("Transcribe or edit a recording") : t("Edit or remix a recording")}
-          </button>
-        </div>
-      );
-    }
-    if (caps.workspace === "3d") {
-      return (
-        <div className="text-center text-sm text-[var(--rf-text-dim)] space-y-2 max-w-md px-4">
-          <Box className="w-10 h-10 mx-auto opacity-30" />
-          <div>{t("Add an input image or prompt, then click Generate to build a 3D model.")}</div>
-        </div>
-      );
-    }
-    if (caps.workspace === "video") {
-      return (
-        <div className="text-center text-sm text-[var(--rf-text-dim)] space-y-3 w-full max-w-sm px-4">
-          <Film className="w-10 h-10 mx-auto opacity-30" />
-          <div>
-            {caps.requiresMediaImage || caps.requiresMediaVideo || caps.requiresMediaAudio
-              ? t("Add the required inputs, describe the clip, then click Generate.")
-              : t("Describe the clip or add a start image, then click Generate.")}
-          </div>
-          {/* The start image is the main input of an image-to-video model: here,
-              not only in the settings panel. */}
-          {caps.supportsMediaImage && (
-            <MediaDropZone
-              kind="image"
-              label={t("Start image")}
-              accept="image/*"
-              field="startImage"
-              pickFromGallery
-              required={caps.requiresMediaImage}
-              value={draft.startImage as DropMediaValue | null}
-              onChange={(next) => onUpdateDraft({ startImage: next })}
-            />
-          )}
+        <div className="space-y-3 px-4 text-center text-sm text-[var(--rf-text-muted)]">
+          <ImageOff className="mx-auto h-8 w-8 text-[var(--rf-text-dim)]" />
+          <p>{t("This picture could not be shown.")}</p>
         </div>
       );
     }
     return (
-      <div className="text-center text-sm text-[var(--rf-text-dim)] space-y-2 max-w-md px-4">
-        <Sparkles className="w-10 h-10 mx-auto opacity-30" />
-        <div>{t("Enter a prompt and click Generate to create an image.")}</div>
-      </div>
+      <StageStart
+        caps={caps}
+        draft={draft}
+        media={config?.media}
+        issue={issue}
+        audioTask={config?.audiocpp?.task}
+        dialogueExample={config?.audiocpp?.dialogue_example}
+        promptHint={config?.audiocpp?.prompt_hint}
+        noModels={noModels}
+        picture={defaultImageUrl ? mediaUrl(defaultImageUrl) : null}
+        onUpdateDraft={onUpdateDraft}
+      />
     );
   };
 
@@ -283,7 +154,31 @@ export const WorkspaceStage: React.FC<{
             actions={actions}
           />
         )}
-        <div className="flex-1 min-h-0 flex items-center justify-center relative p-3">
+        {failure && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 border-b border-[var(--rf-border)] px-3 py-2.5"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rf-danger)]" />
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p className="rf-heading">{t("Generation failed")}</p>
+              {failure.error && (
+                <p className="max-h-24 overflow-y-auto break-words text-[0.8125rem] text-[var(--rf-text-muted)]">
+                  {t(failure.error)}
+                </p>
+              )}
+              <p className="rf-hint">
+                {t("Your prompt and settings are unchanged. Adjust them and generate again.")}
+              </p>
+            </div>
+            <IconButton
+              icon={X}
+              label={t("Dismiss")}
+              onClick={() => setClosedFailure(failure.job_id)}
+            />
+          </div>
+        )}
+        <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-3">
           {!isRunning && activeItem?.kind === "video" ? (
             <video
               key={activeItem.path}
@@ -325,18 +220,7 @@ export const WorkspaceStage: React.FC<{
               src={resolvedStageUrl}
               alt={t("Preview")}
               onClick={() => !isRunning && setLightboxUrl(resolvedStageUrl)}
-              onError={() => {
-                setStageFallbackFor((prev) => {
-                  const current = prev.url === stageImageUrl ? prev.mode : "primary";
-                  return {
-                    url: stageImageUrl,
-                    mode:
-                      current === "primary" && resolvedStageUrl !== "/init_image.png"
-                        ? "default"
-                        : "empty",
-                  };
-                });
-              }}
+              onError={() => setBrokenUrl(resolvedStageUrl)}
               className={`max-h-full max-w-full object-contain rounded-lg select-none ${
                 isRunning ? "opacity-90" : "cursor-zoom-in"
               }`}
@@ -346,14 +230,14 @@ export const WorkspaceStage: React.FC<{
           )}
 
           {isRunning && activeJob && (
-            <div className="absolute bottom-3 left-3 right-3 rf-elevated/95 backdrop-blur rounded-xl px-4 py-2.5 shadow-lg border border-[var(--rf-border-strong)]">
-              <div className="flex items-center justify-between text-xs mb-1.5">
+            <div className="absolute bottom-3 left-3 right-3 rf-elevated rounded-xl px-4 py-3 shadow-lg">
+              <div className="mb-2 flex items-center justify-between gap-3 text-[0.8125rem]">
                 <span className="font-medium truncate" role="status">
                   {activeJob.status === "paused"
                     ? t("Paused")
                     : splitPace(activeJob.status_text || "").label || t("Generating...")}
                 </span>
-                <span className="shrink-0 flex items-center gap-3 font-mono">
+                <span className="flex shrink-0 items-center gap-3 tabular-nums">
                   {splitPace(activeJob.status_text || "").pace && (
                     <span className="text-[var(--rf-text-muted)]">
                       {splitPace(activeJob.status_text || "").pace}
@@ -387,10 +271,12 @@ export const WorkspaceStage: React.FC<{
               key={item.path}
               type="button"
               onClick={() => onSelectResult(i)}
+              aria-pressed={i === selectedResultIdx}
+              aria-label={t("Result {n} of {total}", { n: i + 1, total: results.length })}
               className={`rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer transition-colors ${
                 i === selectedResultIdx
                   ? "border-[var(--rf-accent)]"
-                  : "border-[var(--rf-border)] opacity-75 hover:opacity-100"
+                  : "border-[var(--rf-border)] hover:border-[var(--rf-edge)]"
               } ${
                 item.kind === "audio" || item.kind === "3d" || item.kind === "video"
                   ? "px-2.5 py-1.5 text-xs bg-[var(--rf-surface)] flex items-center gap-1.5"
@@ -427,19 +313,17 @@ export const WorkspaceStage: React.FC<{
       {!isRunning && jobText && jobText.trim() && (
         <div className="rf-panel rounded-xl p-2.5 space-y-1.5 shrink-0">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[var(--rf-text-muted)]">
-              {t("Recognized text")}
-            </span>
+            <h3 className="rf-heading">{t("Recognized text")}</h3>
             <button
               type="button"
               onClick={() => void actions.copy(jobText.trim())}
-              className="rf-btn-secondary px-2 py-0.5 flex items-center gap-1 cursor-pointer"
+              className="rf-btn-secondary flex min-h-7 cursor-pointer items-center gap-1 px-2.5"
             >
               <Copy className="w-3 h-3" />
               {t("Copy")}
             </button>
           </div>
-          <pre className="rf-input p-2 text-xs whitespace-pre-wrap break-words max-h-28 overflow-y-auto font-sans">
+          <pre className="rf-input p-2.5 text-[0.8125rem] whitespace-pre-wrap break-words max-h-28 overflow-y-auto font-sans">
             {jobText.trim()}
           </pre>
         </div>
@@ -486,14 +370,12 @@ function ResultBar({
         ? Film
         : item.kind === "3d"
           ? Box
-          : Sparkles;
-  const iconButton =
-    "p-1.5 rounded-md text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-surface)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)]";
+          : ImageIcon;
   return (
     <div className="flex items-center gap-2 px-3 py-1.5 border-b border-[var(--rf-border)] min-w-0">
-      <Icon className="w-3.5 h-3.5 text-[var(--rf-accent-text)] shrink-0" aria-hidden />
+      <Icon className="h-4 w-4 shrink-0 text-[var(--rf-text-dim)]" aria-hidden />
       <div className="min-w-0 flex-1 leading-tight">
-        <div className="text-xs font-medium truncate" title={name}>
+        <div className="truncate text-[0.8125rem] font-medium" title={name}>
           {name}
           {took && (
             <span className="font-normal text-[var(--rf-text-muted)]">
@@ -513,7 +395,7 @@ function ResultBar({
           type="button"
           onClick={() => onUsePrompt(usedPrompt)}
           title={t("Put this result's prompt back in the prompt box")}
-          className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-md text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-surface)] cursor-pointer shrink-0"
+          className="rf-btn-ghost hidden min-h-8 shrink-0 cursor-pointer items-center gap-1 px-2 text-xs xl:flex"
         >
           <CornerDownLeft className="w-3 h-3" />
           {t("Use this prompt")}
@@ -524,7 +406,7 @@ function ResultBar({
           <button
             type="button"
             onClick={onEdit}
-            className="rf-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 cursor-pointer mr-1"
+            className="rf-btn-secondary mr-1 flex min-h-8 cursor-pointer items-center gap-1 px-2.5 text-xs"
             title={t("Open in workflow editor")}
           >
             <PenTool className="w-3.5 h-3.5" />
@@ -534,53 +416,31 @@ function ResultBar({
         <HandoffActions
           file={file}
           kind={item.kind || "image"}
-          buttonClassName="rf-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 cursor-pointer mr-1 disabled:opacity-50"
+          buttonClassName="rf-btn-secondary mr-1 flex min-h-8 cursor-pointer items-center gap-1 px-2.5 text-xs disabled:opacity-50"
         />
-        <button
-          type="button"
+        <IconButton
+          icon={Download}
+          label={t("Save a copy")}
           onClick={() => void actions.save(file)}
-          className={iconButton}
-          title={t("Save a copy")}
-          aria-label={t("Save a copy")}
-        >
-          <Download className="w-4 h-4" />
-        </button>
+        />
         {(item.kind === "video" || item.kind === "audio") && (
           <ConvertSave file={file} actions={actions} />
         )}
         {actions.canReveal && (
-          <button
-            type="button"
+          <IconButton
+            icon={FolderOpen}
+            label={t("Show in folder")}
             onClick={() => void actions.reveal(file)}
-            className={iconButton}
-            title={t("Show in folder")}
-            aria-label={t("Show in folder")}
-          >
-            <FolderOpen className="w-4 h-4" />
-          </button>
+          />
         )}
         {usedPrompt && (
-          <button
-            type="button"
+          <IconButton
+            icon={Copy}
+            label={t("Copy the prompt used")}
             onClick={() => void actions.copy(usedPrompt, "Copied the prompt used")}
-            className={iconButton}
-            title={t("Copy the prompt used")}
-            aria-label={t("Copy the prompt used")}
-          >
-            <Copy className="w-4 h-4" />
-          </button>
+          />
         )}
-        {onExpand && (
-          <button
-            type="button"
-            onClick={onExpand}
-            className={iconButton}
-            title={t("Expand")}
-            aria-label={t("Expand")}
-          >
-            <Maximize2 className="w-4 h-4" />
-          </button>
-        )}
+        {onExpand && <IconButton icon={Maximize2} label={t("Expand")} onClick={onExpand} />}
       </div>
     </div>
   );

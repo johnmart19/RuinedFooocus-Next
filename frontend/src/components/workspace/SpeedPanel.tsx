@@ -35,20 +35,20 @@ export const SpeedPanel: React.FC<{
 
   if (speed.lora) {
     return (
-      <div className="rf-panel rounded-xl p-3" data-rf-field="turbo">
+      <div data-rf-field="turbo">
         <label className="flex items-start gap-2 cursor-pointer">
           <input
             type="checkbox"
             checked={enabled}
             onChange={(e) => onChange(e.target.checked)}
-            className="mt-0.5 accent-[var(--rf-accent)]"
+            className="mt-0.5"
           />
           <span className="min-w-0">
-            <span className="text-xs font-semibold flex items-center gap-1">
+            <span className="flex items-center gap-1 text-[0.8125rem] font-medium">
               <Zap className="w-3.5 h-3.5 text-[var(--rf-accent-text)]" />
               {t("Turbo mode")}
             </span>
-            <span className="block text-xs text-[var(--rf-text-muted)] leading-snug">
+            <span className="rf-hint block">
               {t(
                 "{steps} steps instead of the usual number, several times faster. Steps, CFG and the negative prompt don't apply.",
                 { steps: speed.steps },
@@ -74,15 +74,15 @@ export const SpeedPanel: React.FC<{
     }
   };
   return (
-    <div className="rf-panel rounded-xl p-3 space-y-2" data-rf-field="turbo">
-      <p className="text-xs text-[var(--rf-text-muted)] leading-snug">
+    <div className="space-y-2" data-rf-field="turbo">
+      <p className="rf-hint">
         {t("This model has a speed add-on that makes videos several times faster.")}
       </p>
       <button
         type="button"
         onClick={start}
         disabled={asked || running}
-        className="rf-btn-secondary w-full px-3 py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+        className="rf-btn-secondary flex min-h-8 w-full px-3 text-[0.8125rem] items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
       >
         <Download className="w-3.5 h-3.5" />
         {running

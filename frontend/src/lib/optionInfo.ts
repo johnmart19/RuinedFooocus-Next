@@ -12,7 +12,9 @@ export function readableInfo(text: string | null | undefined): { short: string; 
   const original = (text || "").trim();
   if (!original) return { short: "" };
   const cleaned = original.replace(/\s*\((?:[^()]*\bCLI\b[^()]*|[^()]*--[a-z][^()]*)\)/gi, "");
-  const sentences = cleaned.split(/(?<=[.!?])\s+/);
+  // "...; structured voice input takes precedence" is about the runtime's own request.
+  const plain = cleaned.replace(/;[^;.]*\btakes precedence\b/gi, "");
+  const sentences = plain.split(/(?<=[.!?])\s+/);
   const kept = sentences.map((s) => s.trim()).filter((s) => s && !TECHNICAL.test(s));
   const short = kept.slice(0, 1).join(" ");
   return short === original ? { short } : { short, full: original };

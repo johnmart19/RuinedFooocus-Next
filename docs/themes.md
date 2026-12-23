@@ -4,7 +4,7 @@ Open **Settings → Appearance & Language**. Choose **Obsidian Dark**, **Studio 
 
 ## Built-in palettes
 
-All themes share CSS custom properties in [frontend/src/styles/index.css](../frontend/src/styles/index.css) with explicit `color-scheme` (`dark` or `light`), system Segoe UI typography (`"Segoe UI Variable Text", "Segoe UI", system-ui, ...`), segmented tab bars (`.rf-segmented`), custom dark-compatible `RfSelect` portal dropdowns, and `.rf-hw-*` hardware matrix rows:
+All themes share CSS custom properties in [frontend/src/styles/index.css](../frontend/src/styles/index.css) with explicit `color-scheme` (`dark` or `light`), system Segoe UI typography (`"Segoe UI Variable Text", "Segoe UI", system-ui, ...`), segmented tab bars (`.rf-segmented`) and custom dark-compatible `RfSelect` portal dropdowns:
 
 - **Obsidian Dark** (`dark`, default): Matches original RuinedFooocus warm neutral obsidian charcoal surfaces (`#141414` background, `#1b1b1b` sidebar, `#1e1e1e` panels, `#262626` inputs, `#2e2e2e` selected state) paired with the burnt-orange accent (`#e05a1b`; buttons `#c94c12`, so their white text stays readable).
 - **Studio Light** (`light`): Warm stone neutral palette (`#f4f4f2` background, `#fafaf9` sidebar/inputs, `#ffffff` panels, `#c2410c` accent).

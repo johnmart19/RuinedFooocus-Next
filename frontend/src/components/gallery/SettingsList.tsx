@@ -61,7 +61,7 @@ export function SettingsList({ meta }: { meta: Meta }) {
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
           {rows.map(([label, value], index) => (
             <div key={`${label}-${index}`} className="contents">
-              <dt className="text-[var(--rf-text-muted)] whitespace-nowrap">{label}</dt>
+              <dt className="text-[var(--rf-text-dim)] whitespace-nowrap">{label}</dt>
               <dd className="min-w-0 [overflow-wrap:anywhere]" title={value}>
                 {value}
               </dd>
@@ -73,13 +73,11 @@ export function SettingsList({ meta }: { meta: Meta }) {
         .filter((section) => section.title)
         .map((section) => (
           <div key={section.title} className="space-y-1">
-            <div className="text-xs font-semibold text-[var(--rf-text-muted)] border-b border-[var(--rf-border)] pb-0.5">
-              {t(section.title)}
-            </div>
+            <div className="rf-label pt-1">{t(section.title)}</div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
               {section.rows.map(([label, value], index) => (
                 <div key={`${label}-${index}`} className="contents">
-                  <dt className="text-[var(--rf-text-muted)] whitespace-nowrap">{label}</dt>
+                  <dt className="text-[var(--rf-text-dim)] whitespace-nowrap">{label}</dt>
                   <dd className="min-w-0 [overflow-wrap:anywhere]" title={value}>
                     {value}
                   </dd>

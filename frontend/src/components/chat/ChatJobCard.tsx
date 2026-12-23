@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Loader2, Square } from "lucide-react";
+import { AlertTriangle, ExternalLink, Loader2, Square } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import type { GenerationJob } from "@/api/types";
 import { AudioPreview } from "@/components/media/AudioPreview";
 import { HandoffActions } from "@/components/media/HandoffActions";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
+import { JobProgressBar } from "@/components/ui/JobProgressBar";
 import { useI18n } from "@/i18n/useI18n";
 import { cancelJob } from "@/lib/stopJob";
 
@@ -51,8 +52,12 @@ export function ChatJobCard({
         setJob(next);
         if (!DONE.has(next.status)) timer = window.setTimeout(poll, 1500);
         else if (next.status === "completed") onDoneRef.current?.(next);
-      } catch {
-        if (alive) setMissing(true);
+      } catch (error) {
+        if (!alive) return;
+        // Only a job the server does not know is gone; a busy server is asked again.
+        const { status = 0 } = error as { status?: number };
+        if (status >= 400 && status < 500) setMissing(true);
+        else timer = window.setTimeout(poll, 3000);
       }
     };
     void poll();
@@ -63,16 +68,20 @@ export function ChatJobCard({
   }, [jobId]);
 
   const shell =
-    "my-2 max-w-md rounded-lg border border-[var(--rf-border)] bg-[var(--rf-bg-input)] p-2.5 text-xs space-y-2";
+    "my-3 first:mt-0 max-w-lg rounded-xl border border-[var(--rf-border)] bg-[var(--rf-bg-panel)] p-3 text-[0.8125rem] space-y-2.5";
   if (missing) {
-    return <div className={shell}>{t("This job is no longer available.")}</div>;
+    return (
+      <div className={`${shell} text-[var(--rf-text-muted)]`}>
+        {t("This job is no longer available.")}
+      </div>
+    );
   }
   if (!job || !DONE.has(job.status)) {
     const progress = Math.max(0, Math.min(1, job?.progress ?? 0));
     return (
       <div className={shell} aria-live="polite">
         <div className="flex items-center gap-2 text-[var(--rf-text-muted)]">
-          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+          <Loader2 className="h-4 w-4 animate-spin shrink-0" />
           <span className="truncate flex-1 min-w-0">
             {stopping ? t("Stopping...") : job?.status_text || t("Queued")}
           </span>
@@ -83,27 +92,30 @@ export function ChatJobCard({
               setStopping(true);
               cancelJob(jobId).catch(() => setStopping(false));
             }}
-            className="rf-btn-secondary shrink-0 px-2 py-0.5 text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+            className="rf-btn-secondary inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-xs"
           >
             <Square className="w-3 h-3 fill-current" />
             {t("Stop")}
           </button>
         </div>
-        <div className="h-1.5 rounded-full bg-[var(--rf-border)] overflow-hidden">
-          <div
-            className="h-full bg-[var(--rf-accent)] transition-[width]"
-            style={{ width: `${Math.round(progress * 100)}%` }}
-          />
-        </div>
+        <JobProgressBar
+          progress={job?.progress ? progress : null}
+          label={job?.status_text || t("Queued")}
+        />
       </div>
     );
   }
   if (job.status !== "completed") {
     return (
       <div className={shell}>
-        <span className="text-[var(--rf-danger)]">
-          {job.status === "cancelled" ? t("Cancelled") : job.error || t("Failed")}
-        </span>
+        {job.status === "cancelled" ? (
+          <span className="text-[var(--rf-text-muted)]">{t("Cancelled")}</span>
+        ) : (
+          <div role="alert" className="flex items-start gap-2 text-[var(--rf-danger)]">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span className="min-w-0 break-words">{job.error || t("Failed")}</span>
+          </div>
+        )}
       </div>
     );
   }
@@ -121,27 +133,27 @@ export function ChatJobCard({
             ) : AUDIO.test(name) ? (
               <AudioPreview url={url} filename={item.filename} />
             ) : VIDEO.test(name) && !/\.gif$/i.test(name) ? (
-              <video src={mediaUrl(url)} controls className="max-h-72 w-full rounded-lg" />
+              <video src={mediaUrl(url)} controls className="max-h-96 w-full rounded-lg" />
             ) : (
               <img
                 src={mediaUrl(url)}
                 alt={name}
-                className="max-h-72 rounded-lg border border-[var(--rf-border)] object-contain"
+                className="max-h-96 max-w-full rounded-lg border border-[var(--rf-border)] object-contain"
               />
             )}
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => onOpenEditor(item.path)}
-                className="rf-btn-secondary px-2 py-0.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+                className="rf-btn-ghost inline-flex h-8 cursor-pointer items-center gap-1.5 px-2 text-xs"
               >
-                <ExternalLink className="w-3 h-3" />
+                <ExternalLink className="h-3.5 w-3.5" />
                 <span>{t("Open in Editor")}</span>
               </button>
               <HandoffActions
                 file={{ path: item.path, url, filename: item.filename }}
-                buttonClassName="rf-btn-secondary px-2 py-0.5 text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                iconClassName="w-3 h-3"
+                buttonClassName="rf-btn-ghost inline-flex h-8 cursor-pointer items-center gap-1.5 px-2 text-xs"
+                iconClassName="h-3.5 w-3.5"
               />
             </div>
           </div>

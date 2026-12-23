@@ -1,6 +1,7 @@
 import React from "react";
 import { ArrowUp, FolderOpen, Plus, X } from "lucide-react";
 import { pickFolder } from "@/api/client";
+import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -38,65 +39,56 @@ export const FolderRows: React.FC<{
         : [...folders, chosen],
     );
   };
-  const button = "rf-btn-secondary p-1.5 cursor-pointer disabled:opacity-40";
 
   return (
-    <div className="flex items-start gap-2">
-      <span className="w-44 truncate pt-1.5 text-[var(--rf-text-muted)]" title={name}>
+    <div
+      data-rf-field={name}
+      className="grid gap-x-4 gap-y-1 py-2 sm:grid-cols-[11rem_minmax(0,1fr)]"
+    >
+      <span className="rf-label pt-1.5 !text-[var(--rf-text)]" title={name}>
         {label}
       </span>
-      <div className="flex-1 min-w-0 space-y-1">
+      <div className="min-w-0 space-y-1">
         {folders.map((folder, index) => (
-          <div key={`${index}:${folder}`} className="flex items-center gap-1.5">
-            <input
-              type="text"
-              value={resolved[index] || folder}
-              readOnly
-              aria-label={label}
-              className="rf-input px-2.5 py-1.5 flex-1 min-w-0 text-xs"
-            />
-            <button
-              type="button"
-              className={button}
-              title={t("Choose another folder")}
+          <div key={`${index}:${folder}`} className="flex items-start gap-1">
+            {/* One setting can stand for a folder per kind of media: one line each. */}
+            <div className="min-w-0 flex-1 select-text py-1.5 text-xs leading-5 text-[var(--rf-text-muted)] [overflow-wrap:anywhere]">
+              {(resolved[index] || folder).split(" + ").map((path) => (
+                <div key={path}>{path}</div>
+              ))}
+            </div>
+            <IconButton
+              icon={FolderOpen}
+              label={t("Choose another folder")}
               onClick={() => void choose(index)}
-            >
-              <FolderOpen className="w-3.5 h-3.5" />
-            </button>
+            />
             {several && folders.length > 1 && (
               <>
-                <button
-                  type="button"
-                  className={button}
+                <IconButton
+                  icon={ArrowUp}
+                  label={t("Move up: new files go into the first folder")}
                   disabled={index === 0}
-                  title={t("Move up: new files go into the first folder")}
                   onClick={() => {
                     const next = [...folders];
                     [next[index - 1], next[index]] = [next[index], next[index - 1]];
                     void save(next);
                   }}
-                >
-                  <ArrowUp className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  className={button}
-                  title={t("Stop using this folder. Its files stay.")}
+                />
+                <IconButton
+                  icon={X}
+                  label={t("Stop using this folder. Its files stay.")}
                   onClick={() => void save(folders.filter((_, i) => i !== index))}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                />
               </>
             )}
-            {several && index === folders.length - 1 && (
-              <button
-                type="button"
-                className={button}
-                title={t("Add another folder")}
+            {several && index === folders.length - 1 ? (
+              <IconButton
+                icon={Plus}
+                label={t("Add another folder")}
                 onClick={() => void choose(folders.length)}
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
+              />
+            ) : (
+              <span className="w-8 shrink-0" aria-hidden />
             )}
           </div>
         ))}

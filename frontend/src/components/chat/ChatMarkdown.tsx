@@ -1,4 +1,5 @@
 import { Check, Copy, ExternalLink } from "lucide-react";
+import { createPortal } from "react-dom";
 import { createContext, isValidElement, useContext, useRef, useState, type ReactNode } from "react";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
@@ -6,6 +7,7 @@ import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import { mediaUrl } from "@/api/client";
+import { Lightbox } from "@/components/ui/Lightbox";
 import { HandoffActions } from "@/components/media/HandoffActions";
 import { useI18n } from "@/i18n/useI18n";
 import { writeClipboard } from "@/lib/clipboard";
@@ -35,10 +37,16 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   };
   return (
     <div className="rf-code-block">
-      <div className="rf-code-head">
+      <div className="rf-code-head text-xs!">
         <span>{language || "text"}</span>
-        <button type="button" onClick={copy} aria-label={t("Copy code")} title={t("Copy code")}>
-          {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+        <button
+          type="button"
+          onClick={copy}
+          aria-label={t("Copy code")}
+          title={t("Copy code")}
+          className="min-h-7"
+        >
+          {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           <span>{copied ? t("Copied") : t("Copy")}</span>
         </button>
       </div>
@@ -58,28 +66,41 @@ function ChatImage({ src, alt }: { src?: unknown; alt?: string }) {
   const { originals, onOpenEditor } = useContext(ReplyImages);
   const url = typeof src === "string" ? src : "";
   const path = pathFromMediaUrl(originals.get(url) || url);
+  const [large, setLarge] = useState(false);
   return (
-    <span className="my-2 block space-y-1">
-      <img
-        src={url}
-        alt={alt || t("Image")}
-        className="max-w-sm max-h-72 rounded-lg border border-[var(--rf-border)] object-contain"
-      />
-      <span className="flex flex-wrap items-center gap-1.5">
+    <span className="my-3 block space-y-1">
+      <button
+        type="button"
+        title={t("Enlarge")}
+        onClick={() => setLarge(true)}
+        className="block max-w-full cursor-zoom-in rounded-xl"
+      >
+        <img
+          src={url}
+          alt={alt || t("Image")}
+          className="max-h-[28rem] max-w-full rounded-xl border border-[var(--rf-border)] object-contain"
+        />
+      </button>
+      {large &&
+        createPortal(
+          <Lightbox url={url} alt={alt || t("Image")} onClose={() => setLarge(false)} />,
+          document.body,
+        )}
+      <span className="flex flex-wrap items-center gap-1">
         <button
           type="button"
           onClick={() => onOpenEditor(originals.get(url) || url)}
-          className="rf-btn-secondary px-2 py-0.5 text-xs inline-flex items-center gap-1 cursor-pointer"
+          className="rf-btn-ghost inline-flex h-8 cursor-pointer items-center gap-1.5 px-2 text-xs"
         >
-          <ExternalLink className="w-3 h-3" />
+          <ExternalLink className="h-3.5 w-3.5" />
           <span>{t("Open in Editor")}</span>
         </button>
         {path && (
           <HandoffActions
             file={{ path, url }}
             kind="image"
-            buttonClassName="rf-btn-secondary px-2 py-0.5 text-xs inline-flex items-center gap-1 cursor-pointer"
-            iconClassName="w-3 h-3"
+            buttonClassName="rf-btn-ghost inline-flex h-8 cursor-pointer items-center gap-1.5 px-2 text-xs"
+            iconClassName="h-3.5 w-3.5"
           />
         )}
       </span>

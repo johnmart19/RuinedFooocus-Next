@@ -1,9 +1,16 @@
-import React from "react";
-import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
-import { useI18n } from "@/i18n/useI18n";
+import type { ReactNode } from "react";
 import { RfSelect } from "@/components/RfSelect";
-
-import { runtimeVendor, type Adapter, type Vendor } from "@/lib/chatSpeed";
+import {
+  NumberField,
+  SettingFold,
+  SettingGroup,
+  SettingRow,
+  SettingToggle,
+  TextField,
+} from "@/components/settings/SettingRow";
+import type { HardwarePayload, SettingsPayload, UpdateSettings } from "@/components/settings/types";
+import { useI18n } from "@/i18n/useI18n";
+import { runtimeVendor, type Vendor } from "@/lib/chatSpeed";
 
 type Row = { drafter: number; mtp: number };
 
@@ -22,266 +29,374 @@ const LABELS: Record<Vendor, string> = {
   apple: "Apple",
   cpu: "CPU",
 };
-/** llama.cpp options most people leave on Auto, with the choices each takes. */
-const ADVANCED = [
-  { key: "llm_flash_attn", label: "Flash attention", values: ["Auto", "On", "Off"] },
-  {
-    key: "llm_kv_cache_type",
-    label: "KV cache precision",
-    values: ["Auto", "f16", "q8_0", "q4_0"],
-  },
-] as const;
 const CONTEXTS = ["0", "8192", "16384", "32768", "65536", "131072"];
 
-/** Settings > Hardware & Runtime: context window and speculative decoding. */
-export const ChatSpeedSettings: React.FC<{
-  vals: Record<string, unknown>;
-  update: (values: Record<string, unknown>) => void;
-  adapters: Adapter[];
-}> = ({ vals, update, adapters }) => {
+/** Settings > Hardware & Runtime > Chat: context, reasoning, speed, llama.cpp options. */
+export function ChatSpeedSettings({
+  settings,
+  hardware,
+  update,
+  action,
+}: {
+  settings: SettingsPayload;
+  hardware: HardwarePayload | null;
+  update: UpdateSettings;
+  action?: ReactNode;
+}) {
   const { t } = useI18n();
+  const vals = settings.values;
   const context = Number(vals.llm_n_ctx ?? 8192);
   const preset = CONTEXTS.includes(String(context)) ? String(context) : "custom";
   const saved = (vals.llm_spec_profiles ?? {}) as Partial<Record<Vendor, Partial<Row>>>;
-  const current = runtimeVendor(String(vals.llama_backend ?? "Auto"), adapters);
+  const current = runtimeVendor(String(vals.llama_backend ?? "Auto"), hardware?.adapters ?? []);
   const off = vals.llm_speculation === "Off";
+  const moe = vals.llama_moe_cache_cpu_share_enabled !== false;
+  const layers = Number(vals.llm_n_gpu_layers ?? -1);
+  const batch = Number(vals.llm_batch_size ?? 0);
+  const reasoning = settings.reasoning_choices;
 
   const setRow = (vendor: Vendor, key: keyof Row, value: number) =>
-    update({
+    void update({
       llm_spec_profiles: {
         ...saved,
         [vendor]: { ...DEFAULTS[vendor], ...saved[vendor], [key]: value },
       },
     });
 
+  /** A row whose control is a list. */
+  const choice = (
+    key: string,
+    label: string,
+    hint: string | undefined,
+    options: Array<string | { value: string; label: string }>,
+    value = String(vals[key] ?? "Auto"),
+    save: (value: string) => unknown = (next) => next,
+  ) => (
+    <SettingRow key={key} label={label} hint={hint} field={key}>
+      <RfSelect
+        size="sm"
+        ariaLabel={label}
+        value={value}
+        onChange={(next) => void update({ [key]: save(next) })}
+        options={options}
+        className="w-full"
+      />
+    </SettingRow>
+  );
+
   return (
-    <div className="pt-2 border-t border-[var(--rf-border)] space-y-3">
-      <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
-        {t("Context and speed")}
-      </div>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div>
-          <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
-            {t("Context window")}
-          </label>
-          <RfSelect
-            size="sm"
-            value={preset}
-            onChange={(value) => update({ llm_n_ctx: value === "custom" ? 24576 : Number(value) })}
-            options={[
-              { value: "0", label: t("Auto: largest that fits the GPU") },
-              ...CONTEXTS.slice(1).map((n) => ({
-                value: n,
-                label: t("{count} tokens", { count: Number(n).toLocaleString() }),
-              })),
-              { value: "custom", label: t("Custom...") },
-            ]}
-            className="w-full"
-          />
-        </div>
+    <>
+      <SettingGroup title={t("Local Chat Runtime (llama.cpp)")} applies="chat" action={action}>
+        {choice(
+          "llm_n_ctx",
+          t("Context window"),
+          context === 0
+            ? t(
+                "Auto sizes the context from the model's layers and the free VRAM when it loads; the backend console shows the result.",
+              )
+            : t(
+                "How much of a chat the model can see at once. A larger one takes more graphics memory.",
+              ),
+          [
+            { value: "0", label: t("Auto: largest that fits the GPU") },
+            ...CONTEXTS.slice(1).map((n) => ({
+              value: n,
+              label: t("{count} tokens", { count: Number(n).toLocaleString() }),
+            })),
+            { value: "custom", label: t("Custom...") },
+          ],
+          preset,
+          (value) => (value === "custom" ? 24576 : Number(value)),
+        )}
         {preset === "custom" && (
-          <div>
-            <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
-              {t("Custom context (tokens)")}
-            </label>
-            <input
-              type="number"
+          <SettingRow label={t("Custom context (tokens)")}>
+            <NumberField
+              label={t("Custom context (tokens)")}
               min={4096}
               step={1024}
               value={context}
-              onChange={(e) => update({ llm_n_ctx: Math.max(4096, Number(e.target.value)) })}
-              className="rf-input w-full px-2.5 py-1.5 text-xs"
+              onCommit={(value) => void update({ llm_n_ctx: value })}
             />
-          </div>
+          </SettingRow>
         )}
         {context === 0 && (
-          <div>
-            <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
-              {t("VRAM left free (MiB)")}
-            </label>
-            <input
-              type="number"
+          <SettingRow
+            label={t("VRAM left free (MiB)")}
+            hint={t("Graphics memory the automatic context leaves for other programs.")}
+            field="llm_vram_margin_mb"
+          >
+            <NumberField
+              label={t("VRAM left free (MiB)")}
               min={256}
               max={16384}
               step={256}
-              value={vals.llm_vram_margin_mb == null ? "" : Number(vals.llm_vram_margin_mb)}
+              value={vals.llm_vram_margin_mb == null ? null : Number(vals.llm_vram_margin_mb)}
               placeholder={t("Auto")}
-              onChange={(e) =>
-                update({ llm_vram_margin_mb: e.target.value ? Number(e.target.value) : null })
-              }
-              className="rf-input w-full px-2.5 py-1.5 text-xs"
+              onCommit={(value) => void update({ llm_vram_margin_mb: value })}
+              onClear={() => void update({ llm_vram_margin_mb: null })}
             />
-          </div>
+          </SettingRow>
         )}
-        <div>
-          <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
-            {t("Speculative decoding")}
-          </label>
-          <RfSelect
-            size="sm"
-            value={off ? "Off" : "Auto"}
-            onChange={(value) => update({ llm_speculation: value })}
-            options={[
-              { value: "Auto", label: t("Auto: the model's MTP head or its drafter") },
+        {choice(
+          "llm_mmap",
+          t("Loading chat models"),
+          t(
+            "Fast copies a model straight to the graphics card, about a third quicker. With less than 64 GB of RAM it can slow the whole PC down.",
+          ),
+          [
+            { value: "Auto", label: t("Auto") },
+            { value: "Disabled", label: t("Fast (64 GB RAM or more)") },
+            // Only for profiles that chose it before.
+            ...(vals.llm_mmap === "Enabled" ? [{ value: "Enabled", label: t("Enabled") }] : []),
+          ],
+        )}
+        <SettingToggle
+          label={t("Use GGUF model sampling defaults")}
+          hint={t("Temperature and similar values as the model's maker recommends them.")}
+          field="llm_use_model_defaults"
+          checked={vals.llm_use_model_defaults !== false}
+          onChange={(next) => void update({ llm_use_model_defaults: next })}
+        />
+      </SettingGroup>
+
+      <SettingGroup
+        title={t("Reasoning defaults")}
+        description={t(
+          "Whether a model thinks before it answers. More thinking gives better answers and takes longer. Auto leaves it to the model.",
+        )}
+      >
+        {choice(
+          "llm_chat_reasoning_mode",
+          t("Chat reasoning mode"),
+          undefined,
+          reasoning?.chat_mode || ["Auto", "Off", "On"],
+        )}
+        {choice(
+          "llm_chat_reasoning_effort",
+          t("Chat reasoning effort"),
+          undefined,
+          reasoning?.chat_effort || ["Auto", "Low", "Medium", "High"],
+        )}
+        {choice(
+          "llm_rewrite_reasoning_mode",
+          t("Prompt rewrite reasoning mode"),
+          undefined,
+          reasoning?.rewrite_mode || ["Auto", "Off", "On"],
+        )}
+        {choice(
+          "llm_rewrite_reasoning_effort",
+          t("Prompt rewrite reasoning effort"),
+          undefined,
+          reasoning?.rewrite_effort || ["Auto", "Low", "Medium", "High"],
+        )}
+      </SettingGroup>
+
+      <SettingGroup title={t("Pictures made in Chat")}>
+        {choice(
+          "llm_review_rounds",
+          t("Review rounds"),
+          t("When Chat checks its picture and finds a mistake, it can try again this often."),
+          [
+            { value: "0", label: t("Review only") },
+            { value: "1", label: t("1 more try") },
+            { value: "2", label: t("{count} more tries", { count: 2 }) },
+            { value: "3", label: t("{count} more tries", { count: 3 }) },
+          ],
+          String(vals.llm_review_rounds ?? 2),
+          Number,
+        )}
+      </SettingGroup>
+
+      <SettingFold
+        title={t("Faster answers (speculative decoding)")}
+        description={t(
+          "A small helper guesses the next words and the chat model checks them, so quality stays the same.",
+        )}
+        applies="chat"
+        fields={["llm_speculation", "llm_ngram_speculation", "llm_spec_profiles"]}
+      >
+        {choice(
+          "llm_speculation",
+          t("Speculative decoding"),
+          undefined,
+          [
+            { value: "Auto", label: t("Auto: the model's MTP head or its drafter") },
+            { value: "Off", label: t("Off") },
+          ],
+          off ? "Off" : "Auto",
+        )}
+        {!off &&
+          choice(
+            "llm_ngram_speculation",
+            t("Reuse text from the conversation (n-gram)"),
+            undefined,
+            [
               { value: "Off", label: t("Off") },
-            ]}
-            className="w-full"
-          />
-        </div>
-        <div>
-          <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
-            {t("Loading chat models")}
-          </label>
-          <RfSelect
-            size="sm"
-            value={String(vals.llm_mmap ?? "Auto")}
-            onChange={(value) => update({ llm_mmap: value })}
-            options={[
-              { value: "Auto", label: t("Auto") },
-              { value: "Disabled", label: t("Fast (64 GB RAM or more)") },
-              // Only for profiles that chose it before.
-              ...(vals.llm_mmap === "Enabled" ? [{ value: "Enabled", label: t("Enabled") }] : []),
-            ]}
-            className="w-full"
-          />
-        </div>
-        <div>
-          <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
-            {t("Review rounds")}
-          </label>
-          <RfSelect
-            size="sm"
-            value={String(vals.llm_review_rounds ?? 2)}
-            onChange={(value) => update({ llm_review_rounds: Number(value) })}
-            options={[
-              { value: "0", label: t("Review only") },
-              { value: "1", label: t("1 more try") },
-              { value: "2", label: t("{count} more tries", { count: 2 }) },
-              { value: "3", label: t("{count} more tries", { count: 3 }) },
-            ]}
-            className="w-full"
-          />
-        </div>
+              { value: "On", label: t("On: faster rewrites and edits") },
+            ],
+            vals.llm_ngram_speculation === "On" ? "On" : "Off",
+          )}
         {!off && (
-          <div>
-            <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
-              {t("Reuse text from the conversation (n-gram)")}
-            </label>
-            <RfSelect
-              size="sm"
-              value={vals.llm_ngram_speculation === "On" ? "On" : "Off"}
-              onChange={(value) => update({ llm_ngram_speculation: value })}
-              options={[
-                { value: "Off", label: t("Off") },
-                { value: "On", label: t("On: faster rewrites and edits") },
-              ]}
-              className="w-full"
-            />
-          </div>
-        )}
-      </div>
-      <p className="text-xs text-[var(--rf-text-dim)]">
-        {t("Fast (64 GB RAM or more)")}:{" "}
-        {t(
-          "Copies chat models straight to the graphics card instead of mapping their files: about a third faster here (17 GB in 8 s instead of 11 s). For PCs with 64 GB of RAM or more and an NVMe drive; with less RAM it can slow the whole PC down. Models used before stay in free RAM either way. Applies when a model loads again.",
-        )}
-      </p>
-      <p className="text-xs text-[var(--rf-text-dim)]">
-        {context === 0
-          ? t(
-              "Auto sizes the context from the model's layers and the free VRAM when it loads; the backend console shows the result.",
-            )
-          : t("A larger context takes more VRAM; the model loads again when this changes.")}
-      </p>
-      {!off && (
-        <div className="space-y-1.5">
-          <div className="text-xs text-[var(--rf-text-muted)]">
-            {t("Tokens guessed per step, by GPU (0 = the drafter's own depth)")}
-          </div>
-          <table className="text-xs">
-            <thead>
-              <tr className="text-[var(--rf-text-dim)]">
-                <th className="text-left font-normal pr-4">{t("GPU")}</th>
-                <th className="text-left font-normal pr-4">{t("Drafter")}</th>
-                <th className="text-left font-normal">{t("Built-in MTP")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(Object.keys(DEFAULTS) as Vendor[])
-                .filter((v) => v !== "apple")
-                .map((vendor) => {
-                  const row = { ...DEFAULTS[vendor], ...saved[vendor] };
-                  return (
-                    <tr key={vendor}>
-                      <td className="pr-4 py-0.5">
-                        {LABELS[vendor]}
-                        {vendor === current && (
-                          <span className="ml-1.5 text-[var(--rf-accent-text)]">
-                            {t("(this PC)")}
-                          </span>
-                        )}
-                      </td>
-                      {(["drafter", "mtp"] as const).map((key) => (
-                        <td key={key} className="pr-4 py-0.5">
-                          <input
-                            type="number"
-                            aria-label={`${LABELS[vendor]} ${key}`}
-                            min={key === "mtp" ? 1 : 0}
-                            max={key === "mtp" ? 8 : 32}
-                            value={row[key]}
-                            onChange={(e) => setRow(vendor, key, Number(e.target.value))}
-                            className="rf-input w-16 px-2 py-0.5 text-xs"
-                          />
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
-            </tbody>
-          </table>
-          <p className="text-xs text-[var(--rf-text-dim)]">
-            {t(
+          <SettingRow
+            wide
+            label={t("Tokens guessed per step, by GPU (0 = the drafter's own depth)")}
+            hint={t(
               "Measured on an RX 7900 XTX: Muse Glimmer 1.5 with its drafter ran 98 tokens/s guessing 3 and 61 guessing 15; Qwen4 with its MTP head 190 tokens/s, 132 without; gpt-oss-20b ran fastest without a drafter. Find fastest in Chat measures each model on this PC. The model checks every guessed token, so quality stays the same; now and then a close word choice differs.",
             )}
-          </p>
-        </div>
-      )}
-      <CollapsibleSection title={t("Advanced llama.cpp options")}>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {ADVANCED.map(({ key, label, values }) => (
-            <div key={key}>
-              <span className="block text-[var(--rf-text-muted)] mb-1 text-xs">{t(label)}</span>
-              <RfSelect
-                size="sm"
-                value={String(vals[key] ?? "Auto")}
-                onChange={(value) => update({ [key]: value })}
-                options={values.map((value) => ({ value, label: t(value) }))}
-                className="w-full"
-              />
-            </div>
-          ))}
-        </div>
-        <label className="block">
-          <span className="block text-[var(--rf-text-muted)] mb-1 text-xs">
-            {t("Extra llama.cpp arguments")}
-          </span>
-          <input
-            type="text"
-            defaultValue={String(vals.llama_server_args ?? "")}
-            onBlur={(e) => {
-              if (e.target.value !== String(vals.llama_server_args ?? ""))
-                update({ llama_server_args: e.target.value.trim() });
-            }}
-            placeholder={t("Optional, e.g. --reasoning off")}
-            className="rf-input w-full px-2.5 py-1.5 text-xs font-mono"
+            field="llm_spec_profiles"
+          >
+            <table className="text-[13px]">
+              <thead>
+                <tr className="text-left text-xs text-[var(--rf-text-dim)]">
+                  <th className="pr-6 font-normal">{t("GPU")}</th>
+                  <th className="pr-6 font-normal">{t("Drafter")}</th>
+                  <th className="font-normal">{t("Built-in MTP")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(Object.keys(DEFAULTS) as Vendor[])
+                  .filter((vendor) => vendor !== "apple")
+                  .map((vendor) => {
+                    const row = { ...DEFAULTS[vendor], ...saved[vendor] };
+                    return (
+                      <tr key={vendor}>
+                        <td className="py-1 pr-6">
+                          {LABELS[vendor]}
+                          {vendor === current && (
+                            <span className="ml-1.5 text-[var(--rf-accent-text)]">
+                              {t("(this PC)")}
+                            </span>
+                          )}
+                        </td>
+                        {(["drafter", "mtp"] as const).map((key) => (
+                          <td key={key} className="py-1 pr-6">
+                            <NumberField
+                              label={`${LABELS[vendor]} ${key === "mtp" ? t("Built-in MTP") : t("Drafter")}`}
+                              min={key === "mtp" ? 1 : 0}
+                              max={key === "mtp" ? 8 : 32}
+                              value={row[key]}
+                              onCommit={(value) => setRow(vendor, key, value)}
+                              className="w-20"
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </SettingRow>
+        )}
+      </SettingFold>
+
+      <SettingFold
+        title={t("Advanced llama.cpp options")}
+        applies="chat"
+        fields={[
+          "llm_n_gpu_layers",
+          "llm_batch_size",
+          "llm_kv_cache_type",
+          "llm_flash_attn",
+          "llama_moe_cache_cpu_share_enabled",
+          "llama_moe_cache_cpu_share",
+          "xllamacpp_backend",
+          "llama_server_args",
+        ]}
+      >
+        <SettingRow
+          label={t("Model layers on the graphics card (GPU layers)")}
+          hint={t("Empty: as many as fit. 0 runs the whole model on the processor.")}
+          field="llm_n_gpu_layers"
+        >
+          <NumberField
+            label={t("Model layers on the graphics card (GPU layers)")}
+            min={-1}
+            max={256}
+            value={layers === -1 ? null : layers}
+            placeholder={t("Auto")}
+            onCommit={(value) => void update({ llm_n_gpu_layers: value })}
+            onClear={() => void update({ llm_n_gpu_layers: -1 })}
           />
-        </label>
-        <p className="text-xs text-[var(--rf-text-dim)]">
-          {t(
-            "A smaller KV cache precision fits a longer context in the same VRAM. The model loads again when one of these changes.",
+        </SettingRow>
+        <SettingRow
+          label={t("Text read at once (batch size)")}
+          hint={t(
+            "Tokens of your message the model reads in one step. More reads long texts faster and takes more memory.",
           )}
-        </p>
-      </CollapsibleSection>
-    </div>
+          field="llm_batch_size"
+        >
+          <NumberField
+            label={t("Text read at once (batch size)")}
+            min={0}
+            max={16384}
+            step={128}
+            value={batch || null}
+            placeholder={t("Auto")}
+            onCommit={(value) => void update({ llm_batch_size: value })}
+            onClear={() => void update({ llm_batch_size: 0 })}
+          />
+        </SettingRow>
+        {choice(
+          "llm_kv_cache_type",
+          t("KV cache precision"),
+          t("How exactly the model remembers the chat. q8_0 and q4_0 fit a longer one."),
+          ["Auto", "f16", "q8_0", "q4_0"],
+        )}
+        {choice(
+          "llm_flash_attn",
+          t("Flash attention"),
+          t("A quicker calculation that needs less memory. Auto lets llama.cpp decide."),
+          ["Auto", "On", "Off"],
+        )}
+        <SettingToggle
+          label={t("Enable MoE CPU cache sharing")}
+          hint={t(
+            "For mixture-of-experts models too large for the card: the processor calculates part of them once the GPU cache is full. Works only with --moe-cache-mib in the extra arguments.",
+          )}
+          field="llama_moe_cache_cpu_share_enabled"
+          checked={moe}
+          onChange={(next) => void update({ llama_moe_cache_cpu_share_enabled: next })}
+        />
+        {moe && (
+          <SettingRow
+            label={t("MoE CPU cache share (0-1)")}
+            hint={t("The processor's part of that work: 0.5 is half.")}
+            field="llama_moe_cache_cpu_share"
+          >
+            <NumberField
+              label={t("MoE CPU cache share (0-1)")}
+              min={0}
+              max={1}
+              step={0.05}
+              value={Number(vals.llama_moe_cache_cpu_share ?? 0.5)}
+              onCommit={(value) => void update({ llama_moe_cache_cpu_share: value })}
+            />
+          </SettingRow>
+        )}
+        {/* An optional package; without it this choice changes nothing. */}
+        {hardware?.llm_backends?.xllamacpp_installed &&
+          choice(
+            "xllamacpp_backend",
+            t("xllamacpp backend"),
+            undefined,
+            hardware.llm_backends.xllamacpp_choices ||
+              settings.xllamacpp_backends || ["Auto", "CPU", "Vulkan"],
+          )}
+        <SettingRow
+          wide
+          label={t("Extra llama.cpp arguments")}
+          hint={t("Added to the llama.cpp command. They win over the settings on this page.")}
+          field="llama_server_args"
+        >
+          <TextField
+            mono
+            label={t("Extra llama.cpp arguments")}
+            value={String(vals.llama_server_args ?? "")}
+            placeholder={t("Optional, e.g. --reasoning off")}
+            onCommit={(value) => void update({ llama_server_args: value })}
+          />
+        </SettingRow>
+      </SettingFold>
+    </>
   );
-};
+}

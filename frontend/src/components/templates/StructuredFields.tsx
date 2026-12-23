@@ -93,7 +93,7 @@ export function NumberField({
     draft!.trim() !== "" &&
     ((min !== undefined && typed < min) || (max !== undefined && typed > max));
   return (
-    <label className="block text-xs text-[var(--rf-text-dim)]">
+    <label className="rf-hint block">
       {label}
       <input
         type="text"
@@ -117,7 +117,7 @@ export function NumberField({
             onCommit(value + (e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1));
           }
         }}
-        className="rf-input w-full px-2 py-1.5 text-xs tabular-nums"
+        className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem] tabular-nums"
       />
       {outside && (
         <span className="block text-xs text-[var(--rf-warning)]">
@@ -657,7 +657,7 @@ function HexInput({
           setDraft(null);
         }
       }}
-      className="rf-input w-[5.5rem] px-2 py-1 text-xs font-mono"
+      className="rf-input w-[5.5rem] min-h-8 px-2.5 py-1 text-[0.8125rem] font-mono"
     />
   );
 }

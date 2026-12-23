@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { ArrowRight, Loader2, Sparkles, Square, X } from "lucide-react";
 import { mediaUrl } from "@/api/client";
 import type { GenerationJob } from "@/api/types";
+import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
 import { queueOrder } from "@/lib/jobs";
 import { cancelJob } from "@/lib/stopJob";
@@ -53,24 +54,12 @@ export const JobsPopover: React.FC<{
       className="fixed left-3 md:left-[4.5rem] xl:left-[13.5rem] bottom-4 z-[70] max-h-[calc(100dvh-4rem)] w-96 max-w-[calc(100vw-2rem)] md:max-w-[calc(100vw-5.5rem)] rf-panel rounded-xl border border-[var(--rf-border-strong)] shadow-2xl flex flex-col overflow-hidden"
     >
       <div className="px-3.5 py-2.5 border-b border-[var(--rf-border)] bg-[var(--rf-bg-elevated)] flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold">
+        <div className="flex items-center gap-2 rf-heading">
           <Sparkles className="w-3.5 h-3.5 text-[var(--rf-accent-text)]" />
           <span>{t("Queue")}</span>
-          {queue.length > 0 && (
-            <span className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)] text-xs font-medium">
-              {queue.length}
-            </span>
-          )}
+          {queue.length > 0 && <span className="rf-badge">{queue.length}</span>}
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("Close")}
-          title={t("Close")}
-          className="p-1 rounded hover:bg-[var(--rf-bg-hover)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
+        <IconButton icon={X} label={t("Close")} onClick={onClose} />
       </div>
       <div className="min-h-0 overflow-y-auto divide-y divide-[var(--rf-border)]">
         {queue.length === 0 && (
@@ -80,7 +69,7 @@ export const JobsPopover: React.FC<{
           const running = job.status === "running";
           const percent = job.progress != null ? Math.round(job.progress * 100) : null;
           return (
-            <div key={job.job_id} className="p-3 space-y-2 text-xs">
+            <div key={job.job_id} className="p-3 space-y-2 text-[0.8125rem]">
               {running && job.preview_url && (
                 <img
                   src={mediaUrl(job.preview_url)}

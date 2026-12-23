@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { useI18n } from "@/i18n/useI18n";
 
 interface Timed {
@@ -16,7 +17,14 @@ export interface TimedDetails {
   language?: string;
 }
 
-const COLORS = ["#60a5fa", "#f472b6", "#34d399", "#fbbf24", "#a78bfa", "#f87171", "#22d3ee"];
+/** One theme color per speaker; the name beside it says who it is. */
+const COLORS = [
+  "var(--rf-accent-text)",
+  "var(--rf-success)",
+  "var(--rf-warning)",
+  "var(--rf-danger)",
+  "var(--rf-text)",
+];
 
 function stamp(value?: number) {
   const total = Math.max(0, Number(value || 0));
@@ -66,7 +74,7 @@ export function TimedResult({
         </div>
       )}
       <ol
-        className="rf-input p-1.5 max-h-72 overflow-y-auto text-xs space-y-0.5"
+        className="rf-input p-1.5 max-h-80 overflow-y-auto text-xs space-y-0.5"
         aria-label={t("Timings")}
       >
         {rows.map((row, index) => {
@@ -92,8 +100,8 @@ export function TimedResult({
               )}
               {who && (
                 <span
-                  className="shrink-0 rounded px-1.5 text-xs font-medium text-black"
-                  style={{ background: color(who) }}
+                  className="rf-badge shrink-0"
+                  style={{ "--tone": color(who) } as CSSProperties}
                 >
                   {t("Speaker {name}", { name: who })}
                 </span>

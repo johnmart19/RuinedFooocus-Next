@@ -65,6 +65,51 @@ const NAV_MIN = 168;
 const NAV_MAX = 320;
 const NAV_COLLAPSE = 120;
 
+/** One page in the sidebar; on a phone only the open one shows its name. */
+function NavItem({
+  icon: Icon,
+  label,
+  active,
+  onClick,
+  working,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  /** Said by a pulsing dot while this page works in the background. */
+  working?: string;
+}) {
+  return (
+    <button
+      title={label}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
+      onClick={onClick}
+      className={`relative flex items-center justify-center nav-wide:justify-start gap-1.5 sm:gap-2.5 px-2 sm:px-2.5 nav-wide:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
+        active
+          ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
+          : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)]"
+      }`}
+    >
+      {active && (
+        <span className="absolute inset-y-2 left-0 hidden w-[3px] rounded-full bg-[var(--rf-accent)] md:block" />
+      )}
+      <span className="relative shrink-0">
+        <Icon className={`w-4 h-4 ${active ? "text-[var(--rf-accent-text)]" : ""}`} />
+        {working && (
+          <span
+            className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[var(--rf-accent)] animate-pulse"
+            role="status"
+            aria-label={working}
+          />
+        )}
+      </span>
+      <span className={`${active ? "" : "hidden"} md:hidden nav-wide:inline`}>{label}</span>
+    </button>
+  );
+}
+
 export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { t } = useI18n();
   const activeTab = useAppStore((s) => s.activeTab);
@@ -314,71 +359,35 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 
         {/* On a phone only the open page shows its label, so all eight pages fit. */}
         <nav className="flex md:flex-col justify-between sm:justify-start gap-0.5 sm:gap-1 overflow-x-auto md:overflow-visible flex-1 md:mt-4">
-          <div className="hidden nav-wide:block px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+          <div className="hidden nav-wide:block px-3 pb-1 text-xs font-medium text-[var(--rf-text-dim)]">
             {t("Workspaces")}
           </div>
-          {workspaceNav.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                title={t(item.label)}
-                aria-label={t(item.label)}
-                aria-current={active ? "page" : undefined}
-                onClick={() => setTab(item.id)}
-                className={`flex items-center justify-center nav-wide:justify-start gap-1.5 sm:gap-2.5 px-2 sm:px-2.5 nav-wide:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  active
-                    ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
-                    : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)]"
-                }`}
-              >
-                <span className="relative shrink-0">
-                  <Icon className="w-4 h-4" />
-                  {item.id === "images" && editorBusy && (
-                    <span
-                      className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[var(--rf-accent)] animate-pulse"
-                      role="status"
-                      aria-label={t("The Editor is working")}
-                    />
-                  )}
-                </span>
-                <span className={`${active ? "" : "hidden"} md:hidden nav-wide:inline`}>
-                  {t(item.label)}
-                </span>
-              </button>
-            );
-          })}
+          {workspaceNav.map((item) => (
+            <NavItem
+              key={item.id}
+              icon={item.icon}
+              label={t(item.label)}
+              active={activeTab === item.id}
+              onClick={() => setTab(item.id)}
+              working={item.id === "images" && editorBusy ? t("The Editor is working") : undefined}
+            />
+          ))}
 
           {toolsNav.length > 0 && (
             <>
-              <div className="hidden nav-wide:block px-3 pt-3 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+              <div className="hidden nav-wide:block px-3 pt-4 pb-1 text-xs font-medium text-[var(--rf-text-dim)]">
                 {t("Library & Tools")}
               </div>
               <div className="hidden md:block nav-wide:hidden my-1.5 border-t border-[var(--rf-border)]" />
-              {toolsNav.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    title={t(item.label)}
-                    aria-label={t(item.label)}
-                    aria-current={active ? "page" : undefined}
-                    onClick={() => setTab(item.id)}
-                    className={`flex items-center justify-center nav-wide:justify-start gap-1.5 sm:gap-2.5 px-2 sm:px-2.5 nav-wide:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                      active
-                        ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
-                        : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)]"
-                    }`}
-                  >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span className={`${active ? "" : "hidden"} md:hidden nav-wide:inline`}>
-                      {t(item.label)}
-                    </span>
-                  </button>
-                );
-              })}
+              {toolsNav.map((item) => (
+                <NavItem
+                  key={item.id}
+                  icon={item.icon}
+                  label={t(item.label)}
+                  active={activeTab === item.id}
+                  onClick={() => setTab(item.id)}
+                />
+              ))}
             </>
           )}
         </nav>
@@ -463,7 +472,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
             >
               <span className="flex items-center gap-1.5 min-w-0">
                 {allDownloadsPaused ? (
-                  <Pause className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <Pause className="w-3.5 h-3.5 text-[var(--rf-warning)] shrink-0" />
                 ) : (
                   <Download className="w-3.5 h-3.5 text-[var(--rf-accent-text)] shrink-0" />
                 )}
@@ -529,10 +538,10 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                       ? t("Offline mode (click to go Online)")
                       : t("Online mode (click to go Offline)")
                   }
-                  className={`px-1.5 py-0.5 rounded flex items-center gap-1 text-xs border cursor-pointer ${
+                  className={`min-h-6 px-1.5 rounded-md flex items-center gap-1 text-xs border cursor-pointer ${
                     bootstrap.health?.offline
                       ? "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-dim)]"
-                      : "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
+                      : "border-transparent bg-[color-mix(in_srgb,var(--rf-success)_14%,transparent)] text-[var(--rf-success)]"
                   }`}
                 >
                   {bootstrap.health?.offline ? (
@@ -552,7 +561,8 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 <button
                   onClick={() => setConsoleOpen(!consoleOpen)}
                   title={t("Backend console")}
-                  className="p-1 rounded hover:bg-[var(--rf-bg-hover)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
+                  aria-label={t("Backend console")}
+                  className="grid h-6 w-6 place-items-center rounded-md hover:bg-[var(--rf-bg-hover)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
                 >
                   <Terminal className="w-3.5 h-3.5" />
                 </button>
@@ -589,39 +599,43 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 </div>
               </div>
 
-              {/* Resizable from its corner; it follows the newest line unless scrolled up. */}
-              <div
-                ref={startupLogRef}
-                onScroll={(event) => {
-                  const box = event.currentTarget;
-                  followStartupLog.current =
-                    box.scrollHeight - box.scrollTop - box.clientHeight < 24;
-                }}
-                className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 h-72 min-h-32 max-h-[70vh] resize-y overflow-y-auto font-mono text-xs leading-5 text-[var(--rf-text-muted)] space-y-0.5 select-text"
-              >
-                {backend.logs.length === 0 ? (
-                  <div>{t("Waiting for process output...")}</div>
-                ) : (
-                  parseConsoleLogs(backend.logs)
-                    .slice(-200)
-                    .map((entry) => (
-                      <div
-                        key={entry.id}
-                        className={`whitespace-pre-wrap break-words ${
-                          entry.level === "error"
-                            ? "text-[var(--rf-danger)]"
-                            : entry.level === "warn"
-                              ? "text-[var(--rf-warning,#f59e0b)]"
-                              : entry.level === "progress"
-                                ? "text-[var(--rf-accent-text)]"
-                                : ""
-                        }`}
-                      >
-                        {entry.text}
-                      </div>
-                    ))
-                )}
-              </div>
+              {/* What happens now is said above; the log is for finding a problem. */}
+              <details open={backend.status === "error" || undefined} className="space-y-2">
+                <summary className="rf-label cursor-pointer select-none">{t("Details")}</summary>
+                {/* Resizable from its corner; it follows the newest line unless scrolled up. */}
+                <div
+                  ref={startupLogRef}
+                  onScroll={(event) => {
+                    const box = event.currentTarget;
+                    followStartupLog.current =
+                      box.scrollHeight - box.scrollTop - box.clientHeight < 24;
+                  }}
+                  className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 h-72 min-h-32 max-h-[70vh] resize-y overflow-y-auto font-mono text-xs leading-5 text-[var(--rf-text-muted)] space-y-0.5 select-text"
+                >
+                  {backend.logs.length === 0 ? (
+                    <div>{t("Waiting for process output...")}</div>
+                  ) : (
+                    parseConsoleLogs(backend.logs)
+                      .slice(-200)
+                      .map((entry) => (
+                        <div
+                          key={entry.id}
+                          className={`whitespace-pre-wrap break-words ${
+                            entry.level === "error"
+                              ? "text-[var(--rf-danger)]"
+                              : entry.level === "warn"
+                                ? "text-[var(--rf-warning)]"
+                                : entry.level === "progress"
+                                  ? "text-[var(--rf-accent-text)]"
+                                  : ""
+                          }`}
+                        >
+                          {entry.text}
+                        </div>
+                      ))
+                  )}
+                </div>
+              </details>
 
               <div className="flex flex-wrap gap-2 justify-end">
                 <button
@@ -738,11 +752,13 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               className="rf-panel rounded-2xl w-full max-w-md p-6 space-y-4"
             >
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold">{t("Connect to Remote Backend")}</h2>
+                <h2 className="text-base font-semibold">{t("Connect to remote backend")}</h2>
                 <button
                   type="button"
                   onClick={() => setRemoteModal(false)}
-                  className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
+                  aria-label={t("Close")}
+                  title={t("Close")}
+                  className="rf-btn-ghost grid h-8 w-8 place-items-center cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -763,7 +779,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 </div>
                 <div>
                   <label className="block text-xs text-[var(--rf-text-muted)] mb-1">
-                    Session / API Token (optional)
+                    {t("Session / API Token")}
                   </label>
                   <input
                     type="password"
@@ -790,11 +806,20 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         )}
 
         {/* Toast Stack */}
-        <div className="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-20 right-4 z-50 flex flex-col gap-2 w-80 max-w-[calc(100vw-2rem)] pointer-events-none"
+        >
           {toasts.map((toast) => (
             <div
               key={toast.id}
-              className="pointer-events-auto rf-elevated rounded-xl px-3.5 py-2.5 shadow-xl flex items-start gap-2.5 text-xs border border-[var(--rf-border-strong)]"
+              role={toast.kind === "error" ? "alert" : undefined}
+              className={`pointer-events-auto rf-elevated rounded-xl px-3.5 py-3 shadow-xl flex items-start gap-2.5 text-[0.8125rem] leading-snug border ${
+                toast.kind === "error"
+                  ? "border-[var(--rf-danger)]"
+                  : "border-[var(--rf-border-strong)]"
+              }`}
             >
               {toast.kind === "error" ? (
                 <AlertCircle className="w-4 h-4 text-[var(--rf-danger)] shrink-0 mt-0.5" />
@@ -806,7 +831,8 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               <span className="flex-1 break-words">{toast.message}</span>
               <button
                 onClick={() => dismissToast(toast.id)}
-                className="text-[var(--rf-text-dim)] hover:text-[var(--rf-text)] cursor-pointer"
+                aria-label={t("Close")}
+                className="-m-1 grid h-6 w-6 shrink-0 place-items-center rounded-md text-[var(--rf-text-dim)] hover:bg-[var(--rf-bg-hover)] hover:text-[var(--rf-text)] cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

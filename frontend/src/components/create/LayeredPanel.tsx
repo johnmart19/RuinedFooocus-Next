@@ -37,8 +37,8 @@ export function LayeredPanel({
 
   return (
     <div className="space-y-2">
-      <div className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Qwen Layered")}</div>
-      <p className="text-xs text-[var(--rf-text-muted)]">
+      <div className="rf-heading">{t("Qwen Layered")}</div>
+      <p className="rf-hint">
         {t("Splits this image into ordered transparent layers. Image count controls repetitions.")}
       </p>
       <label className="text-xs text-[var(--rf-text-muted)] block">
@@ -49,7 +49,7 @@ export function LayeredPanel({
           max={MAX_LAYERS}
           value={layers}
           onChange={(e) => onLayers(Number(e.target.value))}
-          className="w-full accent-[var(--rf-accent)]"
+          className="w-full"
         />
       </label>
       {source ? (
@@ -65,13 +65,14 @@ export function LayeredPanel({
           <button
             onClick={() => onSource(null)}
             title={t("Clear")}
-            className="p-1 rounded rf-btn-secondary cursor-pointer"
+            aria-label={t("Clear")}
+            className="rf-btn-ghost grid h-8 w-8 shrink-0 cursor-pointer place-items-center"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       ) : (
-        <label className="rf-btn-secondary w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+        <label className="rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer">
           <ImageUp className="w-3.5 h-3.5" />
           {t("Image to split into layers")}
           <input
@@ -85,7 +86,7 @@ export function LayeredPanel({
           />
         </label>
       )}
-      <p className="text-xs text-[var(--rf-text-muted)]">
+      <p className="rf-hint">
         {t("Describe the overall scene. Keep automatic upscaling off and use PNG or EXR.")}
       </p>
     </div>

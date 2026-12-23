@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { Eye, Loader2, Star } from "lucide-react";
+import { Eye, Loader2 } from "lucide-react";
 import { apiFetch } from "@/api/client";
+import { DetailsPanel } from "@/components/models/DetailsPanel";
+import { FilterChips } from "@/components/models/FilterChips";
+import { ListState } from "@/components/models/ListState";
+import { ModelCard, MODEL_GRID } from "@/components/models/ModelCard";
+import { Badge, type Tone } from "@/components/ui/Badge";
 import { useI18n } from "@/i18n/useI18n";
 import { formatSize } from "@/lib/formatSize";
 import { useAppStore } from "@/stores/useAppStore";
@@ -42,16 +47,20 @@ interface RepoFiles {
 }
 
 const FEEDS = [
-  { id: "curated", label: "Curated" },
-  { id: "newest", label: "Newest" },
-  { id: "trending", label: "Trending" },
+  {
+    id: "curated",
+    label: "Curated",
+    hint: "LM Studio's curated GGUF builds (lmstudio-community)",
+  },
+  { id: "newest", label: "Newest", hint: "The latest curated builds" },
+  { id: "trending", label: "Trending", hint: "Trending GGUF models on Hugging Face" },
 ];
 
-const FIT_LABELS: Record<Quantization["fit"], [string, string]> = {
-  full_gpu: ["Fits on the GPU", "text-emerald-400"],
-  partial_gpu: ["Partly on the GPU (slower)", "text-amber-400"],
-  cpu: ["CPU only (slow)", "text-orange-400"],
-  too_large: ["Too large for this PC", "text-red-400"],
+const FIT_LABELS: Record<Quantization["fit"], [string, Tone]> = {
+  full_gpu: ["Fits on the GPU", "success"],
+  partial_gpu: ["Partly on the GPU (slower)", "warning"],
+  cpu: ["CPU only (slow)", "warning"],
+  too_large: ["Too large for this PC", "danger"],
 };
 
 /**
@@ -59,7 +68,10 @@ const FIT_LABELS: Record<Quantization["fit"], [string, string]> = {
  * trending GGUF repositories, or a search; then each quantization with its size, the
  * memory it needs and whether it fits this PC, the best fitting one marked.
  */
-export const ChatDiscover: React.FC<{ query: string }> = ({ query }) => {
+export const ChatDiscover: React.FC<{ query: string; refreshTick?: number }> = ({
+  query,
+  refreshTick = 0,
+}) => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const [feed, setFeed] = useState("curated");
@@ -69,6 +81,8 @@ export const ChatDiscover: React.FC<{ query: string }> = ({ query }) => {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<DiscoverItem | null>(null);
   const [files, setFiles] = useState<RepoFiles | null>(null);
+  const [filesError, setFilesError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
   const [withVision, setWithVision] = useState(true);
   const searching = query.trim().length >= 2;
 
@@ -79,21 +93,28 @@ export const ChatDiscover: React.FC<{ query: string }> = ({ query }) => {
       q: query.trim(),
       kind,
     });
-    apiFetch<{ items: DiscoverItem[] }>(`/api/v1/chat/discover?${params.toString()}`)
-      .then((res) => {
-        if (!live) return;
-        setItems(res.items);
-        setError(null);
-      })
-      .catch((err) => {
-        if (!live) return;
-        setItems([]);
-        setError(err instanceof Error ? err.message : t("Failed"));
-      });
+    // A search waits for a pause in typing: every request asks Hugging Face.
+    const timer = window.setTimeout(
+      () => {
+        apiFetch<{ items: DiscoverItem[] }>(`/api/v1/chat/discover?${params.toString()}`)
+          .then((res) => {
+            if (!live) return;
+            setItems(res.items);
+            setError(null);
+          })
+          .catch((err) => {
+            if (!live) return;
+            setItems([]);
+            setError(err instanceof Error ? err.message : t("Failed"));
+          });
+      },
+      searching ? 350 : 0,
+    );
     return () => {
       live = false;
+      window.clearTimeout(timer);
     };
-  }, [feed, kind, query, searching, t]);
+  }, [feed, kind, query, searching, retry, refreshTick, t]);
 
   useEffect(() => {
     if (!selected) return;
@@ -105,12 +126,12 @@ export const ChatDiscover: React.FC<{ query: string }> = ({ query }) => {
         if (live) setFiles(res);
       })
       .catch((err) => {
-        if (live) pushToast("error", err instanceof Error ? err.message : t("Failed"));
+        if (live) setFilesError(err instanceof Error ? err.message : t("Failed"));
       });
     return () => {
       live = false;
     };
-  }, [selected, pushToast, t]);
+  }, [selected, retry, t]);
 
   const download = async (row: Quantization) => {
     if (!files) return;
@@ -130,154 +151,162 @@ export const ChatDiscover: React.FC<{ query: string }> = ({ query }) => {
     }
   };
 
+  const open = (item: DiscoverItem | null) => {
+    setSelected(item);
+    setFiles(null);
+    setFilesError(null);
+  };
+
   return (
-    <div className="flex flex-col lg:flex-row gap-3 min-h-0">
-      <div className="flex-1 min-w-0 space-y-2">
-        <div
-          className="flex flex-wrap items-center gap-1"
-          role="group"
-          aria-label={t("Model kind")}
-        >
-          {(
-            [
-              ["chat", t("Chat models"), t("Talk, write and use tools; some also read pictures")],
-              ["vision", t("Vision models"), t("Made to read pictures: describe, caption, review")],
-            ] as const
-          ).map(([id, label, hint]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={kind === id}
-              title={hint}
-              onClick={() => {
-                setKind(id);
-                setSelected(null);
-                setItems(null);
-              }}
-              className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer ${
-                kind === id ? "rf-btn-primary" : "rf-btn-secondary"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {!searching && (
-          <div className="flex flex-wrap gap-1" role="group" aria-label={t("Chat model feed")}>
-            {FEEDS.map((f) => (
+    <div className="flex min-w-0 flex-col-reverse gap-4 lg:flex-row lg:items-start">
+      <div className="min-w-0 flex-1 space-y-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div role="group" aria-label={t("Model kind")} className="rf-segmented">
+            {(
+              [
+                ["chat", t("Chat models"), t("Talk, write and use tools; some also read pictures")],
+                [
+                  "vision",
+                  t("Vision models"),
+                  t("Made to read pictures: describe, caption, review"),
+                ],
+              ] as const
+            ).map(([id, label, hint]) => (
               <button
-                key={f.id}
+                key={id}
                 type="button"
-                aria-pressed={feed === f.id}
-                onClick={() => setFeed(f.id)}
-                className={`px-2.5 py-1 rounded-full text-xs cursor-pointer ${
-                  feed === f.id
-                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-semibold"
-                    : "rf-btn-secondary"
-                }`}
+                aria-pressed={kind === id}
+                data-active={kind === id}
+                title={hint}
+                onClick={() => {
+                  setKind(id);
+                  open(null);
+                  setItems(null);
+                }}
+                className="rf-segmented-btn"
               >
-                {t(f.label)}
+                {label}
               </button>
             ))}
-            <span className="text-xs text-[var(--rf-text-dim)] self-center ml-1">
-              {feed === "curated"
-                ? t("LM Studio's curated GGUF builds (lmstudio-community)")
-                : feed === "newest"
-                  ? t("The latest curated builds")
-                  : t("Trending GGUF models on Hugging Face")}
-            </span>
           </div>
+          {!searching && (
+            <FilterChips
+              label={t("Chat model feed")}
+              value={feed}
+              onChange={(id) => {
+                setFeed(id);
+                setItems(null);
+              }}
+              chips={FEEDS.map((item) => ({
+                value: item.id,
+                label: t(item.label),
+                title: t(item.hint),
+              }))}
+            />
+          )}
+        </div>
+        {!searching && !error && (
+          <p className="rf-hint">{t(FEEDS.find((item) => item.id === feed)?.hint ?? "")}</p>
         )}
-        {error && <p className="text-xs text-red-400">{error}</p>}
-        {items === null ? (
-          <p className="text-xs text-[var(--rf-text-muted)] flex items-center gap-1.5">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            {t("Loading...")}
-          </p>
+        {!items?.length ? (
+          <ListState
+            loading={items === null}
+            error={error}
+            needsOnline
+            onRetry={() => {
+              setItems(null);
+              setError(null);
+              setRetry((n) => n + 1);
+            }}
+          />
         ) : (
-          <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-2">
+          <div className={MODEL_GRID}>
             {items.map((item) => (
-              <button
+              <ModelCard
                 key={item.repository}
-                type="button"
-                onClick={() => {
-                  setSelected(item);
-                  setFiles(null);
-                }}
-                className={`text-left rf-panel rounded-xl p-3 space-y-1 cursor-pointer border ${
-                  selected?.repository === item.repository
-                    ? "border-[var(--rf-accent)]"
-                    : "border-transparent"
-                }`}
-              >
-                <div className="flex items-center gap-1.5 text-xs font-semibold">
-                  <span className="truncate">{item.name}</span>
-                  {item.curated && (
-                    <Star
-                      className="w-3 h-3 shrink-0 text-[var(--rf-accent-text)]"
-                      aria-label={t("Curated")}
-                    />
-                  )}
-                </div>
-                {/* What it can do, as LM Studio marks it: tools, pictures, reasoning. */}
-                <div className="flex flex-wrap gap-1 text-xs">
-                  {item.tools && (
-                    <span
-                      className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300"
-                      title={t("It can call tools: Chat can make images, video and audio with it")}
-                    >
-                      {t("Tools")}
-                    </span>
-                  )}
-                  {item.vision && (
-                    <span
-                      className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 inline-flex items-center gap-1"
-                      title={t("It reads pictures (with its vision projector)")}
-                    >
-                      <Eye className="w-3 h-3" />
-                      {t("Vision")}
-                    </span>
-                  )}
-                  {item.reasoning && (
-                    <span
-                      className="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300"
-                      title={t("It thinks before it answers")}
-                    >
-                      {t("Reasoning")}
-                    </span>
-                  )}
-                </div>
-                <div className="text-xs text-[var(--rf-text-muted)] truncate">
-                  {[item.author, item.parameters, item.architecture].filter(Boolean).join(" · ")}
-                </div>
-                <div className="text-xs text-[var(--rf-text-dim)]">
-                  {t("{count} downloads", { count: item.downloads.toLocaleString() })} ·{" "}
-                  {item.updated}
-                  {item.license ? ` · ${item.license}` : ""}
-                </div>
-              </button>
+                media="chat"
+                picture={false}
+                label={item.author}
+                title={item.name}
+                selected={selected?.repository === item.repository}
+                onOpen={() => open(item)}
+                facts={
+                  <>
+                    <div>{[item.parameters, item.architecture].filter(Boolean).join(" · ")}</div>
+                    <div>
+                      {t("{count} downloads", { count: item.downloads.toLocaleString() })} ·{" "}
+                      {item.updated}
+                    </div>
+                    {item.license && <div className="truncate">{item.license}</div>}
+                  </>
+                }
+                // What it can do, as LM Studio marks it: tools, pictures, reasoning.
+                badges={
+                  <>
+                    {item.tools && (
+                      <Badge
+                        title={t(
+                          "It can call tools: Chat can make images, video and audio with it",
+                        )}
+                      >
+                        {t("Tools")}
+                      </Badge>
+                    )}
+                    {item.vision && (
+                      <Badge title={t("It reads pictures (with its vision projector)")}>
+                        <Eye aria-hidden className="h-3 w-3" />
+                        {t("Vision")}
+                      </Badge>
+                    )}
+                    {item.reasoning && (
+                      <Badge title={t("It thinks before it answers")}>{t("Reasoning")}</Badge>
+                    )}
+                    {item.curated && feed !== "curated" && (
+                      <Badge tone="accent">{t("Curated")}</Badge>
+                    )}
+                  </>
+                }
+              />
             ))}
           </div>
         )}
       </div>
 
       {selected && (
-        <aside className="lg:w-[22rem] shrink-0 rf-panel rounded-xl p-3 space-y-2 text-xs self-start">
-          <div className="font-semibold break-words">{selected.repository}</div>
-          {!files ? (
-            <p className="text-[var(--rf-text-muted)] flex items-center gap-1.5">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        <DetailsPanel
+          id={selected.repository}
+          title={selected.name}
+          subtitle={selected.repository}
+          onClose={() => open(null)}
+        >
+          {filesError ? (
+            <div role="alert" className="space-y-2">
+              <p>{filesError}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setFilesError(null);
+                  setRetry((n) => n + 1);
+                }}
+                className="rf-btn-secondary min-h-8 cursor-pointer px-3"
+              >
+                {t("Try again")}
+              </button>
+            </div>
+          ) : !files ? (
+            <p role="status" className="flex items-center gap-1.5 text-[var(--rf-text-muted)]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
               {t("Reading its files...")}
             </p>
           ) : (
             <>
               {files.vision && files.projectors[0] && (
-                <label className="flex items-center gap-2 text-xs">
+                <label className="flex cursor-pointer items-start gap-2">
                   <input
                     type="checkbox"
                     checked={withVision}
                     onChange={(e) => setWithVision(e.target.checked)}
-                    className="accent-[var(--rf-accent)]"
+                    className="mt-0.5"
                   />
                   {t("With its vision projector ({size}): it can read pictures", {
                     size: formatSize(files.projectors[0].bytes),
@@ -289,46 +318,53 @@ export const ChatDiscover: React.FC<{ query: string }> = ({ query }) => {
                   {t("No GGUF files in this repository.")}
                 </p>
               )}
-              {files.quantizations.map((row) => {
-                const [fitLabel, fitClass] = FIT_LABELS[row.fit];
-                return (
-                  <div
-                    key={row.name}
-                    className={`rounded-lg border p-2 space-y-1 ${
-                      row.recommended ? "border-[var(--rf-accent)]" : "border-[var(--rf-border)]"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold">
-                        {row.quant}
-                        {row.recommended && (
-                          <span className="ml-1.5 text-xs text-[var(--rf-accent-text)]">
-                            {t("Recommended")}
-                          </span>
-                        )}
-                      </span>
-                      <span>{formatSize(row.bytes)}</span>
-                    </div>
-                    <div className={`text-xs ${fitClass}`}>
-                      {t(fitLabel)} · {t("needs ~{size}", { size: formatSize(row.memory_bytes) })}
-                      {row.files.length > 1
-                        ? ` · ${t("{count} parts", { count: row.files.length })}`
-                        : ""}
-                    </div>
-                    <button
-                      type="button"
-                      disabled={row.installed || row.fit === "too_large"}
-                      onClick={() => download(row)}
-                      className="rf-btn-primary px-2.5 py-1 text-xs disabled:opacity-50"
+              <ul className="space-y-3">
+                {files.quantizations.map((row) => {
+                  const [fitLabel, tone] = FIT_LABELS[row.fit];
+                  return (
+                    <li
+                      key={row.name}
+                      className="space-y-1.5 border-b border-[var(--rf-border)] pb-3 last:border-0 last:pb-0"
                     >
-                      {row.installed ? t("Installed") : t("Download")}
-                    </button>
-                  </div>
-                );
-              })}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-medium">
+                          {row.quant}
+                          {row.recommended && <Badge tone="accent">{t("Recommended")}</Badge>}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={row.installed || row.fit === "too_large"}
+                          onClick={() => void download(row)}
+                          className={`${
+                            row.recommended && !row.installed
+                              ? "rf-btn-primary"
+                              : "rf-btn-secondary"
+                          } min-h-8 shrink-0 cursor-pointer px-3 text-xs`}
+                        >
+                          {row.installed ? t("Installed") : t("Download")}
+                        </button>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <Badge tone={tone}>{t(fitLabel)}</Badge>
+                        <span className="rf-hint tabular-nums">
+                          {[
+                            formatSize(row.bytes),
+                            t("needs ~{size}", { size: formatSize(row.memory_bytes) }),
+                            row.files.length > 1
+                              ? t("{count} parts", { count: row.files.length })
+                              : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             </>
           )}
-        </aside>
+        </DetailsPanel>
       )}
     </div>
   );

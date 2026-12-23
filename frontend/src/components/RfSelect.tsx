@@ -220,7 +220,9 @@ export const RfSelect: React.FC<RfSelectProps> = ({
   };
 
   const sizeClass =
-    size === "sm" ? "px-2.5 py-1.5 text-xs min-h-[32px]" : "px-3 py-2 text-sm min-h-[38px]";
+    size === "sm"
+      ? "px-2.5 py-1.5 text-[0.8125rem] min-h-[32px]"
+      : "px-3 py-2 text-sm min-h-[38px]";
 
   const menu =
     open && pos
@@ -271,22 +273,23 @@ export const RfSelect: React.FC<RfSelectProps> = ({
                   return (
                     <React.Fragment key={`${opt.value}-${idx}`}>
                       {showGroup && (
-                        <div className="px-2 pt-1.5 pb-0.5 text-xs font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+                        <div className="px-2.5 pt-2 pb-0.5 text-xs font-medium text-[var(--rf-text-dim)]">
                           {opt.group}
                         </div>
                       )}
                       <button
                         type="button"
                         role="option"
+                        id={`${listboxId}-${idx}`}
                         aria-selected={isSelected}
                         disabled={opt.disabled}
                         onMouseEnter={() => !opt.disabled && setHighlightIdx(idx)}
                         onClick={() => commitOption(opt)}
-                        className={`w-full text-left flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-xs transition-colors ${
+                        className={`w-full text-left flex items-center justify-between gap-2 min-h-8 px-2.5 py-1.5 rounded-md text-[0.8125rem] transition-colors ${
                           opt.disabled
                             ? "opacity-45 cursor-not-allowed text-[var(--rf-text-dim)]"
                             : isSelected
-                              ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)] font-medium cursor-pointer"
+                              ? `${isHighlighted ? "bg-[var(--rf-bg-selected)]" : "bg-[var(--rf-accent-soft)]"} text-[var(--rf-text)] font-medium cursor-pointer`
                               : isHighlighted
                                 ? "bg-[var(--rf-bg-hover)] text-[var(--rf-text)] cursor-pointer"
                                 : "text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)] cursor-pointer"
@@ -318,6 +321,10 @@ export const RfSelect: React.FC<RfSelectProps> = ({
         role="combobox"
         aria-expanded={open}
         aria-controls={listboxId}
+        aria-haspopup="listbox"
+        aria-activedescendant={
+          open && highlightIdx >= 0 ? `${listboxId}-${highlightIdx}` : undefined
+        }
         aria-label={ariaLabel}
         data-open={open ? "true" : "false"}
         disabled={disabled}

@@ -55,6 +55,12 @@ const DITHERS: Record<string, string> = {
   "bayer-8": "Pattern 8x8",
   "bayer-16": "Pattern 16x16",
 };
+/** What happens when the model needs another picture size than the picture has. */
+const RESIZES: Record<string, string> = {
+  preserve: "Keep the picture's size",
+  pad: "Add a border",
+  crop: "Fill and cut the edges",
+};
 const PLACES: Record<string, string> = {
   top: "Top",
   bottom: "Bottom",
@@ -122,9 +128,94 @@ const RESULTS: Record<string, string> = {
 };
 export const toolResult = (model: string): string => RESULTS[model] ?? "";
 
+/** The Editor's other actions, as the history names them. */
+const ACTIONS: Record<string, string> = {
+  edit: "Change by prompt",
+  "prompt-edit": "Change by prompt",
+  img2img: "Change by prompt",
+  inpaint: "Change the painted part",
+  outpaint: "Add space around",
+  upscale: "Enlarge",
+  paint: "Brush",
+  "restore-seedvr2": "Restore (SeedVR2)",
+  "wevisone-detect": "Detect objects (WeVisOne)",
+  "wevisone-matte": "Cut out finely (WeVisOne)",
+  compose: "Put on a background",
+};
+export const stepName = (operation?: string): string =>
+  ACTIONS[operation ?? ""] || RESULTS[operation ?? ""] || "Edited";
+
+/** Red, green and blue as lines, dark or light enough for the theme. */
+export const CHANNEL_COLORS = {
+  red: "color-mix(in srgb, #ef4444 80%, var(--rf-text))",
+  green: "color-mix(in srgb, #22c55e 70%, var(--rf-text))",
+  blue: "color-mix(in srgb, #3b82f6 80%, var(--rf-text))",
+} as const;
+
+export interface HistoryStep {
+  id: string;
+  /** 0 is the original picture. */
+  number: number;
+  url: string;
+  operation?: string;
+}
+
+interface StoredStep {
+  artifact_id?: string;
+  result_id?: string;
+  parent_id?: string;
+  operation?: string;
+  url?: string;
+  thumbnail_url?: string;
+}
+
+/** The pictures Undo and Redo reach, in order, and which one is shown. Results left behind
+ * by an undo and a new run are still among `steps`; nothing leads to them any more. */
+export function historyLine(snapshot: {
+  steps?: StoredStep[];
+  current: { artifact_id?: string };
+  original: { artifact_id?: string };
+  original_url?: string;
+  can_redo: boolean;
+}): { steps: HistoryStep[]; current: number } {
+  const all = snapshot.steps ?? [];
+  const back: StoredStep[] = [];
+  let id = snapshot.current.artifact_id;
+  for (let left = all.length; left > 0; left -= 1) {
+    const step = all.find((item) => item.result_id === id);
+    if (!step) break;
+    back.unshift(step);
+    id = step.parent_id;
+  }
+  const original = id === snapshot.original.artifact_id;
+  const ahead: StoredStep[] = [];
+  id = snapshot.current.artifact_id;
+  for (let left = snapshot.can_redo ? all.length : 0; left > 0; left -= 1) {
+    const step = all.findLast((item) => item.parent_id === id);
+    if (!step) break;
+    ahead.push(step);
+    id = step.result_id;
+  }
+  const steps: HistoryStep[] = [...back, ...ahead].map((step, i) => ({
+    id: step.result_id ?? String(i),
+    number: i + 1,
+    url: step.thumbnail_url || step.url || "",
+    operation: step.operation,
+  }));
+  if (original) {
+    steps.unshift({
+      id: snapshot.original.artifact_id ?? "original",
+      number: 0,
+      url: snapshot.original_url ?? "",
+    });
+  }
+  return { steps, current: back.length - (original ? 0 : 1) };
+}
+
 export const TOOL_CHOICES = {
   TRANSFORMS,
   FITS,
+  RESIZES,
   FLIPS,
   BORDERS,
   COLORS,

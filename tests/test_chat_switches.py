@@ -1,4 +1,4 @@
-"""Chat's model knows which media switches above the chat are off."""
+"""Chat's model knows which media switches at the message box are off."""
 
 import unittest
 

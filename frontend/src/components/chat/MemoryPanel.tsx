@@ -1,7 +1,10 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import { ArrowLeft, Brain, Plus, X } from "lucide-react";
+import { ArrowLeft, Brain, Plus } from "lucide-react";
 import { apiFetch } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
+import { ChatDialog } from "@/components/chat/ChatDialog";
+import { SwitchRow } from "@/components/chat/ChatPopover";
+import { Field } from "@/components/ui/Field";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -72,15 +75,6 @@ export function MemoryPanel({
     // oxlint-disable-next-line react/set-state-in-effect -- load sets state after its await
     if (open) reload();
   }, [open, refreshTick, assistant]);
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", close);
-    return () => document.removeEventListener("keydown", close);
-  }, [open]);
-
   const failed = (error: unknown) =>
     pushToast("error", error instanceof Error ? error.message : t("Failed"));
   const save = async () => {
@@ -130,249 +124,242 @@ export function MemoryPanel({
   const loading = (category: string) =>
     always.includes(category) ? t("always loaded") : t("when needed");
 
+  const button = "inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[0.8125rem]";
+
   return (
     <>
+      <div className="-mx-2.5">
+        <SwitchRow
+          label={t("Use memories in chats")}
+          hint={t("Memory: what Chat remembers about you across chats")}
+          checked={enabled}
+          onChange={() => onEnabled(!enabled)}
+        />
+      </div>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        title={t("Memory: what Chat remembers about you across chats")}
-        className={`px-2.5 py-1.5 rounded flex items-center gap-1 cursor-pointer ${
-          enabled
-            ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] border border-[var(--rf-accent)]/30"
-            : "rf-btn-secondary"
-        }`}
+        className={`rf-btn-secondary w-full justify-center ${button}`}
       >
-        <Brain className="w-3.5 h-3.5" />
-        <span>{t("Memory")}</span>
+        <Brain className="h-4 w-4" />
+        {t("Open notes")}
       </button>
       {open && (
-        <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-          onPointerDown={(event) => {
-            if (event.target === event.currentTarget) setOpen(false);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={t("Memory")}
-            className="rf-panel rounded-xl w-full max-w-4xl h-[min(40rem,90vh)] flex flex-col text-xs shadow-xl"
-          >
-            <div className="flex items-start justify-between gap-3 p-4 border-b border-[var(--rf-border)]">
-              <div className="space-y-1 min-w-0">
-                <h2 className="text-base font-semibold">{t("Memory")}</h2>
-                <p className="text-[var(--rf-text-muted)]">
-                  {t(
-                    "Notes this assistant keeps across chats. You and the model read and change the same notes.",
-                  )}
-                </p>
-                {folder && (
-                  <p className="text-xs text-[var(--rf-text-dim)] break-all">
-                    {t("Notes are markdown files you can also edit: {folder}", { folder })}
-                  </p>
+        <ChatDialog
+          title={t("Memory")}
+          description={
+            <>
+              <p>
+                {t(
+                  "Notes this assistant keeps across chats. You and the model read and change the same notes.",
                 )}
-              </div>
-              <button
-                type="button"
-                aria-label={t("Close")}
-                onClick={() => setOpen(false)}
-                className="p-1 text-[var(--rf-text-dim)] hover:text-[var(--rf-text)] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[16rem_1fr]">
-              {/* On a phone one view at a time: the list, or the open note. */}
-              <div
-                className={`min-h-0 flex-col md:flex md:border-r border-[var(--rf-border)] ${
-                  showingNote ? "hidden" : "flex"
-                }`}
-              >
-                <div className="p-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditing("new");
-                      setSelected(null);
-                      setDraft({ text: "", details: "", category: "user" });
-                    }}
-                    className="rf-btn-secondary w-full px-2 py-1.5 flex items-center justify-center gap-1 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    {t("New note")}
-                  </button>
-                </div>
-                <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-3">
-                  {memories.length === 0 && (
-                    <p className="px-1 text-[var(--rf-text-muted)]">{t("No memories yet.")}</p>
-                  )}
-                  {categories.map((category) => {
-                    const rows = memories.filter((row) => row.category === category);
-                    if (!rows.length) return null;
-                    return (
-                      <div key={category} className="space-y-0.5">
-                        <div className="px-1 flex items-baseline justify-between text-xs uppercase tracking-wide text-[var(--rf-text-dim)]">
-                          <span>{t(CATEGORY_LABELS[category] || category)}</span>
-                          <span className="normal-case tracking-normal">{loading(category)}</span>
-                        </div>
-                        {[...rows].reverse().map((row) => (
-                          <button
-                            key={row.id}
-                            type="button"
-                            onClick={() => {
-                              setSelected(row.id);
-                              setEditing(null);
-                            }}
-                            className={`w-full text-left px-2 py-1.5 rounded truncate cursor-pointer ${
-                              selected === row.id
-                                ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]"
-                                : "hover:bg-[var(--rf-bg-input)]"
-                            }`}
-                            title={row.text}
-                          >
-                            {row.text}
-                          </button>
-                        ))}
-                      </div>
-                    );
-                  })}
-                </div>
-                <div className="p-3 border-t border-[var(--rf-border)] space-y-2">
-                  <label className="flex items-center justify-between gap-2">
-                    <span>{t("Use memories in chats")}</span>
-                    <input
-                      type="checkbox"
-                      checked={enabled}
-                      onChange={(event) => onEnabled(event.target.checked)}
-                    />
-                  </label>
-                  {memories.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => void clearAll()}
-                      className="text-[var(--rf-danger)] hover:underline cursor-pointer"
-                    >
-                      {t("Delete all memories")}
-                    </button>
-                  )}
-                </div>
-              </div>
-              <div
-                className={`min-h-0 overflow-y-auto p-4 space-y-3 md:block ${
-                  showingNote ? "block" : "hidden"
-                }`}
-              >
+              </p>
+              {folder && (
+                <p className="break-all">
+                  {t("Notes are markdown files you can also edit: {folder}", { folder })}
+                </p>
+              )}
+            </>
+          }
+          onClose={() => setOpen(false)}
+          keepOnOutsideClick={Boolean(editing)}
+          className="h-[min(40rem,90vh)] max-w-4xl"
+        >
+          <div className="grid min-h-0 flex-1 grid-cols-1 text-[0.8125rem] md:grid-cols-[17rem_1fr]">
+            {/* On a phone one view at a time: the list, or the open note. */}
+            <div
+              className={`min-h-0 flex-col border-[var(--rf-border)] md:flex md:border-r ${
+                showingNote ? "hidden" : "flex"
+              }`}
+            >
+              <div className="p-3">
                 <button
                   type="button"
                   onClick={() => {
+                    setEditing("new");
                     setSelected(null);
-                    setEditing(null);
+                    setDraft({ text: "", details: "", category: "user" });
                   }}
-                  className="md:hidden flex items-center gap-1 text-[var(--rf-text-muted)] cursor-pointer"
+                  className={`rf-btn-secondary w-full justify-center ${button}`}
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  {t("All notes")}
+                  <Plus className="h-4 w-4" />
+                  {t("New note")}
                 </button>
-                {editing ? (
-                  <div className="space-y-2">
+              </div>
+              <div className="flex-1 space-y-4 overflow-y-auto px-3 pb-3">
+                {memories.length === 0 && (
+                  <p className="px-1 text-[var(--rf-text-muted)]">{t("No memories yet.")}</p>
+                )}
+                {categories.map((category) => {
+                  const rows = memories.filter((row) => row.category === category);
+                  if (!rows.length) return null;
+                  return (
+                    <div key={category} className="space-y-0.5">
+                      <div className="flex items-baseline justify-between gap-2 px-2 pb-1">
+                        <span className="rf-label">{t(CATEGORY_LABELS[category] || category)}</span>
+                        <span className="rf-hint">{loading(category)}</span>
+                      </div>
+                      {[...rows].reverse().map((row) => (
+                        <button
+                          key={row.id}
+                          type="button"
+                          aria-current={selected === row.id || undefined}
+                          onClick={() => {
+                            setSelected(row.id);
+                            setEditing(null);
+                          }}
+                          className={`min-h-8 w-full cursor-pointer truncate rounded-lg px-2 py-1.5 text-left ${
+                            selected === row.id
+                              ? "bg-[var(--rf-bg-selected)] font-medium"
+                              : "hover:bg-[var(--rf-bg-hover)]"
+                          }`}
+                          title={row.text}
+                        >
+                          {row.text}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="space-y-1 border-t border-[var(--rf-border)] p-2">
+                <SwitchRow
+                  label={t("Use memories in chats")}
+                  checked={enabled}
+                  onChange={() => onEnabled(!enabled)}
+                />
+                {memories.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void clearAll()}
+                    className="min-h-7 cursor-pointer px-2.5 text-[var(--rf-danger)] hover:underline"
+                  >
+                    {t("Delete all memories")}
+                  </button>
+                )}
+              </div>
+            </div>
+            <div
+              className={`min-h-0 space-y-4 overflow-y-auto p-5 md:block ${
+                showingNote ? "block" : "hidden"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setSelected(null);
+                  setEditing(null);
+                }}
+                className="flex min-h-8 cursor-pointer items-center gap-1 text-[var(--rf-text-muted)] md:hidden"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                {t("All notes")}
+              </button>
+              {editing ? (
+                <>
+                  <Field label={t("One sentence: what to remember")}>
                     <input
                       value={draft.text}
                       autoFocus
+                      aria-label={t("One sentence: what to remember")}
                       onChange={(event) => setDraft({ ...draft, text: event.target.value })}
-                      placeholder={t("One sentence: what to remember")}
-                      className="rf-input w-full px-2 py-1.5 text-sm"
+                      className="rf-input w-full px-3 py-2 text-sm"
                       maxLength={200}
                     />
+                  </Field>
+                  <Field label={t("Category")}>
                     <RfSelect
                       size="sm"
+                      ariaLabel={t("Category")}
                       value={draft.category}
                       onChange={(value) => setDraft({ ...draft, category: value })}
                       options={categories.map((category) => ({
                         value: category,
                         label: `${t(CATEGORY_LABELS[category] || category)} (${loading(category)})`,
                       }))}
+                      className="w-full"
                     />
+                  </Field>
+                  <Field label={t("Details (optional, read only when needed)")}>
                     <textarea
                       value={draft.details}
+                      aria-label={t("Details (optional, read only when needed)")}
                       onChange={(event) => setDraft({ ...draft, details: event.target.value })}
-                      placeholder={t("Details (optional, read only when needed)")}
-                      className="rf-input w-full px-2 py-1.5 min-h-48 font-mono"
+                      className="rf-input min-h-40 w-full px-3 py-2 text-sm leading-relaxed"
                       maxLength={4000}
                     />
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        disabled={!draft.text.trim()}
-                        onClick={() => void save()}
-                        className="rf-btn-primary px-3 py-1.5 disabled:opacity-50 cursor-pointer"
-                      >
-                        {t("Save")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditing(null)}
-                        className="rf-btn-secondary px-3 py-1.5 cursor-pointer"
-                      >
-                        {t("Cancel")}
-                      </button>
-                    </div>
+                  </Field>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={!draft.text.trim()}
+                      onClick={() => void save()}
+                      className={`rf-btn-primary ${button}`}
+                    >
+                      {t("Save")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditing(null)}
+                      className={`rf-btn-secondary ${button}`}
+                    >
+                      {t("Cancel")}
+                    </button>
                   </div>
-                ) : note ? (
-                  <>
-                    <h3 className="text-sm font-semibold break-words">{note.text}</h3>
-                    <div className="text-xs text-[var(--rf-text-dim)] space-y-0.5">
-                      <div>
-                        {t(CATEGORY_LABELS[note.category] || note.category)} ·{" "}
-                        {loading(note.category)}
-                        {note.source ? ` · ${t("saved by {who}", { who: note.source })}` : ""}
-                      </div>
-                      {note.path && (
-                        <div className="font-mono [overflow-wrap:anywhere]">{note.path}</div>
-                      )}
-                      <div>{t("Saved {when}", { when: savedAt(note) })}</div>
+                </>
+              ) : note ? (
+                <>
+                  <h3 className="text-base font-semibold break-words">{note.text}</h3>
+                  <div className="rf-hint space-y-0.5">
+                    <div>
+                      {t(CATEGORY_LABELS[note.category] || note.category)} ·{" "}
+                      {loading(note.category)}
+                      {note.source ? ` · ${t("saved by {who}", { who: note.source })}` : ""}
                     </div>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditing(note.id);
-                          setDraft({
-                            text: note.text,
-                            details: note.details || "",
-                            category: note.category,
-                          });
-                        }}
-                        className="rf-btn-secondary px-3 py-1.5 cursor-pointer"
-                      >
-                        {t("Edit")}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void remove(note.id)}
-                        className="rf-btn-secondary px-3 py-1.5 text-[var(--rf-danger)] cursor-pointer"
-                      >
-                        {t("Delete")}
-                      </button>
+                    <div>{t("Saved {when}", { when: savedAt(note) })}</div>
+                    {note.path && <div className="[overflow-wrap:anywhere]">{note.path}</div>}
+                  </div>
+                  {note.details ? (
+                    <div className="text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
+                      {note.details}
                     </div>
-                    {note.details ? (
-                      <div className="rounded-lg bg-[var(--rf-bg-input)] p-3 whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]">
-                        {note.details}
-                      </div>
-                    ) : (
-                      <p className="text-[var(--rf-text-muted)]">{t("No details.")}</p>
-                    )}
-                  </>
-                ) : (
-                  <p className="text-[var(--rf-text-muted)]">
-                    {t(
-                      "Pick a note to read or change it. About you and Preferences are in every chat; Projects and References are read when a chat needs them.",
-                    )}
-                  </p>
-                )}
-              </div>
+                  ) : (
+                    <p className="text-[var(--rf-text-muted)]">{t("No details.")}</p>
+                  )}
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditing(note.id);
+                        setDraft({
+                          text: note.text,
+                          details: note.details || "",
+                          category: note.category,
+                        });
+                      }}
+                      className={`rf-btn-secondary ${button}`}
+                    >
+                      {t("Edit")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void remove(note.id)}
+                      className={`rf-btn-danger ${button}`}
+                    >
+                      {t("Delete")}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <p className="max-w-prose text-[var(--rf-text-muted)]">
+                  {t(
+                    "Pick a note to read or change it. About you and Preferences are in every chat; Projects and References are read when a chat needs them.",
+                  )}
+                </p>
+              )}
             </div>
           </div>
-        </div>
+        </ChatDialog>
       )}
     </>
   );

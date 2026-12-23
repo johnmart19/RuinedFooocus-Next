@@ -1,13 +1,17 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
+  Activity,
+  AudioLines,
+  Captions,
   Check,
-  Cpu,
+  Clapperboard,
   Download,
-  HardDrive,
   Loader2,
+  Mic,
+  Music2,
   RefreshCw,
   Trash2,
-  TriangleAlert,
+  Wrench,
   X,
 } from "lucide-react";
 
@@ -15,8 +19,15 @@ import { apiFetch } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { formatSize } from "@/lib/formatSize";
+import { languageLabel } from "@/lib/languages";
 import { RfSelect } from "@/components/RfSelect";
-import { ModelPlaceholder } from "@/components/models/ModelPlaceholder";
+import { DetailsPanel, DetailsPart } from "@/components/models/DetailsPanel";
+import { FilterChips } from "@/components/models/FilterChips";
+import { ListState } from "@/components/models/ListState";
+import { FitBadge, MODEL_GRID, ModelCard } from "@/components/models/ModelCard";
+import { useNeeds } from "@/components/models/useNeeds";
+import { Badge } from "@/components/ui/Badge";
+import { IconButton } from "@/components/ui/IconButton";
 import { JobProgressBar } from "@/components/ui/JobProgressBar";
 
 interface AudioCppPackage {
@@ -198,6 +209,16 @@ const CATEGORIES = [
   "speech_analysis",
 ];
 
+const KIND_ICONS: Record<string, typeof Music2> = {
+  tts: AudioLines,
+  audio_generation: Music2,
+  talking_video: Clapperboard,
+  voice_conversion: Mic,
+  audio_tools: Wrench,
+  asr: Captions,
+  speech_analysis: Activity,
+};
+
 /** What a family is shown as: audio.cpp's category, except that its talking-portrait
  *  models (filed under audio generation) are their own kind, and its "community"
  *  models go by what they do. */
@@ -236,7 +257,9 @@ export function AudioCppBrowser({
   refreshTick?: number;
 }) {
   const { t } = useI18n();
+  const needs = useNeeds();
   const pushToast = useAppStore((s) => s.pushToast);
+  const locale = useAppStore((s) => s.locale);
   const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [state, setState] = useState<AudioCppState | null>(null);
@@ -249,7 +272,6 @@ export function AudioCppBrowser({
   const [category, setCategory] = useState("");
   const [installedOnly, setInstalledOnly] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const detailsRef = useRef<HTMLElement>(null);
 
   const refresh = async () => {
     try {
@@ -276,12 +298,6 @@ export function AudioCppBrowser({
     const timer = window.setInterval(() => void load(), 1500);
     return () => window.clearInterval(timer);
   }, [anyBusy]);
-
-  useEffect(() => {
-    if (selected && !window.matchMedia("(min-width: 64rem)").matches) {
-      detailsRef.current?.scrollIntoView({ block: "start" });
-    }
-  }, [selected]);
 
   // Report each download's end once, when it stops running.
   const seen = useRef<Record<string, string>>({});
@@ -354,7 +370,11 @@ export function AudioCppBrowser({
     }
   };
 
-  const removePackage = async (id: string) => {
+  const removePackage = async ({ id, name }: AudioCppPackage) => {
+    if (
+      !window.confirm(t("Remove {name} from this PC? You can download it again later.", { name }))
+    )
+      return;
     try {
       await apiFetch(`/api/v1/audio-cpp/packages/${encodeURIComponent(id)}`, { method: "DELETE" });
       void refreshBootstrap();
@@ -364,27 +384,8 @@ export function AudioCppBrowser({
     }
   };
 
-  if (loadError && !state) {
-    return (
-      <div role="alert" className="rf-panel rounded-lg p-4 text-sm space-y-2">
-        <p>{loadError}</p>
-        <button
-          type="button"
-          className="rf-btn-secondary px-3 py-1.5"
-          onClick={() => void refresh()}
-        >
-          {t("Retry")}
-        </button>
-      </div>
-    );
-  }
-  if (!state) {
-    return (
-      <p role="status" className="p-3 text-sm text-[var(--rf-text-muted)]">
-        {t("Loading...")}
-      </p>
-    );
-  }
+  if (!state)
+    return <ListState loading={!loadError} error={loadError} onRetry={() => void refresh()} />;
 
   const gpu = state.gpu_vram_bytes ?? null;
   const fitsGpu = (pkg: AudioCppPackage) =>
@@ -483,7 +484,9 @@ export function AudioCppBrowser({
 
   /** A version's main action, full width: Download, progress with Cancel, or Installed. */
   const versionAction = (pkg: AudioCppPackage, blocked: boolean, large = false) => {
-    const pad = large ? "py-2" : "py-1.5";
+    const button = `flex w-full items-center justify-center gap-1.5 px-2 ${
+      large ? "min-h-10 text-sm" : "min-h-8 text-xs"
+    }`;
     if (isDownloading(pkg)) {
       const progress = progressOf(pkg);
       return (
@@ -496,29 +499,18 @@ export function AudioCppBrowser({
                   (progress !== null ? ` · ${Math.round(progress * 100)}%` : "")
                 : t("Downloading...")}
             </span>
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                void cancelPackage(pkg.id);
-              }}
-              title={t("Cancel download")}
-              aria-label={t("Cancel download")}
-              className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer shrink-0"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+            <IconButton
+              icon={X}
+              label={t("Cancel download")}
+              onClick={() => void cancelPackage(pkg.id)}
+            />
           </div>
         </div>
       );
     }
     if (isReady(pkg)) {
       return (
-        <button
-          type="button"
-          disabled
-          className={`w-full ${pad} text-xs flex items-center justify-center gap-1.5 rf-btn-secondary opacity-60`}
-        >
+        <button type="button" disabled className={`${button} rf-btn-secondary`}>
           <Check className="w-3.5 h-3.5" />
           <span>{t("Installed")}</span>
         </button>
@@ -526,11 +518,7 @@ export function AudioCppBrowser({
     }
     if (blocked) {
       return (
-        <button
-          type="button"
-          disabled
-          className={`w-full ${pad} text-xs flex items-center justify-center gap-1.5 rf-btn-secondary opacity-60`}
-        >
+        <button type="button" disabled className={`${button} rf-btn-secondary`}>
           <span>{t("Cannot run here")}</span>
         </button>
       );
@@ -541,11 +529,8 @@ export function AudioCppBrowser({
           type="button"
           disabled={busy[pkg.id]}
           title={pkg.download?.error || t("Not on Hugging Face")}
-          onClick={(event) => {
-            event.stopPropagation();
-            void checkAvailability(pkg.id);
-          }}
-          className={`w-full ${pad} text-xs flex items-center justify-center gap-1.5 rf-btn-secondary cursor-pointer disabled:opacity-50`}
+          onClick={() => void checkAvailability(pkg.id)}
+          className={`${button} rf-btn-secondary cursor-pointer`}
         >
           <RefreshCw className="w-3.5 h-3.5" />
           <span>{t("Not on Hugging Face")}</span>
@@ -559,11 +544,8 @@ export function AudioCppBrowser({
         type="button"
         disabled={busy[pkg.id]}
         title={pkg.download?.phase === "failed" ? pkg.download.error : undefined}
-        onClick={(event) => {
-          event.stopPropagation();
-          void installPackage(pkg.id);
-        }}
-        className={`w-full ${pad} text-xs flex items-center justify-center gap-1.5 rf-btn-primary cursor-pointer disabled:opacity-50`}
+        onClick={() => void installPackage(pkg.id)}
+        className={`${button} ${large ? "rf-btn-primary" : "rf-btn-secondary"} cursor-pointer`}
       >
         {busy[pkg.id] ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -582,97 +564,60 @@ export function AudioCppBrowser({
     tab === "unsupported"
       ? "text-[var(--rf-danger)]"
       : tab === "experimental"
-        ? "text-[var(--rf-warning,#f59e0b)]"
+        ? "text-[var(--rf-warning)]"
         : "text-[var(--rf-text-muted)]";
 
   const card = (entry: AudioCppFamily) => {
     const group = chosenModel(entry);
     const version = group ? chosenVersion(group) : null;
-    const blocked = entry.support === "unsupported";
-    const fits = version ? fitsGpu(version) : null;
+    const versions = familyModels(entry).reduce((sum, item) => sum + item.length, 0);
+    const Icon = KIND_ICONS[kindOf(entry)] ?? Music2;
     return (
-      // A panel that opens the details; its own button downloads, like the other pages.
-      <div
+      <ModelCard
         key={entry.family}
-        role="button"
-        tabIndex={0}
-        onClick={() => setSelected(entry.family)}
-        onKeyDown={(event) => {
-          if (
-            event.target === event.currentTarget &&
-            (event.key === "Enter" || event.key === " ")
-          ) {
-            event.preventDefault();
-            setSelected(entry.family);
-          }
-        }}
-        className={`rf-panel rounded-xl overflow-hidden flex flex-col text-left cursor-pointer border-2 ${
-          selected === entry.family ? "border-[var(--rf-accent)]" : "border-transparent"
-        }`}
-      >
-        <div className="w-full aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
-          <ModelPlaceholder media="audio" />
-          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-xs text-white uppercase">
+        media="audio"
+        picture={false}
+        label={
+          <span className="flex items-center gap-1.5">
+            <Icon aria-hidden className="h-3.5 w-3.5 shrink-0" />
             {categoryLabel(kindOf(entry))}
           </span>
-          <span
-            className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-black/70 text-xs text-white"
-            title={t("Runs on")}
-          >
-            {backendName(entry.runs_on)}
-          </span>
-          {familyInstalled(entry) && (
-            <span
-              className="absolute bottom-2 left-2 p-1 rounded-full bg-black/70 text-[var(--rf-success,#4ade80)]"
-              title={t("Installed")}
-            >
-              <Check className="w-3 h-3" />
-            </span>
-          )}
-          {entry.support === "experimental" && (
-            <span
-              className="absolute bottom-2 right-2 p-1 rounded-full bg-black/70 text-[var(--rf-warning,#f59e0b)]"
-              title={t(entry.support_note || "Experimental")}
-            >
-              <TriangleAlert className="w-3 h-3" />
-            </span>
-          )}
-        </div>
-        <div className="p-2.5 flex-1 flex flex-col justify-between gap-2 text-xs">
-          <div className="space-y-1 min-w-0">
-            <div className="text-xs font-medium line-clamp-2">{entry.name}</div>
-            <p className="text-[var(--rf-text-dim)] line-clamp-2">{entry.description}</p>
-            {version && (
-              <div className="text-[var(--rf-text-muted)] truncate">
+        }
+        title={entry.name}
+        description={entry.description}
+        facts={
+          version && (
+            <>
+              <div>{needs(downloadBytes(version), version.vram_bytes)}</div>
+              <div>
                 {variantName(version, group)}
-                {familyModels(entry).length > 1 || group.length > 1
-                  ? ` · ${t("{count} versions", {
-                      count: familyModels(entry).reduce((sum, item) => sum + item.length, 0),
-                    })}`
-                  : ""}
+                {versions > 1 ? ` · ${t("{count} versions", { count: versions })}` : ""}
               </div>
+            </>
+          )
+        }
+        badges={
+          <>
+            {familyInstalled(entry) && (
+              <Badge tone="success">
+                <Check aria-hidden className="h-3 w-3" />
+                {t("Installed")}
+              </Badge>
             )}
-            {version && (
-              <div className="flex items-center justify-between gap-2 text-[var(--rf-text-dim)] tabular-nums">
-                <span className="flex items-center gap-1" title={t("Download size")}>
-                  <HardDrive className="w-3 h-3" />
-                  {formatSize(downloadBytes(version)) || "…"}
-                </span>
-                <span
-                  className={`flex items-center gap-1 ${
-                    fits === false ? "text-[var(--rf-warning,#f59e0b)]" : ""
-                  }`}
-                  title={t("Estimated VRAM")}
-                >
-                  <Cpu className="w-3 h-3" />
-                  {version.vram_bytes != null ? formatSize(version.vram_bytes) : "…"}
-                </span>
-              </div>
+            <FitBadge fits={version ? fitsGpu(version) : null} />
+            {entry.runs_on === "cpu" && <Badge>{t("Runs on {backend}", { backend: "CPU" })}</Badge>}
+            {entry.support === "experimental" && (
+              <Badge tone="warning" title={t(entry.support_note || "Experimental")}>
+                {t("Experimental")}
+              </Badge>
             )}
-          </div>
-          {version && versionAction(version, blocked)}
-        </div>
-      </div>
+          </>
+        }
+        selected={selected === entry.family}
+        onOpen={() => setSelected(entry.family)}
+      >
+        {version && !isReady(version) && versionAction(version, entry.support === "unsupported")}
+      </ModelCard>
     );
   };
 
@@ -693,36 +638,38 @@ export function AudioCppBrowser({
       // RF's verification on this kind of GPU (Supported) outranks audio.cpp's list.
       entry.support !== "supported";
     return (
-      <aside
-        ref={detailsRef}
-        className="rf-elevated rounded-xl border border-[var(--rf-border)] p-4 min-w-0 w-full lg:w-[21rem] lg:sticky lg:top-0 lg:max-h-[calc(100dvh-13rem)] overflow-y-auto space-y-3 text-xs"
+      <DetailsPanel
+        id={entry.family}
+        title={entry.name}
+        subtitle={[
+          categoryLabel(kindOf(entry)),
+          t("Runs on {backend}", { backend: backendName(entry.runs_on) }),
+          t(SUPPORT_LABELS[entry.support]),
+        ].join(" · ")}
+        onClose={() => setSelected(null)}
+        footer={
+          version && (
+            <>
+              <div className="min-w-0 flex-1">{versionAction(version, blocked, true)}</div>
+              {version.installed && !isDownloading(version) && (
+                <IconButton
+                  icon={Trash2}
+                  label={t("Remove")}
+                  variant="danger"
+                  className="h-10! w-10!"
+                  onClick={() => void removePackage(version)}
+                />
+              )}
+            </>
+          )
+        }
       >
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="text-sm font-semibold">{entry.name}</h3>
-            <div className="text-[var(--rf-text-muted)]">
-              {[
-                categoryLabel(kindOf(entry)),
-                t("Runs on {backend}", { backend: backendName(entry.runs_on) }),
-                t(SUPPORT_LABELS[entry.support]),
-              ].join(" · ")}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setSelected(null)}
-            title={t("Close")}
-            aria-label={t("Close")}
-            className="p-1 rounded rf-btn-secondary cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <p className="text-[var(--rf-text-muted)] whitespace-pre-wrap">{entry.description}</p>
+        <p className="text-sm whitespace-pre-wrap text-[var(--rf-text-muted)]">
+          {entry.description}
+        </p>
 
         {(entry.support_note || entry.limitation || showBackendWarning) && (
-          <div className="rf-panel rounded-lg p-2.5 space-y-1">
+          <div className="space-y-1">
             {entry.support_note && (
               <div className={supportNoteClass(entry.support)}>{t(entry.support_note)}</div>
             )}
@@ -746,46 +693,31 @@ export function AudioCppBrowser({
         {(uses.length > 0 || entry.adapters || entry.status) && (
           <div className="flex flex-wrap gap-1">
             {uses.map((use) => (
-              <span
-                key={`${use.place}-${use.label}`}
-                className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)]"
-                title={use.place === "create" ? t("Create") : t("Editor")}
-              >
-                {t(use.label)}
-                <span className="text-[var(--rf-text-dim)]">
-                  {" · "}
-                  {use.place === "create" ? t("Create") : t("Editor")}
-                </span>
-              </span>
+              <Badge key={`${use.place}-${use.label}`}>
+                {t(use.label)} · {use.place === "create" ? t("Create") : t("Editor")}
+              </Badge>
             ))}
-            {entry.adapters && (
-              <span className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)]">{t("Adapters")}</span>
-            )}
+            {entry.adapters && <Badge>{t("Adapters")}</Badge>}
             {entry.status && entry.status !== "supported" && entry.support !== "unsupported" && (
-              <span
-                className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)]"
-                title={t("How audio.cpp itself rates this model")}
-              >
+              <Badge title={t("How audio.cpp itself rates this model")}>
                 {t("audio.cpp: {status}", {
                   status: t(STATUS_LABELS[entry.status] || entry.status),
                 })}
-              </span>
+              </Badge>
             )}
           </div>
         )}
 
         {entry.languages.some((language) => language !== "auto") && (
-          <div className="rf-panel rounded-lg p-2.5 space-y-1">
-            <div className="font-semibold">{t("Languages")}</div>
-            <div className="text-[var(--rf-text-muted)] [overflow-wrap:anywhere]">
-              {entry.languages.join(", ")}
-            </div>
-          </div>
+          <DetailsPart title={t("Languages")}>
+            <p className="text-[var(--rf-text-muted)] [overflow-wrap:anywhere]">
+              {entry.languages.map((code) => languageLabel(code, locale)).join(", ")}
+            </p>
+          </DetailsPart>
         )}
 
         {groups.length > 1 && group && (
-          <div className="space-y-1">
-            <div className="font-semibold">{t("Model")}</div>
+          <DetailsPart title={t("Model")}>
             <RfSelect
               size="sm"
               value={group[0].id}
@@ -800,16 +732,14 @@ export function AudioCppBrowser({
               className="w-full"
               ariaLabel={t("Model")}
             />
-          </div>
+          </DetailsPart>
         )}
 
         {group && version && (
-          <div className="rf-panel rounded-lg p-2.5 space-y-1.5">
-            <div className="font-semibold">{t("Version")}</div>
+          <DetailsPart title={t("Version")}>
             {/* Each version with its size and VRAM; the chosen one is downloaded. */}
             <div role="radiogroup" aria-label={t("Version")} className="space-y-1">
               {group.map((pkg) => {
-                const pkgFits = fitsGpu(pkg);
                 return (
                   <button
                     key={pkg.id}
@@ -818,90 +748,59 @@ export function AudioCppBrowser({
                     aria-checked={pkg.id === version.id}
                     onClick={() => setPicked((prev) => ({ ...prev, [group[0].id]: pkg.id }))}
                     title={pkg.id}
-                    className={`w-full rounded-md px-2 py-1.5 text-left border cursor-pointer ${
+                    className={`w-full cursor-pointer rounded-lg border px-2.5 py-1.5 text-left ${
                       pkg.id === version.id
                         ? "border-[var(--rf-accent)] bg-[var(--rf-accent-soft)]"
                         : "border-[var(--rf-border)] hover:bg-[var(--rf-bg-hover)]"
                     }`}
                   >
                     <span className="flex items-center justify-between gap-2">
-                      <span className="font-medium truncate">{variantName(pkg, group)}</span>
-                      <span className="flex items-center gap-1 shrink-0 text-xs">
+                      <span className="flex min-w-0 items-center gap-1 text-sm font-medium">
                         {isReady(pkg) && (
-                          <Check className="w-3 h-3 text-[var(--rf-success,#4ade80)]" />
+                          <Check
+                            aria-label={t("Installed")}
+                            className="h-3.5 w-3.5 shrink-0 text-[var(--rf-success)]"
+                          />
                         )}
-                        {group.length > 1 && gpu !== null && pkg.id === recommended?.id && (
-                          <span className="rounded px-1 py-0.5 bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]">
-                            {t("Best for your GPU")}
-                          </span>
-                        )}
+                        <span className="truncate">{variantName(pkg, group)}</span>
                       </span>
+                      {group.length > 1 && gpu !== null && pkg.id === recommended?.id && (
+                        <Badge tone="accent">{t("Best for your GPU")}</Badge>
+                      )}
                     </span>
-                    <span className="flex items-center gap-3 text-xs text-[var(--rf-text-dim)] tabular-nums">
-                      <span className="flex items-center gap-1">
-                        <HardDrive className="w-3 h-3" />
-                        {formatSize(downloadBytes(pkg)) || "…"}
-                      </span>
-                      <span
-                        className={`flex items-center gap-1 ${
-                          pkgFits === false ? "text-[var(--rf-warning,#f59e0b)]" : ""
-                        }`}
-                      >
-                        <Cpu className="w-3 h-3" />
-                        {pkg.vram_bytes != null ? `~${formatSize(pkg.vram_bytes)}` : "…"}
-                      </span>
+                    <span className="rf-hint block tabular-nums">
+                      {needs(downloadBytes(pkg), pkg.vram_bytes) || "…"}
                     </span>
                   </button>
                 );
               })}
             </div>
             {qualityNote(version.precision) && (
-              <div className="text-[var(--rf-text-dim)]">
-                {t(qualityNote(version.precision) ?? "")}
-              </div>
+              <p className="rf-hint">{t(qualityNote(version.precision) ?? "")}</p>
             )}
-          </div>
+          </DetailsPart>
         )}
 
         {version && (
-          <div className="rf-panel rounded-lg p-2.5 space-y-1">
-            <div className="font-semibold">{t("Estimated VRAM")}</div>
-            <div>
-              {version.vram_bytes != null ? `~${formatSize(version.vram_bytes)}` : "…"}
-              {gpu !== null && ` / ${formatSize(gpu)}`}
-              {fits === true && ` · ${t("Fits in VRAM")}`}
-              {fits === false && ` · ${t("Uses system RAM, slower")}`}
+          <DetailsPart title={t("Estimated VRAM")}>
+            <div className="flex flex-wrap items-center gap-2 tabular-nums">
+              <span>
+                {version.vram_bytes != null ? `~${formatSize(version.vram_bytes)}` : "…"}
+                {gpu !== null && ` / ${formatSize(gpu)}`}
+              </span>
+              <FitBadge fits={fits} />
             </div>
             {version.parts.length > 0 && (
-              <div className="text-[var(--rf-text-dim)]">
+              <p className="rf-hint">
                 {t("Includes: {parts}", {
                   parts: version.parts.map((part) => part.name).join(", "),
                 })}
-              </div>
+              </p>
             )}
-            {version.gated && (
-              <div className="text-[var(--rf-text-dim)]">{t("needs a Hugging Face token")}</div>
-            )}
-          </div>
+            {version.gated && <p className="rf-hint">{t("needs a Hugging Face token")}</p>}
+          </DetailsPart>
         )}
-
-        {version && (
-          <div className="flex gap-2 items-start sticky bottom-0 py-2 bg-[var(--rf-bg-elevated)]">
-            <div className="flex-1 min-w-0">{versionAction(version, blocked, true)}</div>
-            {version.installed && !isDownloading(version) && (
-              <button
-                type="button"
-                onClick={() => void removePackage(version.id)}
-                title={t("Remove")}
-                aria-label={t("Remove")}
-                className="rf-btn-secondary px-3 py-2 flex items-center gap-1 cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        )}
-      </aside>
+      </DetailsPanel>
     );
   };
 
@@ -910,7 +809,7 @@ export function AudioCppBrowser({
     matching.filter((entry) => entry.support === tab).length;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {loadError && (
         <div
           role="alert"
@@ -919,7 +818,7 @@ export function AudioCppBrowser({
           <p className="flex-1">{loadError}</p>
           <button
             type="button"
-            className="rf-btn-secondary px-3 py-1.5"
+            className="rf-btn-secondary min-h-8 cursor-pointer px-3 text-xs"
             onClick={() => void refresh()}
           >
             {t("Retry")}
@@ -969,7 +868,7 @@ export function AudioCppBrowser({
           onClick={() => void installRuntime()}
           className={`${
             upToDate ? "rf-btn-secondary" : "rf-btn-primary"
-          } px-3 py-1 flex items-center gap-1.5 cursor-pointer disabled:opacity-50`}
+          } flex min-h-8 cursor-pointer items-center gap-1.5 px-3`}
         >
           {installing ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -988,24 +887,16 @@ export function AudioCppBrowser({
 
       {/* Filters, as on the other pages: kind chips, then support and installed. */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Kind")}>
-          {[{ name: "", count: inSupport.length }, ...categories].map((entry) => (
-            <button
-              key={entry.name}
-              type="button"
-              aria-pressed={category === entry.name}
-              onClick={() => setCategory(entry.name)}
-              className={`px-2.5 py-1 rounded-full cursor-pointer ${
-                category === entry.name
-                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-semibold"
-                  : "rf-btn-secondary"
-              }`}
-            >
-              {entry.name ? categoryLabel(entry.name) : t("All")}{" "}
-              <span className="opacity-60">{entry.count}</span>
-            </button>
-          ))}
-        </div>
+        <FilterChips
+          label={t("Kind")}
+          value={category}
+          onChange={setCategory}
+          chips={[{ name: "", count: inSupport.length }, ...categories].map((entry) => ({
+            value: entry.name,
+            label: entry.name ? categoryLabel(entry.name) : t("All"),
+            count: entry.count,
+          }))}
+        />
         <div className="flex flex-wrap items-center gap-2">
           <RfSelect
             size="sm"
@@ -1021,7 +912,7 @@ export function AudioCppBrowser({
             className="min-w-[10rem]"
             ariaLabel={t("audio.cpp support")}
           />
-          <label className="flex items-center gap-1 cursor-pointer select-none">
+          <label className="flex min-h-8 cursor-pointer items-center gap-1.5 px-1 select-none">
             <input
               type="checkbox"
               checked={installedOnly}
@@ -1031,18 +922,14 @@ export function AudioCppBrowser({
           </label>
         </div>
       </div>
-      <p className="text-xs text-[var(--rf-text-dim)]">{t(SUPPORT_HINTS[support])}</p>
+      <p className="rf-hint">{t(SUPPORT_HINTS[support])}</p>
 
       <div className="flex min-w-0 flex-col-reverse lg:flex-row lg:items-start gap-4">
         <div className="min-w-0 flex-1">
           {families.length === 0 ? (
-            <p role="status" className="p-3 text-sm text-[var(--rf-text-muted)]">
-              {t("No results")}
-            </p>
+            <ListState loading={false} onRetry={() => void refresh()} />
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),1fr))] gap-3">
-              {families.map(card)}
-            </div>
+            <div className={MODEL_GRID}>{families.map(card)}</div>
           )}
         </div>
         {family && details(family)}

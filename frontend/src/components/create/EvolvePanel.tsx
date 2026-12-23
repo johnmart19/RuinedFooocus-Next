@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Shuffle } from "lucide-react";
 import { apiFetch } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -45,14 +47,9 @@ export function EvolvePanel({
   };
 
   return (
-    <div className="rf-panel rounded-xl p-3 space-y-2.5">
-      <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
-        {t("Prompt variations")}
-      </div>
+    <CollapsibleSection title={t("Prompt variations")}>
       <div>
-        <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
-          {t("Variation method")}
-        </label>
+        <label className="rf-label mb-1.5 block">{t("Variation method")}</label>
         <RfSelect
           value={method}
           onChange={setMethod}
@@ -61,34 +58,26 @@ export function EvolvePanel({
           className="w-full"
         />
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <label className="text-xs text-[var(--rf-text-muted)]">
-          {t("Variation strength %")} ({strength})
-          <input
-            type="range"
-            min={5}
-            max={100}
-            value={strength}
-            onChange={(e) => setStrength(Number(e.target.value))}
-            className="w-full accent-[var(--rf-accent)]"
-          />
-        </label>
-        <label className="text-xs text-[var(--rf-text-muted)]">
-          {t("Variations")} ({count})
-          <input
-            type="range"
-            min={1}
-            max={8}
-            value={count}
-            onChange={(e) => setCount(Number(e.target.value))}
-            className="w-full accent-[var(--rf-accent)]"
-          />
-        </label>
-      </div>
+      <SliderNumberField
+        label={t("Variation strength %")}
+        value={strength}
+        min={5}
+        max={100}
+        step={1}
+        onChange={(next) => setStrength(Math.max(5, Math.min(100, Math.round(next))))}
+      />
+      <SliderNumberField
+        label={t("Variations")}
+        value={count}
+        min={1}
+        max={8}
+        step={1}
+        onChange={(next) => setCount(Math.max(1, Math.min(8, Math.round(next))))}
+      />
       <button
         disabled={busy || !prompt.trim()}
         onClick={() => void preview()}
-        className="rf-btn-secondary w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+        className="rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
       >
         <Shuffle className="w-3.5 h-3.5" />
         {t("Preview variations")}
@@ -114,12 +103,12 @@ export function EvolvePanel({
               onPrompt(result.batch_prompt);
               pushToast("info", t("Each variation becomes one image when you generate."));
             }}
-            className="rf-btn-secondary w-full py-1.5 text-xs cursor-pointer"
+            className="rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] cursor-pointer"
           >
             {t("Use all as a batch")}
           </button>
         </>
       )}
-    </div>
+    </CollapsibleSection>
   );
 }

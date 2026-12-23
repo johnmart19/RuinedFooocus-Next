@@ -8,6 +8,7 @@ import { MediaInspector } from "@/components/workspace/MediaInspector";
 import { PromptDock } from "@/components/workspace/PromptDock";
 import { WorkspaceHeader } from "@/components/workspace/WorkspaceHeader";
 import { WorkspaceStage } from "@/components/workspace/WorkspaceStage";
+import { stageInputs } from "@/components/workspace/stageInputs";
 import { useI18n } from "@/i18n/useI18n";
 import { buildGenerationPayload } from "@/lib/requestBuilder";
 import {
@@ -484,44 +485,53 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     });
   };
 
+  const configLoading = Boolean(
+    draft.checkpoint && task === "generate" && (!storedConfig || !configReady(storedConfig, draft)),
+  );
+  // The empty stage asks for the start files; once it shows something, the settings do.
+  const shownOnStage =
+    isRunning || results.length > 0 ? [] : stageInputs(caps, activeConfig?.media);
+
   // The seed the backend read from the last completed job's first picture.
   const lastSeed =
     activeJob?.status === "completed" && typeof activeJob.seed === "number" ? activeJob.seed : null;
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col p-3 gap-3 overflow-hidden">
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
       <WorkspaceHeader
         workspace={workspace}
         task={task}
         onTaskChange={(nextTask) => setWorkspaceTask(workspace, nextTask)}
         audioEngine={audioEngine}
         onAudioEngineChange={(engine) => setAudioEngine(engine)}
-        family={activeConfig?.family || null}
-        caps={caps}
         notices={notices}
         onDismissNotices={() => dismissNotices(workspace)}
       />
 
       {task === "process" ? (
         workspace === "images" ? (
-          <div className="flex-1 min-h-0 flex flex-col overflow-hidden rounded-xl border border-[var(--rf-border)]">
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
             <EditorPage />
           </div>
         ) : (
-          <MediaEditor
-            kind={workspace}
-            source={mediaSources[workspace]}
-            onSource={(next) => setMediaSource(workspace, next)}
-            engineFilter={workspace === "audio" ? audioEngine : undefined}
-          />
+          <div className="flex-1 min-h-0 flex flex-col p-3">
+            <MediaEditor
+              kind={workspace}
+              source={mediaSources[workspace]}
+              onSource={(next) => setMediaSource(workspace, next)}
+              engineFilter={workspace === "audio" ? audioEngine : undefined}
+            />
+          </div>
         )
       ) : (
-        <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 overflow-y-auto lg:overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 p-3 overflow-y-auto lg:overflow-hidden">
           {/* Left / Center Stage + Prompt Dock */}
           <div className="flex-1 min-w-0 min-h-[32rem] lg:min-h-0 flex flex-col gap-3">
             <WorkspaceStage
               caps={caps}
               draft={draft}
+              config={activeConfig}
+              issue={validationIssues[0] || null}
               activeJob={activeJob}
               isRunning={isRunning}
               defaultImageUrl={bootstrap?.default_image_url || null}
@@ -567,11 +577,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
                   ? { message: configError, onRetry: () => setConfigRefresh((n) => n + 1) }
                   : null
               }
-              configLoading={Boolean(
-                draft.checkpoint &&
-                task === "generate" &&
-                (!storedConfig || !configReady(storedConfig, draft)),
-              )}
+              configLoading={configLoading}
               onGenerate={() => void handleGenerate()}
               onStop={() => void handleStop()}
               isPaused={activeJob?.status === "paused"}
@@ -611,6 +617,8 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
                 onConfigUpdated={handleConfigUpdated}
                 onResetSection={(section) => resetSection(workspace, section)}
                 onRetryRoute={() => setRouteRetry((n) => n + 1)}
+                loading={configLoading && !configError}
+                shownOnStage={shownOnStage}
               />
             )}
           </aside>

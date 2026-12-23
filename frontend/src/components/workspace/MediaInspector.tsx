@@ -1,27 +1,37 @@
 import React from "react";
 import { OptionGroups } from "@/components/templates/OptionGroups";
 import { PlayWhileGenerating } from "@/components/media/StreamPlayback";
-import { Boxes, Dices, RotateCcw } from "lucide-react";
+import { Boxes, Loader2, RotateCcw } from "lucide-react";
 import type { BootstrapPayload, ModelConfigPayload } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { VideoPanel } from "@/components/create/VideoPanel";
 import { TemplateOptionField } from "@/components/templates/TemplateOptionField";
 import { OptionList } from "@/components/templates/OptionList";
+import { splitExpert } from "@/components/workspace/expertOptions";
+import { MediaInputs } from "@/components/workspace/MediaInputs";
 import { RouteStatus } from "@/components/workspace/RouteStatus";
-import { bucketForWorkspace, useWorkspaceStore } from "@/stores/useWorkspaceStore";
-import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
-import { apiFetch } from "@/api/client";
-import { SpeedPanel } from "@/components/workspace/SpeedPanel";
 import { SamplingPanel } from "@/components/workspace/SamplingPanel";
+import { SeedField } from "@/components/workspace/SeedField";
+import { SettingsList } from "@/components/workspace/SettingsList";
+import { SizeFields } from "@/components/workspace/SizeFields";
+import { SpeedPanel } from "@/components/workspace/SpeedPanel";
+import type { InputKind } from "@/components/workspace/stageInputs";
+import { WorkflowPicker } from "@/components/workspace/WorkflowPicker";
+import { bucketForWorkspace, useWorkspaceStore } from "@/stores/useWorkspaceStore";
+import { Badge } from "@/components/ui/Badge";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { IconButton } from "@/components/ui/IconButton";
+import { apiFetch } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
+import { familyLabel } from "@/lib/familyLabel";
 import { languageSummary } from "@/lib/languages";
 import {
-  NEEDS_VIEWS,
   countSectionOverrides,
   generateModels,
   getTemplateOptionValue,
   inputLabels,
   describeWays,
+  inputFieldHint,
   activeReader,
   shownOptions,
   needsLabels,
@@ -35,6 +45,8 @@ import { useAppStore } from "@/stores/useAppStore";
 
 const ONE_OF = "Needs one of these inputs";
 
+const NONE: never[] = [];
+
 export const MediaInspector: React.FC<{
   bootstrap: BootstrapPayload | null;
   config: ModelConfigPayload | null;
@@ -47,6 +59,10 @@ export const MediaInspector: React.FC<{
   /** Asks again which workflow Automatic runs, after it failed. */
   onRetryRoute?: () => void;
   onResetSection: (section: string) => void;
+  /** The chosen model's settings are on their way. */
+  loading?: boolean;
+  /** Start files the empty stage asks for, so they are not asked for here as well. */
+  shownOnStage?: InputKind[];
 }> = ({
   bootstrap,
   config,
@@ -58,6 +74,8 @@ export const MediaInspector: React.FC<{
   onConfigUpdated,
   onRetryRoute,
   onResetSection,
+  loading = false,
+  shownOnStage = NONE,
 }) => {
   const { t } = useI18n();
   const locale = useAppStore((s) => s.locale);
@@ -73,8 +91,31 @@ export const MediaInspector: React.FC<{
     [...caps.primaryTemplateOptions, ...caps.advancedTemplateOptions],
     draft.templateValues,
   );
-  const primaryShown = shownOptions(caps.primaryTemplateOptions, read);
-  const advancedShown = shownOptions(caps.advancedTemplateOptions, read);
+  const { common: primaryShown, expert } = splitExpert(
+    shownOptions(caps.primaryTemplateOptions, read),
+  );
+  const advancedShown = [...expert, ...shownOptions(caps.advancedTemplateOptions, read)];
+  const media = activeConfig?.media;
+  const inputs = (
+    [
+      ["image", caps.supportsMediaImage],
+      ["video", caps.supportsMediaVideo],
+      ["audio", caps.supportsMediaAudio],
+    ] as Array<[InputKind, boolean]>
+  )
+    .filter(([kind, takes]) => takes && !shownOnStage.includes(kind))
+    .map(([kind]) => kind);
+  // A file the model only can use (Wan's control video) waits in the list below.
+  const extra = inputs.filter(
+    (kind) => kind !== "image" && inputFieldHint(media, kind)?.startsWith("Optional"),
+  );
+  const mainInputs = inputs.filter((kind) => !extra.includes(kind));
+  // What it can work from. What it needs is in its name above and beside each file.
+  const optionalInputs = inputLabels(media, caps.supportsPrompt).filter(
+    (label) => !label.startsWith("Needs"),
+  );
+  const task = activeConfig?.audiocpp?.task;
+  const speaks = caps.isAudioCpp && task !== "music" && task !== "sfx";
 
   const modelLabel = caps.isAudioCpp
     ? t("Audio.cpp model")
@@ -92,24 +133,17 @@ export const MediaInspector: React.FC<{
         ? t("No 3D models installed")
         : t("No video models installed");
 
-  const handleResolutionPick = (val: string) => {
-    const patch: Partial<WorkspaceDraft> = { aspectRatio: val, followSize: false };
-    if (val !== "Custom...") {
-      const m = val.match(/^(\d+)\s*[×x]\s*(\d+)/i);
-      if (m) {
-        patch.width = Number(m[1]);
-        patch.height = Number(m[2]);
-      }
-    }
-    onUpdateDraft(patch);
-  };
-
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3">
+    <div className="flex-1 min-h-0 overflow-y-auto space-y-5 p-4">
       {/* Model Selector */}
       <div className="space-y-1.5" data-rf-field="checkpoint config">
         <div className="flex items-center justify-between gap-2">
-          <label className="text-xs font-semibold text-[var(--rf-text-muted)]">{modelLabel}</label>
+          <h3 className="rf-heading flex min-w-0 items-center gap-2">
+            <span className="truncate">{modelLabel}</span>
+            {activeConfig?.family && activeConfig.family !== "Unknown" && (
+              <Badge>{familyLabel(activeConfig.family)}</Badge>
+            )}
+          </h3>
           {bootstrap && (
             <button
               type="button"
@@ -122,7 +156,7 @@ export const MediaInspector: React.FC<{
                   ? t("Every Audio.cpp model, with its size and VRAM, to download")
                   : t("Every model ComfyUI offers for this, with its size, to download")
               }
-              className="text-xs text-[var(--rf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
+              className="flex min-h-6 shrink-0 cursor-pointer items-center gap-1 text-xs text-[var(--rf-accent-text)] hover:underline"
             >
               <Boxes className="w-3 h-3" />
               {models.length === 0 ? t("Browse models") : t("More models")}
@@ -131,6 +165,7 @@ export const MediaInspector: React.FC<{
         </div>
 
         <RfSelect
+          ariaLabel={modelLabel}
           value={draft.checkpoint}
           onChange={onSelectCheckpoint}
           searchable
@@ -153,30 +188,18 @@ export const MediaInspector: React.FC<{
           className="w-full"
         />
 
-        {activeConfig?.media && (
+        {loading && !activeConfig && (
+          <p role="status" className="rf-hint flex items-center gap-1.5 pt-1">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            {t("Loading this model's settings…")}
+          </p>
+        )}
+
+        {optionalInputs.length > 1 && (
           <div className="flex flex-wrap gap-1" data-section="model-inputs">
-            {inputLabels(activeConfig.media, caps.supportsPrompt).map((label) => {
-              // A requirement the workspace already has an input for reads as met.
-              const met =
-                ((label === "Needs an image" || label === NEEDS_VIEWS) && !!draft.startImage) ||
-                (label === "Needs a video" && !!draft.inputVideo) ||
-                (label === "Needs audio" && !!draft.inputAudio);
-              return (
-                <span
-                  key={label}
-                  className={`rounded px-1.5 py-0.5 text-xs ${
-                    label.startsWith("Needs") && !met
-                      ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]"
-                      : "bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)]"
-                  }`}
-                >
-                  {met && "✓ "}
-                  {label === ONE_OF
-                    ? `${t(label)}: ${describeWays(activeConfig.media?.ways ?? [], t)}`
-                    : t(label)}
-                </span>
-              );
-            })}
+            {optionalInputs.map((label) => (
+              <Badge key={label}>{t(label)}</Badge>
+            ))}
           </div>
         )}
 
@@ -187,49 +210,33 @@ export const MediaInspector: React.FC<{
             t,
           ).full;
           return spoken ? (
-            <p className="text-xs text-[var(--rf-text-muted)] leading-snug">
-              <span className="font-semibold">{t("Languages")}:</span> {spoken}
+            <p className="rf-hint line-clamp-2" title={spoken}>
+              <span className="font-medium">{t("Languages")}:</span> {spoken}
             </p>
           ) : null;
         })()}
 
-        {activeConfig?.templates?.summary && (
-          <p className="text-xs text-[var(--rf-text-dim)] leading-snug">
-            {activeConfig.templates.summary}
-          </p>
+        {/* What an audio.cpp model is; a ComfyUI model's list of workflows is under Workflow. */}
+        {!caps.supportsWorkflowTemplates && activeConfig?.templates?.summary && (
+          <p className="rf-hint">{activeConfig.templates.summary}</p>
+        )}
+        {activeConfig?.templates.route_state === "failed" && (
+          <RouteStatus
+            state="failed"
+            error={activeConfig.templates.route_error}
+            onRetry={onRetryRoute}
+          />
         )}
       </div>
 
-      {/* ComfyUI Workflow Template Picker (only when engine offers templates) */}
-      {caps.supportsWorkflowTemplates && activeConfig && (
-        <div data-rf-field="workflow" className="rf-panel rounded-xl p-3 space-y-1.5">
-          <label className="text-xs font-semibold text-[var(--rf-text-muted)] block">
-            {t("Workflow")}
-          </label>
-          <RfSelect
-            size="sm"
-            value={draft.selectedWorkflow}
-            onChange={(val) => onUpdateDraft({ selectedWorkflow: val })}
-            options={activeConfig.templates.workflows.map((w) => ({
-              value: w.value,
-              label:
-                !w.value && activeConfig.templates.active_mode
-                  ? `${w.label} · ${activeConfig.templates.active_mode}`
-                  : w.label,
-            }))}
-            className="w-full"
-          />
-          <RouteStatus
-            state={activeConfig.templates.route_state}
-            error={activeConfig.templates.route_error}
-            onRetry={onRetryRoute}
-            sourceField={
-              caps.requiresMediaVideo
-                ? "inputVideo"
-                : caps.requiresMediaAudio
-                  ? "inputAudio"
-                  : "startImage"
-            }
+      {media && mainInputs.length > 0 && (
+        <div className="space-y-3" data-rf-field="media">
+          <MediaInputs
+            kinds={mainInputs}
+            media={media}
+            caps={caps}
+            draft={draft}
+            onUpdateDraft={onUpdateDraft}
           />
         </div>
       )}
@@ -252,48 +259,18 @@ export const MediaInspector: React.FC<{
         />
       )}
 
-      {/* Media Inputs & Ranges (frames/fps/duration, startImage, inputVideo, inputAudio) */}
-      {activeConfig?.media &&
-        (activeConfig.media.length ||
-          activeConfig.media.frame_rate ||
-          activeConfig.media.duration ||
-          activeConfig.media.from_image ||
-          activeConfig.media.from_video ||
-          activeConfig.media.from_audio) && (
-          <VideoPanel
-            media={activeConfig.media}
-            length={draft.videoLength}
-            onLength={(videoLength) => onUpdateDraft({ videoLength })}
-            frameRate={draft.videoFrameRate}
-            onFrameRate={(videoFrameRate) => onUpdateDraft({ videoFrameRate })}
-            audioDuration={draft.audioDuration}
-            onAudioDuration={(audioDuration) => onUpdateDraft({ audioDuration })}
-            startImage={draft.startImage}
-            onStartImage={(startImage) => onUpdateDraft({ startImage })}
-            inputVideo={draft.inputVideo}
-            onInputVideo={(inputVideo) => onUpdateDraft({ inputVideo })}
-            inputAudio={draft.inputAudio}
-            onInputAudio={(inputAudio) => onUpdateDraft({ inputAudio })}
-            requiresImage={caps.requiresMediaImage}
-            requiresVideo={caps.requiresMediaVideo}
-            requiresAudio={caps.requiresMediaAudio}
-          />
-        )}
-
-      {caps.isAudioCpp && activeConfig?.audiocpp?.streams && (
-        <div className="rf-panel rounded-xl p-3">
-          <PlayWhileGenerating
-            checked={draft.streamAudio !== false}
-            onChange={(next) => onUpdateDraft({ streamAudio: next })}
-          />
-        </div>
-      )}
-
-      {/* Primary Template / Engine Options */}
+      {/* The options people change: a voice, lyrics, a 3D model's quality. */}
       {primaryShown.length > 0 && (
-        <div className="rf-panel rounded-xl p-3 space-y-3" data-rf-field="templateOptions">
-          <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
-            {caps.isAudioCpp ? t("Voice & Synthesis Options") : t("Workflow options")}
+        <div className="space-y-3" data-rf-field="templateOptions">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="rf-heading">{speaks ? t("Voice and speech") : t("Model options")}</h3>
+            {counts.template > 0 && (
+              <IconButton
+                icon={RotateCcw}
+                label={t("Reset section")}
+                onClick={() => onResetSection("template")}
+              />
+            )}
           </div>
           <OptionList
             options={primaryShown}
@@ -313,122 +290,119 @@ export const MediaInspector: React.FC<{
         </div>
       )}
 
-      {/* Spatial Size (only for workflows taking width/height) */}
-      {caps.supportsSize && resolutions.length > 0 && (
-        <div className="rf-panel rounded-xl p-3 space-y-2.5">
-          <div className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Size")}</div>
-          <RfSelect
-            size="sm"
-            value={draft.aspectRatio}
-            onChange={handleResolutionPick}
-            options={resolutions}
-            className="w-full"
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              type="number"
-              min={64}
-              max={8192}
-              step={8}
-              value={draft.width}
-              onChange={(e) => onUpdateDraft({ followSize: false, width: Number(e.target.value) })}
-              className="rf-input w-full px-2.5 py-1.5 text-xs"
-              aria-label={t("Width")}
-            />
-            <input
-              type="number"
-              min={64}
-              max={8192}
-              step={8}
-              value={draft.height}
-              onChange={(e) => onUpdateDraft({ followSize: false, height: Number(e.target.value) })}
-              className="rf-input w-full px-2.5 py-1.5 text-xs"
-              aria-label={t("Height")}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Sampling (only when engine/model uses steps/sampler/scheduler/CFG) */}
-      {caps.supportsSampling && (
-        <SamplingPanel
-          checkpoint={draft.checkpoint}
-          config={activeConfig}
-          performancePreset={draft.performancePreset}
-          workflow={draft.selectedWorkflow}
-          onPerformanceChange={(performancePreset) => onUpdateDraft({ performancePreset })}
-          onConfigUpdated={onConfigUpdated}
+      {media && (
+        <VideoPanel
+          media={media}
+          length={draft.videoLength}
+          onLength={(videoLength) => onUpdateDraft({ videoLength })}
+          frameRate={draft.videoFrameRate}
+          onFrameRate={(videoFrameRate) => onUpdateDraft({ videoFrameRate })}
+          audioDuration={draft.audioDuration}
+          onAudioDuration={(audioDuration) => onUpdateDraft({ audioDuration })}
         />
       )}
 
-      {/* Seed Control */}
-      {caps.supportsSeed && (
-        <div className="rf-panel rounded-xl p-3 space-y-1.5">
-          <label className="text-xs font-semibold text-[var(--rf-text-muted)] block">
-            {t("Seed")}
-          </label>
-          <div className="flex items-stretch gap-1.5">
-            <input
-              type="number"
-              aria-label={t("Seed")}
-              value={draft.randomSeed ? "" : draft.seed}
-              placeholder={draft.randomSeed ? t("Random") : undefined}
-              disabled={draft.randomSeed}
-              onChange={(e) => onUpdateDraft({ seed: Number(e.target.value) })}
-              className="rf-input flex-1 min-w-0 px-2.5 py-1.5 text-xs disabled:opacity-60"
-            />
-            <button
-              type="button"
-              aria-pressed={draft.randomSeed}
-              onClick={() => onUpdateDraft({ randomSeed: !draft.randomSeed })}
-              title={t("Random seed")}
-              className={`px-2 rounded border cursor-pointer shrink-0 ${
-                draft.randomSeed
-                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)]"
-                  : "rf-btn-secondary"
-              }`}
-            >
-              <Dices className="w-3.5 h-3.5" />
-            </button>
-            {lastSeed !== null && (
-              <button
-                type="button"
-                onClick={() => onUpdateDraft({ seed: lastSeed, randomSeed: false })}
-                title={t("Reuse last seed")}
-                className="px-2 rounded border rf-btn-secondary cursor-pointer shrink-0"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
+      {/* Size (only for workflows taking width and height) */}
+      {caps.supportsSize && resolutions.length > 0 && (
+        <SizeFields
+          aspectRatio={draft.aspectRatio}
+          width={draft.width}
+          height={draft.height}
+          resolutions={resolutions}
+          recommended={activeConfig?.recommendedResolution}
+          onChange={onUpdateDraft}
+        />
       )}
 
-      {/* Advanced Options (Collapsible with override badge & reset) */}
-      {advancedShown.length > 0 && (
-        <CollapsibleSection
-          title={t("Advanced model options")}
-          fields={primaryShown.length ? [] : ["templateOptions"]}
-          badgeCount={counts.template}
-          onReset={() => onResetSection("template")}
-        >
-          <OptionGroups
-            options={advancedShown}
-            render={(opt) => (
-              <TemplateOptionField
-                key={optionId(opt)}
-                option={opt}
-                value={getTemplateOptionValue(draft.templateValues, opt)}
-                onChange={(val) =>
-                  onUpdateDraft({
-                    templateValues: setTemplateOptionValue(draft.templateValues, opt, val),
-                  })
-                }
-              />
-            )}
-          />
-        </CollapsibleSection>
+      {caps.isAudioCpp && activeConfig?.audiocpp?.streams && (
+        <PlayWhileGenerating
+          checked={draft.streamAudio !== false}
+          onChange={(next) => onUpdateDraft({ streamAudio: next })}
+        />
       )}
+
+      {caps.supportsSeed && activeConfig && (
+        <SeedField
+          seed={draft.seed}
+          random={draft.randomSeed}
+          lastSeed={lastSeed}
+          onChange={onUpdateDraft}
+        />
+      )}
+
+      <SettingsList>
+        {media &&
+          extra.map((kind) => {
+            const field = kind === "video" ? "inputVideo" : "inputAudio";
+            return (
+              <CollapsibleSection
+                key={kind}
+                title={kind === "video" ? t("Optional video") : t("Optional audio")}
+                subtitle={draft[field]?.path.split(/[\\/]/).pop()}
+                badgeCount={draft[field] ? 1 : 0}
+                defaultOpen={Boolean(draft[field])}
+              >
+                <MediaInputs
+                  kinds={[kind]}
+                  media={media}
+                  caps={caps}
+                  draft={draft}
+                  onUpdateDraft={onUpdateDraft}
+                />
+              </CollapsibleSection>
+            );
+          })}
+        {advancedShown.length > 0 && (
+          <CollapsibleSection
+            title={t("Advanced model options")}
+            fields={primaryShown.length ? [] : ["templateOptions"]}
+            badgeCount={primaryShown.length ? 0 : counts.template}
+            onReset={() => onResetSection("template")}
+          >
+            <OptionGroups
+              options={advancedShown}
+              render={(opt) => (
+                <TemplateOptionField
+                  key={optionId(opt)}
+                  option={opt}
+                  value={getTemplateOptionValue(draft.templateValues, opt)}
+                  onChange={(val) =>
+                    onUpdateDraft({
+                      templateValues: setTemplateOptionValue(draft.templateValues, opt, val),
+                    })
+                  }
+                />
+              )}
+            />
+          </CollapsibleSection>
+        )}
+        {caps.supportsSampling && (
+          <SamplingPanel
+            checkpoint={draft.checkpoint}
+            config={activeConfig}
+            performancePreset={draft.performancePreset}
+            workflow={draft.selectedWorkflow}
+            turbo={Boolean(activeConfig?.speed?.lora) && draft.turbo}
+            onPerformanceChange={(performancePreset) => onUpdateDraft({ performancePreset })}
+            onConfigUpdated={onConfigUpdated}
+          />
+        )}
+        {caps.supportsWorkflowTemplates && activeConfig && (
+          <WorkflowPicker
+            templates={activeConfig.templates}
+            value={draft.selectedWorkflow}
+            onChange={(selectedWorkflow) => onUpdateDraft({ selectedWorkflow })}
+            onRetry={onRetryRoute}
+            sourceField={
+              caps.requiresMediaVideo
+                ? "inputVideo"
+                : caps.requiresMediaAudio
+                  ? "inputAudio"
+                  : "startImage"
+            }
+          />
+        )}
+      </SettingsList>
     </div>
   );
 };

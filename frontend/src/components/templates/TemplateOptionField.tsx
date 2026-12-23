@@ -94,14 +94,14 @@ function SpeakerVoice({
   if (value.startsWith("preset:")) {
     return (
       <div className="space-y-1">
-        <span className="text-[var(--rf-text-muted)]">{t(label)}</span>
+        <span className="rf-label">{t(label)}</span>
         <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--rf-border)] bg-[var(--rf-bg-input)] px-2.5 py-1.5">
           <span className="truncate">{preset?.label || value.slice("preset:".length)}</span>
           <button
             type="button"
             onClick={() => onChange("")}
             aria-label={t("Clear")}
-            className="text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
+            className="rf-btn-ghost grid h-6 w-6 shrink-0 cursor-pointer place-items-center"
           >
             ×
           </button>
@@ -141,6 +141,16 @@ function speakerLabel(speaker: string, format: string | undefined, n: number): s
   return /^speaker\s/i.test(tag) ? `${speaker} ${n}` : `${speaker} ${n} · ${tag}`;
 }
 
+/** A choice written like code as words: "surface net" → "Surface net", "img_to_img" → "Img to
+ * img". Names people look up (samplers, codecs, short forms such as udf) stay as they are. */
+function choiceWords(option: string, choice: string): string {
+  if (/sampler|scheduler|dtype|codec/i.test(option)) return choice;
+  if (!/^[a-z]+(?:[ _][a-z]+)*$/.test(choice)) return choice;
+  if (choice.length < 4 && !["on", "off", "low", "max", "min"].includes(choice)) return choice;
+  const words = choice.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** "Node: setting" with the node dimmed; each part in the user's language. */
 function formatLabel(label: string, t: (text: string) => string) {
   const colonIdx = label.indexOf(": ");
@@ -174,7 +184,8 @@ export function TemplateOptionField({
   const problem = optionProblem(option, value);
   const isLanguage = LANGUAGE_OPTIONS.has(option.name);
   const choiceLabel = (choice: string) =>
-    option.choice_labels?.[choice] ?? (isLanguage ? languageLabel(choice, locale) : choice);
+    option.choice_labels?.[choice] ??
+    (isLanguage ? languageLabel(choice, locale) : choiceWords(option.name, choice));
   // One readable line; the spec's full wording (command-line notes, rules the
   // control already enforces) stays in the tooltip.
   // RF's own descriptions (OPTION_HELP) are translated; a template author's
@@ -183,7 +194,7 @@ export function TemplateOptionField({
   const info = (
     <>
       {described.short || described.full ? (
-        <div className="text-xs leading-snug text-[var(--rf-text-dim)]" title={described.full}>
+        <div className="rf-hint" title={described.full}>
           {described.short}
           {described.full && (
             <Info
@@ -203,12 +214,12 @@ export function TemplateOptionField({
 
   if (option.kind === "BOOLEAN") {
     return (
-      <label className="flex items-start gap-2 text-xs cursor-pointer">
+      <label className="flex items-start gap-2 text-[0.8125rem] cursor-pointer">
         <input
           type="checkbox"
           checked={Boolean(value)}
           onChange={(e) => onChange(e.target.checked)}
-          className="mt-0.5 accent-[var(--rf-accent)]"
+          className="mt-0.5"
         />
         <div>
           <div>{formatLabel(option.label, t)}</div>
@@ -219,7 +230,7 @@ export function TemplateOptionField({
   }
 
   const label = (
-    <label className="block text-[var(--rf-text-muted)] text-xs">
+    <label className="rf-label block">
       {formatLabel(option.label, t)}
       {option.required && <span className="text-[var(--rf-accent-text)]"> *</span>}
     </label>
@@ -228,7 +239,7 @@ export function TemplateOptionField({
   if (option.kind === "FILE" && (option.purpose === "data" || !option.accept)) {
     // A data file, never shown as a picture.
     return (
-      <div className="space-y-1 text-xs">
+      <div className="space-y-1.5 text-xs">
         <DataFileField
           label={formatLabel(option.label, t)}
           required={option.required}
@@ -272,7 +283,7 @@ export function TemplateOptionField({
             <button
               type="button"
               onClick={() => onChange([...slots, ""].join(","))}
-              className="rf-btn-secondary px-2 py-0.5 text-xs cursor-pointer"
+              className="rf-btn-secondary min-h-7 px-2.5 text-xs cursor-pointer"
             >
               {t("Add speaker")}
             </button>
@@ -281,15 +292,13 @@ export function TemplateOptionField({
             <button
               type="button"
               onClick={() => save(slots.slice(0, -1))}
-              className="rf-btn-secondary px-2 py-0.5 text-xs cursor-pointer"
+              className="rf-btn-secondary min-h-7 px-2.5 text-xs cursor-pointer"
             >
               {t("Remove last speaker")}
             </button>
           )}
         </div>
-        <p className="text-xs text-[var(--rf-text-dim)] leading-snug">
-          {t("Leave a speaker empty to let the model invent that voice.")}
-        </p>
+        <p className="rf-hint">{t("Leave a speaker empty to let the model invent that voice.")}</p>
         {info}
       </div>
     );
@@ -336,7 +345,7 @@ export function TemplateOptionField({
                   copy[index].text = e.target.value;
                   keep(copy);
                 }}
-                className="rf-input w-full px-2.5 py-1.5 text-xs"
+                className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
               />
             )}
           </div>
@@ -346,7 +355,7 @@ export function TemplateOptionField({
             <button
               type="button"
               onClick={() => keep([...pairs, { audio: "", text: "" }])}
-              className="rf-btn-secondary px-2 py-0.5 text-xs cursor-pointer"
+              className="rf-btn-secondary min-h-7 px-2.5 text-xs cursor-pointer"
             >
               {t("Add speaker")}
             </button>
@@ -355,7 +364,7 @@ export function TemplateOptionField({
             <button
               type="button"
               onClick={() => save(pairs.slice(0, -1))}
-              className="rf-btn-secondary px-2 py-0.5 text-xs cursor-pointer"
+              className="rf-btn-secondary min-h-7 px-2.5 text-xs cursor-pointer"
             >
               {t("Remove last speaker")}
             </button>
@@ -376,7 +385,7 @@ export function TemplateOptionField({
         : "image";
     const path = typeof value === "string" ? value : "";
     return (
-      <div className="space-y-1 text-xs">
+      <div className="space-y-1.5 text-xs">
         <MediaDropZone
           kind={kind}
           label={t(option.label)}
@@ -398,7 +407,7 @@ export function TemplateOptionField({
   ) {
     if (option.kind === "COLORS") {
       return (
-        <div className="space-y-1 text-xs">
+        <div className="space-y-1.5 text-xs">
           {label}
           <ColorsField
             value={value}
@@ -413,7 +422,7 @@ export function TemplateOptionField({
     // A crop, a layout or a curve on its own: a summary that opens the editor.
     const kind = option.kind === "BOX" ? "crops" : option.kind === "BOXES" ? "layout" : "curves";
     return (
-      <div className="space-y-1 text-xs">
+      <div className="space-y-1.5 text-xs">
         <StructuredSummary
           group={{ kind, label: option.label, options: [option] }}
           values={{ [option.name]: value === option.default ? undefined : value }}
@@ -430,7 +439,7 @@ export function TemplateOptionField({
       ? String(value)
       : String(option.default);
     return (
-      <div className="space-y-1 text-xs">
+      <div className="space-y-1.5 text-xs">
         {label}
         <div className="flex items-center gap-2">
           <input
@@ -438,7 +447,7 @@ export function TemplateOptionField({
             value={hex}
             aria-label={t(option.label)}
             onChange={(e) => onChange(e.target.value)}
-            className="h-7 w-10 rounded border border-[var(--rf-border)] bg-transparent cursor-pointer"
+            className="h-8 w-10 rounded border border-[var(--rf-border)] bg-transparent cursor-pointer"
           />
           <span className="font-mono text-[var(--rf-text-muted)]">{hex}</span>
         </div>
@@ -449,7 +458,7 @@ export function TemplateOptionField({
 
   if (option.kind === "COMBO") {
     return (
-      <div className="space-y-1 text-xs">
+      <div className="space-y-1.5 text-xs">
         {label}
         <RfSelect
           size="sm"
@@ -480,7 +489,7 @@ export function TemplateOptionField({
   ) {
     // No value and no default: the engine decides. Empty, not a misleading 0.
     return (
-      <div className="space-y-1 text-xs">
+      <div className="space-y-1.5 text-xs">
         {label}
         <input
           type="number"
@@ -489,7 +498,7 @@ export function TemplateOptionField({
           max={option.max ?? undefined}
           step={option.step ?? (option.kind === "INT" ? 1 : 0.01)}
           onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))}
-          className="rf-input w-full px-2.5 py-1.5 text-xs"
+          className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
         />
         {info}
       </div>
@@ -500,7 +509,7 @@ export function TemplateOptionField({
     const numVal = Number(value ?? option.default ?? 0);
     const defVal = typeof option.default === "number" ? option.default : undefined;
     return (
-      <div className="space-y-1 text-xs">
+      <div className="space-y-1.5 text-xs">
         <SliderNumberField
           label={t(option.label)}
           value={Number.isFinite(numVal) ? numVal : 0}
@@ -517,7 +526,7 @@ export function TemplateOptionField({
   }
 
   return (
-    <div className="space-y-1 text-xs">
+    <div className="space-y-1.5 text-xs">
       {label}
       {isLanguage && option.suggestions?.length && !option.multiline ? (
         // The model's own languages by name; Auto lets the model decide.
@@ -534,7 +543,7 @@ export function TemplateOptionField({
           rows={/lyrics/i.test(option.name) ? 10 : 4}
           value={String(value ?? "")}
           onChange={(e) => onChange(e.target.value)}
-          className="rf-input w-full px-2.5 py-1.5 text-xs resize-y"
+          className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem] resize-y"
         />
       ) : (
         <>
@@ -544,7 +553,7 @@ export function TemplateOptionField({
             list={option.suggestions?.length ? listId : undefined}
             placeholder={option.suggestions?.length ? t("Auto") : undefined}
             onChange={(e) => onChange(e.target.value === "" ? undefined : e.target.value)}
-            className="rf-input w-full px-2.5 py-1.5 text-xs"
+            className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
           />
           {option.suggestions?.length ? (
             <datalist id={listId}>

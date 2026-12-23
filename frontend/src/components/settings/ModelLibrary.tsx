@@ -1,7 +1,18 @@
 import { familyLabel } from "@/lib/familyLabel";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, RefreshCw, RotateCcw, Search, Square } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Library,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Square,
+} from "lucide-react";
 import { apiFetch } from "@/api/client";
+import { SettingGroup } from "@/components/settings/SettingRow";
+import { Badge, type Tone } from "@/components/ui/Badge";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { useI18n } from "@/i18n/useI18n";
 import { formatSize } from "@/lib/formatSize";
 import { useAppStore } from "@/stores/useAppStore";
@@ -72,18 +83,19 @@ interface CleanupPreview {
   reclaimable_bytes: number;
 }
 
-// The statuses in the order they are shown, with their label and colour.
-const STATUSES: Array<[string, string, string]> = [
-  ["ready", "Ready", "text-emerald-400"],
-  ["shared", "Shared", "text-sky-400"],
-  ["missing_parts", "Missing parts", "text-amber-400"],
-  ["needs_base", "Needs a base model", "text-amber-400"],
-  ["duplicate", "Duplicate", "text-amber-400"],
-  ["review", "Needs review", "text-[var(--rf-danger)]"],
-  ["unsupported", "Unsupported", "text-[var(--rf-text-dim)]"],
-  ["downloading", "Still downloading", "text-[var(--rf-text-dim)]"],
-  ["not_model", "Not a model", "text-[var(--rf-text-dim)]"],
+// The statuses in the order they are shown, with their label and tone.
+const STATUSES: Array<[string, string, Tone]> = [
+  ["ready", "Ready", "neutral"],
+  ["shared", "Shared", "neutral"],
+  ["missing_parts", "Missing parts", "warning"],
+  ["needs_base", "Needs a base model", "warning"],
+  ["duplicate", "Duplicate", "warning"],
+  ["review", "Needs review", "danger"],
+  ["unsupported", "Unsupported", "neutral"],
+  ["downloading", "Still downloading", "neutral"],
+  ["not_model", "Not a model", "neutral"],
 ];
+const BUTTON = "h-8 cursor-pointer px-3 text-[13px]";
 const KIND_LABELS: Record<string, string> = {
   checkpoints: "Model",
   loras: "LoRA",
@@ -107,6 +119,10 @@ const KIND_LABELS: Record<string, string> = {
   geometry_estimation: "Geometry estimation",
   autodetect: "In Autodetect",
 };
+
+const Count = ({ value }: { value: number }) => (
+  <span className="ml-1 text-xs font-normal tabular-nums text-[var(--rf-text-dim)]">{value}</span>
+);
 
 const statusOf = (key: string) => STATUSES.find(([id]) => id === key);
 
@@ -216,6 +232,9 @@ export const ModelLibrary: React.FC = () => {
           item.path.toLowerCase().includes(q)),
     );
   }, [items, filter, query]);
+  const hasActions = shown.some((item) =>
+    ["missing_parts", "needs_base", "unsupported", "not_model"].includes(item.status),
+  );
   const chosen = Object.keys(selected).filter((path) => selected[path]);
   // One click selects what a cleanup usually takes: files RF cannot use.
   const removable = items.filter((item) => ["unsupported", "not_model"].includes(item.status));
@@ -324,112 +343,125 @@ export const ModelLibrary: React.FC = () => {
   const summary = data?.result?.summary;
   const scanState = data?.scan;
   return (
-    <div className="space-y-4 text-xs">
-      <div className="rf-panel rounded-xl p-5 space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1 min-w-0">
-            <h2 className="text-sm font-semibold">{t("Model Library")}</h2>
+    <div className="space-y-4 text-[13px]">
+      {!data?.result && !running && data && (
+        <EmptyState
+          icon={Library}
+          title={t("Model Library")}
+          description={t(
+            "Scan once to see your models. A scan only reads files; it never moves them.",
+          )}
+        >
+          <button
+            type="button"
+            onClick={() => void scan()}
+            className="rf-btn-primary flex h-10 cursor-pointer items-center gap-2 px-4 text-sm"
+          >
+            <RefreshCw className="h-4 w-4" />
+            {t("Scan now")}
+          </button>
+        </EmptyState>
+      )}
+      {!data && (
+        <p className="rf-hint" role="status">
+          {t("Loading...")}
+        </p>
+      )}
+      {(data?.result || running) && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-[var(--rf-text-muted)]">
-              {t(
-                "Every model file on this PC: where it is, what runs it, what it still needs, and what can be removed.",
-              )}
-            </p>
-            {data?.result && (
-              <p className="text-[var(--rf-text-dim)]">
-                {t("{count} files · {size} · scanned {time}", {
+              {data?.result &&
+                t("{count} files · {size} · scanned {time}", {
                   count: summary?.files ?? 0,
                   size: formatSize(summary?.bytes ?? 0),
                   time: new Date(data.result.scanned * 1000).toLocaleString(),
                 })}
-              </p>
+            </p>
+            {running ? (
+              <button
+                type="button"
+                onClick={() => void stopScan()}
+                className={`rf-btn-secondary flex items-center gap-1.5 ${BUTTON}`}
+              >
+                <Square className="h-3.5 w-3.5" />
+                {t("Stop scan")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void scan()}
+                className={`rf-btn-secondary flex items-center gap-1.5 ${BUTTON}`}
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {t("Scan again")}
+              </button>
             )}
           </div>
-          {running ? (
-            <button
-              type="button"
-              onClick={stopScan}
-              className="rf-btn-secondary px-3 py-1.5 flex items-center gap-1.5"
-            >
-              <Square className="w-3.5 h-3.5" />
-              {t("Stop scan")}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={scan}
-              className="rf-btn-primary px-3 py-1.5 flex items-center gap-1.5"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              {data?.result ? t("Scan again") : t("Scan now")}
-            </button>
+          {running && scanState && (
+            <div className="space-y-1" role="status">
+              <div className="h-1.5 overflow-hidden rounded-full bg-[var(--rf-bg-input)]">
+                <div
+                  className="h-full bg-[var(--rf-accent)] transition-all"
+                  style={{
+                    width: `${scanState.total ? (scanState.done / scanState.total) * 100 : 3}%`,
+                  }}
+                />
+              </div>
+              <div className="rf-hint truncate">
+                {scanState.total
+                  ? t("Reading {done} of {total}: {name}", {
+                      done: scanState.done,
+                      total: scanState.total,
+                      name: scanState.current,
+                    })
+                  : t("Finding model files...")}
+              </div>
+            </div>
+          )}
+          {!running && scanState?.stopped && (
+            <p className="rf-hint">{t("Scan stopped. The list shows the last finished scan.")}</p>
+          )}
+          {summary && (
+            <div className="rf-segmented" role="group" aria-label={t("Status")}>
+              <button
+                type="button"
+                aria-pressed={filter === "all"}
+                data-active={filter === "all"}
+                onClick={() => setFilter("all")}
+                className="rf-segmented-btn"
+              >
+                {t("All")} <Count value={summary.files} />
+              </button>
+              {STATUSES.filter(([id]) => summary.counts[id]).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={filter === id}
+                  data-active={filter === id}
+                  onClick={() => setFilter(id)}
+                  className="rf-segmented-btn"
+                >
+                  {t(label)} <Count value={summary.counts[id]} />
+                </button>
+              ))}
+            </div>
           )}
         </div>
-        {running && scanState && (
-          <div className="space-y-1" role="status">
-            <div className="h-1.5 rounded-full bg-[var(--rf-bg-input)] overflow-hidden">
-              <div
-                className="h-full bg-[var(--rf-accent)] transition-all"
-                style={{
-                  width: `${scanState.total ? (scanState.done / scanState.total) * 100 : 3}%`,
-                }}
-              />
-            </div>
-            <div className="text-[var(--rf-text-dim)] truncate">
-              {scanState.total
-                ? t("Reading {done} of {total}: {name}", {
-                    done: scanState.done,
-                    total: scanState.total,
-                    name: scanState.current,
-                  })
-                : t("Finding model files...")}
-            </div>
-          </div>
-        )}
-        {scanState?.error && <div className="text-[var(--rf-danger)]">{scanState.error}</div>}
-        {!running && scanState?.stopped && (
-          <div className="text-[var(--rf-text-dim)]">
-            {t("Scan stopped. The list shows the last finished scan.")}
-          </div>
-        )}
-        {!data?.result && !running && (
-          <p className="text-[var(--rf-text-dim)]">
-            {t("Scan once to see your models. A scan only reads files; it never moves them.")}
-          </p>
-        )}
-        {summary && (
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => setFilter("all")}
-              className={`px-2 py-1 rounded border ${filter === "all" ? "border-[var(--rf-accent)]" : "border-[var(--rf-border)]"}`}
-            >
-              {t("All")} · {summary.files}
-            </button>
-            {STATUSES.filter(([id]) => summary.counts[id]).map(([id, label, colour]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setFilter(id)}
-                className={`px-2 py-1 rounded border ${filter === id ? "border-[var(--rf-accent)]" : "border-[var(--rf-border)]"}`}
-              >
-                <span className={colour}>{t(label)}</span> · {summary.counts[id]}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      )}
+      {scanState?.error && <p className="text-[var(--rf-danger)]">{scanState.error}</p>}
 
       {data?.result && (
-        <div className="rf-panel rounded-xl p-3 space-y-2">
+        <div className="rf-panel space-y-2 rounded-xl px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 min-w-[12rem]">
-              <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-[var(--rf-text-dim)]" />
+            <div className="relative min-w-[12rem] flex-1">
+              <Search className="absolute left-2.5 top-2 h-4 w-4 text-[var(--rf-text-dim)]" />
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t("Search by name, family or folder...")}
                 aria-label={t("Search the library")}
-                className="rf-input w-full pl-7 pr-2 py-1"
+                className="rf-input h-8 w-full pl-8 pr-2 text-[13px]"
               />
             </div>
             {removable.length > 0 && (
@@ -437,7 +469,7 @@ export const ModelLibrary: React.FC = () => {
                 type="button"
                 onClick={() => selectPaths(removable.map((item) => item.path))}
                 title={t("Select every file marked Unsupported or Not a model")}
-                className="rf-btn-secondary px-3 py-1"
+                className={`rf-btn-ghost ${BUTTON}`}
               >
                 {t("Select unsupported ({count})", { count: removable.length })}
               </button>
@@ -446,7 +478,7 @@ export const ModelLibrary: React.FC = () => {
               type="button"
               disabled={!shown.length}
               onClick={() => selectPaths(shown.map((item) => item.path))}
-              className="rf-btn-secondary px-3 py-1 disabled:opacity-50"
+              className={`rf-btn-ghost ${BUTTON}`}
             >
               {t("Select shown ({count})", { count: shown.length })}
             </button>
@@ -454,7 +486,7 @@ export const ModelLibrary: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelected({})}
-                className="rf-btn-secondary px-3 py-1"
+                className={`rf-btn-ghost ${BUTTON}`}
               >
                 {t("Clear selection")}
               </button>
@@ -464,7 +496,7 @@ export const ModelLibrary: React.FC = () => {
               disabled={!chosen.length || busy}
               onClick={() => void remove(chosen)}
               title={chosen.length ? undefined : t("Select files to remove")}
-              className="rf-btn-secondary px-3 py-1 disabled:opacity-50"
+              className={`${chosen.length ? "rf-btn-danger" : "rf-btn-secondary"} ${BUTTON}`}
             >
               {t("Remove selected ({count})", { count: chosen.length })}
             </button>
@@ -503,20 +535,25 @@ export const ModelLibrary: React.FC = () => {
                         {item.family ? ` · ${familyLabel(item.family)}` : ""}
                         {item.edit_only ? ` · ${t("Edit")}` : ""}
                       </span>
-                      <span className="ml-auto shrink-0 font-mono text-[var(--rf-text-dim)]">
+                      <span className="ml-auto shrink-0 tabular-nums text-[var(--rf-text-muted)]">
                         {item.bytes != null ? formatSize(item.bytes) : ""}
                       </span>
-                      <span className={`shrink-0 w-32 text-right ${status?.[2] ?? ""}`}>
-                        {t(status?.[1] ?? item.status)}
+                      {/* Only a file that needs attention stands out. */}
+                      <span className="flex shrink-0 justify-end sm:w-32">
+                        {["ready", "shared"].includes(item.status) ? (
+                          <span className="rf-hint">{t(status?.[1] ?? item.status)}</span>
+                        ) : (
+                          <Badge tone={status?.[2]}>{t(status?.[1] ?? item.status)}</Badge>
+                        )}
                       </span>
                     </button>
                     {/* The one thing to do about this file, on its row. */}
-                    <span className="shrink-0 w-44 flex justify-end">
+                    <span className={`flex shrink-0 justify-end ${hasActions ? "lg:w-44" : ""}`}>
                       {item.status === "missing_parts" ? (
                         <button
                           type="button"
                           onClick={() => void downloadMissing(item)}
-                          className="rf-btn-secondary px-2 py-0.5"
+                          className="rf-btn-secondary min-h-7 cursor-pointer px-2.5 text-xs"
                         >
                           {t("Download missing parts")}
                         </button>
@@ -528,7 +565,7 @@ export const ModelLibrary: React.FC = () => {
                               base: item.family || undefined,
                             })
                           }
-                          className="rf-btn-secondary px-2 py-0.5"
+                          className="rf-btn-secondary min-h-7 cursor-pointer px-2.5 text-xs"
                         >
                           {t("Find a model for it")}
                         </button>
@@ -537,7 +574,7 @@ export const ModelLibrary: React.FC = () => {
                           type="button"
                           disabled={busy}
                           onClick={() => void remove([item.path])}
-                          className="rf-btn-secondary px-2 py-0.5 disabled:opacity-50"
+                          className="rf-btn-secondary min-h-7 cursor-pointer px-2.5 text-xs"
                         >
                           {t("Remove")}
                         </button>
@@ -685,7 +722,7 @@ export const ModelLibrary: React.FC = () => {
           role="region"
           aria-label={t("Cleanup preview")}
         >
-          <h3 className="font-semibold">{t("Cleanup preview")}</h3>
+          <h2 className="rf-heading">{t("Cleanup preview")}</h2>
           <p className="text-[var(--rf-text-muted)]">
             {t(
               "Files move to a quarantine folder, not to the recycle bin: Restore puts them back. Space is freed only when you empty the quarantine yourself.",
@@ -695,13 +732,15 @@ export const ModelLibrary: React.FC = () => {
             {preview.rows.map((row) => (
               <li key={row.path} className="flex flex-wrap gap-x-2">
                 <span className="font-medium break-all">{row.name}</span>
-                <span className="font-mono text-[var(--rf-text-dim)]">{formatSize(row.bytes)}</span>
+                <span className="tabular-nums text-[var(--rf-text-dim)]">
+                  {formatSize(row.bytes)}
+                </span>
                 {row.blocked.length > 0 ? (
                   <span className="text-[var(--rf-danger)]">
                     {row.blocked.map((reason) => reasonText(t, reason)).join(" ")}
                   </span>
                 ) : (
-                  <span className="text-emerald-400">{t("Will move")}</span>
+                  <span className="text-[var(--rf-success)]">{t("Will move")}</span>
                 )}
                 {row.parts_left_unused.length > 0 && (
                   <span className="text-[var(--rf-text-dim)] w-full">
@@ -718,7 +757,7 @@ export const ModelLibrary: React.FC = () => {
               type="button"
               disabled={busy || preview.reclaimable_bytes === 0}
               onClick={() => void moveToQuarantine(preview.paths ?? chosen)}
-              className="rf-btn-primary px-3 py-1.5 disabled:opacity-50"
+              className={`rf-btn-primary ${BUTTON}`}
             >
               {preview.reclaimable_bytes
                 ? t("Move {size} to the quarantine", {
@@ -729,7 +768,7 @@ export const ModelLibrary: React.FC = () => {
             <button
               type="button"
               onClick={() => setPreview(null)}
-              className="rf-btn-secondary px-3 py-1.5"
+              className={`rf-btn-secondary ${BUTTON}`}
             >
               {t("Cancel")}
             </button>
@@ -738,43 +777,43 @@ export const ModelLibrary: React.FC = () => {
       )}
 
       {(data?.quarantine?.length ?? 0) > 0 && (
-        <div className="rf-panel rounded-xl p-4 space-y-2">
-          <h3 className="font-semibold">{t("Quarantine")}</h3>
+        <SettingGroup title={t("Quarantine")}>
           {data?.quarantine.map((batch) => (
-            <div key={batch.batch} className="flex flex-wrap items-center gap-2">
-              <span className="font-mono">{batch.batch}</span>
-              <span className="text-[var(--rf-text-dim)]">
-                {batch.files.length === 1
-                  ? t("1 file · {size}", { size: formatSize(batch.bytes) })
-                  : t("{count} files · {size}", {
-                      count: batch.files.length,
-                      size: formatSize(batch.bytes),
-                    })}
+            <div key={batch.batch} className="flex min-h-11 flex-wrap items-center gap-3 py-1.5">
+              <span className="flex-1">
+                {batch.batch}
+                <span className="rf-hint ml-2">
+                  {batch.files.length === 1
+                    ? t("1 file · {size}", { size: formatSize(batch.bytes) })
+                    : t("{count} files · {size}", {
+                        count: batch.files.length,
+                        size: formatSize(batch.bytes),
+                      })}
+                </span>
               </span>
               <button
                 type="button"
                 onClick={() => void restore(batch.batch)}
-                className="text-[var(--rf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
+                className={`rf-btn-secondary flex items-center gap-1.5 ${BUTTON}`}
               >
-                <RotateCcw className="w-3 h-3" />
+                <RotateCcw className="h-3.5 w-3.5" />
                 {t("Restore")}
               </button>
             </div>
           ))}
-        </div>
+        </SettingGroup>
       )}
 
       {(data?.result?.roots ?? []).some((root) => root.state === "missing_drive") && (
-        <div className="rf-panel rounded-xl p-4 space-y-1">
-          <h3 className="font-semibold">{t("Folders on a drive that is not connected")}</h3>
+        <SettingGroup title={t("Folders on a drive that is not connected")}>
           {data?.result?.roots
             .filter((root) => root.state === "missing_drive")
             .map((root) => (
-              <div key={root.path} className="break-all text-[var(--rf-text-muted)]">
+              <div key={root.path} className="break-all py-2 text-[var(--rf-text-muted)]">
                 {root.path}
               </div>
             ))}
-        </div>
+        </SettingGroup>
       )}
     </div>
   );

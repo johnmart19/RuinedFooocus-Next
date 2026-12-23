@@ -1340,7 +1340,7 @@ export function validateGeneration(
     issues.push({ field: "size", message: "Width and height can be at most 16384 px." });
   }
   if (draft.imageNumber > 64) {
-    issues.push({ field: "imageNumber", message: "The image number can be at most 64." });
+    issues.push({ field: "imageNumber", message: "The number of images can be at most 64." });
   }
   if (caps.videoLengthRange && draft.videoLength > 0) {
     const { min, max } = caps.videoLengthRange;

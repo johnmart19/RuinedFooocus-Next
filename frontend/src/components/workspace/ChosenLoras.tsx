@@ -43,7 +43,7 @@ const Phrases: React.FC<{
   onText: (change: (text: string) => string) => void;
 }> = ({ title, phrases, text, onText }) => (
   <div className="space-y-1">
-    <div className="text-xs text-[var(--rf-text-muted)]">{title}</div>
+    <div className="rf-label">{title}</div>
     <div className="flex flex-wrap gap-1">
       {phrases.map(({ label, words }) => {
         const used = hasTriggerWords(text, words);
@@ -240,7 +240,7 @@ export const ChosenLoras: React.FC<{
             />
             {(loras.length > 1 || lora.place) && (
               <label className="flex items-center justify-between gap-2">
-                <span className="text-[var(--rf-text-muted)]">{t("Where it draws")}</span>
+                <span className="rf-label">{t("Where it draws")}</span>
                 <RfSelect
                   size="sm"
                   className="w-40"
@@ -258,7 +258,7 @@ export const ChosenLoras: React.FC<{
             )}
             {presets.length > 0 && (
               <div className="space-y-1">
-                <div className="text-xs text-[var(--rf-text-muted)]">{t("Maker's presets")}</div>
+                <div className="rf-label">{t("Maker's presets")}</div>
                 <RfSelect
                   size="sm"
                   className="w-full"
@@ -289,7 +289,7 @@ export const ChosenLoras: React.FC<{
                   ]}
                 />
                 {automatic && lora.own_clothes && presetIn(text, presets) < 0 && (
-                  <p className="text-xs text-[var(--rf-text-dim)]">
+                  <p className="rf-hint">
                     {t("Write the clothes in your prompt, for example: white swimsuit, straw hat.")}{" "}
                     {lora.strength > OWN_CLOTHES_STRENGTH && (
                       <button
@@ -313,14 +313,14 @@ export const ChosenLoras: React.FC<{
                 placeholder={t("What this character does and wears")}
                 aria-label={t("What this character does and wears")}
                 rows={3}
-                className="rf-input w-full px-2.5 py-1.5 text-xs resize-y"
+                className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem] resize-y"
               />
             )}
             {words.length > 0 && (
               <Phrases title={t("Trigger words")} phrases={words} text={text} onText={onText} />
             )}
             {(presets.length > 0 || words.length > 0) && (
-              <p className="text-xs text-[var(--rf-text-dim)]">
+              <p className="rf-hint">
                 {lora.place
                   ? t("Goes into this character's text, where you can edit it.")
                   : t("Goes into your prompt, where you can edit it.")}

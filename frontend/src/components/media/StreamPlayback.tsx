@@ -17,11 +17,11 @@ export function PlayWhileGenerating({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 accent-[var(--rf-accent)]"
+        className="mt-0.5"
       />
       <span>
         <span className="block">{t("Play while generating")}</span>
-        <span className="block text-xs text-[var(--rf-text-dim)]">
+        <span className="rf-hint block">
           {t("Hear the speech as it is made; the full clip is saved when it finishes.")}
         </span>
       </span>
@@ -46,7 +46,7 @@ export function StreamingStatus({ jobId }: { jobId: number | null | undefined })
       <button
         type="button"
         onClick={() => streamPlayer.stop(jobId)}
-        className="rf-btn-secondary px-2 py-0.5 flex items-center gap-1 cursor-pointer"
+        className="rf-btn-secondary min-h-8 px-2.5 flex items-center gap-1.5 cursor-pointer"
       >
         <Square className="w-3 h-3" />
         {t("Stop playback")}

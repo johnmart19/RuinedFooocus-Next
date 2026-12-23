@@ -99,10 +99,10 @@ export const MediaDropZone: React.FC<{
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-[var(--rf-text-muted)]">
+        <span className="rf-label">
           {label}
           {required && !value && (
-            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] text-xs font-medium">
+            <span className="rf-badge ml-1.5" data-tone="accent">
               {t("Required")}
             </span>
           )}
@@ -117,7 +117,7 @@ export const MediaDropZone: React.FC<{
                   ? t("Use the newest picture in the Gallery")
                   : t("Use the newest matching file in the Gallery")
               }
-              className="text-xs text-[var(--rf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs text-[var(--rf-accent-text)] hover:underline flex min-h-6 items-center gap-1 cursor-pointer"
             >
               <Sparkles className="w-3 h-3" />
               {t("Latest")}
@@ -127,7 +127,7 @@ export const MediaDropZone: React.FC<{
             <button
               type="button"
               onClick={chooseFromGallery}
-              className="text-xs text-[var(--rf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs text-[var(--rf-accent-text)] hover:underline flex min-h-6 items-center gap-1 cursor-pointer"
             >
               <FolderOpen className="w-3 h-3" />
               {t("Gallery")}
@@ -138,7 +138,7 @@ export const MediaDropZone: React.FC<{
               type="button"
               onClick={() => onChange(null)}
               title={t("Clear")}
-              className="text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-danger)] flex items-center gap-0.5 cursor-pointer"
+              className="text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-danger)] flex min-h-6 items-center gap-0.5 cursor-pointer"
             >
               <X className="w-3 h-3" />
               {t("Clear")}
@@ -192,10 +192,10 @@ export const MediaDropZone: React.FC<{
         </div>
       ) : (
         <label
-          className={`flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed px-3 py-3 text-center text-xs cursor-pointer transition-colors ${
+          className={`flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed px-3 py-4 text-center text-xs cursor-pointer transition-colors ${
             dragging
               ? "border-[var(--rf-accent)] bg-[var(--rf-accent-soft)] text-[var(--rf-text)]"
-              : "border-[var(--rf-border)] bg-[var(--rf-bg-input)]/60 text-[var(--rf-text-muted)] hover:border-[var(--rf-accent)]"
+              : "border-[var(--rf-edge)] bg-[var(--rf-bg-input)]/60 text-[var(--rf-text-muted)] hover:border-[var(--rf-accent)]"
           }`}
         >
           {uploading ? (

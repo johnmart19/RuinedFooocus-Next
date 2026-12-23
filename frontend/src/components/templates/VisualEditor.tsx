@@ -214,7 +214,7 @@ function VisualEditorDialog({
             <button
               type="button"
               onClick={() => set(group.options[selected]?.name, undefined)}
-              className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5"
+              className="rf-btn-secondary px-3 min-h-8 py-1 text-[0.8125rem] flex items-center gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               {t("Reset selected")}
@@ -226,7 +226,7 @@ function VisualEditorDialog({
               setDraft(Object.fromEntries(group.options.map((o) => [o.name, undefined])));
               setSelected(0);
             }}
-            className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5"
+            className="rf-btn-secondary px-3 min-h-8 py-1 text-[0.8125rem] flex items-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             {t("Reset all")}
@@ -242,7 +242,11 @@ function VisualEditorDialog({
             {blocked}
           </span>
           <span className="flex-1" aria-hidden="true" />
-          <button type="button" onClick={onClose} className="rf-btn-secondary px-4 py-1.5 text-xs">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rf-btn-secondary px-4 min-h-8 py-1 text-[0.8125rem]"
+          >
             {t("Cancel")}
           </button>
           <button
@@ -255,7 +259,7 @@ function VisualEditorDialog({
               onDone(draft);
               onClose();
             }}
-            className="rf-btn-primary px-5 py-1.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
+            className="rf-btn-primary min-h-8 px-5 text-[0.8125rem] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {t("Done")}
           </button>
@@ -550,13 +554,17 @@ function CropsBody({
                 })}
             </p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={fit} className="rf-btn-primary px-3 py-1 text-xs">
+              <button
+                type="button"
+                onClick={fit}
+                className="rf-btn-primary min-h-8 px-3 text-[0.8125rem]"
+              >
                 {t("Fit regions to the source")}
               </button>
               <button
                 type="button"
                 onClick={onCancel}
-                className="rf-btn-secondary px-3 py-1 text-xs"
+                className="rf-btn-secondary px-3 min-h-8 py-1 text-[0.8125rem]"
               >
                 {t("Cancel")}
               </button>
@@ -769,7 +777,7 @@ function LayoutBody({
                   id="rf-box-holds"
                   value={box.metadata?.type || "obj"}
                   onChange={(e) => meta({ type: e.target.value })}
-                  className="rf-input px-2 py-1 text-xs"
+                  className="rf-input min-h-8 px-2.5 py-1 text-[0.8125rem]"
                 >
                   <option value="obj">{t("Object")}</option>
                   <option value="text">{t("Text")}</option>
@@ -790,7 +798,7 @@ function LayoutBody({
                   placeholder={t("Text to write")}
                   aria-label={t("Text to write")}
                   onChange={(e) => meta({ text: e.target.value })}
-                  className="rf-input w-full px-2 py-1.5 text-xs"
+                  className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
                 />
               )}
               <textarea
@@ -799,9 +807,9 @@ function LayoutBody({
                 aria-label={t("What this box shows")}
                 rows={3}
                 onChange={(e) => meta({ desc: e.target.value })}
-                className="rf-input w-full px-2 py-1.5 text-xs resize-y"
+                className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem] resize-y"
               />
-              <div className="text-xs text-[var(--rf-text-muted)]">{t("Box colours")}</div>
+              <div className="rf-label">{t("Box colours")}</div>
               <ColorsField
                 value={box.metadata?.palette}
                 fallback={[]}
@@ -810,9 +818,7 @@ function LayoutBody({
               />
             </div>
           ) : (
-            <p className="text-xs text-[var(--rf-text-muted)]">
-              {t("No boxes. Add one, or draw on the canvas.")}
-            </p>
+            <p className="rf-hint">{t("No boxes. Add one, or draw on the canvas.")}</p>
           )}
           {boxes.length > 1 && (
             <div className="text-xs text-[var(--rf-text-muted)] pt-2 border-t border-[var(--rf-border)]">
@@ -1018,9 +1024,7 @@ export function StructuredSummary({
   return (
     <div className="space-y-1.5 text-xs">
       <div className="flex items-center gap-2">
-        <span className="text-xs text-[var(--rf-text-muted)] flex-1 min-w-0 truncate">
-          {t(group.label)}
-        </span>
+        <span className="rf-label min-w-0 flex-1 truncate">{t(group.label)}</span>
         {changed && <span className="text-xs text-[var(--rf-accent-text)]">{t("Changed")}</span>}
       </div>
       <div className="flex items-center gap-3">

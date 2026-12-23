@@ -67,7 +67,7 @@ export function DataFileField({
 
   return (
     <div className="space-y-1.5 text-xs">
-      <label htmlFor={id} className="block text-[var(--rf-text-muted)] text-xs">
+      <label htmlFor={id} className="rf-label block">
         {label}
         {required && <span className="text-[var(--rf-accent-text)]"> *</span>}
       </label>
@@ -95,7 +95,7 @@ export function DataFileField({
           type="button"
           disabled={busy}
           onClick={() => input.current?.click()}
-          className="rf-btn w-full flex items-center justify-center gap-1.5 py-1.5 px-2.5 cursor-pointer disabled:opacity-60"
+          className="rf-btn-secondary flex min-h-8 w-full items-center justify-center gap-1.5 px-2.5 text-[0.8125rem] cursor-pointer disabled:opacity-60"
         >
           <Upload className="w-3.5 h-3.5" />
           <span>{busy ? t("Uploading...") : t("Choose file ({types})", { types: accept })}</span>

@@ -919,6 +919,10 @@ def clean_cache(payload: CacheCleanRequest | None = Body(default=None)):
             raise HTTPException(400, str(error)) from error
         return {"category": payload.category, **result}
 
+    from ruinedfooocus.app import resource_monitor
+
+    if resource_monitor._busy():  # It may still read an uploaded picture.
+        raise HTTPException(409, "Wait until the running job is done, then try again.")
     cache_root = configured_cache_root(shared.path_manager)
     removed = []
     for sub in ("uploads", "thumbnails", "library-thumbnails"):

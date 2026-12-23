@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import {
+  Activity,
   Ban,
   Copy,
   KeyRound,
@@ -8,13 +10,22 @@ import {
   RefreshCw,
   ShieldCheck,
   Trash2,
+  TriangleAlert,
   UserPlus,
   Users,
-  Wrench,
+  X,
 } from "lucide-react";
-import { apiFetch, invokeTauri, isTauri } from "@/api/client";
-import type { BackendInfo } from "@/api/types";
+import { apiFetch, isTauri } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
+import {
+  NumberField,
+  SettingFold,
+  SettingGroup,
+  SettingRow,
+  SettingToggle,
+} from "@/components/settings/SettingRow";
+import { Badge } from "@/components/ui/Badge";
+import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
 import { writeClipboard } from "@/lib/clipboard";
 import { useAppStore } from "@/stores/useAppStore";
@@ -93,29 +104,23 @@ function useAgo() {
   };
 }
 
-function Toggle(props: {
-  checked: boolean;
-  disabled?: boolean;
-  label: string;
-  hint: string;
-  onChange: (next: boolean) => void;
-}) {
+const FIELD = "rf-input h-8 px-2.5 text-[13px]";
+const BUTTON = "h-8 cursor-pointer px-3 text-[13px]";
+
+/** Something to act on before this works. */
+function Warning({ children }: { children: ReactNode }) {
   return (
-    <label
-      className={`flex items-start gap-3 py-2 ${props.disabled ? "opacity-50" : "cursor-pointer"}`}
-    >
-      <input
-        type="checkbox"
-        className="mt-0.5"
-        checked={props.checked}
-        disabled={props.disabled}
-        onChange={(e) => props.onChange(e.target.checked)}
-      />
-      <span>
-        <span className="block font-medium">{props.label}</span>
-        <span className="block text-xs text-[var(--rf-text-dim)]">{props.hint}</span>
-      </span>
-    </label>
+    <div className="my-2 flex items-start gap-2 rounded-lg border border-[var(--rf-warning)] px-3 py-2 text-[13px]">
+      <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rf-warning)]" />
+      <span>{children}</span>
+    </div>
+  );
+}
+
+/** One account, key or connection in a list. */
+function Item({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 py-1.5">{children}</div>
   );
 }
 
@@ -131,6 +136,7 @@ const KIND_LABEL: Record<Connection["kind"], string> = {
 export function SecurityPanel(props: {
   values: Record<string, unknown>;
   updateSettingValues: (patch: Record<string, unknown>) => Promise<void>;
+  restart: () => Promise<void>;
 }) {
   const { t } = useI18n();
   const ago = useAgo();
@@ -209,39 +215,34 @@ export function SecurityPanel(props: {
   const port = running?.port ?? savedPort;
   const hosts = ["127.0.0.1", ...(runningLan ? (state?.lan_addresses ?? []) : [])];
 
-  const restart = async () => {
-    try {
-      const updated = await invokeTauri<BackendInfo>("restart_backend");
-      useAppStore.setState({ backend: updated });
-      pushToast("success", t("Restarting the backend..."));
-    } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : t("Failed"));
-    }
-  };
-
   if (!state) {
-    return <div className="text-xs text-[var(--rf-text-muted)]">{t("Loading...")}</div>;
+    return (
+      <p className="rf-hint" role="status">
+        {t("Loading...")}
+      </p>
+    );
   }
 
   const lanWithoutLogin = savedLan && !state.login_ready && !running?.legacy_login;
   const apiWithoutKey = savedApi && savedLan && state.api_keys.length === 0;
 
+  const owner = state.accounts.some((a) => a.role === "owner" && !a.blocked);
+  const account = (name: string) => `/api/v1/access/accounts/${encodeURIComponent(name)}`;
+
   return (
-    <div className="space-y-4 text-xs">
-      <div className="rf-panel rounded-xl p-5 space-y-2">
-        <h2 className="text-sm font-semibold flex items-center gap-2">
-          <Network className="w-4 h-4" />
-          {t("Server & network")}
-        </h2>
-        <Toggle
+    <>
+      <SettingGroup title={t("Server & network")} icon={Network} applies="restart">
+        <SettingToggle
+          field="startup_api"
           checked={savedApi}
           label={t("OpenAI-compatible API")}
           hint={t(
             "Lets other programs generate images and chat through /v1, like the OpenAI API. Off by default.",
           )}
-          onChange={(v) => props.updateSettingValues({ startup_api: v })}
+          onChange={(v) => void props.updateSettingValues({ startup_api: v })}
         />
-        <Toggle
+        <SettingToggle
+          field="startup_mcp"
           checked={savedApi && savedMcp}
           label={t("MCP server")}
           hint={t(
@@ -255,217 +256,191 @@ export function SecurityPanel(props: {
             await load();
           }}
         />
-        <Toggle
+        <SettingToggle
+          field="startup_listen"
           checked={savedLan}
           label={t("Allow other devices on your network")}
           hint={t(
             "Other computers and phones on your network can open RuinedFooocus. Needs sign-in turned on below.",
           )}
-          onChange={(v) => props.updateSettingValues({ startup_listen: v ? "0.0.0.0" : "" })}
+          onChange={(v) => void props.updateSettingValues({ startup_listen: v ? "0.0.0.0" : "" })}
         />
-        <div className="flex items-center gap-2 py-1">
-          <span className="text-[var(--rf-text-muted)]">{t("Port")}</span>
-          <input
-            type="number"
+        <SettingRow label={t("Port")} fit>
+          <NumberField
+            label={t("Port")}
             min={1}
             max={65535}
             value={savedPort}
-            onChange={(e) => props.updateSettingValues({ startup_port: Number(e.target.value) })}
-            className="rf-input w-28 px-2 py-1"
+            onCommit={(value) => void props.updateSettingValues({ startup_port: value })}
+            className="w-28"
           />
-        </div>
-        {lanWithoutLogin && (
-          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2">
-            {t(
-              "Network access needs sign-in: add an owner account and turn on 'Ask for sign-in in the browser', or the app will refuse to start.",
+        </SettingRow>
+        <SettingRow wide label={t("Addresses")}>
+          <div className="space-y-0.5">
+            {hosts.map((host) => {
+              const base = `http://${host}:${port}`;
+              const rows: Array<[string, string]> = [[t("Web app"), `${base}/`]];
+              if (running?.api) rows.push([t("API"), `${base}/v1`]);
+              if (running?.mcp) rows.push([t("MCP"), `${base}/mcp`]);
+              return rows.map(([label, url]) => (
+                <div key={url} className="flex items-center gap-2 text-[13px]">
+                  <span className="w-20 shrink-0 text-[var(--rf-text-muted)]">{label}</span>
+                  <span className="select-text truncate font-mono text-xs">{url}</span>
+                  <IconButton icon={Copy} label={t("Copy")} onClick={() => void copy(url)} />
+                </div>
+              ));
+            })}
+          </div>
+        </SettingRow>
+        {(lanWithoutLogin || apiWithoutKey || restartNeeded) && (
+          <div className="py-1">
+            {lanWithoutLogin && (
+              <Warning>
+                {t(
+                  "Network access needs sign-in: add an owner account and turn on 'Ask for sign-in in the browser', or the app will refuse to start.",
+                )}
+              </Warning>
             )}
-          </div>
-        )}
-        {apiWithoutKey && (
-          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2">
-            {t("The API on your network needs a key: create one under API keys.")}
-          </div>
-        )}
-        {restartNeeded && (
-          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--rf-accent)]/40 bg-[var(--rf-accent)]/10 px-3 py-2">
-            <span className="flex-1">{t("Changes here apply after a restart.")}</span>
-            {isTauri() ? (
-              <button type="button" onClick={restart} className="rf-btn-primary px-3 py-1">
-                {t("Restart backend")}
-              </button>
-            ) : (
-              <span className="text-[var(--rf-text-dim)]">{t("Restart RuinedFooocus.")}</span>
+            {apiWithoutKey && (
+              <Warning>
+                {t("The API on your network needs a key: create one under API keys.")}
+              </Warning>
             )}
-          </div>
-        )}
-        <div className="pt-2 space-y-1">
-          <div className="text-[var(--rf-text-muted)]">{t("Addresses")}</div>
-          {hosts.map((host) => {
-            const base = `http://${host}:${port}`;
-            const rows: Array<[string, string]> = [[t("Web app"), `${base}/`]];
-            if (running?.api) rows.push([t("API"), `${base}/v1`]);
-            if (running?.mcp) rows.push([t("MCP"), `${base}/mcp`]);
-            return rows.map(([label, url]) => (
-              <div key={url} className="flex items-center gap-2 font-mono text-xs">
-                <span className="w-16 shrink-0 font-sans text-[var(--rf-text-dim)]">{label}</span>
-                <span className="truncate">{url}</span>
-                <button
-                  type="button"
-                  onClick={() => copy(url)}
-                  className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
-                  aria-label={t("Copy")}
-                  title={t("Copy")}
-                >
-                  <Copy className="w-3 h-3" />
-                </button>
+            {restartNeeded && (
+              <div className="my-2 flex flex-wrap items-center gap-3 rounded-lg bg-[var(--rf-accent-soft)] px-3 py-2 text-[13px]">
+                <span className="flex-1">{t("Changes here apply after a restart.")}</span>
+                {isTauri() ? (
+                  <button
+                    type="button"
+                    onClick={() => void props.restart()}
+                    className={`rf-btn-primary ${BUTTON}`}
+                  >
+                    {t("Restart backend")}
+                  </button>
+                ) : (
+                  <span className="rf-hint">{t("Restart RuinedFooocus.")}</span>
+                )}
               </div>
-            ));
-          })}
-        </div>
-      </div>
+            )}
+          </div>
+        )}
+      </SettingGroup>
 
-      <ToolOverview />
-
-      <div className="rf-panel rounded-xl p-5 space-y-2">
-        <h2 className="text-sm font-semibold flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4" />
-          {t("Sign-in")}
-        </h2>
-        <Toggle
+      <SettingGroup title={t("Sign-in")} icon={ShieldCheck}>
+        <SettingToggle
+          field="require_login"
           checked={state.require_login}
-          disabled={!state.accounts.some((a) => a.role === "owner" && !a.blocked)}
+          disabled={!owner}
           label={t("Ask for sign-in in the browser")}
           hint={t(
             "Anyone opening RuinedFooocus in a browser must sign in with an account below. Needs an owner account.",
           )}
-          onChange={(v) => call("/api/v1/access/options", "PUT", { require_login: v })}
+          onChange={(v) => void call("/api/v1/access/options", "PUT", { require_login: v })}
         />
-        <Toggle
+        <SettingToggle
+          field="desktop_lock"
           checked={state.desktop_lock}
-          disabled={!state.accounts.some((a) => a.role === "owner" && !a.blocked)}
+          disabled={!owner}
           label={t("Also lock this desktop app at start")}
           hint={t(
             "The desktop window asks for an owner password each time it opens. It keeps your work private from others using this PC.",
           )}
-          onChange={(v) => call("/api/v1/access/options", "PUT", { desktop_lock: v })}
+          onChange={(v) => void call("/api/v1/access/options", "PUT", { desktop_lock: v })}
         />
         {running?.legacy_login && (
-          <div className="text-[var(--rf-text-dim)]">
+          <p className="rf-hint py-3">
             {t("A login from --auth or RF_UI_AUTH is also active for this run.")}
-          </div>
+          </p>
         )}
-      </div>
+      </SettingGroup>
 
-      <div className="rf-panel rounded-xl p-5 space-y-3">
-        <h2 className="text-sm font-semibold flex items-center gap-2">
-          <Users className="w-4 h-4" />
-          {t("Accounts")}
-        </h2>
-        <p className="text-[var(--rf-text-muted)]">
-          {t(
-            "Owners can use everything. Guests can only generate: no Gallery, Models, Chat or Settings. Passwords are stored only as hashes.",
-          )}
-        </p>
-        {state.accounts.length === 0 ? (
-          <div className="text-[var(--rf-text-dim)]">{t("No accounts yet.")}</div>
-        ) : (
-          <div className="rounded-lg border border-[var(--rf-border)] divide-y divide-[var(--rf-border)]">
-            {state.accounts.map((a) => (
-              <div key={a.username} className="px-3 py-2 space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{a.username}</span>
-                  <span className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-hover)] text-xs">
-                    {a.role === "owner" ? t("Owner") : t("Guest")}
-                  </span>
-                  {a.blocked && (
-                    <span className="rounded px-1.5 py-0.5 bg-red-500/20 text-red-300 text-xs">
-                      {t("Blocked")}
-                    </span>
-                  )}
-                  <span className="flex-1 text-[var(--rf-text-dim)] text-xs">
-                    {t("Last sign-in")}: {ago(a.last_login)}
-                    {a.last_ip ? ` · ${a.last_ip}` : ""}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPasswordFor(passwordFor === a.username ? null : a.username);
-                      setNewPassword("");
-                    }}
-                    className="rf-btn-secondary px-2 py-1 text-xs"
-                  >
-                    {t("Change password")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      call(`/api/v1/access/accounts/${encodeURIComponent(a.username)}`, "PATCH", {
-                        role: a.role === "owner" ? "guest" : "owner",
-                      })
-                    }
-                    className="rf-btn-secondary px-2 py-1 text-xs"
-                  >
-                    {a.role === "owner" ? t("Make guest") : t("Make owner")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      call(`/api/v1/access/accounts/${encodeURIComponent(a.username)}`, "PATCH", {
-                        blocked: !a.blocked,
-                      })
-                    }
-                    className="rf-btn-secondary px-2 py-1 text-xs"
-                  >
-                    {a.blocked ? t("Unblock") : t("Block")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (window.confirm(t("Delete the account {name}?", { name: a.username })))
-                        call(`/api/v1/access/accounts/${encodeURIComponent(a.username)}`, "DELETE");
-                    }}
-                    className="p-1.5 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
-                    aria-label={t("Delete")}
-                    title={t("Delete")}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-                {passwordFor === a.username && (
-                  <form
-                    className="flex gap-2"
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      const ok = await call(
-                        `/api/v1/access/accounts/${encodeURIComponent(a.username)}`,
-                        "PATCH",
-                        { password: newPassword },
-                      );
-                      if (ok) {
-                        setPasswordFor(null);
-                        pushToast("success", t("Password changed."));
-                      }
-                    }}
-                  >
-                    <input
-                      type="password"
-                      autoComplete="new-password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder={t("New password")}
-                      className="rf-input flex-1 px-2 py-1"
-                    />
-                    <button type="submit" className="rf-btn-primary px-3 py-1">
-                      {t("Save")}
-                    </button>
-                  </form>
-                )}
-              </div>
-            ))}
-          </div>
+      <SettingGroup
+        title={t("Accounts")}
+        icon={Users}
+        description={t(
+          "Owners can use everything. Guests can only generate: no Gallery, Models, Chat or Settings. Passwords are stored only as hashes.",
         )}
+      >
+        {state.accounts.length === 0 && <p className="rf-hint py-3">{t("No accounts yet.")}</p>}
+        {state.accounts.map((a) => (
+          <div key={a.username}>
+            <Item>
+              <span className="text-[13px] font-medium">{a.username}</span>
+              <Badge>{a.role === "owner" ? t("Owner") : t("Guest")}</Badge>
+              {a.blocked && <Badge tone="danger">{t("Blocked")}</Badge>}
+              <span className="rf-hint flex-1 basis-40">
+                {t("Last sign-in")}: {ago(a.last_login)}
+                {a.last_ip ? ` · ${a.last_ip}` : ""}
+              </span>
+              <button
+                type="button"
+                aria-expanded={passwordFor === a.username}
+                onClick={() => {
+                  setPasswordFor(passwordFor === a.username ? null : a.username);
+                  setNewPassword("");
+                }}
+                className={`rf-btn-ghost ${BUTTON}`}
+              >
+                {t("Change password")}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void call(account(a.username), "PATCH", {
+                    role: a.role === "owner" ? "guest" : "owner",
+                  })
+                }
+                className={`rf-btn-ghost ${BUTTON}`}
+              >
+                {a.role === "owner" ? t("Make guest") : t("Make owner")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void call(account(a.username), "PATCH", { blocked: !a.blocked })}
+                className={`rf-btn-ghost ${BUTTON}`}
+              >
+                {a.blocked ? t("Unblock") : t("Block")}
+              </button>
+              <IconButton
+                icon={Trash2}
+                label={t("Delete")}
+                onClick={() => {
+                  if (window.confirm(t("Delete the account {name}?", { name: a.username })))
+                    void call(account(a.username), "DELETE");
+                }}
+              />
+            </Item>
+            {passwordFor === a.username && (
+              <form
+                className="flex max-w-md gap-2 pb-3"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const ok = await call(account(a.username), "PATCH", { password: newPassword });
+                  if (ok) {
+                    setPasswordFor(null);
+                    pushToast("success", t("Password changed."));
+                  }
+                }}
+              >
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder={t("New password")}
+                  aria-label={t("New password")}
+                  className={`${FIELD} min-w-0 flex-1`}
+                />
+                <button type="submit" className={`rf-btn-secondary ${BUTTON}`}>
+                  {t("Save")}
+                </button>
+              </form>
+            )}
+          </div>
+        ))}
         <form
-          className="flex flex-wrap gap-2 items-center"
+          className="flex flex-wrap items-center gap-2 py-3"
+          data-rf-field="accounts"
           onSubmit={async (e) => {
             e.preventDefault();
             if (await call("/api/v1/access/accounts", "POST", newUser))
@@ -476,99 +451,98 @@ export function SecurityPanel(props: {
             value={newUser.username}
             onChange={(e) => setNewUser({ ...newUser, username: e.target.value })}
             placeholder={t("Username")}
+            aria-label={t("Username")}
             autoComplete="off"
-            className="rf-input px-2 py-1.5 w-40"
+            className={`${FIELD} w-40`}
           />
           <input
             type="password"
             value={newUser.password}
             onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
             placeholder={t("Password (6+ characters)")}
+            aria-label={t("Password (6+ characters)")}
             autoComplete="new-password"
-            className="rf-input px-2 py-1.5 w-48"
+            className={`${FIELD} w-52`}
           />
           <div className="w-32">
             <RfSelect
+              size="sm"
+              ariaLabel={t("Role")}
               value={newUser.role}
               onChange={(role) => setNewUser({ ...newUser, role })}
               options={[
                 { value: "owner", label: t("Owner") },
                 { value: "guest", label: t("Guest") },
               ]}
+              className="w-full"
             />
           </div>
           <button
             type="submit"
             disabled={!newUser.username || newUser.password.length < 6}
-            className="rf-btn-primary px-3 py-1.5 flex items-center gap-1.5 disabled:opacity-50"
+            className={`rf-btn-secondary flex items-center gap-1.5 ${BUTTON}`}
           >
-            <UserPlus className="w-3.5 h-3.5" />
+            <UserPlus className="h-4 w-4" />
             {t("Add account")}
           </button>
         </form>
-      </div>
+      </SettingGroup>
 
-      <div className="rf-panel rounded-xl p-5 space-y-3">
-        <h2 className="text-sm font-semibold flex items-center gap-2">
-          <KeyRound className="w-4 h-4" />
-          {t("API keys")}
-        </h2>
-        <p className="text-[var(--rf-text-muted)]">
-          {t(
-            "Once a key exists, the API and MCP accept only requests that send one as 'Authorization: Bearer <key>'. Give each program its own key so you can remove it alone.",
-          )}
-        </p>
+      <SettingGroup
+        title={t("API keys")}
+        icon={KeyRound}
+        description={t(
+          "Once a key exists, the API and MCP accept only requests that send one as 'Authorization: Bearer <key>'. Give each program its own key so you can remove it alone.",
+        )}
+      >
         {freshKey && (
-          <div className="rounded-lg border border-[var(--rf-accent)]/40 bg-[var(--rf-accent)]/10 px-3 py-2 space-y-1">
-            <div>{t("Copy this key now. It won't be shown again.")}</div>
-            <div className="flex items-center gap-2 font-mono">
-              <span className="truncate">{freshKey}</span>
+          <div className="my-2 space-y-1 rounded-lg bg-[var(--rf-accent-soft)] px-3 py-2">
+            <div className="text-[13px] font-medium">
+              {t("Copy this key now. It won't be shown again.")}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="min-w-0 flex-1 basis-60 select-text break-all font-mono text-xs">
+                {freshKey}
+              </span>
               <button
                 type="button"
-                onClick={() => copy(freshKey)}
-                className="rf-btn-secondary px-2 py-1 flex items-center gap-1"
+                onClick={() => void copy(freshKey)}
+                className={`rf-btn-secondary flex items-center gap-1.5 ${BUTTON}`}
               >
-                <Copy className="w-3 h-3" />
+                <Copy className="h-4 w-4" />
                 {t("Copy")}
               </button>
               <button
                 type="button"
                 onClick={() => setFreshKey(null)}
-                className="rf-btn-secondary px-2 py-1"
+                className={`rf-btn-ghost ${BUTTON}`}
               >
                 {t("Done")}
               </button>
             </div>
           </div>
         )}
-        {state.api_keys.length > 0 && (
-          <div className="rounded-lg border border-[var(--rf-border)] divide-y divide-[var(--rf-border)]">
-            {state.api_keys.map((k) => (
-              <div key={k.id} className="px-3 py-2 flex flex-wrap items-center gap-2">
-                <span className="font-medium">{k.name}</span>
-                <span className="font-mono text-xs text-[var(--rf-text-dim)]">{k.hint}</span>
-                <span className="flex-1 text-xs text-[var(--rf-text-dim)]">
-                  {t("Last used")}: {ago(k.last_used)}
-                  {k.last_ip ? ` · ${k.last_ip}` : ""} · {t("{n} requests", { n: k.uses })}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (window.confirm(t("Remove the key {name}?", { name: k.name })))
-                      call(`/api/v1/access/api-keys/${k.id}`, "DELETE");
-                  }}
-                  className="p-1.5 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
-                  aria-label={t("Remove")}
-                  title={t("Remove")}
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+        {state.api_keys.map((k) => (
+          <Item key={k.id}>
+            <span className="text-[13px] font-medium">{k.name}</span>
+            <span className="font-mono text-xs text-[var(--rf-text-dim)]">{k.hint}</span>
+            <span className="rf-hint flex-1 basis-48">
+              {t("Last used")}: {ago(k.last_used)}
+              {k.last_ip ? ` · ${k.last_ip}` : ""} · {t("{n} requests", { n: k.uses })}
+            </span>
+            <IconButton
+              icon={Trash2}
+              label={t("Remove")}
+              onClick={() => {
+                if (window.confirm(t("Remove the key {name}?", { name: k.name })))
+                  void call(`/api/v1/access/api-keys/${k.id}`, "DELETE");
+              }}
+            />
+          </Item>
+        ))}
         <form
-          className="flex gap-2"
+          className="flex max-w-xl gap-2 py-3"
+          data-rf-field="api_keys"
           onSubmit={async (e) => {
             e.preventDefault();
             try {
@@ -588,68 +562,59 @@ export function SecurityPanel(props: {
             value={keyName}
             onChange={(e) => setKeyName(e.target.value)}
             placeholder={t("Name, e.g. Laptop or Open WebUI")}
-            className="rf-input flex-1 px-2 py-1.5"
+            aria-label={t("Name, e.g. Laptop or Open WebUI")}
+            className={`${FIELD} min-w-0 flex-1`}
           />
-          <button type="submit" className="rf-btn-primary px-3 py-1.5">
+          <button type="submit" className={`rf-btn-secondary ${BUTTON}`}>
             {t("Create key")}
           </button>
         </form>
-      </div>
+      </SettingGroup>
 
-      <div className="rf-panel rounded-xl p-5 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold flex items-center gap-2">
-            <Network className="w-4 h-4" />
-            {t("Active connections")}
-          </h2>
+      <SettingGroup
+        title={t("Active connections")}
+        icon={Activity}
+        description={t("Everything that used RuinedFooocus in the last 15 minutes.")}
+        action={
           <button
             type="button"
-            onClick={load}
-            className="rf-btn-secondary px-2 py-1 flex items-center gap-1"
+            data-rf-field="connections"
+            onClick={() => void load()}
+            className={`rf-btn-ghost flex items-center gap-1.5 ${BUTTON}`}
           >
-            <RefreshCw className="w-3 h-3" />
+            <RefreshCw className="h-3.5 w-3.5" />
             {t("Refresh")}
           </button>
-        </div>
-        <p className="text-[var(--rf-text-muted)]">
-          {t("Everything that used RuinedFooocus in the last 15 minutes.")}
-        </p>
-        <div className="text-[var(--rf-text-muted)]">{t("Connected now")}</div>
-        {(state.live ?? []).length === 0 ? (
-          <div className="text-[var(--rf-text-dim)]">{t("Nothing is connected right now.")}</div>
-        ) : (
-          <div className="rounded-lg border border-[var(--rf-border)] divide-y divide-[var(--rf-border)]">
-            {(state.live ?? []).map((c, i) => (
-              <div
-                key={`${c.ip}|${c.who}|${i}`}
-                className="px-3 py-2 flex flex-wrap items-center gap-2"
-              >
-                <span className="w-2 h-2 rounded-full bg-emerald-400" aria-hidden />
-                <span className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-hover)] text-xs">
-                  {t(KIND_LABEL[c.kind])}
-                </span>
-                <span className="font-medium">{c.kind === "account" ? c.who : t(c.who)}</span>
-                <span className="font-mono text-xs">{c.ip || "-"}</span>
-                <span className="flex-1 truncate text-xs text-[var(--rf-text-dim)]" title={c.agent}>
-                  {t("Connected")} {ago(c.since)}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-        <div className="text-[var(--rf-text-muted)] pt-1">{t("Recent requests")}</div>
-        <div className="rounded-lg border border-[var(--rf-border)] divide-y divide-[var(--rf-border)]">
-          {state.connections.map((c) => (
-            <div
-              key={`${c.ip}|${c.who}|${c.kind}`}
-              className="px-3 py-2 flex flex-wrap items-center gap-2"
-            >
-              <span className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-hover)] text-xs">
-                {t(KIND_LABEL[c.kind])}
+        }
+      >
+        <div className="py-2">
+          <h3 className="rf-label">{t("Connected now")}</h3>
+          {(state.live ?? []).length === 0 && (
+            <p className="rf-hint py-1">{t("Nothing is connected right now.")}</p>
+          )}
+          {(state.live ?? []).map((c, i) => (
+            <Item key={`${c.ip}|${c.who}|${i}`}>
+              <Badge tone="success">{t(KIND_LABEL[c.kind])}</Badge>
+              <span className="text-[13px] font-medium">
+                {c.kind === "account" ? c.who : t(c.who)}
               </span>
-              <span className="font-medium">{c.kind === "account" ? c.who : t(c.who)}</span>
               <span className="font-mono text-xs">{c.ip || "-"}</span>
-              <span className="flex-1 truncate text-xs text-[var(--rf-text-dim)]" title={c.agent}>
+              <span className="rf-hint flex-1 truncate" title={c.agent}>
+                {t("Connected")} {ago(c.since)}
+              </span>
+            </Item>
+          ))}
+        </div>
+        <div className="py-2">
+          <h3 className="rf-label">{t("Recent requests")}</h3>
+          {state.connections.map((c) => (
+            <Item key={`${c.ip}|${c.who}|${c.kind}`}>
+              <Badge>{t(KIND_LABEL[c.kind])}</Badge>
+              <span className="text-[13px] font-medium">
+                {c.kind === "account" ? c.who : t(c.who)}
+              </span>
+              <span className="font-mono text-xs">{c.ip || "-"}</span>
+              <span className="rf-hint flex-1 truncate" title={c.agent}>
                 {ago(c.last_seen)} · {t("{n} requests", { n: c.requests })}
               </span>
               {!LOOPBACK.has(c.ip) && !state.blocked_ips.includes(c.ip) && (
@@ -657,78 +622,61 @@ export function SecurityPanel(props: {
                   type="button"
                   onClick={() => {
                     if (window.confirm(t("Block every connection from {ip}?", { ip: c.ip })))
-                      call("/api/v1/access/blocked-ips", "POST", { ip: c.ip });
+                      void call("/api/v1/access/blocked-ips", "POST", { ip: c.ip });
                   }}
-                  className="rf-btn-secondary px-2 py-1 text-xs flex items-center gap-1"
+                  className={`rf-btn-ghost flex items-center gap-1.5 ${BUTTON}`}
                 >
-                  <Ban className="w-3 h-3" />
+                  <Ban className="h-3.5 w-3.5" />
                   {t("Block address")}
                 </button>
               )}
-            </div>
+            </Item>
           ))}
         </div>
         {state.sessions.length > 0 && (
-          <>
-            <div className="text-[var(--rf-text-muted)] pt-1">{t("Signed-in browsers")}</div>
-            <div className="rounded-lg border border-[var(--rf-border)] divide-y divide-[var(--rf-border)]">
-              {state.sessions.map((s) => (
-                <div key={s.id} className="px-3 py-2 flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{s.user}</span>
-                  <span className="font-mono text-xs">{s.ip || "-"}</span>
-                  <span
-                    className="flex-1 truncate text-xs text-[var(--rf-text-dim)]"
-                    title={s.agent}
-                  >
-                    {t("Signed in")} {ago(s.created)} · {t("last seen")} {ago(s.last_seen)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => call(`/api/v1/access/sessions/${s.id}`, "DELETE")}
-                    className="rf-btn-secondary px-2 py-1 text-xs flex items-center gap-1"
-                  >
-                    <LogOut className="w-3 h-3" />
-                    {t("Sign out")}
-                  </button>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-
-      <div className="rf-panel rounded-xl p-5 space-y-3">
-        <h2 className="text-sm font-semibold flex items-center gap-2">
-          <Ban className="w-4 h-4" />
-          {t("Blocked addresses")}
-        </h2>
-        {state.blocked_ips.length === 0 ? (
-          <div className="text-[var(--rf-text-dim)]">{t("No addresses are blocked.")}</div>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {state.blocked_ips.map((ip) => (
-              <span
-                key={ip}
-                className="flex items-center gap-1 rounded-lg border border-[var(--rf-border)] px-2 py-1 font-mono"
-              >
-                {ip}
+          <div className="py-2">
+            <h3 className="rf-label">{t("Signed-in browsers")}</h3>
+            {state.sessions.map((s) => (
+              <Item key={s.id}>
+                <span className="text-[13px] font-medium">{s.user}</span>
+                <span className="font-mono text-xs">{s.ip || "-"}</span>
+                <span className="rf-hint flex-1 truncate" title={s.agent}>
+                  {t("Signed in")} {ago(s.created)} · {t("last seen")} {ago(s.last_seen)}
+                </span>
                 <button
                   type="button"
-                  onClick={() =>
-                    call(`/api/v1/access/blocked-ips/${encodeURIComponent(ip)}`, "DELETE")
-                  }
-                  className="text-[var(--rf-text-dim)] hover:text-[var(--rf-text)] cursor-pointer font-sans"
-                  aria-label={t("Unblock")}
-                  title={t("Unblock")}
+                  onClick={() => void call(`/api/v1/access/sessions/${s.id}`, "DELETE")}
+                  className={`rf-btn-ghost flex items-center gap-1.5 ${BUTTON}`}
                 >
-                  ×
+                  <LogOut className="h-3.5 w-3.5" />
+                  {t("Sign out")}
                 </button>
-              </span>
+              </Item>
             ))}
           </div>
         )}
+      </SettingGroup>
+
+      <SettingGroup title={t("Blocked addresses")} icon={Ban}>
+        {state.blocked_ips.length === 0 ? (
+          <p className="rf-hint py-3">{t("No addresses are blocked.")}</p>
+        ) : (
+          state.blocked_ips.map((ip) => (
+            <Item key={ip}>
+              <span className="flex-1 font-mono text-[13px]">{ip}</span>
+              <IconButton
+                icon={X}
+                label={t("Unblock")}
+                onClick={() =>
+                  void call(`/api/v1/access/blocked-ips/${encodeURIComponent(ip)}`, "DELETE")
+                }
+              />
+            </Item>
+          ))
+        )}
         <form
-          className="flex gap-2"
+          className="flex flex-wrap gap-2 py-3"
+          data-rf-field="blocked_ips"
           onSubmit={async (e) => {
             e.preventDefault();
             if (await call("/api/v1/access/blocked-ips", "POST", { ip: blockInput }))
@@ -739,18 +687,29 @@ export function SecurityPanel(props: {
             value={blockInput}
             onChange={(e) => setBlockInput(e.target.value)}
             placeholder={t("IP address, e.g. 192.168.1.40")}
-            className="rf-input w-56 px-2 py-1.5"
+            aria-label={t("IP address, e.g. 192.168.1.40")}
+            className={`${FIELD} w-64`}
           />
           <button
             type="submit"
             disabled={!blockInput.trim()}
-            className="rf-btn-secondary px-3 py-1.5"
+            className={`rf-btn-secondary ${BUTTON}`}
           >
             {t("Block")}
           </button>
         </form>
-      </div>
-    </div>
+      </SettingGroup>
+
+      <SettingFold
+        title={t("Tools for Chat, MCP and the API (list)")}
+        description={t(
+          "The same actions for Chat's model, MCP clients and the API. Without an API key only this computer can use the API and MCP; guests make images in the browser only.",
+        )}
+        fields={["tools"]}
+      >
+        <ToolTable />
+      </SettingFold>
+    </>
   );
 }
 
@@ -764,7 +723,7 @@ interface ToolRow {
 }
 
 /** Every action RF offers, and where: Chat's model, MCP clients, the API. */
-function ToolOverview() {
+function ToolTable() {
   const { t } = useI18n();
   const loginRequired = useAppStore((s) => s.loginRequired);
   const [data, setData] = useState<{
@@ -773,41 +732,40 @@ function ToolOverview() {
     mcp_enabled: boolean;
     keys: number;
   } | null>(null);
+  const [failed, setFailed] = useState(false);
   // Loaded again once signed in.
   useEffect(() => {
     if (loginRequired) return;
     apiFetch<typeof data>("/api/v1/access/tools")
       .then(setData)
-      .catch(() => setData(null));
+      .catch(() => setFailed(true));
   }, [loginRequired]);
-  if (!data) return null;
+  if (!data)
+    return (
+      <p className="rf-hint py-3" role="status">
+        {failed ? t("Failed") : t("Loading...")}
+      </p>
+    );
   const cell = (value: string | null, on: boolean) =>
     value ? (
-      <code className={`text-xs whitespace-nowrap ${on ? "" : "opacity-50"}`}>{value}</code>
+      <code className={`text-xs whitespace-nowrap ${on ? "" : "text-[var(--rf-text-dim)]"}`}>
+        {value}
+      </code>
     ) : (
       <span className="text-[var(--rf-text-dim)]">—</span>
     );
   return (
-    <div className="rf-panel rounded-xl p-5 space-y-3">
-      <h2 className="text-sm font-semibold flex items-center gap-2">
-        <Wrench className="w-4 h-4" />
-        {t("Tools")}
-      </h2>
-      <p className="text-[var(--rf-text-muted)]">
-        {t(
-          "The same actions for Chat's model, MCP clients and the API. Without an API key only this computer can use the API and MCP; guests make images in the browser only.",
-        )}
-      </p>
-      <div className="flex flex-wrap gap-2 text-xs">
-        <span className="px-2 py-0.5 rounded-full border border-[var(--rf-border)]">
+    <>
+      <div className="flex flex-wrap gap-2 py-2">
+        <Badge tone={data.api_running ? "success" : "neutral"}>
           {t("API")}: {data.api_running ? t("On") : t("Off")}
-        </span>
-        <span className="px-2 py-0.5 rounded-full border border-[var(--rf-border)]">
+        </Badge>
+        <Badge tone={data.mcp_enabled ? "success" : "neutral"}>
           MCP: {data.mcp_enabled ? t("On") : t("Off")}
-        </span>
-        <span className="px-2 py-0.5 rounded-full border border-[var(--rf-border)]">
+        </Badge>
+        <Badge>
           {t("API keys")}: {data.keys}
-        </span>
+        </Badge>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
@@ -840,6 +798,6 @@ function ToolOverview() {
           </tbody>
         </table>
       </div>
-    </div>
+    </>
   );
 }

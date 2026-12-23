@@ -1,33 +1,25 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
-  ChevronDown,
-  Send,
-  Square,
-  Paperclip,
+  ArrowDown,
+  AudioLines,
+  Ellipsis,
+  FolderOpen,
   Image as ImageIcon,
   Loader2,
-  Bot,
-  User,
-  Power,
-  Play,
-  SlidersHorizontal,
-  Plus,
-  Pencil,
-  Trash2,
-  X,
-  Copy,
-  RotateCcw,
   MessageSquarePlus,
-  Sparkles,
-  FolderOpen,
-  Wand2,
   Mic,
   MicOff,
-  Volume2,
-  VolumeX,
-  AudioLines,
+  Paperclip,
+  Pencil,
+  Play,
+  Plus,
+  Send,
   Settings2,
-  History,
+  SlidersHorizontal,
+  Sparkles,
+  Square,
+  Volume2,
+  X,
 } from "lucide-react";
 import {
   apiFetch,
@@ -39,8 +31,25 @@ import {
 } from "@/api/client";
 import type { AssistantItem, ChatModelItem, GalleryItem, GenerationJob } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
-import { ChatMarkdown } from "@/components/chat/ChatMarkdown";
-import { ChatJobCard } from "@/components/chat/ChatJobCard";
+import { AssistantEditor } from "@/components/chat/AssistantEditor";
+import { ChatAbilities } from "@/components/chat/ChatAbilities";
+import { ChatMessage, type AttachmentSourceRef, type ChatMsg } from "@/components/chat/ChatMessage";
+import { ChatPopover, MenuItem } from "@/components/chat/ChatPopover";
+import {
+  AnswerSettings,
+  ChatSettingsPanel,
+  ModelSettings,
+  ReadyBadge,
+  SettingsGroup,
+  type SettingsSection,
+} from "@/components/chat/ChatSettingsPanel";
+import { SAMPLING } from "@/components/chat/sampling";
+import { ChatStart } from "@/components/chat/ChatStart";
+import { RecentChats } from "@/components/chat/RecentChats";
+import { Badge } from "@/components/ui/Badge";
+import { Field } from "@/components/ui/Field";
+import { GalleryPickerDialog } from "@/components/ui/GalleryPicker";
+import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { generateModels } from "@/lib/workspaceCapabilities";
@@ -49,14 +58,13 @@ import { useResultActions } from "@/hooks/useResultActions";
 import { startRecording, speechParts, type Recording } from "@/lib/voice";
 import { VoiceSettings } from "@/components/chat/VoiceSettings";
 import { loadVoicePrefs, type VoicePrefs, type VoiceStatus } from "@/lib/voicePrefs";
-import { ContextMeter } from "@/components/chat/ContextMeter";
+import { ContextButton, ContextMeter } from "@/components/chat/ContextMeter";
 import { MemoryPanel } from "@/components/chat/MemoryPanel";
 import { needsCompaction, splitForCompaction, type ContextUsage } from "@/lib/chatContext";
 import {
   chatJobIds,
   chatTitle,
   currentChatId,
-  deleteChat,
   forgetEarlierJobs,
   loadChats,
   needsRepair,
@@ -64,34 +72,8 @@ import {
   saveChat,
   sentByPage,
   verdictWords,
-  withThoughtOpened,
   type SavedChat,
 } from "@/lib/chatHistory";
-
-interface AttachmentSourceRef {
-  id?: string;
-  name?: string;
-  start?: number;
-  end?: number;
-  page?: number;
-}
-
-interface ChatMsg {
-  role: "user" | "assistant";
-  content: string;
-  images?: string[];
-  reasoning?: string;
-  sources?: AttachmentSourceRef[];
-  promptProposal?: { prompt: string };
-  /** Why this reply stopped or never started; shown in the reply, not sent back. */
-  failed?: string;
-  /** The compacted older messages: sent as part of the system prompt. */
-  summary?: boolean;
-  /** Summarized by a compaction: still shown, no longer sent to the model. */
-  compacted?: boolean;
-  /** Sent by the page itself, see sentByPage. */
-  auto?: boolean;
-}
 
 interface VisionReviewerOption {
   value: string;
@@ -136,74 +118,6 @@ interface ChatModelsResponse {
   xllamacpp_backend?: string;
 }
 
-const renderMessageContent = (
-  content: string,
-  reasoning: string | undefined,
-  onOpenEditor: (pathOrUrl: string) => void,
-  thinkingLabel: string,
-  onJobDone?: (job: GenerationJob) => void,
-): React.ReactNode => {
-  // Split <think>...</think> reasoning sections (also handles unclosed streaming <think>)
-  const segments: Array<{ kind: "text" | "think"; body: string }> = [];
-  if (reasoning && reasoning.trim()) {
-    segments.push({ kind: "think", body: reasoning });
-  }
-  let rest = withThoughtOpened(content);
-  while (rest.length > 0) {
-    const startIdx = rest.indexOf("<think>");
-    if (startIdx === -1) {
-      segments.push({ kind: "text", body: rest });
-      break;
-    }
-    if (startIdx > 0) {
-      segments.push({ kind: "text", body: rest.slice(0, startIdx) });
-    }
-    const afterStart = rest.slice(startIdx + 7);
-    const endIdx = afterStart.indexOf("</think>");
-    if (endIdx === -1) {
-      segments.push({ kind: "think", body: afterStart });
-      break;
-    }
-    segments.push({ kind: "think", body: afterStart.slice(0, endIdx) });
-    rest = afterStart.slice(endIdx + 8);
-  }
-
-  return segments.map((seg, idx) => {
-    if (seg.kind === "think") {
-      return (
-        <details
-          key={idx}
-          className="my-1.5 rounded-lg border border-[var(--rf-border)] bg-[var(--rf-bg-input)] px-2.5 py-1.5 text-xs text-[var(--rf-text-muted)]"
-        >
-          <summary className="cursor-pointer font-medium select-none">{thinkingLabel}</summary>
-          <div className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed">
-            {seg.body.trim()}
-          </div>
-        </details>
-      );
-    }
-
-    // A media tool's job ([[rf-job:12]]) shows live, then as its player or viewer.
-    const parts = seg.body.split(/\[\[rf-job:(-?\d+)\]\]/);
-    return (
-      <React.Fragment key={idx}>
-        {parts.map((part, i) =>
-          i % 2 === 1 ? (
-            <ChatJobCard
-              key={i}
-              jobId={Number(part)}
-              onOpenEditor={onOpenEditor}
-              onDone={onJobDone}
-            />
-          ) : part.trim() ? (
-            <ChatMarkdown key={i} text={part} onOpenEditor={onOpenEditor} />
-          ) : null,
-        )}
-      </React.Fragment>
-    );
-  });
-};
-
 export const ChatPage: React.FC = () => {
   const { t } = useI18n();
   const locale = useAppStore((s) => s.locale);
@@ -212,7 +126,6 @@ export const ChatPage: React.FC = () => {
   // hands-free, listening again after each spoken reply.
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus | null>(null);
   const [voicePrefs, setVoicePrefs] = useState<VoicePrefs>(loadVoicePrefs);
-  const [voicePanel, setVoicePanel] = useState(false);
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
@@ -324,34 +237,31 @@ export const ChatPage: React.FC = () => {
     });
 
   // Sampling & Reasoning controls
-  const [samplingOpen, setSamplingOpen] = useState(false);
-  const [temperature, setTemperature] = useState(0.7);
-  // Reasoning models think before answering; 1024 tokens often ended them mid-thought.
-  const [maxTokens, setMaxTokens] = useState(4096);
-  const [topP, setTopP] = useState(0.95);
-  const [topK, setTopK] = useState(40);
-  const [repeatPenalty, setRepeatPenalty] = useState(1.1);
-  const [minP, setMinP] = useState(0.05);
+  const [sampling, setSampling] = useState(SAMPLING);
+  const maxTokens = sampling.max_tokens;
   const defaultReasoningEffort = String(
     bootstrap?.defaults?.llm_chat_reasoning_effort || "Auto",
   ).toLowerCase();
   const [reasoningEffortOverride, setReasoningEffortOverride] = useState<string | null>(null);
   const reasoningEffort = reasoningEffortOverride ?? defaultReasoningEffort;
 
-  // Assistant Editor Modal
-  const [assistantModalOpen, setAssistantModalOpen] = useState(false);
-  const [editIdentity, setEditIdentity] = useState<string | null>(null);
-  const [editName, setEditName] = useState("");
-  const [editSystem, setEditSystem] = useState("");
-  const [editAvatarData, setEditAvatarData] = useState<string | null>(null);
-  const [savingAssistant, setSavingAssistant] = useState(false);
+  const [assistantEditor, setAssistantEditor] = useState<"create" | "edit" | null>(null);
+
+  // The settings beside the conversation: the section it was opened for, or closed.
+  const [settingsFor, setSettingsFor] = useState<SettingsSection | null>(null);
+  const [openSections, setOpenSections] = useState<SettingsSection[]>(["model"]);
+  const toggleSection = (id: SettingsSection, open: boolean) =>
+    setOpenSections((current) => (open ? [...current, id] : current.filter((item) => item !== id)));
+  const openSettings = (section: SettingsSection) => {
+    setOpenSections((current) => (current.includes(section) ? current : [...current, section]));
+    setSettingsFor(section);
+  };
 
   // The open conversation, kept in the browser and restored after a reload.
   const [chatId, setChatId] = useState(() => currentChatId() || newChatId());
   const [messages, setMessages] = useState<ChatMsg[]>(
     () => loadChats<ChatMsg>().find((chat) => chat.id === currentChatId())?.messages ?? [],
   );
-  const [historyOpen, setHistoryOpen] = useState(false);
   // What the last turn used of the model's context (kept with the chat).
   const [contextUsage, setContextUsage] = useState<ContextUsage | null>(
     () =>
@@ -378,26 +288,6 @@ export const ChatPage: React.FC = () => {
       pushToast("error", error instanceof Error ? error.message : t("Failed"));
     }
   };
-  const historyRef = useRef<HTMLDivElement | null>(null);
-  // Recent chats closes on a click outside it or Escape.
-  useEffect(() => {
-    if (!historyOpen) return;
-    const close = (event: Event) => {
-      if (
-        event instanceof KeyboardEvent
-          ? event.key === "Escape"
-          : !historyRef.current?.contains(event.target as Node)
-      )
-        setHistoryOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [historyOpen]);
-  const [savedChats, setSavedChats] = useState<SavedChat<ChatMsg>[]>([]);
   const serverRun = bootstrap?.server_run;
   // The messages this page began with. A job started before the server answered is new:
   // it was called gone too, and ran on unseen.
@@ -460,10 +350,18 @@ export const ChatPage: React.FC = () => {
   const [attachedDocs, setAttachedDocs] = useState<Array<{ path: string; name: string }>>([]);
   const [streaming, setStreaming] = useState(false);
   const [galleryPickerOpen, setGalleryPickerOpen] = useState(false);
-  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
-  const [galleryLoading, setGalleryLoading] = useState(false);
 
-  const threadEndRef = useRef<HTMLDivElement | null>(null);
+  const threadRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const pictureInputRef = useRef<HTMLInputElement | null>(null);
+  const docInputRef = useRef<HTMLInputElement | null>(null);
+  // The thread follows a reply being written, until the user scrolls up to read.
+  const [atEnd, setAtEnd] = useState(true);
+  const followRef = useRef(true);
+  const scrollToEnd = () => {
+    const box = threadRef.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  };
 
   const refreshModels = async () => {
     try {
@@ -533,7 +431,7 @@ export const ChatPage: React.FC = () => {
   }, [chatStatusTick]);
 
   useEffect(() => {
-    threadEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (followRef.current && messages.length) scrollToEnd();
   }, [messages]);
 
   const currentAssistantObj = assistants.find((a) => a.identity === selectedAssistant);
@@ -555,17 +453,9 @@ export const ChatPage: React.FC = () => {
   })();
   const showProjector =
     selectedVision === true || (selectedVision === null && projectors.length > 0);
-  // Review looks at the images Chat made, so it needs Image on and not Draft only.
-  const reviewAllowed = imageToolMode === "run";
-  const toolButton = (on: boolean, allowed: boolean) =>
-    `px-2 py-1 rounded ${
-      !allowed
-        ? "text-[var(--rf-text-dim)] opacity-50 cursor-not-allowed"
-        : on
-          ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-medium cursor-pointer"
-          : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
-    }`;
-
+  // Review looks at the pictures, videos and 3D models Chat made (not a draft or sound).
+  const reviewAllowed =
+    imageToolMode === "run" || mediaTools.includes("video") || mediaTools.includes("3d");
   const selectedModelItem = models.find(
     (m) => m.name === selectedModel || m.path === selectedModel,
   );
@@ -585,8 +475,6 @@ export const ChatPage: React.FC = () => {
     }
   };
 
-  // Phone width: whether the model and assistant settings are open.
-  const [setupOpen, setSetupOpen] = useState(false);
   const [benchRunning, setBenchRunning] = useState(false);
   const findFastest = async () => {
     if (!selectedModelItem) return;
@@ -663,57 +551,23 @@ export const ChatPage: React.FC = () => {
       setTimeout(refreshModels, 2000);
     } catch (err) {
       setModelBusy(false);
-      pushToast("error", err instanceof Error ? err.message : "Failed to load chat model.");
+      pushToast("error", err instanceof Error ? err.message : t("Failed to load chat model."));
     }
   };
 
+  const [unloading, setUnloading] = useState(false);
   const handleUnloadModel = async () => {
     setModelBusy(true);
+    setUnloading(true);
     try {
       await apiFetch("/api/v1/chat/unload", { method: "POST" });
       pushToast("info", t("Unloading chat model..."));
       setTimeout(refreshModels, 800);
-    } finally {
-      setModelBusy(false);
-    }
-  };
-
-  const openAssistantModal = (mode: "create" | "edit") => {
-    if (mode === "edit" && currentAssistantObj) {
-      setEditIdentity(currentAssistantObj.identity);
-      setEditName(currentAssistantObj.name);
-      setEditSystem(currentAssistantObj.system);
-      setEditAvatarData(null);
-    } else {
-      setEditIdentity(null);
-      setEditName("");
-      setEditSystem("");
-      setEditAvatarData(null);
-    }
-    setAssistantModalOpen(true);
-  };
-
-  const handleSaveAssistant = async () => {
-    if (!editName.trim() || savingAssistant) return;
-    setSavingAssistant(true);
-    try {
-      const res = await apiFetch<{ identity: string }>("/api/v1/chat/assistants", {
-        method: "POST",
-        body: JSON.stringify({
-          identity: editIdentity,
-          name: editName.trim(),
-          system: editSystem,
-          avatar_data: editAvatarData,
-        }),
-      });
-      await refreshAssistants();
-      setSelectedAssistant(res.identity);
-      setAssistantModalOpen(false);
-      pushToast("success", t("Saved assistant."));
     } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Could not save assistant.");
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
     } finally {
-      setSavingAssistant(false);
+      setUnloading(false);
+      setModelBusy(false);
     }
   };
 
@@ -726,29 +580,6 @@ export const ChatPage: React.FC = () => {
       setStartupAssistant(identity);
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
-    }
-  };
-
-  const handleDeleteAssistant = async () => {
-    if (!editIdentity || !editIdentity.startsWith("user:")) return;
-    if (
-      !window.confirm(
-        t("Delete the assistant {name} and what it remembers? This cannot be undone.", {
-          name: editName,
-        }),
-      )
-    )
-      return;
-    try {
-      await apiFetch(`/api/v1/chat/assistants/${encodeURIComponent(editIdentity)}`, {
-        method: "DELETE",
-      });
-      await refreshAssistants();
-      setSelectedAssistant("__normal__");
-      setAssistantModalOpen(false);
-      pushToast("success", t("Deleted assistant."));
-    } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Could not delete assistant.");
     }
   };
 
@@ -782,23 +613,8 @@ export const ChatPage: React.FC = () => {
     } catch (err) {
       pushToast(
         "error",
-        err instanceof Error ? err.message : "Could not load latest Gallery image.",
+        err instanceof Error ? err.message : t("Could not load latest Gallery image."),
       );
-    }
-  };
-
-  const openGalleryPicker = async () => {
-    setGalleryPickerOpen(true);
-    setGalleryLoading(true);
-    try {
-      const res = await apiFetch<{ items: GalleryItem[] }>(
-        "/api/v1/gallery?page_size=48&kind=image",
-      );
-      setGalleryItems(res.items || []);
-    } catch {
-      setGalleryItems([]);
-    } finally {
-      setGalleryLoading(false);
     }
   };
 
@@ -808,6 +624,7 @@ export const ChatPage: React.FC = () => {
     docs: Array<{ path: string; name: string }>,
   ): Promise<string> => {
     stoppedRef.current = false;
+    followRef.current = true;
     setMessages([...historyForApi, { role: "assistant", content: "" }]);
     setStreaming(true);
 
@@ -844,12 +661,7 @@ export const ChatPage: React.FC = () => {
           images: imgs,
           attachments: docs.map((doc) => doc.path),
           attachment_names: docs.map((doc) => doc.name),
-          temperature,
-          max_tokens: maxTokens,
-          top_p: topP,
-          top_k: topK,
-          repeat_penalty: repeatPenalty,
-          min_p: minP,
+          ...sampling,
           reasoning_effort: reasoningEffort === "auto" ? null : reasoningEffort,
           stream: true,
         }),
@@ -946,7 +758,7 @@ export const ChatPage: React.FC = () => {
               "The context is full. Start a new chat, or choose a larger context window in Settings.",
             )
           : t(
-              "The reply reached its token limit. Raise Max tokens in Sampling for a longer answer.",
+              "The reply reached its token limit. Raise Max tokens in Chat settings for a longer answer.",
             );
         accumulated += `${accumulated ? "\n\n" : ""}*${why}*`;
         setMessages((prev) => [
@@ -977,7 +789,13 @@ export const ChatPage: React.FC = () => {
       }
       return accumulated;
     } catch (err) {
-      const reason = err instanceof Error ? err.message : t("Chat request failed.");
+      const reason =
+        err instanceof TypeError
+          ? // The browser's own words for a lost connection ("Failed to fetch") help nobody.
+            t("RuinedFooocus does not answer. Check that it is still running, then try again.")
+          : err instanceof Error
+            ? err.message
+            : t("Chat request failed.");
       // The reply says why it stopped, so no empty bubble is left behind.
       setMessages((prev) => {
         const next = [...prev];
@@ -985,7 +803,8 @@ export const ChatPage: React.FC = () => {
         if (last?.role === "assistant") next[next.length - 1] = { ...last, failed: reason };
         return next;
       });
-      pushToast("error", reason);
+      // The reply shows it; a message is for someone who went to another page meanwhile.
+      if (useAppStore.getState().activeTab !== "chat") pushToast("error", reason);
       return "";
     } finally {
       setStreaming(false);
@@ -1220,13 +1039,23 @@ export const ChatPage: React.FC = () => {
     const shown =
       chat.run && chat.run !== serverRun ? forgetEarlierJobs(chat.messages) : chat.messages;
     for (const id of chatJobIds(shown)) reviewedJobsRef.current.add(id);
+    followRef.current = true;
     setChatId(chat.id);
     setMessages(shown);
     restoredCount.current = 0; // Already sorted out above.
     setContextUsage((chat as SavedChat<ChatMsg> & { usage?: ContextUsage }).usage ?? null);
     setAttachedImages([]);
     setAttachedDocs([]);
-    setHistoryOpen(false);
+  };
+  const startNewChat = () => {
+    // The finished chat stays in Recent chats.
+    setChatId(newChatId());
+    restoredCount.current = 0;
+    setMessages([]);
+    setContextUsage(null);
+    setAttachedImages([]);
+    setAttachedDocs([]);
+    inputRef.current?.focus();
   };
   const [finishedJob, setFinishedJob] = useState<GenerationJob | null>(null);
   const reviewMediaJob = useEffectEvent((job: GenerationJob) => {
@@ -1391,1249 +1220,834 @@ export const ChatPage: React.FC = () => {
     await streamCompletion([...base, userMsg], imgs, docs);
   };
 
+  const stopReply = () => {
+    stoppedRef.current = true;
+    void apiFetch("/api/v1/chat/stop", { method: "POST" });
+  };
+
   const handleRegenerate = async () => {
     if (streaming || messages.length === 0) return;
     const base =
       messages[messages.length - 1].role === "assistant" ? messages.slice(0, -1) : [...messages];
     if (base.length === 0) return;
-    await streamCompletion(base, [], []);
+    // The question's pictures and documents go with it again.
+    const question = base[base.length - 1];
+    await streamCompletion(base, question.images ?? [], attachedDocs);
+  };
+
+  const selectedFile = selectedModel.split(/[\\/]/).pop() || "";
+  const ready = Boolean(activeName) && activeName === selectedFile;
+  const lastMessage = messages.at(-1);
+  // Before the first words the model loads or thinks. With words already there, a tool
+  // makes something: the chat model is set aside meanwhile to free the GPU.
+  const waitingFor = !streaming
+    ? ""
+    : !lastMessage?.content && !lastMessage?.reasoning
+      ? selectedModel && !ready
+        ? `${t("Loading")} ${selectedFile}...`
+        : t("Thinking...")
+      : lastMessage?.content && !activeModel
+        ? t("Making it now...")
+        : "";
+  const loadingState = unloading
+    ? t("Unloading model…")
+    : modelBusy || (streaming && !activeModel && !lastMessage?.content)
+      ? t("Loading model…")
+      : streaming && !activeModel
+        ? t("Making it now...")
+        : "";
+  const noModel = modelsLoaded && models.length === 0;
+  const missingMakes = bootstrap ? makes.filter((media) => installedFor(media) === 0) : [];
+  const toggleReadAloud = () => {
+    const next = !readAloud;
+    setReadAloud(next);
+    localStorage.setItem("rf_chat_read_aloud", next ? "1" : "0");
+    if (!next) stopSpeaking();
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
-      {/* Top Bar */}
-      <div className="rf-elevated border-b px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <RfSelect
-            size="sm"
-            value={selectedModel}
-            onChange={(val) => {
-              setSelectedModel(val);
-              localStorage.setItem("rf.chat.model", val);
-              // A projector belongs to one model: switching models must not carry
-              // the last one over (Muse's to Qwen4). Its own, else Auto.
-              const chosen = models.find((m) => m.path === val || m.name === val);
-              setSelectedProjector(chosen?.suggested_projector || "Auto");
-            }}
-            placeholder={modelsLoaded ? t("No local GGUF chat models") : t("Loading...")}
-            searchable
-            options={[
-              ...(modelsLoaded && models.length === 0 && catalogue.length === 0
-                ? [{ value: "", label: t("No local GGUF chat models") }]
-                : []),
-              // An installed catalogue model is listed once, under Installed, with
-              // its catalogue name.
-              // Chat models first, then vision models: each group under one heading.
-              ...[...models]
-                .sort((x, y) => Number(x.category === "vision") - Number(y.category === "vision"))
-                .map((m) => {
-                  const known = catalogue
-                    .flatMap((group) => group.variants.map((v) => ({ group, v })))
-                    .find(({ v }) => v.installed && v.value === m.path);
-                  return {
-                    value: m.name,
-                    label: known ? `${known.group.label} (${known.v.label})` : m.name,
-                    // Vision models read pictures; they are listed apart from chat models.
-                    group:
-                      m.category === "vision"
-                        ? t("Installed vision models")
-                        : t("Installed local GGUF"),
-                  };
-                }),
-              ...catalogue
-                .flatMap((group) => group.variants.map((v) => ({ group, v })))
-                .sort(
-                  (x, y) => Number(x.v.category === "vision") - Number(y.v.category === "vision"),
-                )
-                .flatMap(({ group, v }) =>
-                  [v]
-                    .filter((v) => !(v.installed && models.some((m) => m.path === v.value)))
-                    .map((v) => ({
-                      value: v.value,
-                      label: `${group.label} (${v.label})`,
-                      group:
-                        v.category === "vision"
-                          ? t("Vision model catalogue")
-                          : t("Chat GGUF Catalogue"),
-                    })),
-                ),
-            ]}
-            className="max-w-[14.375rem] min-w-[11.25rem]"
-          />
-
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <h1 className="sr-only">{t("Chat")}</h1>
+      <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--rf-border)] px-4 py-2.5">
+        <RfSelect
+          size="sm"
+          ariaLabel={t("Local chat model")}
+          value={selectedModel}
+          onChange={(val) => {
+            setSelectedModel(val);
+            localStorage.setItem("rf.chat.model", val);
+            // A projector belongs to one model: switching models must not carry
+            // the last one over (Muse's to Qwen4). Its own, else Auto.
+            const chosen = models.find((m) => m.path === val || m.name === val);
+            setSelectedProjector(chosen?.suggested_projector || "Auto");
+          }}
+          placeholder={modelsLoaded ? t("No local GGUF chat models") : t("Loading...")}
+          searchable
+          options={[
+            ...(modelsLoaded && models.length === 0 && catalogue.length === 0
+              ? [{ value: "", label: t("No local GGUF chat models") }]
+              : []),
+            // An installed catalogue model is listed once, under Installed, with
+            // its catalogue name.
+            // Chat models first, then vision models: each group under one heading.
+            ...[...models]
+              .sort((x, y) => Number(x.category === "vision") - Number(y.category === "vision"))
+              .map((m) => {
+                const known = catalogue
+                  .flatMap((group) => group.variants.map((v) => ({ group, v })))
+                  .find(({ v }) => v.installed && v.value === m.path);
+                return {
+                  value: m.name,
+                  label: known ? `${known.group.label} (${known.v.label})` : m.name,
+                  // Vision models read pictures; they are listed apart from chat models.
+                  group:
+                    m.category === "vision"
+                      ? t("Installed vision models")
+                      : t("Installed local GGUF"),
+                };
+              }),
+            ...catalogue
+              .flatMap((group) => group.variants.map((v) => ({ group, v })))
+              .sort((x, y) => Number(x.v.category === "vision") - Number(y.v.category === "vision"))
+              .filter(({ v }) => !(v.installed && models.some((m) => m.path === v.value)))
+              .map(({ group, v }) => ({
+                value: v.value,
+                label: `${group.label} (${v.label})`,
+                group:
+                  v.category === "vision" ? t("Vision model catalogue") : t("Chat GGUF Catalogue"),
+              })),
+          ]}
+          className="w-52 xl:w-72"
+        />
+        {loadingState ? (
+          <Badge>
+            <Loader2 className="h-3 w-3 animate-spin" />
+            {loadingState}
+          </Badge>
+        ) : ready ? (
+          <ReadyBadge title={activeModel ?? ""} />
+        ) : (
           <button
             type="button"
-            aria-expanded={setupOpen}
-            aria-label={t("Chat setup")}
-            title={t("Chat setup")}
-            onClick={() => setSetupOpen((open) => !open)}
-            className="rf-btn-secondary size-8 flex sm:hidden items-center justify-center cursor-pointer"
+            onClick={() => void handleLoadModel()}
+            disabled={!selectedModel}
+            title={t("Not loaded: it loads when you send a message.")}
+            className="rf-btn-ghost flex h-8 cursor-pointer items-center gap-1.5 px-2.5 text-[0.8125rem]"
           >
-            <ChevronDown className={`w-4 h-4 ${setupOpen ? "rotate-180" : ""}`} />
+            <Play className="h-3.5 w-3.5" />
+            {selectedIsInstalled || !modelsLoaded ? t("Load now") : t("Download & Load")}
           </button>
-          {/* On a phone the rest opens with the button, so the conversation has room. */}
-          <div className={setupOpen ? "contents" : "hidden sm:contents"}>
-            {(selectedModelItem?.drafters?.length ?? 0) > 0 && (
-              <RfSelect
-                size="sm"
-                ariaLabel={t("Drafter")}
-                value={drafterChoice}
-                onChange={(val) => void chooseDrafter(val)}
-                options={[
-                  {
-                    value: "Auto",
-                    label: t("Drafter: Auto ({name})", {
-                      name: selectedModelItem?.drafter ?? t("none"),
-                    }),
-                  },
-                  { value: "None", label: t("No drafter") },
-                  ...(selectedModelItem?.drafters ?? []).map((name) => ({
-                    value: name,
-                    label: name === "Built-in" ? t("Built-in MTP") : name,
-                  })),
-                  // Find fastest may save a drafter with the depth that won ("Built-in@3").
-                  ...(drafterChoice.includes("@")
-                    ? [
-                        {
-                          value: drafterChoice,
-                          label: t("{name}, {count} tokens per step", {
-                            name:
-                              drafterChoice.split("@")[0] === "Built-in"
-                                ? t("Built-in MTP")
-                                : drafterChoice.split("@")[0],
-                            count: drafterChoice.split("@")[1],
-                          }),
-                        },
-                      ]
-                    : []),
-                ]}
-                className="max-w-[11rem] min-w-[8rem]"
-              />
-            )}
-            {(selectedModelItem?.drafters?.length ?? 0) > 0 && (
-              <button
-                type="button"
-                onClick={() => void findFastest()}
-                disabled={benchRunning}
-                title={t(
-                  "Measures no drafter and each drafter on this PC (Chat unloads meanwhile) and keeps the fastest.",
-                )}
-                className="rf-btn-secondary min-h-8 px-2 py-1 text-xs cursor-pointer disabled:opacity-60"
-              >
-                {benchRunning ? t("Measuring...") : t("Find fastest")}
-              </button>
-            )}
+        )}
 
-            {showProjector && (
-              <RfSelect
-                size="sm"
-                value={selectedProjector}
-                onChange={(val) => setSelectedProjector(val)}
-                options={[
-                  { value: "Auto", label: t("Projector: Auto") },
-                  { value: "None", label: t("No vision projector") },
-                  ...projectors.map((p) => ({
-                    value: p,
-                    // The projector named for the selected model (dropped in by hand).
-                    label:
-                      models.find((m) => m.path === selectedModel || m.name === selectedModel)
-                        ?.suggested_projector === p
-                        ? t("{name} · matches this model", { name: p })
-                        : p,
-                  })),
-                ]}
-                className="max-w-[10rem] min-w-[8.125rem]"
-              />
-            )}
-
-            <button
-              onClick={handleLoadModel}
-              disabled={!selectedModel || modelBusy}
-              className="rf-btn-secondary min-h-8 px-2.5 py-1.5 text-xs flex items-center gap-1 cursor-pointer"
-            >
-              {modelBusy ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Play className="w-3.5 h-3.5" />
-              )}
-              <span>{selectedIsInstalled || !modelsLoaded ? t("Load") : t("Download & Load")}</span>
-            </button>
-
-            <div className="flex items-center gap-1">
-              <RfSelect
-                size="sm"
-                value={selectedAssistant}
-                onChange={(val) => setSelectedAssistant(val)}
-                options={assistants.map((a) => ({ value: a.identity, label: a.name }))}
-                className="min-w-[8.125rem]"
-              />
-              {currentAssistantObj?.editable && (
-                <button
-                  type="button"
-                  onClick={() => openAssistantModal("edit")}
-                  className="rf-btn-secondary size-8 flex items-center justify-center cursor-pointer"
-                  title={t("Edit assistant")}
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => openAssistantModal("create")}
-                className="rf-btn-secondary size-8 flex items-center justify-center cursor-pointer"
-                title={t("Create new assistant")}
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <div
-              className="flex items-center gap-1 bg-[var(--rf-bg-input)] p-0.5 rounded-lg border border-[var(--rf-border)] text-xs"
-              role="group"
-              aria-label={t("Media Chat may make")}
-              title={t("Media Chat may make with installed models when you ask for them")}
-            >
-              <button
-                type="button"
-                aria-pressed={imageOn}
-                onClick={() => toggleMedia("image")}
-                title={t("Let Chat generate or edit images when requested")}
-                className={toolButton(imageOn, true)}
-              >
-                {t("Image")}
-              </button>
-              {imageOn && (
-                <button
-                  type="button"
-                  aria-pressed={imageDraft}
-                  onClick={toggleImageDraft}
-                  title={t("Write the image prompt for the Images page without making the picture")}
-                  className={`px-1.5 py-1 rounded cursor-pointer text-xs ${
-                    imageDraft
-                      ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-medium"
-                      : "text-[var(--rf-text-dim)]"
-                  }`}
-                >
-                  {t("Draft only")}
-                </button>
-              )}
-              {(
-                [
-                  ["video", t("Video"), t("Let Chat make videos when requested")],
-                  ["3d", t("3D"), t("Let Chat make 3D models when requested")],
-                  ["audio", t("Audio"), t("Let Chat make speech, music or sounds when requested")],
-                ] as const
-              ).map(([media, label, hint]) => (
-                <button
-                  key={media}
-                  type="button"
-                  aria-pressed={mediaTools.includes(media)}
-                  title={
-                    bootstrap && installedFor(media) === 0
-                      ? `${hint}. ${t("No model for this is installed yet.")}`
-                      : hint
-                  }
-                  onClick={() => toggleMedia(media)}
-                  className={toolButton(mediaTools.includes(media), true)}
-                >
-                  {label}
-                </button>
-              ))}
-              <span className="w-px self-stretch my-1 bg-[var(--rf-border)]" aria-hidden="true" />
-              <button
-                type="button"
-                aria-pressed={visionOn}
-                onClick={toggleVision}
-                title={
-                  selectedVision === false
-                    ? t(
-                        "Attached pictures are read by the Vision model, then passed to this text-only model",
-                      )
-                    : t("Let the chat model read attached pictures")
-                }
-                className={toolButton(visionOn, true)}
-              >
-                {t("Vision")}
-              </button>
-              <button
-                type="button"
-                aria-pressed={reviewAllowed && reviewOn}
-                disabled={!reviewAllowed}
-                onClick={toggleReview}
-                title={
-                  reviewAllowed
-                    ? t(
-                        "After making an image, the model looks at it (its own vision or the Vision model) and says whether it matches",
-                      )
-                    : t("Turn on Image (not Draft only): Review checks the images Chat makes")
-                }
-                className={toolButton(reviewOn, reviewAllowed)}
-              >
-                {t("Review")}
-              </button>
-            </div>
-          </div>
+        <div className="flex items-center gap-0.5 md:ml-2">
+          <RfSelect
+            size="sm"
+            ariaLabel={t("Assistant")}
+            value={selectedAssistant}
+            placeholder={t("Loading...")}
+            onChange={(val) => setSelectedAssistant(val)}
+            options={assistants.map((a) => ({ value: a.identity, label: a.name }))}
+            className="w-36 xl:w-44"
+          />
+          {currentAssistantObj?.editable && (
+            <IconButton
+              icon={Pencil}
+              label={t("Edit assistant")}
+              onClick={() => setAssistantEditor("edit")}
+            />
+          )}
+          <IconButton
+            icon={Plus}
+            label={t("Create new assistant")}
+            onClick={() => setAssistantEditor("create")}
+          />
         </div>
 
-        {bootstrap &&
-          [...(imageOn ? ["image"] : []), ...mediaTools]
-            .filter((media) => installedFor(media) === 0)
-            .map((media) => (
-              <p key={media} className="text-xs text-[var(--rf-text-muted)] w-full">
-                {t("Chat may make {kind}, but no model for it is installed yet.", {
-                  kind: t(
-                    media === "image"
-                      ? "Image"
-                      : media === "3d"
-                        ? "3D"
-                        : media === "video"
-                          ? "Video"
-                          : "Audio",
-                  ),
-                })}{" "}
-                <button
-                  type="button"
-                  onClick={() =>
-                    useAppStore.getState().openModels(media === "image" ? "images" : media, true)
-                  }
-                  className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
-                >
-                  {t("Browse models")}
-                </button>
-              </p>
-            ))}
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span
-            className={`px-2 py-1 rounded border text-xs max-w-[13.125rem] truncate ${
-              activeModel || streaming || setupOpen ? "" : "hidden sm:block"
-            } ${
-              activeModel
-                ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)]"
-            }`}
-            title={t("llama.cpp backend: {backend}", { backend: llamaBackend })}
-          >
-            {activeModel
-              ? `${activeModel.split(/[\\/]/).pop()}${activeProjector ? ` + ${t("Vision")}` : ""}`
-              : streaming
-                ? // Text already written means the model loaded; while a tool makes a
-                  // picture or clip the chat model is set aside to free the GPU.
-                  messages.at(-1)?.role === "assistant" && messages.at(-1)?.content
-                  ? t("llama.cpp ({backend}) · Running a tool...", { backend: llamaBackend })
-                  : t("llama.cpp ({backend}) · Loading the model...", { backend: llamaBackend })
-                : t("llama.cpp ({backend}) · Idle", { backend: llamaBackend })}
-          </span>
-          {activeModel && toolsTooSmall && (
-            <span
-              className="text-xs text-[var(--rf-text-muted)]"
-              title={t(
-                "Models under 1.5B weights call image tools unreliably. Load a larger chat model to make or edit pictures from Chat.",
-              )}
-            >
-              {t("Text only: too small for image tools")}
-            </span>
-          )}
-          {Boolean(moeCache?.enabled) && (
-            <span className="px-2 py-1 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-xs text-[var(--rf-text-muted)]">
-              MoE Cache
-            </span>
-          )}
+        <div className="ml-auto flex items-center gap-1.5">
           <button
             type="button"
             disabled={streaming}
-            onClick={() => {
-              // The finished chat stays in Recent chats.
-              setChatId(newChatId());
-              restoredCount.current = 0;
-              setMessages([]);
-              setContextUsage(null);
-              setAttachedImages([]);
-              setAttachedDocs([]);
-            }}
-            className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+            onClick={startNewChat}
+            aria-label={t("New chat")}
             title={t("New chat")}
+            className="rf-btn-secondary flex h-8 min-w-8 cursor-pointer items-center justify-center gap-1.5 px-2 text-[0.8125rem] xl:px-2.5"
           >
-            <MessageSquarePlus className="w-3.5 h-3.5" />
-            <span>{t("New chat")}</span>
+            <MessageSquarePlus className="h-4 w-4 shrink-0" />
+            <span className="hidden xl:inline">{t("New chat")}</span>
           </button>
-          <div className="relative" ref={historyRef}>
-            <button
-              type="button"
-              disabled={streaming}
-              aria-expanded={historyOpen}
-              onClick={() => {
-                setSavedChats(loadChats<ChatMsg>());
-                setHistoryOpen((open) => !open);
-              }}
-              className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer disabled:opacity-50"
-              title={t("Recent chats")}
-            >
-              <History className="w-3.5 h-3.5" />
-              <span>{t("Recent chats")}</span>
-            </button>
-            {historyOpen && (
-              <div
-                role="menu"
-                className="fixed inset-x-4 sm:absolute sm:inset-x-auto z-30 mt-1 sm:w-80 max-h-96 overflow-y-auto rf-panel rounded-lg p-1 shadow-lg"
-              >
-                {savedChats.length === 0 ? (
-                  <p className="px-2 py-1.5 text-[var(--rf-text-muted)]">
-                    {t("No saved chats yet.")}
-                  </p>
-                ) : (
-                  savedChats.map((chat) => (
-                    <div
-                      key={chat.id}
-                      className={`flex items-center gap-1 rounded ${
-                        chat.id === chatId
-                          ? "bg-[var(--rf-accent-soft)]"
-                          : "hover:bg-[var(--rf-bg-input)]"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => openChat(chat)}
-                        className="flex-1 min-w-0 text-left px-2 py-1.5 cursor-pointer"
-                      >
-                        <div className="truncate">{chat.title || t("New chat")}</div>
-                        <div className="text-xs text-[var(--rf-text-dim)]">
-                          {new Date(chat.updated).toLocaleString()}
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={t("Delete {name}", { name: chat.title || t("New chat") })}
-                        onClick={() => {
-                          deleteChat(chat.id);
-                          setSavedChats(loadChats<ChatMsg>());
-                          if (chat.id === chatId) {
-                            setChatId(newChatId());
-                            restoredCount.current = 0;
-                            setMessages([]);
-                          }
-                        }}
-                        className="p-1.5 text-[var(--rf-text-dim)] hover:text-[var(--rf-danger)] cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-          <ContextMeter
-            usage={contextUsage}
-            threshold={compactAt}
-            onThreshold={(value) => void setCompactAt(value)}
-            onCompact={() => void compactNow(messages)}
-            compacting={compacting}
-            canCompact={!streaming && splitForCompaction(messages).older.length > 0}
-          />
-          <MemoryPanel
-            enabled={memoryOn}
-            onEnabled={(value) => {
-              setMemoryOn(value);
-              localStorage.setItem("rf.chat.memory", value ? "on" : "off");
-            }}
-            refreshTick={memoryTick}
-            assistant={selectedAssistant}
+          <RecentChats<ChatMsg>
+            currentId={chatId}
+            disabled={streaming}
+            onOpen={openChat}
+            onDeletedCurrent={startNewChat}
           />
           <button
             type="button"
-            onClick={() => setSamplingOpen((v) => !v)}
-            className={`px-2.5 py-1.5 rounded items-center gap-1 cursor-pointer ${setupOpen ? "flex" : "hidden sm:flex"} ${
-              samplingOpen
-                ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]"
-                : "rf-btn-secondary"
-            }`}
+            aria-expanded={settingsFor !== null}
+            aria-label={t("Chat settings")}
+            title={t("Chat settings")}
+            data-active={settingsFor !== null}
+            onClick={() => setSettingsFor((current) => (current ? null : "model"))}
+            className="rf-btn-secondary flex h-8 min-w-8 cursor-pointer items-center justify-center gap-1.5 px-2 text-[0.8125rem] xl:px-2.5"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>{t("Sampling")}</span>
-          </button>
-          <button
-            onClick={handleUnloadModel}
-            disabled={modelBusy || !activeModel}
-            title={activeModel ? undefined : t("No chat model is loaded")}
-            className={`rf-btn-secondary px-2.5 py-1.5 items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${setupOpen ? "flex" : "hidden sm:flex"}`}
-          >
-            <Power className="w-3.5 h-3.5" />
-            <span>{t("Unload")}</span>
+            <SlidersHorizontal className="h-4 w-4 shrink-0" />
+            <span className="hidden xl:inline">{t("Chat settings")}</span>
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Collapsible Sampling, Vision & Reasoning Bar */}
-      {samplingOpen && (
-        <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-3 space-y-3 text-xs shrink-0">
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
-            <label className="space-y-1">
-              <span className="text-xs text-[var(--rf-text-dim)]">{t("Temp")}</span>
-              <input
-                type="number"
-                min={0}
-                max={2}
-                step={0.05}
-                value={temperature}
-                onChange={(e) => setTemperature(Number(e.target.value))}
-                className="rf-input w-full px-2 py-1"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-xs text-[var(--rf-text-dim)]">{t("Max tokens")}</span>
-              <input
-                type="number"
-                min={64}
-                max={32768}
-                step={128}
-                value={maxTokens}
-                onChange={(e) => setMaxTokens(Number(e.target.value))}
-                className="rf-input w-full px-2 py-1"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-xs text-[var(--rf-text-dim)]">Top P</span>
-              <input
-                type="number"
-                min={0}
-                max={1}
-                step={0.05}
-                value={topP}
-                onChange={(e) => setTopP(Number(e.target.value))}
-                className="rf-input w-full px-2 py-1"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-xs text-[var(--rf-text-dim)]">Top K</span>
-              <input
-                type="number"
-                min={0}
-                max={200}
-                step={1}
-                value={topK}
-                onChange={(e) => setTopK(Number(e.target.value))}
-                className="rf-input w-full px-2 py-1"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-xs text-[var(--rf-text-dim)]">{t("Repeat pen.")}</span>
-              <input
-                type="number"
-                min={0.8}
-                max={2}
-                step={0.05}
-                value={repeatPenalty}
-                onChange={(e) => setRepeatPenalty(Number(e.target.value))}
-                className="rf-input w-full px-2 py-1"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-xs text-[var(--rf-text-dim)]">Min P</span>
-              <input
-                type="number"
-                min={0}
-                max={1}
-                step={0.01}
-                value={minP}
-                onChange={(e) => setMinP(Number(e.target.value))}
-                className="rf-input w-full px-2 py-1"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-xs text-[var(--rf-text-dim)]">{t("Reasoning")}</span>
-              <RfSelect
-                size="sm"
-                value={reasoningEffort}
-                onChange={(val) => setReasoningEffortOverride(val)}
-                options={[
-                  { value: "auto", label: "Auto" },
-                  { value: "low", label: "Low" },
-                  { value: "medium", label: "Medium" },
-                  { value: "high", label: "High" },
-                ]}
-                className="w-full"
-              />
-            </label>
-          </div>
-          <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-[var(--rf-border)]">
-            <div className="flex items-center gap-2 min-w-[16rem]">
-              <span className="text-xs text-[var(--rf-text-dim)] shrink-0">
-                {t("Vision fallback")}
-              </span>
-              <RfSelect
-                size="sm"
-                value={visionReviewer}
-                onChange={(val) => setVisionReviewer(val)}
-                disabled={!visionOn}
-                searchable={false}
-                options={
-                  visionReviewers.length > 0
-                    ? visionReviewers.map((r) => ({
-                        value: r.value,
-                        // A captioner not downloaded yet: what its first use downloads.
-                        label:
-                          r.installed === false
-                            ? downloadLabel(
-                                {
-                                  label: r.label,
-                                  bytes: r.bytes ?? null,
-                                  vram_bytes: r.vram_bytes ?? null,
-                                },
-                                t,
-                              )
-                            : r.label,
-                      }))
-                    : [
-                        {
-                          value: "auto",
-                          label: t("Auto (Built-in vision / Vision LLM / Florence-2)"),
-                        },
-                      ]
-                }
-                className="flex-1"
-              />
-            </div>
-            <div className="flex items-center gap-2 min-w-[11rem]">
-              <span className="text-xs text-[var(--rf-text-dim)] shrink-0">
-                {t("Image detail")}
-              </span>
-              <RfSelect
-                size="sm"
-                value={imageDetail}
-                onChange={(val) => setImageDetail(val as "standard" | "high")}
-                searchable={false}
-                options={[
-                  { value: "standard", label: t("Standard (1024 px)") },
-                  { value: "high", label: t("High detail (2048 px)") },
-                ]}
-                className="flex-1"
-              />
-            </div>
-            <span className="text-xs text-[var(--rf-text-muted)] ml-auto">
-              {!visionOn
-                ? t("Vision is off: attached pictures are not read, only passed to tools.")
-                : modelHasVision
-                  ? t("Selected chat model supports built-in vision.")
-                  : t("Text-only chat model: image attachments use your Vision fallback.")}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* Thread */}
-      <div
-        className="flex-1 overflow-y-auto p-4 space-y-4"
-        onLoadCapture={(e) => {
-          // A picture grows the thread after the scroll to its end: show all of it, unless
-          // the user has scrolled up to read.
-          const box = e.currentTarget;
-          const grown = (e.target as HTMLElement).clientHeight ?? 0;
-          if (box.scrollHeight - box.scrollTop - box.clientHeight < grown + 160)
-            threadEndRef.current?.scrollIntoView({ behavior: "smooth" });
-        }}
-      >
-        {messages.length === 0 && (
-          <div className="h-full flex flex-col items-center justify-center text-sm text-[var(--rf-text-dim)] gap-2">
-            <Bot className="w-10 h-10 opacity-30" />
-            <div>{t("Chat locally with your installed GGUF models (llama.cpp).")}</div>
-          </div>
-        )}
-        {messages.map((m, idx) =>
-          m.summary && m.compacted ? null : m.summary ? (
-            <details
-              key={idx}
-              className="max-w-3xl 2xl:max-w-5xl mx-auto rounded-lg border border-dashed border-[var(--rf-border)] px-3 py-2 text-xs text-[var(--rf-text-muted)]"
-            >
-              <summary className="cursor-pointer select-none font-medium">
-                {t("The messages above are summarized for the model from here on")}
-              </summary>
-              <div className="mt-2 whitespace-pre-wrap leading-relaxed">{m.content}</div>
-            </details>
-          ) : m.role === "user" && sentByPage(m) ? (
-            <details
-              key={idx}
-              className="max-w-3xl 2xl:max-w-5xl text-xs text-[var(--rf-text-muted)]"
-            >
-              <summary className="cursor-pointer select-none">
-                {m.images?.length ? t("Chat checks its result") : t("Chat makes it again")}
-              </summary>
-              <div className="mt-2 space-y-2">
-                {m.images?.map((picture) => (
-                  <img
-                    key={picture}
-                    src={mediaUrl(picture)}
-                    alt={t("Chat checks its result")}
-                    className="max-h-64 max-w-full rounded-lg border border-[var(--rf-border)]"
-                  />
-                ))}
-                <div>{m.content}</div>
-              </div>
-            </details>
-          ) : (
+      <div className="relative flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="relative min-h-0 flex-1">
             <div
-              key={idx}
-              className={`flex gap-3 max-w-3xl 2xl:max-w-5xl group ${m.role === "user" ? "ml-auto flex-row-reverse" : ""} ${m.compacted ? "opacity-60" : ""}`}
+              ref={threadRef}
+              className="h-full overflow-y-auto px-4"
+              onScroll={(e) => {
+                const box = e.currentTarget;
+                const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+                followRef.current = near;
+                setAtEnd(near);
+              }}
+              // A picture grows the thread after the scroll to its end.
+              onLoadCapture={() => {
+                if (followRef.current && messages.length) scrollToEnd();
+              }}
             >
-              <div className="w-8 h-8 rounded-lg rf-panel flex items-center justify-center shrink-0">
-                {m.role === "user" ? (
-                  <User className="w-4 h-4" />
-                ) : assistantPicture ? (
-                  <img
-                    src={assistantPicture}
-                    alt={currentAssistantObj?.name ?? ""}
-                    className="size-full rounded-lg object-cover"
+              {messages.length === 0 && (
+                <div className="flex min-h-full flex-col justify-center py-6">
+                  <ChatStart
+                    noModel={noModel}
+                    makes={makes}
+                    visionOn={visionOn}
+                    onExample={(text) => {
+                      setInput(text);
+                      inputRef.current?.focus();
+                    }}
+                    onAttachPicture={() => pictureInputRef.current?.click()}
                   />
-                ) : (
-                  <Bot className="w-4 h-4 text-[var(--rf-accent-text)]" />
-                )}
-              </div>
-              <div className="space-y-1 min-w-0">
-                <div
-                  className={`rounded-xl px-4 py-2.5 text-sm break-words ${
-                    m.role === "user"
-                      ? "whitespace-pre-wrap bg-[var(--rf-accent-soft)] border border-[var(--rf-accent)]/30"
-                      : "rf-panel"
-                  }`}
-                >
-                  {m.role === "user" && m.images && m.images.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mb-2">
-                      {m.images.map((imgPath) => (
-                        <img
-                          key={imgPath}
-                          src={mediaUrl(imgPath)}
-                          alt=""
-                          onClick={() => handleOpenImageInEditor(imgPath)}
-                          className="w-20 h-20 object-cover rounded-lg border border-[var(--rf-border)] cursor-pointer"
-                        />
-                      ))}
-                    </div>
-                  )}
-                  {m.content || m.reasoning
-                    ? m.role === "assistant"
-                      ? renderMessageContent(
+                </div>
+              )}
+              {messages.length > 0 && (
+                <div className="mx-auto max-w-3xl space-y-2 py-6">
+                  {messages.map((m, idx) =>
+                    m.summary && m.compacted ? null : m.summary ? (
+                      <details
+                        key={idx}
+                        className="rounded-xl border border-dashed border-[var(--rf-border-strong)] px-3 py-2 text-[0.8125rem] text-[var(--rf-text-muted)]"
+                      >
+                        <summary className="cursor-pointer select-none">
+                          {t("The messages above are summarized for the model from here on")}
+                        </summary>
+                        <div className="mt-2 whitespace-pre-wrap leading-relaxed">{m.content}</div>
+                      </details>
+                    ) : m.role === "user" && sentByPage(m) ? (
+                      <details
+                        key={idx}
+                        className="pl-11 text-[0.8125rem] text-[var(--rf-text-muted)]"
+                      >
+                        <summary className="cursor-pointer select-none">
+                          {m.images?.length
+                            ? t("Chat checks its result")
+                            : t("Chat makes it again")}
+                        </summary>
+                        <div className="mt-2 space-y-2">
+                          {m.images?.map((picture) => (
+                            <img
+                              key={picture}
+                              src={mediaUrl(picture)}
+                              alt={t("Chat checks its result")}
+                              className="max-h-64 max-w-full rounded-lg border border-[var(--rf-border)]"
+                            />
+                          ))}
+                          <div>{m.content}</div>
+                        </div>
+                      </details>
+                    ) : (
+                      <ChatMessage
+                        key={idx}
+                        message={m}
+                        shownContent={
                           idx > 0 && sentByPage(messages[idx - 1])
                             ? verdictWords(
                                 m.content,
                                 t("It fits your request."),
                                 t("Not right yet:"),
                               )
-                            : m.content,
-                          m.reasoning,
-                          handleOpenImageInEditor,
-                          t("Thinking process"),
-                          idx === messages.length - 1 ? setFinishedJob : undefined,
-                        )
-                      : m.content
-                    : streaming &&
-                      idx === messages.length - 1 && (
-                        <span className="inline-flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          {/* Before the first words: loading another model, or thinking. */}
-                          {selectedModel &&
-                          activeName !== (selectedModel.split(/[\\/]/).pop() || "")
-                            ? `${t("Loading")} ${selectedModel.split(/[\\/]/).pop()}...`
-                            : t("Thinking...")}
-                        </span>
-                      )}
-                  {m.failed && (
-                    <div
-                      role="alert"
-                      className={`text-xs text-[var(--rf-danger)] whitespace-pre-wrap ${m.content ? "mt-2" : ""}`}
-                    >
-                      {m.content
-                        ? t("The reply stopped: {reason}", { reason: m.failed })
-                        : t("No reply: {reason}", { reason: m.failed })}
-                    </div>
-                  )}
-                  {m.promptProposal && (
-                    <div className="mt-2 pt-2 border-t border-[var(--rf-border)] flex items-center justify-between gap-2 text-xs">
-                      <span className="truncate text-[var(--rf-text-muted)]">
-                        {m.promptProposal.prompt}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          replayInCreate({ prompt: m.promptProposal!.prompt, prompt_only: true })
+                            : m.content
                         }
-                        className="rf-btn-secondary px-2.5 py-1 flex items-center gap-1 shrink-0 cursor-pointer"
-                      >
-                        <Wand2 className="w-3 h-3" />
-                        <span>{t("Apply prompt to Images")}</span>
-                      </button>
-                    </div>
+                        last={idx === messages.length - 1}
+                        streaming={streaming}
+                        waitingFor={waitingFor}
+                        assistantName={currentAssistantObj?.name ?? ""}
+                        assistantPicture={assistantPicture}
+                        onOpenEditor={handleOpenImageInEditor}
+                        onJobDone={idx === messages.length - 1 ? setFinishedJob : undefined}
+                        onCopy={() => void actions.copy(m.content, "Copied message")}
+                        onReadAloud={
+                          m.role === "assistant" && voiceStatus?.tts
+                            ? () => void speakReply(m.content)
+                            : undefined
+                        }
+                        onRegenerate={() => void handleRegenerate()}
+                        onApplyPrompt={(prompt) => replayInCreate({ prompt, prompt_only: true })}
+                      />
+                    ),
                   )}
                 </div>
-                {m.sources && m.sources.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 text-xs text-[var(--rf-text-dim)]">
-                    {m.sources.map((src, sIdx) => (
-                      <span
-                        key={sIdx}
-                        className="px-2 py-0.5 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)]"
+              )}
+            </div>
+            {!atEnd && messages.length > 0 && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+                <IconButton
+                  icon={ArrowDown}
+                  label={t("Go to the latest message")}
+                  variant="secondary"
+                  className="pointer-events-auto rounded-full! shadow-lg"
+                  onClick={scrollToEnd}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="shrink-0 px-4 pb-4 pt-1">
+            <div className="mx-auto max-w-3xl space-y-2">
+              {missingMakes.map((media) => (
+                <p key={media} className="rf-hint">
+                  {t("Chat may make {kind}, but no model for it is installed yet.", {
+                    kind: t(
+                      { image: "Image", video: "Video", "3d": "3D", audio: "Audio" }[media] ??
+                        media,
+                    ),
+                  })}{" "}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      useAppStore.getState().openModels(media === "image" ? "images" : media, true)
+                    }
+                    className="cursor-pointer text-[var(--rf-accent-text)] hover:underline"
+                  >
+                    {t("Browse models")}
+                  </button>
+                </p>
+              ))}
+              {(voiceMode || speaking) && (
+                <div
+                  role="status"
+                  className="flex min-h-10 items-center justify-between gap-3 rounded-xl bg-[var(--rf-accent-soft)] py-1 pl-3 pr-1.5 text-[0.8125rem]"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    {voiceMode ? (
+                      <AudioLines className="h-4 w-4 shrink-0 text-[var(--rf-accent-text)]" />
+                    ) : (
+                      <Volume2 className="h-4 w-4 shrink-0 text-[var(--rf-accent-text)]" />
+                    )}
+                    {voiceMode
+                      ? t("Voice conversation: speak, then pause to send. The reply is read aloud.")
+                      : t("Reading the reply aloud")}
+                  </span>
+                  <span className="flex shrink-0 gap-1">
+                    {speaking && (
+                      <button
+                        type="button"
+                        onClick={stopSpeaking}
+                        className="rf-btn-ghost h-8 cursor-pointer px-2.5"
                       >
-                        [{src.id || sIdx + 1}] {src.name}
-                        {src.page ? ` p.${src.page}` : ""}
-                      </span>
+                        {t("Stop reading")}
+                      </button>
+                    )}
+                    {voiceMode && (
+                      <button
+                        type="button"
+                        onClick={toggleVoiceMode}
+                        className="rf-btn-secondary h-8 cursor-pointer px-2.5"
+                      >
+                        {t("End")}
+                      </button>
+                    )}
+                  </span>
+                </div>
+              )}
+
+              {/* One panel: attachments, the message, then its buttons. Its top edge
+                  drags to set the message height. */}
+              <div className="rf-input relative flex flex-col rounded-2xl! p-0 focus-within:border-[var(--rf-accent)]">
+                <div
+                  role="separator"
+                  aria-orientation="horizontal"
+                  aria-label={t("Resize the message box")}
+                  onPointerDown={startComposerResize}
+                  className="absolute -top-1.5 left-4 right-4 z-10 h-2.5 cursor-row-resize rounded-full hover:bg-[var(--rf-accent)]/30"
+                />
+                {(attachedImages.length > 0 || attachedDocs.length > 0) && (
+                  <div className="flex flex-wrap gap-2 px-3 pt-3 text-xs">
+                    {attachedImages.map((path) => {
+                      const name = imageNames[path] ?? path.split(/[\\/]/).pop() ?? "";
+                      return (
+                        <AttachmentChip
+                          key={path}
+                          name={name}
+                          title={name}
+                          onRemove={() =>
+                            setAttachedImages((prev) => prev.filter((item) => item !== path))
+                          }
+                        >
+                          <img
+                            src={mediaUrl(path)}
+                            alt=""
+                            className="h-8 w-8 rounded object-cover"
+                          />
+                        </AttachmentChip>
+                      );
+                    })}
+                    {attachedDocs.map((doc) => (
+                      <AttachmentChip
+                        key={doc.path}
+                        name={doc.name}
+                        title={`${doc.name}\n${t("Stays for your next questions, until you remove it.")}`}
+                        onRemove={() =>
+                          setAttachedDocs((prev) => prev.filter((item) => item.path !== doc.path))
+                        }
+                      >
+                        <Paperclip className="ml-1 h-4 w-4 shrink-0" />
+                      </AttachmentChip>
                     ))}
                   </div>
                 )}
-                {m.content && !streaming && (
-                  <div className="flex items-center gap-2 text-xs text-[var(--rf-text-dim)] opacity-0 group-hover:opacity-100 transition-opacity">
+                <textarea
+                  ref={inputRef}
+                  value={input}
+                  aria-label={t("Message")}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    // Enter also picks a word in Japanese, Chinese and Korean input.
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      void handleSend();
+                    }
+                  }}
+                  placeholder={t("Write a message. Enter sends, Shift+Enter starts a new line.")}
+                  style={{ height: composerHeight }}
+                  className="w-full resize-none bg-transparent px-4 pb-1 pt-3 text-sm leading-relaxed outline-none"
+                />
+                <div className="flex items-center gap-0.5 px-2 pb-2">
+                  <input
+                    ref={docInputRef}
+                    type="file"
+                    accept=".txt,.md,.pdf,.docx,.csv,.json,.rag"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      const up = file && (await attach(file));
+                      if (!up) return;
+                      setAttachedDocs((prev) => [...prev, { path: up.path, name: file.name }]);
+                    }}
+                  />
+                  <input
+                    ref={pictureInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      const up = file && (await attach(file));
+                      if (!up) return;
+                      setImageNames((prev) => ({ ...prev, [up.path]: file.name }));
+                      setAttachedImages((prev) => [...prev, up.path]);
+                    }}
+                  />
+                  <IconButton
+                    icon={Paperclip}
+                    label={t("Attach document")}
+                    onClick={() => docInputRef.current?.click()}
+                  />
+                  <IconButton
+                    icon={ImageIcon}
+                    label={t("Attach image")}
+                    onClick={() => pictureInputRef.current?.click()}
+                  />
+                  {voiceStatus?.asr &&
+                    (transcribing ? (
+                      <span className="grid h-8 w-8 place-items-center" role="status">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      </span>
+                    ) : (
+                      <IconButton
+                        icon={recording ? MicOff : Mic}
+                        label={
+                          recording
+                            ? t("Stop and turn the recording into text")
+                            : t("Speak your message ({model})", { model: voiceStatus.asr })
+                        }
+                        variant={recording ? "danger" : "ghost"}
+                        disabled={voiceMode}
+                        aria-pressed={recording}
+                        onClick={() => (recording ? void finishListening() : void startListening())}
+                        style={
+                          recording
+                            ? {
+                                boxShadow: `0 0 0 ${2 + micLevel * 6}px color-mix(in srgb, var(--rf-danger) 35%, transparent)`,
+                              }
+                            : undefined
+                        }
+                      />
+                    ))}
+                  <ChatPopover
+                    icon={Ellipsis}
+                    label={t("More options")}
+                    role="menu"
+                    variant="ghost"
+                    width="w-72"
+                    up
+                  >
+                    {(close) => (
+                      <>
+                        <MenuItem
+                          icon={Sparkles}
+                          label={t("Attach latest generated image")}
+                          onClick={() => {
+                            void handleAttachLatestImage();
+                            close();
+                          }}
+                        />
+                        <MenuItem
+                          icon={FolderOpen}
+                          label={t("Attach image from Gallery")}
+                          onClick={() => {
+                            setGalleryPickerOpen(true);
+                            close();
+                          }}
+                        />
+                        {voiceStatus?.tts && (
+                          <MenuItem
+                            icon={Volume2}
+                            label={t("Read replies aloud")}
+                            hint={t("Read replies aloud ({model})", { model: voiceStatus.tts })}
+                            checked={readAloud}
+                            onClick={toggleReadAloud}
+                          />
+                        )}
+                        {voiceStatus?.asr && voiceStatus?.tts && (
+                          <MenuItem
+                            icon={AudioLines}
+                            label={t("Start a voice conversation (hands-free)")}
+                            disabled={voiceMode}
+                            onClick={() => {
+                              toggleVoiceMode();
+                              close();
+                            }}
+                          />
+                        )}
+                        {voiceStatus?.runtime && (
+                          <MenuItem
+                            icon={Settings2}
+                            label={t("Voice settings")}
+                            onClick={() => {
+                              openSettings("voice");
+                              close();
+                            }}
+                          />
+                        )}
+                      </>
+                    )}
+                  </ChatPopover>
+                  {readAloud && voiceStatus?.tts && (
+                    <IconButton
+                      icon={Volume2}
+                      label={t("Replies are read aloud ({model}); click to stop", {
+                        model: voiceStatus.tts,
+                      })}
+                      aria-pressed
+                      onClick={toggleReadAloud}
+                    />
+                  )}
+                  <span className="mx-1 h-5 w-px shrink-0 bg-[var(--rf-border-strong)]" />
+                  <ChatAbilities
+                    makes={makes}
+                    onToggleMedia={toggleMedia}
+                    installed={(media) => !bootstrap || installedFor(media) > 0}
+                    imageDraft={imageDraft}
+                    onToggleDraft={toggleImageDraft}
+                    visionOn={visionOn}
+                    onToggleVision={toggleVision}
+                    textOnlyModel={selectedVision === false}
+                    reviewOn={reviewOn}
+                    reviewAllowed={reviewAllowed}
+                    onToggleReview={toggleReview}
+                  />
+                  <span className="flex-1" />
+                  <ContextButton
+                    usage={contextUsage}
+                    threshold={compactAt}
+                    compacting={compacting}
+                    onOpen={() => openSettings("context")}
+                  />
+                  {streaming ? (
                     <button
                       type="button"
-                      onClick={() => void actions.copy(m.content, "Copied message")}
-                      className="inline-flex items-center gap-1 hover:text-[var(--rf-text)] cursor-pointer"
+                      onClick={stopReply}
+                      aria-label={t("Stop")}
+                      title={t("Stop")}
+                      className="rf-btn-danger grid h-9 w-9 shrink-0 cursor-pointer place-items-center"
                     >
-                      <Copy className="w-3 h-3" />
-                      <span>{t("Copy")}</span>
+                      <Square className="h-4 w-4 fill-current" />
                     </button>
-                    {m.role === "assistant" && voiceStatus?.tts && (
-                      <button
-                        type="button"
-                        onClick={() => void speakReply(m.content)}
-                        className="inline-flex items-center gap-1 hover:text-[var(--rf-text)] cursor-pointer"
-                      >
-                        <Volume2 className="w-3 h-3" />
-                        <span>{t("Read aloud")}</span>
-                      </button>
-                    )}
-                    {m.role === "assistant" && idx === messages.length - 1 && (
-                      <button
-                        type="button"
-                        onClick={handleRegenerate}
-                        className="inline-flex items-center gap-1 hover:text-[var(--rf-text)] cursor-pointer"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        <span>{t("Regenerate")}</span>
-                      </button>
-                    )}
-                  </div>
-                )}
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void handleSend()}
+                      disabled={!input.trim()}
+                      aria-label={t("Send")}
+                      title={t("Send")}
+                      className="rf-btn-primary grid h-9 w-9 shrink-0 cursor-pointer place-items-center"
+                    >
+                      <Send className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
-          ),
-        )}
-        <div ref={threadEndRef} />
-      </div>
+          </div>
+        </div>
 
-      {/* Composer */}
-      <div className="rf-elevated border-t p-3 space-y-2 shrink-0">
-        {(attachedImages.length > 0 || attachedDocs.length > 0) && (
-          <div className="flex flex-wrap gap-2 text-xs">
-            {attachedImages.map((p) => (
-              <span key={p} className="rf-panel px-2 py-1 rounded flex items-center gap-1.5">
-                <img src={mediaUrl(p)} alt="" className="w-5 h-5 object-cover rounded" />
-                <span className="truncate max-w-32" title={imageNames[p]}>
-                  {imageNames[p] ?? p.split(/[\\/]/).pop()}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setAttachedImages((prev) => prev.filter((x) => x !== p))}
-                  className="text-[var(--rf-text-dim)] hover:text-[var(--rf-danger)] cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            ))}
-            {attachedDocs.map((doc) => (
-              <span key={doc.path} className="rf-panel px-2 py-1 rounded flex items-center gap-1.5">
-                <Paperclip className="w-3 h-3 shrink-0" />
-                <span
-                  className="truncate max-w-60"
-                  title={`${doc.name}\n${t("Stays for your next questions, until you remove it.")}`}
-                >
-                  {doc.name}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setAttachedDocs((prev) => prev.filter((x) => x.path !== doc.path))}
-                  className="text-[var(--rf-text-dim)] hover:text-[var(--rf-danger)] cursor-pointer"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-        {voicePanel && voiceStatus && (
-          <div className="rf-input rounded-xl p-3">
-            <VoiceSettings
-              status={voiceStatus}
-              prefs={voicePrefs}
-              onChange={changeVoicePrefs}
-              onRefresh={refreshVoice}
-            />
-          </div>
-        )}
-        {/* One panel: the message on top, attachments left and Send right below it.
-            Its top edge drags to set the message height. */}
-        <div className="relative rf-input rounded-xl p-0 flex flex-col">
-          <div
-            role="separator"
-            aria-orientation="horizontal"
-            aria-label={t("Resize the message box")}
-            onPointerDown={startComposerResize}
-            className="absolute -top-1.5 left-0 right-0 h-2.5 cursor-row-resize z-10 rounded-t-xl hover:bg-[var(--rf-accent)]/30"
-          />
-          <textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                handleSend();
-              }
-            }}
-            placeholder={t("Message local Chat...")}
-            style={{ height: composerHeight }}
-            className="w-full bg-transparent px-3 pt-2.5 pb-1 text-sm resize-none outline-none"
-          />
-          <div className="flex items-end gap-1.5 px-2 pb-2">
-            <div className="flex flex-1 min-w-0 flex-wrap items-center gap-1 sm:gap-1.5">
-              <button
-                type="button"
-                onClick={handleAttachLatestImage}
-                className="rf-btn-secondary p-2 cursor-pointer"
-                title={t("Attach latest generated image")}
-              >
-                <Sparkles className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={openGalleryPicker}
-                className="rf-btn-secondary p-2 cursor-pointer"
-                title={t("Attach image from Gallery")}
-              >
-                <FolderOpen className="w-4 h-4" />
-              </button>
-              <label className="rf-btn-secondary p-2 cursor-pointer" title={t("Attach image")}>
-                <ImageIcon className="w-4 h-4" />
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    const up = file && (await attach(file));
-                    if (!up) return;
-                    setImageNames((prev) => ({ ...prev, [up.path]: file.name }));
-                    setAttachedImages((prev) => [...prev, up.path]);
-                  }}
-                />
-              </label>
-              <label className="rf-btn-secondary p-2 cursor-pointer" title={t("Attach document")}>
-                <Paperclip className="w-4 h-4" />
-                <input
-                  type="file"
-                  accept=".txt,.md,.pdf,.docx,.csv,.json,.rag"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = "";
-                    const up = file && (await attach(file));
-                    if (!up) return;
-                    setAttachedDocs((prev) => [...prev, { path: up.path, name: file.name }]);
-                  }}
-                />
-              </label>
-              {voiceStatus?.asr && (
-                <button
-                  type="button"
-                  onClick={() => (recording ? void finishListening() : void startListening())}
-                  disabled={transcribing || voiceMode}
-                  aria-pressed={recording}
-                  className={`p-2 rounded-lg cursor-pointer ${recording ? "bg-[var(--rf-danger)] text-white" : "rf-btn-secondary"}`}
-                  style={
-                    recording
-                      ? { boxShadow: `0 0 0 ${2 + micLevel * 6}px rgba(239,68,68,0.35)` }
-                      : undefined
-                  }
-                  title={
-                    recording
-                      ? t("Stop and turn the recording into text")
-                      : t("Speak your message ({model})", { model: voiceStatus.asr })
-                  }
-                >
-                  {transcribing ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : recording ? (
-                    <MicOff className="w-4 h-4" />
+        {settingsFor && (
+          <ChatSettingsPanel shown={settingsFor} onClose={() => setSettingsFor(null)}>
+            <SettingsGroup
+              id="model"
+              title={t("Model")}
+              open={openSections}
+              onToggle={toggleSection}
+            >
+              <ModelSettings
+                name={selectedFile}
+                state={
+                  loadingState ? (
+                    loadingState
+                  ) : ready ? (
+                    <ReadyBadge title={activeModel ?? ""} />
+                  ) : selectedIsInstalled ? (
+                    t("Not loaded: it loads when you send a message.")
                   ) : (
-                    <Mic className="w-4 h-4" />
-                  )}
-                </button>
-              )}
-              {voiceStatus?.tts && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = !readAloud;
-                    setReadAloud(next);
-                    localStorage.setItem("rf_chat_read_aloud", next ? "1" : "0");
-                    if (!next) stopSpeaking();
-                  }}
-                  aria-pressed={readAloud}
-                  className={`p-2 rounded-lg cursor-pointer ${readAloud ? "rf-btn-primary" : "rf-btn-secondary"}`}
-                  title={
-                    readAloud
-                      ? t("Replies are read aloud ({model}); click to stop", {
-                          model: voiceStatus.tts,
-                        })
-                      : t("Read replies aloud ({model})", { model: voiceStatus.tts })
+                    t("Not installed")
+                  )
+                }
+                notes={[
+                  t("llama.cpp backend: {backend}", { backend: llamaBackend }),
+                  ...(ready && activeProjector ? [t("Vision")] : []),
+                  ...(moeCache?.enabled ? ["MoE Cache"] : []),
+                  ...(ready && toolsTooSmall
+                    ? [
+                        t(
+                          "Models under 1.5B weights call image tools unreliably. Load a larger chat model to make or edit pictures from Chat.",
+                        ),
+                      ]
+                    : []),
+                ]}
+                model={selectedModelItem}
+                installed={selectedIsInstalled || !modelsLoaded}
+                loaded={Boolean(activeModel)}
+                busy={modelBusy}
+                onLoad={() => void handleLoadModel()}
+                onUnload={() => void handleUnloadModel()}
+                projector={selectedProjector}
+                projectors={projectors}
+                showProjector={showProjector}
+                onProjector={setSelectedProjector}
+                drafter={drafterChoice}
+                onDrafter={(value) => void chooseDrafter(value)}
+                measuring={benchRunning}
+                onMeasure={() => void findFastest()}
+              />
+            </SettingsGroup>
+            <SettingsGroup
+              id="answers"
+              title={t("Replies")}
+              open={openSections}
+              onToggle={toggleSection}
+            >
+              <AnswerSettings
+                sampling={sampling}
+                onSampling={setSampling}
+                reasoning={reasoningEffort}
+                onReasoning={setReasoningEffortOverride}
+              />
+            </SettingsGroup>
+            <SettingsGroup
+              id="pictures"
+              title={t("Attached pictures")}
+              open={openSections}
+              onToggle={toggleSection}
+            >
+              <Field
+                label={t("Vision fallback")}
+                hint={
+                  !visionOn
+                    ? t("Vision is off: attached pictures are not read, only passed to tools.")
+                    : modelHasVision
+                      ? t("Selected chat model supports built-in vision.")
+                      : t("Text-only chat model: image attachments use your Vision fallback.")
+                }
+              >
+                <RfSelect
+                  size="sm"
+                  ariaLabel={t("Vision fallback")}
+                  value={visionReviewer}
+                  onChange={(val) => setVisionReviewer(val)}
+                  disabled={!visionOn}
+                  searchable={false}
+                  options={
+                    visionReviewers.length > 0
+                      ? visionReviewers.map((r) => ({
+                          value: r.value,
+                          // A captioner not downloaded yet: what its first use downloads.
+                          label:
+                            r.installed === false
+                              ? downloadLabel(
+                                  {
+                                    label: r.label,
+                                    bytes: r.bytes ?? null,
+                                    vram_bytes: r.vram_bytes ?? null,
+                                  },
+                                  t,
+                                )
+                              : r.label,
+                        }))
+                      : [
+                          {
+                            value: "auto",
+                            label: t("Auto (Built-in vision / Vision LLM / Florence-2)"),
+                          },
+                        ]
                   }
-                >
-                  {readAloud ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-                </button>
-              )}
-              {voiceStatus?.asr && voiceStatus?.tts && (
-                <button
-                  type="button"
-                  onClick={toggleVoiceMode}
-                  aria-pressed={voiceMode}
-                  className={`p-2 rounded-lg cursor-pointer ${voiceMode ? "rf-btn-primary" : "rf-btn-secondary"}`}
-                  title={
-                    voiceMode
-                      ? t(
-                          "Voice conversation on: speak, pause to send, the reply is read aloud. Click to end.",
-                        )
-                      : t("Start a voice conversation (hands-free)")
-                  }
-                >
-                  <AudioLines className="w-4 h-4" />
-                </button>
-              )}
-              {voiceStatus?.runtime && (
-                <button
-                  type="button"
-                  onClick={() => setVoicePanel((open) => !open)}
-                  aria-pressed={voicePanel}
-                  className={`p-2 rounded-lg cursor-pointer ${voicePanel ? "rf-btn-primary" : "rf-btn-secondary"}`}
-                  title={t("Voice settings: models, language and voice")}
-                >
-                  <Settings2 className="w-4 h-4" />
-                </button>
-              )}
-              {speaking && (
-                <button
-                  type="button"
-                  onClick={stopSpeaking}
-                  className="rf-btn-secondary px-2 py-1 text-xs cursor-pointer"
-                >
-                  {t("Stop reading")}
-                </button>
-              )}
-            </div>
-            {streaming ? (
-              <button
-                onClick={() => {
-                  stoppedRef.current = true;
-                  void apiFetch("/api/v1/chat/stop", { method: "POST" });
+                  className="w-full"
+                />
+              </Field>
+              <Field label={t("Image detail")}>
+                <RfSelect
+                  size="sm"
+                  ariaLabel={t("Image detail")}
+                  value={imageDetail}
+                  onChange={(val) => setImageDetail(val as "standard" | "high")}
+                  searchable={false}
+                  options={[
+                    { value: "standard", label: t("Standard (1024 px)") },
+                    { value: "high", label: t("High detail (2048 px)") },
+                  ]}
+                  className="w-full"
+                />
+              </Field>
+            </SettingsGroup>
+            <SettingsGroup
+              id="context"
+              title={t("Context")}
+              open={openSections}
+              onToggle={toggleSection}
+            >
+              <ContextMeter
+                usage={contextUsage}
+                threshold={compactAt}
+                onThreshold={(value) => void setCompactAt(value)}
+                onCompact={() => void compactNow(messages)}
+                compacting={compacting}
+                canCompact={!streaming && splitForCompaction(messages).older.length > 0}
+              />
+            </SettingsGroup>
+            <SettingsGroup
+              id="memory"
+              title={t("Memory")}
+              open={openSections}
+              onToggle={toggleSection}
+            >
+              <MemoryPanel
+                enabled={memoryOn}
+                onEnabled={(value) => {
+                  setMemoryOn(value);
+                  localStorage.setItem("rf.chat.memory", value ? "on" : "off");
                 }}
-                aria-label={t("Stop")}
-                title={t("Stop")}
-                className="bg-[var(--rf-danger)] text-white p-2 rounded-lg cursor-pointer"
+                refreshTick={memoryTick}
+                assistant={selectedAssistant}
+              />
+            </SettingsGroup>
+            {voiceStatus?.runtime && (
+              <SettingsGroup
+                id="voice"
+                title={t("Voice")}
+                open={openSections}
+                onToggle={toggleSection}
               >
-                <Square className="w-4 h-4 fill-current" />
-              </button>
-            ) : (
-              <button
-                onClick={() => void handleSend()}
-                disabled={!input.trim()}
-                aria-label={t("Send")}
-                title={t("Send")}
-                className="rf-btn-primary p-2 cursor-pointer"
-              >
-                <Send className="w-4 h-4" />
-              </button>
+                <VoiceSettings
+                  status={voiceStatus}
+                  prefs={voicePrefs}
+                  onChange={changeVoicePrefs}
+                  onRefresh={refreshVoice}
+                />
+              </SettingsGroup>
             )}
-          </div>
-        </div>
+          </ChatSettingsPanel>
+        )}
       </div>
 
-      {/* Gallery Picker Modal */}
       {galleryPickerOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setGalleryPickerOpen(false)}
-        >
-          <div
-            className="rf-elevated rounded-2xl max-w-3xl w-full max-h-[80vh] flex flex-col border overflow-hidden text-xs"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-4 py-3 border-b flex items-center justify-between">
-              <span className="font-semibold text-sm">{t("Choose image from Gallery")}</span>
-              <button
-                type="button"
-                onClick={() => setGalleryPickerOpen(false)}
-                className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2.5">
-              {galleryLoading ? (
-                <div className="col-span-full py-10 text-center text-[var(--rf-text-muted)]">
-                  <Loader2 className="w-5 h-5 animate-spin mx-auto" />
-                </div>
-              ) : galleryItems.length === 0 ? (
-                <div className="col-span-full py-10 text-center text-[var(--rf-text-muted)]">
-                  {t("No generated images in Gallery yet.")}
-                </div>
-              ) : (
-                galleryItems.map((item) => (
-                  <button
-                    key={item.path}
-                    type="button"
-                    onClick={() => {
-                      setAttachedImages((prev) =>
-                        prev.includes(item.path) ? prev : [...prev, item.path],
-                      );
-                      setGalleryPickerOpen(false);
-                    }}
-                    className="aspect-square rounded-lg overflow-hidden border border-[var(--rf-border)] hover:border-[var(--rf-accent)] cursor-pointer bg-[var(--rf-surface)]"
-                  >
-                    <img
-                      src={mediaUrl(item.thumbnail_url || item.image_url)}
-                      alt={item.filename}
-                      className="w-full h-full object-cover"
-                    />
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
+        <GalleryPickerDialog
+          kind="image"
+          onClose={() => setGalleryPickerOpen(false)}
+          onPick={(item) => {
+            setAttachedImages((prev) => (prev.includes(item.path) ? prev : [...prev, item.path]));
+            setGalleryPickerOpen(false);
+          }}
+        />
       )}
 
-      {/* Assistant Editor Modal */}
-      {assistantModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => {
-            // A click beside the window must not throw away what was typed.
-            if (!editName.trim() && !editSystem.trim()) setAssistantModalOpen(false);
+      {assistantEditor && (
+        <AssistantEditor
+          assistant={assistantEditor === "edit" ? (currentAssistantObj ?? null) : null}
+          picture={assistantPicture}
+          startup={startupAssistant}
+          onStartup={saveStartupAssistant}
+          onSaved={async (identity) => {
+            await refreshAssistants();
+            setSelectedAssistant(identity);
           }}
-        >
-          <div
-            className="rf-elevated rounded-2xl max-w-lg w-full border overflow-hidden text-xs"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="px-4 py-3 border-b flex items-center justify-between">
-              <span className="font-semibold text-sm">
-                {editIdentity ? t("Edit assistant") : t("Create new assistant")}
-              </span>
-              <button
-                onClick={() => setAssistantModalOpen(false)}
-                className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4 space-y-3">
-              <div>
-                <label className="block text-[var(--rf-text-muted)] mb-1">{t("Name")}</label>
-                <input
-                  type="text"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  placeholder={t("My Creative Assistant")}
-                  className="rf-input w-full px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-[var(--rf-text-muted)] mb-1">
-                  {t("System instructions")}
-                </label>
-                <textarea
-                  rows={5}
-                  value={editSystem}
-                  onChange={(e) => setEditSystem(e.target.value)}
-                  placeholder={t("Define assistant persona and instructions...")}
-                  className="rf-input w-full px-3 py-2"
-                />
-              </div>
-              <div>
-                <label className="block text-[var(--rf-text-muted)] mb-1">
-                  {t("Avatar (optional)")}
-                </label>
-                <div className="flex items-center gap-2">
-                  {(editAvatarData || (editIdentity && assistantPicture)) && (
-                    <img
-                      src={editAvatarData || assistantPicture}
-                      alt=""
-                      className="w-9 h-9 rounded-lg object-cover"
-                    />
-                  )}
-                  <label className="rf-btn-secondary px-2.5 py-1.5 cursor-pointer flex items-center gap-1.5">
-                    <ImageIcon className="w-3.5 h-3.5" />
-                    {t("Choose a picture")}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        e.target.value = "";
-                        if (!file) return;
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                          if (typeof reader.result === "string") setEditAvatarData(reader.result);
-                        };
-                        reader.readAsDataURL(file);
-                      }}
-                    />
-                  </label>
-                </div>
-              </div>
-            </div>
-            <div className="px-4 py-3 border-t flex items-center justify-between gap-2">
-              {editIdentity && (
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={startupAssistant === editIdentity}
-                    onChange={(e) =>
-                      void saveStartupAssistant(e.target.checked ? editIdentity : "__normal__")
-                    }
-                    className="accent-[var(--rf-accent)]"
-                  />
-                  <span>{t("Use for new chats at startup")}</span>
-                </label>
-              )}
-              {editIdentity?.startsWith("user:") ? (
-                <button
-                  type="button"
-                  onClick={handleDeleteAssistant}
-                  className="text-[var(--rf-danger)] hover:underline inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>{t("Delete")}</span>
-                </button>
-              ) : (
-                <span />
-              )}
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAssistantModalOpen(false)}
-                  className="rf-btn-secondary px-3 py-1.5 cursor-pointer"
-                >
-                  {t("Cancel")}
-                </button>
-                <button
-                  type="button"
-                  disabled={!editName.trim() || savingAssistant}
-                  onClick={handleSaveAssistant}
-                  className="rf-btn-primary px-4 py-1.5 cursor-pointer"
-                >
-                  {savingAssistant ? t("Saving...") : t("Save")}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+          onDeleted={async () => {
+            await refreshAssistants();
+            setSelectedAssistant("__normal__");
+          }}
+          onClose={() => setAssistantEditor(null)}
+        />
       )}
     </div>
   );
 };
+
+/** A file that goes with the next message, and the way to take it off. */
+function AttachmentChip({
+  name,
+  title,
+  onRemove,
+  children,
+}: {
+  name: string;
+  title: string;
+  onRemove: () => void;
+  children: React.ReactNode;
+}) {
+  const { t } = useI18n();
+  return (
+    <span className="flex items-center gap-2 rounded-lg border border-[var(--rf-border-strong)] bg-[var(--rf-bg-panel)] p-1">
+      {children}
+      <span className="max-w-48 truncate" title={title}>
+        {name}
+      </span>
+      <button
+        type="button"
+        aria-label={t("Remove {name}", { name })}
+        title={t("Remove {name}", { name })}
+        onClick={onRemove}
+        className="rf-btn-ghost grid h-6 w-6 cursor-pointer place-items-center"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </span>
+  );
+}

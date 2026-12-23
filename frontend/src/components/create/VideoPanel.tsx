@@ -1,16 +1,8 @@
 import type { MediaSettings } from "@/api/types";
-import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
-import { inputFieldHint } from "@/lib/workspaceCapabilities";
 
-export interface StartImage {
-  path: string;
-  url: string;
-  filename?: string;
-}
-
-/** A video, audio or 3D model's own settings (frames/fps, duration, and input media). */
+/** How long a clip or a sound is, and a clip's frame rate. */
 export function VideoPanel({
   media,
   length,
@@ -19,15 +11,6 @@ export function VideoPanel({
   onFrameRate,
   audioDuration = 0,
   onAudioDuration,
-  startImage,
-  onStartImage,
-  inputVideo = null,
-  onInputVideo,
-  inputAudio = null,
-  onInputAudio,
-  requiresImage = false,
-  requiresVideo = false,
-  requiresAudio = false,
 }: {
   media: MediaSettings;
   length: number;
@@ -36,33 +19,20 @@ export function VideoPanel({
   onFrameRate: (fps: number) => void;
   audioDuration?: number;
   onAudioDuration?: (seconds: number) => void;
-  startImage: StartImage | null;
-  onStartImage: (image: StartImage | null) => void;
-  inputVideo?: StartImage | null;
-  onInputVideo?: (video: StartImage | null) => void;
-  inputAudio?: StartImage | null;
-  onInputAudio?: (audio: StartImage | null) => void;
-  requiresImage?: boolean;
-  requiresVideo?: boolean;
-  requiresAudio?: boolean;
 }) {
   const { t } = useI18n();
-  const heading = media.kind === "audio" ? t("Audio") : media.kind === "3d" ? t("3D") : t("Video");
-  const hintFor = (kind: string) => {
-    const hint = inputFieldHint(media, kind);
-    return hint ? t(hint) : null;
-  };
+  const isVideo = media.kind === "video";
   const seconds = frameRate > 0 ? length / frameRate : 0;
+  const hasDuration = media.kind === "audio" && media.duration && onAudioDuration;
+  if (!hasDuration && !(isVideo && (media.length || media.frame_rate))) return null;
 
   return (
     <div
-      className="rf-panel rounded-xl p-3 space-y-3"
+      className="space-y-3"
       data-section="media-panel"
-      data-rf-field="media"
+      data-rf-field="videoLength videoFrameRate audioDuration"
     >
-      <div className="text-xs font-semibold text-[var(--rf-text-muted)]">{heading}</div>
-
-      {media.kind === "audio" && media.duration && onAudioDuration && (
+      {hasDuration && media.duration && (
         <SliderNumberField
           label={t("Duration")}
           unit="s"
@@ -75,26 +45,37 @@ export function VideoPanel({
         />
       )}
 
-      {media.kind === "video" && media.length && (
-        <SliderNumberField
-          label={t("Length")}
-          unit={t("frames")}
-          value={length || media.length.default}
-          min={media.length.min ?? 1}
-          max={media.length.max ?? 2000}
-          // Twice the length the model is made for: beyond it clips fall apart.
-          sliderMax={
-            (media.length.min ?? 1) +
-            Math.round((2 * media.length.default) / (media.length.step || 1)) *
-              (media.length.step || 1)
-          }
-          step={media.length.step ?? 1}
-          defaultValue={media.length.default}
-          onChange={onLength}
-        />
+      {isVideo && media.length && (
+        <div className="space-y-1">
+          <SliderNumberField
+            label={t("Length")}
+            unit={t("frames")}
+            value={length || media.length.default}
+            min={media.length.min ?? 1}
+            max={media.length.max ?? 2000}
+            // Twice the length the model is made for: beyond it clips fall apart.
+            sliderMax={
+              (media.length.min ?? 1) +
+              Math.round((2 * media.length.default) / (media.length.step || 1)) *
+                (media.length.step || 1)
+            }
+            step={media.length.step ?? 1}
+            defaultValue={media.length.default}
+            onChange={onLength}
+          />
+          {seconds > 0 && (
+            <p className="rf-hint">
+              {t("{frames} frames at {fps} fps: about {seconds} s of video.", {
+                frames: length || media.length.default,
+                fps: frameRate || media.frame_rate?.default || 0,
+                seconds: seconds.toFixed(1),
+              })}
+            </p>
+          )}
+        </div>
       )}
 
-      {media.kind === "video" && media.frame_rate && (
+      {isVideo && media.frame_rate && (
         <SliderNumberField
           label={t("Frame rate")}
           unit="fps"
@@ -105,58 +86,6 @@ export function VideoPanel({
           step={media.frame_rate.step ?? 1}
           defaultValue={media.frame_rate.default}
           onChange={onFrameRate}
-        />
-      )}
-
-      {media.kind === "video" && seconds > 0 && (
-        <p className="text-xs text-[var(--rf-text-muted)]">
-          {t("{frames} frames at {fps} fps: about {seconds} s of video.", {
-            frames: length || media.length?.default || 0,
-            fps: frameRate || media.frame_rate?.default || 0,
-            seconds: seconds.toFixed(1),
-          })}
-        </p>
-      )}
-
-      {media.from_image && (
-        <MediaDropZone
-          kind="image"
-          label={media.kind === "3d" || requiresImage ? t("Input image") : t("Start image")}
-          accept="image/*"
-          field="startImage"
-          pickFromGallery
-          hint={hintFor("image")}
-          value={startImage}
-          required={requiresImage}
-          onChange={onStartImage}
-        />
-      )}
-
-      {media.from_video && onInputVideo && (
-        <MediaDropZone
-          kind="video"
-          label={t("Input video")}
-          accept="video/*"
-          field="inputVideo"
-          pickFromGallery
-          hint={hintFor("video")}
-          value={inputVideo}
-          required={requiresVideo}
-          onChange={onInputVideo}
-        />
-      )}
-
-      {media.from_audio && onInputAudio && (
-        <MediaDropZone
-          kind="audio"
-          label={t("Input audio")}
-          accept="audio/*"
-          field="inputAudio"
-          pickFromGallery
-          hint={hintFor("audio")}
-          value={inputAudio}
-          required={requiresAudio}
-          onChange={onInputAudio}
         />
       )}
     </div>

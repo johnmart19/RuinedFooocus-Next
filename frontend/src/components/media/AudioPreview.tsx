@@ -3,6 +3,7 @@ import { Download, Music, Pause, Play, ZoomIn } from "lucide-react";
 import type WaveSurfer from "wavesurfer.js";
 
 import { mediaUrl } from "@/api/client";
+import { MediaMissing } from "@/components/media/MediaImage";
 import { useI18n } from "@/i18n/useI18n";
 import { SEEK_MEDIA, seekFor } from "@/lib/seekMedia";
 
@@ -41,6 +42,7 @@ export function AudioPreview({
     failed: boolean;
   } | null>(null);
   const [zoom, setZoom] = useState(0);
+  const [unplayable, setUnplayable] = useState("");
 
   useEffect(() => {
     const container = containerRef.current;
@@ -102,6 +104,12 @@ export function AudioPreview({
 
   const current = state?.url === resolved ? state : null;
   const ready = Boolean(current?.duration);
+  if (unplayable === resolved)
+    return (
+      <div className={`rounded-xl bg-[var(--rf-bg-input)] ${className}`} data-media-preview="audio">
+        <MediaMissing kind="audio" className="min-h-40" />
+      </div>
+    );
 
   return (
     <div
@@ -116,7 +124,7 @@ export function AudioPreview({
       )}
       <div ref={containerRef} className="w-full min-h-24 rounded-lg bg-[var(--rf-bg-input)]" />
       {current?.failed && (
-        <audio src={resolved} controls className="w-full">
+        <audio src={resolved} controls onError={() => setUnplayable(resolved)} className="w-full">
           <track kind="captions" />
         </audio>
       )}
@@ -125,7 +133,7 @@ export function AudioPreview({
           type="button"
           disabled={!ready}
           onClick={() => void playerRef.current?.playPause()}
-          className="rf-btn-primary p-1.5 cursor-pointer disabled:opacity-50"
+          className="rf-btn-primary grid h-8 w-8 shrink-0 cursor-pointer place-items-center disabled:opacity-50"
           title={current?.playing ? t("Pause") : t("Play")}
           aria-label={current?.playing ? t("Pause") : t("Play")}
         >
@@ -156,9 +164,9 @@ export function AudioPreview({
           <a
             href={resolved}
             download={filename}
-            className="rf-btn-secondary px-2 py-0.5 inline-flex items-center gap-1"
+            className="rf-btn-secondary inline-flex min-h-8 items-center gap-1.5 px-2.5"
           >
-            <Download className="w-3 h-3" />
+            <Download className="w-3.5 h-3.5" />
             <span>{t("Download")}</span>
           </a>
         )}

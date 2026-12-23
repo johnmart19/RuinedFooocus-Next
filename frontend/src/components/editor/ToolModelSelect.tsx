@@ -17,13 +17,15 @@ const NONE: ToolDownload[] = [];
  * runs (upscalers).
  */
 export const ToolModelSelect: React.FC<{
+  /** Its name above the picker; without one the caller names it. */
+  label?: string;
   value: string;
   onChange: (value: string) => void;
   installed: Array<{ value: string; label: string }>;
   downloads?: ToolDownload[];
   firstUse?: boolean;
   onDownloaded?: (filename: string) => void;
-}> = ({ value, onChange, installed, downloads = NONE, firstUse = false, onDownloaded }) => {
+}> = ({ label, value, onChange, installed, downloads = NONE, firstUse = false, onDownloaded }) => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const [pending, setPending] = useState<ToolDownload | null>(null);
@@ -70,8 +72,10 @@ export const ToolModelSelect: React.FC<{
 
   return (
     <div className="space-y-1">
+      {label && <span className="rf-label block">{label}</span>}
       <RfSelect
         size="sm"
+        ariaLabel={label}
         value={value}
         placeholder={t("Choose a model to download")}
         onChange={(next) => {
@@ -85,7 +89,7 @@ export const ToolModelSelect: React.FC<{
         className="w-full"
       />
       {active ? (
-        <p className="text-xs text-[var(--rf-text-muted)]" role="status">
+        <p className="rf-hint" role="status">
           {progress == null
             ? t("Downloading {name}...", { name: active.label })
             : t("Downloading {name}: {percent}%", {
@@ -97,7 +101,7 @@ export const ToolModelSelect: React.FC<{
         installed.length === 0 &&
         downloads.length > 0 &&
         !firstUse && (
-          <p className="text-xs text-[var(--rf-text-dim)]">
+          <p className="rf-hint">
             {t("No model for this tool is installed yet: pick one above to download it.")}
           </p>
         )

@@ -1,9 +1,14 @@
-import { useEffect, useState } from "react";
-import { Loader2, X } from "lucide-react";
-import { apiFetch, mediaUrl } from "@/api/client";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { CircleAlert, Images, Loader2, X } from "lucide-react";
+import { apiFetch } from "@/api/client";
 import type { GalleryItem } from "@/api/types";
-import type { GalleryKind } from "@/lib/handoff";
+import { TilePicture } from "@/components/gallery/GalleryTile";
+import { itemTitle, madeText } from "@/components/gallery/itemText";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
+import type { GalleryKind } from "@/lib/handoff";
+import { useAppStore } from "@/stores/useAppStore";
 
 /** Pick a file of one kind from the Gallery. */
 export function GalleryPickerDialog({
@@ -16,78 +21,102 @@ export function GalleryPickerDialog({
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const locale = useAppStore((s) => s.locale);
   const [items, setItems] = useState<GalleryItem[] | null>(null);
+  const [error, setError] = useState("");
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let alive = true;
     apiFetch<{ items: GalleryItem[] }>(`/api/v1/gallery?page_size=48&kind=${kind}`)
       .then((res) => alive && setItems(res.items || []))
-      .catch(() => alive && setItems([]));
+      .catch((err: unknown) => {
+        if (!alive) return;
+        setItems([]);
+        setError(err instanceof Error ? err.message : String(err));
+      });
     return () => {
       alive = false;
     };
   }, [kind]);
 
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
+  });
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    const opener = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus({ preventScroll: true });
+    // Capture: the picker answers Escape before the page below it.
+    const listener = (event: KeyboardEvent) => onKey(event);
+    window.addEventListener("keydown", listener, true);
+    return () => {
+      window.removeEventListener("keydown", listener, true);
+      opener?.focus?.({ preventScroll: true });
+    };
+  }, []);
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
         role="dialog"
+        aria-modal="true"
         aria-label={t("Choose from Gallery")}
-        className="rf-elevated rounded-2xl max-w-3xl w-full max-h-[80vh] flex flex-col border border-[var(--rf-border)] overflow-hidden"
+        tabIndex={-1}
+        className="rf-elevated flex max-h-[80vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl outline-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-4 py-3 border-b border-[var(--rf-border)] flex items-center justify-between text-xs font-semibold">
-          <span>{t("Choose from Gallery")}</span>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("Close")}
-            className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+        <div className="flex items-center justify-between border-b border-[var(--rf-border)] py-2 pr-2 pl-4">
+          <h2 className="rf-heading">{t("Choose from Gallery")}</h2>
+          <IconButton icon={X} label={t("Close (Esc)")} onClick={onClose} />
         </div>
-        <div className="p-4 overflow-y-auto flex-1">
+        <div className="flex-1 overflow-y-auto p-4">
           {items === null ? (
-            <div className="py-12 flex justify-center text-[var(--rf-text-muted)]">
-              <Loader2 className="w-5 h-5 animate-spin" />
-            </div>
+            <p
+              role="status"
+              className="flex justify-center gap-2 py-12 text-sm text-[var(--rf-text-muted)]"
+            >
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {t("Loading...")}
+            </p>
+          ) : error ? (
+            <EmptyState
+              icon={CircleAlert}
+              title={t("Failed to load Gallery.")}
+              description={error}
+            />
           ) : items.length === 0 ? (
-            <div className="py-12 text-center text-xs text-[var(--rf-text-dim)]">
-              {t("No matching files found in Gallery.")}
-            </div>
+            <EmptyState icon={Images} title={t("No matching files found in Gallery.")} />
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-              {items.map((item) => (
-                <button
-                  key={item.path}
-                  type="button"
-                  onClick={() => onPick(item)}
-                  className="rf-panel rounded-lg p-2 text-left hover:border-[var(--rf-accent)] transition-colors space-y-1.5 cursor-pointer"
-                >
-                  {item.thumbnail_url ? (
-                    <img
-                      src={mediaUrl(item.thumbnail_url)}
-                      alt={item.filename}
-                      className="w-full aspect-square object-cover rounded"
-                    />
-                  ) : (
-                    <div className="w-full aspect-square rounded bg-[var(--rf-bg-input)] flex items-center justify-center text-xs text-[var(--rf-text-dim)] uppercase">
-                      {kind}
-                    </div>
-                  )}
-                  <div className="text-xs truncate">{item.filename}</div>
-                </button>
-              ))}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+              {items.map((item) => {
+                const title = itemTitle(item, t, locale);
+                return (
+                  <button
+                    key={item.path}
+                    type="button"
+                    onClick={() => onPick(item)}
+                    title={title}
+                    className="rf-card flex cursor-pointer flex-col text-left"
+                  >
+                    <span className="flex aspect-square w-full items-center justify-center overflow-hidden bg-[var(--rf-bg-input)]">
+                      <TilePicture item={item} />
+                    </span>
+                    <span className="block w-full min-w-0 p-2">
+                      <span className="block truncate text-xs font-medium">{title}</span>
+                      <span className="rf-hint block truncate">
+                        {madeText(item, locale) || item.filename}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>

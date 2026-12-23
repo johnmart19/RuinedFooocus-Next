@@ -7,6 +7,8 @@ export interface EditTask {
   action: "inpaint" | "edit" | "outpaint" | "upscale" | "rembg";
   label: string;
   hint: string;
+  /** The name of the prompt field. */
+  say?: string;
   /** The prompt field's example; without one the task needs no words. */
   example?: string;
   /** Which suggested model it starts with; null: it uses no image model. */
@@ -21,6 +23,7 @@ export const EDIT_TASKS: EditTask[] = [
     action: "inpaint",
     label: "Change a part",
     hint: "Text, a color, an object. Paint over it, then say what it should be. Nothing else changes.",
+    say: "Say what it should be",
     example: 'For example: Change "CAMERA" to "PHOTOS"',
     model: "quick",
   },
@@ -29,6 +32,7 @@ export const EDIT_TASKS: EditTask[] = [
     action: "edit",
     label: "Change the whole picture",
     hint: "Light, weather, style or clothes. What you don't mention stays.",
+    say: "Say what to change",
     example: "For example: Make it evening, with warm light",
     model: "quick",
   },
@@ -37,6 +41,7 @@ export const EDIT_TASKS: EditTask[] = [
     action: "inpaint",
     label: "Remove something",
     hint: "Paint over it and name it. The background closes the gap.",
+    say: "Say what to remove",
     example: "What should go? For example: the lamp",
     model: "quick",
   },
@@ -45,6 +50,7 @@ export const EDIT_TASKS: EditTask[] = [
     action: "edit",
     label: "Make it sharp",
     hint: "Draws a blurry or small picture again, large and with fine detail.",
+    say: "Add details (optional)",
     example: "Optional: what must stay as it is, and any text in the picture",
     model: "best",
     request:
@@ -55,6 +61,7 @@ export const EDIT_TASKS: EditTask[] = [
     action: "outpaint",
     label: "Add space around",
     hint: "Continues the picture beyond its edges, for example when something is cut off.",
+    say: "Add details (optional)",
     example: "Optional: what the new space shows",
     model: "quick",
   },

@@ -19,7 +19,7 @@ export function GuidanceFields({
   const all = fields || [];
   const shown = all.filter((f) => f.group === group && visible(f, all, values));
   if (!shown.length) return null;
-  const labelClass = "text-xs text-[var(--rf-text-muted)] block mb-1";
+  const labelClass = "rf-label mb-1.5 block";
   return (
     <div className="grid grid-cols-2 gap-2" data-guidance-group={group}>
       {shown.map((field) => {
@@ -56,7 +56,7 @@ export function GuidanceFields({
                 type="text"
                 value={String(value ?? "")}
                 onChange={(e) => onChange(field.key, e.target.value)}
-                className="rf-input w-full px-2 py-1"
+                className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
               />
             ) : (
               <input
@@ -69,7 +69,7 @@ export function GuidanceFields({
                 onChange={(e) =>
                   onChange(field.key, e.target.value === "" ? "" : Number(e.target.value))
                 }
-                className="rf-input w-full px-2 py-1"
+                className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
               />
             )}
           </div>

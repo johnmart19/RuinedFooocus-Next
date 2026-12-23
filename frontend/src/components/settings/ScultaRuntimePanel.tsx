@@ -1,5 +1,7 @@
 import { Box, Download, Loader2, RefreshCw } from "lucide-react";
 
+import { SettingGroup, SettingRow } from "@/components/settings/SettingRow";
+import { Badge } from "@/components/ui/Badge";
 import { useI18n } from "@/i18n/useI18n";
 import { useScultaRuntime } from "@/lib/sculta";
 
@@ -28,15 +30,9 @@ export function ScultaRuntimePanel({
 
   if (state && !state.available) {
     return compact ? null : (
-      <div className="rf-panel rounded-xl p-5 space-y-2" data-section="sculta">
-        <h2 className="text-sm font-semibold flex items-center gap-2">
-          <Box className="w-4 h-4" />
-          {t("Sculta mesh tools")}
-        </h2>
-        <p className="text-[var(--rf-text-muted)]">
-          {t("Sculta publishes no build for this operating system.")}
-        </p>
-      </div>
+      <SettingGroup title={t("Sculta mesh tools")} icon={Box} section="sculta">
+        <p className="rf-hint py-3">{t("Sculta publishes no build for this operating system.")}</p>
+      </SettingGroup>
     );
   }
 
@@ -45,7 +41,7 @@ export function ScultaRuntimePanel({
       type="button"
       disabled={installing || !state}
       onClick={() => void install()}
-      className={`${state?.runtime ? "rf-btn-secondary" : "rf-btn-primary"} px-3 py-1.5 text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50`}
+      className={`${compact && !state?.runtime ? "rf-btn-primary" : "rf-btn-secondary"} inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[13px]`}
     >
       {installing ? (
         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -62,7 +58,7 @@ export function ScultaRuntimePanel({
     <div className="space-y-1">
       <div className="flex items-center justify-between text-xs text-[var(--rf-text-muted)]">
         <span>{phaseLabel}</span>
-        {total > 0 && <span className="font-mono">{percent}%</span>}
+        {total > 0 && <span className="tabular-nums">{percent}%</span>}
       </div>
       <div className="w-full h-1.5 rounded-full bg-[var(--rf-bg-input)] overflow-hidden">
         <div
@@ -93,44 +89,50 @@ export function ScultaRuntimePanel({
   }
 
   return (
-    <div className="rf-panel rounded-xl p-5 space-y-3" data-section="sculta">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold flex items-center gap-2">
-            <Box className="w-4 h-4" />
-            {t("Sculta mesh tools")}
-          </h2>
-          <div className="text-xs text-[var(--rf-text-dim)]">
+    <SettingGroup title={t("Sculta mesh tools")} icon={Box} section="sculta">
+      <SettingRow
+        fit
+        field="sculta"
+        label={
+          state?.runtime
+            ? t("Installed: Sculta {version}", { version: state.runtime.tag })
+            : t("Not installed.")
+        }
+        aside={
+          state?.runtime && state.latest ? (
+            <Badge tone={state.latest === state.runtime.tag ? "neutral" : "accent"}>
+              {state.latest === state.runtime.tag
+                ? t("Up to date")
+                : t("Update available: {tag}", { tag: state.latest })}
+            </Badge>
+          ) : null
+        }
+        hint={
+          <>
             {t(
               "Decimate, unwrap, inspect, render and export 3D results as STEP or 3MF in 3D → Process & Texture. Runs on the CPU.",
+            )}{" "}
+            {state && (
+              <a
+                href={state.repository}
+                target="_blank"
+                rel="noreferrer"
+                className="underline hover:text-[var(--rf-text)]"
+              >
+                {t("Sculta on GitHub ({license})", { license: state.license })}
+              </a>
             )}
-          </div>
-        </div>
+          </>
+        }
+      >
         {button}
-      </div>
-      <div className="text-xs text-[var(--rf-text-muted)]">
-        {state?.runtime
-          ? t("Installed: Sculta {version}", { version: state.runtime.tag }) +
-            (state.latest
-              ? " · " +
-                (state.latest === state.runtime.tag
-                  ? t("Up to date")
-                  : t("Update available: {tag}", { tag: state.latest }))
-              : "")
-          : t("Not installed.")}{" "}
-        {state && (
-          <a
-            href={state.repository}
-            target="_blank"
-            rel="noreferrer"
-            className="underline hover:text-[var(--rf-text)]"
-          >
-            {t("Sculta on GitHub ({license})", { license: state.license })}
-          </a>
-        )}
-      </div>
-      {progress}
-      {failed}
-    </div>
+      </SettingRow>
+      {(progress || failed) && (
+        <div className="space-y-2 py-3">
+          {progress}
+          {failed}
+        </div>
+      )}
+    </SettingGroup>
   );
 }

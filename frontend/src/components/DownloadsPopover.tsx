@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Download, Pause, Play, RotateCcw, Square, X } from "lucide-react";
 import type { DownloadItem } from "@/api/types";
+import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -91,15 +92,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
               {t("Clear finished")}
             </button>
           )}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("Close")}
-            title={t("Close")}
-            className="p-1 rounded hover:bg-[var(--rf-bg-hover)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          <IconButton icon={X} label={t("Close")} onClick={onClose} />
         </div>
       </div>
 
@@ -118,7 +111,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
               .map((owner) => downloads[owner]?.filename)
               .filter(Boolean);
             return (
-              <div key={dl.id} className="px-3.5 py-2.5 space-y-1.5 text-xs">
+              <div key={dl.id} className="px-3.5 py-2.5 space-y-1.5 text-[0.8125rem]">
                 <div className="flex items-center justify-between gap-2">
                   <span
                     className="font-medium truncate min-w-0"
@@ -130,70 +123,46 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
                     {dl.status === "downloading" && (
                       <>
                         {dl.can_pause !== false && (
-                          <button
-                            type="button"
+                          <IconButton
+                            icon={Pause}
+                            label={t("Pause")}
                             onClick={() => void pauseDownload(dl.id)}
-                            aria-label={t("Pause")}
-                            title={t("Pause")}
-                            className="p-1 rounded hover:bg-[var(--rf-bg-hover)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
-                          >
-                            <Pause className="w-3.5 h-3.5" />
-                          </button>
+                          />
                         )}
-                        <button
-                          type="button"
+                        <IconButton
+                          icon={Square}
+                          label={t("Stop")}
                           onClick={() => void cancelDownload(dl.id)}
-                          aria-label={t("Stop")}
-                          title={t("Stop")}
-                          className="p-1 rounded hover:bg-[var(--rf-danger)]/15 text-[var(--rf-text-muted)] hover:text-[var(--rf-danger)] cursor-pointer"
-                        >
-                          <Square className="w-3.5 h-3.5" />
-                        </button>
+                        />
                       </>
                     )}
                     {dl.status === "paused" && (
                       <>
-                        <button
-                          type="button"
+                        <IconButton
+                          icon={Play}
+                          label={t("Resume")}
                           onClick={() => void resumeDownload(dl.id)}
-                          aria-label={t("Resume")}
-                          title={t("Resume")}
-                          className="p-1 rounded hover:bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] cursor-pointer"
-                        >
-                          <Play className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
+                        />
+                        <IconButton
+                          icon={Square}
+                          label={t("Stop")}
                           onClick={() => void cancelDownload(dl.id)}
-                          aria-label={t("Stop")}
-                          title={t("Stop")}
-                          className="p-1 rounded hover:bg-[var(--rf-danger)]/15 text-[var(--rf-text-muted)] hover:text-[var(--rf-danger)] cursor-pointer"
-                        >
-                          <Square className="w-3.5 h-3.5" />
-                        </button>
+                        />
                       </>
                     )}
                     {dl.status === "failed" && (
-                      <button
-                        type="button"
+                      <IconButton
+                        icon={RotateCcw}
+                        label={t("Retry")}
                         onClick={() => void retryDownload(dl.id)}
-                        aria-label={t("Retry")}
-                        title={t("Retry")}
-                        className="p-1 rounded hover:bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] cursor-pointer"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                      </button>
+                      />
                     )}
                     {!active && (
-                      <button
-                        type="button"
+                      <IconButton
+                        icon={X}
+                        label={t("Dismiss")}
                         onClick={() => dismissDownload(dl.id)}
-                        aria-label={t("Dismiss")}
-                        title={t("Dismiss")}
-                        className="p-1 rounded hover:bg-[var(--rf-bg-hover)] text-[var(--rf-text-dim)] hover:text-[var(--rf-text)] cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+                      />
                     )}
                   </div>
                 </div>
@@ -202,7 +171,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
                   <div className="w-full h-1.5 rounded-full bg-[var(--rf-bg-input)] overflow-hidden">
                     <div
                       className={`h-full transition-all duration-150 ${
-                        dl.status === "paused" ? "bg-amber-400/80" : "bg-[var(--rf-accent)]"
+                        dl.status === "paused" ? "bg-[var(--rf-warning)]" : "bg-[var(--rf-accent)]"
                       }`}
                       style={{ width: `${pct}%` }}
                     />
@@ -210,14 +179,14 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
                 )}
 
                 <div className="flex items-center justify-between gap-2 text-xs text-[var(--rf-text-muted)]">
-                  <span className="font-mono truncate">
+                  <span className="tabular-nums truncate">
                     {dl.total_bytes > 0
                       ? `${formatByteSize(dl.received_bytes)} / ${formatByteSize(dl.total_bytes)}`
                       : dl.received_bytes > 0
                         ? formatByteSize(dl.received_bytes)
                         : ""}
                   </span>
-                  <span className="shrink-0 font-mono">
+                  <span className="shrink-0 tabular-nums">
                     {dl.status === "downloading" &&
                       (dl.queued ? t("Queued") : `${pct}% · ${speedMbps} MB/s`)}
                     {dl.status === "paused" &&
@@ -230,19 +199,15 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
                         .filter(Boolean)
                         .join(" · ")}
                     {dl.status === "completed" && (
-                      <span className="text-emerald-400 font-sans font-medium">
-                        {t("Completed")}
-                      </span>
+                      <span className="text-[var(--rf-success)] font-medium">{t("Completed")}</span>
                     )}
                     {dl.status === "cancelled" && (
-                      <span className="text-[var(--rf-text-dim)] font-sans font-medium">
+                      <span className="text-[var(--rf-text-dim)] font-medium">
                         {t("Cancelled")}
                       </span>
                     )}
                     {dl.status === "failed" && (
-                      <span className="text-[var(--rf-danger)] font-sans font-medium">
-                        {t("Failed")}
-                      </span>
+                      <span className="text-[var(--rf-danger)] font-medium">{t("Failed")}</span>
                     )}
                   </span>
                 </div>

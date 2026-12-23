@@ -7,6 +7,7 @@ import { EvolvePanel } from "@/components/create/EvolvePanel";
 import { QwenRewritePanel } from "@/components/create/QwenRewritePanel";
 import { ImageToPromptPanel } from "@/components/workspace/ImageToPromptPanel";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { SettingsList } from "@/components/workspace/SettingsList";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
 import { wildcardItemFromRaw, type WildcardItem } from "@/lib/resourceHelpers";
@@ -69,7 +70,7 @@ const ObpOptionsForm: React.FC<{
   return (
     <div className="space-y-2 text-xs">
       <label className="block space-y-1">
-        <span className="text-[var(--rf-text-muted)]">{t("Prompt format")}</span>
+        <span className="rf-label">{t("Prompt format")}</span>
         <RfSelect
           size="sm"
           value={String(overrides.model_type ?? options.formats[0]?.value ?? "")}
@@ -80,7 +81,7 @@ const ObpOptionsForm: React.FC<{
       </label>
       {selects.map(([field, key, label, choices]) => (
         <label key={field} className="block space-y-1">
-          <span className="text-[var(--rf-text-muted)]">{t(label)}</span>
+          <span className="rf-label">{t(label)}</span>
           <RfSelect
             size="sm"
             value={String(current(field, key, choices[0] ?? ""))}
@@ -91,16 +92,14 @@ const ObpOptionsForm: React.FC<{
         </label>
       ))}
       <label className="block space-y-1">
-        <span className="text-[var(--rf-text-muted)]">
-          {t("One in X chance to use special image type mode")}
-        </span>
+        <span className="rf-label">{t("One in X chance to use special image type mode")}</span>
         <input
           type="number"
           min={1}
           max={100}
           value={Number(current("image_mode_chance", "imagemodechance", 20))}
           onChange={(e) => onChange("image_mode_chance", Number(e.target.value))}
-          className="rf-input w-full px-2.5 py-1.5 text-xs"
+          className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
         />
       </label>
       <label className="flex items-center gap-2 cursor-pointer">
@@ -108,18 +107,17 @@ const ObpOptionsForm: React.FC<{
           type="checkbox"
           checked={Boolean(current("smart_subject", "smartsubject", true))}
           onChange={(e) => onChange("smart_subject", e.target.checked)}
-          className="accent-[var(--rf-accent)]"
         />
         <span>{t("Smart subject")}</span>
       </label>
       {texts.map(([field, key, label]) => (
         <label key={field} className="block space-y-1">
-          <span className="text-[var(--rf-text-muted)]">{t(label)}</span>
+          <span className="rf-label">{t(label)}</span>
           <input
             type="text"
             value={String(current(field, key, ""))}
             onChange={(e) => onChange(field, e.target.value)}
-            className="rf-input w-full px-2.5 py-1.5 text-xs"
+            className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
           />
         </label>
       ))}
@@ -217,12 +215,15 @@ export const ImagePromptToolsPanel: React.FC<{
   }, []);
 
   return (
-    <div className="space-y-3">
-      {/* One Button Prompt */}
-      <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-        <div className="font-semibold text-[var(--rf-text-muted)]">{t("One Button Prompt")}</div>
+    <SettingsList>
+      <CollapsibleSection
+        title={t("One Button Prompt")}
+        subtitle={everyImage ? t("Active") : undefined}
+        defaultOpen
+      >
         <RfSelect
           size="sm"
+          ariaLabel={t("Preset")}
           value={obpPreset}
           onChange={(val) => {
             setObpPreset(val);
@@ -236,7 +237,7 @@ export const ImagePromptToolsPanel: React.FC<{
           value={obpSubject}
           onChange={(e) => setObpSubject(e.target.value)}
           placeholder={t("Optional subject (e.g. cyberpunk fox)")}
-          className="rf-input w-full px-2.5 py-1.5 text-xs"
+          className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
         />
         <SliderNumberField
           label={t("Insanity")}
@@ -270,7 +271,7 @@ export const ImagePromptToolsPanel: React.FC<{
                 placeholder={t("Preset name")}
                 aria-label={t("Preset name")}
                 maxLength={60}
-                className="rf-input flex-1 min-w-0 px-2.5 py-1.5 text-xs"
+                className="rf-input flex-1 min-w-0 min-h-8 px-2.5 py-1 text-[0.8125rem]"
               />
               <button
                 type="button"
@@ -285,7 +286,7 @@ export const ImagePromptToolsPanel: React.FC<{
                     obpName.trim().replace(/\s+/g, " "),
                   )
                 }
-                className="rf-btn-secondary px-2.5 py-1.5 text-xs cursor-pointer disabled:opacity-50"
+                className="rf-btn-secondary px-2.5 min-h-8 py-1 text-[0.8125rem] cursor-pointer disabled:opacity-50"
               >
                 {t("Save preset")}
               </button>
@@ -324,7 +325,7 @@ export const ImagePromptToolsPanel: React.FC<{
               setBusy(false);
             }
           }}
-          className="rf-btn-secondary w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+          className="rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <Dices className="w-3.5 h-3.5" />
           {t("Generate random prompt")}
@@ -334,16 +335,16 @@ export const ImagePromptToolsPanel: React.FC<{
             type="checkbox"
             checked={everyImage}
             onChange={(e) => onRandomPrompt(e.target.checked ? obpRequest : null)}
-            className="mt-0.5 accent-[var(--rf-accent)]"
+            className="mt-0.5"
           />
           <span>
             {t("New random prompt for every image")}
-            <span className="block text-xs text-[var(--rf-text-dim)]">
+            <span className="rf-hint block">
               {t("Generate uses these options instead of the typed prompt.")}
             </span>
           </span>
         </label>
-      </div>
+      </CollapsibleSection>
 
       {/* Evolve / Variations */}
       <EvolvePanel prompt={prompt} checkpoint={checkpoint} onPrompt={(next) => onPrompt(next)} />
@@ -354,12 +355,9 @@ export const ImagePromptToolsPanel: React.FC<{
       )}
 
       {/* Chat Model Prompt Rewrite */}
-      <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-        <div className="font-semibold text-[var(--rf-text-muted)]">
-          {t("Rewrite with chat model")}
-        </div>
+      <CollapsibleSection title={t("Rewrite with chat model")}>
         {chatModelsInstalled === 0 && (
-          <p className="text-xs text-[var(--rf-text-muted)]">
+          <p className="rf-hint">
             {t("This needs a local chat model, and none is installed yet.")}{" "}
             <button
               type="button"
@@ -400,7 +398,7 @@ export const ImagePromptToolsPanel: React.FC<{
               setBusy(false);
             }
           }}
-          className="rf-btn-secondary w-full py-1.5 text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+          className="rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <Wand2 className="w-3.5 h-3.5" />
           {t("Preview rewrite")}
@@ -420,7 +418,7 @@ export const ImagePromptToolsPanel: React.FC<{
             </button>
           </div>
         )}
-      </div>
+      </CollapsibleSection>
 
       <ImageToPromptPanel
         prompt={prompt}
@@ -433,7 +431,7 @@ export const ImagePromptToolsPanel: React.FC<{
       <CollapsibleSection title={t("Wildcards")} badgeCount={wildcards.length} defaultOpen={false}>
         {wildcards.length ? (
           <div className="space-y-2.5 text-xs">
-            <p className="text-xs text-[var(--rf-text-muted)]">
+            <p className="rf-hint">
               {t(
                 "Choose a wildcard to insert a token. Each generation picks a random entry from that list.",
               )}
@@ -444,7 +442,7 @@ export const ImagePromptToolsPanel: React.FC<{
               placeholder={t("Search wildcards...")}
               value={wildcardSearch}
               onChange={(event) => setWildcardSearch(event.target.value)}
-              className="rf-input w-full px-2.5 py-1.5 text-xs"
+              className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
             />
             {(() => {
               const q = wildcardSearch.trim().toLowerCase();
@@ -457,11 +455,7 @@ export const ImagePromptToolsPanel: React.FC<{
                   (item.samples || []).some((s) => s.toLowerCase().includes(q)),
               );
               if (visible.length === 0) {
-                return (
-                  <p className="text-xs text-[var(--rf-text-dim)]">
-                    {t("No wildcards match your search.")}
-                  </p>
-                );
+                return <p className="rf-hint">{t("No wildcards match your search.")}</p>;
               }
               const grouped = new Map<string, WildcardItem[]>();
               for (const item of visible) {
@@ -474,11 +468,7 @@ export const ImagePromptToolsPanel: React.FC<{
                 <div className="space-y-2.5 max-h-60 overflow-y-auto pr-0.5">
                   {Array.from(grouped.entries()).map(([groupName, groupItems]) => (
                     <div key={groupName} className="space-y-1">
-                      {showGroupHeaders && (
-                        <div className="text-xs font-semibold uppercase tracking-wide text-[var(--rf-text-dim)]">
-                          {t(groupName)}
-                        </div>
-                      )}
+                      {showGroupHeaders && <div className="rf-label">{t(groupName)}</div>}
                       <div className="flex flex-wrap gap-1.5">
                         {groupItems.map((item) => {
                           const sampleText =
@@ -492,7 +482,7 @@ export const ImagePromptToolsPanel: React.FC<{
                               onClick={() =>
                                 onPrompt((p) => (p ? `${p} ${item.token}` : item.token))
                               }
-                              className="rf-btn-secondary px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer"
+                              className="rf-btn-secondary px-2 min-h-8 py-1 text-[0.8125rem] inline-flex items-center gap-1 cursor-pointer"
                               title={sampleText}
                             >
                               <span>{t(item.label)}</span>
@@ -512,11 +502,9 @@ export const ImagePromptToolsPanel: React.FC<{
             })()}
           </div>
         ) : (
-          <p className="text-xs text-[var(--rf-text-muted)]">
-            {t("No wildcard files found in wildcards folder.")}
-          </p>
+          <p className="rf-hint">{t("No wildcard files found in wildcards folder.")}</p>
         )}
       </CollapsibleSection>
-    </div>
+    </SettingsList>
   );
 };

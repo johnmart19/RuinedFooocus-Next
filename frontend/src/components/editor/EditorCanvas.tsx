@@ -1,9 +1,11 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useI18n } from "@/i18n/useI18n";
+import { IconButton } from "@/components/ui/IconButton";
 import {
-  Crosshair,
   Eraser,
+  Minus,
   Paintbrush,
+  Plus,
   RotateCcw,
   Eye,
   EyeOff,
@@ -43,6 +45,8 @@ interface EditorCanvasProps {
 
 const NO_POINTS: NonNullable<EditorCanvasProps["points"]> = [];
 const NO_BOXES: NonNullable<EditorCanvasProps["boxes"]> = [];
+
+const TOOL = "rf-btn-ghost flex h-8 cursor-pointer items-center gap-1.5 px-2 text-xs";
 
 const MASK_COLOR = "rgba(249, 115, 22, 0.72)";
 
@@ -109,6 +113,23 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   // Reports the cleared mask without making the parent's callback an effect trigger.
   const exportMask = useEffectEvent((dataUrl: string | null) => onExportMask(dataUrl));
 
+  // Follows the pointer: how much one stroke covers.
+  const brushRef = useRef<HTMLDivElement | null>(null);
+  const showBrush = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const ring = brushRef.current;
+    if (!ring) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    ring.style.left = `${e.clientX - rect.left}px`;
+    ring.style.top = `${e.clientY - rect.top}px`;
+    ring.style.width = ring.style.height = `${(brushSize / 1024) * rect.width}px`;
+    ring.style.display = "block";
+  };
+  const hideBrush = () => {
+    if (brushRef.current) brushRef.current.style.display = "none";
+  };
+
+  // The picture drawn on the canvas: a mask is drawn only over the one it belongs to.
+  const drawnRef = useRef("");
   // Once per mask, after the picture it belongs to has set the canvas size.
   const seededRef = useRef<string | null>(null);
   const seedMask = useEffectEvent(() => {
@@ -158,6 +179,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
         setHasStrokes(false);
         exportMask(null);
       }
+      drawnRef.current = activeUrl;
       seedMask();
     };
     img.src = activeUrl;
@@ -180,6 +202,11 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     clearOverlay();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [imageUrl]);
+
+  // A mask given while its picture is already shown (an uploaded one).
+  useEffect(() => {
+    if (startMask && drawnRef.current === imageUrl) seedMask();
+  }, [startMask, imageUrl]);
 
   const clampToImage = (pt: { x: number; y: number }) => ({
     x: Math.max(0, Math.min(imgDims.width, Math.round(pt.x))),
@@ -249,79 +276,79 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     mctx.drawImage(base, 0, 0);
     mctx.drawImage(draw, 0, 0);
     const dataUrl = merged.toDataURL("image/png");
-    clearOverlay();
+    // The new picture clears the strokes; after a failure they are still there.
     await onApplyPaint(dataUrl);
   };
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2">
       {/* Canvas Toolbar */}
-      <div className="rf-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-2">
+      <div className="rf-panel rounded-xl p-1.5 flex flex-wrap items-center justify-between gap-1.5 text-xs">
+        <div className="flex flex-wrap items-center gap-1">
           {mode === "points" && (
             <>
               <button
+                type="button"
+                aria-pressed={pointPolarity}
                 onClick={() => setPointPolarity(true)}
-                className={`px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer ${
-                  pointPolarity
-                    ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
-                    : "rf-btn-secondary"
-                }`}
+                className={TOOL}
               >
-                <Crosshair className="w-3.5 h-3.5" />
-                <span>+ {t("Include")}</span>
+                <Plus className="w-3.5 h-3.5 text-[var(--rf-success)]" />
+                <span>{t("Include")}</span>
               </button>
               <button
+                type="button"
+                aria-pressed={!pointPolarity}
                 onClick={() => setPointPolarity(false)}
-                className={`px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer ${
-                  !pointPolarity
-                    ? "bg-rose-500/20 text-rose-400 border border-rose-500/40"
-                    : "rf-btn-secondary"
-                }`}
+                className={TOOL}
               >
-                <Crosshair className="w-3.5 h-3.5" />
-                <span>− {t("Exclude")}</span>
+                <Minus className="w-3.5 h-3.5 text-[var(--rf-danger)]" />
+                <span>{t("Exclude")}</span>
               </button>
               <button
+                type="button"
                 onClick={() => onChangePoints?.(points.slice(0, -1))}
                 disabled={points.length === 0}
-                className="rf-btn-secondary px-2 py-1 cursor-pointer"
+                className={TOOL}
               >
                 {t("Undo point")}
               </button>
               <button
+                type="button"
                 onClick={() => onChangePoints?.([])}
                 disabled={points.length === 0}
-                className="rf-btn-secondary px-2 py-1 flex items-center gap-1 cursor-pointer"
+                className={TOOL}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Clear ({points.length})</span>
+                <span>
+                  {t("Clear")} ({points.length})
+                </span>
               </button>
-              <span className="text-xs text-[var(--rf-text-muted)]">
-                {t("Left-click: include • Right-click: exclude")}
-              </span>
+              <span className="rf-hint">{t("Left-click: include • Right-click: exclude")}</span>
             </>
           )}
           {mode === "boxes" && (
             <>
               <button
+                type="button"
                 onClick={() => onChangeBoxes?.(boxes.slice(0, -1))}
                 disabled={boxes.length === 0}
-                className="rf-btn-secondary px-2 py-1 cursor-pointer"
+                className={TOOL}
               >
                 {t("Undo box")}
               </button>
               <button
+                type="button"
                 onClick={() => onChangeBoxes?.([])}
                 disabled={boxes.length === 0}
-                className="rf-btn-secondary px-2 py-1 flex items-center gap-1 cursor-pointer"
+                className={TOOL}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>
                   {t("Clear")} ({boxes.length})
                 </span>
               </button>
-              <span className="text-xs text-[var(--rf-text-muted)]">
+              <span className="rf-hint">
                 {t("Drag on the image to draw a box around each object.")}
               </span>
             </>
@@ -329,23 +356,19 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
           {(mode === "mask" || mode === "paint") && (
             <>
               <button
+                type="button"
+                aria-pressed={!eraser}
                 onClick={() => setEraser(false)}
-                className={`px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer ${
-                  !eraser
-                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]"
-                    : "rf-btn-secondary"
-                }`}
+                className={TOOL}
               >
                 <Paintbrush className="w-3.5 h-3.5" />
-                <span>{t(mode === "mask" ? "Mask" : "Brush")}</span>
+                <span>{t("Brush")}</span>
               </button>
               <button
+                type="button"
+                aria-pressed={eraser}
                 onClick={() => setEraser(true)}
-                className={`px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer ${
-                  eraser
-                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]"
-                    : "rf-btn-secondary"
-                }`}
+                className={TOOL}
               >
                 <Eraser className="w-3.5 h-3.5" />
                 <span>{t("Eraser")}</span>
@@ -359,32 +382,30 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                   value={brushSize}
                   onChange={(e) => setBrushSize(Number(e.target.value))}
                   aria-label={t("Brush size")}
-                  className="w-24"
+                  className="w-20"
                 />
-                <span className="w-7 text-right font-mono">{brushSize}</span>
+                <span className="w-7 text-right tabular-nums">{brushSize}</span>
               </div>
               {mode === "paint" && (
                 <input
                   type="color"
                   value={brushColor}
                   onChange={(e) => setBrushColor(e.target.value)}
-                  className="w-7 h-7 rounded cursor-pointer border border-[var(--rf-border)] bg-transparent"
+                  className="w-8 h-8 rounded cursor-pointer border border-[var(--rf-border)] bg-transparent"
+                  aria-label={t("Brush color")}
                   title={t("Brush color")}
                 />
               )}
-              <button
-                onClick={clearOverlay}
-                disabled={!hasStrokes}
-                className="rf-btn-secondary px-2 py-1 flex items-center gap-1 cursor-pointer"
-              >
+              <button type="button" onClick={clearOverlay} disabled={!hasStrokes} className={TOOL}>
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>{t("Clear")}</span>
               </button>
               {mode === "paint" && (
                 <button
-                  onClick={handleFlattenPaint}
+                  type="button"
+                  onClick={() => void handleFlattenPaint()}
                   disabled={!hasStrokes}
-                  className="rf-btn-primary px-3 py-1 cursor-pointer"
+                  className="rf-btn-primary h-8 px-3 cursor-pointer"
                 >
                   {t("Apply painting")}
                 </button>
@@ -392,45 +413,45 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
             </>
           )}
           {mode === "view" && (
-            <span className="text-[var(--rf-text-muted)]">
+            <span className="rf-hint px-1.5 tabular-nums">
               {imgDims.width} × {imgDims.height}
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-0.5">
           {originalUrl && (
             <button
+              type="button"
+              aria-pressed={compareBefore}
+              // Nothing to compare before the first change.
+              disabled={originalUrl === imageUrl && !compareBefore}
+              title={t("Original image")}
               onClick={() => setCompareBefore(!compareBefore)}
-              className={`px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer ${
-                compareBefore
-                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]"
-                  : "rf-btn-secondary"
-              }`}
+              className={TOOL}
             >
               {compareBefore ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
               <span>{t("Original")}</span>
             </button>
           )}
-          <button
-            type="button"
+          <IconButton
+            icon={ZoomOut}
+            label={t("Zoom out")}
             onClick={() => setZoom((z) => Math.max(0.25, z - 0.15))}
-            aria-label={t("Zoom out")}
-            title={t("Zoom out")}
-            className="rf-btn-secondary p-1 cursor-pointer"
-          >
-            <ZoomOut className="w-3.5 h-3.5" />
-          </button>
-          <span className="w-11 text-center font-mono">{Math.round(zoom * 100)}%</span>
+          />
           <button
             type="button"
-            onClick={() => setZoom((z) => Math.min(3, z + 0.15))}
-            aria-label={t("Zoom in")}
-            title={t("Zoom in")}
-            className="rf-btn-secondary p-1 cursor-pointer"
+            title={t("Show the whole picture")}
+            onClick={() => setZoom(1)}
+            className="rf-btn-ghost h-8 w-12 cursor-pointer text-center tabular-nums"
           >
-            <ZoomIn className="w-3.5 h-3.5" />
+            {Math.round(zoom * 100)}%
           </button>
+          <IconButton
+            icon={ZoomIn}
+            label={t("Zoom in")}
+            onClick={() => setZoom((z) => Math.min(3, z + 0.15))}
+          />
         </div>
       </div>
 
@@ -475,7 +496,9 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               lastPtRef.current = pt;
               strokeSegment(pt, pt);
             }}
+            onPointerLeave={hideBrush}
             onPointerMove={(e) => {
+              if (mode === "mask" || mode === "paint") showBrush(e);
               if (mode === "boxes") {
                 if (!draftBox) return;
                 const pt = clampToImage(getCoords(e));
@@ -508,6 +531,14 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               mode === "view" ? "pointer-events-none" : "cursor-crosshair"
             }`}
           />
+          {(mode === "mask" || mode === "paint") && (
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              <div
+                ref={brushRef}
+                className="absolute hidden -translate-x-1/2 -translate-y-1/2 rounded-full border border-white shadow-[0_0_0_1px_rgba(0,0,0,0.6)]"
+              />
+            </div>
+          )}
           {mode === "boxes" && (boxes.length > 0 || draftBox) && (
             <div className="absolute inset-0 pointer-events-none">
               {[...boxes, ...(draftBox ? [boxFromDraft(draftBox)] : [])].map((box, idx) => (
@@ -519,7 +550,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                     width: `${(box.width / Math.max(1, imgDims.width)) * 100}%`,
                     height: `${(box.height / Math.max(1, imgDims.height)) * 100}%`,
                   }}
-                  className="absolute border-2 border-emerald-400 bg-emerald-400/10"
+                  className="absolute border-2 border-white shadow-[0_0_0_1px_rgba(0,0,0,0.6)] bg-white/10"
                 />
               ))}
             </div>
@@ -533,10 +564,12 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                     left: `${(pt.x / Math.max(1, imgDims.width)) * 100}%`,
                     top: `${(pt.y / Math.max(1, imgDims.height)) * 100}%`,
                   }}
-                  className={`absolute -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full border-2 border-white shadow ${
-                    pt.positive ? "bg-emerald-500" : "bg-rose-500"
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 grid h-5 w-5 place-items-center rounded-full border-2 border-white bg-black/70 text-white shadow ${
+                    pt.positive ? "" : "border-dashed"
                   }`}
-                />
+                >
+                  {pt.positive ? <Plus className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
+                </div>
               ))}
             </div>
           )}

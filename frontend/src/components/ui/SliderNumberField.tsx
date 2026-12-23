@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
 
@@ -34,6 +34,8 @@ export const SliderNumberField: React.FC<{
   onReset,
 }) => {
   const { t } = useI18n();
+  // What is being typed: an empty or half-typed number is not a value yet.
+  const [typed, setTyped] = useState<string | null>(null);
   const hasBoundedRange =
     min != null &&
     max != null &&
@@ -47,9 +49,9 @@ export const SliderNumberField: React.FC<{
   const isModified = defaultValue !== undefined && Number.isFinite(value) && value !== defaultValue;
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <label className="text-xs text-[var(--rf-text-muted)] truncate" title={hint || label}>
+        <label className="rf-label truncate" title={hint || label}>
           {label}
           {unit && <span className="text-[var(--rf-text-dim)] ml-1">({unit})</span>}
         </label>
@@ -62,7 +64,8 @@ export const SliderNumberField: React.FC<{
                 else if (defaultValue !== undefined) onChange(defaultValue);
               }}
               title={t("Reset to default")}
-              className="text-xs text-[var(--rf-text-dim)] hover:text-[var(--rf-accent-text)] cursor-pointer"
+              aria-label={t("Reset to default")}
+              className="rf-btn-ghost grid h-6 w-6 place-items-center cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
             </button>
@@ -74,14 +77,15 @@ export const SliderNumberField: React.FC<{
             max={max ?? undefined}
             step={step ?? "any"}
             placeholder={placeholder}
-            value={Number.isFinite(value) ? value : ""}
+            value={typed ?? (Number.isFinite(value) ? value : "")}
             onChange={(e) => {
               const raw = e.target.value;
-              if (raw === "") return;
+              setTyped(raw);
               const num = Number(raw);
-              if (Number.isFinite(num)) onChange(num);
+              if (raw !== "" && Number.isFinite(num)) onChange(num);
             }}
-            className="rf-input w-20 px-2 py-0.5 text-xs text-right tabular-nums"
+            onBlur={() => setTyped(null)}
+            className="rf-input h-7 w-20 px-2 text-[0.8125rem] text-right tabular-nums"
           />
         </div>
       </div>
@@ -94,7 +98,7 @@ export const SliderNumberField: React.FC<{
           step={step ?? (Number.isInteger(min) && Number.isInteger(max) ? 1 : 0.01)}
           value={Math.min(max!, Math.max(min!, Number.isFinite(value) ? value : min!))}
           onChange={(e) => onChange(Number(e.target.value))}
-          className="w-full h-1.5 accent-[var(--rf-accent)] cursor-pointer"
+          className="block w-full cursor-pointer"
         />
       )}
     </div>

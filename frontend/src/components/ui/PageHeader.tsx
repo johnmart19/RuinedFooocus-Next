@@ -16,7 +16,11 @@ export function PageHeader({
 }) {
   return (
     <header className="space-y-3 border-b border-[var(--rf-border)] px-4 py-3">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+      <div
+        className={`flex flex-wrap justify-between gap-x-4 gap-y-2 ${
+          description ? "items-start" : "items-center"
+        }`}
+      >
         <div className="min-w-0">
           <h1 className="rf-title">
             {title}
@@ -26,7 +30,7 @@ export function PageHeader({
               </span>
             )}
           </h1>
-          {description && <p className="rf-hint mt-0.5 max-w-prose">{description}</p>}
+          {description && <p className="rf-hint mt-0.5 max-w-3xl">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>

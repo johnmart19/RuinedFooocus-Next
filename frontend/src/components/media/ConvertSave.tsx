@@ -67,7 +67,7 @@ export function ConvertSave({
       onChange={(e) => {
         if (e.target.value) void convert(e.target.value);
       }}
-      className={`rf-input h-7 px-1.5 text-xs cursor-pointer ${className}`}
+      className={`rf-input min-h-8 px-2 text-xs cursor-pointer ${className}`}
     >
       <option value="">{busy ? t("Converting...") : t("Save as...")}</option>
       {list.map((format) => (

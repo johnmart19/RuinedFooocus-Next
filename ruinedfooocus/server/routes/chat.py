@@ -672,7 +672,7 @@ def _with_memory_and_summary(messages, payload):
 
 
 def _switched_off(payload):
-    """What the model has to know about the media switches above the chat that are off: asked
+    """What the model has to know about the media switches at the message box that are off: asked
     for a picture it wrote computer code, and nothing told the user why."""
     if payload.compact or payload.media_tools is None:  # None: not the page, no switches.
         return ""
@@ -688,8 +688,8 @@ def _switched_off(payload):
     if not off:
         return ""
     return (
-        f"These switches above the chat are off now: {', '.join(off)}. You can't make those "
-        "yourself. If the user asks you to draw or make one, don't write code or a drawing in "
+        f'These switches are off now, under "Can make" in the message box: {", ".join(off)}. '
+        "You can't make those yourself. If the user asks you to draw or make one, don't write code or a drawing in "
         "characters: say in one sentence, in the user's language, which switch to turn on."
     )
 

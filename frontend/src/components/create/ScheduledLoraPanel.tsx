@@ -11,7 +11,7 @@ import {
   type ScheduledLoraState,
 } from "@/components/create/scheduledLoraState";
 
-const labelClass = "text-xs text-[var(--rf-text-muted)] block mb-1";
+const labelClass = "rf-label mb-1.5 block";
 
 export function ScheduledLoraPanel({
   value,
@@ -119,8 +119,11 @@ export function ScheduledLoraPanel({
   };
 
   return (
-    <div className="rf-panel rounded-xl p-3 space-y-2" data-section="scheduled-lora">
-      <div className="font-semibold text-[var(--rf-text-muted)]">{t("Scheduled LoRA")}</div>
+    <div
+      className="space-y-2 border-t border-[var(--rf-border)] pt-4"
+      data-section="scheduled-lora"
+    >
+      <div className="rf-heading">{t("Scheduled LoRA")}</div>
       <RfSelect
         size="sm"
         value={value.mode}
@@ -189,7 +192,7 @@ export function ScheduledLoraPanel({
                 step={0.05}
                 value={value.modelStrength}
                 onChange={(e) => onChange({ ...value, modelStrength: Number(e.target.value || 0) })}
-                className="rf-input w-16 px-1.5 py-0.5 text-right font-mono text-xs"
+                className="rf-input w-16 min-h-8 px-2 py-1 text-[0.8125rem] text-right font-mono text-xs"
               />
             </div>
           </div>
@@ -216,7 +219,7 @@ export function ScheduledLoraPanel({
                   onChange={(e) =>
                     onChange({ ...value, clipStrength: Number(e.target.value || 0) })
                   }
-                  className="rf-input w-16 px-1.5 py-0.5 text-right font-mono text-xs"
+                  className="rf-input w-16 min-h-8 px-2 py-1 text-[0.8125rem] text-right font-mono text-xs"
                 />
               </div>
               <label className="flex items-center gap-1.5 cursor-pointer text-xs">
@@ -241,7 +244,7 @@ export function ScheduledLoraPanel({
                     value.keyframes.length >= 100 ||
                     (value.keyframes[value.keyframes.length - 1]?.start ?? 0) >= 1
                   }
-                  className="rf-btn px-2 py-0.5 text-xs flex items-center gap-1 disabled:opacity-40"
+                  className="rf-btn-secondary min-h-7 px-2.5 text-xs flex items-center gap-1 disabled:opacity-40"
                 >
                   <Plus className="w-3 h-3" />
                   <span>{t("Add keyframe")}</span>
@@ -266,7 +269,7 @@ export function ScheduledLoraPanel({
                         onChange={(e) =>
                           updateKeyframe(idx, { start: Number(e.target.value || 0) })
                         }
-                        className="rf-input w-full px-1.5 py-0.5 font-mono text-xs read-only:opacity-60"
+                        className="rf-input w-full min-h-8 px-2 py-1 text-[0.8125rem] read-only:opacity-60"
                       />
                     </div>
                     <div>
@@ -284,7 +287,7 @@ export function ScheduledLoraPanel({
                         onChange={(e) =>
                           updateKeyframe(idx, { strength: Number(e.target.value || 0) })
                         }
-                        className="rf-input w-full px-1.5 py-0.5 font-mono text-xs"
+                        className="rf-input w-full min-h-8 px-2 py-1 text-[0.8125rem]"
                       />
                     </div>
                     <button
@@ -292,7 +295,8 @@ export function ScheduledLoraPanel({
                       onClick={() => removeKeyframe(idx)}
                       disabled={idx === 0}
                       title={t("Remove keyframe")}
-                      className="p-1 text-[var(--rf-text-muted)] hover:text-red-400 disabled:opacity-30 self-end"
+                      aria-label={t("Remove keyframe")}
+                      className="rf-btn-ghost grid h-8 w-8 shrink-0 cursor-pointer place-items-center disabled:opacity-30 self-end"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -326,7 +330,7 @@ export function ScheduledLoraPanel({
                     step={0.05}
                     value={value.start}
                     onChange={(e) => onChange({ ...value, start: Number(e.target.value || 0) })}
-                    className="rf-input w-full px-2 py-1 text-xs font-mono"
+                    className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem] font-mono"
                   />
                 </div>
                 <div>
@@ -338,7 +342,7 @@ export function ScheduledLoraPanel({
                     step={0.05}
                     value={value.end}
                     onChange={(e) => onChange({ ...value, end: Number(e.target.value || 1) })}
-                    className="rf-input w-full px-2 py-1 text-xs font-mono"
+                    className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem] font-mono"
                   />
                 </div>
                 <div>
@@ -352,7 +356,7 @@ export function ScheduledLoraPanel({
                     onChange={(e) =>
                       onChange({ ...value, strengthStart: Number(e.target.value || 0) })
                     }
-                    className="rf-input w-full px-2 py-1 text-xs font-mono"
+                    className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem] font-mono"
                   />
                 </div>
                 <div>
@@ -366,7 +370,7 @@ export function ScheduledLoraPanel({
                     onChange={(e) =>
                       onChange({ ...value, strengthEnd: Number(e.target.value || 0) })
                     }
-                    className="rf-input w-full px-2 py-1 text-xs font-mono"
+                    className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem] font-mono"
                   />
                 </div>
               </div>
@@ -384,7 +388,7 @@ export function ScheduledLoraPanel({
                       keyframeCount: Math.max(2, Math.min(100, Number(e.target.value || 2))),
                     })
                   }
-                  className="rf-input w-full px-2 py-1 text-xs font-mono"
+                  className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem] font-mono"
                 />
               </div>
             </div>
@@ -398,7 +402,7 @@ export function ScheduledLoraPanel({
                 value={value.strengthsText}
                 placeholder="1, 0.5, 0"
                 onChange={(e) => onChange({ ...value, strengthsText: e.target.value })}
-                className="rf-input w-full px-2 py-1 text-xs font-mono"
+                className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem] font-mono"
               />
             </div>
           )}
@@ -416,7 +420,7 @@ export function ScheduledLoraPanel({
                 type="button"
                 onClick={addExtraSource}
                 disabled={value.extraSources.length >= maxExtra}
-                className="rf-btn px-2 py-0.5 text-xs flex items-center gap-1 disabled:opacity-40"
+                className="rf-btn-secondary min-h-7 px-2.5 text-xs flex items-center gap-1 disabled:opacity-40"
               >
                 <Plus className="w-3 h-3" />
                 <span>{t("Add source")}</span>
@@ -466,7 +470,8 @@ export function ScheduledLoraPanel({
                           type="button"
                           onClick={() => removeExtraSource(idx)}
                           title={t("Remove source")}
-                          className="p-1 text-[var(--rf-text-muted)] hover:text-red-400"
+                          aria-label={t("Remove source")}
+                          className="rf-btn-ghost grid h-8 w-8 shrink-0 cursor-pointer place-items-center"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -485,7 +490,7 @@ export function ScheduledLoraPanel({
                                 model_strength: Number(e.target.value || 0),
                               })
                             }
-                            className="rf-input w-full px-1.5 py-0.5 text-xs font-mono"
+                            className="rf-input w-full min-h-8 px-2 py-1 text-[0.8125rem] font-mono"
                           />
                         </div>
                         {supportsClip && (
@@ -502,7 +507,7 @@ export function ScheduledLoraPanel({
                                   clip_strength: Number(e.target.value || 0),
                                 })
                               }
-                              className="rf-input w-full px-1.5 py-0.5 text-xs font-mono"
+                              className="rf-input w-full min-h-8 px-2 py-1 text-[0.8125rem] font-mono"
                             />
                           </div>
                         )}

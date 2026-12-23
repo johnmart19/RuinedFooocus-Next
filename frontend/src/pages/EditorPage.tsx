@@ -1,32 +1,51 @@
 import React, { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import {
+  ArrowLeft,
+  BarChart3,
+  Box,
+  Download,
+  Film,
+  FolderOpen,
+  ImagePlus,
+  Loader2,
+  Music,
+  Play,
+  Plus,
+  Redo2,
+  Save,
   Scan,
+  Send,
+  SlidersHorizontal,
+  Sparkles,
   Square,
   Undo2,
-  Redo2,
   Upload,
-  Sparkles,
-  Play,
-  BarChart3,
-  SkipForward,
-  XCircle,
-  Loader2,
-  FolderOpen,
-  Save,
-  Send,
   X,
-  Download,
-  Plus,
-  Music,
-  Box,
-  Film,
 } from "lucide-react";
 import { maskFromImage } from "@/lib/maskFromImage";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import { cancelJob } from "@/lib/stopJob";
 import { backendWs } from "@/api/ws";
-import { ToolColor, ToolField, ToolNumber } from "@/components/editor/ToolField";
+import {
+  ToolCheck,
+  ToolColor,
+  ToolField,
+  ToolNumber,
+  ToolSelect,
+  ToolSlider,
+  ToolStep,
+  ToolToggle,
+  UploadButton,
+} from "@/components/editor/ToolField";
+import { EditHistory } from "@/components/editor/EditHistory";
+import { GuidedProgress, GuidedStarts, type GuidedStart } from "@/components/editor/GuidedWorkflow";
+import { Histogram, type HistogramData } from "@/components/editor/Histogram";
+import { MoreMenu, type MenuAction } from "@/components/editor/MoreMenu";
 import { MediaEditor, type MediaKind, type MediaSource } from "@/components/editor/MediaEditor";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { IconButton } from "@/components/ui/IconButton";
+import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import type { EditorCapabilities, EditorSnapshot, GalleryItem } from "@/api/types";
 import {
   EditorCanvas,
@@ -37,6 +56,7 @@ import {
 import { RfSelect } from "@/components/RfSelect";
 import { EditTasks } from "@/components/editor/EditTasks";
 import {
+  EDIT_TASKS,
   activeTask,
   betterPainted,
   spaceMargins,
@@ -48,7 +68,7 @@ import {
   type SpaceAmount,
   type SpaceSide,
 } from "@/lib/editTasks";
-import { TOOL_CHOICES, namedChoices } from "@/lib/editorTools";
+import { TOOL_CHOICES, historyLine, namedChoices } from "@/lib/editorTools";
 import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
 import { downloadLabel } from "@/lib/toolDownloads";
 import { useI18n } from "@/i18n/useI18n";
@@ -104,33 +124,6 @@ type EditorAction =
   | "image-mask"
   | "template";
 
-interface HistogramData {
-  bins?: {
-    rgb?: number[];
-    luminance?: number[];
-    red?: number[];
-    green?: number[];
-    blue?: number[];
-  };
-  source?: {
-    width?: number;
-    height?: number;
-    working_mode?: string;
-  };
-}
-
-const binsToPolyline = (bins: number[] | undefined, width = 280, height = 84): string => {
-  if (!bins || bins.length === 0) return "";
-  const maxVal = Math.max(1, ...bins);
-  return bins
-    .map((val, idx) => {
-      const x = (idx / Math.max(1, bins.length - 1)) * width;
-      const y = height - (val / maxVal) * (height - 6) - 2;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
-};
-
 // Files the media editor opens instead of the image editor, by suffix.
 const MEDIA_SUFFIXES: Record<string, MediaKind> = Object.fromEntries([
   ...["mp4", "webm", "mov", "mkv", "avi", "gif"].map((s) => [s, "video" as const]),
@@ -142,6 +135,34 @@ const MEDIA_SUFFIXES: Record<string, MediaKind> = Object.fromEntries([
 ]);
 const mediaKindOf = (path: string): MediaKind | null =>
   MEDIA_SUFFIXES[path.split("?")[0].split(".").pop()?.toLowerCase() || ""] ?? null;
+
+/** What Upload takes: pictures, and the media files the media editor opens. */
+const UPLOADS = `image/*,video/*,audio/*,${Object.keys(MEDIA_SUFFIXES)
+  .filter((s) => MEDIA_SUFFIXES[s] === "3d")
+  .map((s) => "." + s)
+  .join(",")}`;
+
+/** Every tool, in the groups of the tool menu. */
+const TOOLS: Array<{ value: EditorAction; label: string; group: string }> = [
+  { value: "edit", label: "Change by prompt", group: "AI Edit" },
+  { value: "inpaint", label: "Change the painted part", group: "AI Edit" },
+  { value: "outpaint", label: "Add space around", group: "AI Edit" },
+  { value: "paint", label: "Paint on the picture", group: "AI Edit" },
+  { value: "template", label: "ComfyUI workflow", group: "AI Edit" },
+  { value: "rembg", label: "Remove background", group: "Mask & Cutout" },
+  { value: "segment", label: "Segment (SAM)", group: "Mask & Cutout" },
+  { value: "detect", label: "Detect objects (RT-DETR)", group: "Mask & Cutout" },
+  { value: "wevisone-detect", label: "Detect objects (WeVisOne)", group: "Mask & Cutout" },
+  { value: "wevisone-matte", label: "Cut out finely (WeVisOne)", group: "Mask & Cutout" },
+  { value: "image-mask", label: "Make or change a mask", group: "Mask & Cutout" },
+  { value: "upscale", label: "Enlarge", group: "Restore & Upscale" },
+  { value: "restore-seedvr2", label: "Restore (SeedVR2)", group: "Restore & Upscale" },
+  { value: "adjust-image", label: "Filters: sharpen, blur, light", group: "Adjust & Compose" },
+  { value: "image-transform", label: "Resize, crop, turn", group: "Adjust & Compose" },
+  { value: "image-color", label: "Colors and text", group: "Adjust & Compose" },
+  { value: "compose", label: "Put on a background", group: "Adjust & Compose" },
+  { value: "image-grid", label: "Image grid", group: "Adjust & Compose" },
+];
 
 const WORKFLOW_STEP_TO_ACTION: Record<string, EditorAction> = {
   rembg: "rembg",
@@ -206,9 +227,6 @@ export const EditorPage: React.FC = () => {
   const [spaceSides, setSpaceSides] = useState<SpaceSide[]>([]);
   const [spaceAmount, setSpaceAmount] = useState<SpaceAmount>("more");
   const [example, setExample] = useState<{ path: string; url: string } | null>(null);
-  const [actionCategory, setActionCategory] = useState<
-    "all" | "ai-edit" | "mask-cutout" | "restore-upscale" | "adjust-compose"
-  >((kept.actionCategory as undefined) ?? "all");
   const [prompt, setPrompt] = useState(kept.prompt ?? "");
   const [negativePrompt, setNegativePrompt] = useState(kept.negativePrompt ?? "");
   const [checkpoint, setCheckpoint] = useState(kept.checkpoint ?? "");
@@ -306,8 +324,7 @@ export const EditorPage: React.FC = () => {
     useState<CurveInterpolation>("monotone_cubic");
 
   // Compose & Image Grid
-  const [bgPath, setBgPath] = useState("");
-  const [bgPreviewUrl, setBgPreviewUrl] = useState("");
+  const [background, setBackground] = useState<{ path: string; url: string } | null>(null);
   const [composeMode, setComposeMode] = useState("SRC_OVER");
   const [composeX, setComposeX] = useState(0);
   const [composeY, setComposeY] = useState(0);
@@ -326,10 +343,15 @@ export const EditorPage: React.FC = () => {
   // 0: the picture's own size, so that Run never shrinks it unasked.
   const [transformOwnWidth, setTransformWidth] = useState(0);
   const [transformOwnHeight, setTransformHeight] = useState(0);
-  const transformWidth = transformOwnWidth || snapshot?.current.frame?.width || 1024;
-  const transformHeight = transformOwnHeight || snapshot?.current.frame?.height || 1024;
   const [transformX, setTransformX] = useState(0);
   const [transformY, setTransformY] = useState(0);
+  const frame = snapshot?.current.frame;
+  // A crop's own size ends at the picture's edge, wherever it starts.
+  const cropped = transformOp === "crop";
+  const transformWidth =
+    transformOwnWidth || Math.max(1, (frame?.width || 1024) - (cropped ? transformX : 0));
+  const transformHeight =
+    transformOwnHeight || Math.max(1, (frame?.height || 1024) - (cropped ? transformY : 0));
   const [transformFit, setTransformFit] = useState("contain");
   const [transformInterp, setTransformInterp] = useState("bicubic");
   const [transformFsrVer, setTransformFsrVer] = useState("fsr4");
@@ -344,7 +366,7 @@ export const EditorPage: React.FC = () => {
   const [colorBlendFactor, setColorBlendFactor] = useState(0.5);
   const [colorTransferMethod, setColorTransferMethod] = useState("reinhard_lab");
   const [colorTransferStrength, setColorTransferStrength] = useState(1.0);
-  const [colorRefPath, setColorRefPath] = useState("");
+  const [colorRef, setColorRef] = useState<{ path: string; url: string } | null>(null);
   const [colorQuantizeColors, setColorQuantizeColors] = useState(64);
   const [colorQuantizeDither, setColorQuantizeDither] = useState("none");
   const [colorText, setColorText] = useState("");
@@ -367,13 +389,17 @@ export const EditorPage: React.FC = () => {
   const [maskMargins, setMaskMargins] = useState({ left: 64, top: 64, right: 64, bottom: 64 });
 
   // Gallery modal
-  const [galleryPickerTarget, setGalleryPickerTarget] = useState<
-    null | "source" | "compose-bg" | "grid-add"
-  >(null);
+  const [galleryPickerTarget, setGalleryPickerTarget] = useState<null | "source" | "grid-add">(
+    null,
+  );
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
   const [galleryLoading, setGalleryLoading] = useState(false);
 
   const [busy, setBusy] = useState(false);
+  /** A picture is being opened. */
+  const [opening, setOpening] = useState(true);
+  /** Undo and redo steps are on their way. */
+  const [moving, setMoving] = useState(false);
   const [histogram, setHistogram] = useState<HistogramData | null>(null);
 
   // Kept from the first picture on, so an unfinished start does not empty it.
@@ -384,7 +410,6 @@ export const EditorPage: React.FC = () => {
       sessionId: openId,
       task: taskId,
       action,
-      actionCategory,
       prompt,
       negativePrompt,
       checkpoint,
@@ -406,7 +431,6 @@ export const EditorPage: React.FC = () => {
     openId,
     taskId,
     action,
-    actionCategory,
     prompt,
     negativePrompt,
     checkpoint,
@@ -496,7 +520,6 @@ export const EditorPage: React.FC = () => {
   const [wantedTemplate, setWantedTemplate] = useState("");
   const applyEditorSetup = useEffectEvent((setup: NonNullable<typeof editorSetup>) => {
     setAction("template");
-    setActionCategory("all");
     setCheckpoint(setup.checkpoint);
     setWantedTemplate(setup.template);
     if (setup.prompt) setPrompt(setup.prompt);
@@ -517,7 +540,10 @@ export const EditorPage: React.FC = () => {
   const syncActionWithWorkflow = (wfState: EditorSnapshot["guided_workflow"]) => {
     if (wfState?.active && wfState.steps[wfState.current_step]) {
       const mapped = WORKFLOW_STEP_TO_ACTION[wfState.steps[wfState.current_step].id];
-      if (mapped) setAction(mapped);
+      if (mapped) {
+        setTaskId(null);
+        setAction(mapped);
+      }
     }
   };
 
@@ -530,19 +556,22 @@ export const EditorPage: React.FC = () => {
     silent = false,
     keepWords = false,
   ) => {
-    const opening = ++openingRef.current;
+    const turn = ++openingRef.current;
     const kind = path ? mediaKindOf(path) : null;
     if (path && kind) {
+      setOpening(false);
       setMediaSource({ path, url: path, filename: path.split(/[\\/]/).pop() || path, kind });
       return;
     }
+    setOpening(true);
     try {
       const snap = await apiFetch<EditorSnapshot>("/api/v1/editor/sessions", {
         method: "POST",
         body: JSON.stringify({ source, path }),
       });
-      if (opening !== openingRef.current) return;
+      if (turn !== openingRef.current) return;
       setSnapshot(snap);
+      setNotice("");
       setBeside(null);
       setMediaSource(null);
       setHistogram(null);
@@ -557,22 +586,27 @@ export const EditorPage: React.FC = () => {
       }
     } catch (err) {
       if (!silent) {
-        pushToast("error", err instanceof Error ? err.message : "Could not open Editor image.");
+        pushToast(
+          "error",
+          err instanceof Error ? err.message : t("The picture could not be opened."),
+        );
       }
+    } finally {
+      if (turn === openingRef.current) setOpening(false);
     }
   };
 
   // Open the image sent from another page, or inspect Gallery first to avoid a blind 404 session probe.
   const openLatest = () => {
-    const opening = openingRef.current;
+    const turn = openingRef.current;
     apiFetch<{ items?: GalleryItem[] }>("/api/v1/gallery?page_size=1&kind=image")
       .then((res) => {
-        if (res.items && res.items.length > 0) {
-          // Nothing was opened while the Gallery answered.
-          if (opening === openingRef.current) void openSession("latest", undefined, true);
-        }
+        // Something else was opened while the Gallery answered.
+        if (turn !== openingRef.current) return;
+        if (res.items?.length) void openSession("latest", undefined, true);
+        else setOpening(false);
       })
-      .catch(() => {});
+      .catch(() => turn === openingRef.current && setOpening(false));
   };
   const openInitialSession = useEffectEvent((target: string | null, ready: boolean) => {
     if (target) {
@@ -580,15 +614,16 @@ export const EditorPage: React.FC = () => {
       void openSession("gallery", target, false, true);
     } else if (!snapshot && ready) {
       if (!kept.sessionId) return openLatest();
-      const opening = ++openingRef.current;
+      const turn = ++openingRef.current;
       apiFetch<EditorSnapshot>(`/api/v1/editor/sessions/${kept.sessionId}`)
         .then((snap) => {
-          if (opening !== openingRef.current) return;
+          if (turn !== openingRef.current) return;
           setSnapshot(snap);
+          setOpening(false);
           if (kept.mask) setStartMask(kept.mask);
         })
         // The server was restarted: that session is gone, the latest picture opens.
-        .catch(() => opening === openingRef.current && openLatest());
+        .catch(() => turn === openingRef.current && openLatest());
     }
   });
 
@@ -597,11 +632,18 @@ export const EditorPage: React.FC = () => {
     openInitialSession(pendingEditorPath, Boolean(bootstrap));
   }, [pendingEditorPath, bootstrap]);
 
-  const openGalleryPicker = async (target: "source" | "compose-bg" | "grid-add") => {
+  useEffect(() => {
+    if (!galleryPickerTarget) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setGalleryPickerTarget(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [galleryPickerTarget]);
+
+  const openGalleryPicker = async (target: "source" | "grid-add") => {
     setGalleryPickerTarget(target);
     setGalleryLoading(true);
     try {
-      // A new source may be any kind; backgrounds and grid cells are images.
+      // A new source may be any kind; grid cells are images.
       const kind = target === "source" ? "" : "&kind=image";
       const res = await apiFetch<{ items: GalleryItem[] }>(`/api/v1/gallery?page_size=48${kind}`);
       setGalleryItems(res.items || []);
@@ -625,43 +667,37 @@ export const EditorPage: React.FC = () => {
     paintsMask ||
     (canAdjustMasked && adjustMasked);
   const marginFields = (
-    <div className="grid grid-cols-2 gap-2">
-      {(
-        [
-          ["Top", outpaintTop, setOutpaintTop],
-          ["Bottom", outpaintBottom, setOutpaintBottom],
-          ["Left", outpaintLeft, setOutpaintLeft],
-          ["Right", outpaintRight, setOutpaintRight],
-        ] as const
-      ).map(([label, value, onValue]) => (
-        <label key={label} className="space-y-1">
-          <span className="text-xs text-[var(--rf-text-dim)]">{t(label)}</span>
-          <input
-            type="number"
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        {(
+          [
+            ["Top", outpaintTop, setOutpaintTop],
+            ["Bottom", outpaintBottom, setOutpaintBottom],
+            ["Left", outpaintLeft, setOutpaintLeft],
+            ["Right", outpaintRight, setOutpaintRight],
+          ] as const
+        ).map(([label, value, onValue]) => (
+          <ToolNumber
+            key={label}
+            label={t(label)}
+            stacked
             min={0}
             max={1024}
             step={16}
             value={value}
-            onChange={(e) => onValue(Number(e.target.value))}
-            className="rf-input w-full px-2 py-1"
+            onChange={onValue}
           />
-        </label>
-      ))}
-    </div>
-  );
-  const featherField = (
-    <label className="flex items-center justify-between gap-2">
-      <span className="text-xs text-[var(--rf-text-dim)]">{t("Feather")}</span>
-      <input
-        type="number"
+        ))}
+      </div>
+      <ToolNumber
+        label={t("Soft edge (px)")}
         min={0}
         max={256}
         step={4}
         value={outpaintFeather}
-        onChange={(e) => setOutpaintFeather(Number(e.target.value))}
-        className="rf-input w-24 px-2 py-1"
+        onChange={setOutpaintFeather}
       />
-    </label>
+    </>
   );
   const canvasMode: CanvasMode = sendsMask
     ? "mask"
@@ -677,14 +713,14 @@ export const EditorPage: React.FC = () => {
           ? "mask"
           : "view";
 
+  const problem =
+    task?.id === "extend" && !spaceSides.length
+      ? "Choose where the space goes."
+      : taskProblem(task, prompt, maskData);
+
   const handleRun = async () => {
     if (!snapshot || busy) return;
-    if (action === "paint") {
-      pushToast("info", t("Use 'Apply painting' in the canvas toolbar to commit brushstrokes."));
-      return;
-    }
-
-    const problem = taskProblem(task, prompt, maskData);
+    if (action === "paint") return; // "Apply painting" above the picture keeps it.
     if (problem) {
       pushToast("info", t(problem));
       return;
@@ -801,11 +837,7 @@ export const EditorPage: React.FC = () => {
         ...(action === "wevisone-matte" ? { wevisone_output: wevisoneOutput } : {}),
       };
     } else if (task?.id === "extend") {
-      const frame = snapshot.current.frame;
-      if (!spaceSides.length || !frame) {
-        pushToast("info", t("Choose where the space goes."));
-        return;
-      }
+      if (!frame) return;
       options = spaceMargins(spaceSides, spaceAmount, frame.width, frame.height);
     } else if (action === "outpaint") {
       if (outpaintTop + outpaintBottom + outpaintLeft + outpaintRight <= 0) {
@@ -843,12 +875,12 @@ export const EditorPage: React.FC = () => {
       }
     } else if (action === "compose") {
       // A background generated by the guided workflow is used when none is chosen.
-      if (!bgPath && !snapshot?.guided_workflow?.background_path) {
+      if (!background && !snapshot?.guided_workflow?.background_path) {
         pushToast("warning", t("Choose or upload a background image first."));
         return;
       }
       options = {
-        background_path: bgPath || undefined,
+        background_path: background?.path,
         composition_mode: composeMode,
         composition_x: composeX,
         composition_y: composeY,
@@ -900,8 +932,8 @@ export const EditorPage: React.FC = () => {
         transform_feather: outpaintFeather,
       };
     } else if (action === "image-color") {
-      if ((colorOp === "blend" || colorOp === "transfer") && !colorRefPath) {
-        pushToast("warning", t("Upload a reference image for blend or color transfer."));
+      if ((colorOp === "blend" || colorOp === "transfer") && !colorRef) {
+        pushToast("warning", t("Choose the second picture first."));
         return;
       }
       options = {
@@ -910,7 +942,7 @@ export const EditorPage: React.FC = () => {
         color_blend_factor: colorBlendFactor,
         color_transfer_method: colorTransferMethod,
         color_transfer_strength: colorTransferStrength,
-        ...(colorRefPath ? { color_reference: colorRefPath } : {}),
+        ...(colorRef ? { color_reference: colorRef.path } : {}),
         color_quantize_colors: colorQuantizeColors,
         color_quantize_dither: colorQuantizeDither,
         color_text: colorText,
@@ -1071,7 +1103,6 @@ export const EditorPage: React.FC = () => {
       );
       setSnapshot(before);
       setAction("inpaint");
-      setActionCategory("all");
       setStartMask(mask);
       pushToast("info", t("The result is the mask now. Describe the change and run."));
     } catch (err) {
@@ -1079,99 +1110,288 @@ export const EditorPage: React.FC = () => {
     }
   };
 
-  const handleUndo = async () => {
-    if (!snapshot?.can_undo) return;
+  const history = snapshot ? historyLine(snapshot) : null;
+
+  /** Moves `by` results back (negative) or forward: the server keeps one undo per result. */
+  const moveInHistory = async (by: number) => {
+    if (!snapshot || busy || moving || !by) return;
+    setMoving(true);
+    let shown = snapshot;
     try {
-      const snap = await apiFetch<EditorSnapshot>(
-        `/api/v1/editor/sessions/${snapshot.session_id}/undo`,
-        { method: "POST" },
-      );
-      setSnapshot(snap);
+      for (let left = Math.abs(by); left > 0; left -= 1) {
+        shown = await apiFetch<EditorSnapshot>(
+          `/api/v1/editor/sessions/${snapshot.session_id}/${by < 0 ? "undo" : "redo"}`,
+          { method: "POST" },
+        );
+      }
     } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Undo failed");
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    } finally {
+      setSnapshot(shown);
+      setBeside(null);
+      setNotice("");
+      setMoving(false);
     }
   };
 
-  const handleRedo = async () => {
-    if (!snapshot?.can_redo) return;
+  const showHistogram = async () => {
+    if (!snapshot) return;
     try {
-      const snap = await apiFetch<EditorSnapshot>(
-        `/api/v1/editor/sessions/${snapshot.session_id}/redo`,
-        { method: "POST" },
+      setHistogram(
+        await apiFetch<HistogramData>(`/api/v1/editor/sessions/${snapshot.session_id}/histogram`, {
+          method: "POST",
+        }),
       );
-      setSnapshot(snap);
     } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Redo failed");
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    }
+  };
+
+  const guide = async (step: "start" | "skip" | "end", start?: GuidedStart) => {
+    if (!snapshot) return;
+    try {
+      const res = await apiFetch<{ guided_workflow: EditorSnapshot["guided_workflow"] }>(
+        `/api/v1/editor/sessions/${snapshot.session_id}/workflow/${step}`,
+        { method: "POST", ...(start ? { body: JSON.stringify(start) } : {}) },
+      );
+      setSnapshot({ ...snapshot, guided_workflow: res.guided_workflow });
+      syncActionWithWorkflow(res.guided_workflow);
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    }
+  };
+
+  const uploadSource = async (file: File) => {
+    try {
+      const uploaded = await uploadMedia(file);
+      await openSession("upload", uploaded.path);
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
     }
   };
 
   const wf = snapshot?.guided_workflow;
 
-  const sourceButtons = (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <button
-        onClick={() => openSession("latest")}
-        className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
-      >
-        <Sparkles className="w-3.5 h-3.5" />
-        <span>{t("Latest generated")}</span>
-      </button>
-      <button
-        onClick={() => openGalleryPicker("source")}
-        className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
-      >
-        <FolderOpen className="w-3.5 h-3.5" />
-        <span>{t("Choose from Gallery")}</span>
-      </button>
-      <label className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer">
-        <Upload className="w-3.5 h-3.5" />
-        <span>{t("Upload")}</span>
-        <input
-          type="file"
-          accept={`image/*,video/*,audio/*,${Object.keys(MEDIA_SUFFIXES)
-            .filter((s) => MEDIA_SUFFIXES[s] === "3d")
-            .map((s) => "." + s)
-            .join(",")}`}
-          className="hidden"
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            try {
-              const uploaded = await uploadMedia(file);
-              await openSession("upload", uploaded.path);
-            } catch (err) {
-              pushToast("error", err instanceof Error ? err.message : t("Failed"));
-            }
-          }}
-        />
-      </label>
+  const quiet = "rf-btn-ghost flex h-8 cursor-pointer items-center gap-1.5 px-2 text-xs";
+  const locked = !snapshot || busy || moving;
+
+  const moreActions: MenuAction[] = [
+    {
+      icon: Send,
+      label: t("Send to Generate"),
+      hint: t("Start a new picture from this one"),
+      disabled: locked,
+      onSelect: handleSendToCreate,
+    },
+    ...(handoffTargets.make3d
+      ? [
+          {
+            icon: Box,
+            label: t("Make 3D"),
+            hint: t("Save the edit to the Gallery and make a 3D model from it"),
+            disabled: locked,
+            onSelect: () => void handleSendEditTo("3d"),
+          },
+        ]
+      : []),
+    ...(handoffTargets.animate
+      ? [
+          {
+            icon: Film,
+            label: t("Animate"),
+            hint: t("Save the edit to the Gallery and make a video that starts from it"),
+            disabled: locked,
+            onSelect: () => void handleSendEditTo("video"),
+          },
+        ]
+      : []),
+    {
+      icon: Scan,
+      label: t("Use as mask"),
+      hint: t("Inpaint the picture before this result, where the result is bright"),
+      disabled: locked || !snapshot?.can_undo,
+      onSelect: () => void handleUseAsMask(),
+    },
+    {
+      icon: BarChart3,
+      label: t("Histogram"),
+      hint: t("How the picture's brightness and colors are spread"),
+      disabled: locked,
+      onSelect: () => void showHistogram(),
+    },
+  ];
+
+  const usesModel =
+    action === "edit" ||
+    action === "template" ||
+    action === "inpaint" ||
+    action === "outpaint" ||
+    action === "generate-background";
+  const noEditModel = Boolean(task?.model && capabilities && !suggested?.quick);
+  const noModel =
+    Boolean(bootstrap) &&
+    filterCheckpointsForWorkspace(bootstrap!.checkpoints, "images", "comfyui").length === 0;
+  const strengthHint = t("Lower keeps more of the picture, higher changes more.");
+  const effectLow = (effect: string) =>
+    capabilities?.shader_effects.find((e) => e.value === effect)?.min ?? -1;
+
+  const uploadMask = async (file: File) => {
+    const url = URL.createObjectURL(file);
+    try {
+      // Drawn on the canvas like a painted one, so it can be seen and changed.
+      setStartMask(await maskFromImage(url));
+      pushToast("info", t("Loaded uploaded mask PNG."));
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const addToGrid = async (file: File) => {
+    try {
+      const up = await uploadMedia(file);
+      setGridImages((prev) => [...prev, { path: up.path, url: mediaUrl(up.url) }]);
+    } catch (err) {
+      pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    }
+  };
+
+  const promptField = (
+    <div className="space-y-3" data-rf-field="prompt">
+      <textarea
+        rows={3}
+        value={prompt}
+        onChange={(e) => setPrompt(e.target.value)}
+        aria-label={t(task?.say ?? "Prompt")}
+        placeholder={t(
+          exampleSent
+            ? EXAMPLE_WORDS
+            : (task?.example ?? "Describe what to change, outpaint, or fill..."),
+        )}
+        className="rf-input block w-full px-3 py-2 text-xs"
+      />
+      {betterPainted(task, prompt) && (
+        <div className="space-y-2 rounded-lg bg-[var(--rf-accent-soft)] p-3 text-xs">
+          <p>
+            {t(
+              "For a word, a text or one small thing, paint the place first: then the right one changes and nothing else.",
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={() => pickTask(activeTask("part", "inpaint")!)}
+            className="rf-btn-secondary h-8 cursor-pointer px-2.5 text-xs"
+          >
+            {t("Paint the place")}
+          </button>
+        </div>
+      )}
+      {takesExample(task) && byInstruction && (
+        <>
+          <MediaDropZone
+            kind="image"
+            label={t("Example picture (optional)")}
+            hint={t("A photo of the exact product or person, so the model need not guess.")}
+            accept="image/*"
+            pickFromGallery
+            value={example}
+            onChange={setExample}
+          />
+          {example && (
+            <p className="rf-hint">
+              {t("Say what goes, and describe the new one: its color, the side you see.")}
+            </p>
+          )}
+        </>
+      )}
     </div>
   );
 
-  // Gallery Image Picker Modal
+  const toolbar = snapshot && (
+    <div className="rf-panel flex flex-wrap items-center gap-1 rounded-xl p-1.5">
+      <UploadButton accept={UPLOADS} onFile={(file) => void uploadSource(file)} className={quiet}>
+        <Upload className="h-3.5 w-3.5" />
+        {t("Upload")}
+      </UploadButton>
+      <button
+        type="button"
+        title={t("Choose from Gallery")}
+        onClick={() => void openGalleryPicker("source")}
+        className={quiet}
+      >
+        <FolderOpen className="h-3.5 w-3.5" />
+        {t("Gallery")}
+      </button>
+      <button type="button" onClick={() => void openSession("latest")} className={quiet}>
+        {opening ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <Sparkles className="h-3.5 w-3.5" />
+        )}
+        {t("Latest generated")}
+      </button>
+      <span className="h-5 w-px bg-[var(--rf-border-strong)]" />
+      <IconButton
+        icon={Undo2}
+        label={t("Undo")}
+        disabled={locked || !snapshot.can_undo}
+        onClick={() => void moveInHistory(-1)}
+      />
+      <IconButton
+        icon={Redo2}
+        label={t("Redo")}
+        disabled={locked || !snapshot.can_redo}
+        onClick={() => void moveInHistory(1)}
+      />
+      <div className="ml-auto flex flex-wrap items-center gap-1">
+        <MoreMenu actions={moreActions} />
+        <a
+          href={mediaUrl(snapshot.current_url)}
+          download="ruinedfooocus-edit.png"
+          aria-label={t("Download")}
+          title={t("Download")}
+          className="rf-btn-ghost grid h-8 w-8 place-items-center"
+        >
+          <Download className="h-4 w-4" />
+        </a>
+        <button
+          type="button"
+          disabled={locked}
+          onClick={() => void handleSaveToGallery()}
+          className="rf-btn-secondary flex h-8 cursor-pointer items-center gap-1.5 px-2.5 text-xs"
+        >
+          <Save className="h-3.5 w-3.5" />
+          {t("Save to Gallery")}
+        </button>
+      </div>
+    </div>
+  );
+
+  const galleryTitle =
+    galleryPickerTarget === "grid-add"
+      ? t("Add image from Gallery to grid")
+      : t("Choose from Gallery");
   const galleryPicker = galleryPickerTarget && (
     <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
       onClick={() => setGalleryPickerTarget(null)}
     >
       <div
-        className="rf-elevated rounded-2xl max-w-3xl w-full max-h-[80vh] flex flex-col border overflow-hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-label={galleryTitle}
+        className="rf-elevated rounded-2xl max-w-3xl w-full max-h-[80vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-4 py-3 border-b flex items-center justify-between">
-          <span className="font-semibold text-sm">
-            {galleryPickerTarget === "compose-bg"
-              ? t("Choose background image from Gallery")
-              : galleryPickerTarget === "grid-add"
-                ? t("Add image from Gallery to grid")
-                : t("Choose image from Gallery")}
-          </span>
-          <button
+        <div className="px-4 py-2 border-b border-[var(--rf-border)] flex items-center justify-between">
+          <h2 className="rf-heading">{galleryTitle}</h2>
+          <IconButton
+            icon={X}
+            label={t("Close")}
+            autoFocus
             onClick={() => setGalleryPickerTarget(null)}
-            className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          />
         </div>
         <div className="p-4 overflow-y-auto flex-1">
           {galleryLoading ? (
@@ -1181,7 +1401,7 @@ export const EditorPage: React.FC = () => {
             </div>
           ) : galleryItems.length === 0 ? (
             <div className="py-12 text-center text-xs text-[var(--rf-text-dim)]">
-              {t("No generated images in Gallery yet.")}
+              {t("No matching files found in Gallery.")}
             </div>
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
@@ -1191,10 +1411,7 @@ export const EditorPage: React.FC = () => {
                   onClick={async () => {
                     const target = galleryPickerTarget;
                     setGalleryPickerTarget(null);
-                    if (target === "compose-bg") {
-                      setBgPath(item.path);
-                      setBgPreviewUrl(mediaUrl(item.thumbnail_url || item.image_url));
-                    } else if (target === "grid-add") {
+                    if (target === "grid-add") {
                       setGridImages((prev) => [
                         ...prev,
                         {
@@ -1237,11 +1454,15 @@ export const EditorPage: React.FC = () => {
   if (mediaSource) {
     return (
       <div className="flex-1 min-h-0 flex flex-col p-3 md:p-4 gap-3 overflow-hidden">
-        <div className="rf-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-          {sourceButtons}
-        </div>
+        <button
+          type="button"
+          onClick={() => setMediaSource(null)}
+          className={`${quiet} self-start`}
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          {t(snapshot ? "Back to my picture" : "Back to pictures")}
+        </button>
         <MediaEditor source={mediaSource} onSource={setMediaSource} />
-        {galleryPicker}
       </div>
     );
   }
@@ -1250,105 +1471,7 @@ export const EditorPage: React.FC = () => {
     <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
       {/* Left/Center Canvas Area */}
       <div className="flex-1 min-w-0 min-h-[36rem] lg:min-h-0 flex flex-col p-3 md:p-4 gap-3">
-        {/* Source & History Bar */}
-        <div className="rf-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-          {sourceButtons}
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              onClick={handleUndo}
-              disabled={!snapshot?.can_undo || busy}
-              className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
-            >
-              <Undo2 className="w-3.5 h-3.5" />
-              <span>{t("Undo")}</span>
-            </button>
-            <button
-              onClick={handleRedo}
-              disabled={!snapshot?.can_redo || busy}
-              className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
-            >
-              <Redo2 className="w-3.5 h-3.5" />
-              <span>{t("Redo")}</span>
-            </button>
-            <button
-              disabled={!snapshot || busy}
-              onClick={async () => {
-                if (!snapshot) return;
-                try {
-                  const data = await apiFetch<HistogramData>(
-                    `/api/v1/editor/sessions/${snapshot.session_id}/histogram`,
-                    { method: "POST" },
-                  );
-                  setHistogram(data);
-                } catch (err) {
-                  pushToast("error", err instanceof Error ? err.message : "Histogram failed");
-                }
-              }}
-              className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span>{t("Histogram")}</span>
-            </button>
-            <button
-              disabled={!snapshot?.can_undo || busy}
-              onClick={() => void handleUseAsMask()}
-              title={t("Inpaint the picture before this result, where the result is bright")}
-              className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
-            >
-              <Scan className="w-3.5 h-3.5" />
-              <span>{t("Use as mask")}</span>
-            </button>
-            <button
-              disabled={!snapshot || busy}
-              onClick={() => void handleSaveToGallery()}
-              className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>{t("Save to Gallery")}</span>
-            </button>
-            <button
-              disabled={!snapshot || busy}
-              onClick={handleSendToCreate}
-              className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>{t("Send to Generate")}</span>
-            </button>
-            {handoffTargets.make3d && (
-              <button
-                disabled={!snapshot || busy}
-                onClick={() => void handleSendEditTo("3d")}
-                title={t("Save the edit to the Gallery and make a 3D model from it")}
-                className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
-              >
-                <Box className="w-3.5 h-3.5" />
-                <span>{t("Make 3D")}</span>
-              </button>
-            )}
-            {handoffTargets.animate && (
-              <button
-                disabled={!snapshot || busy}
-                onClick={() => void handleSendEditTo("video")}
-                title={t("Save the edit to the Gallery and make a video that starts from it")}
-                className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
-              >
-                <Film className="w-3.5 h-3.5" />
-                <span>{t("Animate")}</span>
-              </button>
-            )}
-            {snapshot && (
-              <a
-                href={mediaUrl(snapshot.current_url)}
-                download="ruinedfooocus-edit.png"
-                className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{t("Download")}</span>
-              </a>
-            )}
-          </div>
-        </div>
+        {toolbar}
 
         {snapshot && beside ? (
           <div className="rf-panel rounded-xl flex-1 min-h-64 flex flex-col gap-2 p-3">
@@ -1359,14 +1482,14 @@ export const EditorPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setBeside(null)}
-                className="rf-btn-primary px-2.5 py-1.5 cursor-pointer"
+                className="rf-btn-secondary h-8 px-2.5 cursor-pointer"
               >
                 {t("Back to my picture")}
               </button>
               <button
                 type="button"
                 onClick={() => void openSession("gallery", beside.path)}
-                className="rf-btn-secondary px-2.5 py-1.5 cursor-pointer"
+                className="rf-btn-ghost h-8 px-2.5 cursor-pointer"
               >
                 {t("Continue with this one")}
               </button>
@@ -1389,536 +1512,144 @@ export const EditorPage: React.FC = () => {
             boxes={segmentBoxes}
             onChangeBoxes={setSegmentBoxes}
             onApplyPaint={async (dataUrl) => {
-              const updated = await apiFetch<EditorSnapshot>(
-                `/api/v1/editor/sessions/${snapshot.session_id}/paint`,
-                {
-                  method: "POST",
-                  body: JSON.stringify({ image_data: dataUrl, save_to_gallery: true }),
-                },
-              );
-              setSnapshot(updated);
-              pushToast("success", t("Painting applied and saved to Gallery."));
+              try {
+                const updated = await apiFetch<EditorSnapshot>(
+                  `/api/v1/editor/sessions/${snapshot.session_id}/paint`,
+                  {
+                    method: "POST",
+                    body: JSON.stringify({ image_data: dataUrl, save_to_gallery: true }),
+                  },
+                );
+                setSnapshot(updated);
+                pushToast("success", t("Painting applied and saved to Gallery."));
+              } catch (err) {
+                pushToast("error", err instanceof Error ? err.message : t("Failed"));
+              }
             }}
           />
         ) : (
-          <div className="rf-panel rounded-xl flex-1 flex flex-col items-center justify-center text-sm text-[var(--rf-text-dim)] gap-2">
-            <div>
-              {t("Open an image from Gallery, Latest generated, or Upload to start editing.")}
-            </div>
+          <div className="rf-panel rounded-xl flex-1 flex items-center justify-center">
+            {opening ? (
+              <div className="flex flex-col items-center gap-4">
+                <p
+                  role="status"
+                  className="flex items-center gap-2 text-sm text-[var(--rf-text-muted)]"
+                >
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  {t("Loading...")}
+                </p>
+                {/* No need to wait for the last picture to open another one. */}
+                <UploadButton
+                  accept={UPLOADS}
+                  onFile={(file) => void uploadSource(file)}
+                  className="rf-btn-secondary flex h-8 cursor-pointer items-center gap-1.5 px-2.5 text-xs"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  {t("Upload")}
+                </UploadButton>
+              </div>
+            ) : (
+              <EmptyState
+                icon={ImagePlus}
+                title={t("Choose a picture")}
+                description={t("Upload one, take one from the Gallery, or drop a file here.")}
+              >
+                <UploadButton
+                  accept={UPLOADS}
+                  onFile={(file) => void uploadSource(file)}
+                  className="rf-btn-primary flex h-10 cursor-pointer items-center gap-2 px-4 text-sm"
+                >
+                  <Upload className="h-4 w-4" />
+                  {t("Upload")}
+                </UploadButton>
+                <button
+                  type="button"
+                  onClick={() => void openGalleryPicker("source")}
+                  className="rf-btn-secondary flex h-10 cursor-pointer items-center gap-2 px-4 text-sm"
+                >
+                  <FolderOpen className="h-4 w-4" />
+                  {t("Choose from Gallery")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void openSession("latest")}
+                  className="rf-btn-secondary flex h-10 cursor-pointer items-center gap-2 px-4 text-sm"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {t("Latest generated")}
+                </button>
+              </EmptyState>
+            )}
           </div>
         )}
 
-        {/* History Filmstrip */}
-        {snapshot && snapshot.steps && snapshot.steps.length > 0 && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 shrink-0">
-            {[
-              {
-                id: snapshot.original?.artifact_id || "original",
-                url: snapshot.original_url || "",
-              },
-              ...snapshot.steps.map((step, i) => ({
-                id: step.result_id || step.artifact_id || String(i),
-                url: step.thumbnail_url || step.url || "",
-              })),
-            ].map((item, i) => (
-              <div
-                key={item.id}
-                className={`w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 bg-[var(--rf-surface)] ${
-                  item.id === snapshot.current.artifact_id
-                    ? "border-[var(--rf-accent)]"
-                    : "border-[var(--rf-border)]"
-                }`}
-              >
-                {item.url && (
-                  <img
-                    src={mediaUrl(item.url)}
-                    alt={i === 0 ? t("Original image") : t("Step {n}", { n: i })}
-                    className="w-full h-full object-cover"
-                  />
-                )}
-              </div>
-            ))}
-          </div>
+        {history && history.steps.length > 1 && (
+          <EditHistory
+            steps={history.steps}
+            current={history.current}
+            disabled={busy || moving}
+            onGo={(index) => void moveInHistory(index - history.current)}
+          />
         )}
       </div>
 
       {/* Right Edit Panel */}
-      <aside className="rf-elevated w-full lg:h-auto min-h-0 lg:w-[24.375rem] border-t lg:border-t-0 lg:border-l p-3.5 space-y-3 lg:overflow-y-auto lg:shrink-0">
-        <div>
-          <h2 className="text-sm font-semibold mb-1">{t("Edit images")}</h2>
-          <p className="text-xs text-[var(--rf-text-muted)]">
-            {t("Change, extend, upscale or clean up an existing image.")}
-          </p>
-        </div>
-
-        <EditTasks task={task} onPick={pickTask} />
-        {task?.id === "cutout" && capabilities && !capabilities.rembg_models?.length && (
-          <p className="text-xs text-[var(--rf-text-muted)]">
-            {t("The first time it downloads its model, 444 MB.")}
-          </p>
+      <aside className="rf-elevated w-full min-h-0 space-y-4 border-t p-4 lg:h-auto lg:w-80 xl:w-[24.375rem] lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0 lg:pb-0">
+        {wf?.active && (
+          <GuidedProgress
+            state={wf}
+            disabled={busy || moving}
+            onSkip={() => void guide("skip")}
+            onEnd={() => void guide("end")}
+          />
         )}
-        <button
-          type="button"
-          aria-expanded={!task}
-          onClick={() => (task ? setTaskId(null) : pickTask(activeTask("part", "inpaint")!))}
-          className="text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
-        >
-          {task ? t("All tools and settings") : t("Back to the simple view")}
-        </button>
 
-        <div className="space-y-1.5" hidden={!!task}>
-          <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-            {t("Image action")}
-          </label>
-          {(() => {
-            const categories: Array<{
-              id: typeof actionCategory;
-              label: string;
-            }> = [
-              { id: "all", label: t("All") },
-              { id: "ai-edit", label: t("AI Edit") },
-              { id: "mask-cutout", label: t("Mask & Cutout") },
-              { id: "restore-upscale", label: t("Restore & Upscale") },
-              { id: "adjust-compose", label: t("Adjust & Compose") },
-            ];
-            const actionSpecs: Array<{
-              value: EditorAction;
-              label: string;
-              cat: Exclude<typeof actionCategory, "all">;
-            }> = [
-              { value: "template", label: t("ComfyUI workflow"), cat: "ai-edit" },
-              { value: "edit", label: t("Change by prompt"), cat: "ai-edit" },
-              { value: "inpaint", label: t("Change the painted part"), cat: "ai-edit" },
-              { value: "outpaint", label: t("Add space around"), cat: "ai-edit" },
-              { value: "paint", label: t("Paint and crop"), cat: "ai-edit" },
-              { value: "upscale", label: t("Enlarge"), cat: "restore-upscale" },
-              { value: "restore-seedvr2", label: t("Restore (SeedVR2)"), cat: "restore-upscale" },
-              { value: "rembg", label: t("Remove background"), cat: "mask-cutout" },
-              { value: "detect", label: t("Detect objects (RT-DETR)"), cat: "mask-cutout" },
-              { value: "segment", label: t("Segment (SAM)"), cat: "mask-cutout" },
-              {
-                value: "wevisone-detect",
-                label: t("Detect objects (WeVisOne)"),
-                cat: "mask-cutout",
-              },
-              {
-                value: "wevisone-matte",
-                label: t("Cut out finely (WeVisOne)"),
-                cat: "mask-cutout",
-              },
-              {
-                value: "image-mask",
-                label: t("Make or change a mask"),
-                cat: "mask-cutout",
-              },
-              {
-                value: "adjust-image",
-                label: t("Filters: sharpen, blur, light"),
-                cat: "adjust-compose",
-              },
-              {
-                value: "image-transform",
-                label: t("Resize, crop, turn"),
-                cat: "adjust-compose",
-              },
-              {
-                value: "image-color",
-                label: t("Colors and text"),
-                cat: "adjust-compose",
-              },
-              {
-                value: "compose",
-                label: t("Put on a background"),
-                cat: "adjust-compose",
-              },
-              { value: "image-grid", label: t("Image grid"), cat: "adjust-compose" },
-            ];
-            const visibleActions =
-              actionCategory === "all"
-                ? actionSpecs
-                : actionSpecs.filter((item) => item.cat === actionCategory);
-            return (
-              <>
-                <div className="flex flex-wrap gap-1">
-                  {categories.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => {
-                        setActionCategory(cat.id);
-                        if (cat.id !== "all") {
-                          const next = actionSpecs.filter((item) => item.cat === cat.id);
-                          if (next.length > 0 && !next.some((item) => item.value === action)) {
-                            setAction(next[0].value);
-                          }
-                        }
-                      }}
-                      className={`px-2 py-0.5 rounded text-xs border cursor-pointer transition-colors ${
-                        actionCategory === cat.id
-                          ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)] font-medium"
-                          : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
-                      }`}
-                    >
-                      {cat.label}
-                    </button>
-                  ))}
-                </div>
-                <RfSelect
-                  value={action}
-                  onChange={(val) => setAction(val as EditorAction)}
-                  searchable={false}
-                  options={visibleActions.map((item) => ({
-                    value: item.value,
-                    label: item.label,
-                  }))}
-                  className="w-full"
-                />
-              </>
-            );
-          })()}
-        </div>
-
-        {(action === "edit" ||
-          action === "template" ||
-          action === "inpaint" ||
-          action === "outpaint" ||
-          action === "generate-background") && (
-          <>
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                {t("Image model")}
-              </label>
-              {task && suggested?.quick && suggested.best && suggested.quick !== suggested.best && (
-                <div className="grid grid-cols-2 gap-1.5">
-                  {(["quick", "best"] as const).map((kind) => (
-                    <button
-                      key={kind}
-                      type="button"
-                      aria-pressed={checkpoint === suggested[kind]}
-                      onClick={() => setCheckpoint(suggested[kind]!)}
-                      className={`rounded-lg border px-2.5 py-1.5 text-xs cursor-pointer ${
-                        checkpoint === suggested[kind]
-                          ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)] font-medium"
-                          : "bg-[var(--rf-bg-input)] border-[var(--rf-border)]"
-                      }`}
-                    >
-                      {t(kind === "quick" ? "Quick" : "Best quality, takes minutes")}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {task?.model && capabilities && !suggested?.quick && (
-                <p className="text-xs text-[var(--rf-text-muted)]">
-                  {t(
-                    "No model that edits by words is installed. FLUX.2 Klein is a good one: get it on the Models page.",
-                  )}
-                </p>
-              )}
+        {task ? (
+          <EditTasks task={task} onPick={pickTask} />
+        ) : (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-2">
+              <h2 className="rf-heading">{t("All tools and settings")}</h2>
+              <button
+                type="button"
+                onClick={() =>
+                  pickTask(EDIT_TASKS.find((item) => item.action === action) ?? EDIT_TASKS[0])
+                }
+                className={`${quiet} -mx-2`}
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                {t("Back to the simple view")}
+              </button>
+            </div>
+            <div className="space-y-1">
+              <span className="rf-label block">{t("Image action")}</span>
               <RfSelect
-                size="sm"
-                value={checkpoint}
-                onChange={(val) => setCheckpoint(val)}
+                value={action}
+                onChange={(val) => setAction(val as EditorAction)}
+                ariaLabel={t("Image action")}
                 searchable
-                placeholder={t("No image models installed")}
-                options={editorModels(bootstrap?.checkpoints, action !== "generate-background")}
+                options={[
+                  // Opened by a guided workflow only.
+                  ...(action === "generate-background"
+                    ? [{ value: action, label: "Generate a background", group: "AI Edit" }]
+                    : []),
+                  ...TOOLS,
+                ]}
                 className="w-full"
               />
-              {bootstrap &&
-                filterCheckpointsForWorkspace(bootstrap.checkpoints, "images", "comfyui").length ===
-                  0 && (
-                  <button
-                    type="button"
-                    onClick={() => useAppStore.getState().openModels("images")}
-                    className="text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
-                  >
-                    {t("Browse models")}
-                  </button>
-                )}
             </div>
-            {action === "template" && (
-              <WorkflowPanel
-                checkpoint={checkpoint}
-                wanted={wantedTemplate}
-                onChange={setWorkflowChoice}
-                source={snapshot ? mediaUrl(snapshot.current_url) : null}
-              />
-            )}
-            {action === "edit" && isKrea2 && (
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                  {t("Krea2 style LoRA")}
-                </label>
-                <RfSelect
-                  size="sm"
-                  value={kreaStyleLora}
-                  onChange={(val) => setKreaStyleLora(val)}
-                  searchable
-                  options={[
-                    ...new Set([
-                      "krea2_style_reference.safetensors",
-                      ...(bootstrap?.loras || []).filter((l) => l.toLowerCase().includes("krea")),
-                    ]),
-                  ].map((name) => {
-                    // The registered adapter not on disk yet: its size (prepared on Run).
-                    const row = capabilities?.downloads?.["krea-style"]?.find(
-                      (r) => r.filename === name,
-                    );
-                    return {
-                      value: name,
-                      label: row ? downloadLabel({ ...row, label: name }, t) : name,
-                    };
-                  })}
-                  className="w-full"
-                />
-                <p className="text-xs text-[var(--rf-text-muted)]">
-                  {t(
-                    "Required model-only style adapter. Missing registered files are prepared on Run.",
-                  )}
-                </p>
-                <label className="text-xs text-[var(--rf-text-muted)] block">
-                  {t("Krea2 style strength")} ({kreaStyleStrength.toFixed(2)})
-                  <input
-                    type="range"
-                    min={-10}
-                    max={10}
-                    step={0.05}
-                    value={kreaStyleStrength}
-                    onChange={(e) => setKreaStyleStrength(Number(e.target.value))}
-                    className="w-full accent-[var(--rf-accent)]"
-                  />
-                </label>
-              </div>
-            )}
-            {/* A ComfyUI workflow shows only the prompts it reads (an upscaler has none). */}
-            {(action !== "template" || workflowChoice?.needsPrompt !== false) && (
-              <div className="space-y-1.5" data-rf-field="prompt">
-                <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                  {t("Prompt")}
-                </label>
-                <textarea
-                  rows={3}
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  placeholder={t(
-                    exampleSent
-                      ? EXAMPLE_WORDS
-                      : (task?.example ?? "Describe what to change, outpaint, or fill..."),
-                  )}
-                  className="rf-input w-full px-3 py-2 text-xs"
-                />
-                {takesExample(task) && byInstruction && (
-                  <div className="flex items-center gap-2 text-xs">
-                    {example && (
-                      <img
-                        src={mediaUrl(example.url)}
-                        alt=""
-                        className="w-12 h-12 rounded-lg object-cover border border-[var(--rf-border)]"
-                      />
-                    )}
-                    <label className="rf-btn-secondary px-2.5 py-1.5 cursor-pointer flex items-center gap-1.5">
-                      <Upload className="w-3.5 h-3.5" />
-                      {t(example ? "Another example" : "Add an example picture")}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = "";
-                          if (!file) return;
-                          uploadMedia(file)
-                            .then((media) => setExample({ path: media.path, url: media.url }))
-                            .catch((err) =>
-                              pushToast("error", err instanceof Error ? err.message : t("Failed")),
-                            );
-                        }}
-                      />
-                    </label>
-                    {example ? (
-                      <>
-                        <button
-                          type="button"
-                          aria-label={t("Remove")}
-                          onClick={() => setExample(null)}
-                          className="p-1 cursor-pointer text-[var(--rf-text-muted)]"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                        <span className="text-xs text-[var(--rf-text-dim)]">
-                          {t(
-                            "Say what goes, and describe the new one: its color, the side you see.",
-                          )}
-                        </span>
-                      </>
-                    ) : (
-                      <span className="text-xs text-[var(--rf-text-dim)]">
-                        {t("A photo of the exact product or person, so the model need not guess.")}
-                      </span>
-                    )}
-                  </div>
-                )}
-                {betterPainted(task, prompt) && (
-                  <div className="rf-panel rounded-xl p-3 space-y-2 text-xs">
-                    <p>
-                      {t(
-                        "For a word, a text or one small thing, paint the place first: then the right one changes and nothing else.",
-                      )}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => pickTask(activeTask("part", "inpaint")!)}
-                      className="rf-btn-secondary px-2.5 py-1.5 text-xs cursor-pointer"
-                    >
-                      {t("Paint the place")}
-                    </button>
-                  </div>
-                )}
-                {!task && (action !== "template" || workflowChoice?.takesNegative !== false) && (
-                  <textarea
-                    rows={2}
-                    value={negativePrompt}
-                    onChange={(e) => setNegativePrompt(e.target.value)}
-                    placeholder={t("Negative prompt (optional)")}
-                    className="rf-input w-full px-3 py-1.5 text-xs"
-                  />
-                )}
-              </div>
-            )}
-            {!task && action === "edit" && byInstruction && (
-              <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-                <label className="flex items-start gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={keepRest}
-                    onChange={(e) => setKeepRest(e.target.checked)}
-                    className="mt-0.5"
-                  />
-                  <span>
-                    {t("Change only what I describe")}
-                    <span className="block text-xs text-[var(--rf-text-dim)]">
-                      {t(
-                        "Asks the model to keep the rest. To be sure, use Inpaint and paint the area: nothing outside it changes.",
-                      )}
-                    </span>
-                  </span>
-                </label>
-                <label className="flex items-center gap-2">
-                  <span className="text-[var(--rf-text-muted)]">{t("Strength")}</span>
-                  <input
-                    type="range"
-                    min={0.1}
-                    max={1}
-                    step={0.05}
-                    value={editStrength ?? 1}
-                    onChange={(e) => setEditStrength(Number(e.target.value))}
-                    className="flex-1"
-                  />
-                  <span className="w-10 text-right font-mono">
-                    {editStrength === null ? t("Auto") : editStrength.toFixed(2)}
-                  </span>
-                </label>
-              </div>
-            )}
-            {action === "edit" && !byInstruction && !task && (
-              <div className="flex items-center gap-2 text-xs">
-                <span className="text-[var(--rf-text-muted)]">{t("Denoise")}</span>
-                <input
-                  type="range"
-                  min={0.05}
-                  max={1}
-                  step={0.05}
-                  value={strength}
-                  onChange={(e) => setStrength(Number(e.target.value))}
-                  className="flex-1"
-                />
-                <span className="w-10 text-right font-mono">{strength.toFixed(2)}</span>
-              </div>
-            )}
-            {action === "inpaint" && !task && (
-              <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-                <div className="font-semibold text-[var(--rf-text-muted)]">
-                  {t("Inpaint options")}
-                </div>
-                <label className="flex items-center gap-2">
-                  <span className="w-24 text-xs text-[var(--rf-text-dim)]">
-                    {byInstruction ? t("Strength") : t("Inpaint denoise")}
-                  </span>
-                  <input
-                    type="range"
-                    min={0.1}
-                    max={1}
-                    step={0.05}
-                    value={byInstruction ? (editStrength ?? 1) : inpaintDenoise}
-                    onChange={(e) =>
-                      (byInstruction ? setEditStrength : setInpaintDenoise)(Number(e.target.value))
-                    }
-                    className="flex-1"
-                  />
-                  <span className="w-10 text-right font-mono">
-                    {!byInstruction
-                      ? inpaintDenoise.toFixed(2)
-                      : editStrength === null
-                        ? t("Auto")
-                        : editStrength.toFixed(2)}
-                  </span>
-                </label>
-                <label className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-[var(--rf-text-dim)]">{t("Mask grow (px)")}</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={128}
-                    step={2}
-                    value={inpaintMaskGrow}
-                    onChange={(e) => setInpaintMaskGrow(Number(e.target.value))}
-                    className="rf-input w-20 px-2 py-1"
-                  />
-                </label>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-[var(--rf-text-dim)]">{t("Resize mode")}</span>
-                  <RfSelect
-                    size="sm"
-                    value={imageResizeMode}
-                    onChange={(val) => setImageResizeMode(val)}
-                    options={[
-                      { value: "preserve", label: "Preserve" },
-                      { value: "pad", label: "Pad" },
-                      { value: "crop", label: "Crop" },
-                    ]}
-                    className="min-w-[6.875rem]"
-                  />
-                </div>
-                <label className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>{maskData ? t("Replace mask PNG") : t("Upload mask PNG")}</span>
-                  <input
-                    type="file"
-                    accept="image/png"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = () => {
-                        if (typeof reader.result === "string") {
-                          setMaskData(reader.result);
-                          pushToast("info", t("Loaded uploaded mask PNG."));
-                        }
-                      };
-                      reader.readAsDataURL(file);
-                    }}
-                  />
-                </label>
-              </div>
-            )}
-          </>
+          </div>
+        )}
+        {task?.id === "cutout" && capabilities && !capabilities.rembg_models?.length && (
+          <p className="rf-hint">{t("The first time it downloads its model, 444 MB.")}</p>
+        )}
+
+        {task?.action === "inpaint" && (
+          <ToolStep n={1} title={t("Paint over it in the picture")} done={Boolean(maskData)} />
         )}
 
         {task?.id === "extend" && (
-          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-            <div className="font-semibold text-[var(--rf-text-muted)]">
-              {t("Where should the space go?")}
-            </div>
+          <ToolStep n={1} title={t("Where should the space go?")} done={spaceSides.length > 0}>
             <div className="grid grid-cols-4 gap-1.5">
               {(
                 [
@@ -1928,10 +1659,9 @@ export const EditorPage: React.FC = () => {
                   ["right", "Right"],
                 ] as const
               ).map(([side, label]) => (
-                <button
+                <ToolToggle
                   key={side}
-                  type="button"
-                  aria-pressed={spaceSides.includes(side)}
+                  pressed={spaceSides.includes(side)}
                   onClick={() =>
                     setSpaceSides(
                       spaceSides.includes(side)
@@ -1939,14 +1669,9 @@ export const EditorPage: React.FC = () => {
                         : [...spaceSides, side],
                     )
                   }
-                  className={`rounded-lg border px-1.5 py-1.5 cursor-pointer ${
-                    spaceSides.includes(side)
-                      ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)] font-medium"
-                      : "bg-[var(--rf-bg-input)] border-[var(--rf-border)]"
-                  }`}
                 >
                   {t(label)}
-                </button>
+                </ToolToggle>
               ))}
             </div>
             <div className="grid grid-cols-3 gap-1.5">
@@ -1957,101 +1682,287 @@ export const EditorPage: React.FC = () => {
                   ["lot", "A lot"],
                 ] as const
               ).map(([amount, label]) => (
-                <button
+                <ToolToggle
                   key={amount}
-                  type="button"
-                  aria-pressed={spaceAmount === amount}
+                  pressed={spaceAmount === amount}
                   onClick={() => setSpaceAmount(amount)}
-                  className={`rounded-lg border px-1.5 py-1.5 cursor-pointer ${
-                    spaceAmount === amount
-                      ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)] font-medium"
-                      : "bg-[var(--rf-bg-input)] border-[var(--rf-border)]"
-                  }`}
                 >
                   {t(label)}
-                </button>
+                </ToolToggle>
               ))}
             </div>
-          </div>
+          </ToolStep>
         )}
-        {action === "outpaint" && !task && (
-          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-            <div className="font-semibold text-[var(--rf-text-muted)]">
-              {t("Outpaint margins (px)")}
-            </div>
-            {marginFields}
-            {featherField}
+
+        {task?.say && (
+          <ToolStep
+            n={task.action === "inpaint" || task.id === "extend" ? 2 : undefined}
+            title={t(task.say)}
+            done={Boolean(prompt.trim())}
+          >
+            {promptField}
+          </ToolStep>
+        )}
+
+        {usesModel && (
+          <div className="space-y-1.5">
+            <span className="rf-label block">{t("Image model")}</span>
+            {task && suggested?.quick && suggested.best && suggested.quick !== suggested.best && (
+              <div className="grid grid-cols-2 gap-1.5">
+                {(["quick", "best"] as const).map((kind) => (
+                  <ToolToggle
+                    key={kind}
+                    pressed={checkpoint === suggested[kind]}
+                    onClick={() => setCheckpoint(suggested[kind]!)}
+                  >
+                    {t(kind === "quick" ? "Quick" : "Best quality, takes minutes")}
+                  </ToolToggle>
+                ))}
+              </div>
+            )}
+            <RfSelect
+              size="sm"
+              ariaLabel={t("Image model")}
+              value={checkpoint}
+              onChange={(val) => setCheckpoint(val)}
+              searchable
+              placeholder={t("No image models installed")}
+              options={editorModels(bootstrap?.checkpoints, action !== "generate-background")}
+              className="w-full"
+            />
+            {noEditModel && (
+              <p className="rf-hint">
+                {t(
+                  "No model that edits by words is installed. FLUX.2 Klein is a good one: get it on the Models page.",
+                )}
+              </p>
+            )}
+            {(noEditModel || noModel) && (
+              <button
+                type="button"
+                onClick={() => useAppStore.getState().openModels("images")}
+                className="rf-btn-secondary h-8 cursor-pointer px-2.5 text-xs"
+              >
+                {t("Browse models")}
+              </button>
+            )}
           </div>
         )}
 
-        {action === "upscale" && (
-          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-            <div className="space-y-1">
-              <label className="font-semibold text-[var(--rf-text-muted)]">{t("Upscaler")}</label>
-              {/* Installed upscalers, then the catalogue's with their size: those
-                  download when the upscale runs. */}
-              <ToolModelSelect
-                value={upscaler}
-                onChange={(val) => setUpscaler(val)}
-                firstUse
-                installed={(
-                  capabilities?.installed_upscalers ||
-                  capabilities?.upscalers ||
-                  bootstrap?.upscalers ||
-                  []
-                )
-                  .filter((u) => u !== "Off")
-                  .map((u, _, all) => {
-                    // As named before it was downloaded: the preset name, else the file
-                    // name without its extension (kept when two files share a name).
-                    const stem = u.replace(/\.[^./\\]+$/, "");
-                    const shared = all.filter((other) => other.startsWith(`${stem}.`)).length > 1;
-                    return {
-                      value: u,
-                      label: capabilities?.upscaler_labels?.[u] || (shared ? u : stem),
-                    };
-                  })}
-                downloads={capabilities?.downloads?.upscale?.map((row) => ({
-                  ...row,
-                  label: capabilities?.upscaler_labels?.[row.filename] || row.label,
-                }))}
-              />
+        {action === "template" && (
+          <WorkflowPanel
+            checkpoint={checkpoint}
+            wanted={wantedTemplate}
+            onChange={setWorkflowChoice}
+            source={snapshot ? mediaUrl(snapshot.current_url) : null}
+          />
+        )}
+        {action === "edit" && isKrea2 && (
+          <>
+            <ToolSelect
+              label={t("Krea2 style LoRA")}
+              hint={t(
+                "Required model-only style adapter. Missing registered files are prepared on Run.",
+              )}
+              value={kreaStyleLora}
+              onChange={setKreaStyleLora}
+              searchable
+              options={[
+                ...new Set([
+                  "krea2_style_reference.safetensors",
+                  ...(bootstrap?.loras || []).filter((l) => l.toLowerCase().includes("krea")),
+                ]),
+              ].map((name) => {
+                // The registered adapter not on disk yet: its size (prepared on Run).
+                const row = capabilities?.downloads?.["krea-style"]?.find(
+                  (r) => r.filename === name,
+                );
+                return {
+                  value: name,
+                  label: row ? downloadLabel({ ...row, label: name }, t) : name,
+                };
+              })}
+            />
+            <ToolSlider
+              label={t("Krea2 style strength")}
+              min={-10}
+              max={10}
+              step={0.05}
+              value={kreaStyleStrength}
+              onChange={setKreaStyleStrength}
+            />
+          </>
+        )}
+
+        {/* A ComfyUI workflow shows only the prompts it reads (an upscaler has none). */}
+        {!task && usesModel && (action !== "template" || workflowChoice?.needsPrompt !== false) && (
+          <>
+            <div className="space-y-1.5">
+              <span className="rf-label block">{t("Prompt")}</span>
+              {promptField}
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="space-y-1">
-                <span className="text-xs text-[var(--rf-text-dim)]">{t("Target W (0=auto)")}</span>
-                <input
-                  type="number"
+            {(action !== "template" || workflowChoice?.takesNegative !== false) && (
+              <ToolField label={t("Negative prompt")} stacked>
+                <textarea
+                  rows={2}
+                  value={negativePrompt}
+                  onChange={(e) => setNegativePrompt(e.target.value)}
+                  placeholder={t("What should not be in it (optional)")}
+                  className="rf-input block w-full px-3 py-2 text-xs"
+                />
+              </ToolField>
+            )}
+          </>
+        )}
+        {!task && action === "edit" && byInstruction && (
+          <>
+            <ToolCheck
+              label={t("Change only what I describe")}
+              hint={t(
+                "Asks the model to keep the rest. To be sure, use Inpaint and paint the area: nothing outside it changes.",
+              )}
+              checked={keepRest}
+              onChange={setKeepRest}
+            />
+            <ToolSlider
+              label={t("Strength")}
+              hint={strengthHint}
+              min={0.1}
+              max={1}
+              step={0.05}
+              value={editStrength ?? 1}
+              shown={editStrength === null ? t("Auto") : undefined}
+              onChange={setEditStrength}
+            />
+          </>
+        )}
+        {!task && action === "edit" && !byInstruction && (
+          <ToolSlider
+            label={t("Denoise")}
+            hint={strengthHint}
+            min={0.05}
+            max={1}
+            step={0.05}
+            value={strength}
+            onChange={setStrength}
+          />
+        )}
+        {!task && action === "inpaint" && (
+          <>
+            {byInstruction ? (
+              <ToolSlider
+                label={t("Strength")}
+                hint={strengthHint}
+                min={0.1}
+                max={1}
+                step={0.05}
+                value={editStrength ?? 1}
+                shown={editStrength === null ? t("Auto") : undefined}
+                onChange={setEditStrength}
+              />
+            ) : (
+              <ToolSlider
+                label={t("Denoise")}
+                hint={strengthHint}
+                min={0.1}
+                max={1}
+                step={0.05}
+                value={inpaintDenoise}
+                onChange={setInpaintDenoise}
+              />
+            )}
+            <ToolNumber
+              label={t("Mask grow (px)")}
+              hint={t("Adds room around the painted part, so the change blends in.")}
+              min={0}
+              max={128}
+              step={2}
+              value={inpaintMaskGrow}
+              onChange={setInpaintMaskGrow}
+            />
+            <ToolSelect
+              label={t("If the model needs another size")}
+              value={imageResizeMode}
+              onChange={setImageResizeMode}
+              options={namedChoices(undefined, TOOL_CHOICES.RESIZES, t)}
+            />
+            <UploadButton
+              accept="image/png"
+              onFile={(file) => void uploadMask(file)}
+              title={t("White changes, black stays")}
+              className="rf-btn-secondary flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 text-xs"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              {maskData ? t("Replace mask PNG") : t("Upload mask PNG")}
+            </UploadButton>
+          </>
+        )}
+
+        {action === "outpaint" && !task && marginFields}
+
+        {action === "upscale" && (
+          <>
+            {/* Installed upscalers, then the catalogue's with their size: those
+                download when the upscale runs. */}
+            <ToolModelSelect
+              label={t("Upscaler")}
+              value={upscaler}
+              onChange={(val) => setUpscaler(val)}
+              firstUse
+              installed={(
+                capabilities?.installed_upscalers ||
+                capabilities?.upscalers ||
+                bootstrap?.upscalers ||
+                []
+              )
+                .filter((u) => u !== "Off")
+                .map((u, _, all) => {
+                  // As named before it was downloaded: the preset name, else the file
+                  // name without its extension (kept when two files share a name).
+                  const stem = u.replace(/\.[^./\\]+$/, "");
+                  const shared = all.filter((other) => other.startsWith(`${stem}.`)).length > 1;
+                  return {
+                    value: u,
+                    label: capabilities?.upscaler_labels?.[u] || (shared ? u : stem),
+                  };
+                })}
+              downloads={capabilities?.downloads?.upscale?.map((row) => ({
+                ...row,
+                label: capabilities?.upscaler_labels?.[row.filename] || row.label,
+              }))}
+            />
+            <div className="space-y-1">
+              <div className="grid grid-cols-2 gap-2">
+                <ToolNumber
+                  label={t("Width")}
+                  stacked
                   min={0}
                   max={8192}
                   step={64}
                   value={upscaleWidth}
-                  onChange={(e) => setUpscaleWidth(Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
+                  onChange={setUpscaleWidth}
                 />
-              </label>
-              <label className="space-y-1">
-                <span className="text-xs text-[var(--rf-text-dim)]">{t("Target H (0=auto)")}</span>
-                <input
-                  type="number"
+                <ToolNumber
+                  label={t("Height")}
+                  stacked
                   min={0}
                   max={8192}
                   step={64}
                   value={upscaleHeight}
-                  onChange={(e) => setUpscaleHeight(Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
+                  onChange={setUpscaleHeight}
                 />
-              </label>
+              </div>
+              <p className="rf-hint">
+                {t("0 enlarges by the upscaler's own factor. For another size, set both.")}
+              </p>
             </div>
-          </div>
+          </>
         )}
 
         {action === "rembg" && (
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-              {t("Background model")}
-            </label>
+          <>
             <ToolModelSelect
+              label={t("Background model")}
               value={rembgModel}
               onChange={(val) => setRembgModel(val)}
               installed={[
@@ -2064,254 +1975,204 @@ export const EditorPage: React.FC = () => {
               )}
               onDownloaded={afterToolDownload}
             />
-            <label
-              className="flex items-center gap-2 text-xs text-[var(--rf-text-muted)] cursor-pointer"
-              title={t("Run removal even when the image already has alpha.")}
-            >
-              <input
-                type="checkbox"
-                checked={rembgForce}
-                onChange={(e) => setRembgForce(e.target.checked)}
-                className="accent-[var(--rf-accent)]"
-              />
-              {t("Reprocess transparent images")}
-            </label>
-          </div>
+            <ToolCheck
+              label={t("Reprocess transparent images")}
+              hint={t("Run removal even when the image already has alpha.")}
+              checked={rembgForce}
+              onChange={setRembgForce}
+            />
+          </>
         )}
 
         {action === "restore-seedvr2" && (
-          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
+          <>
             {((capabilities?.seedvr2_models?.length ?? 0) > 0 ||
               (capabilities?.downloads?.["restore-seedvr2"]?.length ?? 0) > 0) && (
-              <div className="space-y-1">
-                <label className="font-semibold text-[var(--rf-text-muted)]">
-                  {t("SeedVR2 model")}
-                </label>
-                <ToolModelSelect
-                  value={seedvr2Model}
-                  onChange={(val) => setSeedvr2Model(val)}
-                  installed={(capabilities?.seedvr2_models || []).map((m) => ({
-                    value: m.value,
-                    label: m.label,
-                  }))}
-                  downloads={capabilities?.downloads?.["restore-seedvr2"]}
-                  onDownloaded={afterToolDownload}
-                />
-              </div>
-            )}
-            <label className="flex items-center justify-between gap-2">
-              <span className="text-xs text-[var(--rf-text-dim)]">{t("Seed")}</span>
-              <input
-                type="number"
-                value={seedvr2Seed}
-                onChange={(e) => setSeedvr2Seed(Number(e.target.value))}
-                className="rf-input w-28 px-2 py-1"
+              <ToolModelSelect
+                label={t("SeedVR2 model")}
+                value={seedvr2Model}
+                onChange={(val) => setSeedvr2Model(val)}
+                installed={capabilities?.seedvr2_models || []}
+                downloads={capabilities?.downloads?.["restore-seedvr2"]}
+                onDownloaded={afterToolDownload}
               />
-            </label>
-          </div>
+            )}
+            <ToolNumber
+              label={t("Seed")}
+              min={0}
+              max={4294967295}
+              value={seedvr2Seed}
+              onChange={setSeedvr2Seed}
+            />
+          </>
         )}
 
         {(action === "detect" || action === "segment") && (
-          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
+          <>
             {((action === "segment" ? capabilities?.segment_models : capabilities?.vision_models)
               ?.length ?? 0) +
               (capabilities?.downloads?.[action]?.length ?? 0) >
               0 && (
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                  {t("Vision model")}
-                </label>
-                <ToolModelSelect
-                  value={action === "segment" ? segmentModel : visionModel}
-                  onChange={(val) =>
-                    action === "segment" ? setSegmentModel(val) : setVisionModel(val)
-                  }
-                  installed={(
-                    (action === "segment"
-                      ? capabilities?.segment_models
-                      : capabilities?.vision_models) || []
-                  ).map((m) => ({
-                    value: m.value,
-                    label: m.label,
-                  }))}
-                  downloads={capabilities?.downloads?.[action]}
-                  onDownloaded={afterToolDownload}
-                />
-              </div>
+              <ToolModelSelect
+                label={t("Vision model")}
+                value={action === "segment" ? segmentModel : visionModel}
+                onChange={(val) =>
+                  action === "segment" ? setSegmentModel(val) : setVisionModel(val)
+                }
+                installed={
+                  (action === "segment"
+                    ? capabilities?.segment_models
+                    : capabilities?.vision_models) || []
+                }
+                downloads={capabilities?.downloads?.[action]}
+                onDownloaded={afterToolDownload}
+              />
             )}
 
             {action === "detect" && (
               <>
-                <div className="space-y-1">
-                  <label className="text-xs text-[var(--rf-text-muted)]">{t("Class filter")}</label>
-                  <RfSelect
-                    size="sm"
-                    value={detectClass}
-                    onChange={(val) => setDetectClass(val)}
-                    searchable
-                    options={["all", ...(capabilities?.coco_classes || [])]}
-                    className="w-full"
-                  />
-                </div>
-                <label className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-[var(--rf-text-dim)]">{t("Max objects")}</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={500}
-                    value={detectMaxCount}
-                    onChange={(e) => setDetectMaxCount(Number(e.target.value))}
-                    className="rf-input w-20 px-2 py-1"
-                  />
-                </label>
+                <ToolSelect
+                  label={t("What to find")}
+                  value={detectClass}
+                  onChange={setDetectClass}
+                  searchable
+                  options={[
+                    { value: "all", label: t("Everything it knows") },
+                    ...(capabilities?.coco_classes || []),
+                  ]}
+                />
+                <ToolNumber
+                  label={t("Max objects")}
+                  min={1}
+                  max={500}
+                  value={detectMaxCount}
+                  onChange={setDetectMaxCount}
+                />
               </>
             )}
 
             {action === "segment" && (
               <>
                 <div className="space-y-1">
-                  <label className="text-xs text-[var(--rf-text-muted)]">{t("Segment by")}</label>
-                  <RfSelect
-                    size="sm"
-                    value={segmentBy}
-                    onChange={(val) => setSegmentBy(val as "points" | "boxes" | "text")}
-                    options={[
-                      { value: "points", label: t("Points") },
-                      { value: "boxes", label: t("Boxes") },
-                      { value: "text", label: t("Text (SAM 3)") },
-                    ]}
-                    className="w-full"
-                  />
+                  <span className="rf-label block">{t("Segment by")}</span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        ["points", "Points"],
+                        ["boxes", "Boxes"],
+                        ["text", "Text (SAM 3)"],
+                      ] as const
+                    ).map(([by, label]) => (
+                      <ToolToggle
+                        key={by}
+                        pressed={segmentBy === by}
+                        onClick={() => setSegmentBy(by)}
+                      >
+                        {t(label)}
+                      </ToolToggle>
+                    ))}
+                  </div>
+                  {segmentBy === "points" && (
+                    <p className="rf-hint tabular-nums">
+                      {t("Points placed")}: +{segmentPoints.filter((p) => p.positive).length} / −
+                      {segmentPoints.filter((p) => !p.positive).length}
+                    </p>
+                  )}
                 </div>
                 {segmentBy === "text" && (
-                  <div className="space-y-1">
+                  <ToolField
+                    label={t("What to find")}
+                    hint={t("Comma-separated categories; :N asks for up to N of each.")}
+                    stacked
+                  >
                     <input
                       type="text"
                       value={segmentText}
                       onChange={(e) => setSegmentText(e.target.value)}
                       placeholder={t("person:2, dog")}
-                      className="rf-input w-full px-2 py-1"
+                      className="rf-input h-8 w-full px-2 text-xs"
                     />
-                    <div className="text-xs text-[var(--rf-text-dim)]">
-                      {t("Comma-separated categories; :N asks for up to N of each.")}
-                    </div>
-                  </div>
+                  </ToolField>
                 )}
                 {segmentBy !== "points" && (
-                  <div className="grid grid-cols-2 gap-2 items-center">
-                    <label className="flex items-center justify-between gap-2">
-                      <span className="text-xs text-[var(--rf-text-dim)]">
-                        {t("Max instances")}
-                      </span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={64}
-                        value={segmentMaxInstances}
-                        onChange={(e) => setSegmentMaxInstances(Number(e.target.value))}
-                        className="rf-input w-16 px-2 py-1"
-                      />
-                    </label>
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={segmentIndividual}
-                        onChange={(e) => setSegmentIndividual(e.target.checked)}
-                      />
-                      <span>{t("One image per object")}</span>
-                    </label>
-                  </div>
+                  <>
+                    <ToolNumber
+                      label={t("Max objects")}
+                      min={1}
+                      max={64}
+                      value={segmentMaxInstances}
+                      onChange={setSegmentMaxInstances}
+                    />
+                    <ToolCheck
+                      label={t("One image per object")}
+                      checked={segmentIndividual}
+                      onChange={setSegmentIndividual}
+                    />
+                  </>
                 )}
                 <div className="space-y-1">
-                  <label className="text-xs text-[var(--rf-text-muted)]">{t("Output mode")}</label>
-                  <div className="flex gap-1.5">
-                    {(["cutout", "mask"] as const).map((mode) => (
-                      <button
+                  <span className="rf-label block">{t("Result")}</span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(
+                      [
+                        ["cutout", "Cutout"],
+                        ["mask", "Mask"],
+                      ] as const
+                    ).map(([mode, label]) => (
+                      <ToolToggle
                         key={mode}
-                        type="button"
+                        pressed={segmentOutput === mode}
                         onClick={() => setSegmentOutput(mode)}
-                        className={`flex-1 py-1 rounded capitalize cursor-pointer ${
-                          segmentOutput === mode
-                            ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-semibold"
-                            : "rf-btn-secondary"
-                        }`}
                       >
-                        {mode}
-                      </button>
+                        {t(label)}
+                      </ToolToggle>
                     ))}
                   </div>
                 </div>
-                <label className="flex items-center gap-2">
-                  <span className="text-xs text-[var(--rf-text-dim)]">{t("Refine passes")}</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={5}
-                    step={1}
-                    value={segmentRefine}
-                    onChange={(e) => setSegmentRefine(Number(e.target.value))}
-                    className="flex-1"
-                  />
-                  <span className="w-5 text-right font-mono">{segmentRefine}</span>
-                </label>
-                <div className="text-xs text-[var(--rf-text-dim)]" hidden={segmentBy !== "points"}>
-                  {t("Points placed")}:{" "}
-                  <span className="text-emerald-400 font-semibold">
-                    +{segmentPoints.filter((p) => p.positive).length}
-                  </span>{" "}
-                  /{" "}
-                  <span className="text-rose-400 font-semibold">
-                    −{segmentPoints.filter((p) => !p.positive).length}
-                  </span>
-                </div>
+                <ToolSlider
+                  label={t("Refine passes")}
+                  min={0}
+                  max={5}
+                  step={1}
+                  value={segmentRefine}
+                  onChange={setSegmentRefine}
+                />
               </>
             )}
 
-            <label className="flex items-center gap-2">
-              <span className="text-xs text-[var(--rf-text-dim)]">{t("Threshold")}</span>
-              <input
-                type="range"
-                min={0.05}
-                max={0.95}
-                step={0.05}
-                value={visionThreshold}
-                onChange={(e) => setVisionThreshold(Number(e.target.value))}
-                className="flex-1"
-              />
-              <span className="w-9 text-right font-mono">{visionThreshold.toFixed(2)}</span>
-            </label>
-          </div>
+            <ToolSlider
+              label={t("Threshold")}
+              hint={t("Lower finds more, higher only what it is sure of.")}
+              min={0.05}
+              max={0.95}
+              step={0.05}
+              value={visionThreshold}
+              onChange={setVisionThreshold}
+            />
+          </>
         )}
 
         {(action === "wevisone-detect" || action === "wevisone-matte") && (
-          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
+          <>
             {(capabilities?.wevisone_models?.length ?? 0) > 0 ||
             (capabilities?.downloads?.wevisone?.length ?? 0) > 0 ? (
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                  {t("WeVisOne model")}
-                </label>
-                <ToolModelSelect
-                  value={wevisoneModel}
-                  onChange={(val) => setWevisoneModel(val)}
-                  installed={(capabilities?.wevisone_models || []).map((m) => ({
-                    value: m.value,
-                    label: m.label,
-                  }))}
-                  downloads={capabilities?.downloads?.wevisone}
-                  onDownloaded={afterToolDownload}
-                />
-              </div>
+              <ToolModelSelect
+                label={t("WeVisOne model")}
+                value={wevisoneModel}
+                onChange={(val) => setWevisoneModel(val)}
+                installed={capabilities?.wevisone_models || []}
+                downloads={capabilities?.downloads?.wevisone}
+                onDownloaded={afterToolDownload}
+              />
             ) : (
-              <div className="text-xs text-[var(--rf-text-dim)]">
+              <p className="rf-hint">
                 {t("No WeVisOne-VL 2B or 4B encoder installed in models/clip.")}
-              </div>
+              </p>
             )}
-
-            <div className="space-y-1">
-              <label className="text-xs text-[var(--rf-text-muted)]">
-                {action === "wevisone-detect" ? t("Object labels") : t("Subject description")}
-              </label>
+            <ToolField
+              label={action === "wevisone-detect" ? t("Object labels") : t("Subject description")}
+              stacked
+            >
               <textarea
                 rows={3}
                 value={wevisoneQuery}
@@ -2321,66 +2182,48 @@ export const EditorPage: React.FC = () => {
                     ? t("One object label per line (e.g. person)")
                     : t("Describe the subject to isolate (e.g. person)")
                 }
-                className="rf-input w-full px-2 py-1.5 text-xs resize-y"
+                className="rf-input block w-full resize-y px-3 py-2 text-xs"
               />
-            </div>
-
+            </ToolField>
             {action === "wevisone-matte" && (
-              <div className="space-y-1">
-                <label className="text-xs text-[var(--rf-text-muted)]">{t("Output type")}</label>
-                <RfSelect
-                  size="sm"
-                  value={wevisoneOutput}
-                  onChange={(val) => setWevisoneOutput(val as "cutout" | "mask" | "overlay")}
-                  searchable={false}
-                  options={[
-                    { value: "cutout", label: t("Cutout") },
-                    { value: "mask", label: t("Grayscale matte") },
-                    { value: "overlay", label: t("Overlay") },
-                  ]}
-                  className="w-full"
-                />
-              </div>
-            )}
-
-            <label className="flex items-center justify-between gap-2">
-              <span className="text-xs text-[var(--rf-text-dim)]">{t("Max answer length")}</span>
-              <input
-                type="number"
-                min={1}
-                max={32768}
-                step={64}
-                value={wevisoneMaxLength}
-                onChange={(e) =>
-                  setWevisoneMaxLength(Math.max(1, Math.min(32768, Number(e.target.value) || 1)))
-                }
-                className="rf-input w-24 px-2 py-1"
+              <ToolSelect
+                label={t("Result")}
+                value={wevisoneOutput}
+                onChange={(val) => setWevisoneOutput(val as "cutout" | "mask" | "overlay")}
+                searchable={false}
+                options={[
+                  { value: "cutout", label: t("Cutout") },
+                  { value: "mask", label: t("Grayscale matte") },
+                  { value: "overlay", label: t("Overlay") },
+                ]}
               />
-            </label>
-          </div>
+            )}
+            <ToolNumber
+              label={t("Max answer length")}
+              min={1}
+              max={32768}
+              step={64}
+              value={wevisoneMaxLength}
+              onChange={setWevisoneMaxLength}
+            />
+          </>
         )}
 
         {action === "adjust-image" && (
-          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                {t("Adjustment mode")}
-              </label>
-              <RfSelect
-                size="sm"
-                value={utilityType}
-                onChange={(val) => setUtilityType(val)}
-                options={[
-                  { value: "glsl-effect", label: t("Picture effects") },
-                  { value: "image-curves", label: t("RGB curves") },
-                  ...(capabilities?.filter_modes || []).map((m) => ({
-                    value: m.id,
-                    label: m.label,
-                  })),
-                ]}
-                className="w-full"
-              />
-            </div>
+          <>
+            <ToolSelect
+              label={t("Adjustment mode")}
+              value={utilityType}
+              onChange={setUtilityType}
+              options={[
+                { value: "glsl-effect", label: t("Picture effects") },
+                { value: "image-curves", label: t("RGB curves") },
+                ...(capabilities?.filter_modes || []).map((m) => ({
+                  value: m.id,
+                  label: m.label,
+                })),
+              ]}
+            />
 
             {utilityType === "image-curves" ? (
               <CurvesEditor
@@ -2394,629 +2237,435 @@ export const EditorPage: React.FC = () => {
               />
             ) : utilityType === "glsl-effect" ? (
               <>
-                <div className="space-y-1">
-                  <label className="text-xs text-[var(--rf-text-dim)]">{t("Effect")}</label>
-                  <RfSelect
-                    size="sm"
-                    value={shaderEffect}
-                    onChange={(val) => {
-                      setShaderEffect(val);
-                      const low =
-                        capabilities?.shader_effects.find((e) => e.value === val)?.min ?? -1;
-                      setShaderAmount((amount) => Math.max(amount, low));
-                    }}
-                    options={capabilities?.shader_effects || []}
-                    className="w-full"
-                  />
-                </div>
-                <label className="flex items-center gap-2">
-                  <span className="w-16 text-xs text-[var(--rf-text-dim)]">{t("Amount")}</span>
-                  <input
-                    type="range"
-                    min={
-                      capabilities?.shader_effects.find((e) => e.value === shaderEffect)?.min ?? -1
-                    }
-                    max={1}
-                    step={0.05}
-                    value={shaderAmount}
-                    onChange={(e) => setShaderAmount(Number(e.target.value))}
-                    className="flex-1"
-                  />
-                  <span className="w-10 text-right font-mono">{shaderAmount.toFixed(2)}</span>
-                </label>
+                <ToolSelect
+                  label={t("Effect")}
+                  value={shaderEffect}
+                  onChange={(val) => {
+                    // Effects without a minus side are on or off to a degree: in full at first.
+                    const low = effectLow(val);
+                    if (low !== effectLow(shaderEffect)) setShaderAmount(low < 0 ? 0.35 : 1);
+                    setShaderEffect(val);
+                  }}
+                  options={capabilities?.shader_effects || []}
+                />
+                <ToolSlider
+                  label={t("Amount")}
+                  min={effectLow(shaderEffect)}
+                  max={1}
+                  step={0.05}
+                  value={shaderAmount}
+                  onChange={setShaderAmount}
+                />
                 {shaderEffect === "levels" && (
                   <>
-                    <label className="flex items-center gap-2">
-                      <span className="w-16 text-xs text-[var(--rf-text-dim)]">{t("Gamma")}</span>
-                      <input
-                        type="range"
-                        min={0.2}
-                        max={3}
-                        step={0.05}
-                        value={shaderGamma}
-                        onChange={(e) => setShaderGamma(Number(e.target.value))}
-                        className="flex-1"
-                      />
-                      <span className="w-10 text-right font-mono">{shaderGamma.toFixed(2)}</span>
-                    </label>
+                    <ToolSlider
+                      label={t("Gamma")}
+                      min={0.2}
+                      max={3}
+                      step={0.05}
+                      value={shaderGamma}
+                      onChange={setShaderGamma}
+                    />
                     <div className="grid grid-cols-2 gap-2">
-                      <label className="space-y-0.5">
-                        <span className="text-xs text-[var(--rf-text-dim)]">{t("Black")}</span>
-                        <input
-                          type="number"
-                          min={0}
-                          max={1}
-                          step={0.05}
-                          value={shaderBlack}
-                          onChange={(e) => setShaderBlack(Number(e.target.value))}
-                          className="rf-input w-full px-2 py-1"
-                        />
-                      </label>
-                      <label className="space-y-0.5">
-                        <span className="text-xs text-[var(--rf-text-dim)]">{t("White")}</span>
-                        <input
-                          type="number"
-                          min={0}
-                          max={1}
-                          step={0.05}
-                          value={shaderWhite}
-                          onChange={(e) => setShaderWhite(Number(e.target.value))}
-                          className="rf-input w-full px-2 py-1"
-                        />
-                      </label>
+                      <ToolNumber
+                        label={t("Black")}
+                        stacked
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        value={shaderBlack}
+                        onChange={setShaderBlack}
+                      />
+                      <ToolNumber
+                        label={t("White")}
+                        stacked
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        value={shaderWhite}
+                        onChange={setShaderWhite}
+                      />
                     </div>
                   </>
                 )}
                 {shaderEffect === "posterize" && (
-                  <label className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-[var(--rf-text-dim)]">{t("Levels")}</span>
-                    <input
-                      type="number"
-                      min={2}
-                      max={32}
-                      value={shaderLevels}
-                      onChange={(e) => setShaderLevels(Number(e.target.value))}
-                      className="rf-input w-20 px-2 py-1"
-                    />
-                  </label>
+                  <ToolNumber
+                    label={t("Levels")}
+                    min={2}
+                    max={32}
+                    value={shaderLevels}
+                    onChange={setShaderLevels}
+                  />
                 )}
               </>
+            ) : utilityType === "adjust-brightness" || utilityType === "adjust-contrast" ? (
+              <ToolSlider
+                label={t("Amount")}
+                hint={t("1 leaves the picture as it is, lower is less, higher is more.")}
+                min={0}
+                max={2}
+                step={0.05}
+                value={filterFactor}
+                onChange={setFilterFactor}
+              />
             ) : (
               <>
-                <label className="flex items-center gap-2">
-                  <span className="w-16 text-xs text-[var(--rf-text-dim)]">{t("Radius")}</span>
-                  <input
-                    type="range"
-                    min={1}
-                    max={31}
-                    step={1}
-                    value={filterRadius}
-                    onChange={(e) => setFilterRadius(Number(e.target.value))}
-                    className="flex-1"
-                  />
-                  <span className="w-8 text-right font-mono">{filterRadius}</span>
-                </label>
-                <label className="flex items-center gap-2">
-                  <span className="w-16 text-xs text-[var(--rf-text-dim)]">{t("Sigma")}</span>
-                  <input
-                    type="range"
-                    min={0.1}
-                    max={10}
-                    step={0.1}
-                    value={filterSigma}
-                    onChange={(e) => setFilterSigma(Number(e.target.value))}
-                    className="flex-1"
-                  />
-                  <span className="w-8 text-right font-mono">{filterSigma.toFixed(1)}</span>
-                </label>
-                <label className="flex items-center gap-2">
-                  <span className="w-16 text-xs text-[var(--rf-text-dim)]">{t("Strength")}</span>
-                  <input
-                    type="range"
+                <ToolSlider
+                  label={t("Radius")}
+                  min={1}
+                  max={31}
+                  step={1}
+                  value={filterRadius}
+                  onChange={setFilterRadius}
+                />
+                <ToolSlider
+                  label={t("Sigma")}
+                  min={0.1}
+                  max={10}
+                  step={0.1}
+                  value={filterSigma}
+                  onChange={setFilterSigma}
+                />
+                {utilityType === "image-sharpen" && (
+                  <ToolSlider
+                    label={t("Strength")}
                     min={0}
                     max={2}
                     step={0.05}
                     value={filterStrength}
-                    onChange={(e) => setFilterStrength(Number(e.target.value))}
-                    className="flex-1"
+                    onChange={setFilterStrength}
                   />
-                  <span className="w-10 text-right font-mono">{filterStrength.toFixed(2)}</span>
-                </label>
-                <label className="flex items-center gap-2">
-                  <span className="w-16 text-xs text-[var(--rf-text-dim)]">{t("Factor")}</span>
-                  <input
-                    type="range"
-                    min={0.1}
-                    max={2}
-                    step={0.05}
-                    value={filterFactor}
-                    onChange={(e) => setFilterFactor(Number(e.target.value))}
-                    className="flex-1"
-                  />
-                  <span className="w-10 text-right font-mono">{filterFactor.toFixed(2)}</span>
-                </label>
+                )}
               </>
             )}
 
             {utilityType !== "image-curves" && (
-              <label className="flex items-center gap-2 cursor-pointer pt-1 border-t border-[var(--rf-border)]">
-                <input
-                  type="checkbox"
-                  checked={adjustMasked}
-                  onChange={(e) => setAdjustMasked(e.target.checked)}
-                />
-                <span>{t("Limit adjustment to painted selection mask")}</span>
-              </label>
+              <ToolCheck
+                label={t("Only where I paint")}
+                checked={adjustMasked}
+                onChange={setAdjustMasked}
+              />
             )}
-          </div>
+          </>
         )}
 
         {action === "compose" && (
-          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-            <div className="font-semibold text-[var(--rf-text-muted)]">
-              {t("Background layer (current image is overlay)")}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => openGalleryPicker("compose-bg")}
-                className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer"
-              >
-                <FolderOpen className="w-3.5 h-3.5" />
-                <span>{t("From Gallery")}</span>
-              </button>
-              <label className="rf-btn-secondary px-2.5 py-1.5 flex items-center gap-1 cursor-pointer">
-                <Upload className="w-3.5 h-3.5" />
-                <span>{t("Upload background")}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    const up = await uploadMedia(file);
-                    setBgPath(up.path);
-                    setBgPreviewUrl(mediaUrl(up.url));
-                  }}
-                />
-              </label>
-            </div>
-            {bgPreviewUrl && (
-              <div className="relative h-20 rounded-lg overflow-hidden border border-[var(--rf-border)]">
-                <img
-                  src={bgPreviewUrl}
-                  alt={t("Background")}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            )}
+          <>
+            <MediaDropZone
+              kind="image"
+              label={t("Background image")}
+              hint={t("Your picture is laid on top of it.")}
+              accept="image/*"
+              pickFromGallery
+              required={!wf?.background_path}
+              value={background}
+              onChange={setBackground}
+            />
+            <ToolSelect
+              label={t("Blend mode")}
+              value={composeMode}
+              onChange={setComposeMode}
+              options={namedChoices(
+                capabilities?.composition_modes?.filter((id) => id in TOOL_CHOICES.LAYERS),
+                TOOL_CHOICES.LAYERS,
+                t,
+              )}
+            />
             <div className="space-y-1">
-              <label className="text-xs text-[var(--rf-text-dim)]">{t("Blend mode")}</label>
-              <RfSelect
-                size="sm"
-                value={composeMode}
-                onChange={(val) => setComposeMode(val)}
-                options={namedChoices(
-                  capabilities?.composition_modes?.filter((id) => id in TOOL_CHOICES.LAYERS),
-                  TOOL_CHOICES.LAYERS,
-                  t,
-                )}
-                className="w-full"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="space-y-0.5">
-                <span className="text-xs text-[var(--rf-text-dim)]">X</span>
-                <input
-                  type="number"
-                  value={composeX}
-                  onChange={(e) => setComposeX(Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
-                />
-              </label>
-              <label className="space-y-0.5">
-                <span className="text-xs text-[var(--rf-text-dim)]">Y</span>
-                <input
-                  type="number"
-                  value={composeY}
-                  onChange={(e) => setComposeY(Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
-                />
-              </label>
-              <label className="space-y-0.5">
-                <span className="text-xs text-[var(--rf-text-dim)]">{t("Width (0=auto)")}</span>
-                <input
-                  type="number"
-                  min={0}
-                  value={composeW}
-                  onChange={(e) => setComposeW(Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
-                />
-              </label>
-              <label className="space-y-0.5">
-                <span className="text-xs text-[var(--rf-text-dim)]">{t("Height (0=auto)")}</span>
-                <input
-                  type="number"
-                  min={0}
-                  value={composeH}
-                  onChange={(e) => setComposeH(Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
-                />
-              </label>
-            </div>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={composeMasked}
-                onChange={(e) => setComposeMasked(e.target.checked)}
-              />
-              <span>{t("Composition mask: paint where the overlay shows")}</span>
-            </label>
-          </div>
-        )}
-
-        {action === "image-grid" && (
-          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-[var(--rf-text-muted)]">
-                {t("Grid tiles")} ({gridImages.length + 1})
-              </span>
-              <div className="flex gap-1">
-                <button
-                  type="button"
-                  onClick={() => openGalleryPicker("grid-add")}
-                  className="rf-btn-secondary px-2 py-1 flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3 h-3" />
-                  <span>{t("Gallery")}</span>
-                </button>
-                <label className="rf-btn-secondary px-2 py-1 flex items-center gap-1 cursor-pointer">
-                  <Upload className="w-3 h-3" />
-                  <span>{t("Add")}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const up = await uploadMedia(file);
-                      setGridImages((prev) => [...prev, { path: up.path, url: mediaUrl(up.url) }]);
-                    }}
-                  />
-                </label>
-              </div>
-            </div>
-            {gridImages.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {gridImages.map((g, idx) => (
-                  <div
-                    key={`${g.path}-${idx}`}
-                    className="relative w-12 h-12 rounded border overflow-hidden"
-                  >
-                    <img src={g.url} alt="" className="w-full h-full object-cover" />
-                    <button
-                      type="button"
-                      onClick={() => setGridImages((prev) => prev.filter((_, i) => i !== idx))}
-                      className="absolute top-0 right-0 bg-black/70 text-white p-0.5 cursor-pointer"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className="grid grid-cols-2 gap-2">
-              <label className="space-y-0.5">
-                <span className="text-xs text-[var(--rf-text-dim)]">{t("Columns")}</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={8}
-                  value={gridColumns}
-                  onChange={(e) => setGridColumns(Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
-                />
-              </label>
-              <label className="space-y-0.5">
-                <span className="text-xs text-[var(--rf-text-dim)]">{t("Padding")}</span>
-                <input
-                  type="number"
-                  min={0}
-                  max={128}
-                  value={gridPadding}
-                  onChange={(e) => setGridPadding(Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
-                />
-              </label>
-              <label className="space-y-0.5">
-                <span className="text-xs text-[var(--rf-text-dim)]">{t("Cell width")}</span>
-                <input
-                  type="number"
-                  min={64}
-                  max={2048}
-                  step={32}
-                  value={gridCellWidth}
-                  onChange={(e) => setGridCellWidth(Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
-                />
-              </label>
-              <label className="space-y-0.5">
-                <span className="text-xs text-[var(--rf-text-dim)]">{t("Cell height")}</span>
-                <input
-                  type="number"
-                  min={64}
-                  max={2048}
-                  step={32}
-                  value={gridCellHeight}
-                  onChange={(e) => setGridCellHeight(Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
-                />
-              </label>
-            </div>
-          </div>
-        )}
-
-        {action === "image-transform" && (
-          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                {t("Transform operation")}
-              </label>
-              <RfSelect
-                size="sm"
-                value={transformOp}
-                onChange={setTransformOp}
-                options={namedChoices(
-                  capabilities?.transform_operations,
-                  TOOL_CHOICES.TRANSFORMS,
-                  t,
-                )}
-                className="w-full"
-              />
-            </div>
-            {(transformOp === "resize" || transformOp === "crop") && (
-              <div className="grid grid-cols-2 gap-2">
-                <label className="space-y-0.5">
-                  <span className="text-xs text-[var(--rf-text-dim)]">{t("Width")}</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={16384}
-                    value={transformWidth}
-                    onChange={(e) => setTransformWidth(Number(e.target.value))}
-                    className="rf-input w-full px-2 py-1"
-                  />
-                </label>
-                <label className="space-y-0.5">
-                  <span className="text-xs text-[var(--rf-text-dim)]">{t("Height")}</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={16384}
-                    value={transformHeight}
-                    onChange={(e) => setTransformHeight(Number(e.target.value))}
-                    className="rf-input w-full px-2 py-1"
-                  />
-                </label>
-              </div>
-            )}
-            {transformOp === "crop" && (
               <div className="grid grid-cols-2 gap-2">
                 {(
                   [
-                    ["X", transformX, setTransformX],
-                    ["Y", transformY, setTransformY],
+                    ["From the left (px)", composeX, setComposeX],
+                    ["From the top (px)", composeY, setComposeY],
+                    ["Width", composeW, setComposeW],
+                    ["Height", composeH, setComposeH],
                   ] as const
                 ).map(([label, value, onValue]) => (
-                  <label key={label} className="space-y-0.5">
-                    <span className="text-xs text-[var(--rf-text-dim)]">{label}</span>
-                    <input
-                      type="number"
+                  <ToolNumber
+                    key={label}
+                    label={t(label)}
+                    stacked
+                    min={0}
+                    max={16384}
+                    value={value}
+                    onChange={onValue}
+                  />
+                ))}
+              </div>
+              <p className="rf-hint">{t("A width or height of 0 is set automatically.")}</p>
+            </div>
+            <ToolCheck
+              label={t("Only where I paint")}
+              checked={composeMasked}
+              onChange={setComposeMasked}
+            />
+          </>
+        )}
+
+        {action === "image-grid" && (
+          <>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="rf-label">
+                  {t("Grid tiles")} ({gridImages.length + 1})
+                </span>
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => void openGalleryPicker("grid-add")}
+                    className={quiet}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    {t("Gallery")}
+                  </button>
+                  <UploadButton
+                    accept="image/*"
+                    onFile={(file) => void addToGrid(file)}
+                    className={quiet}
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {t("Upload")}
+                  </UploadButton>
+                </div>
+              </div>
+              {gridImages.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {gridImages.map((g, idx) => (
+                    <div
+                      key={`${g.path}-${idx}`}
+                      className="relative h-16 w-16 overflow-hidden rounded-lg border border-[var(--rf-border)]"
+                    >
+                      <img src={g.url} alt="" className="h-full w-full object-cover" />
+                      <button
+                        type="button"
+                        aria-label={`${t("Remove")} ${t("Image")} ${idx + 2}`}
+                        title={t("Remove")}
+                        onClick={() => setGridImages((prev) => prev.filter((_, i) => i !== idx))}
+                        className="absolute right-0 top-0 grid h-6 w-6 cursor-pointer place-items-center rounded-bl-lg bg-black/70 text-white"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="rf-hint">{t("Your picture comes first. Add the others here.")}</p>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <ToolNumber
+                label={t("Columns")}
+                stacked
+                min={1}
+                max={8}
+                value={gridColumns}
+                onChange={setGridColumns}
+              />
+              <ToolNumber
+                label={t("Padding")}
+                stacked
+                min={0}
+                max={50}
+                value={gridPadding}
+                onChange={setGridPadding}
+              />
+              <ToolNumber
+                label={t("Cell width")}
+                stacked
+                min={64}
+                max={2048}
+                step={32}
+                value={gridCellWidth}
+                onChange={setGridCellWidth}
+              />
+              <ToolNumber
+                label={t("Cell height")}
+                stacked
+                min={64}
+                max={2048}
+                step={32}
+                value={gridCellHeight}
+                onChange={setGridCellHeight}
+              />
+            </div>
+          </>
+        )}
+
+        {action === "image-transform" && (
+          <>
+            <ToolSelect
+              label={t("Transform operation")}
+              hint={
+                cropsToMask
+                  ? t("Paint over the part to keep. The picture is cropped to it.")
+                  : undefined
+              }
+              value={transformOp}
+              onChange={setTransformOp}
+              options={namedChoices(capabilities?.transform_operations, TOOL_CHOICES.TRANSFORMS, t)}
+            />
+            {(transformOp === "resize" || transformOp === "crop") && (
+              <div className="grid grid-cols-2 gap-2">
+                <ToolNumber
+                  label={t("Width")}
+                  stacked
+                  min={0}
+                  max={16384}
+                  value={transformWidth}
+                  onChange={setTransformWidth}
+                />
+                <ToolNumber
+                  label={t("Height")}
+                  stacked
+                  min={0}
+                  max={16384}
+                  value={transformHeight}
+                  onChange={setTransformHeight}
+                />
+                {transformOp === "crop" && (
+                  <>
+                    <ToolNumber
+                      label={t("From the left (px)")}
+                      stacked
                       min={0}
                       max={16384}
-                      value={value}
-                      onChange={(e) => onValue(Number(e.target.value))}
-                      className="rf-input w-full px-2 py-1"
+                      value={transformX}
+                      onChange={setTransformX}
                     />
-                  </label>
-                ))}
+                    <ToolNumber
+                      label={t("From the top (px)")}
+                      stacked
+                      min={0}
+                      max={16384}
+                      value={transformY}
+                      onChange={setTransformY}
+                    />
+                  </>
+                )}
               </div>
             )}
             {transformOp === "resize" && (
               <>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-xs text-[var(--rf-text-dim)] block mb-1">
-                      {t("Fit")}
-                    </label>
-                    <RfSelect
-                      size="sm"
-                      value={transformFit}
-                      onChange={setTransformFit}
-                      options={namedChoices(capabilities?.transform_fits, TOOL_CHOICES.FITS, t)}
-                      className="w-full"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-[var(--rf-text-dim)] block mb-1">
-                      {t("Interpolation")}
-                    </label>
-                    <RfSelect
-                      size="sm"
-                      value={transformInterp}
-                      onChange={setTransformInterp}
-                      options={namedChoices(
-                        capabilities?.transform_interpolations,
-                        TOOL_CHOICES.SCALING,
-                        t,
-                      )}
-                      className="w-full"
-                    />
-                  </div>
-                </div>
+                <ToolSelect
+                  label={t("Fit")}
+                  value={transformFit}
+                  onChange={setTransformFit}
+                  options={namedChoices(capabilities?.transform_fits, TOOL_CHOICES.FITS, t)}
+                />
+                <ToolSelect
+                  label={t("Method")}
+                  value={transformInterp}
+                  onChange={setTransformInterp}
+                  options={namedChoices(
+                    capabilities?.transform_interpolations,
+                    TOOL_CHOICES.SCALING,
+                    t,
+                  )}
+                />
                 {transformInterp === "amd-fsr" && (
-                  <div>
-                    <label className="text-xs text-[var(--rf-text-dim)] block mb-1">
-                      {t("AMD FSR version")}
-                    </label>
-                    <RfSelect
-                      size="sm"
-                      value={transformFsrVer}
-                      onChange={setTransformFsrVer}
-                      options={
-                        capabilities?.transform_fsr_versions || ["fsr4", "fsr3", "fsr2", "fsr1"]
-                      }
-                      className="w-full"
-                    />
-                  </div>
+                  <ToolSelect
+                    label={t("AMD FSR version")}
+                    value={transformFsrVer}
+                    onChange={setTransformFsrVer}
+                    options={(
+                      capabilities?.transform_fsr_versions || ["fsr4", "fsr3", "fsr2", "fsr1"]
+                    ).map((id) => ({ value: id, label: id.replace(/^fsr/, "FSR ") }))}
+                  />
                 )}
               </>
             )}
             {transformOp === "rotate" && (
-              <div>
-                <label className="text-xs text-[var(--rf-text-dim)] block mb-1">
-                  {t("Rotation")}
-                </label>
-                <RfSelect
-                  size="sm"
-                  value={transformRotation}
-                  onChange={setTransformRotation}
-                  options={namedChoices(
-                    capabilities?.transform_rotations?.filter((id) => id !== "none"),
-                    TOOL_CHOICES.TURNS,
-                    t,
-                  )}
-                  className="w-full"
-                />
-              </div>
+              <ToolSelect
+                label={t("Rotation")}
+                value={transformRotation}
+                onChange={setTransformRotation}
+                options={namedChoices(
+                  capabilities?.transform_rotations?.filter((id) => id !== "none"),
+                  TOOL_CHOICES.TURNS,
+                  t,
+                )}
+              />
             )}
             {transformOp === "flip" && (
-              <div>
-                <label className="text-xs text-[var(--rf-text-dim)] block mb-1">
-                  {t("Direction")}
-                </label>
-                <RfSelect
-                  size="sm"
-                  value={transformFlip}
-                  onChange={setTransformFlip}
-                  options={namedChoices(capabilities?.transform_flips, TOOL_CHOICES.FLIPS, t)}
-                  className="w-full"
-                />
-              </div>
+              <ToolSelect
+                label={t("Direction")}
+                value={transformFlip}
+                onChange={setTransformFlip}
+                options={namedChoices(capabilities?.transform_flips, TOOL_CHOICES.FLIPS, t)}
+              />
             )}
             {transformOp === "straighten" && (
-              <label className="flex items-center gap-2">
-                <span className="w-16 text-xs text-[var(--rf-text-dim)]">{t("Angle")}</span>
-                <input
-                  type="range"
-                  min={-45}
-                  max={45}
-                  step={0.5}
-                  value={transformAngle}
-                  onChange={(e) => setTransformAngle(Number(e.target.value))}
-                  className="flex-1"
-                />
-                <span className="w-12 text-right font-mono">{transformAngle}°</span>
-              </label>
-            )}
-            {cropsToMask && (
-              <p className="text-xs text-[var(--rf-text-dim)]">
-                {t("Paint over the part to keep. The picture is cropped to it.")}
-              </p>
+              <ToolSlider
+                label={t("Angle")}
+                min={-45}
+                max={45}
+                step={0.5}
+                value={transformAngle}
+                shown={`${transformAngle}°`}
+                onChange={setTransformAngle}
+              />
             )}
             {transformOp === "pad" && (
-              <div className="space-y-2">
+              <>
                 {marginFields}
-                {featherField}
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-xs text-[var(--rf-text-dim)] block mb-1">
-                      {t("Padding style")}
-                    </label>
-                    <RfSelect
-                      size="sm"
-                      value={transformPaddingStyle}
-                      onChange={setTransformPaddingStyle}
-                      options={namedChoices(
-                        capabilities?.transform_padding_styles,
-                        TOOL_CHOICES.BORDERS,
-                        t,
-                      )}
-                      className="w-full"
-                    />
-                  </div>
-                  {transformPaddingStyle === "color" && (
-                    <label className="space-y-0.5">
-                      <span className="text-xs text-[var(--rf-text-dim)]">{t("Color")}</span>
-                      <input
-                        type="text"
-                        value={transformPaddingColor}
-                        onChange={(e) => setTransformPaddingColor(e.target.value)}
-                        className="rf-input w-full px-2 py-1"
-                      />
-                    </label>
+                <ToolSelect
+                  label={t("Padding style")}
+                  value={transformPaddingStyle}
+                  onChange={setTransformPaddingStyle}
+                  options={namedChoices(
+                    capabilities?.transform_padding_styles,
+                    TOOL_CHOICES.BORDERS,
+                    t,
                   )}
-                </div>
-              </div>
+                />
+                {transformPaddingStyle === "color" && (
+                  <ToolColor
+                    label={t("Color")}
+                    value={transformPaddingColor}
+                    onChange={setTransformPaddingColor}
+                  />
+                )}
+              </>
             )}
-          </div>
+          </>
         )}
 
         {action === "image-color" && (
-          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                {t("Color operation")}
-              </label>
-              <RfSelect
-                size="sm"
-                value={colorOp}
-                onChange={setColorOp}
-                options={namedChoices(
-                  capabilities?.color_operations?.filter((id) => id !== "sdr-to-hdr"),
-                  TOOL_CHOICES.COLORS,
-                  t,
-                )}
-                className="w-full"
-              />
-            </div>
+          <>
+            <ToolSelect
+              label={t("Color operation")}
+              value={colorOp}
+              onChange={setColorOp}
+              options={namedChoices(
+                capabilities?.color_operations?.filter((id) => id !== "sdr-to-hdr"),
+                TOOL_CHOICES.COLORS,
+                t,
+              )}
+            />
             {(colorOp === "blend" || colorOp === "transfer") && (
-              <div className="space-y-2">
-                <label className="rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>
-                    {colorRefPath ? t("Change reference image") : t("Upload reference image")}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      const up = await uploadMedia(f);
-                      setColorRefPath(up.path);
-                    }}
-                  />
-                </label>
+              <>
+                <MediaDropZone
+                  kind="image"
+                  label={t("Second picture")}
+                  accept="image/*"
+                  pickFromGallery
+                  required
+                  value={colorRef}
+                  onChange={setColorRef}
+                />
                 {colorOp === "blend" ? (
                   <>
-                    <ToolField label={t("Blend mode")}>
-                      <RfSelect
-                        size="sm"
-                        value={colorBlendMode}
-                        onChange={setColorBlendMode}
-                        options={namedChoices(
-                          capabilities?.color_blend_modes,
-                          TOOL_CHOICES.BLENDS,
-                          t,
-                        )}
-                        className="w-full"
-                      />
-                    </ToolField>
-                    <ToolNumber
+                    <ToolSelect
+                      label={t("Blend mode")}
+                      value={colorBlendMode}
+                      onChange={setColorBlendMode}
+                      options={namedChoices(
+                        capabilities?.color_blend_modes,
+                        TOOL_CHOICES.BLENDS,
+                        t,
+                      )}
+                    />
+                    <ToolSlider
                       label={t("Strength")}
                       min={0}
                       max={1}
@@ -3027,20 +2676,17 @@ export const EditorPage: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <ToolField label={t("Method")}>
-                      <RfSelect
-                        size="sm"
-                        value={colorTransferMethod}
-                        onChange={setColorTransferMethod}
-                        options={namedChoices(
-                          capabilities?.color_transfer_methods,
-                          TOOL_CHOICES.TRANSFERS,
-                          t,
-                        )}
-                        className="w-full"
-                      />
-                    </ToolField>
-                    <ToolNumber
+                    <ToolSelect
+                      label={t("Method")}
+                      value={colorTransferMethod}
+                      onChange={setColorTransferMethod}
+                      options={namedChoices(
+                        capabilities?.color_transfer_methods,
+                        TOOL_CHOICES.TRANSFERS,
+                        t,
+                      )}
+                    />
+                    <ToolSlider
                       label={t("Strength")}
                       min={0}
                       max={1}
@@ -3050,10 +2696,10 @@ export const EditorPage: React.FC = () => {
                     />
                   </>
                 )}
-              </div>
+              </>
             )}
             {colorOp === "quantize" && (
-              <div className="space-y-2">
+              <>
                 <ToolNumber
                   label={t("Number of colors")}
                   min={2}
@@ -3061,26 +2707,25 @@ export const EditorPage: React.FC = () => {
                   value={colorQuantizeColors}
                   onChange={setColorQuantizeColors}
                 />
-                <ToolField label={t("Transitions")}>
-                  <RfSelect
-                    size="sm"
-                    value={colorQuantizeDither}
-                    onChange={setColorQuantizeDither}
-                    options={namedChoices(capabilities?.color_dithers, TOOL_CHOICES.DITHERS, t)}
-                    className="w-full"
-                  />
-                </ToolField>
-              </div>
+                <ToolSelect
+                  label={t("Transitions")}
+                  value={colorQuantizeDither}
+                  onChange={setColorQuantizeDither}
+                  options={namedChoices(capabilities?.color_dithers, TOOL_CHOICES.DITHERS, t)}
+                />
+              </>
             )}
             {colorOp === "text-overlay" && (
-              <div className="space-y-2">
-                <input
-                  type="text"
-                  value={colorText}
-                  onChange={(e) => setColorText(e.target.value)}
-                  placeholder={t("Overlay caption text")}
-                  className="rf-input w-full px-2 py-1"
-                />
+              <>
+                <ToolField label={t("Text")} stacked>
+                  <input
+                    type="text"
+                    value={colorText}
+                    onChange={(e) => setColorText(e.target.value)}
+                    placeholder={t("Overlay caption text")}
+                    className="rf-input h-8 w-full px-2 text-xs"
+                  />
+                </ToolField>
                 <ToolNumber
                   label={t("Text size (% of the height)")}
                   min={0.5}
@@ -3089,42 +2734,35 @@ export const EditorPage: React.FC = () => {
                   value={colorTextSize}
                   onChange={setColorTextSize}
                 />
-                <ToolField label={t("Position")}>
-                  <RfSelect
-                    size="sm"
+                <div className="grid grid-cols-2 gap-2">
+                  <ToolSelect
+                    label={t("Position")}
                     value={colorTextPos}
                     onChange={setColorTextPos}
                     options={namedChoices(["top", "bottom"], TOOL_CHOICES.PLACES, t)}
-                    className="w-full"
                   />
-                </ToolField>
-                <ToolField label={t("Alignment")}>
-                  <RfSelect
-                    size="sm"
+                  <ToolSelect
+                    label={t("Alignment")}
                     value={colorTextAlign}
                     onChange={setColorTextAlign}
                     options={namedChoices(["left", "center", "right"], TOOL_CHOICES.PLACES, t)}
-                    className="w-full"
                   />
-                </ToolField>
+                </div>
                 <ToolColor label={t("Color")} value={colorTextHex} onChange={setColorTextHex} />
-              </div>
+              </>
             )}
             {colorOp === "morphology" && (
-              <div className="space-y-2">
-                <ToolField label={t("Effect")}>
-                  <RfSelect
-                    size="sm"
-                    value={colorMorphOp}
-                    onChange={setColorMorphOp}
-                    options={namedChoices(
-                      capabilities?.color_morphology_operations,
-                      TOOL_CHOICES.SHAPES,
-                      t,
-                    )}
-                    className="w-full"
-                  />
-                </ToolField>
+              <>
+                <ToolSelect
+                  label={t("Effect")}
+                  value={colorMorphOp}
+                  onChange={setColorMorphOp}
+                  options={namedChoices(
+                    capabilities?.color_morphology_operations,
+                    TOOL_CHOICES.SHAPES,
+                    t,
+                  )}
+                />
                 <ToolNumber
                   label={t("Size (px)")}
                   min={1}
@@ -3133,104 +2771,79 @@ export const EditorPage: React.FC = () => {
                   value={colorMorphKernel}
                   onChange={setColorMorphKernel}
                 />
-              </div>
+              </>
             )}
             {colorOp === "sdr-to-hdr" && (
-              <label className="flex items-center gap-2">
-                <span className="text-xs text-[var(--rf-text-dim)]">{t("Luminance")}</span>
-                <input
-                  type="number"
-                  min={100}
-                  max={4000}
-                  step={50}
-                  value={colorHdrLum}
-                  onChange={(e) => setColorHdrLum(Number(e.target.value))}
-                  className="rf-input flex-1 px-2 py-1"
-                />
-              </label>
+              <ToolNumber
+                label={t("Luminance")}
+                min={100}
+                max={4000}
+                step={50}
+                value={colorHdrLum}
+                onChange={setColorHdrLum}
+              />
             )}
-          </div>
+          </>
         )}
 
         {action === "image-mask" && (
-          <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-            <div className="space-y-1">
-              <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
-                {t("Mask operation")}
-              </label>
-              <RfSelect
-                size="sm"
-                value={maskOp}
-                onChange={setMaskOp}
-                options={namedChoices(
-                  capabilities?.mask_operations?.filter((m) => m !== "composite"),
-                  TOOL_CHOICES.MASKS,
-                  t,
-                )}
-                className="w-full"
-              />
-            </div>
+          <>
+            <ToolSelect
+              label={t("Mask operation")}
+              hint={paintsMask ? t("Works on what you paint in the picture.") : undefined}
+              value={maskOp}
+              onChange={setMaskOp}
+              options={namedChoices(
+                capabilities?.mask_operations?.filter((m) => m !== "composite"),
+                TOOL_CHOICES.MASKS,
+                t,
+              )}
+            />
             {maskOp === "grow" && (
-              <label className="flex items-center justify-between gap-2">
-                <span className="text-xs text-[var(--rf-text-dim)]">{t("Expand (px)")}</span>
-                <input
-                  type="number"
+              <>
+                <ToolNumber
+                  label={t("Expand (px)")}
                   min={-256}
                   max={256}
                   value={maskExpand}
-                  onChange={(e) => setMaskExpand(Number(e.target.value))}
-                  className="rf-input w-24 px-2 py-1"
+                  onChange={setMaskExpand}
                 />
-              </label>
-            )}
-            {maskOp === "grow" && (
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
+                <ToolCheck
+                  label={t("Tapered corners")}
                   checked={maskTapered}
-                  onChange={(e) => setMaskTapered(e.target.checked)}
+                  onChange={setMaskTapered}
                 />
-                <span>{t("Tapered corners")}</span>
-              </label>
+              </>
             )}
             {maskOp === "feather" && (
-              <div className="grid grid-cols-4 gap-1.5">
-                {(["left", "top", "right", "bottom"] as const).map((edge) => (
-                  <label key={edge} className="space-y-0.5">
-                    <span className="text-xs text-[var(--rf-text-dim)]">
-                      {
-                        {
-                          left: t("Left"),
-                          top: t("Top"),
-                          right: t("Right"),
-                          bottom: t("Bottom"),
-                        }[edge]
-                      }
-                    </span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={16384}
-                      value={maskMargins[edge]}
-                      onChange={(e) =>
-                        setMaskMargins((prev) => ({ ...prev, [edge]: Number(e.target.value) }))
-                      }
-                      className="rf-input w-full px-1.5 py-1"
-                    />
-                  </label>
+              <div className="grid grid-cols-4 gap-2">
+                {(
+                  [
+                    ["left", "Left"],
+                    ["top", "Top"],
+                    ["right", "Right"],
+                    ["bottom", "Bottom"],
+                  ] as const
+                ).map(([edge, label]) => (
+                  <ToolNumber
+                    key={edge}
+                    label={t(label)}
+                    stacked
+                    min={0}
+                    max={16384}
+                    value={maskMargins[edge]}
+                    onChange={(value) => setMaskMargins((prev) => ({ ...prev, [edge]: value }))}
+                  />
                 ))}
               </div>
             )}
             {maskOp === "channel" && (
-              <ToolField label={t("Color channel")}>
-                <RfSelect
-                  size="sm"
-                  value={maskChannel}
-                  onChange={setMaskChannel}
-                  options={namedChoices(capabilities?.mask_channels, TOOL_CHOICES.CHANNELS, t)}
-                  className="w-full"
-                />
-              </ToolField>
+              <ToolSelect
+                label={t("Color channel")}
+                value={maskChannel}
+                onChange={setMaskChannel}
+                options={namedChoices(capabilities?.mask_channels, TOOL_CHOICES.CHANNELS, t)}
+              />
             )}
             {maskOp === "color" && (
               <>
@@ -3245,228 +2858,82 @@ export const EditorPage: React.FC = () => {
               </>
             )}
             {maskOp === "threshold" && (
-              <label className="flex items-center gap-2">
-                <span className="text-xs text-[var(--rf-text-dim)]">{t("Threshold")}</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={maskThreshold}
-                  onChange={(e) => setMaskThreshold(Number(e.target.value))}
-                  className="flex-1"
-                />
-                <span className="w-10 text-right font-mono">{maskThreshold.toFixed(2)}</span>
-              </label>
-            )}
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={maskInvert}
-                onChange={(e) => setMaskInvert(e.target.checked)}
+              <ToolSlider
+                label={t("Threshold")}
+                min={0}
+                max={1}
+                step={0.05}
+                value={maskThreshold}
+                onChange={setMaskThreshold}
               />
-              <span>{t("Invert mask")}</span>
-            </label>
-          </div>
+            )}
+            <ToolCheck label={t("Invert mask")} checked={maskInvert} onChange={setMaskInvert} />
+          </>
         )}
 
-        <button
-          onClick={handleRun}
-          disabled={!snapshot || busy}
-          className="rf-btn-primary w-full py-2.5 text-sm flex items-center justify-center gap-2 cursor-pointer"
-        >
-          {busy ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
+        {/* Always in reach, however long the tool's settings are. */}
+        <div className="-mx-4 space-y-2 border-t border-[var(--rf-border)] bg-[var(--rf-bg-elevated)] px-4 py-3 lg:sticky lg:bottom-0 lg:z-10">
+          {action === "paint" ? (
+            <p className="rf-hint">
+              {t("Draw on the picture, then press Apply painting above it.")}
+            </p>
           ) : (
-            <Play className="w-4 h-4 fill-current" />
+            <>
+              {(snapshot ? problem : !opening) && !busy && (
+                <p className="rf-hint">
+                  {t(problem && snapshot ? problem : "Open a picture first.")}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => void handleRun()}
+                disabled={locked}
+                className="rf-btn-primary flex h-10 w-full cursor-pointer items-center justify-center gap-2 text-sm"
+              >
+                {busy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Play className="h-4 w-4 fill-current" />
+                )}
+                {busy ? t(waits ? "Waiting for another job to finish..." : "Running...") : t("Run")}
+              </button>
+              {busy && ownJob && (
+                <button
+                  type="button"
+                  onClick={() => void cancelJob(ownJob.job_id).catch(() => undefined)}
+                  className="rf-btn-secondary flex h-10 w-full cursor-pointer items-center justify-center gap-2 text-sm"
+                >
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                  {t("Stop")}
+                </button>
+              )}
+            </>
           )}
-          <span>
-            {busy ? t(waits ? "Waiting for another job to finish..." : "Running...") : t("Run")}
-          </span>
-        </button>
-        {busy && ownJob && (
-          <button
-            type="button"
-            onClick={() => void cancelJob(ownJob.job_id).catch(() => undefined)}
-            className="rf-btn-secondary w-full py-2 text-sm flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Square className="w-3.5 h-3.5 fill-current" />
-            <span>{t("Stop")}</span>
-          </button>
-        )}
-        {notice && !busy && (
-          <p role="status" className="rf-panel rounded-xl p-3 text-xs text-[var(--rf-text-muted)]">
-            {notice}
-          </p>
-        )}
-
-        {/* Guided Workflow */}
-        <div className="rf-panel rounded-xl p-3 space-y-2.5" hidden={!!task && !wf?.active}>
-          <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
-            {t("Guided workflow")}
-          </div>
-          {!wf || !wf.active ? (
-            <div className="flex flex-col gap-1.5">
-              <button
-                disabled={!snapshot}
-                onClick={async () => {
-                  if (!snapshot) return;
-                  const res = await apiFetch<{
-                    guided_workflow: EditorSnapshot["guided_workflow"];
-                  }>(`/api/v1/editor/sessions/${snapshot.session_id}/workflow/start`, {
-                    method: "POST",
-                    body: JSON.stringify({ workflow: "background_refine_upscale" }),
-                  });
-                  setSnapshot({ ...snapshot, guided_workflow: res.guided_workflow });
-                  syncActionWithWorkflow(res.guided_workflow);
-                }}
-                className="rf-btn-secondary py-1.5 px-2.5 text-xs text-left cursor-pointer"
-              >
-                {t("New background, then refine and upscale")}
-              </button>
-              <button
-                disabled={!snapshot}
-                onClick={async () => {
-                  if (!snapshot) return;
-                  const res = await apiFetch<{
-                    guided_workflow: EditorSnapshot["guided_workflow"];
-                  }>(`/api/v1/editor/sessions/${snapshot.session_id}/workflow/start`, {
-                    method: "POST",
-                    body: JSON.stringify({
-                      workflow: "background_refine_upscale",
-                      background: "prompt",
-                    }),
-                  });
-                  setSnapshot({ ...snapshot, guided_workflow: res.guided_workflow });
-                  syncActionWithWorkflow(res.guided_workflow);
-                }}
-                className="rf-btn-secondary py-1.5 px-2.5 text-xs text-left cursor-pointer"
-              >
-                {t("Background from a prompt, then refine and upscale")}
-              </button>
-              <button
-                disabled={!snapshot}
-                onClick={async () => {
-                  if (!snapshot) return;
-                  const res = await apiFetch<{
-                    guided_workflow: EditorSnapshot["guided_workflow"];
-                  }>(`/api/v1/editor/sessions/${snapshot.session_id}/workflow/start`, {
-                    method: "POST",
-                    body: JSON.stringify({ workflow: "refine_upscale" }),
-                  });
-                  setSnapshot({ ...snapshot, guided_workflow: res.guided_workflow });
-                  syncActionWithWorkflow(res.guided_workflow);
-                }}
-                className="rf-btn-secondary py-1.5 px-2.5 text-xs text-left cursor-pointer"
-              >
-                {t("Refine and upscale")}
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-2 text-xs">
-              <ol className="space-y-1">
-                {wf.steps.map((step, i) => (
-                  <li
-                    key={step.id}
-                    className={`px-2 py-1 rounded ${
-                      i === wf.current_step
-                        ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-semibold"
-                        : i < wf.current_step
-                          ? "text-[var(--rf-success)] line-through"
-                          : "text-[var(--rf-text-muted)]"
-                    }`}
-                  >
-                    {i + 1}. {step.label}
-                  </li>
-                ))}
-              </ol>
-              <div className="flex gap-2">
-                <button
-                  onClick={async () => {
-                    if (!snapshot) return;
-                    const res = await apiFetch<{
-                      guided_workflow: EditorSnapshot["guided_workflow"];
-                    }>(`/api/v1/editor/sessions/${snapshot.session_id}/workflow/skip`, {
-                      method: "POST",
-                    });
-                    setSnapshot({ ...snapshot, guided_workflow: res.guided_workflow });
-                    syncActionWithWorkflow(res.guided_workflow);
-                  }}
-                  className="rf-btn-secondary flex-1 py-1 text-xs flex items-center justify-center gap-1 cursor-pointer"
-                >
-                  <SkipForward className="w-3.5 h-3.5" />
-                  <span>{t("Skip")}</span>
-                </button>
-                <button
-                  onClick={async () => {
-                    if (!snapshot) return;
-                    await apiFetch(`/api/v1/editor/sessions/${snapshot.session_id}/workflow/end`, {
-                      method: "POST",
-                    });
-                    setSnapshot({ ...snapshot, guided_workflow: null });
-                  }}
-                  className="rf-btn-secondary flex-1 py-1 text-xs flex items-center justify-center gap-1 cursor-pointer"
-                >
-                  <XCircle className="w-3.5 h-3.5" />
-                  <span>{t("End workflow")}</span>
-                </button>
-              </div>
-            </div>
+          {notice && !busy && (
+            <p role="status" className="text-xs text-[var(--rf-text-muted)]">
+              {notice}
+            </p>
           )}
         </div>
 
-        {histogram && (
-          <div className="rf-panel rounded-xl p-3 text-xs space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-[var(--rf-text-muted)]">
-                {t("RGB Histogram")}
-              </span>
-              <span className="text-xs text-[var(--rf-text-dim)]">
-                {histogram.source?.width}×{histogram.source?.height} ·{" "}
-                {histogram.source?.working_mode}
-              </span>
-            </div>
-            {histogram.bins && (
-              <svg
-                viewBox="0 0 280 84"
-                className="w-full h-24 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)]"
-              >
-                {histogram.bins.luminance && (
-                  <polyline
-                    fill="none"
-                    stroke="rgba(226,232,240,0.45)"
-                    strokeWidth="1.2"
-                    points={binsToPolyline(histogram.bins.luminance)}
-                  />
-                )}
-                {histogram.bins.red && (
-                  <polyline
-                    fill="none"
-                    stroke="rgba(248,113,113,0.85)"
-                    strokeWidth="1.3"
-                    points={binsToPolyline(histogram.bins.red)}
-                  />
-                )}
-                {histogram.bins.green && (
-                  <polyline
-                    fill="none"
-                    stroke="rgba(74,222,128,0.85)"
-                    strokeWidth="1.3"
-                    points={binsToPolyline(histogram.bins.green)}
-                  />
-                )}
-                {histogram.bins.blue && (
-                  <polyline
-                    fill="none"
-                    stroke="rgba(96,165,250,0.85)"
-                    strokeWidth="1.3"
-                    points={binsToPolyline(histogram.bins.blue)}
-                  />
-                )}
-              </svg>
-            )}
-          </div>
+        {task && (
+          <button
+            type="button"
+            aria-expanded={false}
+            onClick={() => setTaskId(null)}
+            className={`${quiet} w-full justify-center`}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            {t("All tools and settings")}
+          </button>
         )}
+        {!task && !wf?.active && (
+          <CollapsibleSection title={t("Guided workflow")}>
+            <GuidedStarts disabled={locked} onStart={(start) => void guide("start", start)} />
+          </CollapsibleSection>
+        )}
+        {histogram && <Histogram data={histogram} onClose={() => setHistogram(null)} />}
+        <div className="h-px" />
       </aside>
 
       {galleryPicker}

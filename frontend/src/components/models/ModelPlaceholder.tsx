@@ -49,17 +49,9 @@ export function ModelPlaceholder({
   const Icon =
     KIND_ICONS[kind as keyof typeof KIND_ICONS] ?? ICONS[media as keyof typeof ICONS] ?? Image;
   return (
-    <>
-      {kind && kind in KIND_ICONS && (
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-br from-[var(--rf-accent)]/10 to-transparent"
-        />
-      )}
-      <Icon
-        aria-hidden="true"
-        className={`absolute inset-0 m-auto w-8 h-8 text-[var(--rf-text-dim)] opacity-60 ${className}`}
-      />
-    </>
+    <Icon
+      aria-hidden="true"
+      className={`absolute inset-0 m-auto h-8 w-8 text-[var(--rf-text-dim)] opacity-70 ${className}`}
+    />
   );
 }

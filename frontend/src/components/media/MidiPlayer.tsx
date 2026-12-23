@@ -80,12 +80,12 @@ export function MidiPlayer({ url, filename }: { url: string; filename?: string }
   return (
     <div className="rf-panel rounded-lg p-4 space-y-3 text-xs w-full" data-media-preview="midi">
       <div className="flex items-center gap-3">
-        <FileMusic className="w-8 h-8 shrink-0 text-[var(--rf-accent-text)]" />
+        <FileMusic className="w-8 h-8 shrink-0 text-[var(--rf-text-muted)]" />
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium" title={filename}>
             {filename || "MIDI"}
           </div>
-          <div className="text-xs text-[var(--rf-text-dim)]">
+          <div className="rf-hint">
             {current === undefined
               ? t("Loading...")
               : current === null
@@ -109,7 +109,7 @@ export function MidiPlayer({ url, filename }: { url: string; filename?: string }
             <button
               type="button"
               onClick={playing ? stop : play}
-              className="rf-btn-secondary px-3 py-1.5 inline-flex items-center gap-1.5 cursor-pointer"
+              className="rf-btn-secondary min-h-8 px-3 inline-flex items-center gap-1.5 cursor-pointer"
             >
               {playing ? <Square className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
               <span>{playing ? t("Stop") : t("Play")}</span>
@@ -121,13 +121,13 @@ export function MidiPlayer({ url, filename }: { url: string; filename?: string }
               type="button"
               onClick={() => void saveWav()}
               disabled={rendering}
-              className="rf-btn-secondary ml-auto px-3 py-1.5 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="rf-btn-secondary ml-auto min-h-8 px-3 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{rendering ? t("Rendering...") : t("Save as WAV")}</span>
             </button>
           </div>
-          <div className="text-xs text-[var(--rf-text-dim)]">
+          <div className="rf-hint">
             {t("A simple built-in synth; the MIDI file keeps every instrument for a music app.")}
           </div>
         </>

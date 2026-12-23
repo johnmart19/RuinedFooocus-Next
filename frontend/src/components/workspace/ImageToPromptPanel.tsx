@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Upload } from "lucide-react";
 import { apiFetch, uploadMedia } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -98,10 +99,9 @@ export const ImageToPromptPanel: React.FC<{
 
   const usesVision = engine === "auto" || engine === "vlm";
   return (
-    <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
-      <div className="font-semibold text-[var(--rf-text-muted)]">{t("Image to prompt")}</div>
+    <CollapsibleSection title={t("Image to prompt")}>
       <label className="block space-y-1">
-        <span className="text-[var(--rf-text-muted)]">{t("Write for")}</span>
+        <span className="rf-label">{t("Write for")}</span>
         <RfSelect
           size="sm"
           value={chosenTarget}
@@ -122,7 +122,7 @@ export const ImageToPromptPanel: React.FC<{
         />
       </label>
       <label className="block space-y-1">
-        <span className="text-[var(--rf-text-muted)]">{t("Prompt style")}</span>
+        <span className="rf-label">{t("Prompt style")}</span>
         <RfSelect
           size="sm"
           value={style}
@@ -132,7 +132,7 @@ export const ImageToPromptPanel: React.FC<{
         />
       </label>
       <label className="block space-y-1">
-        <span className="text-[var(--rf-text-muted)]">{t("Engine")}</span>
+        <span className="rf-label">{t("Engine")}</span>
         <RfSelect
           size="sm"
           value={engine}
@@ -143,7 +143,7 @@ export const ImageToPromptPanel: React.FC<{
       </label>
       {usesVision && (options?.vision_models.length ?? 0) > 1 && (
         <label className="block space-y-1">
-          <span className="text-[var(--rf-text-muted)]">{t("Vision model")}</span>
+          <span className="rf-label">{t("Vision model")}</span>
           <RfSelect
             size="sm"
             value={visionModel}
@@ -157,7 +157,7 @@ export const ImageToPromptPanel: React.FC<{
         </label>
       )}
       {usesVision && visionModelInstalled === false && (
-        <p className="text-xs text-[var(--rf-text-muted)]">
+        <p className="rf-hint">
           {t("This needs a local vision chat model, and none is installed yet.")}{" "}
           <button
             type="button"
@@ -170,7 +170,7 @@ export const ImageToPromptPanel: React.FC<{
       )}
       {usesVision && (
         <label className="block space-y-1">
-          <span className="text-[var(--rf-text-muted)]">{t("Vision detail")}</span>
+          <span className="rf-label">{t("Vision detail")}</span>
           <RfSelect
             size="sm"
             value={detail}
@@ -193,7 +193,7 @@ export const ImageToPromptPanel: React.FC<{
           />
           <span>
             {t("Recognize anime characters")}
-            <span className="block text-xs text-[var(--rf-text-dim)]">
+            <span className="rf-hint block">
               {t(
                 "Names the character and series with the PixAI anime tagger (1.3 GB, downloaded once).",
               )}
@@ -208,7 +208,7 @@ export const ImageToPromptPanel: React.FC<{
           onChange={(event) => setExtra(event.target.value)}
           aria-label={t("Extra instructions (optional)")}
           placeholder={t("e.g. Focus on outfit, pose, and lighting; ignore background")}
-          className="rf-input w-full px-2.5 py-1.5"
+          className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
         />
       )}
       {busy && (
@@ -225,7 +225,7 @@ export const ImageToPromptPanel: React.FC<{
         </p>
       )}
       <label
-        className={`rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 ${busy ? "opacity-60" : "cursor-pointer"}`}
+        className={`rf-btn-secondary min-h-8 w-full py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 ${busy ? "opacity-60" : "cursor-pointer"}`}
       >
         <Upload className="w-3.5 h-3.5" />
         <span>{busy ? t("Loading...") : t("Caption uploaded image")}</span>
@@ -247,7 +247,7 @@ export const ImageToPromptPanel: React.FC<{
         <button
           type="button"
           onClick={() => void describe(shownImage)}
-          className="rf-btn-secondary w-full py-1.5 cursor-pointer"
+          className="rf-btn-secondary min-h-8 w-full py-1 text-[0.8125rem] cursor-pointer"
         >
           {t("Describe the current image")}
         </button>
@@ -256,7 +256,7 @@ export const ImageToPromptPanel: React.FC<{
         <button
           type="button"
           onClick={() => void describe(file)}
-          className="rf-btn-secondary w-full py-1.5 cursor-pointer truncate px-2"
+          className="rf-btn-secondary min-h-8 w-full py-1 text-[0.8125rem] cursor-pointer truncate px-2"
         >
           {t("Describe image")}: {file.name}
         </button>
@@ -290,6 +290,6 @@ export const ImageToPromptPanel: React.FC<{
           </div>
         </div>
       )}
-    </div>
+    </CollapsibleSection>
   );
 };
