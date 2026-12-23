@@ -515,13 +515,95 @@ def _on_the_card(work, *pictures):
 SAME_CONTENT = 0.28
 
 
-def _new_content(old, new):
-    """Where an edit shows something else than the original, and where it surely shows the
-    same: two maps, 0 to 1, in one picture.
+def _moved(picture, shift):
+    """``picture`` with each pixel taken from ``shift`` (across, down) pixels away."""
+    import torch
+    import torch.nn.functional as functional
 
-    Each patch is compared with the original around it, because edit models draw everything
-    again a few pixels off. A slow change of light over the picture does not count; a new
-    colour or a new digit does. Measured on at most 1600 pixels."""
+    height, width = picture.shape[2:]
+    down = torch.arange(height, device=picture.device, dtype=picture.dtype)[:, None]
+    across = torch.arange(width, device=picture.device, dtype=picture.dtype)[None]
+    grid = torch.stack(
+        [
+            (across + shift[:, 0]) * 2 / max(1, width - 1) - 1,
+            (down + shift[:, 1]) * 2 / max(1, height - 1) - 1,
+        ],
+        -1,
+    )
+    return functional.grid_sample(
+        picture, grid, mode="bicubic", padding_mode="border", align_corners=True
+    ).clamp(0, 1)
+
+
+def _as_light(change):
+    """A change of light: brighter or darker, with at most a slight tint. More is a new colour."""
+    brighter = change.mean(1, keepdim=True)
+    return brighter + (change - brighter).clamp(-0.06, 0.06)
+
+
+def _match(old, new, reach, patch, scale):
+    """(shift, difference): where in ``new`` each patch of ``old`` is found, up to ``reach``
+    pixels away, as one movement of the whole picture, and how much the patch differs there."""
+    import torch
+    import torch.nn.functional as functional
+
+    height, width = old.shape[2:]
+    lit = old + _as_light(_blurred(new - old, 40 * scale))
+    around = functional.pad(new, (reach,) * 4, mode="replicate")
+    least = torch.full_like(old[:, :1], 9.0)
+    cheapest, shift = least.clone(), torch.zeros_like(old[:, :2])
+    for down in range(-reach, reach + 1):
+        for across in range(-reach, reach + 1):
+            top, left = down + reach, across + reach
+            apart = around[..., top : top + height, left : left + width] - lit
+            tint = (apart - apart.mean(1, keepdim=True)).abs()
+            # A new colour counts double: thin lines fill little of a patch.
+            apart = torch.maximum(apart.abs(), 2 * tint).amax(1, keepdim=True)
+            apart = functional.avg_pool2d(apart, 2 * patch + 1, 1, patch)
+            cost = apart + 0.001 * (down * down + across * across) ** 0.5
+            better = cost < cheapest
+            cheapest = torch.where(better, cost, cheapest)
+            least = torch.minimum(least, apart)
+            place = torch.tensor([across, down], device=old.device, dtype=old.dtype)
+            shift = torch.where(better, place.view(1, 2, 1, 1), shift)
+    lines = _blurred(_edges(old).square().sum(1, keepdim=True), patch)
+    sure = lines * torch.exp(-least / 0.04) + 1e-7
+    return _one_movement(shift, sure), least
+
+
+def _one_movement(shift, sure):
+    """The gentle stretch of the whole picture that explains most of the patches' shifts: single
+    patches are often mistaken, and following them bends letters."""
+    import torch
+
+    height, width = shift.shape[2:]
+    down = torch.linspace(-1, 1, height, device=shift.device, dtype=shift.dtype)[:, None]
+    across = torch.linspace(-1, 1, width, device=shift.device, dtype=shift.dtype)[None]
+    down, across = down.expand(height, width), across.expand(height, width)
+    terms = torch.stack(
+        [torch.ones_like(down), across, down, across * down, across**2, down**2], -1
+    ).view(-1, 6)
+    seen, weight = shift[0].reshape(2, -1).T, sure.reshape(-1)
+    weight = weight / weight.mean()
+    trust = torch.ones_like(weight)
+    small = 1e-3 * weight.sum() * torch.eye(6, device=shift.device, dtype=shift.dtype)
+    small[0, 0] = 0
+    for allowed in (8.0, 4.0, 2.0, 1.5, 1.0, 1.0, 1.0):
+        weighted = terms * (weight * trust)[:, None]
+        fit = torch.linalg.solve((weighted.T @ terms + small).cpu(), (weighted.T @ seen).cpu())
+        moved = terms @ fit.to(terms)
+        trust = 1 / (1 + ((seen - moved).square().sum(1) / allowed**2)) ** 2
+    return moved.T.view(1, 2, height, width)
+
+
+def _new_content(old, new):
+    """How an edit relates to the original, as one picture of four maps: where it shows
+    something else (0 to 1), where it surely shows the same, and by how much of its width and
+    height each place has moved.
+
+    Edit models draw everything again up to 20 pixels off. A slow change of light over the
+    picture does not count as new; a new colour or a new digit does. Measured on at most 1600
+    pixels."""
     import torch
     import torch.nn.functional as functional
 
@@ -533,15 +615,14 @@ def _new_content(old, new):
         )
     height, width = new.shape[2:]
     scale = max(height, width) / 1600
-    reach, patch = max(1, round(7 * scale)), max(1, round(6 * scale))
-    lit = functional.pad(old + _blurred(new - old, 40 * scale), (reach,) * 4, mode="replicate")
-    least = None
-    for down in range(2 * reach + 1):
-        for across in range(2 * reach + 1):
-            moved = lit[..., down : down + height, across : across + width]
-            apart = (new - moved).abs().amax(1, keepdim=True)
-            apart = functional.avg_pool2d(apart, 2 * patch + 1, 1, patch)
-            least = apart if least is None else torch.minimum(least, apart)
+    coarse = [functional.avg_pool2d(x, 4, 4, ceil_mode=True) for x in (old, new)]
+    shift, _ = _match(*coarse, max(1, round(6 * scale)), 3, scale / 4)
+    shift = 4 * functional.interpolate(shift, size=(height, width), mode="bilinear")
+    patch = max(1, round(6 * scale))
+    more, least = _match(old, _moved(new, shift), max(1, round(4 * scale)), patch, scale)
+    shift = shift + more
+    if shift.abs().max() < 0.7:
+        shift = torch.zeros_like(shift)  # Moving by parts of a pixel only softens edges.
     grow = max(1, round(6 * scale))
     found, near = (least > SAME_CONTENT).to(new), (least > 0.13).to(new)
     for _ in range(max(size)):  # From a certain spot over the rest of that digit or shape.
@@ -549,9 +630,13 @@ def _new_content(old, new):
         if torch.equal(wider, found):
             break
         found = wider
+    # New pieces of one line belong together, or its words stand at two different distances.
+    line = max(1, round(65 * scale))
+    joined = functional.max_pool2d(found, (1, 2 * line + 1), 1, (0, line))
+    found = 1 - functional.max_pool2d(1 - joined, (1, 2 * line + 1), 1, (0, line))
     found = _blurred(functional.max_pool2d(found, 2 * grow + 1, 1, grow), max(0.5, 1.5 * scale))
     known = _blurred((least < 0.06).to(new), max(0.5, 1.5 * scale)) * (1 - found)
-    maps = torch.cat([found, known], 1)
+    maps = torch.cat([found, known, shift[:, :1] / width, shift[:, 1:] / height], 1)
     return functional.interpolate(maps, size=size, mode="bilinear") if smaller < 1 else maps
 
 
@@ -580,10 +665,14 @@ class RFKeepDetail:
         }
 
     def keep(self, image, original, left, top, strength):
+        import torch
+
         height, width = image.shape[1:3]
         original = original[:1, top : top + height, left : left + width, :3].to(image)
         old, new = original.movedim(-1, 1), image[..., :3].movedim(-1, 1)
         scale = max(height, width) / 1600
+        found, known, across, down = _on_the_card(_new_content, old, new).split(1, 1)
+        new = _moved(new, torch.cat([across * width, down * height], 1))  # Back in place.
         lines_old, lines_new = _blurred(_edges(old), 4 * scale), _blurred(_edges(new), 4 * scale)
         reach, least = 16 * scale, 1e-5
 
@@ -594,7 +683,6 @@ class RFKeepDetail:
             (around(lines_old, lines_old) * around(lines_new, lines_new)).sqrt() + least
         )
         same = _blurred(((alike - 0.75) / 0.15).clamp(0, 1), 8 * scale)
-        found, known = _on_the_card(_new_content, old, new).split(1, 1)
         rest = 1 - found
         if strength == 1 and rest.min() == 1 and _blurred(new - old, 40 * scale).abs().max() < 0.05:
             return (image,)  # Too small a change to recognise: never undo what was asked for.

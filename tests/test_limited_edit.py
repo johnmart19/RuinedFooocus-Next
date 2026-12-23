@@ -102,6 +102,20 @@ class LimitedEditTests(unittest.TestCase):
         drawn[:, 200:204, 300:304] = 0.6
         self.assertIs(RFKeepDetail().keep(drawn, old, 0, 0, 1.0)[0], drawn)
 
+    def test_a_picture_drawn_a_few_pixels_off_is_put_back_in_place_first(self):
+        import torch
+
+        from ruinedfooocus.backends.comfy.rf_nodes import RFKeepDetail
+
+        noise = torch.rand((1, 50, 100, 3), generator=torch.Generator().manual_seed(2))
+        old = 0.1 + 0.7 * (noise.repeat_interleave(16, 1).repeat_interleave(16, 2) > 0.7)
+        drawn = (old.roll(5, 2) + 0.1).clamp(0, 1)
+        (result,) = RFKeepDetail().keep(drawn, old, 0, 0, 0.5)
+        middle = (slice(None), slice(100, 700), slice(100, 1500))
+        apart = (result - old - 0.05)[middle].abs()
+        self.assertLess(float(apart.mean()), 0.02)
+        self.assertLess(float((apart > 0.15).float().mean()), 0.01)  # no second outline
+
     def test_a_redrawn_picture_is_not_mixed_with_the_old_one(self):
         import torch
 

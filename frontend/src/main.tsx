@@ -20,6 +20,8 @@ document.addEventListener("beforeinput", (event) => {
   if (field.step === "any" || !Number.isInteger(Number(field.step || 1))) return;
   if (event.data && /[.,]/.test(event.data) && event.inputType === "insertText") {
     event.preventDefault();
+    const whole = event.data.split(/[.,]/)[0];
+    if (whole) document.execCommand("insertText", false, whole);
     fractionOf = field;
   } else if (fractionOf === field && event.inputType === "insertText") {
     event.preventDefault();
