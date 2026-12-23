@@ -10,8 +10,8 @@ import sys
 import time
 
 GB = 1024**3
-# What a healthy model keeps there anyway (its word table, transfer buffers).
-USUAL = 1.2 * GB
+# What a healthy model keeps there anyway: 0.0 to 0.3 GB for Gemma 4 26B.
+USUAL = 0.4 * GB
 LEAST = 1.0 * GB
 # Loading again costs up to half a minute: not again at once when it did not help.
 PAUSE = 600.0

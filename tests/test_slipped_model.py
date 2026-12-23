@@ -14,8 +14,9 @@ class SlippedModelTests(unittest.TestCase):
         slipped._tried.clear()
 
     def test_it_is_loaded_again_only_when_it_helps(self):
-        # Measured: 3.8 GB of 16.9 in system memory; 0.8 GB there is usual.
+        # Measured: 1.9 to 3.9 GB of 17 in system memory; up to 0.3 GB there is usual.
         self.assertTrue(slipped.should_reload("a", 3.8 * GB, 8 * GB, now=0))
+        self.assertTrue(slipped.should_reload("a2", 1.9 * GB, 5 * GB, now=0))
         self.assertFalse(slipped.should_reload("b", 0.8 * GB, 8 * GB, now=0))
         self.assertFalse(slipped.should_reload("c", 3.8 * GB, 2 * GB, now=0))
         self.assertFalse(slipped.should_reload("d", 3.8 * GB, None, now=0))

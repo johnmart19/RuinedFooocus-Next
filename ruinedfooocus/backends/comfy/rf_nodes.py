@@ -85,6 +85,36 @@ def decode_piece(estimate, shape, free, compression):
     return None
 
 
+class Cancellable:
+    """Lets Cancel end a decode: ComfyUI looks for it between steps only, and a video went on
+    decoding for two minutes with its memory held. Every few layers this waits for the card
+    (the processor is far ahead of it) and stops when the job was cancelled."""
+
+    EVERY = 24
+
+    def __init__(self, model, check, wait):
+        self.model, self.check, self.wait = model, check, wait
+        self.hooks, self.calls = [], 0
+
+    def _before(self, *_):
+        self.calls += 1
+        if self.calls % self.EVERY == 0:
+            self.wait()
+            self.check()
+
+    def __enter__(self):
+        import torch
+
+        for layer in self.model.modules():
+            if isinstance(layer, torch.nn.Conv3d | torch.nn.Conv2d):
+                self.hooks.append(layer.register_forward_pre_hook(self._before))
+        return self
+
+    def __exit__(self, *_):
+        for hook in self.hooks:
+            hook.remove()
+
+
 class RFVideoDecode:
     """Decode a video in the largest pieces the free GPU memory allows right now."""
 
@@ -99,6 +129,18 @@ class RFVideoDecode:
         return VAEDecodeTiled.INPUT_TYPES()
 
     def decode(self, samples, vae, **tiles):
+        import comfy.model_management as management
+        import torch
+
+        def wait():
+            if getattr(vae.device, "type", "") == "cuda":
+                torch.cuda.synchronize(vae.device)
+
+        check = management.throw_exception_if_processing_interrupted
+        with Cancellable(vae.first_stage_model, check, wait):
+            return self._decode(samples, vae, **tiles)
+
+    def _decode(self, samples, vae, **tiles):
         from nodes import VAEDecode, VAEDecodeTiled
 
         latent = samples["samples"]
