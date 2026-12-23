@@ -47,6 +47,7 @@ import {
   type SpaceAmount,
   type SpaceSide,
 } from "@/lib/editTasks";
+import { TOOL_CHOICES, namedChoices } from "@/lib/editorTools";
 import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
 import { downloadLabel } from "@/lib/toolDownloads";
 import { useI18n } from "@/i18n/useI18n";
@@ -319,8 +320,11 @@ export const EditorPage: React.FC = () => {
 
   // Transform / FSR / Color / Mask Utilities
   const [transformOp, setTransformOp] = useState("resize");
-  const [transformWidth, setTransformWidth] = useState(1024);
-  const [transformHeight, setTransformHeight] = useState(1024);
+  // 0: the picture's own size, so that Run never shrinks it unasked.
+  const [transformOwnWidth, setTransformWidth] = useState(0);
+  const [transformOwnHeight, setTransformHeight] = useState(0);
+  const transformWidth = transformOwnWidth || snapshot?.current.frame?.width || 1024;
+  const transformHeight = transformOwnHeight || snapshot?.current.frame?.height || 1024;
   const [transformX, setTransformX] = useState(0);
   const [transformY, setTransformY] = useState(0);
   const [transformFit, setTransformFit] = useState("contain");
@@ -332,7 +336,7 @@ export const EditorPage: React.FC = () => {
   const [transformPaddingStyle, setTransformPaddingStyle] = useState("transparent");
   const [transformPaddingColor, setTransformPaddingColor] = useState("#000000");
 
-  const [colorOp, setColorOp] = useState("blend");
+  const [colorOp, setColorOp] = useState("text-overlay");
   const [colorBlendMode, setColorBlendMode] = useState("normal");
   const [colorBlendFactor, setColorBlendFactor] = useState(0.5);
   const [colorTransferMethod, setColorTransferMethod] = useState("reinhard_lab");
@@ -356,7 +360,7 @@ export const EditorPage: React.FC = () => {
   const [maskThreshold, setMaskThreshold] = useState(0.5);
   const [maskInvert, setMaskInvert] = useState(false);
   const [maskTapered, setMaskTapered] = useState(true);
-  const [maskMargins, setMaskMargins] = useState({ left: 0, top: 0, right: 0, bottom: 0 });
+  const [maskMargins, setMaskMargins] = useState({ left: 64, top: 64, right: 64, bottom: 64 });
 
   // Gallery modal
   const [galleryPickerTarget, setGalleryPickerTarget] = useState<
@@ -598,8 +602,14 @@ export const EditorPage: React.FC = () => {
   const workflowMask = action === "template" && Boolean(workflowChoice?.usesMask);
   const canAdjustMasked = action === "adjust-image" && utilityType !== "image-curves";
   const cropsToMask = action === "image-transform" && transformOp === "crop-to-mask";
+  // Color and channel read the picture; the other mask tools work on what is painted.
+  const paintsMask = action === "image-mask" && maskOp !== "color" && maskOp !== "channel";
   const sendsMask =
-    action === "inpaint" || workflowMask || cropsToMask || (canAdjustMasked && adjustMasked);
+    action === "inpaint" ||
+    workflowMask ||
+    cropsToMask ||
+    paintsMask ||
+    (canAdjustMasked && adjustMasked);
   const marginFields = (
     <div className="grid grid-cols-2 gap-2">
       {(
@@ -839,6 +849,10 @@ export const EditorPage: React.FC = () => {
         options.composition_mask = maskData;
       }
     } else if (action === "image-grid") {
+      if (!gridImages.length) {
+        pushToast("warning", t("Add at least one more picture for a grid."));
+        return;
+      }
       options = {
         grid_paths: gridImages.map((g) => g.path),
         grid_columns: gridColumns,
@@ -894,6 +908,10 @@ export const EditorPage: React.FC = () => {
         color_hdr_luminance: colorHdrLum,
       };
     } else if (action === "image-mask") {
+      if (paintsMask && !maskData) {
+        pushToast("info", t("Paint the mask in the picture first."));
+        return;
+      }
       options = {
         mask_operation: maskOp,
         mask_expand: maskExpand,
@@ -1417,11 +1435,11 @@ export const EditorPage: React.FC = () => {
               cat: Exclude<typeof actionCategory, "all">;
             }> = [
               { value: "template", label: t("ComfyUI workflow"), cat: "ai-edit" },
-              { value: "edit", label: t("Prompt edit / Img2Img"), cat: "ai-edit" },
-              { value: "inpaint", label: t("Inpaint selected area (Mask brush)"), cat: "ai-edit" },
-              { value: "outpaint", label: t("Outpaint borders (Extend canvas)"), cat: "ai-edit" },
+              { value: "edit", label: t("Change by prompt"), cat: "ai-edit" },
+              { value: "inpaint", label: t("Change the painted part"), cat: "ai-edit" },
+              { value: "outpaint", label: t("Add space around"), cat: "ai-edit" },
               { value: "paint", label: t("Paint and crop"), cat: "ai-edit" },
-              { value: "upscale", label: t("Upscale selected image"), cat: "restore-upscale" },
+              { value: "upscale", label: t("Enlarge"), cat: "restore-upscale" },
               { value: "restore-seedvr2", label: t("Restore (SeedVR2)"), cat: "restore-upscale" },
               { value: "rembg", label: t("Remove background"), cat: "mask-cutout" },
               { value: "detect", label: t("Detect objects (RT-DETR)"), cat: "mask-cutout" },
@@ -1431,30 +1449,34 @@ export const EditorPage: React.FC = () => {
                 label: t("Detect objects (WeVisOne)"),
                 cat: "mask-cutout",
               },
-              { value: "wevisone-matte", label: t("Matte subject (WeVisOne)"), cat: "mask-cutout" },
+              {
+                value: "wevisone-matte",
+                label: t("Cut out finely (WeVisOne)"),
+                cat: "mask-cutout",
+              },
               {
                 value: "image-mask",
-                label: t("Mask tools (Grow / Threshold / Color key)"),
+                label: t("Make or change a mask"),
                 cat: "mask-cutout",
               },
               {
                 value: "adjust-image",
-                label: t("Adjust image (Filters & Shaders)"),
+                label: t("Filters: sharpen, blur, light"),
                 cat: "adjust-compose",
               },
               {
                 value: "image-transform",
-                label: t("Transform / Straighten / FSR Resize"),
+                label: t("Resize, crop, turn"),
                 cat: "adjust-compose",
               },
               {
                 value: "image-color",
-                label: t("Color grading / Blend / Text overlay"),
+                label: t("Colors and text"),
                 cat: "adjust-compose",
               },
               {
                 value: "compose",
-                label: t("Compose foreground & background"),
+                label: t("Put on a background"),
                 cat: "adjust-compose",
               },
               { value: "image-grid", label: t("Image grid"), cat: "adjust-compose" },
@@ -2322,7 +2344,7 @@ export const EditorPage: React.FC = () => {
                 value={utilityType}
                 onChange={(val) => setUtilityType(val)}
                 options={[
-                  { value: "glsl-effect", label: t("GLSL Shader effect") },
+                  { value: "glsl-effect", label: t("Picture effects") },
                   { value: "image-curves", label: t("RGB curves") },
                   ...(capabilities?.filter_modes || []).map((m) => ({
                     value: m.id,
@@ -2726,16 +2748,11 @@ export const EditorPage: React.FC = () => {
                 size="sm"
                 value={transformOp}
                 onChange={setTransformOp}
-                options={
-                  capabilities?.transform_operations || [
-                    "resize",
-                    "crop",
-                    "pad",
-                    "rotate",
-                    "flip",
-                    "straighten",
-                  ]
-                }
+                options={namedChoices(
+                  capabilities?.transform_operations,
+                  TOOL_CHOICES.TRANSFORMS,
+                  t,
+                )}
                 className="w-full"
               />
             </div>
@@ -2798,9 +2815,7 @@ export const EditorPage: React.FC = () => {
                       size="sm"
                       value={transformFit}
                       onChange={setTransformFit}
-                      options={
-                        capabilities?.transform_fits || ["contain", "stretch", "center-crop"]
-                      }
+                      options={namedChoices(capabilities?.transform_fits, TOOL_CHOICES.FITS, t)}
                       className="w-full"
                     />
                   </div>
@@ -2873,7 +2888,7 @@ export const EditorPage: React.FC = () => {
                   size="sm"
                   value={transformFlip}
                   onChange={setTransformFlip}
-                  options={capabilities?.transform_flips || ["horizontal", "vertical"]}
+                  options={namedChoices(capabilities?.transform_flips, TOOL_CHOICES.FLIPS, t)}
                   className="w-full"
                 />
               </div>
@@ -2913,9 +2928,11 @@ export const EditorPage: React.FC = () => {
                       size="sm"
                       value={transformPaddingStyle}
                       onChange={setTransformPaddingStyle}
-                      options={
-                        capabilities?.transform_padding_styles || ["transparent", "color", "mirror"]
-                      }
+                      options={namedChoices(
+                        capabilities?.transform_padding_styles,
+                        TOOL_CHOICES.BORDERS,
+                        t,
+                      )}
                       className="w-full"
                     />
                   </div>
@@ -2948,16 +2965,11 @@ export const EditorPage: React.FC = () => {
                 size="sm"
                 value={colorOp}
                 onChange={setColorOp}
-                options={
-                  capabilities?.color_operations || [
-                    "blend",
-                    "transfer",
-                    "quantize",
-                    "text-overlay",
-                    "morphology",
-                    "sdr-to-hdr",
-                  ]
-                }
+                options={namedChoices(
+                  capabilities?.color_operations?.filter((id) => id !== "sdr-to-hdr"),
+                  TOOL_CHOICES.COLORS,
+                  t,
+                )}
                 className="w-full"
               />
             </div>
@@ -3137,16 +3149,11 @@ export const EditorPage: React.FC = () => {
                 size="sm"
                 value={maskOp}
                 onChange={setMaskOp}
-                options={(
-                  capabilities?.mask_operations || [
-                    "grow",
-                    "feather",
-                    "channel",
-                    "color",
-                    "threshold",
-                    "invert",
-                  ]
-                ).filter((m) => m !== "composite")}
+                options={namedChoices(
+                  capabilities?.mask_operations?.filter((m) => m !== "composite"),
+                  TOOL_CHOICES.MASKS,
+                  t,
+                )}
                 className="w-full"
               />
             </div>

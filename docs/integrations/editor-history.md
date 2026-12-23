@@ -68,7 +68,7 @@ ownership. A newer source adoption after the job completes still supersedes old
 unpublished UI work. Stop and existing shared compute admission retain their
 own cancellation/serialization contracts.
 
-**Upscale selected image** follows the selected upscaler's scale (2× by default),
+**Enlarge** follows the selected upscaler's scale (2× by default),
 even when Create previously used a fixed recommended resolution. Typing an Output
 target width or height in Editor captures an explicit target for that client;
 it is used only while both dimensions still match. Following the recommended

@@ -1153,6 +1153,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
             if mask_id
             else None
         )
+        or _same_notice(action, snap.current.path, images)
         or _smaller_notice(action, snap.current.frame.size, updated_snap.current.frame.size),
     }
 
@@ -1232,6 +1233,29 @@ def _unchanged_notice(before, images, mask, *, prompt="", better=False):
             "but it also changes small text."
         )
     return "Nothing changed in the painted place. Say it in full, or run it again."
+
+
+def _same_notice(action, before, images):
+    """A tool run with values that change nothing (no text yet, the picture's own size) said
+    "completed" over the same picture."""
+    if (
+        action not in ("image-transform", "image-color", "adjust-image", "image-curves")
+        or not images
+    ):
+        return None
+    from PIL import Image, ImageChops
+
+    try:
+        with Image.open(before) as old, Image.open(images[0]) as new:
+            if old.size != new.size:
+                return None
+            if ImageChops.difference(old.convert("RGBA"), new.convert("RGBA")).getbbox(
+                alpha_only=False
+            ):
+                return None
+    except Exception:  # A remark about the result never fails the edit.
+        return None
+    return "Nothing changed: set the values of this tool first."
 
 
 def _smaller_notice(action, before, after):

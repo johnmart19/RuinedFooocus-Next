@@ -281,25 +281,25 @@ changed. **Original** shows the image you started with. **Histogram** draws the 
 **Save to Gallery** and **Download** keep the current result. **Send to Generate** uses it as the input image of a new
 generation, **Make 3D** and **Animate** hand it to the 3D and Video workspaces.
 
-| Group             | Image action                                                | What it does                                                                                 |
-| ----------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| AI Edit           | **ComfyUI workflow**                                        | Runs an official ComfyUI workflow (below)                                                    |
-|                   | **Prompt edit / Img2Img**                                   | Changes the whole image as the prompt describes                                              |
-|                   | **Inpaint selected area (Mask brush)**                      | Changes only what you paint over                                                             |
-|                   | **Outpaint borders (Extend canvas)**                        | Adds new picture on the sides you give a margin                                              |
-|                   | **Paint and crop**                                          | Paint on the image with a brush, colour and eraser; **Apply painting** keeps it              |
-| Restore & Upscale | **Upscale selected image**                                  | Enlarges it with an upscaler, by its own factor or to a target size                          |
-|                   | **Restore (SeedVR2)**                                       | Repairs a blurred or damaged image                                                           |
-| Mask & Cutout     | **Remove background**                                       | Cuts the subject out onto transparency                                                       |
-|                   | **Detect objects (RT-DETR)**                                | Draws a box around each object                                                               |
-|                   | **Segment (SAM)**                                           | Cuts out, or makes a mask of, what you point at, box or name                                 |
-|                   | **Detect objects (WeVisOne)**, **Matte subject (WeVisOne)** | Finds or cuts out what you describe in words                                                 |
-|                   | **Mask tools (Grow / Threshold / Color key)**               | Makes a mask from the image or changes one                                                   |
-| Adjust & Compose  | **Adjust image (Filters & Shaders)**                        | Blur, sharpen, brightness, contrast, RGB curves and colour effects                           |
-|                   | **Transform / Straighten / FSR Resize**                     | Resizes, crops, pads, rotates, flips or straightens                                          |
-|                   | **Color grading / Blend / Text overlay**                    | Blends with or takes the colours of a reference, reduces colours, adds text, morphology, HDR |
-|                   | **Compose foreground & background**                         | Puts the current image on a background                                                       |
-|                   | **Image grid**                                              | Joins the current image and others into one sheet                                            |
+| Group             | Image action                                                 | What it does                                                                                 |
+| ----------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| AI Edit           | **ComfyUI workflow**                                         | Runs an official ComfyUI workflow (below)                                                    |
+|                   | **Change by prompt**                                         | Changes the whole image as the prompt describes                                              |
+|                   | **Change the painted part**                                  | Changes only what you paint over                                                             |
+|                   | **Add space around**                                         | Adds new picture on the sides you give a margin                                              |
+|                   | **Paint and crop**                                           | Paint on the image with a brush, colour and eraser; **Apply painting** keeps it              |
+| Restore & Upscale | **Enlarge**                                                  | Enlarges it with an upscaler, by its own factor or to a target size                          |
+|                   | **Restore (SeedVR2)**                                        | Repairs a blurred or damaged image                                                           |
+| Mask & Cutout     | **Remove background**                                        | Cuts the subject out onto transparency                                                       |
+|                   | **Detect objects (RT-DETR)**                                 | Draws a box around each object                                                               |
+|                   | **Segment (SAM)**                                            | Cuts out, or makes a mask of, what you point at, box or name                                 |
+|                   | **Detect objects (WeVisOne)**, **Cut out finely (WeVisOne)** | Finds or cuts out what you describe in words                                                 |
+|                   | **Make or change a mask**                                    | Makes a mask from the image or changes one                                                   |
+| Adjust & Compose  | **Filters: sharpen, blur, light**                            | Blur, sharpen, brightness, contrast, RGB curves and colour effects                           |
+|                   | **Resize, crop, turn**                                       | Resizes, crops, pads, rotates, flips or straightens                                          |
+|                   | **Colors and text**                                          | Blends with or takes the colours of a reference, reduces colours, adds text, morphology, HDR |
+|                   | **Put on a background**                                      | Puts the current image on a background                                                       |
+|                   | **Image grid**                                               | Joins the current image and others into one sheet                                            |
 
 The AI Edit actions need an **Image model**, except **Paint and crop** and workflows that bring their own; the others need no image model and no prompt.
 
@@ -322,7 +322,7 @@ upscales it; **Background from a prompt, then refine and upscale** makes the bac
 does the last two steps. Each step sets the action for you: check it and click **Run**, or **Skip** it. Undo steps back
 through them, and **End workflow** keeps the image as it is.
 
-By hand: **Remove background**, then **Compose foreground & background**. Choose the background with **From Gallery** or
+By hand: **Remove background**, then **Put on a background**. Choose the background with **From Gallery** or
 **Upload background**; the current image goes on top of it. X, Y, width and height place it (0 is automatic), **Blend
 mode** sets how the two mix, and **Composition mask** shows it only where you paint.
 

@@ -7,7 +7,7 @@ import unittest
 
 from PIL import Image, ImageDraw
 
-from ruinedfooocus.server.routes.editor import _unchanged_notice
+from ruinedfooocus.server.routes.editor import _same_notice, _unchanged_notice
 
 
 def letters(text):
@@ -41,6 +41,16 @@ class EditNoticeTests(unittest.TestCase):
         same = letters("CAENRUZA")
         self.assertIn("Say it in full", self.notice(same, "Change 120 Hz to 90 Hz"))
         self.assertIn("Best quality", self.notice(same, "Change 120 Hz to 90 Hz", better=True))
+
+    def test_a_tool_that_changed_nothing_says_so(self):
+        with tempfile.TemporaryDirectory() as folder:
+            before, same, other = (Path(folder, f"{name}.png") for name in ("a", "b", "c"))
+            letters("ABC").save(before)
+            letters("ABC").save(same)
+            letters("ABD").save(other)
+            self.assertIn("Nothing changed", _same_notice("image-color", before, [same]))
+            self.assertIsNone(_same_notice("image-color", before, [other]))
+            self.assertIsNone(_same_notice("upscale", before, [same]))
 
 
 if __name__ == "__main__":
