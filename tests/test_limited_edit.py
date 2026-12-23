@@ -151,6 +151,13 @@ class LimitedEditTests(unittest.TestCase):
         long = "Restore this picture in a neon style with ice, snow and lightning. " * 4
         self.assertFalse(_slight_change(long + "Shrink the scene a little."))
 
+    def test_a_new_size_is_shown_as_the_model_drew_it(self):
+        from ruinedfooocus.server.routes.editor import _new_shapes
+
+        self.assertTrue(_new_shapes("Make the X a little bigger."))
+        self.assertFalse(_new_shapes("Turn the big X in the title blue."))
+        self.assertFalse(_new_shapes("Make the sky slightly brighter."))
+
     def test_text_in_quotes_is_recognised(self):
         from ruinedfooocus.server.routes.editor import NEW_TEXT
 

@@ -67,12 +67,12 @@ KEEP_REST = (
 NEW_TEXT = re.compile(r"[\"“”„«»].+?[\"“”«»]|\d", re.S)
 # A new size or place is new content however small it is: mixed in lightly, both would show.
 RESHAPED = re.compile(
-    r"\b(big|bigger|large|larger|small|smaller|tall|taller|wide|wider|narrower|long|longer|"
-    r"short|shorter|thick|thicker|thinner|closer|move|rotate|turn|tilt|shift|zoom|resize|"
+    r"\b(bigger|larger|smaller|taller|wider|narrower|longer|shorter|thicker|thinner|closer|"
+    r"move|rotate|tilt|shift|zoom|resize|"
     r"больше|меньше|выше|ниже|шире|длиннее|короче|крупнее|сдвинь|поверни|подвинь|увеличь|уменьши|"
-    r"більше|менше|вище|нижче|ширше|довше|коротше|посунь|збільш|зменш|"
-    r"größer|kleiner|länger|kürzer|breiter|grande|pequeño|mayor|menor|grand|petit|"
-    r"maior|większ\w+|mniejsz\w+|piccolo)\b",
+    r"більше|більшим|менше|вище|нижче|ширше|довше|коротше|посунь|збільш|зменш|"
+    r"größer|kleiner|länger|kürzer|breiter|más grande|más pequeñ[oa]|plus grande?|plus petite?|"
+    r"maior|menor|większ\w+|mniejsz\w+|più grande|più piccol[oa])\b",
     re.I,
 )
 
@@ -82,11 +82,15 @@ def _one_change(prompt):
     return 0 < len(prompt.strip()) <= 200
 
 
+def _new_shapes(prompt):
+    """Text, numbers, sizes or places: shown exactly as the model drew them."""
+    return bool(NEW_TEXT.search(prompt) or RESHAPED.search(prompt))
+
+
 def _slight_change(prompt):
     """ "Slightly", "a little" as the request itself, not one of the many words of a
     description: "shrink the scene a little" once made a whole redraw nearly invisible."""
-    new = NEW_TEXT.search(prompt) or RESHAPED.search(prompt)
-    return _one_change(prompt) and not new and bool(SUBTLE.search(prompt))
+    return _one_change(prompt) and not _new_shapes(prompt) and bool(SUBTLE.search(prompt))
 
 
 # Words for a small change, and how strongly it then shows.
@@ -1017,8 +1021,8 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
             subtle = keep_rest and payload.strength is None and _slight_change(payload.prompt)
             api_payload["edit_strength"] = SUBTLE_STRENGTH if subtle else payload.strength or 1.0
             api_payload["edit_keep"] = keep_rest
-            # New text shows exactly as the model drew it, at the picture's own size.
-            api_payload["edit_unmixed"] = keep_rest and bool(NEW_TEXT.search(payload.prompt))
+            # At the picture's own size, but not combined with it.
+            api_payload["edit_unmixed"] = keep_rest and _new_shapes(payload.prompt)
             # At a low strength a picture bleached as a whole would show as a gray haze.
             keep_rest = keep_rest or (
                 api_payload["edit_strength"] < 1 and _one_change(payload.prompt)
