@@ -64,7 +64,8 @@ class RequiredNodeTests(unittest.TestCase):
 
         checked = set(required_builtin_nodes())
         self.assertEqual(
-            GRAPH_EDIT_NODES - checked, {"UnetLoaderGGUF", "CLIPLoaderGGUF", "VAELoaderGGUF"}
+            {n for n in GRAPH_EDIT_NODES if not n.startswith("RF")} - checked,
+            {"UnetLoaderGGUF", "CLIPLoaderGGUF", "VAELoaderGGUF"},
         )
         self.assertIn("KSampler", checked)
 

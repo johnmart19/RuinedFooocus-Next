@@ -152,12 +152,15 @@ def _comfy_root(repos):
 
 def required_builtin_nodes():
     """ComfyUI's own nodes RF's graphs use. ComfyUI-GGUF's loaders are custom nodes,
-    which the CPU import check does not load."""
+    which the CPU import check does not load; RF adds its own (RF...) only when it runs."""
     from ruinedfooocus.backends.comfy.required_nodes import GRAPH_EDIT_NODES
 
-    return sorted(
-        {"KSampler", *GRAPH_EDIT_NODES} - {"UnetLoaderGGUF", "CLIPLoaderGGUF", "VAELoaderGGUF"}
-    )
+    needed = {"KSampler", *GRAPH_EDIT_NODES} - {
+        "UnetLoaderGGUF",
+        "CLIPLoaderGGUF",
+        "VAELoaderGGUF",
+    }
+    return sorted(name for name in needed if not name.startswith("RF"))
 
 
 def import_check(repos):

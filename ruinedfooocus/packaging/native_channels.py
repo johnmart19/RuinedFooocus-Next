@@ -130,6 +130,16 @@ def due(state, channel, now=None):
         return True
 
 
+# RF once looked for its own nodes in ComfyUI, and rejected every update for it.
+_WRONGLY_REJECTED = re.compile(r"missing nodes: RF\w+(?:, RF\w+)*$")
+
+
+def rejected(entry, revision):
+    """Whether this revision failed its check, for a reason that still counts."""
+    reason = entry.get("rejected", {}).get(revision)
+    return reason is not None and not _WRONGLY_REJECTED.search(str(reason))
+
+
 def plan(repos, channel, state, resolve, now=None):
     """Targets for every repository, honouring rejected revisions.
 
@@ -142,7 +152,7 @@ def plan(repos, channel, state, resolve, now=None):
     for repo in repos:
         entry = state.get("repos", {}).get(repo["name"], {})
         target = resolve(repo) if channel != "pinned" else Target(repo["hash"], "tested pin")
-        if target.revision in entry.get("rejected", {}):
+        if rejected(entry, target.revision):
             good = entry.get("last_good") or repo["hash"]
             target = Target(good, f"last working revision ({target.label} was rejected)")
         targets[repo["name"]] = target
@@ -161,10 +171,16 @@ def record(state, channel, targets, *, ok, reason=None, now=None):
         entry["label"] = target.label
         if ok:
             entry["last_good"] = target.revision
+            if entry.get("rejected"):
+                entry["rejected"] = {
+                    revision: why
+                    for revision, why in entry["rejected"].items()
+                    if revision != target.revision
+                }
         else:
-            rejected = dict(entry.get("rejected", {}))
-            rejected[target.revision] = reason or "verification failed"
-            entry["rejected"] = rejected
+            failed = dict(entry.get("rejected", {}))
+            failed[target.revision] = reason or "verification failed"
+            entry["rejected"] = failed
         repos[name] = entry
     state["repos"] = repos
     state["last_result"] = "ok" if ok else f"rolled back: {reason}"
