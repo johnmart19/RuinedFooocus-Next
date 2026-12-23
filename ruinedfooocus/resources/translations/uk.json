@@ -3553,7 +3553,6 @@
   "desktop.failed_to_save_settings": "Не вдалося зберегти налаштування.",
   "desktop.filter": "Фільтр...",
   "desktop.force_cpu_everywhere": "Використовувати CPU всюди",
-  "desktop.gguf_patch_on_device": "GGUF-патч на пристрої",
   "desktop.hardware_runtime": "Обладнання та середовище",
   "desktop.histogram_failed": "Гістограма не вдалася",
   "desktop.installation_request_failed": "Запит на встановлення не вдався.",

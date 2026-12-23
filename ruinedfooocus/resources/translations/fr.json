@@ -3553,7 +3553,6 @@
   "desktop.failed_to_save_settings": "Impossible d'enregistrer les paramètres.",
   "desktop.filter": "Filtrer...",
   "desktop.force_cpu_everywhere": "Forcer le CPU partout",
-  "desktop.gguf_patch_on_device": "Patch GGUF sur l'appareil",
   "desktop.hardware_runtime": "Matériel et exécution",
   "desktop.histogram_failed": "L'histogramme a échoué",
   "desktop.installation_request_failed": "La demande d'installation a échoué.",

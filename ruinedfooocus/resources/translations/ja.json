@@ -3553,7 +3553,6 @@
   "desktop.failed_to_save_settings": "設定を保存できませんでした。",
   "desktop.filter": "絞り込み...",
   "desktop.force_cpu_everywhere": "すべて CPU で実行",
-  "desktop.gguf_patch_on_device": "GGUF パッチをデバイス上で適用",
   "desktop.hardware_runtime": "ハードウェアとランタイム",
   "desktop.histogram_failed": "ヒストグラムに失敗しました",
   "desktop.installation_request_failed": "インストール要求に失敗しました。",

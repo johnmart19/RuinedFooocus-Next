@@ -3553,7 +3553,6 @@
   "desktop.failed_to_save_settings": "Ayarlar kaydedilemedi.",
   "desktop.filter": "Filtrele...",
   "desktop.force_cpu_everywhere": "Her yerde CPU'yu zorla",
-  "desktop.gguf_patch_on_device": "GGUF yamasını aygıtta uygula",
   "desktop.hardware_runtime": "Donanım ve çalışma zamanı",
   "desktop.histogram_failed": "Histogram başarısız oldu",
   "desktop.installation_request_failed": "Kurulum isteği başarısız oldu.",

@@ -3553,7 +3553,6 @@
   "desktop.failed_to_save_settings": "No se pudieron guardar los ajustes.",
   "desktop.filter": "Filtrar...",
   "desktop.force_cpu_everywhere": "Forzar la CPU en todo",
-  "desktop.gguf_patch_on_device": "Parche GGUF en el dispositivo",
   "desktop.hardware_runtime": "Hardware y entorno",
   "desktop.histogram_failed": "El histograma falló",
   "desktop.installation_request_failed": "La solicitud de instalación falló.",

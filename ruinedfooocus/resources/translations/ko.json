@@ -3553,7 +3553,6 @@
   "desktop.failed_to_save_settings": "설정을 저장하지 못했습니다.",
   "desktop.filter": "필터...",
   "desktop.force_cpu_everywhere": "모든 곳에서 CPU 강제 사용",
-  "desktop.gguf_patch_on_device": "기기에서 GGUF 패치 적용",
   "desktop.hardware_runtime": "하드웨어 및 런타임",
   "desktop.histogram_failed": "히스토그램 실패",
   "desktop.installation_request_failed": "설치 요청이 실패했습니다.",

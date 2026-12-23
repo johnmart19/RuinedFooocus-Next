@@ -1180,7 +1180,6 @@ export const SettingsPage: React.FC = () => {
                       "Preload image model",
                       "Reads the start model into free RAM when RF starts, so the first picture begins sooner. Uses no graphics memory.",
                     ],
-                    ["gguf_patch_on_device", "GGUF patch on device", ""],
                     ["cpu_everywhere", "Force CPU everywhere", ""],
                   ] as const
                 ).map(([key, label, hint]) => (
@@ -1240,21 +1239,24 @@ export const SettingsPage: React.FC = () => {
                     className="w-full"
                   />
                 </div>
-                <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
-                    {t("xllamacpp backend")}
-                  </label>
-                  <RfSelect
-                    size="sm"
-                    value={String(vals.xllamacpp_backend ?? "Auto")}
-                    onChange={(val) => updateSettingValues({ xllamacpp_backend: val })}
-                    options={
-                      hardwareData?.llm_backends?.xllamacpp_choices ||
-                      settingsData.xllamacpp_backends || ["Auto", "CPU", "Vulkan"]
-                    }
-                    className="w-full"
-                  />
-                </div>
+                {/* An optional package; without it this choice changes nothing. */}
+                {hardwareData?.llm_backends?.xllamacpp_installed && (
+                  <div>
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                      {t("xllamacpp backend")}
+                    </label>
+                    <RfSelect
+                      size="sm"
+                      value={String(vals.xllamacpp_backend ?? "Auto")}
+                      onChange={(val) => updateSettingValues({ xllamacpp_backend: val })}
+                      options={
+                        hardwareData?.llm_backends?.xllamacpp_choices ||
+                        settingsData.xllamacpp_backends || ["Auto", "CPU", "Vulkan"]
+                      }
+                      className="w-full"
+                    />
+                  </div>
+                )}
                 <div>
                   <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
                     {t("GPU Layers (-1 = auto/all)")}

@@ -3553,7 +3553,6 @@
   "desktop.failed_to_save_settings": "Det gick inte att spara inställningarna.",
   "desktop.filter": "Filtrera...",
   "desktop.force_cpu_everywhere": "Tvinga CPU överallt",
-  "desktop.gguf_patch_on_device": "GGUF-patch på enheten",
   "desktop.hardware_runtime": "Hårdvara och körmiljö",
   "desktop.histogram_failed": "Histogrammet misslyckades",
   "desktop.installation_request_failed": "Installationsbegäran misslyckades.",

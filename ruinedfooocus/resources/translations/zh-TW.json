@@ -3553,7 +3553,6 @@
   "desktop.failed_to_save_settings": "無法儲存設定。",
   "desktop.filter": "篩選...",
   "desktop.force_cpu_everywhere": "全部強制使用 CPU",
-  "desktop.gguf_patch_on_device": "在裝置上套用 GGUF 修補",
   "desktop.hardware_runtime": "硬體與執行環境",
   "desktop.histogram_failed": "直方圖失敗",
   "desktop.installation_request_failed": "安裝要求失敗。",

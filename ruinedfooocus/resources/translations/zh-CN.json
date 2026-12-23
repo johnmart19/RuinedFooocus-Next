@@ -3553,7 +3553,6 @@
   "desktop.failed_to_save_settings": "无法保存设置。",
   "desktop.filter": "筛选...",
   "desktop.force_cpu_everywhere": "所有任务强制使用 CPU",
-  "desktop.gguf_patch_on_device": "在设备上应用 GGUF 补丁",
   "desktop.hardware_runtime": "硬件与运行时",
   "desktop.histogram_failed": "直方图失败",
   "desktop.installation_request_failed": "安装请求失败。",

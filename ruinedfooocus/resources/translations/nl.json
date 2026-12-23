@@ -3553,7 +3553,6 @@
   "desktop.failed_to_save_settings": "Instellingen konden niet worden opgeslagen.",
   "desktop.filter": "Filteren...",
   "desktop.force_cpu_everywhere": "Overal de CPU afdwingen",
-  "desktop.gguf_patch_on_device": "GGUF-patch op het apparaat",
   "desktop.hardware_runtime": "Hardware en runtime",
   "desktop.histogram_failed": "Histogram mislukt",
   "desktop.installation_request_failed": "Installatieverzoek mislukt.",

@@ -3553,7 +3553,6 @@
   "desktop.failed_to_save_settings": "Failed to save settings.",
   "desktop.filter": "Filter...",
   "desktop.force_cpu_everywhere": "Force CPU everywhere",
-  "desktop.gguf_patch_on_device": "GGUF patch on device",
   "desktop.hardware_runtime": "Hardware & Runtime",
   "desktop.histogram_failed": "Histogram failed",
   "desktop.installation_request_failed": "Installation request failed.",
