@@ -702,9 +702,8 @@ def chat(payload, selected):
             # A page takes about 3,000 tokens as a picture: one in a small context.
             limit = 2 if context >= 16384 else 1
             pages = wanted_pages(turn.files, turn.question, ranked, limit, earlier)
-            page_sources = []
+            page_sources, pictures = [], {}
             if pages:
-                pictures = {}
                 if shows_pages and pipeline.vision_projector:
                     for source in {source for source, _ in pages if source in turn.documents}:
                         numbers = [number for name, number in pages if name == source]
@@ -735,8 +734,9 @@ def chat(payload, selected):
                 data["temperature"] = min(float(data.get("temperature") or 0.2), 0.2)
                 data["repeat_penalty"] = 1.0
             chosen = str(prepared.settings.get("llm_chat_reasoning_effort") or "Auto")
-            if page_sources and not data.get("reasoning_effort") and chosen == "Auto":
-                # Page pictures fill much of the context, and a model that thought on and on
+            if pictures and not data.get("reasoning_effort") and chosen == "Auto":
+                # Page pictures fill much of the context (text does not: a small model cut
+                # short there went on thinking in its answer), and a model that thought on and on
                 # about a wire it had already found left no room for the answer.
                 data["reasoning_effort"] = "low"
                 data["thinking_budget_tokens"] = min(3000, context // 7)
