@@ -4400,5 +4400,6 @@
   "editor_tools.paint_the_mask_in_the_picture_first": "Dipingi prima la maschera nell’immagine.",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Nulla è cambiato: imposta prima i valori di questo strumento.",
   "editor_tools.picture_effects": "Effetti immagine",
-  "editor_tools.already_in_gallery": "Già nella galleria: {name}"
+  "editor_tools.already_in_gallery": "Già nella galleria: {name}",
+  "editor_tools.cutout_keeps": "Mantiene ciò che spicca di più e rende trasparente il resto. Per scegliere da soli: Tutti gli strumenti e le impostazioni, Segmenta (SAM)."
 }

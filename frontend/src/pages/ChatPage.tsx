@@ -1970,7 +1970,17 @@ export const ChatPage: React.FC = () => {
       )}
 
       {/* Thread */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div
+        className="flex-1 overflow-y-auto p-4 space-y-4"
+        onLoadCapture={(e) => {
+          // A picture grows the thread after the scroll to its end: show all of it, unless
+          // the user has scrolled up to read.
+          const box = e.currentTarget;
+          const grown = (e.target as HTMLElement).clientHeight ?? 0;
+          if (box.scrollHeight - box.scrollTop - box.clientHeight < grown + 160)
+            threadEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        }}
+      >
         {messages.length === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-sm text-[var(--rf-text-dim)] gap-2">
             <Bot className="w-10 h-10 opacity-30" />

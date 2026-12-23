@@ -665,6 +665,29 @@ def _with_memory_and_summary(messages, payload):
     return kept, parts
 
 
+def _switched_off(payload):
+    """What the model has to know about the media switches above the chat that are off: asked
+    for a picture it wrote computer code, and nothing told the user why."""
+    if payload.compact or payload.media_tools is None:  # None: not the page, no switches.
+        return ""
+    from ruinedfooocus.core.translation_manager import localize, request_locale
+
+    locale = request_locale()
+
+    names = {"image": "Image", "video": "Video", "3d": "3D", "audio": "Audio"}
+    on = set(payload.media_tools or ())
+    if payload.image_tool_mode != "text" or payload.update_create_prompt:
+        on.add("image")
+    off = [f'"{localize(name, locale)}"' for kind, name in names.items() if kind not in on]
+    if not off:
+        return ""
+    return (
+        f"These switches above the chat are off now: {', '.join(off)}. You can't make those "
+        "yourself. If the user asks you to draw or make one, don't write code or a drawing in "
+        "characters: say in one sentence, in the user's language, which switch to turn on."
+    )
+
+
 def _start_chat(payload, owner, request):
     """Resolve the model, read attached files and submit the chat (blocking work)."""
     import ruinedfooocus.app.api_runtime as api_runtime
@@ -689,6 +712,12 @@ def _start_chat(payload, owner, request):
         if sys_prompt and not any(m.get("role") == "system" for m in messages):
             messages.insert(0, {"role": "system", "content": sys_prompt})
     messages, context_parts = _with_memory_and_summary(messages, payload)
+    if note := _switched_off(payload):
+        if messages and messages[0].get("role") == "system":
+            messages[0]["content"] += f"\n\n{note}"
+        else:
+            messages.insert(0, {"role": "system", "content": note})
+        context_parts["system"] = f"{context_parts.get('system') or ''}\n\n{note}".strip()
 
     image_paths = []
     for img_path in payload.images or ():

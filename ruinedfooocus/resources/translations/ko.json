@@ -4400,5 +4400,6 @@
   "editor_tools.paint_the_mask_in_the_picture_first": "먼저 그림에 마스크를 칠하세요.",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "바뀐 것이 없습니다. 먼저 이 도구의 값을 정하세요.",
   "editor_tools.picture_effects": "그림 효과",
-  "editor_tools.already_in_gallery": "이미 갤러리에 있습니다: {name}"
+  "editor_tools.already_in_gallery": "이미 갤러리에 있습니다: {name}",
+  "editor_tools.cutout_keeps": "가장 눈에 띄는 것을 남기고 나머지를 투명하게 합니다. 직접 고르려면: 모든 도구와 설정, 분할 (SAM)."
 }

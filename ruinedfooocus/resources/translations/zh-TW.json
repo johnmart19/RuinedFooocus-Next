@@ -4400,5 +4400,6 @@
   "editor_tools.paint_the_mask_in_the_picture_first": "請先在圖片上塗抹遮罩。",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "沒有變化：請先設定此工具的數值。",
   "editor_tools.picture_effects": "圖片效果",
-  "editor_tools.already_in_gallery": "已在圖庫中：{name}"
+  "editor_tools.already_in_gallery": "已在圖庫中：{name}",
+  "editor_tools.cutout_keeps": "保留最突出的內容，其餘變為透明。自行選擇：所有工具和設定，分割 (SAM)。"
 }

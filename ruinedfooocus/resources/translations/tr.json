@@ -4400,5 +4400,6 @@
   "editor_tools.paint_the_mask_in_the_picture_first": "Önce resimde maskeyi boyayın.",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Hiçbir şey değişmedi: önce bu aracın değerlerini ayarlayın.",
   "editor_tools.picture_effects": "Resim efektleri",
-  "editor_tools.already_in_gallery": "Zaten galeride: {name}"
+  "editor_tools.already_in_gallery": "Zaten galeride: {name}",
+  "editor_tools.cutout_keeps": "En belirgin olanı tutar, gerisini saydam yapar. Kendiniz seçmek için: Tüm araçlar ve ayarlar, Bölütle (SAM)."
 }

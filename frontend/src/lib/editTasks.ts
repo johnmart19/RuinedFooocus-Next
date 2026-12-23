@@ -69,7 +69,7 @@ export const EDIT_TASKS: EditTask[] = [
     id: "cutout",
     action: "rembg",
     label: "Cut out the subject",
-    hint: "Makes the background transparent.",
+    hint: "Keeps what stands out most and makes the rest transparent. To choose yourself: All tools and settings, Segment (SAM).",
     model: null,
   },
 ];

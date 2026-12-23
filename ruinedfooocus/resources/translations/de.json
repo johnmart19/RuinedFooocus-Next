@@ -4400,5 +4400,6 @@
   "editor_tools.paint_the_mask_in_the_picture_first": "Malen Sie zuerst die Maske ins Bild.",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Nichts geändert: Stellen Sie zuerst die Werte dieses Werkzeugs ein.",
   "editor_tools.picture_effects": "Bildeffekte",
-  "editor_tools.already_in_gallery": "Schon in der Galerie: {name}"
+  "editor_tools.already_in_gallery": "Schon in der Galerie: {name}",
+  "editor_tools.cutout_keeps": "Behält, was am meisten hervorsticht, und macht den Rest transparent. Selbst wählen: Alle Werkzeuge und Einstellungen, Segmentieren (SAM)."
 }

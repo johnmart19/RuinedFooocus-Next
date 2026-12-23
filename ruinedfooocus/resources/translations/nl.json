@@ -4400,5 +4400,6 @@
   "editor_tools.paint_the_mask_in_the_picture_first": "Schilder eerst het masker in het beeld.",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Er is niets veranderd: stel eerst de waarden van dit hulpmiddel in.",
   "editor_tools.picture_effects": "Beeldeffecten",
-  "editor_tools.already_in_gallery": "Staat al in de galerij: {name}"
+  "editor_tools.already_in_gallery": "Staat al in de galerij: {name}",
+  "editor_tools.cutout_keeps": "Houdt wat het meest opvalt en maakt de rest transparant. Zelf kiezen: Alle gereedschappen en instellingen, Segmenteren (SAM)."
 }

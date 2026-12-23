@@ -4400,5 +4400,6 @@
   "editor_tools.paint_the_mask_in_the_picture_first": "Måla masken i bilden först.",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Inget ändrades: ställ först in verktygets värden.",
   "editor_tools.picture_effects": "Bildeffekter",
-  "editor_tools.already_in_gallery": "Finns redan i galleriet: {name}"
+  "editor_tools.already_in_gallery": "Finns redan i galleriet: {name}",
+  "editor_tools.cutout_keeps": "Behåller det som sticker ut mest och gör resten genomskinligt. Välj själv: Alla verktyg och inställningar, Segmentera (SAM)."
 }

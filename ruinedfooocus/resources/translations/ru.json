@@ -4400,5 +4400,6 @@
   "editor_tools.paint_the_mask_in_the_picture_first": "Сначала закрасьте маску на картинке.",
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Ничего не изменилось: сначала задайте значения инструмента.",
   "editor_tools.picture_effects": "Эффекты картинки",
-  "editor_tools.already_in_gallery": "Уже в галерее: {name}"
+  "editor_tools.already_in_gallery": "Уже в галерее: {name}",
+  "editor_tools.cutout_keeps": "Оставляет самое заметное и делает остальное прозрачным. Выбрать самому: Все инструменты и настройки, Сегментировать (SAM)."
 }
