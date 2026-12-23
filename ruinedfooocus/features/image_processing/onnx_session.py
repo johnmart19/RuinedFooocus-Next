@@ -10,6 +10,9 @@ import threading
 from ruinedfooocus.features.image_processing import auxiliary_resources
 
 GPU = "WebGpuExecutionProvider"
+# "Graphics cards" that are the processor: Microsoft's stand-in (all that WSL offers, where a
+# picture took 81 s instead of 1.5 s) and Mesa's.
+SOFTWARE_VENDORS = (0x1414, 0x10005)
 _registered = None
 
 
@@ -31,7 +34,14 @@ def _gpu_device():
             _registered = False
     if not _registered:
         return None
-    return next((d for d in ort.get_ep_devices() if d.ep_name == GPU), None)
+    return next(
+        (
+            d
+            for d in ort.get_ep_devices()
+            if d.ep_name == GPU and d.device.vendor_id not in SOFTWARE_VENDORS
+        ),
+        None,
+    )
 
 
 def room_for(model_bytes):
