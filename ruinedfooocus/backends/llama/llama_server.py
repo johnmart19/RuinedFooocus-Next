@@ -281,6 +281,27 @@ class GameNeedsTheCard(ValueError):
     """Beside a game no model is split: an answer of 19 characters took 81 s."""
 
 
+def _give_way():
+    """Stop loading for a game that started meanwhile and fills the card: both wanted the
+    same memory, and 3.7 GB of the model ended up in system RAM within 10 seconds."""
+    from ruinedfooocus.app import game_watch, resource_monitor
+    from ruinedfooocus.core.translation_manager import localize
+
+    game = game_watch.running()
+    if not game:
+        return
+    vram = resource_monitor.status().get("vram") or {}
+    total, free = vram.get("total"), vram.get("free")
+    if total and free is not None and free < max(1024**3, total * 0.06):
+        raise GameNeedsTheCard(
+            localize(
+                "{name} started and needs the graphics card, so the chat model was not "
+                "loaded. Choose a smaller model or close the game.",
+                name=game.removesuffix(".exe"),
+            )
+        )
+
+
 class Server:
     def __init__(
         self,
@@ -561,8 +582,13 @@ class Server:
                 LIVE_LOGS[log_path.resolve()] = self.process
             self._cleanup = weakref.finalize(self, self._stop, self.process, self.session, job)
             deadline = time.monotonic() + 300
+            from ruinedfooocus.app import game_watch
+
+            game_before = game_watch.running()
             while time.monotonic() < deadline:
                 self.load.check()
+                if gpu and game_before is None:
+                    _give_way()
                 if self.process.poll() is not None:
                     raise RuntimeError(
                         exit_reason(log_path)
@@ -639,6 +665,10 @@ class Server:
         except CancelledError:
             self.close()
             self.load.emit(phase="cancelled", message="Model loading was cancelled.")
+            raise
+        except GameNeedsTheCard as error:
+            self.close()
+            self.load.emit(phase="failed", message=str(error))
             raise
         except Exception:
             self.close()

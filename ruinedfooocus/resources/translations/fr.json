@@ -4452,5 +4452,6 @@
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Lit le modèle de départ dans la RAM libre au lancement de RF, pour que la première image commence plus tôt. N’utilise pas de mémoire graphique.",
   "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF ne peut pas ouvrir ce fichier, car son dossier ne fait pas partie de ceux de RF. Choisissez à nouveau le fichier.",
   "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Auto retire les encodeurs de texte de la carte graphique avant l’échantillonnage quand moins de la moitié est libre. Le prompt suivant les recharge. S’applique dès la prochaine image.",
-  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} est en cours et laisse {free} Go de la carte graphique, mais ce modèle a besoin de {need} Go. Choisissez un modèle plus petit ou fermez le jeu."
+  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} est en cours et laisse {free} Go de la carte graphique, mais ce modèle a besoin de {need} Go. Choisissez un modèle plus petit ou fermez le jeu.",
+  "polish.name_started_and_needs_the_graphics_card_so_the_ch": "{name} a démarré et a besoin de la carte graphique ; le modèle de chat n’a donc pas été chargé. Choisissez un modèle plus petit ou fermez le jeu."
 }

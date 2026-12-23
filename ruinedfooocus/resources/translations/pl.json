@@ -4452,5 +4452,6 @@
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Wczytuje model startowy do wolnej pamięci RAM przy uruchamianiu RF, dzięki czemu pierwszy obraz zaczyna się szybciej. Nie używa pamięci graficznej.",
   "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF nie może otworzyć tego pliku, ponieważ jego folder nie należy do folderów RF. Wybierz plik ponownie.",
   "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Auto usuwa enkodery tekstu z karty graficznej przed próbkowaniem, gdy wolna jest mniej niż połowa jej pamięci. Następny prompt wczytuje je ponownie. Działa od następnego obrazu.",
-  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "Działa {name} i zostawia {free} GB karty graficznej, a ten model potrzebuje {need} GB. Wybierz mniejszy model albo zamknij grę."
+  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "Działa {name} i zostawia {free} GB karty graficznej, a ten model potrzebuje {need} GB. Wybierz mniejszy model albo zamknij grę.",
+  "polish.name_started_and_needs_the_graphics_card_so_the_ch": "Uruchomiono {name}, które potrzebuje karty graficznej, więc model czatu nie został wczytany. Wybierz mniejszy model albo zamknij grę."
 }

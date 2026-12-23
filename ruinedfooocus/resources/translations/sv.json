@@ -4452,5 +4452,6 @@
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Läser startmodellen till ledigt RAM när RF startar, så att den första bilden börjar tidigare. Använder inget grafikminne.",
   "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF kan inte öppna filen, eftersom dess mapp inte är en av RF:s. Välj filen igen.",
   "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Auto tar bort textkodare från grafikkortet före samplingen när mindre än hälften är ledigt. Nästa prompt laddar dem igen. Gäller från nästa bild.",
-  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} körs och lämnar {free} GB av grafikkortet, men modellen behöver {need} GB. Välj en mindre modell eller stäng spelet."
+  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} körs och lämnar {free} GB av grafikkortet, men modellen behöver {need} GB. Välj en mindre modell eller stäng spelet.",
+  "polish.name_started_and_needs_the_graphics_card_so_the_ch": "{name} startade och behöver grafikkortet, så chattmodellen laddades inte. Välj en mindre modell eller stäng spelet."
 }

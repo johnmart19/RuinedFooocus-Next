@@ -4452,5 +4452,6 @@
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Liest das Startmodell beim Start von RF in freien Arbeitsspeicher, damit das erste Bild früher beginnt. Belegt keinen Grafikspeicher.",
   "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF kann diese Datei nicht öffnen, weil ihr Ordner nicht zu RF gehört. Wählen Sie die Datei erneut aus.",
   "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Auto nimmt Textencoder vor dem Sampling von der Grafikkarte, wenn weniger als die Hälfte davon frei ist. Der nächste Prompt lädt sie wieder. Gilt ab dem nächsten Bild.",
-  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} läuft und lässt {free} GB der Grafikkarte frei, dieses Modell braucht aber {need} GB. Wählen Sie ein kleineres Modell oder schließen Sie das Spiel."
+  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} läuft und lässt {free} GB der Grafikkarte frei, dieses Modell braucht aber {need} GB. Wählen Sie ein kleineres Modell oder schließen Sie das Spiel.",
+  "polish.name_started_and_needs_the_graphics_card_so_the_ch": "{name} wurde gestartet und braucht die Grafikkarte, daher wurde das Chatmodell nicht geladen. Wählen Sie ein kleineres Modell oder schließen Sie das Spiel."
 }

@@ -149,6 +149,21 @@ class GameTests(unittest.TestCase):
             # A model that fits runs as always.
             self.assertEqual(server._experts_to_cpu("m.gguf", {}, [], 0, 18 * GB), [])
 
+    def test_a_game_that_fills_the_card_stops_a_model_that_is_loading(self):
+        from ruinedfooocus.backends.llama import llama_server
+
+        def give_way(free):
+            status = {"vram": {"total": 24 * GB, "free": free * GB}}
+            with patch.object(resource_monitor, "status", return_value=status):
+                llama_server._give_way()
+
+        give_way(0.2)  # No game: a large model fills the card by itself.
+        game_watch._game.update(pid=10, name="GTA5.exe")
+        give_way(6)
+        with self.assertRaises(llama_server.GameNeedsTheCard) as caught:
+            give_way(0.5)
+        self.assertIn("GTA5 started and needs the graphics card", str(caught.exception))
+
 
 class PaceTests(unittest.TestCase):
     """RF works in short turns beside a game, and at full speed without one."""

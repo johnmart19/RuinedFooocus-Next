@@ -4452,5 +4452,6 @@
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "RF 啟動時將起始模型讀入可用記憶體，讓第一張圖片更早開始。不佔用顯示記憶體。",
   "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF 無法開啟此檔案，因為它所在的資料夾不屬於 RF。請重新選擇檔案。",
   "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "自動：顯示卡可用記憶體不足一半時，在取樣前將文字編碼器移出顯示卡。下一個提示詞會重新載入它們。從下一張圖片起生效。",
-  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} 正在執行，顯示卡剩餘 {free} GB，但此模型需要 {need} GB。請選擇較小的模型或關閉遊戲。"
+  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} 正在執行，顯示卡剩餘 {free} GB，但此模型需要 {need} GB。請選擇較小的模型或關閉遊戲。",
+  "polish.name_started_and_needs_the_graphics_card_so_the_ch": "{name} 已啟動並需要顯示卡，因此未載入聊天模型。請選擇較小的模型或關閉遊戲。"
 }

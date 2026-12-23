@@ -4452,5 +4452,6 @@
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Reads the start model into free RAM when RF starts, so the first picture begins sooner. Uses no graphics memory.",
   "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF can't open this file, because its folder is not one of RF's. Choose the file again.",
   "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Auto takes text encoders off the graphics card before sampling when less than half of it is free. The next prompt loads them again. Applies from the next image.",
-  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} is running and leaves {free} GB of the graphics card, but this model needs {need} GB. Choose a smaller model or close the game."
+  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} is running and leaves {free} GB of the graphics card, but this model needs {need} GB. Choose a smaller model or close the game.",
+  "polish.name_started_and_needs_the_graphics_card_so_the_ch": "{name} started and needs the graphics card, so the chat model was not loaded. Choose a smaller model or close the game."
 }

@@ -4452,5 +4452,6 @@
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "RF başlarken başlangıç modelini boş RAM’e okur; böylece ilk resim daha erken başlar. Grafik belleği kullanmaz.",
   "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF bu dosyayı açamıyor, çünkü klasörü RF’nin klasörlerinden biri değil. Dosyayı yeniden seçin.",
   "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Otomatik, ekran kartının yarısından azı boşken metin kodlayıcılarını örneklemeden önce karttan çıkarır. Sonraki istem onları yeniden yükler. Sonraki resimden itibaren geçerlidir.",
-  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} çalışıyor ve ekran kartında {free} GB bırakıyor, ancak bu modele {need} GB gerekiyor. Daha küçük bir model seçin veya oyunu kapatın."
+  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} çalışıyor ve ekran kartında {free} GB bırakıyor, ancak bu modele {need} GB gerekiyor. Daha küçük bir model seçin veya oyunu kapatın.",
+  "polish.name_started_and_needs_the_graphics_card_so_the_ch": "{name} başladı ve ekran kartına ihtiyaç duyuyor; bu yüzden sohbet modeli yüklenmedi. Daha küçük bir model seçin veya oyunu kapatın."
 }
