@@ -1851,6 +1851,10 @@ def worker():
                     from ruinedfooocus.backends.comfy.native_step import end_native_step
 
                     end_native_step()
+                except Exception as error:
+                    # After a driver failure every call to the card fails. The worker must
+                    # outlive it: without one RF stayed busy and took no job until a restart.
+                    print(f"ERROR: Could not clean up after the job: {describe_error(error)}")
                 finally:
                     if deferred:
                         pass

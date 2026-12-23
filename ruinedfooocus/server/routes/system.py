@@ -951,6 +951,10 @@ def unload_models():
         unloaded = release_all()
     except ComputeBusy as error:
         raise HTTPException(409, str(error)) from error
+    except RuntimeError as error:  # The driver failed: say to restart, not a bare 500.
+        from ruinedfooocus.core.task_errors import describe_error
+
+        raise HTTPException(500, describe_error(error)) from error
     if "chat" in unloaded:
         from ruinedfooocus.server.ws import ws_manager
 
