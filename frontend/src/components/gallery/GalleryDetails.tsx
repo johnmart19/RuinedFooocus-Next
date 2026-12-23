@@ -58,6 +58,7 @@ export function GalleryDetails({
   const title = itemTitle(item, t, locale);
   const made = madeText(item, locale);
 
+  const hasSetup = Boolean(item.prompt || item.model) || (item.seed ?? null) !== null;
   return (
     <aside
       aria-label={t("Details")}
@@ -78,8 +79,9 @@ export function GalleryDetails({
       <div className="grid grid-cols-2 gap-2 text-xs">
         {/* A MIDI file is a result to download or open in a DAW; nothing in
             Create or the Editor takes MIDI as an input. */}
-        {/* A tool's result was not made from a prompt: nothing to set up again. */}
-        {item.kind !== "midi" && !toolResult(String(item.model ?? "")) && (
+        {/* A tool's result was not made from a prompt, and a file from elsewhere carries
+            no settings: nothing to set up again. */}
+        {item.kind !== "midi" && hasSetup && !toolResult(String(item.model ?? "")) && (
           <button
             type="button"
             onClick={onReplay}
