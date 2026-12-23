@@ -26,3 +26,38 @@ export function sizeShape(label: string): string | null {
   if (ratio > 1) return "Landscape";
   return ratio <= 0.625 ? "Tall, for phones" : "Portrait";
 }
+
+export interface Starter {
+  name: string;
+  model: string;
+  /** The files that are not on this PC yet. */
+  files: Array<{ name: string; bytes: number }>;
+  bytes: number;
+  /** Whether the graphics card holds the model; null: unknown. */
+  fits: boolean | null;
+  license: string;
+  license_url: string;
+}
+
+export interface Starters {
+  items: Record<Purpose, Starter>;
+  free_disk: number | null;
+  offline: boolean;
+}
+
+export const gigabytes = (bytes: number): string => {
+  const size = bytes / 1024 ** 3;
+  return `${size < 10 ? size.toFixed(1) : Math.round(size)} GB`;
+};
+
+/** How far a starter's download is, in percent, or null when none runs. */
+export function starterProgress(
+  starter: Starter,
+  downloads: ReadonlyArray<{ filename: string; status: string; received_bytes: number }>,
+): number | null {
+  const names = new Set(starter.files.map((file) => file.name));
+  const own = downloads.filter((item) => names.has(item.filename));
+  if (!own.some((item) => item.status === "downloading")) return null;
+  const received = own.reduce((sum, item) => sum + (item.received_bytes || 0), 0);
+  return Math.min(99, Math.floor((received / Math.max(1, starter.bytes)) * 100));
+}

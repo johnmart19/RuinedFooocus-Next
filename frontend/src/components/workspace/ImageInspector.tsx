@@ -11,8 +11,17 @@ import {
   Save,
   Search,
   X,
+  Download,
 } from "lucide-react";
-import { BANNER_SIZE, offeredPurposes, sizeShape } from "@/lib/purposes";
+import { StarterOffer } from "@/components/workspace/StarterOffer";
+import {
+  BANNER_SIZE,
+  PURPOSES,
+  offeredPurposes,
+  sizeShape,
+  type Purpose,
+  type Starters,
+} from "@/lib/purposes";
 import { apiFetch, mediaUrl, pickFile, uploadMedia } from "@/api/client";
 import type { BootstrapPayload, InstalledModelItem, ModelConfigPayload } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
@@ -222,7 +231,19 @@ export const ImageInspector: React.FC<{
   const activeConfig =
     !caps.isConfigStale && config?.checkpoint === draft.checkpoint ? config : null;
   const models = generateModels(bootstrap?.checkpoints, "images", "comfyui");
-  const purposes = offeredPurposes(bootstrap?.models_by_purpose);
+  // Purposes without an installed model offer one to download; guests can't download.
+  const [starters, setStarters] = useState<Starters | null>(null);
+  const [offer, setOffer] = useState<Purpose | null>(null);
+  const installedPurposes = offeredPurposes(bootstrap?.models_by_purpose);
+  const purposes = starters ? PURPOSES : installedPurposes;
+  const isGuest = Boolean(bootstrap?.health?.guest);
+  const lacksPurpose = Boolean(bootstrap) && installedPurposes.length < PURPOSES.length;
+  useEffect(() => {
+    if (!lacksPurpose || isGuest) return;
+    apiFetch<Starters>("/api/v1/models/starters")
+      .then(setStarters)
+      .catch(() => {}); // Only an offer: the installed models still work.
+  }, [lacksPurpose, isGuest, installedPurposes.length]);
   const chosenPurpose = purposes.find(
     (purpose) => draft.checkpoint === bootstrap?.models_by_purpose?.[purpose.id],
   );
@@ -537,6 +558,11 @@ export const ImageInspector: React.FC<{
                           aria-pressed={chosen}
                           title={t(purpose.hint)}
                           onClick={() => {
+                            if (!bootstrap?.models_by_purpose?.[purpose.id]) {
+                              setOffer(offer === purpose.id ? null : purpose.id);
+                              return;
+                            }
+                            setOffer(null);
                             const wide = purpose.id === "text";
                             onUpdateDraft(
                               wide ? { ...BANNER_SIZE, followSize: false } : { followSize: true },
@@ -550,6 +576,9 @@ export const ImageInspector: React.FC<{
                           }`}
                         >
                           {t(purpose.label)}
+                          {!bootstrap?.models_by_purpose?.[purpose.id] && (
+                            <Download className="inline w-3 h-3 ml-1 opacity-70" />
+                          )}
                         </button>
                       );
                     })}
@@ -560,6 +589,13 @@ export const ImageInspector: React.FC<{
                         "What should the picture be? One click picks the model.",
                     )}
                   </p>
+                  {offer && starters && !bootstrap?.models_by_purpose?.[offer] && (
+                    <StarterOffer
+                      purpose={offer}
+                      starters={starters}
+                      onClose={() => setOffer(null)}
+                    />
+                  )}
                 </div>
               )}
               <RfSelect

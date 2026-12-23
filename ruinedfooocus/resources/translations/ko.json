@@ -3228,7 +3228,7 @@
   "image_processing.texture": "텍스처",
   "image_processing.clay": "클레이",
   "desktop.weight_size_helps_compare_packages_vram_also_depends_on_offloading_the_task_and_runtime_buffers": "가중치 크기로 패키지를 비교할 수 있습니다. VRAM 사용량은 오프로딩, 작업, 실행 버퍼에도 영향을 받습니다.",
-  "desktop.download_size": "다운로드 크기",
+  "desktop.download_size": "{size} 다운로드",
   "desktop.weights": "가중치",
   "desktop.no_preview_available": "미리 보기 없음",
   "desktop.current_model_family_only": "현재 모델 제품군만",
@@ -4342,5 +4342,12 @@
   "desktop.best_at_writing_the_words_you_ask_for": "요청한 글자를 가장 잘 씁니다.",
   "desktop.what_should_the_picture_be_one_click_picks_the_model": "어떤 그림을 만들까요? 한 번 클릭하면 모델이 선택됩니다.",
   "desktop.improve_my_prompt_first": "먼저 프롬프트 다듬기",
-  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "그리기 전에 언어 모델이 글을 살펴보고 세부를 더합니다. 최대 몇 분 더 걸립니다."
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "그리기 전에 언어 모델이 글을 살펴보고 세부를 더합니다. 최대 몇 분 더 걸립니다.",
+  "desktop.downloading_percent_you_can_use_it_when_it_is_done": "다운로드 중: {percent}%. 끝나면 사용할 수 있습니다.",
+  "desktop.this_needs_a_model_that_is_not_on_this_pc_yet_download_size": "아직 이 PC에 없는 모델이 필요합니다. 다운로드: {size}.",
+  "desktop.free_on_this_disk_size": "이 디스크의 여유 공간: {size}.",
+  "desktop.it_is_larger_than_your_graphics_cards_memory_it_works_but_slowly": "그래픽 카드 메모리보다 커서 작동하지만 느립니다.",
+  "desktop.its_licence_applies_to_you": "다음 라이선스가 적용됩니다:",
+  "desktop.ruinedfooocus_is_offline_go_online_to_download_a_model": "RuinedFooocus가 오프라인입니다. 모델을 받으려면 온라인으로 전환하세요.",
+  "desktop.there_is_not_enough_free_space_for_it": "여유 공간이 부족합니다."
 }

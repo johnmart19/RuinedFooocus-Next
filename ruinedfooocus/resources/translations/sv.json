@@ -3228,7 +3228,7 @@
   "image_processing.texture": "Textur",
   "image_processing.clay": "Lera",
   "desktop.weight_size_helps_compare_packages_vram_also_depends_on_offloading_the_task_and_runtime_buffers": "Vikternas storlek hjälper dig att jämföra paket. VRAM beror även på avlastning, uppgift och buffertar.",
-  "desktop.download_size": "Nedladdningsstorlek",
+  "desktop.download_size": "Ladda ner {size}",
   "desktop.weights": "Vikter",
   "desktop.no_preview_available": "Ingen förhandsvisning tillgänglig",
   "desktop.current_model_family_only": "Endast aktuell modellfamilj",
@@ -4342,5 +4342,12 @@
   "desktop.best_at_writing_the_words_you_ask_for": "Bäst på att skriva orden du ber om.",
   "desktop.what_should_the_picture_be_one_click_picks_the_model": "Vad ska bilden vara? Ett klick väljer modellen.",
   "desktop.improve_my_prompt_first": "Förbättra min prompt först",
-  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "En språkmodell tänker igenom dina ord och lägger till detaljer innan den ritar. Tar upp till några minuter längre."
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "En språkmodell tänker igenom dina ord och lägger till detaljer innan den ritar. Tar upp till några minuter längre.",
+  "desktop.downloading_percent_you_can_use_it_when_it_is_done": "Laddar ner: {percent} %. Du kan använda den när den är klar.",
+  "desktop.this_needs_a_model_that_is_not_on_this_pc_yet_download_size": "Det krävs en modell som inte finns på den här datorn än. Nedladdning: {size}.",
+  "desktop.free_on_this_disk_size": "Ledigt på den här disken: {size}.",
+  "desktop.it_is_larger_than_your_graphics_cards_memory_it_works_but_slowly": "Den är större än grafikkortets minne: den fungerar, men långsamt.",
+  "desktop.its_licence_applies_to_you": "Dess licens gäller dig:",
+  "desktop.ruinedfooocus_is_offline_go_online_to_download_a_model": "RuinedFooocus är offline. Gå online för att ladda ner en modell.",
+  "desktop.there_is_not_enough_free_space_for_it": "Det finns inte tillräckligt med ledigt utrymme."
 }

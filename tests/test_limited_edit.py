@@ -298,6 +298,23 @@ class LimitedEditTests(unittest.TestCase):
         self.assertTrue(found["quick"].startswith("flux-2-klein"))
         self.assertEqual(models_by_purpose([("sd_xl_base.safetensors", "SDXL")]), {})
 
+    def test_a_first_model_is_offered_with_its_files_and_licence(self):
+        from ruinedfooocus.features.image_editing import edit_tasks
+        from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+        self.assertEqual(set(edit_tasks.STARTERS), set(edit_tasks.MADE_FOR))
+        for purpose, starter in edit_tasks.STARTERS.items():
+            required = catalogue.required_files(starter["template"]) or []
+            files = edit_tasks.starter_files(purpose, required, lambda item: False)
+            # Every file is one the workflow really names, so it can be downloaded.
+            self.assertEqual({item["name"] for item in files}, set(starter["files"]), purpose)
+            self.assertTrue(starter["license_url"].startswith("https://huggingface.co/"))
+            # The model it brings is the one the button then picks.
+            model = next(iter(starter["files"]))
+            self.assertEqual(edit_tasks.models_by_purpose([(model, "")])[purpose], model)
+        have = edit_tasks.starter_files("anime", required, lambda item: True)
+        self.assertEqual(have, [])
+
     def test_only_models_that_edit_by_instruction_take_part(self):
         index = {"edit": {"tags": ["Image Edit"]}, "style": {"tags": ["Style Reference"]}}
         with patch.object(ct, "template_index", return_value=index):

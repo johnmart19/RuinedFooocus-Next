@@ -3228,7 +3228,7 @@
   "image_processing.texture": "Texture",
   "image_processing.clay": "Argile",
   "desktop.weight_size_helps_compare_packages_vram_also_depends_on_offloading_the_task_and_runtime_buffers": "La taille des poids aide à comparer les paquets. La VRAM dépend aussi du déchargement, de la tâche et des tampons.",
-  "desktop.download_size": "Taille du téléchargement",
+  "desktop.download_size": "Télécharger {size}",
   "desktop.weights": "Poids",
   "desktop.no_preview_available": "Aucun aperçu disponible",
   "desktop.current_model_family_only": "Famille du modèle actuel uniquement",
@@ -4342,5 +4342,12 @@
   "desktop.best_at_writing_the_words_you_ask_for": "Le meilleur pour écrire les mots demandés.",
   "desktop.what_should_the_picture_be_one_click_picks_the_model": "Que doit être l'image ? Un clic choisit le modèle.",
   "desktop.improve_my_prompt_first": "Améliorer d'abord mon prompt",
-  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Un modèle de langage réfléchit à vos mots et ajoute des détails avant de dessiner. Prend jusqu'à quelques minutes de plus."
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Un modèle de langage réfléchit à vos mots et ajoute des détails avant de dessiner. Prend jusqu'à quelques minutes de plus.",
+  "desktop.downloading_percent_you_can_use_it_when_it_is_done": "Téléchargement : {percent} %. Utilisable une fois terminé.",
+  "desktop.this_needs_a_model_that_is_not_on_this_pc_yet_download_size": "Il faut un modèle qui n'est pas encore sur ce PC. Téléchargement : {size}.",
+  "desktop.free_on_this_disk_size": "Libre sur ce disque : {size}.",
+  "desktop.it_is_larger_than_your_graphics_cards_memory_it_works_but_slowly": "Il dépasse la mémoire de votre carte graphique : il fonctionne, mais lentement.",
+  "desktop.its_licence_applies_to_you": "Sa licence s'applique à vous :",
+  "desktop.ruinedfooocus_is_offline_go_online_to_download_a_model": "RuinedFooocus est hors ligne. Passez en ligne pour télécharger un modèle.",
+  "desktop.there_is_not_enough_free_space_for_it": "Il n'y a pas assez d'espace libre."
 }

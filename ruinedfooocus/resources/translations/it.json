@@ -3228,7 +3228,7 @@
   "image_processing.texture": "Texture",
   "image_processing.clay": "Argilla",
   "desktop.weight_size_helps_compare_packages_vram_also_depends_on_offloading_the_task_and_runtime_buffers": "La dimensione dei pesi aiuta a confrontare i pacchetti. La VRAM dipende anche da offload, attività e buffer.",
-  "desktop.download_size": "Dimensione del download",
+  "desktop.download_size": "Scarica {size}",
   "desktop.weights": "Pesi",
   "desktop.no_preview_available": "Anteprima non disponibile",
   "desktop.current_model_family_only": "Solo la famiglia del modello attuale",
@@ -4342,5 +4342,12 @@
   "desktop.best_at_writing_the_words_you_ask_for": "Il migliore per scrivere le parole richieste.",
   "desktop.what_should_the_picture_be_one_click_picks_the_model": "Cosa deve essere l'immagine? Un clic sceglie il modello.",
   "desktop.improve_my_prompt_first": "Migliora prima il mio prompt",
-  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Un modello linguistico riflette sulle tue parole e aggiunge dettagli prima di disegnare. Richiede fino a qualche minuto in più."
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Un modello linguistico riflette sulle tue parole e aggiunge dettagli prima di disegnare. Richiede fino a qualche minuto in più.",
+  "desktop.downloading_percent_you_can_use_it_when_it_is_done": "Download: {percent}%. Potrai usarlo al termine.",
+  "desktop.this_needs_a_model_that_is_not_on_this_pc_yet_download_size": "Serve un modello che non è ancora su questo PC. Download: {size}.",
+  "desktop.free_on_this_disk_size": "Libero su questo disco: {size}.",
+  "desktop.it_is_larger_than_your_graphics_cards_memory_it_works_but_slowly": "È più grande della memoria della tua scheda grafica: funziona, ma lentamente.",
+  "desktop.its_licence_applies_to_you": "Si applica la sua licenza:",
+  "desktop.ruinedfooocus_is_offline_go_online_to_download_a_model": "RuinedFooocus è offline. Vai online per scaricare un modello.",
+  "desktop.there_is_not_enough_free_space_for_it": "Non c'è abbastanza spazio libero."
 }

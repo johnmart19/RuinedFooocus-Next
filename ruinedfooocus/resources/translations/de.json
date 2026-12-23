@@ -3228,7 +3228,7 @@
   "image_processing.texture": "Textur",
   "image_processing.clay": "Ton",
   "desktop.weight_size_helps_compare_packages_vram_also_depends_on_offloading_the_task_and_runtime_buffers": "Die Gewichtsgröße hilft beim Paketvergleich. VRAM hängt auch von Auslagerung, Aufgabe und Laufzeitpuffern ab.",
-  "desktop.download_size": "Downloadgröße",
+  "desktop.download_size": "{size} herunterladen",
   "desktop.weights": "Gewichte",
   "desktop.no_preview_available": "Keine Vorschau verfügbar",
   "desktop.current_model_family_only": "Nur aktuelle Modellfamilie",
@@ -4342,5 +4342,12 @@
   "desktop.best_at_writing_the_words_you_ask_for": "Schreibt die gewünschten Wörter am besten.",
   "desktop.what_should_the_picture_be_one_click_picks_the_model": "Was soll das Bild werden? Ein Klick wählt das Modell.",
   "desktop.improve_my_prompt_first": "Erst meinen Prompt verbessern",
-  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Ein Sprachmodell durchdenkt deine Worte und ergänzt Details, bevor gezeichnet wird. Dauert bis zu einige Minuten länger."
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Ein Sprachmodell durchdenkt deine Worte und ergänzt Details, bevor gezeichnet wird. Dauert bis zu einige Minuten länger.",
+  "desktop.downloading_percent_you_can_use_it_when_it_is_done": "Wird heruntergeladen: {percent} %. Danach kannst du es nutzen.",
+  "desktop.this_needs_a_model_that_is_not_on_this_pc_yet_download_size": "Dafür fehlt auf diesem PC noch ein Modell. Download: {size}.",
+  "desktop.free_on_this_disk_size": "Frei auf diesem Laufwerk: {size}.",
+  "desktop.it_is_larger_than_your_graphics_cards_memory_it_works_but_slowly": "Es ist größer als der Speicher deiner Grafikkarte: Es läuft, aber langsam.",
+  "desktop.its_licence_applies_to_you": "Für dich gilt diese Lizenz:",
+  "desktop.ruinedfooocus_is_offline_go_online_to_download_a_model": "RuinedFooocus ist offline. Geh online, um ein Modell herunterzuladen.",
+  "desktop.there_is_not_enough_free_space_for_it": "Dafür ist nicht genug Platz frei."
 }

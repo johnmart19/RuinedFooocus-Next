@@ -3228,7 +3228,7 @@
   "image_processing.texture": "纹理",
   "image_processing.clay": "黏土",
   "desktop.weight_size_helps_compare_packages_vram_also_depends_on_offloading_the_task_and_runtime_buffers": "权重大小可用于比较软件包。显存占用还取决于卸载、任务和运行时缓冲区。",
-  "desktop.download_size": "下载大小",
+  "desktop.download_size": "下载 {size}",
   "desktop.weights": "权重",
   "desktop.no_preview_available": "无可用预览",
   "desktop.current_model_family_only": "仅当前模型系列",
@@ -4342,5 +4342,12 @@
   "desktop.best_at_writing_the_words_you_ask_for": "最擅长写出您要的文字。",
   "desktop.what_should_the_picture_be_one_click_picks_the_model": "想要什么样的图片？点一下即可选好模型。",
   "desktop.improve_my_prompt_first": "先优化我的提示词",
-  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "语言模型会先思考您的文字并补充细节，再开始绘制。最多会多花几分钟。"
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "语言模型会先思考您的文字并补充细节，再开始绘制。最多会多花几分钟。",
+  "desktop.downloading_percent_you_can_use_it_when_it_is_done": "正在下载：{percent}%。完成后即可使用。",
+  "desktop.this_needs_a_model_that_is_not_on_this_pc_yet_download_size": "需要一个此电脑上还没有的模型。下载：{size}。",
+  "desktop.free_on_this_disk_size": "此磁盘可用空间：{size}。",
+  "desktop.it_is_larger_than_your_graphics_cards_memory_it_works_but_slowly": "它比您的显卡显存大：能用，但较慢。",
+  "desktop.its_licence_applies_to_you": "其许可证对您适用：",
+  "desktop.ruinedfooocus_is_offline_go_online_to_download_a_model": "RuinedFooocus 处于离线状态。请联网后下载模型。",
+  "desktop.there_is_not_enough_free_space_for_it": "可用空间不足。"
 }

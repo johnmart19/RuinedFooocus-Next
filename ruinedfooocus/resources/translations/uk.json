@@ -3228,7 +3228,7 @@
   "image_processing.texture": "Текстура",
   "image_processing.clay": "Глина",
   "desktop.weight_size_helps_compare_packages_vram_also_depends_on_offloading_the_task_and_runtime_buffers": "Розмір ваг допомагає порівнювати пакети. Використання відеопам’яті також залежить від вивантаження, завдання й буферів.",
-  "desktop.download_size": "Розмір завантаження",
+  "desktop.download_size": "Завантажити {size}",
   "desktop.weights": "Ваги",
   "desktop.no_preview_available": "Попередній перегляд недоступний",
   "desktop.current_model_family_only": "Лише сімейство поточної моделі",
@@ -4342,5 +4342,12 @@
   "desktop.best_at_writing_the_words_you_ask_for": "Найкраще пише потрібні слова.",
   "desktop.what_should_the_picture_be_one_click_picks_the_model": "Що намалювати? Одне клацання вибере модель.",
   "desktop.improve_my_prompt_first": "Спочатку поліпшити мій промпт",
-  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Мовна модель обміркує ваші слова й додасть деталей перед малюванням. Довше на кілька хвилин."
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Мовна модель обміркує ваші слова й додасть деталей перед малюванням. Довше на кілька хвилин.",
+  "desktop.downloading_percent_you_can_use_it_when_it_is_done": "Завантаження: {percent}%. Можна користуватися, коли завершиться.",
+  "desktop.this_needs_a_model_that_is_not_on_this_pc_yet_download_size": "Потрібна модель, якої ще немає на цьому комп'ютері. Завантаження: {size}.",
+  "desktop.free_on_this_disk_size": "Вільно на цьому диску: {size}.",
+  "desktop.it_is_larger_than_your_graphics_cards_memory_it_works_but_slowly": "Вона більша за пам'ять вашої відеокарти: працюватиме, але повільно.",
+  "desktop.its_licence_applies_to_you": "Для вас діє її ліцензія:",
+  "desktop.ruinedfooocus_is_offline_go_online_to_download_a_model": "RuinedFooocus працює офлайн. Увімкніть мережу, щоб завантажити модель.",
+  "desktop.there_is_not_enough_free_space_for_it": "Для неї бракує вільного місця."
 }

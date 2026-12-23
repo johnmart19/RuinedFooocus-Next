@@ -3228,7 +3228,7 @@
   "image_processing.texture": "Textuur",
   "image_processing.clay": "Klei",
   "desktop.weight_size_helps_compare_packages_vram_also_depends_on_offloading_the_task_and_runtime_buffers": "De grootte van de gewichten helpt pakketten te vergelijken. VRAM hangt ook af van offloading, de taak en buffers.",
-  "desktop.download_size": "Downloadgrootte",
+  "desktop.download_size": "{size} downloaden",
   "desktop.weights": "Gewichten",
   "desktop.no_preview_available": "Geen voorbeeld beschikbaar",
   "desktop.current_model_family_only": "Alleen huidige modelfamilie",
@@ -4342,5 +4342,12 @@
   "desktop.best_at_writing_the_words_you_ask_for": "Schrijft de gevraagde woorden het best.",
   "desktop.what_should_the_picture_be_one_click_picks_the_model": "Wat moet de afbeelding worden? Eén klik kiest het model.",
   "desktop.improve_my_prompt_first": "Eerst mijn prompt verbeteren",
-  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Een taalmodel denkt je woorden door en voegt details toe voordat er getekend wordt. Duurt tot enkele minuten langer."
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Een taalmodel denkt je woorden door en voegt details toe voordat er getekend wordt. Duurt tot enkele minuten langer.",
+  "desktop.downloading_percent_you_can_use_it_when_it_is_done": "Downloaden: {percent}%. Daarna kun je het gebruiken.",
+  "desktop.this_needs_a_model_that_is_not_on_this_pc_yet_download_size": "Hiervoor ontbreekt nog een model op deze pc. Download: {size}.",
+  "desktop.free_on_this_disk_size": "Vrij op deze schijf: {size}.",
+  "desktop.it_is_larger_than_your_graphics_cards_memory_it_works_but_slowly": "Het is groter dan het geheugen van je grafische kaart: het werkt, maar langzaam.",
+  "desktop.its_licence_applies_to_you": "Deze licentie geldt voor jou:",
+  "desktop.ruinedfooocus_is_offline_go_online_to_download_a_model": "RuinedFooocus is offline. Ga online om een model te downloaden.",
+  "desktop.there_is_not_enough_free_space_for_it": "Er is niet genoeg vrije ruimte voor."
 }

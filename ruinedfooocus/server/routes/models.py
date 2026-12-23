@@ -1207,6 +1207,71 @@ def download_task_template(payload: TaskDownloadRequest):
     return download_popular_model(PopularDownloadRequest(source="ComfyUI", entry=entry))
 
 
+class StarterDownloadRequest(BaseModel):
+    purpose: str
+
+
+def _starter(purpose):
+    """(starter, the files it still needs) of one purpose; 404 for an unknown one."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.image_editing import edit_tasks
+    from ruinedfooocus.features.models import comfy_template_catalogue as catalogue
+
+    starter = edit_tasks.STARTERS.get(purpose)
+    if starter is None:
+        raise HTTPException(404, "No such model.")
+    manager = shared.path_manager
+    return starter, edit_tasks.starter_files(
+        purpose,
+        catalogue.required_files(starter["template"]) or [],
+        lambda item: catalogue.installed_file(item, manager) is not None,
+    )
+
+
+@router.get("/starters", dependencies=[Depends(require_owner_mode)])
+def list_starters():
+    """A first model for each purpose of the Generate page: what it downloads, how large it
+    is, whether the card holds it, and its licence. Nothing is downloaded here."""
+    import shutil
+
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.image_editing.edit_tasks import GB, STARTERS
+
+    card, items = _gpu_vram_bytes(), {}
+    for purpose in STARTERS:
+        starter, missing = _starter(purpose)
+        model = next(iter(starter["files"]))
+        items[purpose] = {
+            "name": starter["name"],
+            "model": model,
+            "files": [{"name": item["name"], "bytes": item["bytes"]} for item in missing],
+            "bytes": sum(item["bytes"] for item in missing),
+            "fits": None if not card else starter["files"][model] * GB <= card * 0.95,
+            "license": starter["license"],
+            "license_url": starter["license_url"],
+        }
+    try:
+        folder = Path(shared.path_manager.get_model_folders("checkpoints")[0])
+        while not folder.exists() and folder != folder.parent:
+            folder = folder.parent
+        free = shutil.disk_usage(folder).free
+    except (OSError, IndexError, KeyError):
+        free = None
+    return {"items": items, "free_disk": free, "offline": bool(shared.models.offline)}
+
+
+@router.post("/starters/download", dependencies=[Depends(require_owner_mode)])
+def download_starter(payload: StarterDownloadRequest):
+    """Queue the files a starter still needs; the user saw their size and licence."""
+    import ruinedfooocus.app.state as shared
+
+    _, missing = _starter(payload.purpose)
+    if shared.models.offline:
+        raise HTTPException(409, "RuinedFooocus is offline. Go online to download a model.")
+    started = [_queue_template_file(item, shared.path_manager) for item in missing]
+    return {"started": [item["name"] for item in missing], "count": len(started)}
+
+
 def _template_entry(template):
     from ruinedfooocus.features.models import comfy_template_catalogue
 

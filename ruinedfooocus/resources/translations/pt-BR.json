@@ -3228,7 +3228,7 @@
   "image_processing.texture": "Textura",
   "image_processing.clay": "Argila",
   "desktop.weight_size_helps_compare_packages_vram_also_depends_on_offloading_the_task_and_runtime_buffers": "O tamanho dos pesos ajuda a comparar pacotes. A VRAM também depende da transferência para a RAM, da tarefa e dos buffers.",
-  "desktop.download_size": "Tamanho do download",
+  "desktop.download_size": "Baixar {size}",
   "desktop.weights": "Pesos",
   "desktop.no_preview_available": "Prévia indisponível",
   "desktop.current_model_family_only": "Somente a família do modelo atual",
@@ -4342,5 +4342,12 @@
   "desktop.best_at_writing_the_words_you_ask_for": "O melhor para escrever as palavras pedidas.",
   "desktop.what_should_the_picture_be_one_click_picks_the_model": "O que a imagem deve ser? Um clique escolhe o modelo.",
   "desktop.improve_my_prompt_first": "Melhorar meu prompt antes",
-  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Um modelo de linguagem pensa nas suas palavras e acrescenta detalhes antes de desenhar. Leva até alguns minutos a mais."
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Um modelo de linguagem pensa nas suas palavras e acrescenta detalhes antes de desenhar. Leva até alguns minutos a mais.",
+  "desktop.downloading_percent_you_can_use_it_when_it_is_done": "Baixando: {percent}%. Você pode usar quando terminar.",
+  "desktop.this_needs_a_model_that_is_not_on_this_pc_yet_download_size": "É preciso um modelo que ainda não está neste PC. Download: {size}.",
+  "desktop.free_on_this_disk_size": "Livre neste disco: {size}.",
+  "desktop.it_is_larger_than_your_graphics_cards_memory_it_works_but_slowly": "É maior que a memória da sua placa de vídeo: funciona, mas devagar.",
+  "desktop.its_licence_applies_to_you": "A licença dele vale para você:",
+  "desktop.ruinedfooocus_is_offline_go_online_to_download_a_model": "O RuinedFooocus está offline. Fique online para baixar um modelo.",
+  "desktop.there_is_not_enough_free_space_for_it": "Não há espaço livre suficiente."
 }

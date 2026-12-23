@@ -71,7 +71,8 @@ A tab shows only what the selected model uses. Sections that can be folded show 
 **3D quality** (Pixal3D and similar workflows): **High** and **Best** keep fine details such as hair, eyes and buckles, with 2 or 3 million triangles and an 8K texture. They take 6 to 7 minutes on a 24 GB card and make files of about 150 MB; cards under 15 GB get a smaller shape grid. **Standard** is the workflow as published. Values you set yourself under it are kept.
 
 **Which model?** In **Images → Generate** the buttons **Banner, poster**, **Photo**, **Anime** and **Quick** pick a fitting
-installed model; a button is shown only when you have such a model. The list below them has every model.
+installed model. Without one, the button shows what it would download, how large that is, the free space and the
+licence; nothing is downloaded before you click **Download**. The list below the buttons has every model.
 
 **See what RF is doing:** the progress box at the bottom of the sidebar opens the **Queue**: every running and waiting job with its model, step, live preview and Stop, also jobs from the Editor, Chat or another program.
 

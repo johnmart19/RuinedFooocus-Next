@@ -3228,7 +3228,7 @@
   "image_processing.texture": "Текстура",
   "image_processing.clay": "Глина",
   "desktop.weight_size_helps_compare_packages_vram_also_depends_on_offloading_the_task_and_runtime_buffers": "Размер весов помогает сравнивать пакеты. Расход видеопамяти также зависит от выгрузки, задачи и буферов.",
-  "desktop.download_size": "Размер загрузки",
+  "desktop.download_size": "Скачать {size}",
   "desktop.weights": "Веса",
   "desktop.no_preview_available": "Предпросмотр недоступен",
   "desktop.current_model_family_only": "Только семейство текущей модели",
@@ -4342,5 +4342,12 @@
   "desktop.best_at_writing_the_words_you_ask_for": "Лучше всех пишет нужные слова.",
   "desktop.what_should_the_picture_be_one_click_picks_the_model": "Что нарисовать? Один щелчок выберет модель.",
   "desktop.improve_my_prompt_first": "Сначала улучшить мой промпт",
-  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Языковая модель обдумает ваши слова и добавит деталей перед рисованием. Дольше на срок до нескольких минут."
+  "desktop.a_language_model_thinks_your_words_through_and_adds_detail_before_draw": "Языковая модель обдумает ваши слова и добавит деталей перед рисованием. Дольше на срок до нескольких минут.",
+  "desktop.downloading_percent_you_can_use_it_when_it_is_done": "Загрузка: {percent}%. Можно пользоваться, когда закончится.",
+  "desktop.this_needs_a_model_that_is_not_on_this_pc_yet_download_size": "Нужна модель, которой ещё нет на этом компьютере. Загрузка: {size}.",
+  "desktop.free_on_this_disk_size": "Свободно на этом диске: {size}.",
+  "desktop.it_is_larger_than_your_graphics_cards_memory_it_works_but_slowly": "Она больше памяти вашей видеокарты: работать будет, но медленно.",
+  "desktop.its_licence_applies_to_you": "Для вас действует её лицензия:",
+  "desktop.ruinedfooocus_is_offline_go_online_to_download_a_model": "RuinedFooocus работает офлайн. Включите сеть, чтобы скачать модель.",
+  "desktop.there_is_not_enough_free_space_for_it": "Для неё не хватает свободного места."
 }
