@@ -399,6 +399,6 @@ updates preserve dirty checkouts and report that the update was skipped. Clean c
 use Git's safe conflict checks; concurrent edits are never discarded with a forced
 checkout.
 
-Task controls are saved with **Images → Main → Save current defaults**; Settings contains persistent app preferences and advanced defaults. Prompt rewrite previews before applying. Model preloading is optional; browsing alone does not require weights to be loaded.
+Task controls are saved with **Images → Main → Output format & defaults → Save current defaults**; Settings contains persistent app preferences and advanced defaults. Prompt rewrite previews before applying. Model preloading is optional; browsing alone does not require weights to be loaded.
 
 The maintained [documentation index](README.md) links user workflows, Settings, prompt data, localization, [desktop app status](tauri-migration.md) and [development checks](development.md). Catalogues live in `resources/translations` and are served through `/api/v1/i18n/{locale}` to `frontend/src/i18n/useI18n.ts`. Settings paired-file recovery and startup profile selection live in `core/profile_store.py`; native compute validation remains a lightweight shared schema with backend application in `backends/comfy/image_compute.py`.

@@ -1,11 +1,12 @@
 # Chat model preparation
 
 Choose a model in the bar above the conversation. It lists the installed models and RF's catalogue, with sizes.
-**Load** loads an installed model; for one you do not have the button is **Download & Load**. Sending a message loads the
+**Load now** loads an installed model; for one you do not have the button is **Download & Load**. A loaded model shows
+**Ready**. Sending a message loads the
 selected model too. Follow a download under **Downloads**, where you can pause or stop it.
 
 Choosing another model does not change the loaded one or the conversation until you load it or send a message.
-**Unload** frees the loaded model. More models are under **Models → Download → Chat**.
+**Unload**, under **Chat settings → Model**, frees the loaded model. More models are under **Models → Download → Chat**.
 
 If a download or a check fails, the loaded model stays. If loading itself fails after the
 old model was replaced, no model is loaded and the message says so. Loading another model is
@@ -58,12 +59,12 @@ RF reads the model file's header before loading and adds what it needs:
   thinking with both `enable_thinking=false` and `reasoning_effort=low`. A
   template that refuses that pair is asked again with `enable_thinking` only.
 
-Settings → Hardware & Runtime → **Context and speed**: the context window (Auto =
-the largest that fits the free VRAM, sized from the model's KV layers), the VRAM
-left free, Speculative decoding (Auto/Off), n-gram reuse, Review rounds (0-3 extra
-image attempts when Review finds a mismatch) and the guessed-token depth per GPU
-vendor (AMD, NVIDIA, Intel, Apple, CPU; the row of this PC is marked). Chat's
-**Drafter** picker chooses per model; **Find fastest** measures no drafter and
+**Settings → Hardware & Runtime → Chat** has the context window (Auto = the largest that
+fits the free VRAM, sized from the model's KV layers), the VRAM left free and **Review
+rounds** (0-3 extra image attempts when Review finds a mismatch). **Faster answers
+(speculative decoding)** there has Speculative decoding (Auto/Off), n-gram reuse and the
+guessed-token depth per GPU vendor (AMD, NVIDIA, Intel, CPU; the row of this PC is
+marked). In Chat, **Drafter** (Chat settings → Model) chooses per model; **Find fastest** measures no drafter and
 each drafter on this PC, at the vendor's depth and one deeper, and keeps the
 winner (shown as "…, 3 tokens per step" when the deeper one won). Before loading, Chat frees
 ComfyUI's cached image models when the chat model would not fit beside them.
@@ -76,8 +77,8 @@ The image tool may pick any installed image model by style (its recipe is used)
 and make up to four images for one request (`count`); each is reviewed, and a
 mismatch is regenerated from the review's improved prompt up to Review rounds.
 
-With Image on Run, Chat works on the picture of its conversation: one attached
-to the message, else the latest image it showed (from RF's outputs only). It
+With **Image** on and **Draft only** off, Chat works on the picture of its conversation:
+one attached to the message, else the latest image it showed (from RF's outputs only). It
 opens that picture as an Editor session, so the model may also call
 `edit_image` (by instruction), `process_image` (upscale, remove background,
 restore) and `inspect_image`. Upscale uses the upscaler chosen in Images, else the first
@@ -100,7 +101,7 @@ grey; 1.2 s for Hunyuan3D's 319k triangles). The model answers MATCH or FIX and
 may make it again; at most two such reviews follow one message you send. Review
 pictures go to `cache/uploads/chat-reviews` and never open as an Editor source.
 
-Chat's model list shows the drafter in use, or "built-in (MTP)". To check a
+**Drafter: Auto** names the drafter in use. To check a
 model: load it, then open the backend console; the llama-server line shows the
 flags above.
 
@@ -109,7 +110,8 @@ flags above.
 **Context meter.** Each turn reports its prompt as llama.cpp counted it, split by
 the loaded model's own tokenizer into system prompt, memories, summary, tools and
 messages (`features/chat/context_usage.py`; both chat paths send a `context`
-event). Chat's Context button shows it, the free room and the cached share.
+event). The meter in the message box shows how full the context is; click it for
+**Chat settings → Context** with these parts, the free room and the cached share.
 
 **Compaction.** At `llm_chat_compact_at` percent of the loaded context (default
 75; 0 = off, which keeps the old rule of sending only `llm_chat_history`
@@ -117,10 +119,10 @@ messages) the page asks the backend to summarize every message before the latest
 exchange (`compact: true` runs on the Chat worker). The summary replaces them as
 one `summary` message and goes into the system prompt, since several templates
 refuse system messages mid-chat. It runs after a reply that crossed the point, or
-before a long message would; "Compact now" runs it by hand. The request is sized
-to the context (works from 4K: transcript cut to fit, reply a sixth of it).
+before a long message would; **Compact now** runs it by hand, and
+**Compact automatically at** sets the point. The request is sized to the context (works from 4K: transcript cut to fit, reply a sixth of it).
 
-**Memory** (Memory button; per assistant; per settings profile under
+**Memory** (**Chat settings → Memory**, **Open notes**; per assistant; per settings profile under
 `chat-memory/<assistant>/`). Notes are markdown files with front matter (`name`,
 `description`, `category`, `source`, `created`) and optional details, plus a
 `MEMORY.md` index rebuilt from them, so a hand-edited note is picked up.
@@ -203,18 +205,18 @@ voice both loaded (2.3 GB, about 0.5 s each), one at a time (1-2 s each), else t
 context leaves that room when 8K still fits; a chat model already filling the card is
 loaded again once. Chat turns keep the voice server running.
 
-Chat shows a microphone, a speaker, a voice-conversation button and a voice
-panel (sliders icon) once audio.cpp is installed (Models → Download → Audio → audio.cpp). The panel's
-pickers list the installed speech models and recommended ones to download, each
-with what it does, its languages, size and VRAM; picking one that is not
-installed downloads it and selects it.
+Voice needs audio.cpp (Models → Download → Audio → audio.cpp). The microphone is in the message box;
+**Read replies aloud**, **Start a voice conversation (hands-free)** and **Voice settings** are under **More
+options** (the three dots) beside it. The **Voice** section of **Chat settings** lists the installed
+speech models and recommended ones to download, each with what it does, its languages, size and
+VRAM; picking one that is not installed downloads it and selects it.
 
 - **Microphone:** click to record, click again: the words go into the message box.
-- **Speaker:** reads each reply aloud, part by part (the next part is made while
+- **Read replies aloud:** reads each reply aloud, part by part (the next part is made while
   one plays). Code, images, the image prompt above a picture and job markers are
   skipped. Each reply also has **Read aloud**.
 - **Voice conversation:** hands-free. A pause of about 1.3 s sends what was said;
-  the reply is read aloud, then Chat listens again. Click it again to end.
+  the reply is read aloud, then Chat listens again. **End** stops it.
 
 **Languages.** Spoken language **Auto** takes any language and several in one
 message ("Сделай мне картинку with neon lights, і додай дощу"). Recognition Auto
@@ -247,8 +249,8 @@ and backend). A running audio.cpp job makes them wait with 409 rather than stop 
 
 ## Local text attachments
 
-Click **Attach document** beside the message box and choose a `.txt`, `.md`, `.csv`, `.json`, `.pdf` or `.docx` file.
-A message can carry up to four: PDF and DOCX up to 64 MB each, text files up to 256 KiB. They are listed above the
+Click **Attach document** in the message box and choose a `.txt`, `.md`, `.csv`, `.json`, `.pdf` or `.docx` file.
+A message can carry up to four: PDF and DOCX up to 64 MB each, text files up to 256 KiB. They are listed at the top of the
 message box and stay for your next questions until you remove them with ✕. Guest users have no Chat.
 
 **PDF pages.** Chat finds the page your question is about: the page number you name ("on page 44"), else the
@@ -427,7 +429,7 @@ Small files retain pinned revision/size identity, with SHA256 for the captured
 configuration files; the LFS weight retains the publisher's SHA256. Metadata
 availability is not real-model acceptance.
 
-**Embedding model** in **Settings → Hardware & Runtime → Documents and RAG**
+**Embedding model** in **Settings → Hardware & Runtime → Chat → Documents and RAG**
 also offers these official, pinned alternatives:
 
 | Model                                                                                                                                                          | Pinned revision                            | Complete download |
@@ -459,7 +461,7 @@ still handles the default model's exact eight files when explicitly invoked idle
 Offline requests use a complete local closure or fail before acquisition and
 compute; a partial directory is insufficient. Model files are not Python package
 installs, so `--skip-dependency-install` alone does not disable their normal
-online preparation. **Settings → Hardware & Runtime → Documents and RAG** has the
+online preparation. **Settings → Hardware & Runtime → Chat → Documents and RAG** has the
 **Embedding model**, with the download size of one you do not have, and the **Embedding device**.
 
 **Embedding device → Auto** keeps txtai's automatic device choice; **CPU** applies to new

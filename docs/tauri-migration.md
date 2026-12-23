@@ -96,7 +96,7 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   Edit 2511 with two images, BiRefNet and BiRefNet v2 background removal, Depth Anything
   3, SAM 3 segmentation (follows the typed prompt), interpolation upscale (no download),
   Krea 2 style reference, Qwen Image 2.1 edit, SDXL base inpainting through the Inpaint
-  action (change stays inside the mask), RGB curves (`Editor → Adjust image`), and
+  action (change stays inside the mask), RGB curves (Editor → **Filters: sharpen, blur, light**), and
   WeVisOne detection/matting (`Editor → Image action`). Mask painting works from the UI.
   Inpaint, Outpaint and Edit are one-click actions that run the model's own ComfyUI
   workflow; they stay alongside **ComfyUI workflow**.

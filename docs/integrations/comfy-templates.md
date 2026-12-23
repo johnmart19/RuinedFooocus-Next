@@ -159,7 +159,7 @@ and CFG.
 
 ### Model modes and options from the templates
 
-Create's **Model options** panel (right after Sampling) is built from ComfyUI's
+**Model options** and **Advanced model options** in the workspaces are built from ComfyUI's
 template data for the selected file's ComfyUI class:
 
 - **Modes.** `comfy_templates.modes()` lists what the class's official templates do,
@@ -176,7 +176,7 @@ template data for the selected file's ComfyUI class:
   `INPUT_TYPES`; choices whose default is a model file are left to RF's downloads.
 - **Advanced options.** The settings of the template's model-specific nodes (every
   node that is not generic plumbing such as loaders, samplers, text encoders, VAE,
-  image I/O or latents, `PLUMBING`) are listed under **Advanced** in each mode: for
+  image I/O or latents, `PLUMBING`) are listed under **Advanced model options** in each mode: for
   example Ideogram 4.6's Snapback (change threshold, blur, feather, shade match),
   its magic prompt's sampling (temperature, top k, top p, max length) and its
   scheduler's mu, std and alpha. Values the request fills in (seed, steps, size,

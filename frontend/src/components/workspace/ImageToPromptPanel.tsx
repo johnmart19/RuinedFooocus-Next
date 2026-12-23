@@ -113,8 +113,8 @@ export const ImageToPromptPanel: React.FC<{
             {
               value: "",
               label: current
-                ? t("Create's model ({name})", { name: current.label })
-                : t("Create's model"),
+                ? t("The model chosen in Images ({name})", { name: current.label })
+                : t("The model chosen in Images"),
             },
             ...targets.map(({ value, label }) => ({ value, label })),
           ]}

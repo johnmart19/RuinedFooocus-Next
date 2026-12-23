@@ -19,6 +19,14 @@ ITEMS = [
 
 
 class VramBudgetTests(unittest.TestCase):
+    def setUp(self):
+        # Not the game that may run on this PC: an earlier test can start the watch for one.
+        from ruinedfooocus.app import game_watch
+
+        patcher = patch.dict(game_watch._game, {"pid": None, "name": None})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_other_processes_on_the_busiest_adapter(self):
         self.assertEqual(
             vram_budget.external_dedicated_bytes(ITEMS, own_pid=10), 2 * GIB + GIB // 2

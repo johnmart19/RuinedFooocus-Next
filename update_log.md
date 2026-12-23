@@ -1,5 +1,20 @@
 ### 22.12.2026
 
+**A clearer app**
+
+- Every page is new: it shows the next step, common choices first, expert options folded with their values visible.
+- **Images, Video, 3D, Audio** start with example prompts, sizes are five shapes to click, and a start picture is asked for once.
+- **Edit & Inpaint** numbers its steps, keeps its tools in one searchable menu, and earlier steps under the picture can be clicked.
+- **Chat** has one bar on top. What Chat may make is a list of switches at the message box, each with an explanation.
+- **Gallery** shows prompts instead of file names, grouped by day. **Models** says what fits your graphics card.
+- **Settings** has one setting per row, says when a change takes effect, and finds settings by plain and technical names.
+- Text is larger, and all four themes reach the contrast of WCAG 2.2.
+
+**Beside a game (Windows)**
+
+- RF notices a full-screen game, works in short turns with pauses and leaves it graphics memory. In a test with GTA V a picture cost 6 % of the frame rate instead of 43 %, and takes about twice as long.
+- A chat model that does not fit beside the game is not loaded; Chat says how much is free.
+
 **LoRAs**
 
 - Characters keep their hair, eyes, ears, horns and accessories in any outfit: RF uses the looks, trigger words and strength their maker gives on Civitai.

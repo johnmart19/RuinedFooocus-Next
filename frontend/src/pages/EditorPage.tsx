@@ -376,7 +376,6 @@ export const EditorPage: React.FC = () => {
   const [colorTextSize, setColorTextSize] = useState(5);
   const [colorMorphOp, setColorMorphOp] = useState("erode");
   const [colorMorphKernel, setColorMorphKernel] = useState(3);
-  const [colorHdrLum, setColorHdrLum] = useState(650);
 
   const [maskOp, setMaskOp] = useState("grow");
   const [maskExpand, setMaskExpand] = useState(16);
@@ -952,7 +951,6 @@ export const EditorPage: React.FC = () => {
         color_text_font_size: colorTextSize,
         color_morphology_operation: colorMorphOp,
         color_morphology_kernel: colorMorphKernel,
-        color_hdr_luminance: colorHdrLum,
       };
     } else if (action === "image-mask") {
       if (paintsMask && !maskData) {
@@ -1077,7 +1075,7 @@ export const EditorPage: React.FC = () => {
     if (!snapshot) return;
     const currentPath = snapshot.current?.path || snapshot.current?.result_path || "";
     if (!currentPath) {
-      pushToast("error", t("No image path available for Create."));
+      pushToast("error", t("This result has no file to use."));
       return;
     }
     replayInCreate({
@@ -1819,8 +1817,9 @@ export const EditorPage: React.FC = () => {
             <ToolCheck
               label={t("Change only what I describe")}
               hint={t(
-                "Asks the model to keep the rest. To be sure, use Inpaint and paint the area: nothing outside it changes.",
-              )}
+'Asks the model to keep the rest. To be sure, use "{tool}": nothing outside the painted area changes.',
+{ tool: t("Change the painted part") },
+)}
               checked={keepRest}
               onChange={setKeepRest}
             />
@@ -2772,16 +2771,6 @@ export const EditorPage: React.FC = () => {
                   onChange={setColorMorphKernel}
                 />
               </>
-            )}
-            {colorOp === "sdr-to-hdr" && (
-              <ToolNumber
-                label={t("Luminance")}
-                min={100}
-                max={4000}
-                step={50}
-                value={colorHdrLum}
-                onChange={setColorHdrLum}
-              />
             )}
           </>
         )}

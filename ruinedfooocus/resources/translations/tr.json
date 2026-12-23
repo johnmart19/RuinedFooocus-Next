@@ -3662,7 +3662,7 @@
   "workspace.audiocpp_browse_hint": "Boyutu ve VRAM'i ile indirilebilecek tüm Audio.cpp modelleri",
   "chat.media_no_model_short": "Bunun için henüz model yüklü değil.",
   "chat.media_no_model": "Sohbet {kind} oluşturabilir, ancak bunun için henüz model yüklü değil.",
-  "create.gligen_hypernetwork_own_file": "GLIGEN düzenleri ve hiper ağlar için kendi SDXL dosyanız gerekir: indirmek için yayımlanmış bir dosya yok. models/gligen veya models/hypernetworks klasörüne koyun, burada görünür.",
+  "create.gligen_hypernetwork_own_file": "GLIGEN düzenleri ve hiper ağlar için kendi SDXL dosyanız gerekir: indirmek için yayımlanmış bir dosya yok. models/images/gligen veya models/images/hypernetworks klasörüne koyun, burada görünür.",
   "create.image_to_prompt_needs_vision": "Bunun için görsel anlayan yerel bir sohbet modeli gerekir ve henüz yüklü değil.",
   "models.component_untested": "denenmedi",
   "create.more_loras_civitai": "Civitai'de {model} için daha fazla LoRA",
@@ -4733,5 +4733,11 @@
   "desktop.at_the_next_start": "Bir sonraki açılışta",
   "desktop.when_the_chat_model_loads": "Sohbet modeli yüklenince",
   "desktop.from_the_next_image": "Sonraki resimden itibaren",
-  "desktop.when_a_change_here_starts_to_work": "Buradaki değişikliğin ne zaman geçerli olacağı"
+  "desktop.when_a_change_here_starts_to_work": "Buradaki değişikliğin ne zaman geçerli olacağı",
+  "desktop.choose_a_model": "Bir model seçin",
+  "desktop.installed_and_ready_to_use": "Yüklendi ve kullanıma hazır.",
+  "desktop.the_model_chosen_in_images_name": "Görsellerde seçilen model ({name})",
+  "desktop.this_result_has_no_file_to_use": "Bu sonucun kullanılacak dosyası yok.",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "Modelden geri kalanı korumasını ister. Emin olmak için \"{tool}\" kullanın: boyanan alanın dışında hiçbir şey değişmez.",
+  "desktop.the_model_chosen_in_images": "Görsellerde seçilen model"
 }

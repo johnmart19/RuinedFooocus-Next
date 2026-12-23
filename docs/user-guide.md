@@ -2,16 +2,16 @@
 
 RuinedFooocus runs as a native **Tauri** desktop application (or over HTTP/WebSocket via `--listen`) backed by a local FastAPI + ComfyUI + audio.cpp server. The left navigation rail groups creative **Workspaces** (**Images**, **Video**, **3D**, **Audio**) alongside **Library & Tools** (**Gallery**, **Models**, **Chat**, **Settings**). Drag the sidebar's edge to make it a compact icon rail; in windows narrower than 768 px the navigation moves above the workspace.
 
-Under each video, audio and 3D model, tags say what it works from: **Text prompt**, **Needs an image / a video / audio** (required, also shown in the model list) and **Optional image / video / audio**.
+The list of video, audio and 3D models says what a model must have, for example **Needs an image**. When a model can work from several things, tags under it name them, such as **Text prompt** and **Optional image**.
 
 Each workspace pairs a **Generate** tab with its dedicated processing/editing tab:
 
-- **Images**: **Generate** starts new images or conditioned runs (`Model`, `Size`, `Upscale`, `Hires fix`, `Styles`, `Sampling`, `LoRAs`, `From image`, `Prompt tools`), while **Edit & Inpaint** opens the interactive mask/painting/upscale/utility Editor (`EditorPage`).
+- **Images**: **Generate** makes new images from a prompt, a picture or both, while **Edit & Inpaint** opens the interactive mask/painting/upscale/utility Editor (`EditorPage`).
 - **Video**: **Generate** configures ComfyUI video models (frames/FPS sliders with duration readout, start image, input video/audio dropzones, spatial size, sampling), while **Process & Edit** opens multi-workflow video tools (`Depth Anything 3`, interpolation, inpainting, outpainting, pose, character replacement, ASR).
 - **3D**: **Generate** configures 3D generators such as TripoSplat (surfacing a centered input dropzone with inline validation when an image is required), while **Process & Texture** handles 3D mesh texturing workflows (`UltraTex`) with interactive 3D viewport previews.
 - **Audio**: A top engine switcher cleanly separates **ComfyUI Audio** (ACE-Step music/SFX creation and editing/cover workflows) from **Audio.cpp** (Kokoro 82M TTS, Fish Audio Drama 3, music/SFX, cloning with reference-voice upload, separation stems, and ASR speech recognition).
 
-Draft prompts, model picks, media inputs, and settings are kept independently for **Images**, **Video**, **3D**, **ComfyUI Audio**, and **Audio.cpp** so switching workspaces or Audio engines never overwrites another workspace's work. The center stage keeps live previews above the **Prompt** dock and **Generate** button (showing inline validation reasons whenever required inputs are missing). Gallery's **Reuse setup** and **Open in Editor** buttons send the result to the matching workspace and engine. Reuse setup replaces the workspace's workflow and model settings with the result's own, so settings you changed since then do not carry over into a result made on defaults.
+Draft prompts, model picks, media inputs, and settings are kept independently for **Images**, **Video**, **3D**, **ComfyUI Audio**, and **Audio.cpp** so switching workspaces or Audio engines never overwrites another workspace's work. The middle of the page shows the live preview and the result; the **Prompt** box and the **Generate** button are below it, with a note of what is still missing. Before the first result it says what to write, offers prompts to click under **Try an example**, and asks for the picture, video or audio the model works from; after that these files are in the settings on the right. Gallery's **Reuse setup** and **Open in Editor** buttons send the result to the matching workspace and engine. Reuse setup replaces the workspace's workflow and model settings with the result's own, so settings you changed since then do not carry over into a result made on defaults.
 
 ## What is stored, and where
 
@@ -40,8 +40,8 @@ data folder:
 
 The last 30 Chat conversations are kept in the browser (or the desktop app's window)
 and open again from **Recent chats**; **Memory** notes are files in the settings
-profile. **Save current defaults** saves the model, sampling preset, size, image
-number, seed, styles, LoRAs, automatic negative prompt and output format, not the prompt or
+profile. **Save current defaults** saves the model, sampling preset, size, number
+of images, seed, styles, LoRAs, automatic negative prompt and output format, not the prompt or
 negative prompt. The
 browser keeps the interface language, text size, theme and the page you were
 on. Your workspace drafts (prompts and settings per workspace, the audio engine,
@@ -53,32 +53,36 @@ them: assistants, wildcard lists and saved PNG settings.
 
 The right inspector of **Images → Generate** has four tabs:
 
-- **Main**: image model, **Workflow** and **Workflow options**, size, image number and seed, **Sampling**, **Sampling & model guidance** (CFG guidance, PAG, sampling shift, resize mode, FreeU, differential diffusion, tiled VAE), **Upscale**, **Hires fix**, **Styles**, **Saved settings (PNG)** and **Output format & defaults** with **Save current defaults**. **Qwen Layered** appears for layered models.
+- **Main**: what you set most often comes first: **Image model**, **Size**, **Number of images**, **Seed** and **Model options** (the model's own switches, such as Turbo mode). Below are sections to open when you need them; closed, several show what is set: **Styles**, **Upscale**, **More detail and faces (Hires Fix)**, **Advanced model options**, **Sampling**, **Workflow**, **Expert settings** (CFG guidance, PAG, sampling shift, resize mode, FreeU, differential diffusion, tiled VAE), **Saved settings (PNG)** and **Output format & defaults** with **Save current defaults**. **Qwen Layered** appears for layered models.
 - **Models**: installed **Models**, **LoRAs** (with **Only LoRAs that fit this model** and **Scheduled LoRA**), **Embeddings** and **Components** (the model's text encoders and VAE, **Download missing**, and for SDXL a local YAML recipe, **SDXL Refiner** and **Hypernetwork**). Lists show as **Cards** or **Compact**.
 - **From image**: **Reference images**, **Image to image & ControlNet**, **Reference adapter** and **GLIGEN Grounded Layout**.
 - **Prompt tools**: **One Button Prompt**, **Prompt variations**, **Qwen Image 2.1 prompt enhancement**, **Rewrite with chat model**, **Image to prompt** and **Wildcards**.
 
-A tab shows only what the selected model uses. Sections that can be folded show how many of their settings you changed, with a button that resets them.
+**Video**, **3D** and **Audio** have one panel in the same order: the model, the files it needs, **Model options** (**Voice and speech** for speech models), length, size and seed, then **Advanced model options**, **Sampling** and **Workflow**.
+
+A panel shows only what the selected model uses. Sections that can be folded show how many of their settings you changed, with a button that resets them.
+
+**Negative prompt**, under the prompt box, opens a second box for what should not appear. It is there for models that read one.
 
 **Reuse settings from Civitai, Forge or A1111:** copy the generation data and paste it into the prompt box. **Use these settings** then sets the prompt, negative prompt, size, seed, model and sampling. If that model is not installed, the current one stays with its own steps and sampler.
 
-**Make a large picture:** turn on **Hires fix** with the seed of a picture you like. It draws the same picture, enlarges it and refines it. Above about 3 megapixels the refining works in overlapping tiles, so 4096×3072 stays clean and needs no more memory than a smaller one. When the workflow's speed LoRA is installed (Anima has one), the refining uses it with 4 steps: about 1½ minutes in total on an RX 7900 XTX. Use an upscaler made for the kind of picture and a denoise of about 0.3. With Turbo or another model without CFG, RF keeps that refining light, because more would smear the lines.
+**Make a large picture:** open **More detail and faces (Hires Fix)**, turn on **Enable two-pass Hires Fix** and use the seed of a picture you like. It draws the same picture, enlarges it and refines it. Above about 3 megapixels the refining works in overlapping tiles, so 4096×3072 stays clean and needs no more memory than a smaller one. When the workflow's speed LoRA is installed (Anima has one), the refining uses it with 4 steps: about 1½ minutes in total on an RX 7900 XTX. Use an upscaler made for the kind of picture and a denoise of about 0.3. With Turbo or another model without CFG, RF keeps that refining light, because more would smear the lines.
 
-**Refine faces** (in the Hires fix section, also without Hires fix) finds every face, draws it again on its own and blends it back: eyes and lines get sharper, also for small faces in a group. It works for drawings and photos. The face finder (11.5 MB) is downloaded the first time.
+**Refine faces** (in the same section, also without Hires Fix) finds every face, draws it again on its own and blends it back: eyes and lines get sharper, also for small faces in a group. It works for drawings and photos. The face finder (11.5 MB) is downloaded the first time.
 
-**A 3D character from one picture with all sides:** let an image model draw the same person four times in a row (front, side in profile, back, other side) on a plain background, at 1792×896 or larger. The style **Character from all sides** writes that part of the prompt for you (Krea 2 and Ideogram draw it best). Hires fix with **Refine faces** keeps the small faces sharp. Give that picture to the **Pixal3D** or **Hunyuan3D multi-view** workflow in **3D**: RF finds the figures, tells front, side and back apart, mirrors a missing side and hands them over. It says so when a side is missing. Crop areas you set yourself are kept. Arms held away from the body (an A-pose or T-pose) give the cleanest shape.
+**A 3D character from one picture with all sides:** let an image model draw the same person four times in a row (front, side in profile, back, other side) on a plain background, at 1792×896 or larger. The style **Character from all sides** writes that part of the prompt for you (Krea 2 and Ideogram draw it best). Hires Fix with **Refine faces** keeps the small faces sharp. Give that picture to the **Pixal3D** or **Hunyuan3D multi-view** workflow in **3D**: RF finds the figures, tells front, side and back apart, mirrors a missing side and hands them over. It says so when a side is missing. Crop areas you set yourself are kept. Arms held away from the body (an A-pose or T-pose) give the cleanest shape.
 
 **3D quality** (Pixal3D and similar workflows): **High** and **Best** keep fine details such as hair, eyes and buckles, with 2 or 3 million triangles and an 8K texture. They take 6 to 7 minutes on a 24 GB card and make files of about 150 MB; cards under 15 GB get a smaller shape grid. **Standard** is the workflow as published. Values you set yourself under it are kept.
 
-**Which model?** In **Images → Generate** the buttons **Banner, poster**, **Photo**, **Anime** and **Quick** pick a fitting
+**Which model?** In **Images → Generate**, under **Image model**, the buttons **Banner, poster**, **Photo**, **Anime** and **Quick** pick a fitting
 installed model. Without one, the button shows what it would download, how large that is, the free space and the
 licence; nothing is downloaded before you click **Download**. The list below the buttons has every model.
 
 **See what RF is doing:** the progress box at the bottom of the sidebar opens the **Queue**: every running and waiting job with its model, step, live preview and Stop, also jobs from the Editor, Chat or another program.
 
-**Save a size:** choose **Custom...** under **Size**, type a width and height, name it and click **Save size**. It is listed for that model family until you select it and click **Remove saved custom size**.
+**Save a size:** type a width and height under **Size**, name it and click **Save size**. It is listed for that model family until you select it and click **Remove saved custom size**.
 
-**Images → Edit & Inpaint** edits an existing image: see [Editing images](#editing-images). In **Video → Process & Edit**, **3D → Process & Texture**, and **Audio → Process & Clone**, the source bar provides **Choose from Gallery**, **Latest generated**, and **Upload**, and speech recognition shows copyable **Recognized text** below the stage.
+**Images → Edit & Inpaint** edits an existing image: see [Editing images](#editing-images). In **Video → Process & Edit**, **3D → Process & Texture**, and **Audio → Process & Clone**, open a file with **Upload**, **Gallery** or **Latest generated**, or drop one there; speech recognition shows copyable **Recognized text** below the stage.
 
 When the working area is narrow or text is enlarged, the stage, prompt dock, and inspector stack cleanly and scroll without clipping.
 Text size, language and theme apply at once; see [Settings](settings.md) for the rest.
@@ -86,7 +90,7 @@ Point at a control to read its hint.
 
 ## Image models
 
-- **Models → Installed** lists the model files on this PC, by media (Images, Video, 3D, Audio, Chat) and type, as **Cards** or **Compact**. **Models → Download** finds new ones: **Recommended** (cards by task, with thumbnails or **Play sample**), **Civitai** for images and video, **audio.cpp** for audio and **Discover** for chat. Each shows its download size, and where known its estimated VRAM against your GPU's memory.
+- On the **Models** page choose **Installed** or **Download** first, then the kind: Images, Video, 3D, Audio or Chat. **Models → Installed** lists the model files on this PC by type, as **Cards** or **Compact**. **Models → Download** finds new ones from the **Source** on the right: **Recommended** (cards by task, with thumbnails or **Play sample**), **Civitai** for images and video, **audio.cpp** for audio and **Discover** for chat. Each card shows its download size and, where known, its estimated VRAM with **Fits on the GPU** or **Uses system RAM, slower**.
   Card previews are small stills of the publisher's pictures. A model shown only by
   videos or animations gets a frame of one (Civitai renders it; a Hugging Face clip
   is decoded locally). Search and the filters narrow the list. Downloads show their
@@ -107,16 +111,17 @@ Point at a control to read its hint.
   See [ComfyUI-native design](comfyui-native-design.md).
 - **Models → Download → Recommended** lists every task ComfyUI's templates cover (text to image, image edit,
   inpaint, ControlNet, upscaling, background removal, depth and more). Each task shows the models
-  that can do it with their download size; pick one to download it or open it.
-- **Workflow options** in each workspace lists the selected model's own options from its official
-  ComfyUI template (for example magic prompt, turbo mode, prompt enhancement). They
-  apply when Generate runs the template. Its **Workflow** list picks any official
+  that can do it with their download size: **Download** fetches one, **Use this model** opens it.
+- **Model options** in each workspace lists the selected model's own options from its official
+  ComfyUI template (for example magic prompt, turbo mode, prompt enhancement); the rarely
+  used ones are under **Advanced model options**. They
+  apply when Generate runs the template. The **Workflow** list picks any official
   ComfyUI template for the model (for example relight or depth control); images come
   under **From image**. Automatic picks one from the request and names it ("Automatic ·
   Text to image"); only that workflow's options show and are sent, and options you
   set for another of the model's workflows come back when your inputs change back.
   A workflow that reads input images says which are missing and takes you to them.
-- Some workflow options have their own editors. The settings panel shows a small
+- Some of these options have their own editors. The settings panel shows a small
   picture with **Edit crops**, **Edit layout** or **Edit curves**, which opens a large
   editor: crops share one canvas (on the source image when it is known), layout
   boxes can be drawn, moved, resized and described, and each tone curve gets a large
@@ -131,10 +136,10 @@ Point at a control to read its hint.
   the shapes differ). Regions outside the image are marked **Outside**, and
   **Done** stays disabled until every crop fits.
 - While Automatic works out which workflow to run, its settings wait; if it cannot,
-  the message under **Workflow** offers **Retry**, and Generate waits until it can.
-  When no workflow fits your inputs, Automatic says why (for example, that the
+  the message under the model offers **Retry**, and Generate waits until it can.
+  When no workflow fits your inputs, **Workflow** says why (for example, that the
   workflow starts from an image) and offers **Add a source image** when that is the
-  reason; Generate is blocked until the inputs change or you pick a workflow. **Edit & Inpaint** also lists ComfyUI's basic image workflows that need
+  reason, else **Pick a workflow**; Generate is blocked until the inputs change or you pick a workflow. **Edit & Inpaint** also lists ComfyUI's basic image workflows that need
   no model, such as colour adjustment.
 - Generate always uses what the page shows: it waits for a sampling change you just
   made and for the selected workflow's settings to load. If they fail to load, the
@@ -143,12 +148,12 @@ Point at a control to read its hint.
   sample without CFG (Ideogram 4.6, Flux 2) hide the negative prompt, CFG, Clip skip,
   CFG normalization, guidance modes and PAG; LCM noise appears only with the `lcm`
   sampler; VAE decoding is hidden for pixel-space models; the SDXL refiner export
-  shows only for SDXL. **Workflow options**, right after the **Workflow** list, shows what the
+  shows only for SDXL. **Model options** shows what the
   model's ComfyUI templates offer (for Ideogram 4.6 the magic prompt, and under
-  **Advanced options** its Snapback settings); see [Ideogram 4.6](integrations/ideogram46.md).
+  **Advanced model options** its Snapback settings); see [Ideogram 4.6](integrations/ideogram46.md).
 - Safetensors and GGUF checkpoints, including UNet-only files. **Images → Models → Components** lists the text
   encoders and VAE the selected model needs, with their sizes; **Download missing** fetches those you do not have.
-  The same choices are in **Models → Installed**: select the checkpoint and open **Component overrides**.
+  The same choices are in **Models → Installed**: select the checkpoint and open **Components**.
   ComfyUI detects checkpoint configuration directly. Each workflow uses its own text encoder and VAE
   when you have them; a component you chose, or one built into the checkpoint, takes their place.
 - Select a checkpoint in **Models → Installed** for **Inspect & check weights** and
@@ -166,8 +171,8 @@ Point at a control to read its hint.
 
 ## Prompts and styles
 
-- **Images → Main → Styles** groups visual styles by category. Select several to apply them in
-  order when generating, or add `<style:name>` directly. Search keeps selections in other groups.
+- **Images → Main → Styles** opens a list that groups visual styles by category. Select several to apply them in
+  order when generating, or add `<style:name>` directly. The closed section names the chosen ones. Search keeps selections in other groups.
   **Bake into prompt** writes the selected styles into the prompt and clears the selection.
   **Undo prompt change** below the prompt takes back a bake, a rewrite or a described picture, until you type.
   Styles come from `settings/styles.csv` and the bundled catalog.
@@ -203,7 +208,7 @@ Point at a control to read its hint.
 - **Several LoRAs of one character** together overdo it at full strength: **Share the strength** lowers them.
 - **Prompt tools → One Button Prompt → New random prompt for every image** lets One Button write each image's
   prompt instead of the typed one. **One Button Prompt options → Save preset** keeps your options as a preset.
-- Put `---` on its own line to queue several prompts. Automatic negative prompt is available.
+- Put `---` on its own line to queue several prompts. **Automatic negative prompt** is under **Output format & defaults**.
 - **Images → Models → LoRAs → Scheduled LoRA** adds up to eight local LoRA or checkpoint sources
   with **Keyframes** (manual step starts `0–1` and strengths), **Interpolated** (`Linear`,
   `Ease in`, `Ease out`, `Ease in / out`, start/end steps, start/end strengths, and
@@ -246,10 +251,11 @@ with every checkpoint or text encoder. Adding a reference edits prompt text only
 
 ### Editing images
 
-Open an image with **Latest generated**, **Choose from Gallery** or **Upload**, or send one with **Open in Editor**
+Open an image with **Upload**, **Gallery** or **Latest generated**, drop one on the page, or send one with **Open in Editor**
 from Gallery. Before you open one, the Editor shows the newest Gallery image.
 
-**What do you want to do?** sets everything up for the common edits, with a fitting installed model:
+**What do you want to do?** sets everything up for the common edits, with a fitting installed model. The panel then
+shows the steps to take, and **Run** at its foot starts the edit:
 
 | Choice                       | What you do                                                                                         |
 | ---------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -265,84 +271,90 @@ from Gallery. Before you open one, the Editor shows the newest Gallery image.
 paint exactly: an object that changed only partly under the brush is finished. For a word or a text, always paint the
 place: in a whole picture the model often changes the wrong one.
 
-**Add an example picture** (Change a part, Change the whole picture) shows the model what the new thing must look like:
+**Example picture (optional)** (Change a part, Change the whole picture) shows the model what the new thing must look like:
 a photo of the exact product or person. Without one the model invents it. Describe the new thing too ("the black
 phone from the second picture, seen from the back"): "the one in the second picture" alone often keeps the old one.
 
-**All tools and settings** shows every tool:
+**All tools and settings** shows every tool; **Back to the simple view** returns to the common edits:
 
-1. Choose an **Image action**. The buttons **All**, **AI Edit**, **Mask & Cutout**, **Restore & Upscale** and
-   **Adjust & Compose** narrow the list.
+1. Choose an **Image action**. The list is in groups and has a search.
 2. Set its options, and paint or click on the image if the action needs it.
 3. Click **Run**. The result becomes the current image and the next action works on it.
 
-**Undo** and **Redo** move through the results, which are shown in a strip below the image; the original file is never
-changed. **Original** shows the image you started with. **Histogram** draws the red, green, blue and brightness curves.
-**Save to Gallery** and **Download** keep the current result. **Send to Generate** uses it as the input image of a new
-generation, **Make 3D** and **Animate** hand it to the 3D and Video workspaces.
+**Undo** and **Redo** move through the results. They are shown as steps below the image: click one to go to it. The
+original file is never changed. **Original** shows the image you started with. **Save to Gallery** and **Download** keep
+the current result.
 
-| Group             | Image action                                                 | What it does                                                                                 |
-| ----------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| AI Edit           | **ComfyUI workflow**                                         | Runs an official ComfyUI workflow (below)                                                    |
-|                   | **Change by prompt**                                         | Changes the whole image as the prompt describes                                              |
-|                   | **Change the painted part**                                  | Changes only what you paint over                                                             |
-|                   | **Add space around**                                         | Adds new picture on the sides you give a margin                                              |
-|                   | **Paint and crop**                                           | Paint on the image with a brush, colour and eraser; **Apply painting** keeps it              |
-| Restore & Upscale | **Enlarge**                                                  | Enlarges it with an upscaler, by its own factor or to a target size                          |
-|                   | **Restore (SeedVR2)**                                        | Repairs a blurred or damaged image                                                           |
-| Mask & Cutout     | **Remove background**                                        | Cuts the subject out onto transparency                                                       |
-|                   | **Detect objects (RT-DETR)**                                 | Draws a box around each object                                                               |
-|                   | **Segment (SAM)**                                            | Cuts out, or makes a mask of, what you point at, box or name                                 |
-|                   | **Detect objects (WeVisOne)**, **Cut out finely (WeVisOne)** | Finds or cuts out what you describe in words                                                 |
-|                   | **Make or change a mask**                                    | Makes a mask from the image or changes one                                                   |
-| Adjust & Compose  | **Filters: sharpen, blur, light**                            | Blur, sharpen, brightness, contrast, RGB curves and colour effects                           |
-|                   | **Resize, crop, turn**                                       | Resizes, crops, pads, rotates, flips or straightens                                          |
-|                   | **Colors and text**                                          | Blends with or takes the colours of a reference, reduces colours, adds text, morphology, HDR |
-|                   | **Put on a background**                                      | Puts the current image on a background                                                       |
-|                   | **Image grid**                                               | Joins the current image and others into one sheet                                            |
+**More**, above the image, has the rest:
 
-The AI Edit actions need an **Image model**, except **Paint and crop** and workflows that bring their own; the others need no image model and no prompt.
+- **Send to Generate** uses the picture as the input image of a new generation.
+- **Make 3D** and **Animate** save it and hand it to the 3D and Video workspaces.
+- **Use as mask** turns a result, such as a cutout, into the mask for the picture before it.
+- **Histogram** draws the red, green, blue and brightness curves.
+
+| Group             | Image action                                                 | What it does                                                                                                 |
+| ----------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| AI Edit           | **Change by prompt**                                         | Changes the whole image as the prompt describes                                                              |
+|                   | **Change the painted part**                                  | Changes only what you paint over                                                                             |
+|                   | **Add space around**                                         | Adds new picture on the sides you give a margin                                                              |
+|                   | **Paint on the picture**                                     | Draws on the image with a brush, colour and eraser; **Apply painting** keeps it                              |
+|                   | **ComfyUI workflow**                                         | Runs an official ComfyUI workflow (below)                                                                    |
+| Mask & Cutout     | **Remove background**                                        | Cuts the subject out onto transparency                                                                       |
+|                   | **Segment (SAM)**                                            | Cuts out, or makes a mask of, what you point at, box or name                                                 |
+|                   | **Detect objects (RT-DETR)**                                 | Draws a box around each object                                                                               |
+|                   | **Detect objects (WeVisOne)**, **Cut out finely (WeVisOne)** | Finds or cuts out what you describe in words                                                                 |
+|                   | **Make or change a mask**                                    | Makes a mask from the image or changes one                                                                   |
+| Restore & Upscale | **Enlarge**                                                  | Enlarges it with an upscaler, by its own factor or to a target size                                          |
+|                   | **Restore (SeedVR2)**                                        | Repairs a blurred or damaged image                                                                           |
+| Adjust & Compose  | **Filters: sharpen, blur, light**                            | Blur, sharpen, brightness, contrast, RGB curves and picture effects                                          |
+|                   | **Resize, crop, turn**                                       | Resizes, crops, adds a border, turns, mirrors or straightens                                                 |
+|                   | **Colors and text**                                          | Blends with or takes the colours of a second picture, reduces colours, thickens or thins shapes, writes text |
+|                   | **Put on a background**                                      | Puts the current image on a background                                                                       |
+|                   | **Image grid**                                               | Joins the current image and others into one sheet                                                            |
+
+The AI Edit actions need an **Image model**, except **Paint on the picture** and workflows that bring their own; the others need no image model and no prompt.
 
 **Denoise** sets how much an edit may change: 0.35 keeps the picture and changes its rendering, 0.55 keeps the
 composition, 0.8 mostly follows the prompt. Models made for editing (Qwen Image Edit, Flux Kontext and others) follow an
-instruction such as "make it night"; with other models, such as Anima, describe the picture you want to see. Lettering
+instruction such as "make it night": for them the slider is called **Strength** and stays on **Auto** until you move it. With other models, such as Anima, describe the picture you want to see. Lettering
 comes out garbled at low and middle values: paint it out first, or use an edit model.
 
-**Inpainting.** Paint over the area to change. **Mask grow (px)** adds room around it so the edit blends in, and **Resize
-mode** says what happens when the size differs: **Preserve**, **Pad** or **Crop**. **Upload mask PNG** uses a mask you
-have instead of the brush: white changes, black stays. After **Remove background**, **Segment (SAM)** or
-another tool, **Use as mask** above the picture goes back to the picture before it and paints that result as the mask;
-change it with the brush and **Eraser**. The painted mask is cleared after each run.
+**Inpainting.** Paint over the area to change. **Mask grow (px)** adds room around it so the edit blends in. **If the
+model needs another size** says what happens to the picture: **Keep the picture's size**, **Add a border** or **Fill and
+cut the edges**. **Upload mask PNG** uses a mask you have instead of the brush: white changes, black stays. After
+**Remove background**, **Segment (SAM)** or another tool, **More → Use as mask** goes back to the picture before it and
+paints that result as the mask; change it with the brush and **Eraser**. The painted mask is cleared after each run.
 A small area, such as eyes or a hand, is repainted on an enlarged cutout and put back into the picture, so it gets
 full detail and the rest stays untouched. **Stop** ends a running edit.
 
-**Replacing a background.** **Guided workflow**, at the bottom of the panel, takes you through it. **New background, then
+**Replacing a background.** **Guided workflow**, at the bottom of **All tools and settings**, takes you through it. **New background, then
 refine and upscale** cuts the subject out, places it on an image you choose, refines the result with a prompt and
 upscales it; **Background from a prompt, then refine and upscale** makes the background first; **Refine and upscale**
 does the last two steps. Each step sets the action for you: check it and click **Run**, or **Skip** it. Undo steps back
 through them, and **End workflow** keeps the image as it is.
 
-By hand: **Remove background**, then **Put on a background**. Choose the background with **From Gallery** or
-**Upload background**; the current image goes on top of it. X, Y, width and height place it (0 is automatic), **Blend
-mode** sets how the two mix, and **Composition mask** shows it only where you paint.
+By hand: **Remove background**, then **Put on a background**. Drop the background into **Background image**, click there
+to upload one, or take one from the Gallery; your picture goes on top of it. **From the left (px)**, **From the top
+(px)**, **Width** and **Height** place it (a width or height of 0 is automatic), **Blend mode** sets how the two mix, and
+**Only where I paint** shows your picture only where you paint.
 
-**Upscaling** keeps a cutout transparent. Leave the target width and height at 0 to enlarge by the upscaler's own factor.
+**Upscaling** keeps a cutout transparent. Leave **Width** and **Height** at 0 to enlarge by the upscaler's own factor.
 
 **Segmenting.** **Segment by** chooses how you point at things: **Points** (left-click what to keep, right-click what to
 leave out; **Undo point** removes the last one), **Boxes** (drag a box around each object) or **Text (SAM 3)**
-(categories such as `person:2, dog`). Boxes and text take a maximum number of instances and can return one image per
-object. The result is a transparent cutout or a black-and-white mask.
+(categories such as `person:2, dog`). For boxes and text, **Max objects** limits how many are taken, and
+**One image per object** returns each on its own. The result is a transparent cutout or a black-and-white mask.
 
-**Detecting.** RT-DETR finds everyday objects: choose one under **Class filter** or leave it on all. WeVisOne finds what
+**Detecting.** RT-DETR finds everyday objects: choose one under **What to find** or leave it on **Everything it knows**. WeVisOne finds what
 you name, one label per line; its matting returns a cutout, a grayscale matte or an overlay. WeVisOne needs an installed
 WeVisOne-VL 2B or 4B encoder.
 
-**Masks.** **Mask operation** grows or shrinks a mask (**Tapered corners** rounds it), feathers each edge separately,
-takes one colour channel, selects a colour or a brightness threshold, or inverts it.
+**Masks.** **Mask operation** offers **Make larger or smaller** (**Tapered corners** rounds it), **Fade out at the picture
+sides**, **From one color**, **Make it black and white**, **From a color channel** and **Swap inside and outside**.
 
 **Adjusting.** **Adjustment mode** offers these; all keep the size and transparency:
 
-- **GLSL Shader effect**: invert, grayscale, posterize, auto contrast, auto color, levels (black point, white point and
+- **Picture effects**: invert, grayscale, posterize, auto contrast, auto color, levels (black point, white point and
   gamma), reduce noise, sharpen, sepia, saturation, vibrance, exposure, midtones, temperature, tint, hue shift and
   vignette. An amount of 0 changes nothing. Images may have up to 4 megapixels and 4096 pixels per side. Without a
   usable GPU they run on the processor.
@@ -350,26 +362,28 @@ takes one colour channel, selects a colour or a brightness threshold, or inverts
   double-click a point to remove it.
 - Blur, sharpen, brightness and contrast filters. The radius must be smaller than the image's width and height.
 
-**Limit adjustment to painted selection mask** changes only what you paint over (not for curves).
+**Only where I paint** changes only what you paint over (not for curves).
 
-**Transforming.** **crop** cuts out a width and height, starting X and Y pixels from the top left. **crop-to-mask** crops to the part you paint over. **pad** adds the margins you enter; **Feather** blends them into the picture, 0 leaves it as it is. **Straighten** turns by any angle and crops so there are no empty corners. **Resize** offers **AMD FSR**
-interpolation: FSR 4, 3 and 2 run on supported GPUs once the AMD runtime is built, FSR 1 on any device, also the
-processor.
+**Transforming.** **Transform operation** offers **Resize**, **Crop**, **Crop to the painted part**, **Add a border**,
+**Turn**, **Mirror** and **Straighten**. **Crop** cuts out a width and height, starting at **From the left (px)** and
+**From the top (px)**. **Add a border** adds the margins you enter; **Soft edge (px)** blends them into the picture, 0
+leaves it as it is. **Straighten** turns by any angle and crops so there are no empty corners. **Resize** offers **Sharp
+(AMD FSR)** as its **Method**: FSR 4, 3 and 2 run on supported GPUs once the AMD runtime is built, FSR 1 on any device,
+also the processor.
 
-**Colour and text.** Blending and colour transfer need a reference image. The text overlay goes at the top or bottom.
-SDR to HDR brightens a picture for HDR displays, up to the **Luminance** you set.
+**Colour and text.** Blending and taking colours need a **Second picture**. Text goes at the top or bottom.
 
 ### ComfyUI workflows in the Editor
 
 **Image action → ComfyUI workflow** runs any official ComfyUI workflow on the current image:
 
-- **Model workflows** come from the selected image model (edit, style reference, inpaint,
+- Workflows marked **Model** come from the selected image model (edit, style reference, inpaint,
   ControlNet, relight, layers and more). A workflow built on the model's base checkpoint runs
   your selected checkpoint, fine-tunes included; a workflow built on a dedicated model (for
   example Qwen Image Edit) runs that model and names it in the panel.
-- **Tool workflows** (upscale, background removal, depth, segmentation...) run as ComfyUI ships them.
-- A workflow that is not fully installed says it **downloads its files on the first run**,
-  model and tool workflows alike; workflows built only from ComfyUI nodes need no download.
+- Workflows marked **Tool** (upscale, background removal, depth, segmentation...) run as ComfyUI ships them.
+- A workflow that is not fully installed shows its download size and fetches the missing files on
+  its first run, model and tool workflows alike; workflows built only from ComfyUI nodes need no download.
 - A workflow with a prompt enhancer receives your text as its user prompt; the enhancer's
   own instructions stay as ComfyUI ships them.
 - Inpainting workflows switch the canvas to mask painting: paint the area to change. Only the
@@ -380,13 +394,13 @@ SDR to HDR brightens a picture for HDR displays, up to the **Luminance** you set
 - Workflows that take several images show a slot for each extra image; choose or drop them
   before Run, and remove one with its ✕.
 - Each workflow's own options (turbo mode, strengths, steps...) appear under it, with
-  rarely used ones under **Advanced**, grouped by the part of the workflow they belong to.
+  rarely used ones under **Advanced options**, grouped by the part of the workflow they belong to.
   Settings that only apply with a switch in one state (Turbo mode off, prompt enhancer on)
   appear only in that state.
 
 ### Videos, audio and 3D models in the Editor
 
-Open a video, audio clip or 3D model from **Gallery**, a workspace's **Editor** or
+Open a video, audio clip or 3D model from **Gallery**, with **Process** above a workspace's result, or with
 **Upload**, and the Editor shows it with every installed ComfyUI workflow that takes
 that kind of file: for videos upscale, frame interpolation, depth and pose maps,
 inpainting, editing and video-to-video; for audio ACE Step editing and music cover;
@@ -454,7 +468,7 @@ Results are saved in the outputs folder with their settings and appear in the
 Gallery's **3D** tab (renders under **Images**). 3MF files open in the viewer; STEP
 files show a picture of the mesh and a download button.
 
-Install or update Sculta in **Settings → Hardware & Runtime → Sculta mesh tools**,
+Install or update Sculta in **Settings → Hardware & Runtime → Updates and tools → Sculta mesh tools**,
 or when a Sculta tool asks. RF downloads the CLI for your OS (about 5 MB) from
 Sculta's latest GitHub release into `repositories/sculta`, and checks it against both
 the release's SHA-256 digest and its checksum file before unpacking. Sculta reads
@@ -469,15 +483,15 @@ memory, with **Install audio.cpp**, **Update audio.cpp** or **Reinstall**.
 Below it, chips filter by kind (Text to speech, Music and sound, Talking video,
 Voice conversion, Audio tools, Speech recognition, Speech analysis), a menu picks
 the support level, and **Installed** shows only models you have. Each model is a
-card with its kind, where it runs here (ROCm or CUDA, Vulkan, CPU), the version
-its button downloads, that version's download size and estimated VRAM (orange
-when it is more than the GPU has), and **Download**. A running download shows a
+card with its kind, the version its button downloads, that version's download size and
+estimated VRAM, **Fits on the GPU** or **Uses system RAM, slower**, a note when it runs on
+the CPU, and **Download**. A running download shows a
 progress bar with bytes, percent and Cancel, and keeps going if you leave the
 page. Cards are sorted by where they run, fastest first: ROCm or CUDA, then
 Vulkan, then CPU.
 
-Clicking a card opens its details: what it does and where in RF (for example
-"Voice Cloning · Editor"), its support note, its languages, a **Model** menu when
+Clicking a card opens its details: where it runs here (ROCm or CUDA, Vulkan, CPU), what it
+does and where in RF (for example "Voice Cloning · Editor"), its support note, its languages, a **Model** menu when
 the family has several models, and every **Version** with its size and VRAM. The
 largest version that fits your GPU is marked **Best for your GPU**, and a line
 says what its precision costs in quality. Download fetches the chosen version and
@@ -492,7 +506,7 @@ The support menu has three levels:
   word list for voice design).
 - **Experimental:** runs, with its limit stated in the details (for example a
   model that runs on the CPU, or one that needs score files audio.cpp does not
-  make). Its card has a warning mark.
+  make). Its card is marked **Experimental**.
 - **Not supported:** cannot run on this computer, each with the reason: an
   operation audio.cpp's backend lacks, a model larger than the GPU's memory, or a
   bug in audio.cpp's build for this system. These offer no download.
@@ -503,8 +517,8 @@ support level is RF's verification.
 On AMD GPUs, RF runs audio.cpp's Vulkan build, which is faster for most models.
 AuK, Ditto, SoulX FlashHead, LiveAvatar and SheetSage2 need operations that build
 lacks, so RF runs them on audio.cpp's ROCm build instead. RF downloads that build
-next to the Vulkan one the first time you use one of these models, and marks their
-cards ROCm. The record behind the tabs is
+next to the Vulkan one the first time you use one of these models; their details say
+they run on ROCm. The record behind the tabs is
 `ruinedfooocus/resources/audiocpp-verification.json`.
 
 While online, starting an audio.cpp job downloads any missing files from its
@@ -540,9 +554,9 @@ already installed. In Offline mode, install those files before running the job.
 - **From Chat:** ask for a spoken dialogue ("a woman asks a British man about his
   trip"). Chat picks a dialogue model, writes the text in that model's format and
   chooses a preset voice for each speaker.
-- Settings are grouped: **This run** (the common ones up front, the rest under
-  Advanced), **Adapter** and **Model settings** (changing these reloads the
-  model). Voices and languages show readable names with their code, for example
+- The common settings are under **Voice and speech**, or **Model options** for music and
+  sounds. The rest are under **Advanced model options**, grouped as **This run**,
+  **Adapter** and **Model settings** (changing these reloads the model). Voices and languages show readable names with their code, for example
   "Heart · American English, female (af_heart)" or "Japanese (ja)". Settings the
   model would ignore for the task are not shown (input-audio settings appear only
   where there is input audio).
@@ -575,7 +589,7 @@ results are in the Gallery under Audio, with a download.
 The **Video**, **3D** and **Audio** workspaces in the sidebar each list their
 installed models. Each shows only what its ComfyUI workflow uses:
 video models take a prompt, size, length, frame rate and an optional start image
-(offered in the middle of the empty stage as well as under the settings);
+(asked for in the middle of the page before the first result, then in the settings);
 audio models a description, duration, lyrics (ACE Step) and an optional input clip;
 3D models an input image and no prompt. Audio plays in a waveform player with seek
 and zoom; 3D models (glTF, OBJ, STL, PLY, 3MF and Gaussian splats) open in a viewer you
@@ -681,8 +695,8 @@ the memory meter in the sidebar shows what it holds):
   The environment variable `RF_GAME_SHARE` sets RF's part of the time (0.5 by default,
   1 turns the pauses off).
 - **The system is low on RAM** while RF keeps models in system memory.
-- **Idle** for the minutes set in Settings (`unload_idle_minutes`, 15 by default;
-  0 turns this off).
+- **Idle** for the minutes set in **Settings → Hardware & Runtime → Images** (**Free idle
+  models after (minutes, 0 = never)**; 15 by default).
 
 - **MIDI** results play in the window with a simple built-in synth, and **Save as WAV**
   renders them to audio. The MIDI file keeps every instrument for a music app.
@@ -725,15 +739,15 @@ Where to find less common controls:
 - PhotoMaker references: **Images → From image → Reference adapter**.
 - YAML checkpoint recipes: **Images → Models → Components**.
 - **Chat model diagnostics**, **Documents and RAG**, **Refresh chat runtime** and **Reasoning defaults**:
-  **Settings → Hardware & Runtime**.
+  **Settings → Hardware & Runtime → Chat**.
 
 The workspaces show each model's own guidance options and hide the ones that do nothing for it:
 
-- **Sampling & model guidance:** CFG normalisation (strength, before-CFG, and Lens's recipe
+- **Expert settings:** CFG normalisation (strength, before-CFG, and Lens's recipe
   strength), the Qwen Image 2.1 schedule, MOSS edit format/strength and skip layer guidance,
   HiDream O1 noise scale and seam smoothing. LCM noise options appear while the sampler is `lcm`;
   VAE tile size and overlap appear with **Tiled VAE** (not for pixel-space models).
-- **Hires fix:** the seed of the second pass, and the latent upscale method with the Latent upscaler.
+- **More detail and faces (Hires Fix):** the seed of the second pass, and the latent upscale method with the Latent upscaler.
   The upscaler list includes upscalers you added yourself (`.safetensors`, read once
   to learn their scale). A Hires image saves its Hires settings and both sizes
   (the file's, and the first pass as `generation_width/height`), so **Reuse setup** makes
@@ -779,9 +793,10 @@ your own file in models/images/gligen or models/images/hypernetworks and it is l
 
 ### Inputs, size and output of a new image
 
-- **Size** lists the selected model's recommended sizes, your saved sizes and **Custom...**, with **Width**, **Height**
-  and a button that swaps them. **Follow model recommended size** changes the size with the model; choosing a size
-  turns it off. PNGs keep the size they were made at.
+- **Size** has buttons for the shapes the model offers: **Square**, **Portrait**, **Tall**, **Landscape** and **Wide**.
+  The list below them has the model's recommended sizes and your saved ones; **Width** and **Height** take any other
+  size, and the button between them swaps the two. **Use model recommended size** changes the size with the model;
+  choosing a size turns it off. PNGs keep the size they were made at.
 - **From image → Image to image & ControlNet** starts from an **Input image**. **Tool preset** says how it is used:
   - **Img2Img** redraws it. A low **Denoise** (0.35) keeps the picture, 0.8 mostly follows the prompt.
   - **Native image edit** follows an instruction, with models that can edit (Qwen Image, Mage Flow, Fibo 2,
@@ -790,7 +805,7 @@ your own file in models/images/gligen or models/images/hypernetworks and it is l
     make the guide from it. **Strength**, **Start** and **Stop** set how strongly and in which part of the steps it
     works. Choose the file under **ControlNet model**; **Auto** covers the standard SDXL presets, other
     model families need one chosen. ControlNets that do not fit the model are not listed.
-- **Resize mode**, under **Sampling & model guidance**, says how an input image is fitted to the size: **Preserve**
+- **Resize mode**, under **Expert settings**, says how an input image is fitted to the size: **Preserve**
   keeps its proportions, **Pad** adds borders, **Crop** fills the frame.
 - Depth, surface normals, whole-body pose and albedo are ComfyUI workflows under
   **Edit & Inpaint → ComfyUI workflow** (Lotus depth, Depth Anything 3, MoGe, Marigold, SDPose);
@@ -802,7 +817,7 @@ your own file in models/images/gligen or models/images/hypernetworks and it is l
   and generates nothing. The API's target size names the final file size instead.
 - **Qwen Layered** appears for Qwen Image Layered checkpoints: choose the **Image to split into layers** (required) and
   the number of **Output layers**. Layers come out at the official workflow's size (longest side 640 px, the source's
-  aspect kept). **Image number** still controls independent runs. Use PNG or EXR, keep upscaling off and describe the
+  aspect kept). **Number of images** still controls independent runs. Use PNG or EXR, keep upscaling off and describe the
   overall scene.
 - **From image → GLIGEN Grounded Layout** and **Images → Models → Components → Hypernetwork** appear for SDXL models when you
   have put a file in `models/images/gligen` or `models/images/hypernetworks`. A GLIGEN layout is a list of boxes, each with the words
@@ -830,8 +845,8 @@ your own file in models/images/gligen or models/images/hypernetworks and it is l
 - `Ctrl+Enter` generates; **Stop** or `Esc` stops this workspace's job (`Esc` in a text field,
   an open list or a dialog only closes or leaves it). A job in another workspace or from an API
   client keeps running, shows only in its own workspace and in the sidebar, and doesn't block
-  Generate: a new job waits behind it. Image number `0` keeps making images, each with the next seed, until you press **Stop**.
-- **Pause**, under **Stop** while a job runs, holds it at its next sampling step with its
+  Generate: a new job waits behind it. **Number of images** `0` keeps making images, each with the next seed, until you press **Stop**.
+- **Pause**, beside **Stop** while a job runs, holds it at its next sampling step with its
   models still loaded, so nothing else can use that memory meanwhile; **Resume** continues
   where it stopped, and **Stop** still cancels a paused job. The API offers the same through
   `POST /api/v1/generation/jobs/{id}/pause` and `/resume`.
@@ -848,8 +863,9 @@ your own file in models/images/gligen or models/images/hypernetworks and it is l
 
 ### Gallery
 
-**Gallery** lists every result, 48 to a page. Search its prompts, models and file names, choose a folder, the kind of
-file and the order, and page with **Previous** and **Next**. **Refresh** looks for new files. It works offline.
+**Gallery** lists every result by day, with its prompt as the title, 48 to a page. Search its prompts, models and file
+names, choose the kind of file, a folder and the order, and page with **Previous** and **Next**. **Refresh** looks for new
+files. The foot of the page names the **Output folder**. It works offline.
 
 Select a result to see its prompt and settings, and use:
 
@@ -878,43 +894,47 @@ Clear the thumbnails under [Settings → Maintenance](settings.md#cache-storage)
   projector and an 8K-context cache) and whether it fits this PC: on the GPU, partly on the
   GPU (slower), CPU only, or too large. The best quality that fits the GPU is marked
   **Recommended**. Split files download together; a vision model's projector comes along and
-  Chat's **Projector: Auto** pairs it (a `.gguf.json` beside the model records the pair).
+  **Projector: Auto** in **Chat settings** pairs it (a `.gguf.json` beside the model records the pair).
 - Chat's model list groups installed chat models, installed vision models and the two
-  catalogues, each entry with its Tools, Vision and Reasoning marks.
+  catalogues. A catalogue entry shows its size, VRAM and Tools, Vision and Reasoning marks.
 
-- The bar above the conversation holds the chat model, its drafter when there is one, the vision
-  projector, **Load**, the assistant with **Edit** (pencil) and **New** (+), what Chat may make,
-  **New chat**, **Recent chats**, **Context**, **Memory**, **Sampling** and **Unload**. Sending a
-  message loads the selected model when it is not loaded yet.
+- The bar above the conversation holds the chat model with its state (**Ready**, or **Load now**), the assistant with
+  **Edit assistant** (pencil) and **Create new assistant** (+), **New chat**, **Recent chats** and **Chat settings**.
+  Sending a message loads the selected model when it is not loaded yet.
+- **Chat settings** opens a panel beside the conversation: **Model** (load or **Unload** it, its vision projector and
+  its drafter), **Replies** (temperature, **Max tokens**, **Reasoning** and **Sampling**), **Attached pictures**,
+  **Context**, **Memory** and **Voice**.
+- An empty chat offers messages to click.
 - Replies render as Markdown: headings, lists, tables, code and links. HTML that models put in
   replies (for example `<br>` in a table cell) is cleaned first, so a reply cannot run script.
   Reasoning appears in a collapsed **Thinking process** box.
-- Attach images and documents with the two buttons beside the message box. Documents keep their
+- Attach documents and images with the two buttons in the message box. Documents keep their
   own file name, which the reply cites (`[D1] notes.md`).
 - Local GGUF chat models on llama.cpp, using Vulkan, ROCm, CUDA or CPU (**Settings → Hardware & Runtime**).
   Explicit CPU requests skip the device-enumeration preflight.
-- **Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp) → Chat model diagnostics** shows the
+- **Settings → Hardware & Runtime → Chat → Chat model diagnostics** shows the
   selected and the loaded model and projector, the installed local models and the runtime's details.
   **Refresh chat runtime** reads them again; it loads and downloads nothing.
-- Use **New** (+) or **Edit** (pencil) beside the assistant list, enter a name and system instructions, then **Save**.
+- Use the plus button or the pencil beside the assistant list, enter a name and system instructions, then **Save**.
   Your conversation, message draft and model stay as they are.
   An avatar is optional; without one, the General chat image is used. **Delete**, in the edit window, asks first.
   General chat can be edited but not deleted. SillyTavern character cards work too.
   Select **General chat** for a conversation without a character. See [assistants](chat-assistants.md).
-- **What Chat may make:** the top bar's row **Image · Video · 3D · Audio** switches each kind on
-  by itself; with none on, Chat only talks. **Image** makes or edits a picture when you ask.
-  With **Draft only** (beside **Image** while it is on), Chat writes the prompt instead and the
-  reply offers **Apply prompt to Images**. The same row holds **Vision** and **Review**.
-- **Chat vision:** Attach images with **Attach latest generated image**, **Attach image from Gallery** or **Attach image**.
+- **What Chat may make:** the button in the message box that reads **Can make:** and the kinds opens a list of switches:
+  **Image**, **Video**, **3D** and **Audio**. With none on, it reads **Can make: text only** and Chat only talks.
+  **Image** makes or edits a picture when you ask. With **Draft only** (under **Image** while it is on), Chat writes the
+  prompt instead and the reply offers **Apply prompt to Images**. The same list holds **Vision** and **Review**.
+- **Chat vision:** attach images with **Attach image** in the message box, or with **Attach latest generated image** or
+  **Attach image from Gallery** under **More options** (the three dots) beside it.
   Models with a matching GGUF vision projector inspect images directly; text-only models use the selected
-  **Vision fallback** under **Sampling** (**Auto**, an installed Vision LLM GGUF, or **Florence-2**,
+  **Vision fallback** under **Chat settings → Attached pictures** (**Auto**, an installed Vision LLM GGUF, or **Florence-2**,
   **Florence-2 Large**, **BrainBLIP**, **Anime tagger (PixAI)** or **CLIP**). Choose **Standard (1024 px)**
   or **High detail (2048 px)** under **Image detail**.
 - **Which models can make images:** any Chat model whose own chat template takes tools (Qwen 3.5,
   Gemma, Mistral, GPT-OSS and others), also one RF has no profile for and after a llama.cpp
   update. A custom `--chat-template` keeps tools off. The console says on each turn whether image
   tools are on and, if not, why (`[Chat] Image tools: ...`).
-- **Review:** with **Review** on (beside **Vision**; it needs **Image** on without **Draft only**),
+- **Review:** with **Review** on (below **Vision**; it needs **Image** without **Draft only**, **Video** or **3D**),
   after Chat makes an image the model looks at
   it and says in a sentence or two whether it matches your request and, if not, the one change that
   would fix it. A model with a vision projector sees the image itself (it is loaded again with its
@@ -935,13 +955,14 @@ Clear the thumbnails under [Settings → Maintenance](settings.md#cache-storage)
   message (PDF and DOCX up to 64 MB). With a chat model that sees pictures, the PDF pages your question is about are
   shown to it, tables and drawings included: name the page if you know it. The document stays attached until you
   remove it, and the reply lists the pages and passages it used.
-- **Sampling → Reasoning** sets how much the model thinks for this conversation: Auto, Low, Medium or High.
-- **Settings → Hardware & Runtime → Context and speed → Loading chat models**: **Fast (64 GB RAM or more)** copies chat
+- **Chat settings → Replies → Reasoning** sets how much the model thinks for this conversation: Auto, Low, Medium or High.
+- **Settings → Hardware & Runtime → Chat → Loading chat models**: **Fast (64 GB RAM or more)** copies chat
   models to the card about 30% faster (measured: 17 GB in 8 s instead of 11 s, 12 GB in 6 s instead of 8 s). It needs
   64 GB of RAM or more and an NVMe drive. **Auto** suits every PC. Image models need no such option: they stay in free
   RAM, and switching between two of them took 4 to 7 s.
-- **Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp) → Enable MoE CPU cache sharing**
-  is on by default with a **MoE CPU cache share** of **0.5**. Changes apply when Chat loads its model again.
+- **Settings → Hardware & Runtime → Chat → Advanced llama.cpp options → Enable MoE CPU cache sharing**
+  is on by default with a **MoE CPU cache share (0-1)** of **0.5**. It works only with
+  `--moe-cache-mib` in **Extra llama.cpp arguments**. Changes apply when Chat loads its model again.
   The installed llama.cpp must support the option; it does not move experts to RAM or choose a cache size, and does
   nothing when the whole model is on the GPU. See the [MoE cache contract](integrations/llama-moe-cache.md).
 
@@ -956,9 +977,9 @@ the window is in the background.
 - Defaults for the UI in `settings/settings.json`, custom resolutions in `settings/resolutions.json`, custom
   performance presets, UI themes and [UI translations](localization.md).
 - **Images → Main → Output format & defaults → Save current defaults** stores the selected model, sampling preset, size,
-  image number, seed, styles, LoRAs, automatic negative prompt and output format for the next launch. It never stores prompts, uploads
+  number of images, seed, styles, LoRAs, automatic negative prompt and output format for the next launch. It never stores prompts, uploads
   or a generated image.
-- **Settings → Hardware & Runtime** lists detected GPUs, selects the compute backend for image generation, Chat (`llama.cpp`) and background removal, and provides a single **Use CPU for everything** switch.
+- **Settings → Hardware & Runtime** has four tabs. **Processor** lists the detected GPUs, chooses what runs image generation, Chat and background removal, and has the **Use CPU for everything** switch; **Images** and **Chat** set memory and speed; **Updates and tools** has component versions and Sculta.
 - **Auto** follows the native device, memory and precision policy. Explicit CPU
   choices remain authoritative. Image adjustments and Face report why an
   operation uses CPU; supported accelerator failures can retry once with fresh
@@ -968,10 +989,10 @@ the window is in the background.
   image utility devices and CPU recovery.
   Captioning and Chat text embeddings explain their CPU route
   separately in auxiliary fallback reasons.
-- Model weights load on demand. **Settings → Hardware & Runtime → ComfyUI Compute & Memory Settings → Preload image model** reads
+- Model weights load on demand. **Settings → Hardware & Runtime → Images → Preload image model** reads
   the start model, its text encoder and VAE into free RAM after RF has started, so the first
   picture need not wait for the disk. It uses no graphics memory, and reads nothing when less
-  than a quarter of the RAM would stay free, beside a game or with **Fast disk** on.
+  than a quarter of the RAM would stay free, beside a game or with **Fast model loading** set to Enabled.
 - **Settings → API & Security** opens RF to your network, turns on the API and MCP, and manages
   accounts (owner or guest), API keys, live connections and blocked addresses. For a single run,
   `--listen` with `--auth user/password` (or `RF_UI_AUTH`) does the same for the network, `--guest`

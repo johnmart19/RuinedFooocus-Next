@@ -59,14 +59,14 @@ In the Editor:
   much is still missing.
 - Each template shows its files (folder, size, installed or not) and an
   estimated VRAM need: the largest model file loaded at once plus working
-  memory at the template's canvas, compared with this PC's VRAM ("fits" or
-  "uses system RAM, slower").
+  memory at the template's canvas, compared with this PC's VRAM (**Fits on the GPU** or
+  **Uses system RAM, slower**).
 - **Download** queues every missing file (hash-checked, shared with other
-  templates that use it). **Use** opens Create or the Editor with that model
+  templates that use it). **Use this model** opens its workspace with that model
   and workflow selected.
 - The template's options (magic prompt, turbo mode, style strength, prompt
-  enhancement, Snapback…) are listed, and appear in Create's Model options or
-  the Editor when the model is chosen.
+  enhancement, Snapback…) are listed, and appear under **Model options** and **Advanced
+  model options** in the workspace, or in the Editor, when the model is chosen.
 
 A template file in a ComfyUI model folder RF has no setting for (frame
 interpolation, folders later releases add) downloads to `models/<folder>`, which
@@ -424,8 +424,7 @@ way image models run through image templates.
 
 ### Interface
 
-- **Create:** an Image · Video · Audio · 3D switch above the model list for the kinds
-  with an installed model; each kind lists its own models (`/bootstrap` gives each
+- **Create:** the Images, Video, 3D and Audio workspaces each list their own models (`/bootstrap` gives each
   checkpoint a `kind`). `/generation/model-config` → `media` gives the template's
   length, frame rate and duration (defaults and ranges) and `inputs`, the Create
   inputs the template takes (`positive`, `negative`, `width`, `steps`, `cfg`...).
@@ -433,14 +432,15 @@ way image models run through image templates.
   negative prompt `negative`; Styles show for prompted images and videos; Upscale,
   Hires fix, PNG settings, output formats, native guidance and **From image** tools are for
   still images; Prompt tools need a prompt. A 3D template's frame rate (its
-  turntable preview) is not offered. Before the first result the stage shows a
-  hint for the chosen kind; results play in the stage (video player, waveform
+  turntable preview) is not offered. Before the first result the stage says what
+  to write, offers example prompts and asks for the start files (`StageStart.tsx`); results play in the stage (video player, waveform
   player, 3D viewer).
 - **Template options** (`comfy_templates.options`) leave out ComfyUI plumbing
   (filename prefixes, `Load*` file names) and every widget a main control already
   sets (the prompt, e.g. ACE Step's `tags`; length; each frame rate). Free text a
   text encoder takes besides the prompt (ACE Step's lyrics) is a main option; the
-  other model-node settings are Advanced. One control renders them in Create and
+  other model-node settings, and main ones named after a model's inner workings
+  (`expertOptions.ts`), are under Advanced model options. One control renders them in Create and
   the Editor (`components/templates/TemplateOptionField.tsx`), grouped under their
   node's name when a node has several (`lib/optionSections.ts`).
   - **Where a value is written** is separate from where it is shown: a promoted

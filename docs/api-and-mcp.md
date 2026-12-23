@@ -8,13 +8,13 @@ RuinedFooocus (RF) offers the same actions to three kinds of callers:
   server at `/tools` (Open WebUI and similar).
 - **The local Chat model** inside RF, which calls tools itself.
 
-**Settings → API & Security → Tools** shows every action and its name in each of
+**Settings → API & Security → Tools for Chat, MCP and the API (list)** shows every action and its name in each of
 them. This page describes how to call them correctly.
 
 ## Turning it on and connecting
 
 1. **Settings → API & Security → Server & network:** turn on the
-   OpenAI-compatible API, and MCP if wanted. Both apply after a restart, which
+   OpenAI-compatible API, or the MCP server, which turns the API on too. Both apply after a restart, which
    the page offers. For a single run, use `--api --mcp`.
 2. **Who may call:**
    - With no API key, only this computer may call `/v1`, `/tools` and `/mcp`.

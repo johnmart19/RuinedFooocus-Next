@@ -31,10 +31,9 @@ Internal `source_generation`/`steps` remain exact for replay.
 Editor prompt conditioning describes literal instructions,
 native edit versus ordinary image-to-image, and bounded source prompt provenance.
 
-## UI import and Gallery drafts
+## Opening pictures and handing them on
 
-Editor **Open current image** adopts the displayed still; **Latest generated**
-uses a separate request-local accepted final-image record. Terminal result
+**Latest generated** uses the accepted final-image record. Terminal result
 presentation assigns an output role from saved producer semantics. Selected
 batch index, original path and file signature identify the final image; technical
 maps, masks, helpers and previews do not replace this shortcut. All files remain
@@ -48,17 +47,9 @@ Gallery index (newest dated output); an open image is kept.
 A thumbnail, matching dimensions or filesystem sort order never selects an
 original. Precision originals and alpha remain unchanged.
 
-**Choose from Gallery** opens an eight-image page inside Editor through the
-existing SQLite index and thumbnail service. A separate picker request fence
-guards page, selection and import; a newer page, closed picker, changed or missing
-original rejects an old choice. Paging reads bounded rows without scanning
-outputs again. A fresh index is populated on first picker use through the existing
-incremental scan and preparation admission; its commit uses the picker request
-fence. Concurrent first opens share the index writer lock, and an initialized
-snapshot (including an empty one) is reused without another folder scan. Source
-import/history callbacks declare only affected source
-controls and scope progress to their notice. Gallery opening prepares pixels
-once after session admission; metadata updates use the existing draft fence.
+**Gallery**, in the Editor's toolbar, lists the 48 newest files through the existing SQLite
+index and thumbnail service. Picking a picture opens a session on its original file; a video,
+audio clip or 3D model opens the media editor instead.
 
 Browsing and import preparation do not stop an accepted job. While the Editor's
 task owns its terminal, source/history adoption explicitly defers and asks the
@@ -68,35 +59,13 @@ ownership. A newer source adoption after the job completes still supersedes old
 unpublished UI work. Stop and existing shared compute admission retain their
 own cancellation/serialization contracts.
 
-**Enlarge** follows the selected upscaler's scale (2× by default),
-even when Create previously used a fixed recommended resolution. Typing an Output
-target width or height in Editor captures an explicit target for that client;
-it is used only while both dimensions still match. Following the recommended
-size clears that override. Returning to a generation action such as Inpaint
-clears the previous utility selection and reveals Generation controls. The
-localized action renderer keeps the Run button's action name while image and
-inpaint preview visibility changes.
-Explicitly selecting **Generate** clears the previous image utility; selecting
-a quick tool still preserves its programmatic Generate route.
-Returning from another page restores the selected quick tool's action label and
-**Conditioning** controls without changing the image, source context or draft.
+**Enlarge** follows the selected upscaler's scale. **Width** and **Height** other than 0 set an
+explicit target.
 
-Gallery has a separate prompt/setup/edit draft. Prompt/setup reuse changes local
-controls through the same final-paint draft fence as metadata selection. Trusted
-setup snapshots stay in bounded server State; Run resolves only the token that
-the browser actually accepted, so a late rejected setup cannot change sampling
-behind newer text. Each snapshot binds the source path/signature; a missing or
-other-source painted token fails with an explicit request to reuse setup again.
-**Use current sampling settings** explicitly clears that saved setup, revokes
-older reuse work through the same fence, and retains the local text and source.
-Common edit, inpaint, upscale and background actions choose that local
-operation. Its Run captures an owned source session and a frame-bound mask before
-submission through the existing worker. Stream/task/result/download outputs stay
-local, including Stop's exact task ID; only a completed final-image identity may
-update the shared Latest shortcut. Browsing another source stages the next local
-draft without cancelling the captured job or clearing its result. **Open result
-in Editor** opens the same completed history. **Open in Editor**, grid/composition
-handoffs and **Continue in Create** remain explicit navigation choices.
+In Gallery, **Reuse setup** reads the saved setup (`POST /api/v1/generation/replay`) and fills the
+workspace that made the result; **Open in Editor** opens the original file. In the Editor, a click
+on a step below the picture undoes or redoes up to it, and **More → Send to Generate** hands the
+current picture, the prompts and the model to Images.
 
 `bind_mask(session_id, path, image_id, inverted=..., owner=...)` accepts only
 an 8-bit single-channel selection mask with the exact oriented source dimensions. It

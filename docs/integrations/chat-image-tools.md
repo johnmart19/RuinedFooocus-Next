@@ -39,19 +39,19 @@ Document parsing never prepares a model or probes a GPU.
 
 ## Using image actions in Chat
 
-The buttons above the conversation decide what the model may do.
+The button **Can make: ...** in the message box opens **What Chat may do**, a list of switches.
 
-| Button                       | What it allows                                                                                     |
-| ---------------------------- | -------------------------------------------------------------------------------------------------- |
-| **Image**                    | Make and edit pictures with the settings of the Images page                                        |
-| **Draft only**               | Write the image prompt for the Images page without making the picture                              |
-| **Video**, **3D**, **Audio** | Make each kind when asked. A button without an installed model says so                             |
-| **Vision**                   | Read attached pictures                                                                             |
-| **Review**                   | Look at what Chat made and make it again when it does not fit. Needs **Image**, not **Draft only** |
+| Switch                       | What it allows                                                                                                             |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **Image**                    | Make and edit pictures with the settings of the Images page                                                                |
+| **Draft only** (under Image) | Write the image prompt for the Images page without making the picture                                                      |
+| **Video**, **3D**, **Audio** | Make each kind when asked. A switch without an installed model says so                                                     |
+| **Vision**                   | Read attached pictures                                                                                                     |
+| **Review**                   | Look at what Chat made and make it again when it does not fit. Needs **Image** without **Draft only**, **Video** or **3D** |
 
 `ChatPermissionSession` (`features/chat/image_tool_requests.py`) freezes these choices for each
 message. Stopping, a new message or another conversation withdraws them, so a late answer
-cannot start or publish anything. The model cannot switch a button on or choose a source it
+cannot start or publish anything. The model cannot turn a switch on or choose a source it
 was not given. The [user guide](../user-guide.md#chat) says how to use it.
 
 ## Boundary and worker integration

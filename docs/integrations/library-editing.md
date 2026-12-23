@@ -7,15 +7,18 @@ audio and 3D models. The page is `frontend/src/pages/GalleryPage.tsx`, its API i
 
 ## What it does
 
-| Control                                                    | Result                                                                                                                        |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **All**, **Images**, **Videos**, **3D**, **Music & audio** | Filters by kind. **All folders** chooses the outputs or an archive folder; the search looks through names, prompts and models |
-| **Refresh**                                                | Reads the page again. **Rescan outputs folder** looks for files added outside RF                                              |
-| Double-click, **Full screen**, **Slideshow**               | A large viewer with the other results in a strip below                                                                        |
-| **Open in Editor**                                         | Opens the file in the matching editor. The original is not changed: see [editor history](editor-history.md)                   |
-| **Reuse setup**                                            | Puts the result's workflow, model, prompt and settings into the workspace that made it                                        |
-| **Copy**, **Save a copy**, **Show in folder**              | The file itself                                                                                                               |
-| **Delete**                                                 | Asks, then deletes the file for good, with the settings file kept beside a video                                              |
+Results are grouped by day (not when sorted by file name) with their prompt as the title. The foot of the page names the
+**Output folder**.
+
+| Control                                                    | Result                                                                                                                                                                   |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **All**, **Images**, **Videos**, **3D**, **Music & audio** | Filters by kind. The folder list, shown when there is more than one folder, chooses the outputs or an archive folder; the search looks through names, prompts and models |
+| **Refresh**                                                | Looks for files added outside RF and reads the page again; an empty Gallery offers the same as **Rescan outputs folder**                                                 |
+| Double-click, **Full screen**, **Slideshow**               | A large viewer with the other results in a strip below                                                                                                                   |
+| **Open in Editor**                                         | Opens the file in the matching editor. The original is not changed: see [editor history](editor-history.md)                                                              |
+| **Reuse setup**                                            | Puts the result's workflow, model, prompt and settings into the workspace that made it                                                                                   |
+| **Save a copy**, **Show in folder**                        | The file itself. **Copy**, beside the prompt, copies the prompt                                                                                                          |
+| **Delete**                                                 | Asks, then deletes the file for good, with the settings file kept beside a video                                                                                         |
 
 Previews in the grid are at most 1024 pixels on the long side
 (`features/gallery/thumbnails.py`) and disposable. Opening, editing and saving use the

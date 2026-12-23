@@ -7,7 +7,8 @@ from pathlib import Path
 from ruinedfooocus.core.settings_validation import refuse_unknown
 
 SOURCE = Path(__file__).resolve().parents[1] / "frontend" / "src"
-READ = re.compile(r"(?:settings|values|defaults|defs)\??\.([a-z]+_[a-z0-9_]+)")
+READ = re.compile(r"(?:vals|values|defaults|defs)\??\.([a-z]+_[a-z0-9_]+)")
+WRITTEN = re.compile(r"(?:save|update\w*)\(\{ ?([a-z]+_[a-z0-9_]+)")
 SAVED = re.compile(r"^\s+([a-z_]+): draft\.", re.M)  # "Save as defaults" of the Images page
 
 
@@ -25,6 +26,8 @@ class UnknownSettingTests(unittest.TestCase):
             for path in SOURCE.rglob("*.ts*")
             for name in READ.findall(path.read_text(encoding="utf-8"))
         }
+        for path in (SOURCE / "components" / "settings").glob("*.tsx"):
+            names |= set(WRITTEN.findall(path.read_text(encoding="utf-8")))
         panel = SOURCE / "components" / "workspace" / "ImageInspector.tsx"
         names |= set(
             SAVED.findall(

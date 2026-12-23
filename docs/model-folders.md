@@ -143,17 +143,17 @@ distributions include the folder README, with no bundled placement markers or we
 
 ## Finding and downloading models
 
-The **Models** page has the tabs **Images**, **Video**, **3D**, **Audio** and **Chat**, each with **Installed** and
-**Download**.
+On the **Models** page choose **Installed** or **Download**, then the kind: **Images**, **Video**, **3D**, **Audio** or
+**Chat**.
 
 **Installed** lists the files on this PC. Search, choose a type, and view them as **Cards** or **Compact**. **Refresh**
 scans the folders again without loading weights. Select a file for its details:
 
 - **Trigger words** of a LoRA or embedding.
 - For a checkpoint: **Find LoRAs for this model** (opens Civitai for its family), **Inspect & check weights**,
-  **Create optimized / quantized copy** and **Component overrides**.
+  **Create optimized / quantized copy**, **Compare on this PC** and **Components**.
 
-**Download** offers these sources:
+**Download** offers these, chosen under **Source** on the right:
 
 | Tab           | Sources                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -353,7 +353,7 @@ supported weights in a configured folder and use **Refresh** on the Models page 
 ### Components of a checkpoint
 
 **Images → Models → Components** lists the encoders and VAE the selected model uses, with their sizes and status. The
-same list is **Component overrides** in **Models → Installed**.
+same list is under **Components** in a checkpoint's details in **Models → Installed**.
 
 - A part built into the checkpoint is used from there and cannot be changed.
 - **Automatic (default)** uses the workflow's own file when it is installed, else one RF finds. Choose another installed

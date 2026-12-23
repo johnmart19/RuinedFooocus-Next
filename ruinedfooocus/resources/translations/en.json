@@ -3662,7 +3662,7 @@
   "workspace.audiocpp_browse_hint": "Every Audio.cpp model, with its size and VRAM, to download",
   "chat.media_no_model_short": "No model for this is installed yet.",
   "chat.media_no_model": "Chat may make {kind}, but no model for it is installed yet.",
-  "create.gligen_hypernetwork_own_file": "GLIGEN layouts and hypernetworks need an SDXL file of your own: none is published to download. Put it in models/gligen or models/hypernetworks and it appears here.",
+  "create.gligen_hypernetwork_own_file": "GLIGEN layouts and hypernetworks need an SDXL file of your own: none is published to download. Put it in models/images/gligen or models/images/hypernetworks and it appears here.",
   "create.image_to_prompt_needs_vision": "This needs a local vision chat model, and none is installed yet.",
   "models.component_untested": "untested",
   "create.more_loras_civitai": "More LoRAs for {model} on Civitai",
@@ -4733,5 +4733,11 @@
   "desktop.at_the_next_start": "At the next start",
   "desktop.when_the_chat_model_loads": "When the chat model loads",
   "desktop.from_the_next_image": "From the next image",
-  "desktop.when_a_change_here_starts_to_work": "When a change here starts to work"
+  "desktop.when_a_change_here_starts_to_work": "When a change here starts to work",
+  "desktop.choose_a_model": "Choose a model",
+  "desktop.installed_and_ready_to_use": "Installed and ready to use.",
+  "desktop.the_model_chosen_in_images_name": "The model chosen in Images ({name})",
+  "desktop.this_result_has_no_file_to_use": "This result has no file to use.",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "Asks the model to keep the rest. To be sure, use \"{tool}\": nothing outside the painted area changes.",
+  "desktop.the_model_chosen_in_images": "The model chosen in Images"
 }

@@ -3662,7 +3662,7 @@
   "workspace.audiocpp_browse_hint": "所有可下载的 Audio.cpp 模型（含大小和显存）",
   "chat.media_no_model_short": "尚未为此安装模型。",
   "chat.media_no_model": "Chat 可以生成{kind}，但尚未安装相应模型。",
-  "create.gligen_hypernetwork_own_file": "GLIGEN 布局和超网络需要你自己的 SDXL 文件：没有可供下载的公开文件。将其放入 models/gligen 或 models/hypernetworks 后会显示在这里。",
+  "create.gligen_hypernetwork_own_file": "GLIGEN 布局和超网络需要你自己的 SDXL 文件：没有可供下载的公开文件。将其放入 models/images/gligen 或 models/images/hypernetworks 后会显示在这里。",
   "create.image_to_prompt_needs_vision": "这需要具备视觉能力的本地聊天模型，但尚未安装。",
   "models.component_untested": "未验证",
   "create.more_loras_civitai": "在 Civitai 上查找更多适用于 {model} 的 LoRA",
@@ -4733,5 +4733,11 @@
   "desktop.at_the_next_start": "下次启动时生效",
   "desktop.when_the_chat_model_loads": "加载聊天模型时生效",
   "desktop.from_the_next_image": "从下一张图片起",
-  "desktop.when_a_change_here_starts_to_work": "此处更改何时生效"
+  "desktop.when_a_change_here_starts_to_work": "此处更改何时生效",
+  "desktop.choose_a_model": "选择模型",
+  "desktop.installed_and_ready_to_use": "已安装，可以使用。",
+  "desktop.the_model_chosen_in_images_name": "在“图像”中选择的模型 ({name})",
+  "desktop.this_result_has_no_file_to_use": "此结果没有可用的文件。",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "要求模型保留其余部分。若要确保，请使用“{tool}”：涂抹区域之外不会改变。",
+  "desktop.the_model_chosen_in_images": "在“图像”中选择的模型"
 }

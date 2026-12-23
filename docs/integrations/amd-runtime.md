@@ -197,22 +197,21 @@ performance state. This is not a passive health check or permission to tune powe
 **Decision: defer profiling integration.** A future measurement needs its own
 bounded workload, output/retention policy, cancellation and power-state authority.
 
-### Existing Settings diagnostic
+### Chat runtime diagnostic
 
-**Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp) → Installed chat runtimes → Refresh** is an explicit
-device query, not passive package discovery. It runs each installed native
+**Settings → Hardware & Runtime → Chat → Refresh chat runtime** reads package and build metadata
+only (`llama_runtime_info.runtime_metadata`); **Chat model diagnostics** shows it. The device query
+`llama_runtime_info.runtime_info` is separate, and no button calls it. It runs each installed native
 binary's `--version` and `--list-devices`, and queries xllamacpp device information
 in a child interpreter. Each query, including Windows SDK metadata for this
 action, has a 15-second timeout and 16 KiB combined stdout/stderr cap. No model is loaded or acquired by
-this action. A Linux staged-SDK path mismatch is fixed so the query uses the same
-active SDK as native serving. Malformed SDK metadata reports an unavailable build
+this action. The query uses the same active SDK as native serving. Malformed SDK metadata reports an unavailable build
 instead of aborting the complete refresh.
 
-**Cancel / refresh hardware** routes `/api/v1/hardware` requests safely with
+**Refresh hardware** (Processor tab) routes `/api/v1/hardware` requests safely with
 owner-mode authorization without probing or mutating GPU driver state during
-ordinary UI reads.
-refresh remains. The complete
-refresh, including discovery and SDK metadata, runs inside one owned child with a
+ordinary UI reads. The complete
+device query, including discovery and SDK metadata, runs inside one owned child with a
 45-second deadline and 64 KiB output limit. At most eight cached builds and 1,024
 directory entries are considered; output identifies each build/backend separately
 from the embedded wheel's recorded backend. Nested owned processes are terminated
@@ -221,8 +220,8 @@ the previous completed display. The bounded I/O lane grants no model/compute slo
 
 Explicit global CPU authority uses package/cache metadata only and never runs a
 native binary, imports xllamacpp or queries devices. An image-only CPU preference
-does not widen into global CPU policy. Otherwise Refresh remains an explicit
-device query which may initialize a driver. It uses local files with offline Hub
+does not widen into global CPU policy. Otherwise the device query is an explicit
+action which may initialize a driver. It uses local files with offline Hub
 flags and `install=False`/`acquire=False`; no package, bridge or model acquisition
 is hidden inside the action. The runtime-choice timer reads application state,
 not this probe. Real hardware responsiveness and cancellation acceptance remain

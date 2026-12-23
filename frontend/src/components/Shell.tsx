@@ -347,7 +347,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 type="button"
                 onClick={() => setChangelogOpen(true)}
                 title={t("What's new")}
-                className="block text-xs text-[var(--rf-text-dim)] hover:text-[var(--rf-accent-text)] hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)] rounded"
+                className="block min-h-6 -mb-1 text-xs text-[var(--rf-text-dim)] hover:text-[var(--rf-accent-text)] hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)] rounded"
               >
                 v{bootstrap.health.version}
               </button>

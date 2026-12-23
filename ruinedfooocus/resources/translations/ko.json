@@ -3662,7 +3662,7 @@
   "workspace.audiocpp_browse_hint": "크기와 VRAM이 표시된 다운로드 가능한 모든 Audio.cpp 모델",
   "chat.media_no_model_short": "이를 위한 모델이 아직 설치되지 않았습니다.",
   "chat.media_no_model": "Chat이 {kind}을(를) 만들 수 있지만 아직 해당 모델이 설치되지 않았습니다.",
-  "create.gligen_hypernetwork_own_file": "GLIGEN 레이아웃과 하이퍼네트워크에는 직접 준비한 SDXL 파일이 필요합니다. 다운로드용으로 공개된 파일은 없습니다. models/gligen 또는 models/hypernetworks에 넣으면 여기에 표시됩니다.",
+  "create.gligen_hypernetwork_own_file": "GLIGEN 레이아웃과 하이퍼네트워크에는 직접 준비한 SDXL 파일이 필요합니다. 다운로드용으로 공개된 파일은 없습니다. models/images/gligen 또는 models/hypernetworks에 넣으면 여기에 표시됩니다.",
   "create.image_to_prompt_needs_vision": "비전 기능이 있는 로컬 채팅 모델이 필요하지만 아직 설치된 것이 없습니다.",
   "models.component_untested": "미검증",
   "create.more_loras_civitai": "Civitai에서 {model}용 LoRA 더 보기",
@@ -4733,5 +4733,11 @@
   "desktop.at_the_next_start": "다음에 시작할 때",
   "desktop.when_the_chat_model_loads": "채팅 모델을 불러올 때",
   "desktop.from_the_next_image": "다음 그림부터",
-  "desktop.when_a_change_here_starts_to_work": "여기서 바꾼 내용이 적용되는 때"
+  "desktop.when_a_change_here_starts_to_work": "여기서 바꾼 내용이 적용되는 때",
+  "desktop.choose_a_model": "모델 선택",
+  "desktop.installed_and_ready_to_use": "설치되어 바로 사용할 수 있습니다.",
+  "desktop.the_model_chosen_in_images_name": "이미지에서 선택한 모델({name})",
+  "desktop.this_result_has_no_file_to_use": "이 결과에는 사용할 파일이 없습니다.",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "나머지를 그대로 두도록 모델에 요청합니다. 확실히 하려면 \"{tool}\"을(를) 사용하세요. 칠한 영역 밖은 바뀌지 않습니다.",
+  "desktop.the_model_chosen_in_images": "이미지에서 선택한 모델"
 }

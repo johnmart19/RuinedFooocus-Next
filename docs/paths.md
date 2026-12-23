@@ -1,7 +1,8 @@
 # Choosing folders
 
 Open **Settings → Profiles & Storage → Model & Output Folders**. Each row shows a folder RuinedFooocus uses:
-checkpoints, diffusion models, text encoders, LoRAs, embeddings, outputs, wildcards and the rest.
+outputs, checkpoints, diffusion models, LoRAs, Chat models and the inbox. **More folders (VAE, text encoders, ControlNet,
+upscalers, cache)** opens the rest.
 
 Click the folder button of a row and choose another folder. The desktop app opens the system's folder window; in a
 browser you type the path. The choice is saved to the current profile at once and the model lists are read again.

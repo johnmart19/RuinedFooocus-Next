@@ -520,7 +520,7 @@ export const ModelLibrary: React.FC = () => {
                       type="button"
                       aria-expanded={expanded}
                       onClick={() => setOpen((s) => ({ ...s, [item.path]: !expanded }))}
-                      className="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer"
+                      className="flex-1 min-w-0 min-h-6 flex items-center gap-2 text-left cursor-pointer"
                     >
                       {expanded ? (
                         <ChevronDown className="w-3.5 h-3.5 shrink-0" />

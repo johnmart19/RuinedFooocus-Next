@@ -1988,7 +1988,7 @@ export const ImageInspector: React.FC<{
                 (activeConfig?.gligen_models || []).length === 0) && (
                 <p className="text-xs text-[var(--rf-text-dim)] px-1">
                   {t(
-                    "GLIGEN layouts and hypernetworks need an SDXL file of your own: none is published to download. Put it in models/gligen or models/hypernetworks and it appears here.",
+                    "GLIGEN layouts and hypernetworks need an SDXL file of your own: none is published to download. Put it in models/images/gligen or models/images/hypernetworks and it appears here.",
                   )}
                 </p>
               )}

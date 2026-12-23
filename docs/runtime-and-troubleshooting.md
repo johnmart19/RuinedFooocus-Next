@@ -30,7 +30,7 @@ remain untouched; no separate enhancement model is installed.
 
 Chat and optional prompt enhancement default to an uncensored build of LFM3 1.7B
 ([AtomicChat](https://huggingface.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF), Q4_K_M, about 1.1 GB);
-[the original from LiquidAI](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) can be downloaded too. In Chat, choose a model and click **Load**, or
+[the original from LiquidAI](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) can be downloaded too. In Chat, choose a model and click **Load now**, or
 **Download & Load** for one you do not have; see [Chat preparation](chat-preparation.md).
 Your model choice is kept between starts.
 Known unsupported architectures are checked again on the worker using GGUF metadata, not just filenames.
@@ -38,7 +38,7 @@ Known unsupported architectures are checked again on the worker using GGUF metad
 vision model, not Chat choices.
 Automatic projector pairing requires matching published weight and projector content; custom models can use an explicit pair.
 Text-only calls do not load a projector. Image input or enabled persistent vision selects the vision load, and temporary image review restores the prior mode.
-**Chat → Sampling → Image detail** offers **High detail (2048 px)** for attached images and review; **Standard** sends 1024 pixels.
+**Chat settings → Attached pictures → Image detail**, in Chat, offers **High detail (2048 px)** for attached images and review; **Standard** sends 1024 pixels.
 Chat accepts AVIF, BMP, GIF, JPEG, PNG, TIFF, and WebP references and checks
 upload and clipboard dimensions before decoding the first frame. It uses the
 same 16,777,216-pixel limit as Editor. Admitted images retain their full
@@ -138,7 +138,7 @@ CUDA 13.4 is a stable wheel channel; its experimental Rubin coverage still requi
 Legacy mode validates all selected GPUs, the driver and wheel tags before installation. Offline/frozen launches require an
 already installed compatible legacy bundle. Small VRAM still requires model-appropriate resolution and offloading; this
 profile does not make every large model fit 2–3 GB. AMD uses its separately qualified vendor bundle.
-**Settings → Hardware & Runtime → Detected GPUs & Accelerators** shows the graphics cards and the PyTorch build in use; **Raw hardware diagnostics** at the end of the page has the details.
+**Settings → Hardware & Runtime → Processor** shows the graphics cards and the PyTorch build in use under **Detected GPUs & Accelerators**; **Raw hardware diagnostics**, under **Updates and tools**, has the details.
 
 If Dynamic VRAM reports no visible devices, check GPU selection and visibility settings.
 If AIMDO rejects visible device indices, check the preceding controller messages.
@@ -224,8 +224,8 @@ ordinary interrupted-download resume with the installed Hub SDK remains a known
 unfixed limitation, distinct from successful model execution.
 
 Set `TORCH_PLATFORM` (for example `cu128`, `rocm10.2`, `cpu`) to override detection, or
-choose the image, Chat (`llama.cpp`) and background-removal backends in **Settings →
-Hardware & Runtime** (see [Settings](settings.md)). Chat models run on the native
+choose what runs images, Chat and background removal under **Settings → Hardware & Runtime →
+Processor → Supported on this PC** (see [Settings](settings.md)). Chat models run on the native
 llama.cpp server. Auto tries cached compatible vendor GPU builds first, then Vulkan
 independently of the image runtime. Select explicit ROCm, CUDA, SYCL or CPU under
 **Settings → Hardware & Runtime** where supported. SYCL is offered, and tried by Auto,
@@ -238,7 +238,7 @@ CPU build: there it generates replies faster than Vulkan (see
 Auto logs the reasons and uses CPU. If a runtime fails during execution, the error stays
 visible for diagnosis. The alternative XLlamacpp runtime is installed only when
 selected; choose its wheel (CPU, Vulkan, CUDA 12.8 / 13.2, or ROCm 7.2 on Linux/WSL)
-under **Settings → Hardware & Runtime → xllamacpp backend**. No xllamacpp ROCm 10
+in the same list. No xllamacpp ROCm 10
 wheel exists, and the ROCm 7.2 wheel crashes in the same process as ROCm 10 PyTorch, so
 it is offered only without ROCm 10 PyTorch; with ROCm 10 use native llama.cpp, whose
 official ROCm 10.0 build runs on Windows, Linux and WSL. RF pins llama.cpp b13559;
@@ -259,8 +259,7 @@ use your own llama-server, set `LLAMA_SERVER` to its path. An initialized xllama
 a query failure stays visible, while an Auto result with no GPU explicitly disables all
 offload. Offline Auto can retain a verified cached CUDA/ROCm wheel when its real GPU is
 usable. This device check does not qualify a model workload. To switch PyTorch later,
-choose the image backend and click **Install on restart** in **Settings →
-Hardware & Runtime**, or start with `TORCH_PLATFORM` set or with `--rocm10`,
+click **Install on restart** beside another image backend in that list, or start with `TORCH_PLATFORM` set or with `--rocm10`,
 `--cuda-nightly` or `--cpu`. WSL host adapters appear as inventory information; their
 presence does not qualify a Linux guest runtime. Use a guest-specific recipe, matching
 host driver and explicit guest visibility evidence. Earlier RX 7900 XTX WSL execution
@@ -446,8 +445,8 @@ twice real time; the CPU build needs about 14.5 s.
 The sidebar memory meter shows an integrated GPU's dedicated plus shared memory,
 labelled **Shared GPU memory**.
 
-On Windows or Linux x64 with an Intel GPU, **Hardware & Runtime → OpenVINO
-(Intel)** adds an optional OpenVINO wheel on the next online restart. ComfyUI
+On Windows or Linux x64 with an Intel GPU, **OpenVINO (Intel)** under **Settings →
+Hardware & Runtime → Processor → Supported on this PC** adds an optional OpenVINO wheel on the next online restart. ComfyUI
 runs on PyTorch CPU, and every ComfyUI workflow (images, video, 3D, Editor
 tools) compiles the models that feed its samplers and guiders for the Intel
 GPU; operations OpenVINO cannot run stay in PyTorch. The first generation of a
@@ -566,11 +565,11 @@ apply system tuning. No device execution or real-model qualification is implied.
 
 - Automatic CUDA allocation follows the pinned ComfyUI policy; explicit allocator environment settings and CLI choices take precedence. WSL ROCm retains its expandable-allocation safeguard.
 - Ordinary background cutouts use native straight alpha to avoid darkening soft edges twice. Explicit cutout, matting and foreground-decontamination options keep their native behavior; existing transparency is retained unless removal is forced.
-- Image-to-image preserves source proportions by default. Explicit API output sizes use uniform fitting and neutral padding; cropping requires `image_resize_mode: "crop"`. In Images, **Resize mode** offers **Preserve**, **Pad** and **Crop**. Inpaint masks follow the same transform, with unpainted padding.
+- Image-to-image preserves source proportions by default. Explicit API output sizes use uniform fitting and neutral padding; cropping requires `image_resize_mode: "crop"`. In Images, **Resize mode** (under **Expert settings**) offers **Preserve**, **Pad** and **Crop**. Inpaint masks follow the same transform, with unpainted padding.
 - Native image edits can repaint fine details and lighting. For small refinements, choose **From image → Image to image & ControlNet → Img2Img** and a low denoise value. Exact object counts and lettering remain model-dependent; matching a prompt in metadata does not establish visual accuracy. Standalone API upscaling retains uploaded PNG text, EXIF and ICC metadata, using ComfyUI's native alpha handling.
-- **Settings → Hardware & Runtime → ComfyUI Compute & Memory Settings** has precision, attention, upcasting and native compiler/graph choices. Auto follows ComfyUI. CLI choices take priority. Flash requires its package. CK is Comfy Kitchen attention. CPU ignores saved FP16/BF16 precision overrides.
-- On CUDA or ROCm, choose **Sage** and restart, or launch with `--use-sage-attention`. Online startup installs missing SageAttention and Triton wheels when dependency installation is enabled. Existing packages take priority. If setup or import fails, RF logs the reason and uses Auto for that launch.
-- **Text encoder after encoding** (same section) applies from the next image without a
+- **Settings → Hardware & Runtime → Images → Precision and speed (attention, compiler)** has precision, attention, upcasting and native compiler/graph choices. Auto follows ComfyUI. CLI choices take priority. Flash requires its package. CK is Comfy Kitchen attention. CPU ignores saved FP16/BF16 precision overrides.
+- On CUDA or ROCm, choose **Sage** under **Attention implementation** and restart, or launch with `--use-sage-attention`. Online startup installs missing SageAttention and Triton wheels when dependency installation is enabled. Existing packages take priority. If setup or import fails, RF logs the reason and uses Auto for that launch.
+- **Text encoder after encoding** (same tab, under **Memory (reserved VRAM, offloading, loading models)**) applies from the next image without a
   restart. Auto takes text encoders off the graphics card once the prompt is encoded
   when less than half of the card is free for the run, so sampling has the GPU to
   itself; the next prompt loads the encoder back. On Windows the AMD driver pages

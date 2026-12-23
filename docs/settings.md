@@ -1,53 +1,59 @@
 # Settings and profiles
 
 Choose a section on the left, or type in **Search settings...** to find a setting and open its
-section. A change is saved as soon as you make it; there is no Save button. Settings that are
-read at start-up take effect after a restart (see [When a choice applies](#when-a-choice-applies)).
+tab. Everyday and technical words both work, for example "gpu" or "mmap". A change is saved as soon as you make it;
+there is no Save button. A label says when a change starts to work, if not at once (see
+[When a choice applies](#when-a-choice-applies)).
 
 Images and Chat hold the controls for the current task; Settings holds lasting preferences.
 **Images → Main → Output format & defaults → Save current defaults** saves the current model, sampling
-preset, size, image number, seed, styles, LoRAs, automatic negative prompt and output format for the next launch.
+preset, size, number of images, seed, styles, LoRAs, automatic negative prompt and output format for the next launch.
 
 ## Where to look
 
-| Section               | Controls                                                                                                                                                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Appearance & Language | Theme, language, text scale                                                                                                                                                                                                    |
-| Profiles & Storage    | Settings profiles and next-launch profile, model and output folders, archive folders, metadata comment                                                                                                                         |
-| Hardware & Runtime    | Detected GPUs, Supported on this PC, Use CPU for everything, ComfyUI compute and memory, Local Chat runtime (llama.cpp), context and speed, reasoning defaults, Documents and RAG, Sculta mesh tools, native component updates |
-| Connections & Keys    | Civitai API key, Hugging Face token, backend connection, downloads at once and speed limit, start-up port, offline start                                                                                                       |
-| API & Security        | API, MCP, network access, sign-in, accounts, API keys, connections                                                                                                                                                             |
-| Model Library         | Every model file, what it belongs to, and cleanup                                                                                                                                                                              |
-| Maintenance           | Cache sizes and cleanup, PyTorch reinstall, unload all models                                                                                                                                                                  |
+| Section               | Controls                                                                                                                                                    |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Appearance & Language | Theme, language, text scale, mature content                                                                                                                 |
+| Profiles & Storage    | Settings profiles, model and output folders, archive folders, metadata comment                                                                              |
+| Hardware & Runtime    | Four tabs, below                                                                                                                                            |
+| Connections & Keys    | Civitai API key, Hugging Face token, downloads at once and speed limit, offline start, updates, start-up port, backend console, RuinedFooocus on another PC |
+| API & Security        | API, MCP, network access, sign-in, accounts, API keys, connections                                                                                          |
+| Model Library         | Every model file, what it belongs to, and cleanup                                                                                                           |
+| Maintenance           | Unload all models, cache sizes and cleanup, PyTorch reinstall                                                                                               |
+
+**Hardware & Runtime** has these tabs:
+
+| Tab                   | Controls                                                                                                                                                                                                                            |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Processor**         | **Detected GPUs & Accelerators**, **Use CPU for everything**, **Supported on this PC**                                                                                                                                              |
+| **Images**            | When idle models are freed, **Preload image model**, live preview, memory, precision and speed                                                                                                                                      |
+| **Chat**              | **Local Chat Runtime (llama.cpp)** with the context window, **Reasoning defaults**, **Review rounds**, **Faster answers (speculative decoding)**, **Advanced llama.cpp options**, **Documents and RAG**, **Chat model diagnostics** |
+| **Updates and tools** | **Native Component Updates**, **Sculta mesh tools**, **Raw hardware diagnostics**                                                                                                                                                   |
 
 Model files are under **Models → Installed** and new ones under **Models → Download**.
 
 Native advanced choices default to **Auto**. Unsupported choices are explained;
 selecting a label does not prove the installed hardware supports that operation.
 
-Setting **Image device** to CPU affects ComfyUI after a restart and leaves Chat
-and background removal as they are. **Use CPU for everything** or the
-`--cpu` launch option puts all three on the CPU. Neither
-needs another PyTorch build.
+**Supported on this PC** sets what runs image generation, Chat and background removal. Choosing CPU for image
+generation takes effect after a restart and leaves the other two as they are. **Use CPU for everything** or the
+`--cpu` launch option puts all three on the CPU. Neither needs another PyTorch build.
 
-**Hardware & Runtime** lists only the options that suit the detected GPUs and
-the operating system (Windows, WSL or Linux). **Supported on this PC** shows every
-option of each component with its state: _Installed_, _Available_ (supported here
-but not installed yet) or _Not available_ with the reason, for example
-"Needs an NVIDIA GPU" or "Native Linux only". Installed states come from package
-metadata and saved install records; viewing the table never loads a model or
-probes a device.
+The list has the options that suit the detected GPUs and the operating system (Windows, WSL or Linux), each with its
+state: _Installed_, _Not installed_, or _Not available_ with the reason, for example "Needs an NVIDIA GPU" or
+"Native Linux only". Installed states come from package metadata and saved install records; viewing the list never
+loads a model or probes a device.
 
-**Set as main** chooses the option RF uses; **Main** marks the current one. **Show unsupported options for other
-GPUs/OS** adds the rest of the list.
+**Use this one** chooses an option and **Install and use** installs it first. **In use** marks the current one; an image
+choice you just made reads **After a restart**. **Show unsupported options for other GPUs/OS** adds the rest of the list.
 
 | Group              | Choices (shown when the hardware supports them)                                                                                | Install                |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
 | Image generation   | CUDA (NVIDIA), ROCm (AMD), XPU (Intel), OpenVINO (Intel), CPU                                                                  | **Install on restart** |
-| Chat & prompt LLM  | llama.cpp: CPU, Vulkan, CUDA, ROCm (AMD), SYCL (Intel); xllamacpp: CPU, Vulkan, CUDA 12.8, CUDA 13.2, ROCm 7.2 (Linux and WSL) | **Install**            |
+| Chat & prompt LLM  | llama.cpp: CPU, Vulkan, CUDA, ROCm (AMD), SYCL (Intel); xllamacpp: CPU, Vulkan, CUDA 12.8, CUDA 13.2, ROCm 7.2 (Linux and WSL) | **Install and use**    |
 | Background removal | GPU or CPU                                                                                                                     |                        |
 
-**Native Component Updates** (Hardware & Runtime) chooses which versions of ComfyUI,
+**Native Component Updates** (Hardware & Runtime → Updates and tools) chooses which versions of ComfyUI,
 ComfyUI-GGUF and llama.cpp RF runs: **Tested versions**, **Latest stable releases**
 (default) or **Latest from GitHub**. Updates apply at the next online start; a version
 that fails RF's checks is rolled back automatically. `--native-channel` overrides the
@@ -60,11 +66,11 @@ virtual display adapter.
 
 A profile is a complete set of settings and folders. **Profiles & Storage → Settings Profiles** lists them:
 
-- Click a profile to switch to it now.
-- **Use next** starts RF with that profile the next time; it is then marked **Next**. An explicit
+- **Switch to it now** changes to that profile; the one you use is marked **In use**.
+- **Use on next launch** starts RF with that profile the next time; it is then marked **Starts next time**. An explicit
   `--settings <name>` on a launcher takes priority.
 - Type a **New profile name** and click **Create** to make a copy of the current settings and folders.
-- The ✕ deletes a profile. The default profile and the one in use cannot be deleted.
+- The bin button deletes a profile, after asking. The default profile and the one in use cannot be deleted.
 
 **Connections & Keys → Default server port** sets the port for the next start; `--port` takes priority.
 
@@ -78,7 +84,7 @@ are retained, and UTF-8 files with or without a byte-order mark are accepted.
 Sizes you name in Images are kept in `image_sizes.json` beside
 the current profile's `settings.json`, separately for each model family.
 `settings/resolutions.json` sizes are read too. Choosing a size turns off
-**Follow model recommended size**; tick it to follow the model again.
+**Use model recommended size**; tick it to follow the model again.
 
 The [model folder guide](model-folders.md) lists the folders and what belongs in them.
 **Profiles & Storage → Model & Output Folders** shows each folder and changes it; see
@@ -96,11 +102,13 @@ separate profiles for separate servers.
 
 - Text scale, language and theme apply at once and are remembered in that browser; the theme is
   also kept in the profile. See [Themes](themes.md).
-- Start-up options, the image device and most ComfyUI compute options need a
-  restart. **Text encoder after
-  encoding** is the exception: it applies from the next image.
-- **Advanced llama.cpp options** (Hardware & Runtime) set flash attention, KV cache
-  precision, memory mapping and extra command-line arguments; Auto suits most PCs.
+- Other settings carry a label: **After a restart**, **At the next start**, **When the chat model loads** or **From the
+  next image**. After such a change the page shows **Saved. Some changes start to work after a restart.**, in the desktop
+  app with **Restart backend**.
+- Most ComfyUI options (Hardware & Runtime → Images) need a restart. **Text encoder after encoding**, under
+  **Memory (reserved VRAM, offloading, loading models)**, is the exception: it applies from the next image.
+- **Advanced llama.cpp options** (Hardware & Runtime → Chat) set flash attention, KV cache precision, GPU layers, batch
+  size, MoE cache sharing and extra command-line arguments; Auto suits most PCs.
 - **Metadata comment** (Profiles & Storage) is saved in every image's metadata.
 - Local Chat runtime changes apply the next time a Chat model loads.
 - Repair, package replacement and cache cleanup are explicit maintenance actions,
@@ -115,7 +123,7 @@ individual component backend selections intact so turning it off restores them.
 Switching to a different GPU PyTorch build (`cuda` or `rocm`) only installs on an
 online restart after clicking **Install on restart**. Native **Auto** follows
 the pinned ComfyUI policy. **Detected GPUs & Accelerators** shows the PyTorch build in use, and
-**Raw hardware diagnostics** at the end of the page holds the remaining details.
+**Raw hardware diagnostics** (Updates and tools) holds the remaining details.
 Active runtime information distinguishes requested
 profile values, CLI overrides and initialized state. Effective CPU operation
 suppresses saved FP16/BF16 overrides; explicit precision flags remain explicit.
@@ -140,11 +148,11 @@ acquisition/staging failures preserve the current environment; a failure during
 in-place pip application requires restart and repair rather than a promised
 automatic rollback.
 
-Set Chat's context under **Context and speed → Context window**; **Auto** picks the largest that fits
-the GPU. Chat's own **Sampling → Max tokens** limits a reply.
+Set Chat's context with **Context window** (Hardware & Runtime → Chat); **Auto** picks the largest that fits
+the GPU. **Max tokens**, in Chat under **Chat settings → Replies**, limits a reply.
 
-**Hardware & Runtime → Local Chat Runtime (llama.cpp) → Enable MoE CPU cache sharing** starts
-enabled. **MoE CPU cache share (0-1)** beside it is the fraction, 0.5 at first. Changes apply when Chat
+**Hardware & Runtime → Chat → Advanced llama.cpp options → Enable MoE CPU cache sharing** starts
+enabled and works only with `--moe-cache-mib` in **Extra llama.cpp arguments**. **MoE CPU cache share (0-1)** below it is the fraction, 0.5 at first. Changes apply when Chat
 loads its model again. **Refresh chat runtime** reads the current state into **Chat model
 diagnostics** without loading a model. Explicit native
 arguments or environment values take precedence.
@@ -154,15 +162,16 @@ preference saved but inactive. See the
 
 ## Reasoning preferences
 
-**Hardware & Runtime → Reasoning defaults** sets the mode (Auto, Off, On) and the effort (Auto, Low, Medium, High)
+**Hardware & Runtime → Chat → Reasoning defaults** sets the mode (Auto, Off, On) and the effort (Auto, Low, Medium, High)
 for Chat, and separately for prompt rewriting. **Auto** leaves the choice to the model's template.
-Chat's **Sampling → Reasoning** sets the effort for the conversation.
+**Chat settings → Replies → Reasoning**, in Chat, sets the effort for the conversation.
 See [assistants and reasoning](chat-assistants.md) for exact support limits.
 
 ## Backend connection
 
-**Connections & Keys → Backend Connection & API** connects the app to an RF backend on another PC: enter its
-**Backend URL** and **Session / API Token** and click **Connect**. **Open Console Logs** shows what the backend prints.
+**Connections & Keys → Use RuinedFooocus on another PC (backend URL, token)** connects the app to an RF backend on
+another PC: enter its **Backend URL** and **Session / API Token** and click **Connect**. **Open Console Logs**, under
+**Backend Console**, shows what the backend prints.
 
 The local API and MCP are under [API & Security](#api--security), which lists their addresses with copy buttons. The
 API's reference is at `/api/docs` and its schema at `/api/openapi.json`; [API, MCP and Chat tools](api-and-mcp.md)
@@ -170,15 +179,18 @@ has examples.
 
 ## Cache storage
 
-**Settings → Maintenance → Cache Storage & Actions** lists what can be cleared, with its size;
-**Refresh cache sizes** reads the sizes again.
+**Settings → Maintenance → Cache Storage & Actions** lists what can be cleared, with its size; empty
+categories are named below the list. **Refresh cache sizes** reads the sizes again.
 
 **Clear** beside a line resets, for example, the model hash records, the Gallery index,
 the Gallery thumbnails or the start-up verification. Hashes are made again from the local files. After
 clearing the Gallery index, use **Refresh** in Gallery; images
 and their saved settings remain in their files. Index files can keep their disk
 space until SQLite reuses it. Clearing the start-up verification does not install packages.
-**Clean temporary caches** clears temporary uploads and thumbnails in one go.
+
+**Use with care** holds two actions with larger effects. **Clean temporary caches** (**Delete uploads**) deletes the files you
+uploaded, also those attached to chats, and the Gallery thumbnails; it asks first. **Reinstall PyTorch on next online
+launch** downloads PyTorch again at the next start.
 
 **Gallery thumbnails** are made again when you browse Gallery. The app prunes recognized
 thumbnail copies toward 256 MiB and 2,048 files, with cleanup deferred while a copy
@@ -230,10 +242,10 @@ models, outputs and profiles are retained.
 **Settings → API & Security** decides who can reach RF:
 
 - **Server & network:** turn on the OpenAI-compatible API (`/v1`), the MCP server
-  (`/mcp`, needs the API) and **Allow other devices on your network**, and set the
+  (`/mcp`, which turns on the API too) and **Allow other devices on your network**, and set the
   port. These apply after a restart; the page offers **Restart backend** in the
   desktop app and lists the addresses to use, with copy buttons.
-- **Tools:** one table of every action RF offers and where: Chat's model, MCP
+- **Tools for Chat, MCP and the API (list):** one table of every action RF offers and where: Chat's model, MCP
   clients and the API, by the name each uses (for example Chat's `inspect_image`
   is MCP's `review_image` and `POST /v1/images/review`). Video, 3D and audio tools
   appear once a model for them is installed. [API, MCP and Chat tools](api-and-mcp.md)

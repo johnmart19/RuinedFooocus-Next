@@ -3662,7 +3662,7 @@
   "workspace.audiocpp_browse_hint": "ダウンロードできる Audio.cpp モデル一覧（サイズと VRAM 付き）",
   "chat.media_no_model_short": "これに使うモデルはまだインストールされていません。",
   "chat.media_no_model": "Chat は {kind} を作れますが、そのためのモデルがまだインストールされていません。",
-  "create.gligen_hypernetwork_own_file": "GLIGEN レイアウトとハイパーネットワークには自分で用意した SDXL ファイルが必要です（ダウンロード用に公開されたものはありません）。models/gligen または models/hypernetworks に置くとここに表示されます。",
+  "create.gligen_hypernetwork_own_file": "GLIGEN レイアウトとハイパーネットワークには自分で用意した SDXL ファイルが必要です（ダウンロード用に公開されたものはありません）。models/images/gligen または models/images/hypernetworks に置くとここに表示されます。",
   "create.image_to_prompt_needs_vision": "画像を理解できるローカルのチャットモデルが必要ですが、まだインストールされていません。",
   "models.component_untested": "未検証",
   "create.more_loras_civitai": "Civitai で {model} 用の LoRA をもっと探す",
@@ -4733,5 +4733,11 @@
   "desktop.at_the_next_start": "次回の起動時",
   "desktop.when_the_chat_model_loads": "チャットモデルの読み込み時",
   "desktop.from_the_next_image": "次の画像から",
-  "desktop.when_a_change_here_starts_to_work": "ここでの変更がいつ有効になるか"
+  "desktop.when_a_change_here_starts_to_work": "ここでの変更がいつ有効になるか",
+  "desktop.choose_a_model": "モデルを選択",
+  "desktop.installed_and_ready_to_use": "インストール済みで、すぐに使えます。",
+  "desktop.the_model_chosen_in_images_name": "「画像」で選んだモデル ({name})",
+  "desktop.this_result_has_no_file_to_use": "この結果には使えるファイルがありません。",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "残りを保つようモデルに頼みます。確実にするには「{tool}」を使ってください。塗った範囲の外は変わりません。",
+  "desktop.the_model_chosen_in_images": "「画像」で選んだモデル"
 }

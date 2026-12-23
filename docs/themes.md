@@ -1,6 +1,6 @@
 # Themes
 
-Open **Settings → Appearance & Language**. Choose **Obsidian Dark**, **Studio Light**, **Soft Slate** or **Monochrome** from the **Theme** selector (`RfSelect`) to restyle the Tauri window / browser immediately and persist the choice to the active profile via `PUT /api/v1/settings` and `localStorage` (`rf_theme`). Selecting a theme updates `<html data-theme="...">` without reloading the app. You can also adjust **Text scale** (`85%`–`125%`, persisted via `--rf-font-scale` / `rf_font_scale`) independently of browser zoom.
+Open **Settings → Appearance & Language**. Under **Theme**, click the sample of **Obsidian Dark**, **Studio Light**, **Soft Slate** or **Monochrome** to restyle the Tauri window / browser immediately and persist the choice to the active profile via `PUT /api/v1/settings` and `localStorage` (`rf_theme`). Selecting a theme updates `<html data-theme="...">` without reloading the app. You can also adjust **Text scale** (`85%`–`125%`, persisted via `--rf-font-scale` / `rf_font_scale`) independently of browser zoom.
 
 ## Built-in palettes
 

@@ -379,12 +379,12 @@ export const ChatPage: React.FC = () => {
       if (res.xllamacpp_backend) setLlamaBackend(res.xllamacpp_backend);
       if (res.selected_projector) setSelectedProjector(res.selected_projector);
       if (res.drafter_choices) setDrafterChoices(res.drafter_choices);
-      const firstCatVal = res.catalogue?.[0]?.variants?.[0]?.value || "";
       // The model last picked here, even if it was never loaded with the Load button.
       const picked = localStorage.getItem("rf.chat.model");
       const last = res.models.some((m) => m.name === picked || m.path === picked) ? picked : "";
       setSelectedModel(
-        (prev) => prev || last || res.selected || res.models[0]?.name || firstCatVal || "",
+        // Nothing installed: the person chooses. The first of the catalogue was a 17 GB file.
+        (prev) => prev || last || res.selected || res.models[0]?.name || "",
       );
     } catch {
       // keep existing
@@ -1281,7 +1281,7 @@ export const ChatPage: React.FC = () => {
             const chosen = models.find((m) => m.path === val || m.name === val);
             setSelectedProjector(chosen?.suggested_projector || "Auto");
           }}
-          placeholder={modelsLoaded ? t("No local GGUF chat models") : t("Loading...")}
+          placeholder={modelsLoaded ? t("Choose a model") : t("Loading...")}
           searchable
           options={[
             ...(modelsLoaded && models.length === 0 && catalogue.length === 0
@@ -1326,7 +1326,7 @@ export const ChatPage: React.FC = () => {
           </Badge>
         ) : ready ? (
           <ReadyBadge title={activeModel ?? ""} />
-        ) : (
+        ) : !selectedModel ? null : (
           <button
             type="button"
             onClick={() => void handleLoadModel()}

@@ -3662,7 +3662,7 @@
   "workspace.audiocpp_browse_hint": "Alle Audio.cpp-modellen, met grootte en VRAM, om te downloaden",
   "chat.media_no_model_short": "Hiervoor is nog geen model geïnstalleerd.",
   "chat.media_no_model": "Chat mag {kind} maken, maar er is nog geen model voor geïnstalleerd.",
-  "create.gligen_hypernetwork_own_file": "GLIGEN-lay-outs en hypernetworks hebben een eigen SDXL-bestand nodig: er is er geen gepubliceerd om te downloaden. Zet het in models/gligen of models/hypernetworks en het verschijnt hier.",
+  "create.gligen_hypernetwork_own_file": "GLIGEN-lay-outs en hypernetworks hebben een eigen SDXL-bestand nodig: er is er geen gepubliceerd om te downloaden. Zet het in models/images/gligen of models/images/hypernetworks en het verschijnt hier.",
   "create.image_to_prompt_needs_vision": "Hiervoor is een lokaal chatmodel met beeldherkenning nodig, en er is er nog geen geïnstalleerd.",
   "models.component_untested": "niet getest",
   "create.more_loras_civitai": "Meer LoRA's voor {model} op Civitai",
@@ -4733,5 +4733,11 @@
   "desktop.at_the_next_start": "Bij de volgende start",
   "desktop.when_the_chat_model_loads": "Als het chatmodel laadt",
   "desktop.from_the_next_image": "Vanaf de volgende afbeelding",
-  "desktop.when_a_change_here_starts_to_work": "Wanneer een wijziging hier gaat werken"
+  "desktop.when_a_change_here_starts_to_work": "Wanneer een wijziging hier gaat werken",
+  "desktop.choose_a_model": "Kies een model",
+  "desktop.installed_and_ready_to_use": "Geïnstalleerd en klaar voor gebruik.",
+  "desktop.the_model_chosen_in_images_name": "Het model gekozen bij Afbeeldingen ({name})",
+  "desktop.this_result_has_no_file_to_use": "Dit resultaat heeft geen bestand om te gebruiken.",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "Vraagt het model de rest te behouden. Gebruik voor de zekerheid \"{tool}\": buiten het geschilderde gebied verandert niets.",
+  "desktop.the_model_chosen_in_images": "Het model gekozen bij Afbeeldingen"
 }

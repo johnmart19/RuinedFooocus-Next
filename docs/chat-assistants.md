@@ -29,21 +29,23 @@ If an assistant changed on disk after you opened **Edit assistant**, saving asks
 
 ## Attachments and media
 
-- **Attach document** takes text, PDF and DOCX files: see [Local text attachments](chat-preparation.md#local-text-attachments).
-- **Attach image**, **Attach latest generated image** and **Attach image from Gallery** add pictures. With **Vision** on,
-  the model looks at them.
-- **Image**, **Video**, **3D** and **Audio** let Chat make each kind when you ask. With **Draft only** Chat writes the
-  image prompt and you send it to Images with **Apply prompt to Images**.
+The buttons are in the message box; the ones marked "menu" are under **More options** (the three dots).
 
-Chat shows code as text with a **Copy code** button; it does not run code.
+- **Attach document** takes text, PDF and DOCX files: see [Local text attachments](chat-preparation.md#local-text-attachments).
+- **Attach image**, **Attach latest generated image** (menu) and **Attach image from Gallery** (menu) add pictures.
+- **Can make: ...** opens the list of what Chat may do. **Image**, **Video**, **3D** and **Audio** let Chat make each kind
+  when you ask. With **Draft only** Chat writes the image prompt and you send it to Images with **Apply prompt to
+  Images**. With **Vision** on, the model looks at attached pictures. With **Review** on, it checks what it made.
+
+Chat shows code as text with a **Copy** button; it does not run code.
 
 ## Sampling and reasoning
 
-**Sampling**, in the bar above the conversation, sets temperature, max tokens, Top P, Top K, repeat penalty, Min P and
-**Reasoning** (Auto, Low, Medium, High) for this conversation. The model's reasoning shows in a folded **Thinking
+**Chat settings → Replies** sets **Temperature**, **Max tokens** and **Reasoning** (Auto, Low, Medium, High) for this
+conversation. **Sampling**, below them, has Top P, Top K, Min P and **Repeat penalty**. The model's reasoning shows in a folded **Thinking
 process** box; folding it does not stop the model from reasoning.
 
-**Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp)** holds the lasting choices:
+**Settings → Hardware & Runtime → Chat** holds the lasting choices:
 
 - **Use GGUF model sampling defaults** uses the sampling values the model's publisher recommends. Values you set
   yourself, also 0, take priority over them.

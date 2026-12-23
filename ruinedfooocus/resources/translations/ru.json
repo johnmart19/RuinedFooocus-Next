@@ -3662,7 +3662,7 @@
   "workspace.audiocpp_browse_hint": "Все модели Audio.cpp с размером и VRAM для загрузки",
   "chat.media_no_model_short": "Модель для этого ещё не установлена.",
   "chat.media_no_model": "Чат может создавать: {kind}, но модель для этого ещё не установлена.",
-  "create.gligen_hypernetwork_own_file": "Для макетов GLIGEN и гиперсетей нужен собственный файл SDXL: готовых для загрузки нет. Положите его в models/gligen или models/hypernetworks — и он появится здесь.",
+  "create.gligen_hypernetwork_own_file": "Для макетов GLIGEN и гиперсетей нужен собственный файл SDXL: готовых для загрузки нет. Положите его в models/images/gligen или models/images/hypernetworks — и он появится здесь.",
   "create.image_to_prompt_needs_vision": "Для этого нужна локальная чат-модель с распознаванием изображений, а она ещё не установлена.",
   "models.component_untested": "не проверено",
   "create.more_loras_civitai": "Ещё LoRA для {model} на Civitai",
@@ -4733,5 +4733,11 @@
   "desktop.at_the_next_start": "При следующем запуске",
   "desktop.when_the_chat_model_loads": "При загрузке модели чата",
   "desktop.from_the_next_image": "Со следующего изображения",
-  "desktop.when_a_change_here_starts_to_work": "Когда изменение начнёт действовать"
+  "desktop.when_a_change_here_starts_to_work": "Когда изменение начнёт действовать",
+  "desktop.choose_a_model": "Выберите модель",
+  "desktop.installed_and_ready_to_use": "Установлено и готово к работе.",
+  "desktop.the_model_chosen_in_images_name": "Модель, выбранная в «Изображениях» ({name})",
+  "desktop.this_result_has_no_file_to_use": "У этого результата нет файла, который можно использовать.",
+  "desktop.asks_the_model_to_keep_the_rest_to_be_sure_use_tool_nothing_": "Просит модель сохранить остальное. Для надёжности используйте «{tool}»: за пределами закрашенной области ничего не изменится.",
+  "desktop.the_model_chosen_in_images": "Модель, выбранная в «Изображениях»"
 }

@@ -43,7 +43,7 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
   video or audio; **Automatic** picks the workflow for your inputs and says what is
   missing when none fits. Crop regions, box layouts, tone curves and palettes have
   large visual editors with zoom. 256 styles with preview pictures, embeddings, reference
-  images, ControlNet and image to image, and automatic upscaling. **Hires fix** makes clean
+  images, ControlNet and image to image, and automatic upscaling. **Hires Fix** makes clean
   pictures up to 4096×3072, also in Turbo mode.
   **Image to prompt** describes a picture for the model you choose. One Button Prompt
   and wildcards write random prompts without an LLM. The **Queue** shows every running
@@ -58,8 +58,8 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
 - **Edit & Inpaint** for images, and **Process** tabs for video, 3D and audio: run any ComfyUI workflow on the current image (edit, inpaint with a
   painted mask, style reference, ControlNet, relight, upscale, background removal,
   depth...), plus RF's own tools: use a cutout as the mask, compose onto a new
-  background, paint and crop, RGB curves, WeVisOne object detection/matting, and resize with AMD FSR. Each
-  step is recorded and **Undo** takes it back. Videos, audio and 3D models open with
+  background, paint on the picture, crop and resize, RGB curves, WeVisOne object detection/matting, and resize with AMD FSR. Each
+  step is kept: **Undo** takes it back, a click on a step returns to it. Videos, audio and 3D models open with
   every ComfyUI workflow that takes them: video upscale, frame interpolation, video
   depth and inpainting, audio editing, music cover, 3D texturing.
 - **3D mesh tools**: optimize a 3D result into a lighter mesh with its colours,
@@ -150,7 +150,8 @@ Your first image:
    then makes the image. To pick another model first, open **Models → Download**.
 2. The result and its settings appear in **Gallery**.
 
-For Chat, open **Chat** and download the default model, an uncensored build of LFM3 1.7B
+For Chat, open **Chat**, choose a model above the conversation and click **Download & Load**. A small one to
+start with is RF's default, an uncensored build of LFM3 1.7B
 ([AtomicChat](https://huggingface.co/AtomicChat/LFM3-1.7B-Uncensored-GGUF), about 1.1 GB);
 [the original from LiquidAI](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) is in the list
 too. Then send a message; the model loads by itself.

@@ -314,7 +314,7 @@ export function AudioCppBrowser({
       else if (phase === "cancelled") pushToast("info", t("Download cancelled."));
     }
     if (installed) {
-      pushToast("success", t("Installed. It is listed under Create or the Editor."));
+      pushToast("success", t("Installed and ready to use."));
       void refreshBootstrap();
     }
   });
