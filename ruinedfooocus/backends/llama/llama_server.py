@@ -278,7 +278,7 @@ def _print_usage(timings):
 
 
 class GameNeedsTheCard(ValueError):
-    """Beside a game no model is split: 19 characters took 81 s, and the game stood still."""
+    """Beside a game no model is split: an answer of 19 characters took 81 s."""
 
 
 class Server:

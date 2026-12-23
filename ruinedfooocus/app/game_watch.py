@@ -124,8 +124,8 @@ def own_threads(count):
 
 def calm_processor(pids, game, busy=False):
     """Keep RF and its engines out of the game's way on the processor, and undo it after
-    the game. A lower rank alone was not enough: a game stood still for seconds while RF
-    opened its page or a chat model computed on the processor. ``busy``: RF has a job."""
+    the game. A precaution: some games use nearly every thread. What it gives the game and
+    costs RF is not measured yet. ``busy``: RF has a job."""
     if sys.platform != "win32":
         return
     import psutil
