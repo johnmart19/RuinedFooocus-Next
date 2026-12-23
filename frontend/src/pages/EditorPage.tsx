@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useEffectEvent, useState } from "react";
+import React, { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   Scan,
   Square,
@@ -562,10 +562,12 @@ export const EditorPage: React.FC = () => {
 
   // Open the image sent from another page, or inspect Gallery first to avoid a blind 404 session probe.
   const openLatest = () => {
+    const opening = openingRef.current;
     apiFetch<{ items?: GalleryItem[] }>("/api/v1/gallery?page_size=1&kind=image")
       .then((res) => {
         if (res.items && res.items.length > 0) {
-          void openSession("latest", undefined, true);
+          // Nothing was opened while the Gallery answered.
+          if (opening === openingRef.current) void openSession("latest", undefined, true);
         }
       })
       .catch(() => {});
@@ -576,13 +578,15 @@ export const EditorPage: React.FC = () => {
       void openSession("gallery", target, false, true);
     } else if (!snapshot && ready) {
       if (!kept.sessionId) return openLatest();
+      const opening = ++openingRef.current;
       apiFetch<EditorSnapshot>(`/api/v1/editor/sessions/${kept.sessionId}`)
         .then((snap) => {
+          if (opening !== openingRef.current) return;
           setSnapshot(snap);
           if (kept.mask) setStartMask(kept.mask);
         })
         // The server was restarted: that session is gone, the latest picture opens.
-        .catch(openLatest);
+        .catch(() => opening === openingRef.current && openLatest());
     }
   });
 
@@ -2420,7 +2424,8 @@ export const EditorPage: React.FC = () => {
                     value={shaderEffect}
                     onChange={(val) => {
                       setShaderEffect(val);
-                      const low = capabilities?.shader_effects.find((e) => e.value === val)?.min ?? -1;
+                      const low =
+                        capabilities?.shader_effects.find((e) => e.value === val)?.min ?? -1;
                       setShaderAmount((amount) => Math.max(amount, low));
                     }}
                     options={capabilities?.shader_effects || []}
@@ -2433,7 +2438,9 @@ export const EditorPage: React.FC = () => {
                   </span>
                   <input
                     type="range"
-                    min={capabilities?.shader_effects.find((e) => e.value === shaderEffect)?.min ?? -1}
+                    min={
+                      capabilities?.shader_effects.find((e) => e.value === shaderEffect)?.min ?? -1
+                    }
                     max={1}
                     step={0.05}
                     value={shaderAmount}
@@ -2442,61 +2449,69 @@ export const EditorPage: React.FC = () => {
                   />
                   <span className="w-10 text-right font-mono">{shaderAmount.toFixed(2)}</span>
                 </label>
-                {shaderEffect === "levels" && (<>
-                <label className="flex items-center gap-2">
-                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Gamma")}
-                  </span>
-                  <input
-                    type="range"
-                    min={0.2}
-                    max={3}
-                    step={0.05}
-                    value={shaderGamma}
-                    onChange={(e) => setShaderGamma(Number(e.target.value))}
-                    className="flex-1"
-                  />
-                  <span className="w-10 text-right font-mono">{shaderGamma.toFixed(2)}</span>
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="space-y-0.5">
-                    <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Black")}</span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={shaderBlack}
-                      onChange={(e) => setShaderBlack(Number(e.target.value))}
-                      className="rf-input w-full px-2 py-1"
-                    />
-                  </label>
-                  <label className="space-y-0.5">
-                    <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("White")}</span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={1}
-                      step={0.05}
-                      value={shaderWhite}
-                      onChange={(e) => setShaderWhite(Number(e.target.value))}
-                      className="rf-input w-full px-2 py-1"
-                    />
-                  </label>
-                </div>
-                </>)}
+                {shaderEffect === "levels" && (
+                  <>
+                    <label className="flex items-center gap-2">
+                      <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                        {t("Gamma")}
+                      </span>
+                      <input
+                        type="range"
+                        min={0.2}
+                        max={3}
+                        step={0.05}
+                        value={shaderGamma}
+                        onChange={(e) => setShaderGamma(Number(e.target.value))}
+                        className="flex-1"
+                      />
+                      <span className="w-10 text-right font-mono">{shaderGamma.toFixed(2)}</span>
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <label className="space-y-0.5">
+                        <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                          {t("Black")}
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={1}
+                          step={0.05}
+                          value={shaderBlack}
+                          onChange={(e) => setShaderBlack(Number(e.target.value))}
+                          className="rf-input w-full px-2 py-1"
+                        />
+                      </label>
+                      <label className="space-y-0.5">
+                        <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                          {t("White")}
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={1}
+                          step={0.05}
+                          value={shaderWhite}
+                          onChange={(e) => setShaderWhite(Number(e.target.value))}
+                          className="rf-input w-full px-2 py-1"
+                        />
+                      </label>
+                    </div>
+                  </>
+                )}
                 {shaderEffect === "posterize" && (
-                <label className="flex items-center justify-between gap-2">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Levels")}</span>
-                  <input
-                    type="number"
-                    min={2}
-                    max={32}
-                    value={shaderLevels}
-                    onChange={(e) => setShaderLevels(Number(e.target.value))}
-                    className="rf-input w-20 px-2 py-1"
-                  />
-                </label>
+                  <label className="flex items-center justify-between gap-2">
+                    <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                      {t("Levels")}
+                    </span>
+                    <input
+                      type="number"
+                      min={2}
+                      max={32}
+                      value={shaderLevels}
+                      onChange={(e) => setShaderLevels(Number(e.target.value))}
+                      className="rf-input w-20 px-2 py-1"
+                    />
+                  </label>
                 )}
               </>
             ) : (
