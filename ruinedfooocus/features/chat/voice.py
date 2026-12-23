@@ -323,7 +323,9 @@ def transcribe(path, language=None, fallback=None, model=None):
 def speakable(text):
     """The words of a reply to read aloud: no thinking, code, images, the prompt
     above an image, links' targets, job markers or Markdown symbols."""
-    text = re.sub(r"<think>.*?</think>", " ", str(text or ""), flags=re.S)
+    from ruinedfooocus.features.chat.context_usage import strip_thinking
+
+    text = strip_thinking(text)
     text = re.sub(r"```.*?```", " ", text, flags=re.S)
     # The prompt shown in italics above an image is not read: the picture is.
     text = re.sub(r"\*[^*\n]+\*\s*(?=\n\s*!\[)", " ", text)

@@ -97,3 +97,10 @@ test("the verdict of a check is shown in words", () => {
   assert.equal(words("MATCH"), "**Fits.**");
   assert.equal(words("The boat floats."), "The boat floats.");
 });
+
+test("a thought that was only closed is shown as a thought", () => {
+  const { withThoughtOpened } = history;
+  assert.equal(withThoughtOpened("9 or 10?</think>9 boats."), "<think>9 or 10?</think>9 boats.");
+  assert.equal(withThoughtOpened("<think>Hm</think>9 boats."), "<think>Hm</think>9 boats.");
+  assert.equal(withThoughtOpened("9 boats."), "9 boats.");
+});

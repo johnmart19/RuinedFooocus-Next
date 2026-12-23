@@ -17,6 +17,8 @@ class SpeakableTests(unittest.TestCase):
         self.assertEqual(voice.speakable(reply), "Done Here is your fox: see the docs")
         shown = "Here it is.\n*photo of a red fox, golden hour*\n\n![Image](/x.png)\nReview: ok."
         self.assertEqual(voice.speakable(shown), "Here it is. Review: ok.")
+        # A thought the model closed without opening it is not read either.
+        self.assertEqual(voice.speakable("9 or 10?</think>9 boats."), "9 boats.")
 
     def test_recognised_text_has_no_times_or_speaker_marks(self):
         moss = "[0.00][S01] Сделай мне картинку.[1.56][2.52][S01] With neon lights.[5.10]"

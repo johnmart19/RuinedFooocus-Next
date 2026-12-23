@@ -57,6 +57,7 @@ import {
   saveChat,
   sentByPage,
   verdictWords,
+  withThoughtOpened,
   type SavedChat,
 } from "@/lib/chatHistory";
 
@@ -140,7 +141,7 @@ const renderMessageContent = (
   if (reasoning && reasoning.trim()) {
     segments.push({ kind: "think", body: reasoning });
   }
-  let rest = content;
+  let rest = withThoughtOpened(content);
   while (rest.length > 0) {
     const startIdx = rest.indexOf("<think>");
     if (startIdx === -1) {

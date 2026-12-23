@@ -78,6 +78,14 @@ export function sentByPage(message: { auto?: boolean; images?: string[] }): bool
   return !!message.auto || /[\\/]chat-reviews[\\/]/.test(message.images?.[0] ?? "");
 }
 
+/** A reply that closes a thought it never opened (small models think aloud although
+ * thinking is off, and then write "</think>"): what comes before it was the thought. */
+export function withThoughtOpened(reply: string): string {
+  const end = reply.indexOf("</think>");
+  const start = reply.indexOf("<think>");
+  return end >= 0 && (start < 0 || start > end) ? `<think>${reply}` : reply;
+}
+
 /** The verdict of a check in words: the model answers MATCH or FIX: and what to change. */
 export function verdictWords(reply: string, fits: string, wrong: string): string {
   const said = /^[\s*_#`]*(MATCH|FIX)\b[\s*_`:.]*/i.exec(reply);
