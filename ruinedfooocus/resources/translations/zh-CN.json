@@ -4357,5 +4357,13 @@
   "desktop.edit_notice_nothing_changed_best": "涂抹处没有变化。请选择“最佳质量”：需要几分钟，但也能修改小字。",
   "desktop.edit_example_words": "例如：把手机换成第二张图中的黑色手机，背面朝前",
   "desktop.edit_example_hint": "说明要替换什么，并描述新的：颜色、可见的那一面。",
-  "desktop.cutout_first_download": "首次使用时会下载模型，444 MB。"
+  "desktop.cutout_first_download": "首次使用时会下载模型，444 MB。",
+  "desktop.starting_again_with_less_memory": "显存不足：正以更少占用重新开始",
+  "desktop.img2img_kept_most": "保留姿势、面部和服装；颜色几乎不变。",
+  "desktop.img2img_kept_pose": "保留姿势，但会重画发夹、肩带和袖子等细节。",
+  "desktop.img2img_kept_little": "遵循提示词；姿势、手和服装可能改变。",
+  "desktop.img2img_kept_use_edit": "若只想精确修改一处并保留其余部分，请使用“编辑与重绘”。",
+  "chat_speed.loading_title": "加载聊天模型",
+  "chat_speed.loading_fast": "快速（64 GB 内存或以上）",
+  "chat_speed.loading_help": "直接把聊天模型复制到显卡，而不是映射文件：在此电脑上快约三分之一（17 GB 由 11 秒降到 8 秒）。适合 64 GB 及以上内存并使用 NVMe 硬盘的电脑；内存较少时可能拖慢整台电脑。用过的模型在两种方式下都会留在空闲内存中。重新加载模型时生效。"
 }

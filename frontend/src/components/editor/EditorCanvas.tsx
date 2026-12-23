@@ -433,12 +433,13 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
       </div>
 
       {/* Canvas Viewport */}
-      <div className="rf-panel rounded-xl flex-1 min-h-0 overflow-auto flex items-center justify-center p-4 bg-[var(--rf-bg-input)]">
+      <div className="rf-panel rounded-xl flex-1 min-h-64 overflow-auto flex p-4 bg-[var(--rf-bg-input)] [container-type:size]">
         <div
-          className="relative shadow-2xl border border-[var(--rf-border)]"
+          // 100% shows the whole picture. "m-auto", as a centred box larger than its frame
+          // loses its top and left: no scrolling reached them.
+          className="relative shrink-0 m-auto shadow-2xl border border-[var(--rf-border)]"
           style={{
-            width: `${zoom * 100}%`,
-            maxWidth: `${imgDims.width * zoom}px`,
+            width: `calc(${zoom} * min(${imgDims.width}px, 100cqw, 100cqh * ${imgDims.width / imgDims.height}))`,
             aspectRatio: `${imgDims.width} / ${imgDims.height}`,
           }}
         >

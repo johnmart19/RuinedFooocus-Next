@@ -4357,5 +4357,13 @@
   "desktop.edit_notice_nothing_changed_best": "W zamalowanym miejscu nic się nie zmieniło. Wybierz „Najlepsza jakość”: trwa to kilka minut, ale zmienia też mały tekst.",
   "desktop.edit_example_words": "Na przykład: Zamień telefon na czarny telefon z drugiego obrazu, widziany od tyłu",
   "desktop.edit_example_hint": "Napisz, co ma zniknąć, i opisz nowe: kolor, widoczną stronę.",
-  "desktop.cutout_first_download": "Za pierwszym razem pobiera swój model, 444 MB."
+  "desktop.cutout_first_download": "Za pierwszym razem pobiera swój model, 444 MB.",
+  "desktop.starting_again_with_less_memory": "Za mało pamięci graficznej: ponowny start z mniejszym zużyciem",
+  "desktop.img2img_kept_most": "Zachowuje pozę, twarz i ubranie; kolory prawie się nie zmieniają.",
+  "desktop.img2img_kept_pose": "Zachowuje pozę, ale rysuje od nowa szczegóły, np. spinki, paski i rękawy.",
+  "desktop.img2img_kept_little": "Trzyma się promptu; poza, dłonie i ubranie mogą się zmienić.",
+  "desktop.img2img_kept_use_edit": "Aby zmienić dokładnie jedną rzecz i zachować resztę, użyj „Edycja i Inpaint”.",
+  "chat_speed.loading_title": "Wczytywanie modeli czatu",
+  "chat_speed.loading_fast": "Szybkie (od 64 GB RAM)",
+  "chat_speed.loading_help": "Kopiuje modele czatu prosto na kartę graficzną zamiast mapować pliki: tutaj o około jedną trzecią szybciej (17 GB w 8 s zamiast 11 s). Dla komputerów z co najmniej 64 GB RAM i dyskiem NVMe; przy mniejszej ilości RAM może spowolnić cały komputer. Użyte wcześniej modele i tak zostają w wolnej pamięci RAM. Działa przy ponownym wczytaniu modelu."
 }

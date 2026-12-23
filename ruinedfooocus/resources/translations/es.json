@@ -4357,5 +4357,13 @@
   "desktop.edit_notice_nothing_changed_best": "No cambió nada en la zona pintada. Elige «Mejor calidad»: tarda minutos, pero también cambia texto pequeño.",
   "desktop.edit_example_words": "Por ejemplo: Sustituye el teléfono por el teléfono negro de la segunda imagen, visto por detrás",
   "desktop.edit_example_hint": "Di qué se quita y describe lo nuevo: su color, el lado que se ve.",
-  "desktop.cutout_first_download": "La primera vez descarga su modelo, 444 MB."
+  "desktop.cutout_first_download": "La primera vez descarga su modelo, 444 MB.",
+  "desktop.starting_again_with_less_memory": "Poca memoria gráfica: se empieza de nuevo con menos",
+  "desktop.img2img_kept_most": "Conserva la pose, la cara y la ropa; los colores apenas cambian.",
+  "desktop.img2img_kept_pose": "Conserva la pose, pero redibuja detalles como pinzas, tirantes y mangas.",
+  "desktop.img2img_kept_little": "Sigue el prompt; la pose, las manos y la ropa pueden cambiar.",
+  "desktop.img2img_kept_use_edit": "Para cambiar una sola cosa y conservar el resto, usa «Editar y Rellenar».",
+  "chat_speed.loading_title": "Carga de modelos de chat",
+  "chat_speed.loading_fast": "Rápida (64 GB de RAM o más)",
+  "chat_speed.loading_help": "Copia los modelos de chat directamente a la tarjeta gráfica en vez de mapear sus archivos: aquí un tercio más rápido (17 GB en 8 s en lugar de 11 s). Para equipos con 64 GB de RAM o más y unidad NVMe; con menos RAM puede ralentizar todo el PC. Los modelos ya usados quedan en la RAM libre en ambos casos. Se aplica al volver a cargar un modelo."
 }

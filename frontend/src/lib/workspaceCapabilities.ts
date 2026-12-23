@@ -236,7 +236,7 @@ export function createDefaultDraft(defaults?: Record<string, unknown> | null): W
     referenceImages: [],
     img2imgPath: "",
     img2imgUrl: null,
-    img2imgStrength: 0.65,
+    img2imgStrength: 0.5,
     cnSelection: "None",
     cnModel: "",
     cnStrength: 1.0,
@@ -1430,4 +1430,14 @@ export function countSectionOverrides(
       (draft.hypernetworkModel ? 1 : 0),
     extras: extrasCount,
   };
+}
+
+/** What an image-to-image strength keeps of the picture. Measured with a detailed anime
+ * character: both eyes, hand and straps stayed at 0.35 to 0.5; at 0.65 clips, straps and sleeves
+ * were drawn anew; at 0.8 the clothes followed the prompt and the pose was another one. */
+export function keptAt(strength: number): string {
+  if (strength <= 0.5) return "Keeps the pose, face and clothes; colors hardly change.";
+  if (strength < 0.75)
+    return "Keeps the pose, but redraws details such as hair clips, straps and sleeves.";
+  return "Follows the prompt; pose, hands and clothes may change.";
 }

@@ -4357,5 +4357,13 @@
   "desktop.edit_notice_nothing_changed_best": "塗った場所は変わっていません。「最高品質」を選んでください。数分かかりますが、小さな文字も変えられます。",
   "desktop.edit_example_words": "例：電話を、2枚目の画像の黒い電話（背面）に置き換える",
   "desktop.edit_example_hint": "何を外すかを書き、新しい物の色と見える面を説明してください。",
-  "desktop.cutout_first_download": "初回はモデル（444 MB）をダウンロードします。"
+  "desktop.cutout_first_download": "初回はモデル（444 MB）をダウンロードします。",
+  "desktop.starting_again_with_less_memory": "グラフィックメモリが足りません：少なめでやり直しています",
+  "desktop.img2img_kept_most": "ポーズ、顔、服はそのまま。色はほとんど変わりません。",
+  "desktop.img2img_kept_pose": "ポーズは保ちますが、髪留め、ストラップ、袖などの細部は描き直されます。",
+  "desktop.img2img_kept_little": "プロンプトに従います。ポーズ、手、服が変わることがあります。",
+  "desktop.img2img_kept_use_edit": "一か所だけ変えて残りを保つには「編集・インペイント」を使ってください。",
+  "chat_speed.loading_title": "チャットモデルの読み込み",
+  "chat_speed.loading_fast": "高速（RAM 64 GB以上）",
+  "chat_speed.loading_help": "チャットモデルのファイルをマップせず、グラフィックカードへ直接コピーします。この環境では約3分の1速くなりました（17 GBが11秒から8秒）。RAM 64 GB以上とNVMeドライブのPC向けです。RAMが少ないとPC全体が遅くなることがあります。使ったモデルはどちらの場合も空きRAMに残ります。次にモデルを読み込むときに適用されます。"
 }

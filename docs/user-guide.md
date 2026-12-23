@@ -928,6 +928,10 @@ Clear the thumbnails under [Settings → Maintenance](settings.md#cache-storage)
   shown to it, tables and drawings included: name the page if you know it. The document stays attached until you
   remove it, and the reply lists the pages and passages it used.
 - **Sampling → Reasoning** sets how much the model thinks for this conversation: Auto, Low, Medium or High.
+- **Settings → Hardware & Runtime → Context and speed → Loading chat models**: **Fast (64 GB RAM or more)** copies chat
+  models to the card about 30% faster (measured: 17 GB in 8 s instead of 11 s, 12 GB in 6 s instead of 8 s). It needs
+  64 GB of RAM or more and an NVMe drive. **Auto** suits every PC. Image models need no such option: they stay in free
+  RAM, and switching between two of them took 4 to 7 s.
 - **Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp) → Enable MoE CPU cache sharing**
   is on by default with a **MoE CPU cache share** of **0.5**. Changes apply when Chat loads its model again.
   The installed llama.cpp must support the option; it does not move experts to RAM or choose a cache size, and does

@@ -4357,5 +4357,13 @@
   "desktop.edit_notice_nothing_changed_best": "Nella zona dipinta non è cambiato nulla. Scegli «Qualità migliore»: richiede minuti, ma cambia anche il testo piccolo.",
   "desktop.edit_example_words": "Per esempio: Sostituisci il telefono con il telefono nero della seconda immagine, visto da dietro",
   "desktop.edit_example_hint": "Di' cosa va via e descrivi il nuovo: il colore, il lato visibile.",
-  "desktop.cutout_first_download": "La prima volta scarica il suo modello, 444 MB."
+  "desktop.cutout_first_download": "La prima volta scarica il suo modello, 444 MB.",
+  "desktop.starting_again_with_less_memory": "Memoria grafica insufficiente: si ricomincia con meno",
+  "desktop.img2img_kept_most": "Mantiene posa, viso e vestiti; i colori cambiano appena.",
+  "desktop.img2img_kept_pose": "Mantiene la posa, ma ridisegna dettagli come mollette, spalline e maniche.",
+  "desktop.img2img_kept_little": "Segue il prompt; posa, mani e vestiti possono cambiare.",
+  "desktop.img2img_kept_use_edit": "Per cambiare una sola cosa e mantenere il resto, usa «Modifica e Inpaint».",
+  "chat_speed.loading_title": "Caricamento dei modelli di chat",
+  "chat_speed.loading_fast": "Veloce (64 GB di RAM o più)",
+  "chat_speed.loading_help": "Copia i modelli di chat direttamente sulla scheda grafica invece di mapparne i file: qui circa un terzo più veloce (17 GB in 8 s invece di 11 s). Per PC con almeno 64 GB di RAM e unità NVMe; con meno RAM può rallentare tutto il PC. I modelli già usati restano comunque nella RAM libera. Vale quando un modello viene ricaricato."
 }

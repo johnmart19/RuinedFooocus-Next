@@ -30,7 +30,6 @@ const ADVANCED = [
     label: "KV cache precision",
     values: ["Auto", "f16", "q8_0", "q4_0"],
   },
-  { key: "llm_mmap", label: "Memory mapping", values: ["Auto", "Enabled", "Disabled"] },
 ] as const;
 const CONTEXTS = ["0", "8192", "16384", "32768", "65536", "131072"];
 
@@ -131,6 +130,23 @@ export const ChatSpeedSettings: React.FC<{
         </div>
         <div>
           <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+            {t("Loading chat models")}
+          </label>
+          <RfSelect
+            size="sm"
+            value={String(vals.llm_mmap ?? "Auto")}
+            onChange={(value) => update({ llm_mmap: value })}
+            options={[
+              { value: "Auto", label: t("Auto") },
+              { value: "Disabled", label: t("Fast (64 GB RAM or more)") },
+              // Only for profiles that chose it before.
+              ...(vals.llm_mmap === "Enabled" ? [{ value: "Enabled", label: t("Enabled") }] : []),
+            ]}
+            className="w-full"
+          />
+        </div>
+        <div>
+          <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
             {t("Review rounds")}
           </label>
           <RfSelect
@@ -164,6 +180,12 @@ export const ChatSpeedSettings: React.FC<{
           </div>
         )}
       </div>
+      <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+        {t("Fast (64 GB RAM or more)")}:{" "}
+        {t(
+          "Copies chat models straight to the graphics card instead of mapping their files: about a third faster here (17 GB in 8 s instead of 11 s). For PCs with 64 GB of RAM or more and an NVMe drive; with less RAM it can slow the whole PC down. Models used before stay in free RAM either way. Applies when a model loads again.",
+        )}
+      </p>
       <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
         {context === 0
           ? t(

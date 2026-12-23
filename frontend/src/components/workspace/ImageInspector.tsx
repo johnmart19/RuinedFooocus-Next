@@ -60,6 +60,7 @@ import {
   draftValueOf,
   type DerivedCapabilities,
   type WorkspaceDraft,
+  keptAt,
 } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { onSegmentedKeyDown } from "@/lib/segmented";
@@ -2303,10 +2304,16 @@ export const ImageInspector: React.FC<{
                 label={t("Strength")}
                 value={draft.cnSelection === "None" ? draft.img2imgStrength : draft.cnStrength}
                 min={0.05}
-                max={2}
+                max={draft.cnSelection === "None" ? 1 : 2}
                 step={0.05}
                 onChange={(val) => onUpdateDraft({ img2imgStrength: val, cnStrength: val })}
               />
+              {draft.cnSelection === "None" && draft.img2imgPath && (
+                <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  {t(keptAt(draft.img2imgStrength))}{" "}
+                  {t("To change one thing exactly and keep the rest, use Edit & Inpaint.")}
+                </p>
+              )}
 
               {draft.cnSelection !== "None" && (
                 <div className="grid grid-cols-2 gap-2">

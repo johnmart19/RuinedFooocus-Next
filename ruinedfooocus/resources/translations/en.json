@@ -4357,5 +4357,13 @@
   "desktop.edit_notice_nothing_changed_best": "Nothing changed in the painted place. Choose \"Best quality\": it takes minutes, but it also changes small text.",
   "desktop.edit_example_words": "For example: Replace the phone with the black phone from the second picture, seen from the back",
   "desktop.edit_example_hint": "Say what goes, and describe the new one: its color, the side you see.",
-  "desktop.cutout_first_download": "The first time it downloads its model, 444 MB."
+  "desktop.cutout_first_download": "The first time it downloads its model, 444 MB.",
+  "desktop.starting_again_with_less_memory": "Too little graphics memory: starting again with less",
+  "desktop.img2img_kept_most": "Keeps the pose, face and clothes; colors hardly change.",
+  "desktop.img2img_kept_pose": "Keeps the pose, but redraws details such as hair clips, straps and sleeves.",
+  "desktop.img2img_kept_little": "Follows the prompt; pose, hands and clothes may change.",
+  "desktop.img2img_kept_use_edit": "To change one thing exactly and keep the rest, use Edit & Inpaint.",
+  "chat_speed.loading_title": "Loading chat models",
+  "chat_speed.loading_fast": "Fast (64 GB RAM or more)",
+  "chat_speed.loading_help": "Copies chat models straight to the graphics card instead of mapping their files: about a third faster here (17 GB in 8 s instead of 11 s). For PCs with 64 GB of RAM or more and an NVMe drive; with less RAM it can slow the whole PC down. Models used before stay in free RAM either way. Applies when a model loads again."
 }

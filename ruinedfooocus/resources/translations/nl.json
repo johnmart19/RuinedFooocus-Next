@@ -4357,5 +4357,13 @@
   "desktop.edit_notice_nothing_changed_best": "Op de beschilderde plek is niets veranderd. Kies \"Beste kwaliteit\": het duurt minuten, maar verandert ook kleine tekst.",
   "desktop.edit_example_words": "Bijvoorbeeld: Vervang de telefoon door de zwarte telefoon uit de tweede afbeelding, van achteren gezien",
   "desktop.edit_example_hint": "Zeg wat weg moet en beschrijf het nieuwe: de kleur, de zichtbare kant.",
-  "desktop.cutout_first_download": "De eerste keer downloadt het zijn model, 444 MB."
+  "desktop.cutout_first_download": "De eerste keer downloadt het zijn model, 444 MB.",
+  "desktop.starting_again_with_less_memory": "Te weinig grafisch geheugen: opnieuw met minder",
+  "desktop.img2img_kept_most": "Behoudt pose, gezicht en kleding; kleuren veranderen nauwelijks.",
+  "desktop.img2img_kept_pose": "Behoudt de pose, maar tekent details zoals haarspelden, bandjes en mouwen opnieuw.",
+  "desktop.img2img_kept_little": "Volgt de prompt; pose, handen en kleding kunnen veranderen.",
+  "desktop.img2img_kept_use_edit": "Gebruik \"Bewerken & Inpaint\" om precies één ding te veranderen en de rest te behouden.",
+  "chat_speed.loading_title": "Chatmodellen laden",
+  "chat_speed.loading_fast": "Snel (64 GB RAM of meer)",
+  "chat_speed.loading_help": "Kopieert chatmodellen rechtstreeks naar de grafische kaart in plaats van hun bestanden te mappen: hier ongeveer een derde sneller (17 GB in 8 s in plaats van 11 s). Voor pc’s met 64 GB RAM of meer en een NVMe-schijf; met minder RAM kan de hele pc trager worden. Eerder gebruikte modellen blijven in beide gevallen in het vrije RAM. Geldt wanneer een model opnieuw laadt."
 }

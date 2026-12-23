@@ -178,7 +178,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
             patch = {
               img2imgPath: "",
               img2imgUrl: null,
-              img2imgStrength: 0.65,
+              img2imgStrength: 0.5,
               cnSelection: "None",
               cnModel: "",
               cnStrength: 1.0,

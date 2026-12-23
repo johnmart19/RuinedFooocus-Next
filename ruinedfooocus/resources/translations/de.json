@@ -4357,5 +4357,13 @@
   "desktop.edit_notice_nothing_changed_best": "An der bemalten Stelle hat sich nichts geändert. Wählen Sie „Beste Qualität“: Das dauert Minuten, ändert aber auch kleinen Text.",
   "desktop.edit_example_words": "Zum Beispiel: Ersetze das Telefon durch das schwarze Telefon aus dem zweiten Bild, von hinten gesehen",
   "desktop.edit_example_hint": "Sagen Sie, was weg soll, und beschreiben Sie das Neue: seine Farbe, die sichtbare Seite.",
-  "desktop.cutout_first_download": "Beim ersten Mal lädt es sein Modell herunter, 444 MB."
+  "desktop.cutout_first_download": "Beim ersten Mal lädt es sein Modell herunter, 444 MB.",
+  "desktop.starting_again_with_less_memory": "Zu wenig Grafikspeicher: Neustart mit weniger",
+  "desktop.img2img_kept_most": "Behält Pose, Gesicht und Kleidung; Farben ändern sich kaum.",
+  "desktop.img2img_kept_pose": "Behält die Pose, zeichnet aber Details wie Haarspangen, Träger und Ärmel neu.",
+  "desktop.img2img_kept_little": "Folgt dem Prompt; Pose, Hände und Kleidung können sich ändern.",
+  "desktop.img2img_kept_use_edit": "Um genau eine Sache zu ändern und den Rest zu behalten, nutzen Sie „Bearbeiten & Inpaint“.",
+  "chat_speed.loading_title": "Chat-Modelle laden",
+  "chat_speed.loading_fast": "Schnell (ab 64 GB RAM)",
+  "chat_speed.loading_help": "Kopiert Chat-Modelle direkt auf die Grafikkarte, statt ihre Dateien einzublenden: hier etwa ein Drittel schneller (17 GB in 8 s statt 11 s). Für PCs mit mindestens 64 GB RAM und NVMe-Laufwerk; mit weniger RAM kann der ganze PC langsamer werden. Schon benutzte Modelle bleiben in beiden Fällen im freien RAM. Gilt, wenn ein Modell neu geladen wird."
 }

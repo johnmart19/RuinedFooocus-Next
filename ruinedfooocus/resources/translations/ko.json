@@ -4357,5 +4357,13 @@
   "desktop.edit_notice_nothing_changed_best": "칠한 곳이 바뀌지 않았습니다. \"최고 품질\"을(를) 선택하세요. 몇 분 걸리지만 작은 글자도 바꿉니다.",
   "desktop.edit_example_words": "예: 휴대폰을 두 번째 그림의 검은색 휴대폰(뒷면)으로 바꾸기",
   "desktop.edit_example_hint": "무엇을 없앨지 말하고 새것을 설명하세요: 색과 보이는 면.",
-  "desktop.cutout_first_download": "처음에는 모델(444 MB)을 내려받습니다."
+  "desktop.cutout_first_download": "처음에는 모델(444 MB)을 내려받습니다.",
+  "desktop.starting_again_with_less_memory": "그래픽 메모리 부족: 더 적게 써서 다시 시작합니다",
+  "desktop.img2img_kept_most": "포즈, 얼굴, 옷은 그대로이고 색은 거의 변하지 않습니다.",
+  "desktop.img2img_kept_pose": "포즈는 유지하지만 머리핀, 끈, 소매 같은 세부는 다시 그립니다.",
+  "desktop.img2img_kept_little": "프롬프트를 따르며 포즈, 손, 옷이 바뀔 수 있습니다.",
+  "desktop.img2img_kept_use_edit": "한 가지만 정확히 바꾸고 나머지를 유지하려면 \"편집 및 인페인트\"를 사용하세요.",
+  "chat_speed.loading_title": "채팅 모델 불러오기",
+  "chat_speed.loading_fast": "빠름(RAM 64 GB 이상)",
+  "chat_speed.loading_help": "채팅 모델 파일을 매핑하지 않고 그래픽 카드로 바로 복사합니다. 이 PC에서는 약 3분의 1 빨랐습니다(17 GB, 11초에서 8초). RAM 64 GB 이상과 NVMe 드라이브가 있는 PC용이며, RAM이 적으면 PC 전체가 느려질 수 있습니다. 사용한 모델은 어느 쪽이든 여유 RAM에 남습니다. 모델을 다시 불러올 때 적용됩니다."
 }

@@ -4357,5 +4357,13 @@
   "desktop.edit_notice_nothing_changed_best": "Inget ändrades på den målade platsen. Välj \"Bästa kvalitet\": det tar minuter men ändrar även liten text.",
   "desktop.edit_example_words": "Till exempel: Byt ut telefonen mot den svarta telefonen från den andra bilden, sedd bakifrån",
   "desktop.edit_example_hint": "Säg vad som ska bort och beskriv det nya: färgen, sidan man ser.",
-  "desktop.cutout_first_download": "Första gången laddas modellen ner, 444 MB."
+  "desktop.cutout_first_download": "Första gången laddas modellen ner, 444 MB.",
+  "desktop.starting_again_with_less_memory": "För lite grafikminne: börjar om med mindre",
+  "desktop.img2img_kept_most": "Behåller pose, ansikte och kläder; färgerna ändras knappt.",
+  "desktop.img2img_kept_pose": "Behåller posen men ritar om detaljer som hårspännen, band och ärmar.",
+  "desktop.img2img_kept_little": "Följer prompten; pose, händer och kläder kan ändras.",
+  "desktop.img2img_kept_use_edit": "Använd \"Redigera & Inpaint\" för att ändra en enda sak och behålla resten.",
+  "chat_speed.loading_title": "Läsa in chattmodeller",
+  "chat_speed.loading_fast": "Snabbt (64 GB RAM eller mer)",
+  "chat_speed.loading_help": "Kopierar chattmodeller direkt till grafikkortet i stället för att mappa filerna: här ungefär en tredjedel snabbare (17 GB på 8 s i stället för 11 s). För datorer med minst 64 GB RAM och NVMe-disk; med mindre RAM kan hela datorn bli långsam. Tidigare använda modeller ligger kvar i ledigt RAM i båda fallen. Gäller när en modell läses in igen."
 }
