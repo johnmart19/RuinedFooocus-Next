@@ -1,5 +1,9 @@
 """The API says what is wrong with a job or an Editor run, instead of a bare 500."""
 
+import base64
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
 import unittest
 from types import SimpleNamespace
 
@@ -49,6 +53,35 @@ class RefusalTests(unittest.TestCase):
         self.assertIn("smaller", editor._smaller_notice("edit", (1672, 941), (1360, 768)))
         self.assertIsNone(editor._smaller_notice("edit", (1024, 1024), (1024, 1024)))
         self.assertIsNone(editor._smaller_notice("image-transform", (1024, 1024), (512, 512)))
+
+
+class SecondPictureTests(unittest.TestCase):
+    """The page names the second picture of the color tools by its path."""
+
+    def options(self, **options):
+        from ruinedfooocus.server.routes import editor, media
+
+        with tempfile.TemporaryDirectory() as folder:
+            picture = Path(folder, "second.png")
+            picture.write_bytes(b"picture")
+            options.setdefault("color_reference", str(picture))
+            with patch.object(media, "_resolve_allowed_file", return_value=picture):
+                editor._use_second_picture(options)
+        return options.get("color_reference")
+
+    def test_blending_and_color_transfer_get_the_picture_itself(self):
+        for operation in ("blend", "transfer"):
+            self.assertEqual(base64.b64decode(self.options(color_operation=operation)), b"picture")
+        sent = "data:image/png;base64,AAAA"
+        self.assertEqual(self.options(color_operation="blend", color_reference=sent), sent)
+
+    def test_other_color_tools_work_after_a_second_picture_was_chosen(self):
+        self.assertIsNone(self.options(color_operation="text-overlay"))
+
+    def test_a_picture_is_not_offered_as_a_video(self):
+        from ruinedfooocus.core import media_convert
+
+        self.assertEqual(media_convert.formats_for("photo.PNG"), [])
 
 
 if __name__ == "__main__":

@@ -88,12 +88,32 @@ def _is_widget(kind, options=None):
     )
 
 
+_INPUTS: dict = {}
+INPUTS_KEPT_SECONDS = 5.0
+
+
+def node_inputs(node_class):
+    """A node class's INPUT_TYPES, kept for a few seconds. ComfyUI builds it anew each time,
+    model file lists included, and describing all workflows asks 15,000 times. Read only."""
+    import time
+
+    now = time.monotonic()
+    kept = _INPUTS.get(node_class)
+    if kept is not None and now - kept[0] < INPUTS_KEPT_SECONDS:
+        return kept[1]
+    schema = node_class.INPUT_TYPES()
+    if len(_INPUTS) > 2000:
+        _INPUTS.clear()
+    _INPUTS[node_class] = (now, schema)
+    return schema
+
+
 def widget_schema(node_class, widget):
     """(kind, options) of one widget from a node class's INPUT_TYPES."""
     if node_class is None:
         return "", {}
     try:
-        schema = node_class.INPUT_TYPES()
+        schema = node_inputs(node_class)
     except Exception:  # A node whose schema needs runtime state is shown without range.
         return "", {}
     for group in ("required", "optional"):
@@ -212,7 +232,7 @@ def _kept(options):
 def dynamic_choices(node_class, widget):
     """The choices of a dynamic combo input, each {"key", "inputs"}; [] for others."""
     try:
-        schema = node_class.INPUT_TYPES()
+        schema = node_inputs(node_class)
     except Exception:
         return []
     for group in ("required", "optional"):
@@ -267,7 +287,7 @@ def dynamic_defaults(node_class, widget, key):
 
 def _input_types(node_class) -> set:
     try:
-        schema = node_class.INPUT_TYPES()
+        schema = node_inputs(node_class)
     except Exception:
         return set()
     found = set()
@@ -301,7 +321,7 @@ def output_kind(node_type, node_class):
 
 def _widget_inputs(node_class) -> set:
     try:
-        schema = node_class.INPUT_TYPES()
+        schema = node_inputs(node_class)
     except Exception:
         return set()
     return {name for group in ("required", "optional") for name in (schema.get(group) or {})}
@@ -309,7 +329,7 @@ def _widget_inputs(node_class) -> set:
 
 def widget_names(node_class, values):
     """Input names in ``widgets_values`` order; ``None`` marks a control entry."""
-    schema = node_class.INPUT_TYPES()
+    schema = node_inputs(node_class)
     names, position = [], 0
 
     def add(name, kind, options):

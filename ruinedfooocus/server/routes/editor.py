@@ -51,6 +51,19 @@ def _enrich_snapshot(snapshot) -> dict:
     return result
 
 
+def _use_second_picture(opts):
+    """The page names the uploaded second picture of the color tools by its path; the tool
+    takes the picture itself, and only where a second picture is part of it."""
+    from ruinedfooocus.server.routes.media import _resolve_allowed_file
+
+    given = opts.pop("color_reference", None)
+    if not given or opts.get("color_operation") not in ("blend", "transfer"):
+        return
+    if len(given) < 4096 and not given.startswith("data:"):
+        given = base64.b64encode(_resolve_allowed_file(given).read_bytes()).decode("ascii")
+    opts["color_reference"] = given
+
+
 def _decode_png_bytes(data_url: str) -> bytes:
     raw = (
         data_url.split(",", 1)[1] if "," in data_url and data_url.startswith("data:") else data_url
@@ -742,7 +755,7 @@ def editor_apply_paint(session_id: str, payload: EditorPaintRequest, request: Re
         raw = _decode_png_bytes(payload.image_data)
         with Image.open(io.BytesIO(raw)) as img:
             img.load()
-            painted = img.copy()
+            painted = img.convert("RGBA")  # As the page sends it, with or without holes.
     except Exception as error:
         raise HTTPException(400, f"Invalid painted image payload: {error}") from error
 
@@ -942,6 +955,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         api_payload.update(opts)
     elif action in ("image-transform", "image-color", "image-mask"):
         api_payload["controlnet"] = {"type": action}
+        _use_second_picture(opts)
         api_payload.update(opts)
     elif action in ("compose", "image-composite"):
         bg_raw = opts.pop("background_path", None)

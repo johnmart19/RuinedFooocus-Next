@@ -182,6 +182,8 @@ def get_gallery_item(path: str = Query(...)):
     )
     from ruinedfooocus.integrations.media_paths import media_file_url
 
+    if "\x00" in path:
+        raise HTTPException(400, "Invalid file path.")
     target = Path(path).expanduser().resolve()
     if not target.is_file():
         raise HTTPException(404, "Image not found.")

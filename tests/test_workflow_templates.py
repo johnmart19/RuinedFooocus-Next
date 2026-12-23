@@ -2,6 +2,7 @@
 
 import unittest
 
+from ruinedfooocus.backends.comfy import workflow_templates as wt
 from ruinedfooocus.backends.comfy.workflow_templates import Converter, widget_names
 
 
@@ -198,6 +199,38 @@ class WorkflowTemplateTests(unittest.TestCase):
                 "height": 1024,
             },
         )
+
+
+class KeptWorkflowTests(unittest.TestCase):
+    """A workflow is converted once; what is installed is asked again."""
+
+    def test_a_lora_installed_later_is_offered(self):
+        from unittest.mock import patch
+
+        from ruinedfooocus.features.generation import comfy_templates as ct
+
+        files, asked = ["one.safetensors"], []
+
+        class Loader:
+            @classmethod
+            def INPUT_TYPES(cls):
+                asked.append(1)
+                return {"required": {"lora_name": (list(files),)}}
+
+        kind, options = wt.widget_schema(Loader, "lora_name")
+        control = wt.Control("lora", "1", "lora_name", kind=kind, options=options)
+        flow = wt.Workflow({"1": {"class_type": "Loader", "inputs": {}}}, [control], ["1"])
+        with (
+            patch.object(ct, "_converted", return_value=flow),
+            patch.object(ct, "_node_class", return_value=Loader),
+        ):
+            ct.workflow("any")
+            ct.workflow("any")
+            self.assertEqual(len(asked), 1)  # Kept for a few seconds.
+            files.append("two.safetensors")
+            wt._INPUTS.clear()  # Those seconds are over.
+            choices = ct.workflow("any").controls[0].options["choices"]
+        self.assertEqual(choices, ["one.safetensors", "two.safetensors"])
 
 
 if __name__ == "__main__":

@@ -38,6 +38,8 @@ TARGETS = {**VIDEO_TARGETS, **AUDIO_TARGETS}
 # Opus encodes only these rates; anything else is resampled to 48 kHz.
 _OPUS_RATES = {8000, 12000, 16000, 24000, 48000}
 
+IMAGE_SUFFIXES = frozenset({".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".avif"})
+
 
 def formats_for(path) -> list[str]:
     """The formats a file can become: a video any video format, and its soundtrack
@@ -45,6 +47,8 @@ def formats_for(path) -> list[str]:
     import av
 
     suffix = Path(path).suffix.lower()
+    if suffix in IMAGE_SUFFIXES:
+        return []  # FFmpeg reads a picture as a video of one frame.
     try:
         with av.open(str(path)) as source:
             has_video = bool(source.streams.video)

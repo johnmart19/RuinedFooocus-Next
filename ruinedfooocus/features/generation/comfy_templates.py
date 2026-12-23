@@ -3107,10 +3107,8 @@ def template_size(model_name):
     return None
 
 
-@lru_cache(maxsize=64)
-def workflow(template_id, with_image=False):
-    """The template converted for ComfyUI's executor. ``with_image`` runs its optional
-    input image, which the template ships bypassed."""
+@lru_cache(maxsize=1024)  # Every template, with and without its picture.
+def _converted(template_id, with_image=False):
     workflow_runner.ensure_builtin_nodes()
     path = wt.template_file(template_id)
     if path is None:
@@ -3119,6 +3117,23 @@ def workflow(template_id, with_image=False):
         path,
         enable=("LoadImage",) if with_image else (),
     )
+
+
+def workflow(template_id, with_image=False):
+    """The template converted for ComfyUI's executor. ``with_image`` runs its optional
+    input image, which the template ships bypassed. Converted once; its file menus are
+    read again, so a model installed meanwhile is offered."""
+    flow = _converted(template_id, with_image)
+    for control in flow.controls:
+        if control.kind == "COMBO" and control.node in flow.prompt:
+            node_class = _node_class(flow.prompt[control.node]["class_type"])
+            _, options = wt.widget_schema(node_class, control.widget)
+            if options.get("choices") and options["choices"] != control.options.get("choices"):
+                control.options["choices"] = options["choices"]
+    return flow
+
+
+workflow.cache_clear = _converted.cache_clear
 
 
 def loaded_names(template_id) -> set:

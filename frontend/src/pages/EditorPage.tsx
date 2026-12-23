@@ -25,6 +25,7 @@ import { maskFromImage } from "@/lib/maskFromImage";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import { cancelJob } from "@/lib/stopJob";
 import { backendWs } from "@/api/ws";
+import { ToolColor, ToolField, ToolNumber } from "@/components/editor/ToolField";
 import { MediaEditor, type MediaKind, type MediaSource } from "@/components/editor/MediaEditor";
 import type { EditorCapabilities, EditorSnapshot, GalleryItem } from "@/api/types";
 import {
@@ -350,6 +351,7 @@ export const EditorPage: React.FC = () => {
   const [colorTextPos, setColorTextPos] = useState("bottom");
   const [colorTextAlign, setColorTextAlign] = useState("center");
   const [colorTextHex, setColorTextHex] = useState("#FFFFFF");
+  const [colorTextSize, setColorTextSize] = useState(5);
   const [colorMorphOp, setColorMorphOp] = useState("erode");
   const [colorMorphKernel, setColorMorphKernel] = useState(3);
   const [colorHdrLum, setColorHdrLum] = useState(650);
@@ -915,6 +917,7 @@ export const EditorPage: React.FC = () => {
         color_text_position: colorTextPos,
         color_text_align: colorTextAlign,
         color_text_color: colorTextHex,
+        color_text_font_size: colorTextSize,
         color_morphology_operation: colorMorphOp,
         color_morphology_kernel: colorMorphKernel,
         color_hdr_luminance: colorHdrLum,
@@ -2641,7 +2644,11 @@ export const EditorPage: React.FC = () => {
                 size="sm"
                 value={composeMode}
                 onChange={(val) => setComposeMode(val)}
-                options={capabilities?.composition_modes || ["SRC_OVER"]}
+                options={namedChoices(
+                  capabilities?.composition_modes?.filter((id) => id in TOOL_CHOICES.LAYERS),
+                  TOOL_CHOICES.LAYERS,
+                  t,
+                )}
                 className="w-full"
               />
             </div>
@@ -2895,15 +2902,7 @@ export const EditorPage: React.FC = () => {
                       size="sm"
                       value={transformInterp}
                       onChange={setTransformInterp}
-                      options={
-                        capabilities?.transform_interpolations || [
-                          "bicubic",
-                          "bilinear",
-                          "nearest-exact",
-                          "area",
-                          "amd-fsr",
-                        ]
-                      }
+                      options={namedChoices(capabilities?.transform_interpolations, TOOL_CHOICES.SCALING, t)}
                       className="w-full"
                     />
                   </div>
@@ -2935,14 +2934,7 @@ export const EditorPage: React.FC = () => {
                   size="sm"
                   value={transformRotation}
                   onChange={setTransformRotation}
-                  options={
-                    capabilities?.transform_rotations || [
-                      "none",
-                      "90 degrees",
-                      "180 degrees",
-                      "270 degrees",
-                    ]
-                  }
+                  options={namedChoices(capabilities?.transform_rotations?.filter((id) => id !== "none"), TOOL_CHOICES.TURNS, t)}
                   className="w-full"
                 />
               </div>
@@ -3061,76 +3053,74 @@ export const EditorPage: React.FC = () => {
                   />
                 </label>
                 {colorOp === "blend" ? (
-                  <div className="grid grid-cols-2 gap-2">
-                    <RfSelect
-                      size="sm"
-                      value={colorBlendMode}
-                      onChange={setColorBlendMode}
-                      options={
-                        capabilities?.color_blend_modes || [
-                          "normal",
-                          "multiply",
-                          "screen",
-                          "overlay",
-                        ]
-                      }
-                      className="w-full"
-                    />
-                    <input
-                      type="number"
+                  <>
+                    <ToolField label={t("Blend mode")}>
+                      <RfSelect
+                        size="sm"
+                        value={colorBlendMode}
+                        onChange={setColorBlendMode}
+                        options={namedChoices(
+                          capabilities?.color_blend_modes,
+                          TOOL_CHOICES.BLENDS,
+                          t,
+                        )}
+                        className="w-full"
+                      />
+                    </ToolField>
+                    <ToolNumber
+                      label={t("Strength")}
                       min={0}
                       max={1}
                       step={0.05}
                       value={colorBlendFactor}
-                      onChange={(e) => setColorBlendFactor(Number(e.target.value))}
-                      className="rf-input w-full px-2 py-1"
+                      onChange={setColorBlendFactor}
                     />
-                  </div>
+                  </>
                 ) : (
-                  <div className="grid grid-cols-2 gap-2">
-                    <RfSelect
-                      size="sm"
-                      value={colorTransferMethod}
-                      onChange={setColorTransferMethod}
-                      options={
-                        capabilities?.color_transfer_methods || [
-                          "reinhard_lab",
-                          "mkl_lab",
-                          "histogram",
-                        ]
-                      }
-                      className="w-full"
-                    />
-                    <input
-                      type="number"
+                  <>
+                    <ToolField label={t("Method")}>
+                      <RfSelect
+                        size="sm"
+                        value={colorTransferMethod}
+                        onChange={setColorTransferMethod}
+                        options={namedChoices(
+                          capabilities?.color_transfer_methods,
+                          TOOL_CHOICES.TRANSFERS,
+                          t,
+                        )}
+                        className="w-full"
+                      />
+                    </ToolField>
+                    <ToolNumber
+                      label={t("Strength")}
                       min={0}
                       max={1}
                       step={0.05}
                       value={colorTransferStrength}
-                      onChange={(e) => setColorTransferStrength(Number(e.target.value))}
-                      className="rf-input w-full px-2 py-1"
+                      onChange={setColorTransferStrength}
                     />
-                  </div>
+                  </>
                 )}
               </div>
             )}
             {colorOp === "quantize" && (
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="number"
+              <div className="space-y-2">
+                <ToolNumber
+                  label={t("Number of colors")}
                   min={2}
                   max={256}
                   value={colorQuantizeColors}
-                  onChange={(e) => setColorQuantizeColors(Number(e.target.value))}
-                  className="rf-input w-full px-2 py-1"
+                  onChange={setColorQuantizeColors}
                 />
-                <RfSelect
-                  size="sm"
-                  value={colorQuantizeDither}
-                  onChange={setColorQuantizeDither}
-                  options={capabilities?.color_dithers || ["none", "floyd-steinberg"]}
-                  className="w-full"
-                />
+                <ToolField label={t("Transitions")}>
+                  <RfSelect
+                    size="sm"
+                    value={colorQuantizeDither}
+                    onChange={setColorQuantizeDither}
+                    options={namedChoices(capabilities?.color_dithers, TOOL_CHOICES.DITHERS, t)}
+                    className="w-full"
+                  />
+                </ToolField>
               </div>
             )}
             {colorOp === "text-overlay" && (
@@ -3142,51 +3132,57 @@ export const EditorPage: React.FC = () => {
                   placeholder={t("Overlay caption text")}
                   className="rf-input w-full px-2 py-1"
                 />
-                <div className="grid grid-cols-3 gap-1.5">
+                <ToolNumber
+                  label={t("Text size (% of the height)")}
+                  min={0.5}
+                  max={50}
+                  step={0.5}
+                  value={colorTextSize}
+                  onChange={setColorTextSize}
+                />
+                <ToolField label={t("Position")}>
                   <RfSelect
                     size="sm"
                     value={colorTextPos}
                     onChange={setColorTextPos}
-                    options={["top", "bottom"]}
+                    options={namedChoices(["top", "bottom"], TOOL_CHOICES.PLACES, t)}
+                    className="w-full"
                   />
+                </ToolField>
+                <ToolField label={t("Alignment")}>
                   <RfSelect
                     size="sm"
                     value={colorTextAlign}
                     onChange={setColorTextAlign}
-                    options={["left", "center", "right"]}
+                    options={namedChoices(["left", "center", "right"], TOOL_CHOICES.PLACES, t)}
+                    className="w-full"
                   />
-                  <input
-                    type="text"
-                    value={colorTextHex}
-                    onChange={(e) => setColorTextHex(e.target.value)}
-                    className="rf-input px-2 py-1"
-                  />
-                </div>
+                </ToolField>
+                <ToolColor label={t("Color")} value={colorTextHex} onChange={setColorTextHex} />
               </div>
             )}
             {colorOp === "morphology" && (
-              <div className="grid grid-cols-2 gap-2">
-                <RfSelect
-                  size="sm"
-                  value={colorMorphOp}
-                  onChange={setColorMorphOp}
-                  options={
-                    capabilities?.color_morphology_operations || [
-                      "erode",
-                      "dilate",
-                      "open",
-                      "close",
-                    ]
-                  }
-                />
-                <input
-                  type="number"
+              <div className="space-y-2">
+                <ToolField label={t("Effect")}>
+                  <RfSelect
+                    size="sm"
+                    value={colorMorphOp}
+                    onChange={setColorMorphOp}
+                    options={namedChoices(
+                      capabilities?.color_morphology_operations,
+                      TOOL_CHOICES.SHAPES,
+                      t,
+                    )}
+                    className="w-full"
+                  />
+                </ToolField>
+                <ToolNumber
+                  label={t("Size (px)")}
                   min={1}
                   max={31}
                   step={2}
                   value={colorMorphKernel}
-                  onChange={(e) => setColorMorphKernel(Number(e.target.value))}
-                  className="rf-input px-2 py-1"
+                  onChange={setColorMorphKernel}
                 />
               </div>
             )}
@@ -3279,32 +3275,27 @@ export const EditorPage: React.FC = () => {
               </div>
             )}
             {maskOp === "channel" && (
-              <RfSelect
-                size="sm"
-                value={maskChannel}
-                onChange={setMaskChannel}
-                options={capabilities?.mask_channels || ["red", "green", "blue", "alpha"]}
-                className="w-full"
-              />
+              <ToolField label={t("Color channel")}>
+                <RfSelect
+                  size="sm"
+                  value={maskChannel}
+                  onChange={setMaskChannel}
+                  options={namedChoices(capabilities?.mask_channels, TOOL_CHOICES.CHANNELS, t)}
+                  className="w-full"
+                />
+              </ToolField>
             )}
             {maskOp === "color" && (
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  value={maskColorHex}
-                  onChange={(e) => setMaskColorHex(e.target.value)}
-                  placeholder="#000000"
-                  className="rf-input px-2 py-1"
-                />
-                <input
-                  type="number"
+              <>
+                <ToolColor label={t("Color")} value={maskColorHex} onChange={setMaskColorHex} />
+                <ToolNumber
+                  label={t("Similar colors (0 = only this one)")}
                   min={0}
                   max={255}
                   value={maskColorTol}
-                  onChange={(e) => setMaskColorTol(Number(e.target.value))}
-                  className="rf-input px-2 py-1"
+                  onChange={setMaskColorTol}
                 />
-              </div>
+              </>
             )}
             {maskOp === "threshold" && (
               <label className="flex items-center gap-2">

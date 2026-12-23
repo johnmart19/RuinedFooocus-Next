@@ -56,6 +56,8 @@ class ResolutionSettings:
 
         require_image_family(family)
         width, height = dimension(width), dimension(height)
+        if min(width, height) < 64:
+            raise ValueError("Choose a width and height of at least 64 pixels.")
         name = str(name).strip()
         if not name or len(name) > 80 or name in self.builtin_names:
             raise ValueError("Choose a name of 1–80 characters that differs from built-in sizes.")

@@ -716,6 +716,13 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
         if unknown:
             known = ", ".join(schema.get("properties") or {}) or "none"
             raise RuntimeError(f"Unknown argument: {', '.join(unknown)}. {name} takes: {known}.")
+        needed = [
+            key
+            for key in schema.get("required") or []
+            if key != "model" and not (isinstance(args.get(key), str) and args[key].strip())
+        ]
+        if needed:
+            raise RuntimeError(f"{name} needs {' and '.join(needed)} as text.")
     # Compact replies: an agent pays for every token it reads. /v1/models and
     # /v1/capabilities keep the full detail for clients that need it.
     if name == "list_models":
@@ -792,7 +799,12 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
         if len(image) > MCP_IMAGE_MAX_BASE64:
             raise RuntimeError("image_base64 is larger than 32 MB.")
         if not image.startswith("data:"):
-            image = f"data:{_image_mime(image)};base64,{image}"
+            try:
+                image = f"data:{_image_mime(image)};base64,{image}"
+            except ValueError as error:
+                raise RuntimeError(
+                    "image_base64 can't be read: send a PNG, JPEG or WebP file as base64."
+                ) from error
         if name in ("upscale_image", "review_image") and not args.get("model"):
             kind = "an upscaler" if name == "upscale_image" else "a vision model"
             raise RuntimeError(f"model is required: {kind} id from list_models.")

@@ -25,6 +25,13 @@ CONTROL_MODELS = {
 }
 
 
+def _not_installed(name):
+    return (
+        f"{Path(str(name)).name} is not installed, and RF is offline. Choose another model, or "
+        "go online to download it."
+    )
+
+
 @dataclass(frozen=True)
 class ImageArtifact:
     role: str
@@ -330,7 +337,7 @@ def _prepare_template_primary(data, pending, *, check_cancelled, progress, servi
     check_cancelled()
     if not destination.is_file():
         if captured.offline:
-            raise ValueError(f"Offline mode: image primary is missing: {primary.name}.")
+            raise ValueError(_not_installed(primary.name))
         pinned = catalogue.resolve(dict(pending.catalogue_entry))
         request = PreparationRequest(
             pinned["url"],
@@ -590,7 +597,7 @@ def image_readiness(data):
         if not present:
             missing[path] = request.expected_size
             if captured.offline:
-                reason = f"Offline mode: image {item.role} is missing: {path.name}."
+                reason = _not_installed(path.name)
             elif not reason and not request.url:
                 reason = f"The selected local image {item.role} is missing: {path.name}. Install it locally."
             elif not reason:
@@ -1424,9 +1431,7 @@ def prepare_image_assets(data, *, check_cancelled, progress=None, service=prepar
             check_cancelled()
             if item.signature is not None and not item.request.destination.is_file():
                 if captured.offline:
-                    raise ValueError(
-                        f"Offline mode: image {item.role} is missing: {item.request.destination.name}."
-                    )
+                    raise ValueError(_not_installed(item.request.destination.name))
                 raise FileNotFoundError(
                     f"Captured image {item.role} was removed after submission: {item.name}. Choose it again."
                 )

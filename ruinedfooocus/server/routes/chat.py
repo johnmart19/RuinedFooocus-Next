@@ -359,9 +359,12 @@ def save_assistant(payload: AssistantSaveRequest):
             if "," in payload.avatar_data
             else payload.avatar_data
         )
-        with Image.open(io.BytesIO(base64.b64decode(raw, validate=True))) as img:
-            img.load()
-            avatar = img.copy()
+        try:
+            with Image.open(io.BytesIO(base64.b64decode(raw, validate=True))) as img:
+                img.load()
+                avatar = img.copy()
+        except (ValueError, OSError, Image.DecompressionBombError) as error:
+            raise HTTPException(400, "This picture can't be read. Choose another one.") from error
 
     revision = None
     if payload.identity:
@@ -401,9 +404,6 @@ def load_chat_model(payload: ChatLoadRequest, request: Request):
 
     _ensure_chat_ws_listener()
     owner = current_request_owner(request)
-    shared.settings.default_settings["llama_localfile"] = payload.model
-    shared.settings.default_settings["llama_mmproj"] = payload.projector or "Auto"
-    shared.settings.save_settings()
     vision_enabled = bool(payload.projector and payload.projector not in ("", "None"))
     try:
         task_id = _add_chat_task(
@@ -419,6 +419,10 @@ def load_chat_model(payload: ChatLoadRequest, request: Request):
         )
     except (ValueError, RuntimeError) as error:
         raise HTTPException(400, str(error)) from error
+    # Only a model that is there becomes the one Chat starts with.
+    shared.settings.default_settings["llama_localfile"] = payload.model
+    shared.settings.default_settings["llama_mmproj"] = payload.projector or "Auto"
+    shared.settings.save_settings()
     return {"task_id": task_id, "model": payload.model, "status": "loading"}
 
 

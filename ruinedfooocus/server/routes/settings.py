@@ -134,6 +134,18 @@ class ServiceKeyRequest(BaseModel):
     key: str = ""  # empty removes the saved key
 
 
+def _service_key(payload):
+    """The key as sent, or a refusal: anything was saved, and answered with success."""
+    import re
+
+    key = payload.key.strip()
+    if key and not re.fullmatch(r"[A-Za-z0-9_.\-]{8,256}", key):
+        raise HTTPException(
+            400, "This doesn't look like a key. Copy it again from the website, without spaces."
+        )
+    return key
+
+
 @router.get("/civitai-key", dependencies=[Depends(require_owner_mode)])
 def get_civitai_key():
     """Whether a Civitai API key is saved; the key itself is never returned."""
@@ -149,7 +161,7 @@ def put_civitai_key(payload: ServiceKeyRequest):
     from ruinedfooocus.core.cache_contract import configured_cache_root
     from ruinedfooocus.features.models import popular_models
 
-    secrets.put(secrets.CIVITAI, payload.key)
+    secrets.put(secrets.CIVITAI, _service_key(payload))
     # Files that needed a login are checked again with the new key.
     popular_models.forget_login_results(configured_cache_root(shared.path_manager) / "popular")
     return {"saved": bool(secrets.get(secrets.CIVITAI))}
@@ -167,7 +179,7 @@ def get_huggingface_token():
 def put_huggingface_token(payload: ServiceKeyRequest):
     from ruinedfooocus.core import secrets
 
-    secrets.put(secrets.HUGGINGFACE, payload.key)
+    secrets.put(secrets.HUGGINGFACE, _service_key(payload))
     return {"saved": bool(secrets.get(secrets.HUGGINGFACE))}
 
 
