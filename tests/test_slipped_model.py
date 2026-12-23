@@ -19,8 +19,9 @@ class SlippedModelTests(unittest.TestCase):
         self.assertFalse(slipped.should_reload("b", 0.8 * GB, 8 * GB, now=0))
         self.assertFalse(slipped.should_reload("c", 3.8 * GB, 2 * GB, now=0))
         self.assertFalse(slipped.should_reload("d", 3.8 * GB, None, now=0))
-        # Layers RF keeps in RAM itself did not slip.
-        self.assertFalse(slipped.should_reload("e", 3.8 * GB, 8 * GB, 2.5 * GB, now=0))
+        # Layers RF kept on the processor go back as soon as all of them fit.
+        self.assertTrue(slipped.should_reload("e", None, 8 * GB, 5 * GB, now=0))
+        self.assertFalse(slipped.should_reload("f", None, 6 * GB, 5 * GB, now=0))
 
     def test_not_twice_in_a_row(self):
         self.assertTrue(slipped.should_reload("a", 4 * GB, 9 * GB, now=0))

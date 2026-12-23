@@ -2,7 +2,8 @@
 
 When other programs fill the card, Windows keeps part of the model in system memory and
 leaves it there after they let go: Gemma 4 26B then wrote 31 tokens a second instead of 91,
-and the desktop stuttered. Only loading it again brings it back.
+and the desktop stuttered. Only loading it again brings it back. The same goes for layers RF
+left on the processor because the card was busy while the model loaded.
 """
 
 import sys
@@ -45,10 +46,11 @@ def slipped_bytes(shared, on_purpose=0):
 
 
 def should_reload(model, shared, free, on_purpose=0, margin=1.5 * GB, now=None):
-    """Whether loading ``model`` again would bring it back: enough of it is gone, the card
-    has room for that now, and it was not tried a moment ago."""
-    gone = slipped_bytes(shared, on_purpose)
-    if not gone or free is None or free < gone + margin:
+    """Whether loading ``model`` again would bring it back: enough of it is gone, or RF kept
+    layers on the processor for want of room, the card has room for that now, and it was not
+    tried a moment ago."""
+    gone = slipped_bytes(shared, on_purpose) + on_purpose
+    if gone < LEAST or free is None or free < gone + margin:
         return False
     now = time.monotonic() if now is None else now
     if now - _tried.get(model, -PAUSE) < PAUSE:
@@ -61,8 +63,9 @@ def check(client, model):
     """should_reload for a running llama-server, measured now; False when in doubt."""
     process = getattr(client, "process", None)
     shared = shared_bytes(getattr(process, "pid", None))
-    on_purpose = getattr(client, "cpu_expert_bytes", 0)
-    if not slipped_bytes(shared, on_purpose):
+    on_purpose = getattr(client, "cpu_expert_bytes", 0) or 0
+    gone = slipped_bytes(shared, on_purpose) + on_purpose
+    if gone < LEAST:
         return False
     from ruinedfooocus.app import resource_monitor
 
@@ -72,7 +75,7 @@ def check(client, model):
     if not should_reload(str(model), shared, vram.get("free"), on_purpose):
         return False
     print(
-        f"[Chat] Windows moved {slipped_bytes(shared, on_purpose) / GB:.1f} GB of the chat model "
-        "off the graphics card; there is room again: loading it once more."
+        f"[Chat] {gone / GB:.1f} GB of the chat model is not on the graphics card and there is "
+        "room again: loading it once more."
     )
     return True
