@@ -370,7 +370,11 @@ def models():
             )
 
             base = checkpoint_family(name) or base
-        kind = "image"
+        from ruinedfooocus.features.models.model_media import file_media
+
+        # A video or 3D model named as an image model ran for minutes, or failed oddly.
+        media = file_media(path, base=base)
+        kind = "image" if media == "images" else media
         public_name = name
         result[kind + "/" + public_name] = {
             "path": str(path),
@@ -550,6 +554,21 @@ def resolve_model(model, kind):
             pending = pending_image_selection(data) if data is not None else None
             if pending is not None:
                 return model, dict(kind="image", name=name, family=pending.native_family)
+        other = next(
+            (
+                info["kind"]
+                for info in catalogue.values()
+                if info["kind"] in ("video", "3d", "audio")
+                and model_id(info["name"]) == model.removeprefix(kind + "/")
+            ),
+            None,
+        )
+        if other:
+            made = {"video": "video", "3d": "3D models", "audio": "audio"}[other]
+            raise ValueError(
+                f"This model makes {made}, not images. Use RuinedFooocus's page or MCP's "
+                f"generate_{other}."
+            )
         raise ValueError(f"Unknown local {kind} model. Choose an ID from /v1/models.")
     if catalogue[model].get("unavailable_reason"):
         raise ValueError(catalogue[model]["unavailable_reason"])

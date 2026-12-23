@@ -225,6 +225,36 @@ class AccessSecurityTests(unittest.TestCase):
         self.assertEqual(listed["uses"], 4)
         self.assertNotIn("hash", listed)
 
+    def test_mcp_reports_wrong_calls_as_errors(self):
+        app = create_server_app(_args(api=True, mcp=True), install_legacy_routes=True)
+        client = TestClient(app)
+
+        def call(name, arguments):
+            body = {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": name, "arguments": arguments},
+            }
+            reply = client.post("/mcp", json=body).json()["result"]
+            return reply["isError"], reply["content"][0]["text"]
+
+        failed, text = call("generate_image", {"prompt": "x", "stepz": 3})
+        self.assertTrue(failed)
+        self.assertIn("Unknown argument: stepz", text)
+        failed, text = call("upscale_image", {"image_base64": "aGk="})
+        self.assertTrue(failed)
+        self.assertIn("model is required", text)
+        failed, text = call("generate_image", {"prompt": "x", "model": "image/none.safetensors"})
+        self.assertTrue(failed)
+        self.assertNotIn("{", text)
+
+    def test_a_lora_takes_a_weight_or_a_strength(self):
+        from ruinedfooocus.integrations.openai_api import LoraRequest
+
+        self.assertEqual(LoraRequest(name="a", weight=0.5).strength, 0.5)
+        self.assertEqual(LoraRequest(name="a", strength=0.7).strength, 0.7)
+
     def test_the_api_runs_every_mcp_tool_with_the_same_keys(self):
         app = create_server_app(_args(api=True, mcp=True), install_legacy_routes=True)
         owner = TestClient(app, headers={"X-RF-Token": TOKEN})
@@ -240,7 +270,8 @@ class AccessSecurityTests(unittest.TestCase):
         self.assertEqual(client.post("/v1/rf/tools/nope", json={}).status_code, 404)
         # Without a model the tool says where to find one instead of a 404 from the API.
         missing = client.post("/v1/rf/tools/upscale_image", json={"image_base64": "AAAA"})
-        self.assertIn("list_models", missing.json()["content"][0]["text"])
+        self.assertEqual(missing.status_code, 400)
+        self.assertIn("list_models", missing.text)
         self.assertEqual(client.post("/v1/rf/tools/list_models", json=[1]).status_code, 400)
         key = owner.post("/api/v1/access/api-keys", json={"name": "Agent"}).json()["key"]
         self.assertEqual(client.get("/v1/rf/tools").status_code, 401)

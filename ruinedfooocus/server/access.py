@@ -465,10 +465,10 @@ MCP_TOOLS = [
                 "cfg": {"type": "number", "description": "Leave out for the model's own."},
                 "loras": {
                     "type": "array",
-                    "description": "LoRA ids from generation_settings, with an optional weight.",
+                    "description": "LoRA ids from generation_settings; strength 1 is full.",
                     "items": {
                         "type": "object",
-                        "properties": {"name": {"type": "string"}, "weight": {"type": "number"}},
+                        "properties": {"name": {"type": "string"}, "strength": {"type": "number"}},
                         "required": ["name"],
                     },
                 },
@@ -592,7 +592,7 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
 
     tool = args.get("tool")
     if tool not in media_tools.MEDIA_TOOLS:
-        return [{"type": "text", "text": "Unknown media tool."}]
+        raise RuntimeError("Unknown media tool.")
     attached = []
     if args.get("image_base64"):
         import io
@@ -604,7 +604,7 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
 
         text = str(args["image_base64"])
         if len(text) > MCP_IMAGE_MAX_BASE64:
-            return [{"type": "text", "text": "image_base64 is larger than 32 MB."}]
+            raise RuntimeError("image_base64 is larger than 32 MB.")
         try:
             data = base64.b64decode(text.split(",", 1)[-1], validate=False)
             # Only a real picture is kept, saved as PNG whatever was sent.
@@ -613,7 +613,7 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
                 picture = Path(upload_folder(shared.path_manager)) / f"mcp-{uuid.uuid4().hex}.png"
                 image.save(picture, format="PNG")
         except Exception:
-            return [{"type": "text", "text": "image_base64 is not a picture."}]
+            raise RuntimeError("image_base64 is not a picture.") from None
         attached.append(str(picture))
     owner = ("mcp", request.client.host if request.client else "local")
     try:
@@ -635,7 +635,7 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
     except media_tools.MediaToolError as error:
         for path in attached:
             Path(path).unlink(missing_ok=True)
-        return [{"type": "text", "text": str(error)}]
+        raise RuntimeError(str(error)) from error
     for _ in range(3600):
         with generation._JOBS_LOCK:
             job = dict(generation._JOBS.get(job_id) or {})
@@ -643,11 +643,9 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
             break
         await asyncio.sleep(1)
     else:
-        return [{"type": "text", "text": f"Job {job_id} is still running."}]
+        raise RuntimeError(f"Job {job_id} is still running.")
     if job.get("status") != "completed":
-        return [
-            {"type": "text", "text": f"Job {job_id} {job.get('status')}: {job.get('error') or ''}"}
-        ]
+        raise RuntimeError(f"Job {job_id} {job.get('status')}: {job.get('error') or ''}")
     for path in attached:
         # The job has read its picture.
         Path(path).unlink(missing_ok=True)
@@ -667,7 +665,9 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
                     "mimeType": mime,
                 }
             )
-    return out or [{"type": "text", "text": "The job finished without a file."}]
+    if not out:
+        raise RuntimeError("The job finished without a file.")
+    return out
 
 
 async def _call_api(request: Request, method: str, path: str, body=None):
@@ -701,7 +701,8 @@ async def _call_api(request: Request, method: str, path: str, body=None):
         MCP_INNER.reset(marker)
     if reply.status_code >= 400:
         try:
-            detail = reply.json().get("detail") or reply.text
+            data = reply.json()
+            detail = data.get("detail") or (data.get("error") or {}).get("message") or reply.text
         except ValueError:
             detail = reply.text
         raise RuntimeError(f"{reply.status_code}: {detail}")
@@ -709,6 +710,12 @@ async def _call_api(request: Request, method: str, path: str, body=None):
 
 
 async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
+    schema = next((t["inputSchema"] for t in mcp_tools() if t["name"] == name), None)
+    if schema is not None:
+        unknown = sorted(set(args) - set(schema.get("properties") or {}))
+        if unknown:
+            known = ", ".join(schema.get("properties") or {}) or "none"
+            raise RuntimeError(f"Unknown argument: {', '.join(unknown)}. {name} takes: {known}.")
     # Compact replies: an agent pays for every token it reads. /v1/models and
     # /v1/capabilities keep the full detail for clients that need it.
     if name == "list_models":
@@ -716,6 +723,8 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
         grouped, families = {}, {}
         for model in data.get("data", []):
             kind = model.get("type") or "other"
+            if kind in ("video", "3d", "audio"):
+                continue  # list_media_models has these, with what each needs.
             if model.get("installed") is False:
                 kind += " (downloads on first use)"
             grouped.setdefault(kind, []).append(model["id"])
@@ -747,7 +756,7 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
         summary = {
             "generate_image": (
                 "prompt (required), model (an image id), size (WIDTHxHEIGHT), "
-                "negative_prompt, seed, steps, cfg, loras [{name, weight}]"
+                "negative_prompt, seed, steps, cfg, loras [{name, strength}]"
             ),
             "sizes": sizes,
             # How to write the prompt for each model: tags or plain sentences.
@@ -781,12 +790,12 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
     if name in ("upscale_image", "review_image", "edit_image", "process_image"):
         image = str(args.get("image_base64") or "")
         if len(image) > MCP_IMAGE_MAX_BASE64:
-            return [{"type": "text", "text": "image_base64 is larger than 32 MB."}]
+            raise RuntimeError("image_base64 is larger than 32 MB.")
         if not image.startswith("data:"):
             image = f"data:{_image_mime(image)};base64,{image}"
         if name in ("upscale_image", "review_image") and not args.get("model"):
             kind = "an upscaler" if name == "upscale_image" else "a vision model"
-            return [{"type": "text", "text": f"model is required: {kind} id from list_models."}]
+            raise RuntimeError(f"model is required: {kind} id from list_models.")
         if name == "process_image":
             return await _process_image(
                 request, image, str(args.get("operation") or ""), str(args.get("model") or "")
@@ -802,7 +811,7 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
             data = await _call_api(request, "POST", "/v1/images/edits", body)
             images = [d for d in data.get("data", []) if d.get("b64_json")]
             if not images:
-                return [{"type": "text", "text": "The edit returned no image."}]
+                raise RuntimeError("The edit returned no image.")
             return [
                 {"type": "image", "data": d["b64_json"], "mimeType": _image_mime(d["b64_json"])}
                 for d in images
@@ -821,7 +830,7 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
         data = await _call_api(request, "POST", "/tools/image_upscale", body)
         images = [d for d in data.get("data", []) if d.get("b64_json")]
         if not images:
-            return [{"type": "text", "text": "The upscale returned no image."}]
+            raise RuntimeError("The upscale returned no image.")
         return [
             {"type": "image", "data": d["b64_json"], "mimeType": _image_mime(d["b64_json"])}
             for d in images
@@ -837,7 +846,7 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
         data = await _call_api(request, "POST", "/v1/images/generations", body)
         images = [d for d in data.get("data", []) if d.get("b64_json")]
         if not images:
-            return [{"type": "text", "text": "The generation returned no image."}]
+            raise RuntimeError("The generation returned no image.")
         return [
             {"type": "image", "data": d["b64_json"], "mimeType": _image_mime(d["b64_json"])}
             for d in images
@@ -862,7 +871,7 @@ async def _process_image(request: Request, image: str, operation: str, model: st
 
     action = _PROCESS_ACTIONS.get(operation)
     if action is None:
-        return [{"type": "text", "text": "operation: upscale, remove_background or restore."}]
+        raise RuntimeError("operation: upscale, remove_background or restore.")
 
     def run():
         from PIL import Image
@@ -902,13 +911,15 @@ async def _process_image(request: Request, image: str, operation: str, model: st
     try:
         paths = await asyncio.to_thread(run)
     except HTTPException as error:
-        return [{"type": "text", "text": str(error.detail)}]
+        raise RuntimeError(str(error.detail)) from error
     out = []
     for path in paths:
         if path.is_file():
             data = base64.b64encode(path.read_bytes()).decode("ascii")
             out.append({"type": "image", "data": data, "mimeType": _image_mime(data)})
-    return out or [{"type": "text", "text": "The tool returned no image."}]
+    if not out:
+        raise RuntimeError("The tool returned no image.")
+    return out
 
 
 async def run_tool(request: Request, name: str, args: dict) -> list[dict]:

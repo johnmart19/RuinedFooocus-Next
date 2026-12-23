@@ -149,6 +149,10 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const allDownloadsPaused =
     activeDownloadCount > 0 && liveDownloads.every((d) => d.status === "paused");
   const isGuest = Boolean(bootstrap?.health?.guest);
+  // The browser may last have shown a page that guests don't have.
+  useEffect(() => {
+    if (isGuest && activeTab !== "images") setTab("images");
+  }, [isGuest, activeTab, setTab]);
   const workspaceNav = isGuest
     ? WORKSPACE_NAV_ITEMS.filter((i) => i.id === "images")
     : WORKSPACE_NAV_ITEMS;

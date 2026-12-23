@@ -1141,6 +1141,15 @@ class LoraRequest(BaseModel):
     name: str
     strength: float = Field(default=1, ge=-2, le=2)
 
+    @model_validator(mode="before")
+    @classmethod
+    def _weight_is_strength(cls, data):
+        """ "weight", as RF's pages and image files call it, means the same."""
+        if isinstance(data, dict) and "weight" in data and "strength" not in data:
+            data = {**data, "strength": data["weight"]}
+            data.pop("weight")
+        return data
+
 
 ImageRequest.model_rebuild()
 
@@ -1477,6 +1486,22 @@ def create_apps(backend, key=None):
             if release_on_exit:
                 preparation.release()
 
+    def shown_in_queue(job, body, model):
+        """The job in the page's Queue, with Stop, while the block waits for it: a long one
+        otherwise keeps the PC busy and nobody sees why."""
+        from ruinedfooocus.server.routes.generation import listed_job
+
+        size = str(getattr(body, "size", None) or "").lower().split("x")
+        width, height = (int(side) if side.isdigit() else 0 for side in (*size, "", "")[:2])
+        return listed_job(
+            job,
+            origin="api",
+            prompt=str(getattr(body, "prompt", None) or ""),
+            checkpoint=str(model or ""),
+            width=width,
+            height=height,
+        )
+
     async def events(job, request):
         deadline = time.monotonic() + 1800
         try:
@@ -1556,6 +1581,7 @@ def create_apps(backend, key=None):
         """The ComfyUI templates RF can run for a checkpoint, with their options."""
         from ruinedfooocus.features.generation import comfy_templates
 
+        name = model.removeprefix("image/")
         return {
             "model": model,
             "workflows": [
@@ -1565,7 +1591,7 @@ def create_apps(backend, key=None):
                     "input_images": images,
                     "options": comfy_templates.options(template),
                 }
-                for template, title, images in comfy_templates.model_workflows(model)
+                for template, title, images in comfy_templates.model_workflows(name)
             ],
         }
 
@@ -1750,9 +1776,16 @@ def create_apps(backend, key=None):
             selected,
             **({"owner": editor_owner} if payload.get("editor_context") is not None else {}),
         )
-        async for kind, value in events(job, request):
-            if kind != "result":
-                continue
+        result = None
+        with shown_in_queue(job, body, resolved_model) as files:
+            async for kind, value in events(job, request):
+                if kind == "result":
+                    result = value
+                    files.extend(str(name) for name in value)
+            if result is None:
+                raise HTTPException(499, "Client disconnected.")
+        if result is not None:
+            value = result
             data = []
             for filename in value:
                 path = Path(filename)
