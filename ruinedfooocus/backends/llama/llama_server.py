@@ -674,7 +674,10 @@ class Server:
             vram = resource_monitor.sample().get("vram") or {}
             if vram.get("free") is None:
                 return
-            free = vram["free"] + vram.get("rf_by_role", {}).get("chat", 0)
+            from ruinedfooocus.app import game_watch
+
+            extra_room = game_watch.room(vram.get("total"))
+            free = vram["free"] + vram.get("rf_by_role", {}).get("chat", 0) - extra_room
             kv_type = settings.get("llm_kv_cache_type", "Auto")
             need = needed_bytes(
                 model,
@@ -692,7 +695,7 @@ class Server:
                 )
                 vram = resource_monitor.sample().get("vram") or {}
                 if vram.get("free") is not None:
-                    free = vram["free"] + vram.get("rf_by_role", {}).get("chat", 0)
+                    free = vram["free"] + vram.get("rf_by_role", {}).get("chat", 0) - extra_room
             return free
         except Exception as error:  # Never block a load on the estimate.
             print(f"Chat: could not check free VRAM ({type(error).__name__}: {error})")

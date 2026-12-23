@@ -27,8 +27,13 @@ import sys
 import threading
 import time
 
+from ruinedfooocus.app import game_watch
+from ruinedfooocus.core import graphics_priority
+
 GIB = 1024**3
 INTERVAL = 5.0
+# Beside a game RF lets go of its models this soon after the last job.
+GAME_IDLE_SECONDS = 60.0
 DEFAULT_IDLE_MINUTES = 15
 # others_floor: the least VRAM other programs used while RF held its models.
 _state = {"last": None, "idle_since": None, "released": None, "thread": None, "others_floor": None}
@@ -263,7 +268,13 @@ def _busy() -> bool:
 
 def sample() -> dict:
     roles = _rf_processes()
-    return {"time": time.time(), "ram": _ram(roles), "vram": _vram(roles), "busy": _busy()}
+    return {
+        "time": time.time(),
+        "ram": _ram(roles),
+        "vram": _vram(roles),
+        "busy": _busy(),
+        "game": game_watch.running(),
+    }
 
 
 def idle_minutes_setting() -> float:
@@ -295,6 +306,8 @@ def release_reason(
         return "Other programs need GPU memory"
     if ram and ram.get("available", GIB * 64) < 1.5 * GIB and (ram.get("rf") or 0) > 2 * GIB:
         return "The system is low on RAM"
+    if snapshot.get("game") and rf_vram > GIB and idle_seconds >= GAME_IDLE_SECONDS:
+        return f"{snapshot['game']} is running"
     holds = rf_vram > GIB or (ram.get("rf") or 0) > 6 * GIB
     if idle_minutes > 0 and idle_seconds >= idle_minutes * 60 and holds:
         return f"Idle for {int(idle_minutes)} minutes"
@@ -330,6 +343,9 @@ def _release(reason: str, snapshot: dict) -> None:
 def _loop(stop: threading.Event) -> None:
     while not stop.wait(INTERVAL):
         try:
+            own = _rf_processes()
+            graphics_priority.yield_to_others(own)
+            game_watch.update(own)
             snapshot = sample()
             now = snapshot["time"]
             with _lock:

@@ -42,6 +42,11 @@ class EditNoticeTests(unittest.TestCase):
         self.assertIn("Say it in full", self.notice(same, "Change 120 Hz to 90 Hz"))
         self.assertIn("Best quality", self.notice(same, "Change 120 Hz to 90 Hz", better=True))
 
+    def test_a_painted_cutout_changed_what_is_around_it(self):
+        cut = letters("CAENRUZA").convert("RGBA")
+        cut.putalpha(Image.linear_gradient("L").resize(cut.size))
+        self.assertIsNone(self.notice(cut, ""))
+
     def test_a_tool_that_changed_nothing_says_so(self):
         with tempfile.TemporaryDirectory() as folder:
             before, same, other = (Path(folder, f"{name}.png") for name in ("a", "b", "c"))

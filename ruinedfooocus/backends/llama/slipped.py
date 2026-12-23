@@ -59,6 +59,8 @@ def should_reload(model, missing, free, margin=0.75 * GB, now=None):
 
 def check(client, model):
     """should_reload for a running llama-server, measured now; False when in doubt."""
+    # Chat's requests go through a wrapper; the server itself knows its process.
+    client = getattr(client, "client", None) or client
     process = getattr(client, "process", None)
     missing = missing_bytes(
         shared_bytes(getattr(process, "pid", None)), getattr(client, "cpu_expert_bytes", 0)
@@ -70,7 +72,11 @@ def check(client, model):
     vram = resource_monitor.sample().get("vram") or {}
     if vram.get("shared"):  # An integrated GPU works in system memory anyway.
         return False
+    from ruinedfooocus.app import game_watch
+
     free = vram.get("free")
+    if free is not None:
+        free = max(0, free - game_watch.room(vram.get("total")))
     again = should_reload(str(model), missing, free)
     room = "unknown" if free is None else f"{free / GB:.1f} GB"
     print(

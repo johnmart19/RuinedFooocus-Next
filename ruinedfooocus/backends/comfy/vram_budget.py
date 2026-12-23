@@ -243,6 +243,13 @@ def limit_working_memory(management, external):
     return share
 
 
+def _card_bytes(management):
+    try:
+        return int(management.get_total_memory() or 0)
+    except Exception:  # Unknown: no extra room is worked out.
+        return 0
+
+
 def apply(external=None):
     """Set ComfyUI's reserve to what other processes hold now; returns it in bytes."""
     from comfy.cli_args import args
@@ -259,6 +266,10 @@ def apply(external=None):
         aimdo_enabled = bool(getattr(memory, "aimdo_enabled", False))
     except Exception:
         aimdo_enabled = False
+    from ruinedfooocus.app import game_watch
+
+    # A game loads more as it goes on: room for that is not RF's to fill.
+    external = int(external) + game_watch.room(_card_bytes(management))
     default = _default.setdefault("legacy", management.EXTRA_RESERVED_VRAM)
     margin = _margin(management, aimdo_enabled)
     reserve = max(default, int(external) + margin)

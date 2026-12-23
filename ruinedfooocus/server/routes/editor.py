@@ -1213,6 +1213,8 @@ def _unchanged_notice(before, images, mask, *, prompt="", better=False):
         from ruinedfooocus.backends.comfy.rf_nodes import _blurred
 
         with Image.open(before) as old, Image.open(images[0]) as new:
+            if new.has_transparency_data and not old.has_transparency_data:
+                return None  # A cutout: the colors stay, what is around them goes.
             old, new = old.convert("RGB"), new.convert("RGB")
         with Image.open(io.BytesIO(mask)) as painted:
             shape = painted.getchannel("A") if "A" in painted.getbands() else painted.convert("L")
