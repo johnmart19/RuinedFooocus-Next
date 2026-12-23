@@ -60,6 +60,7 @@ export const WorkspaceStage: React.FC<{
 }) => {
   const { t } = useI18n();
   const openModels = useAppStore((s) => s.openModels);
+  const isGuest = useAppStore((s) => Boolean(s.bootstrap?.health?.guest));
   const actions = useResultActions();
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const closeLightbox = useCallback(() => setLightboxUrl(null), []);
@@ -274,7 +275,7 @@ export const WorkspaceStage: React.FC<{
             took={activeJob?.status === "completed" ? jobDuration(activeJob) : null}
             draftPrompt={draft.prompt.trim()}
             editLabel={caps.isImage ? t("Edit") : t("Process")}
-            onEdit={() => onOpenProcess(activeItem.path)}
+            onEdit={isGuest ? undefined : () => onOpenProcess(activeItem.path)}
             onExpand={
               (!activeItem.kind || activeItem.kind === "image") && resolvedStageUrl
                 ? () => setLightboxUrl(resolvedStageUrl)
@@ -471,7 +472,8 @@ function ResultBar({
   took?: string | null;
   draftPrompt: string;
   editLabel: string;
-  onEdit: () => void;
+  /** None for a guest, who has no Editor. */
+  onEdit?: () => void;
   onExpand?: () => void;
   onUsePrompt: (prompt: string) => void;
   actions: ReturnType<typeof useResultActions>;
@@ -520,6 +522,7 @@ function ResultBar({
         </button>
       )}
       <div className="flex items-center gap-0.5 shrink-0">
+        {onEdit && (
         <button
           type="button"
           onClick={onEdit}
@@ -529,6 +532,7 @@ function ResultBar({
           <PenTool className="w-3.5 h-3.5" />
           <span>{editLabel}</span>
         </button>
+        )}
         <HandoffActions
           file={file}
           kind={item.kind || "image"}

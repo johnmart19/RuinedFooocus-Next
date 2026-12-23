@@ -188,6 +188,14 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         method: "POST",
         body: JSON.stringify({ username, password }),
       });
+      // This tab still holds the last person's prompts, inputs and results: someone
+      // else must not find them (nor be refused because of files that aren't theirs).
+      if ((sessionStorage.getItem("rf-user") ?? "") !== username) {
+        sessionStorage.clear();
+        sessionStorage.setItem("rf-user", username);
+        window.location.reload();
+        return;
+      }
       await refreshBootstrap();
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Login failed");
@@ -540,6 +548,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   )}
                 </button>
               )}
+              {!isGuest && (
               <button
                 onClick={() => setConsoleOpen(!consoleOpen)}
                 title={t("Backend console")}
@@ -547,6 +556,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               >
                 <Terminal className="w-3.5 h-3.5" />
               </button>
+              )}
             </div>
           </div>
         </div>

@@ -500,7 +500,10 @@ export const ImageInspector: React.FC<{
               ["conditioning", t("From image"), counts.conditioning],
               ["prompt", t("Prompt tools"), 0],
             ] as Array<[InspectorTab, string, number]>
-          ).map(([id, label, count]) => (
+          )
+            // Those tools use the owner's chat and tagging models.
+            .filter(([id]) => !(isGuest && id === "prompt"))
+            .map(([id, label, count]) => (
             <button
               key={id}
               type="button"
@@ -2311,7 +2314,8 @@ export const ImageInspector: React.FC<{
               {draft.cnSelection === "None" && draft.img2imgPath && (
                 <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
                   {t(keptAt(draft.img2imgStrength))}{" "}
-                  {t("To change one thing exactly and keep the rest, use Edit & Inpaint.")}
+                  {!isGuest &&
+                    t("To change one thing exactly and keep the rest, use Edit & Inpaint.")}
                 </p>
               )}
 

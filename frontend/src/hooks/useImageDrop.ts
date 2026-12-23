@@ -26,6 +26,7 @@ export function useImageDrop(onError: (message: string) => void): void {
       if (event.defaultPrevented || !carriesFiles(event.dataTransfer?.types)) return;
       // Never let the webview navigate to a dropped file.
       event.preventDefault();
+      if (useAppStore.getState().bootstrap?.health?.guest) return; // No Editor for guests.
       const file = Array.from(event.dataTransfer?.files ?? []).find((f) =>
         f.type.startsWith("image/"),
       );

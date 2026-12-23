@@ -9,9 +9,11 @@ import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
  * that takes a picture. */
 export function useHandoffTargets() {
   const bootstrap = useAppStore((s) => s.bootstrap);
+  // Guests have the Images page only.
+  const guest = Boolean(bootstrap?.health?.guest);
   return {
-    make3d: imageInputModels(bootstrap, "3d").length > 0,
-    animate: imageInputModels(bootstrap, "video").length > 0,
+    make3d: !guest && imageInputModels(bootstrap, "3d").length > 0,
+    animate: !guest && imageInputModels(bootstrap, "video").length > 0,
   };
 }
 

@@ -2,6 +2,7 @@ import { familyLabel } from "@/lib/familyLabel";
 import React from "react";
 import { Box, Film, Image as ImageIcon, Info, Music, X } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
+import { useAppStore } from "@/stores/useAppStore";
 import type {
   AudioEngine,
   DerivedCapabilities,
@@ -48,6 +49,8 @@ export const WorkspaceHeader: React.FC<{
   const { t } = useI18n();
   const meta = WORKSPACE_META[workspace];
   const Icon = meta.icon;
+  // Guests make images; the Editor is the owner's.
+  const isGuest = useAppStore((s) => Boolean(s.bootstrap?.health?.guest));
 
   return (
     <div className="shrink-0 space-y-1.5">
@@ -91,6 +94,7 @@ export const WorkspaceHeader: React.FC<{
             </div>
           )}
 
+          {!isGuest && (
           <div
             className="rf-segmented !p-0.5"
             role="tablist"
@@ -120,6 +124,7 @@ export const WorkspaceHeader: React.FC<{
               {t(meta.processLabel)}
             </button>
           </div>
+          )}
         </div>
       </div>
 

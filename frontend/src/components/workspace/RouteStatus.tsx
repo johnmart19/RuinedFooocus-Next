@@ -78,7 +78,10 @@ export function RouteStatus({
       >
         <div className="flex items-start gap-1.5 text-[var(--rf-text)]">
           <AlertCircle className="w-3.5 h-3.5 text-[var(--rf-text-muted)] shrink-0 mt-px" />
-          <span title={error}>{t(ROUTE_FAILED_MESSAGE)}</span>
+          <span>
+            {t(ROUTE_FAILED_MESSAGE)}
+            {error && <span className="block text-[var(--rf-text-dim)]">{t(error)}</span>}
+          </span>
         </div>
         {onRetry && (
           <button
