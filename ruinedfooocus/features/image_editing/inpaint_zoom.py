@@ -23,9 +23,10 @@ EDGE_FADE = 40  # pixels in which what ends at the old edge fades into its backg
 LEAST_OVERLAP = 32
 
 
-def region(mask, grow=0, denoise=1.0):
+def region(mask, grow=0, denoise=1.0, least=0):
     """(left, top, right, bottom) to repaint around the painted area, or None when the whole
-    picture is as good. A strong repaint sees more of the picture, to fit new content in."""
+    picture is as good. A strong repaint sees more of the picture, to fit new content in; one
+    side of the crop has at least ``least`` pixels where the picture does."""
     painted = mask.convert("L").point(lambda value: 255 if value > 127 else 0).getbbox()
     if painted is None:
         return None
@@ -40,6 +41,14 @@ def region(mask, grow=0, denoise=1.0):
         box[1], box[3] = box[1] - (wide // 2 - high) // 2, box[3] + (wide // 2 - high) // 2
     elif high > 2 * wide:
         box[0], box[2] = box[0] - (high // 2 - wide) // 2, box[2] + (high // 2 - wide) // 2
+    for low, high, side in ((0, 2, width), (1, 3, height)):
+        missing = min(least, side) - (box[high] - box[low])
+        if missing > 0:
+            box[low], box[high] = box[low] - missing // 2, box[high] + missing - missing // 2
+        # At the picture's edge the other side gets what is missing.
+        over = max(0, -box[low]) - max(0, box[high] - side)
+        if least and over:
+            box[low], box[high] = box[low] + over, box[high] + over
     box = (max(0, box[0]), max(0, box[1]), min(width, box[2]), min(height, box[3]))
     area = (box[2] - box[0]) * (box[3] - box[1])
     if area > MOST_OF_PICTURE * width * height:
@@ -47,6 +56,34 @@ def region(mask, grow=0, denoise=1.0):
     if sqrt(WORK_PIXELS / area) < LEAST_ZOOM and width * height < 1.5 * WORK_PIXELS:
         return None
     return box
+
+
+def without_strokes(image, mask):
+    """The picture without the lettering in the painted area, or as it is when more than thin
+    strokes are painted. Small letters a model was told to remove came back as other letters, as
+    it copied what it saw. An object is left to the model: smoothed over, it leaves a smear."""
+    import cv2
+
+    pixels = numpy.asarray(image.convert("RGB"))
+    painted = numpy.asarray(mask.convert("L")) > 127
+    background = cv2.medianBlur(pixels, 41)
+    # A large plain object is its own background there, and only its outline would look thin.
+    small = cv2.resize(background, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA)
+    wide = cv2.resize(cv2.medianBlur(small, 101), background.shape[1::-1])
+    objects = (numpy.abs(background.astype(int) - wide).max(axis=2) > 48) & painted
+    if objects.sum() > 0.03 * painted.sum():
+        return image
+    differs = (numpy.abs(pixels.astype(int) - background).max(axis=2) > 14) & painted
+    strokes = differs.astype("uint8")
+    thick = cv2.morphologyEx(strokes, cv2.MORPH_OPEN, numpy.ones((13, 13), "uint8"))
+    if (
+        not strokes.any()
+        or strokes.sum() > 0.35 * painted.sum()
+        or thick.sum() > 0.1 * strokes.sum()
+    ):
+        return image
+    strokes = cv2.dilate(strokes, numpy.ones((7, 7), "uint8"))
+    return Image.fromarray(cv2.inpaint(pixels, strokes, 5, cv2.INPAINT_TELEA))
 
 
 def work_size(box):

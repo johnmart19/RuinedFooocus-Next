@@ -775,8 +775,15 @@ class RFKeepDetail:
             # Where both show the same, the model is often a shade darker: a visible patch.
             same = known[0, 0] > 0.5
             if same.float().mean() > 0.05:
-                shade = (old - drawn)[0][:, same].median(1).values
-                drawn = (drawn + shade.clamp(-0.06, 0.06).view(1, 3, 1, 1)).clamp(0, 1)
+                shade = (old - drawn)[0][:, same].median(1).values.view(1, 3, 1, 1)
+                # By place: over a dark banner the average says nothing about its red ribbon.
+                # Only from around the area: inside it the shadow of a removed thing came back.
+                around = (known > 0.5) & (area < 0.05)
+                around &= (old - drawn).abs().amax(1, keepdim=True) < 0.12
+                around, reach = around.to(old), 24 * scale
+                weight = _blurred(around, reach)
+                shade = (_blurred((old - drawn) * around, reach) + 0.02 * shade) / (weight + 0.02)
+                drawn = (drawn + shade.clamp(-0.08, 0.08)).clamp(0, 1)
             return drawn.movedim(1, -1), area[0]
         new = placed
         lines_old, lines_new = _blurred(_edges(old), 4 * scale), _blurred(_edges(new), 4 * scale)

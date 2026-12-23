@@ -2873,6 +2873,8 @@ def instruction_edit_template_for(model):
 
 # A smaller picture has no detail worth keeping: the model's larger, sharper one is the result.
 DETAILED_SOURCE = 1024
+# "Remove something" in the Editor, and the same in words.
+REMOVAL = re.compile(r"\s*(remove|erase|delete)\b", re.I)
 
 
 def limited_edit(data, source=None):
@@ -2902,6 +2904,7 @@ def limited_edit(data, source=None):
             "strength": strength,
             "keep": True,
             "painted": strength == 1,
+            "removal": bool(REMOVAL.match(str(data.get("prompt") or ""))),
         }
     strength, keep = float(data.get("edit_strength") or 1), bool(data.get("edit_keep"))
     if not edit_request(data) or (strength == 1 and not keep):
@@ -2960,14 +2963,20 @@ def _staged_limited_edit(image, limit, stage):
         seam = Image.new("L", image.size, 255)
     else:
         mask = limit["mask"].convert("L").resize(image.size)
-        box = inpaint_zoom.region(mask, limit["grow"]) or box
+        # With only "22" of a date painted the model saw "22 DEC" and squeezed all of
+        # "24 DEC 2026" into it: a small place needs the line it stands in.
+        least = max(640, round(0.3 * max(image.size)))
+        box = inpaint_zoom.region(mask, limit["grow"], least=least) or box
         seam = inpaint_zoom.seam(mask, box, limit["grow"], SEAM_BLUR // 2)
     back = {"image": stage(image), "mask": stage(seam), "box": box}
     if limit["keep"]:
         back["strength"] = limit["strength"]
         back["areas"] = limit.get("areas", False)
         back["painted"] = limit.get("painted", False)
-    return image.crop(box), back
+    part = image.crop(box)
+    if limit.get("removal") and limit["mask"] is not None:
+        part = inpaint_zoom.without_strokes(part, mask.crop(box))
+    return part, back
 
 
 def template_size(model_name):

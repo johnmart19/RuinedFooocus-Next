@@ -82,6 +82,26 @@ class ZoomTests(unittest.TestCase):
         self.assertEqual(composite["destination"], ["rf:whole", 0])
         self.assertEqual((composite["x"], composite["y"]), zoomed["whole"]["box"][:2])
 
+    def test_a_small_place_is_seen_with_the_line_it_stands_in(self):
+        for place in ((880, 326, 944, 366), (4, 4, 40, 30), (1630, 900, 1665, 935)):
+            with self.subTest(place):
+                mask = painted((1672, 941), place)
+                box = inpaint_zoom.region(mask, 0, least=640)
+                self.assertGreaterEqual(box[2] - box[0], 640)
+                self.assertGreaterEqual(box[3] - box[1], 640)
+                self.assertTrue(box[0] <= place[0] and box[2] >= place[2])
+
+    def test_only_thin_lettering_is_wiped_before_a_removal(self):
+        wall = Image.new("RGB", (600, 200), (20, 21, 24))
+        letters, box = wall.copy(), wall.copy()
+        ImageDraw.Draw(letters).text((60, 80), "C A E N R U", fill=(120, 120, 120), font_size=30)
+        ImageDraw.Draw(box).ellipse((200, 40, 330, 170), fill=(200, 20, 20))
+        mask = Image.new("L", wall.size, 0)
+        ImageDraw.Draw(mask).rectangle((30, 20, 570, 180), fill=255)
+        clean = inpaint_zoom.without_strokes(letters, mask)
+        self.assertLess(max(high for _, high in clean.getextrema()), 40)
+        self.assertIs(inpaint_zoom.without_strokes(box, mask), box)
+
 
 class ControlPatchTests(unittest.TestCase):
     def test_the_patch_is_moved_only_on_a_bigger_model(self):

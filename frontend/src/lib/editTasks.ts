@@ -85,7 +85,9 @@ export function taskPrompt(task: EditTask | null, words: string, example = false
     return `${text.replace(/[.\s]+$/, "")}. It must look exactly like the one in the second picture: the same shape, parts, colors and lettering.`;
   }
   if (task?.id === "remove" && text) {
-    return `Remove this from the picture: ${text}. Fill its place with the background around it.`;
+    // "Remove the bicycle" and "fill its place" left it standing; this took it away 6 of 6.
+    const what = text.replace(/[.\s]+$/, "");
+    return `Remove ${what} completely, with its shadow. The place where it was shows only the background, which goes on behind it.`;
   }
   if (task?.request) return text ? `${task.request} ${text}` : task.request;
   return words;

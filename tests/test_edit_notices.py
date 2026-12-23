@@ -31,7 +31,7 @@ class EditNoticeTests(unittest.TestCase):
             )
 
     def test_letters_drawn_again_as_others_are_still_there(self):
-        remove = "Remove this from the picture: the gray letters."
+        remove = "Remove the gray letters completely, with its shadow."
         self.assertIn("still there", self.notice(letters("GAFNKUSA"), remove))
         self.assertIn("Best quality", self.notice(letters("GAFNKUSA"), remove, better=True))
         self.assertIsNone(self.notice(letters(""), remove))
