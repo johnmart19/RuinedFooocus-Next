@@ -413,6 +413,8 @@ export interface ToolDownload {
 export interface EditorCapabilities {
   /** Per tool (upscale, rembg, detect, segment, restore-seedvr2, wevisone...). */
   downloads?: Record<string, ToolDownload[]>;
+  /** Installed models the simple start suggests: a quick one and the most thorough one. */
+  edit_models?: { quick: string | null; best: string | null };
   upscalers: string[];
   installed_upscalers?: string[];
   /** File name -> the preset name Create shows for it. */

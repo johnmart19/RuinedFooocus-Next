@@ -541,7 +541,11 @@ def get_editor_capabilities():
     except Exception:
         downloads = {}
 
+    from ruinedfooocus.features.chat.image_tool_requests import edit_models
+    from ruinedfooocus.features.image_editing.edit_tasks import suggested_models
+
     return {
+        "edit_models": suggested_models(edit_models()),
         "downloads": downloads,
         "upscalers": installed_upscalers + catalogue_upscalers,
         "installed_upscalers": installed_upscalers,

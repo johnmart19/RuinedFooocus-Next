@@ -628,7 +628,7 @@ def _whole_areas(found, apart, scale):
     return torch.from_numpy(areas).to(found)[None, None]
 
 
-def _new_content(old, new, areas=False):
+def _new_content(old, new, areas=False, join=True):
     """How an edit relates to the original, as one picture of four maps: where it shows
     something else (0 to 1), where it surely shows the same, and by how much of its width and
     height each place has moved.
@@ -670,8 +670,9 @@ def _new_content(old, new, areas=False):
         found = wider
     # New pieces of one line belong together, or its words stand at two different distances.
     line = max(1, round(65 * scale))
-    joined = functional.max_pool2d(found, (1, 2 * line + 1), 1, (0, line))
-    found = 1 - functional.max_pool2d(1 - joined, (1, 2 * line + 1), 1, (0, line))
+    if join:
+        joined = functional.max_pool2d(found, (1, 2 * line + 1), 1, (0, line))
+        found = 1 - functional.max_pool2d(1 - joined, (1, 2 * line + 1), 1, (0, line))
     if areas:
         slow = _as_light(_blurred(change, 40 * scale))
         apart = _blurred((change - slow).abs().amax(1, keepdim=True), max(0.5, 1.5 * scale))
@@ -684,6 +685,24 @@ def _new_content(old, new, areas=False):
     return functional.interpolate(maps, size=size, mode="bilinear") if smaller < 1 else maps
 
 
+def _finished(painted, found, scale):
+    """The painted area with every changed object it touches taken to its end, up to 80 pixels
+    away: an X painted without its tips would otherwise keep them in the old colour."""
+    import torch
+    import numpy as np
+    import torch.nn.functional as functional
+    from scipy import ndimage
+
+    reach = max(1, round(80 * scale))
+    near = functional.interpolate(painted, scale_factor=0.25, mode="area")
+    near = functional.max_pool2d(near, 2 * (reach // 4) + 1, 1, reach // 4)
+    near = functional.interpolate(near, size=painted.shape[2:], mode="nearest")
+    labels, _ = ndimage.label((found[0, 0] > 0.5).cpu().numpy())
+    touched = set(labels[(painted[0, 0] > 0.5).cpu().numpy()].flat) - {0}
+    rest = torch.from_numpy(np.isin(labels, list(touched))).to(painted)[None, None]
+    return torch.maximum(painted, _blurred(rest * (near > 0), max(0.5, 1.5 * scale)))
+
+
 class RFKeepDetail:
     """An instruction edit mixed into the original without doubled lines.
 
@@ -692,7 +711,7 @@ class RFKeepDetail:
     lines and takes only the change of light and colour; where it is new, the edit shows."""
 
     CATEGORY = "RuinedFooocus/image"
-    RETURN_TYPES = ("IMAGE",)
+    RETURN_TYPES = ("IMAGE", "MASK")
     FUNCTION = "keep"
 
     @classmethod
@@ -706,19 +725,34 @@ class RFKeepDetail:
                 "top": place,
                 "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01}),
             },
-            "optional": {"areas": ("BOOLEAN", {"default": False})},
+            "optional": {
+                "areas": ("BOOLEAN", {"default": False}),
+                "painted": ("MASK",),
+            },
         }
 
-    def keep(self, image, original, left, top, strength, areas=False):
+    def keep(self, image, original, left, top, strength, areas=False, painted=None):
         import torch
 
         height, width = image.shape[1:3]
         original = original[:1, top : top + height, left : left + width, :3].to(image)
         old, new = original.movedim(-1, 1), image[..., :3].movedim(-1, 1)
         scale = max(height, width) / 1600
-        maps = _on_the_card(_new_content, old, new, areas=areas)
+        whole = torch.ones_like(image[:1, ..., 0])
+        maps = _on_the_card(_new_content, old, new, areas=areas, join=painted is None)
         found, known, across, down = maps.split(1, 1)
-        new = _moved(new, torch.cat([across * width, down * height], 1))  # Back in place.
+        placed = _moved(new, torch.cat([across * width, down * height], 1))  # Back in place.
+        if painted is not None:  # Its edge must meet the same lines on both sides.
+            better = (placed - old).abs().mean() < (new - old).abs().mean()
+            area = _finished(painted.to(image).view(1, 1, height, width), found, scale)
+            drawn = placed if better else new
+            # Where both show the same, the model is often a shade darker: a visible patch.
+            same = known[0, 0] > 0.5
+            if same.float().mean() > 0.05:
+                shade = (old - drawn)[0][:, same].median(1).values
+                drawn = (drawn + shade.clamp(-0.06, 0.06).view(1, 3, 1, 1)).clamp(0, 1)
+            return drawn.movedim(1, -1), area[0]
+        new = placed
         lines_old, lines_new = _blurred(_edges(old), 4 * scale), _blurred(_edges(new), 4 * scale)
         reach, least = 16 * scale, 1e-5
 
@@ -731,14 +765,14 @@ class RFKeepDetail:
         same = _blurred(((alike - 0.75) / 0.15).clamp(0, 1), 8 * scale)
         rest = 1 - found
         if strength == 1 and rest.min() == 1 and _blurred(new - old, 40 * scale).abs().max() < 0.05:
-            return (image,)  # Too small a change to recognise: never undo what was asked for.
+            return image, whole  # Too small a change to recognise: never undo what was asked for.
         same = rest if areas else same.maximum(known) * rest
         if strength == 1 and same.mean() < 0.6:
-            return (image,)  # Drawn anew: old lines would show through as ghosts.
+            return image, whole  # Drawn anew: old lines would show through as ghosts.
         # New content does not count as light, or its colour would glow around it.
         light = _blurred((new - old) * rest, 12 * scale) / (_blurred(rest, 12 * scale) + 1e-3)
         change = same * light + (1 - same) * (new - old)
-        return ((old + strength * change).clamp(0, 1).movedim(1, -1),)
+        return (old + strength * change).clamp(0, 1).movedim(1, -1), whole
 
 
 class RFMatchSides:

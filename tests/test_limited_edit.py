@@ -69,7 +69,7 @@ class LimitedEditTests(unittest.TestCase):
         drawn = torch.full((1, 400, 600, 3), 0.4)
         drawn[:, 100:200, 101:301:8] = 1.0  # the same lines, brighter and 1 px off
         drawn[:, 250:350, 420:520] = torch.tensor([1.0, 0.0, 0.0])  # a new red box
-        (result,) = RFKeepDetail().keep(drawn, old, 0, 0, 0.5)
+        result, _ = RFKeepDetail().keep(drawn, old, 0, 0, 0.5)
         row = result[0, 150, 140:260, 0]
         self.assertGreater(float(row[::8].max() - row[4::8].max()), 0.5)
         self.assertGreater(float(result[0, 300, 470, 0] - result[0, 300, 470, 1]), 0.3)
@@ -87,7 +87,7 @@ class LimitedEditTests(unittest.TestCase):
         drawn[:, 100:200, 100:140] = torch.tensor([0.1, 0.4, 0.9])  # the same bar in blue
         drawn[:, 100:140, 800:808] = 0.1
         drawn[:, 116:124, 780:830] = 0.95  # another digit in its place
-        (result,) = RFKeepDetail().keep(drawn, old, 0, 0, 1.0)
+        result, _ = RFKeepDetail().keep(drawn, old, 0, 0, 1.0)
         self.assertLess(float((result - drawn).abs()[:, 90:210, 90:150].max()), 0.1)
         self.assertLess(float((result - drawn).abs()[:, 116:124, 785:825].max()), 0.1)
         self.assertLess(float((result - old).abs()[:, 100:200, 160:300].max()), 0.02)  # no glow
@@ -110,11 +110,32 @@ class LimitedEditTests(unittest.TestCase):
         noise = torch.rand((1, 50, 100, 3), generator=torch.Generator().manual_seed(2))
         old = 0.1 + 0.7 * (noise.repeat_interleave(16, 1).repeat_interleave(16, 2) > 0.7)
         drawn = (old.roll(5, 2) + 0.1).clamp(0, 1)
-        (result,) = RFKeepDetail().keep(drawn, old, 0, 0, 0.5)
+        result, _ = RFKeepDetail().keep(drawn, old, 0, 0, 0.5)
         middle = (slice(None), slice(100, 700), slice(100, 1500))
         apart = (result - old - 0.05)[middle].abs()
         self.assertLess(float(apart.mean()), 0.02)
         self.assertLess(float((apart > 0.15).float().mean()), 0.01)  # no second outline
+
+    def test_a_painted_area_is_only_moved_back_into_place(self):
+        import torch
+
+        from ruinedfooocus.backends.comfy.rf_nodes import RFKeepDetail
+
+        noise = torch.rand((1, 50, 100, 3), generator=torch.Generator().manual_seed(2))
+        old = 0.1 + 0.7 * (noise.repeat_interleave(16, 1).repeat_interleave(16, 2) > 0.7)
+        drawn = old.roll(5, 2)
+        drawn[:, 300:400, 600:800] = 0.5
+        drawn[:, 500:540, 600:900] = torch.tensor([0.1, 0.2, 0.9])  # a bar in a new color
+        old[:, 500:540, 600:900] = torch.tensor([0.9, 0.1, 0.1])
+        painted = torch.zeros((1, 800, 1600))
+        painted[:, 300:400, 600:800] = 1
+        painted[:, 490:550, 640:860] = 1  # without the bar's ends
+        result, area = RFKeepDetail().keep(drawn, old, 0, 0, 1.0, painted=painted)
+        self.assertGreater(float(area[0, 510:530, 604:896].min()), 0.9)
+        self.assertEqual(float(area[0, 100:200].max()), 0.0)
+        apart = (result - old).abs()
+        self.assertLess(float(apart[:, 100:280, 100:1500].mean()), 0.02)
+        self.assertLess(float((result[:, 310:390, 620:780] - 0.5).abs().max()), 0.02)
 
     def test_a_redrawn_picture_is_not_mixed_with_the_old_one(self):
         import torch
@@ -167,7 +188,7 @@ class LimitedEditTests(unittest.TestCase):
         for start in range(620, 960, 60):
             old[:, 305:335, start : start + 8] = 0.95
             drawn[:, 316:324, start - 12 : start + 28] = 0.95  # another letter in its place
-        (result,) = RFKeepDetail().keep(drawn, old, 0, 0, 1.0, areas=True)
+        result, _ = RFKeepDetail().keep(drawn, old, 0, 0, 1.0, areas=True)
         self.assertLess(float((result - drawn).abs()[:, 305:335, 615:940].max()), 0.05)
         self.assertGreater(float(result[:, 500:700].std() / old[:, 500:700].std()), 0.95)
 
@@ -185,6 +206,18 @@ class LimitedEditTests(unittest.TestCase):
         self.assertTrue(NEW_TEXT.search("Change the date to 24 DEC 2026."))
         self.assertTrue(NEW_TEXT.search("Напиши «Привет» на вывеске"))
         self.assertFalse(NEW_TEXT.search("Don't touch the girl's hat"))
+
+    def test_minimax_draws_the_chosen_size_not_the_square_of_its_workflow(self):
+        from types import SimpleNamespace
+
+        node = {"prompt": "x", "width": ["2", 0], "height": ["2", 1]}
+        prompt = {
+            "1": {"class_type": "MiniMaxH3ImageConditioning", "inputs": node},
+            "2": {"class_type": "ResolutionSelector", "inputs": {"aspect_ratio": "1:1 (Square)"}},
+            "3": {"class_type": "SaveImage", "inputs": {"images": ["1", 1]}},
+        }
+        found = ct.roles(SimpleNamespace(prompt=prompt, controls=[], outputs=["3"]))
+        self.assertEqual((found["width"].node, found["height"].widget), ("1", "height"))
 
     def test_only_models_that_edit_by_instruction_take_part(self):
         index = {"edit": {"tags": ["Image Edit"]}, "style": {"tags": ["Style Reference"]}}

@@ -34,6 +34,8 @@ import {
   type SegmentPoint,
 } from "@/components/editor/EditorCanvas";
 import { RfSelect } from "@/components/RfSelect";
+import { EditTasks } from "@/components/editor/EditTasks";
+import { activeTask, betterPainted, taskProblem, taskPrompt, type EditTask } from "@/lib/editTasks";
 import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
 import { downloadLabel } from "@/lib/toolDownloads";
 import { useI18n } from "@/i18n/useI18n";
@@ -179,8 +181,12 @@ export const EditorPage: React.FC = () => {
     });
   }, [sessionId]);
   const [action, setAction] = useState<EditorAction>(
-    (kept.action as EditorAction | undefined) ?? "template",
+    (kept.action as EditorAction | undefined) ?? "inpaint",
   );
+  const [taskId, setTaskId] = useState<string | null>(
+    kept.task === undefined ? (kept.action ? null : "part") : kept.task,
+  );
+  const task = activeTask(taskId, action);
   const [actionCategory, setActionCategory] = useState<
     "all" | "ai-edit" | "mask-cutout" | "restore-upscale" | "adjust-compose"
   >((kept.actionCategory as undefined) ?? "all");
@@ -352,6 +358,7 @@ export const EditorPage: React.FC = () => {
     if (!openId) return;
     saveEditorDraft({
       sessionId: openId,
+      task: taskId,
       action,
       actionCategory,
       prompt,
@@ -373,6 +380,7 @@ export const EditorPage: React.FC = () => {
     });
   }, [
     openId,
+    taskId,
     action,
     actionCategory,
     prompt,
@@ -409,6 +417,23 @@ export const EditorPage: React.FC = () => {
       })
       .catch(() => {});
   }, []);
+
+  const suggested = capabilities?.edit_models;
+  const pickTask = (next: EditTask) => {
+    setTaskId(next.id);
+    setAction(next.action);
+    setKeepRest(next.id !== "redraw");
+    setEditStrength(null);
+    const model = next.model && suggested?.[next.model];
+    if (model) setCheckpoint(model);
+  };
+  // The first visit starts with a task before the installed models are known.
+  const [taskModelSet, setTaskModelSet] = useState(Boolean(kept.checkpoint));
+  if (capabilities && !taskModelSet) {
+    setTaskModelSet(true);
+    const model = task?.model && suggested?.[task.model];
+    if (model) setCheckpoint(model);
+  }
 
   // A tool model finished downloading: list it and select it in its picker.
   const afterToolDownload = useCallback((filename: string) => {
@@ -604,6 +629,12 @@ export const EditorPage: React.FC = () => {
       return;
     }
 
+    const problem = taskProblem(task, prompt, maskData);
+    if (problem) {
+      pushToast("info", t(problem));
+      return;
+    }
+
     let apiAction: string = action;
     let toolResource: string | undefined;
     let options: Record<string, unknown> = {};
@@ -641,7 +672,8 @@ export const EditorPage: React.FC = () => {
       options = {
         // An untouched strength is left to the app, which hears "slightly".
         inpaint_denoise: byInstruction ? (editStrength ?? undefined) : inpaintDenoise,
-        inpaint_mask_grow: inpaintMaskGrow,
+        // Painted for a task: only what was painted, or the line below changes too.
+        inpaint_mask_grow: task ? 8 : inpaintMaskGrow,
         image_resize_mode: imageResizeMode,
       };
     } else if (action === "upscale") {
@@ -862,8 +894,9 @@ export const EditorPage: React.FC = () => {
           method: "POST",
           body: JSON.stringify({
             action: apiAction,
-            prompt,
-            negative_prompt: negativePrompt,
+            prompt: taskPrompt(task, prompt),
+            // A task hides this field: words left in it must not count unseen.
+            negative_prompt: task ? "" : negativePrompt,
             checkpoint,
             mask_data: sendsMask ? maskData : null,
             strength: byInstruction ? editStrength : strength,
@@ -1309,7 +1342,17 @@ export const EditorPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="space-y-1.5">
+        <EditTasks task={task} onPick={pickTask} />
+        <button
+          type="button"
+          aria-expanded={!task}
+          onClick={() => (task ? setTaskId(null) : pickTask(activeTask("part", "inpaint")!))}
+          className="text-xs text-[var(--rf-accent)] hover:underline cursor-pointer"
+        >
+          {task ? t("All tools and settings") : t("Back to the simple view")}
+        </button>
+
+        <div className="space-y-1.5" hidden={!!task}>
           <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
             {t("Image action")}
           </label>
@@ -1427,6 +1470,32 @@ export const EditorPage: React.FC = () => {
               <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
                 {t("Image model")}
               </label>
+              {task && suggested?.quick && suggested.best && suggested.quick !== suggested.best && (
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(["quick", "best"] as const).map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      aria-pressed={checkpoint === suggested[kind]}
+                      onClick={() => setCheckpoint(suggested[kind]!)}
+                      className={`rounded-lg border px-2.5 py-1.5 text-xs cursor-pointer ${
+                        checkpoint === suggested[kind]
+                          ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)] font-medium"
+                          : "bg-[var(--rf-bg-input)] border-[var(--rf-border)]"
+                      }`}
+                    >
+                      {t(kind === "quick" ? "Quick" : "Best quality, takes minutes")}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {task?.model && capabilities && !suggested?.quick && (
+                <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+                  {t(
+                    "No model that edits by words is installed. FLUX.2 Klein is a good one: get it on the Models page.",
+                  )}
+                </p>
+              )}
               <RfSelect
                 size="sm"
                 value={checkpoint}
@@ -1512,10 +1581,26 @@ export const EditorPage: React.FC = () => {
                   rows={3}
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
-                  placeholder={t("Describe what to change, outpaint, or fill...")}
+                  placeholder={t(task?.example ?? "Describe what to change, outpaint, or fill...")}
                   className="rf-input w-full px-3 py-2 text-xs"
                 />
-                {(action !== "template" || workflowChoice?.takesNegative !== false) && (
+                {betterPainted(task, prompt) && (
+                  <div className="rf-panel rounded-xl p-3 space-y-2 text-xs">
+                    <p>
+                      {t(
+                        "For a word, a text or one small thing, paint the place first: then the right one changes and nothing else.",
+                      )}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => pickTask(activeTask("part", "inpaint")!)}
+                      className="rf-btn-secondary px-2.5 py-1.5 text-xs cursor-pointer"
+                    >
+                      {t("Paint the place")}
+                    </button>
+                  </div>
+                )}
+                {!task && (action !== "template" || workflowChoice?.takesNegative !== false) && (
                   <textarea
                     rows={2}
                     value={negativePrompt}
@@ -1526,7 +1611,7 @@ export const EditorPage: React.FC = () => {
                 )}
               </div>
             )}
-            {action === "edit" && byInstruction && (
+            {!task && action === "edit" && byInstruction && (
               <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
                 <label className="flex items-start gap-2 cursor-pointer">
                   <input
@@ -1561,7 +1646,7 @@ export const EditorPage: React.FC = () => {
                 </label>
               </div>
             )}
-            {action === "edit" && !byInstruction && (
+            {action === "edit" && !byInstruction && !task && (
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-[var(--rf-text-muted)]">{t("Denoise")}</span>
                 <input
@@ -1576,7 +1661,7 @@ export const EditorPage: React.FC = () => {
                 <span className="w-10 text-right font-mono">{strength.toFixed(2)}</span>
               </div>
             )}
-            {action === "inpaint" && (
+            {action === "inpaint" && !task && (
               <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
                 <div className="font-semibold text-[var(--rf-text-muted)]">
                   {t("Inpaint options")}
@@ -3044,7 +3129,7 @@ export const EditorPage: React.FC = () => {
         )}
 
         {/* Guided Workflow */}
-        <div className="rf-panel rounded-xl p-3 space-y-2.5">
+        <div className="rf-panel rounded-xl p-3 space-y-2.5" hidden={!!task && !wf?.active}>
           <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
             {t("Guided workflow")}
           </div>

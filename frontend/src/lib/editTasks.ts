@@ -1,0 +1,108 @@
+/** The Editor's simple start: what the user wants, and what the Editor sets up for it. */
+export type EditTaskId = "part" | "whole" | "redraw" | "remove" | "extend" | "enlarge" | "cutout";
+
+export interface EditTask {
+  id: EditTaskId;
+  /** The Editor action behind it. */
+  action: "inpaint" | "edit" | "outpaint" | "upscale" | "rembg";
+  label: string;
+  hint: string;
+  /** The prompt field's example; without one the task needs no words. */
+  example?: string;
+  /** Which suggested model it starts with; null: it uses no image model. */
+  model: "quick" | "best" | null;
+  /** The words may stay empty: the request is then this. */
+  request?: string;
+}
+
+export const EDIT_TASKS: EditTask[] = [
+  {
+    id: "part",
+    action: "inpaint",
+    label: "Change a part",
+    hint: "Text, a color, an object. Paint over it, then say what it should be. Nothing else changes.",
+    example: 'For example: Change "CAMERA" to "PHOTOS"',
+    model: "quick",
+  },
+  {
+    id: "whole",
+    action: "edit",
+    label: "Change the whole picture",
+    hint: "Light, weather, style or clothes. What you don't mention stays.",
+    example: "For example: Make it evening, with warm light",
+    model: "quick",
+  },
+  {
+    id: "remove",
+    action: "inpaint",
+    label: "Remove something",
+    hint: "Paint over it and name it. The background closes the gap.",
+    example: "What should go? For example: the lamp",
+    model: "quick",
+  },
+  {
+    id: "redraw",
+    action: "edit",
+    label: "Make it sharp",
+    hint: "Draws a blurry or small picture again, large and with fine detail.",
+    example: "Optional: what must stay as it is, and any text in the picture",
+    model: "best",
+    request:
+      "Restore this picture as a sharp, highly detailed image. Keep the same subjects, composition, colors and text.",
+  },
+  {
+    id: "extend",
+    action: "outpaint",
+    label: "Add space around",
+    hint: "Continues the picture beyond its edges, for example when something is cut off.",
+    example: "Optional: what the new space shows",
+    model: "quick",
+  },
+  {
+    id: "enlarge",
+    action: "upscale",
+    label: "Enlarge",
+    hint: "The same picture with more pixels, in seconds.",
+    model: null,
+  },
+  {
+    id: "cutout",
+    action: "rembg",
+    label: "Cut out the subject",
+    hint: "Makes the background transparent.",
+    model: null,
+  },
+];
+
+/** The task the Editor is set to: only while its action still is the task's. */
+export const activeTask = (id: string | null | undefined, action: string): EditTask | null =>
+  EDIT_TASKS.find((task) => task.id === id && task.action === action) ?? null;
+
+/** What is sent for the user's words. */
+export function taskPrompt(task: EditTask | null, words: string): string {
+  const text = words.trim();
+  if (task?.id === "remove" && text) {
+    return `Remove this from the picture: ${text}. Fill its place with the background around it.`;
+  }
+  if (task?.request) return text ? `${task.request} ${text}` : task.request;
+  return words;
+}
+
+/** Why the task can't start yet, or null. */
+export function taskProblem(task: EditTask | null, words: string, mask: string | null) {
+  if (!task) return null;
+  if (task.action === "inpaint" && !mask) return "Paint over the place in the picture first.";
+  if (task.action === "inpaint" && !words.trim()) {
+    return task.id === "remove" ? "Say what to remove." : "Say what the painted place should be.";
+  }
+  if (task.id === "whole" && !words.trim()) return "Say what to change.";
+  return null;
+}
+
+/** A word, a text or one thing's color is hard to find in a whole picture: the model often
+ * changes the wrong place, and a painted one never. */
+export const betterPainted = (task: EditTask | null, words: string): boolean =>
+  task?.id === "whole" &&
+  /["“”„«»].+?["“”«»]|\b(words?|text|letters?|title|heading|label|logo|date|button|icon)\b|(?:слов|текст|надпис|букв|заголов|логотип|дат[ауы]|значок|кнопк|напис|літер)/i.test(
+    words,
+  );

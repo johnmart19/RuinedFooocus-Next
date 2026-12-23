@@ -821,6 +821,7 @@ def _restore_unpainted(prompt, nodes, pixels, mask, whole=None, extended=None):
                             "top": top,
                             "strength": whole["strength"],
                             "areas": bool(whole.get("areas")),
+                            **({"painted": ["rf:whole-mask", 0]} if whole.get("painted") else {}),
                         },
                     }
                 if extended:
@@ -846,7 +847,9 @@ def _restore_unpainted(prompt, nodes, pixels, mask, whole=None, extended=None):
                         "x": left,
                         "y": top,
                         "resize_source": False,
-                        "mask": ["rf:whole-mask", 0],
+                        "mask": [f"rf:tone:{key}", 1]
+                        if whole.get("painted")
+                        else ["rf:whole-mask", 0],
                     },
                 }
                 node["inputs"]["images"] = [f"rf:composite:{key}", 0]
@@ -2863,7 +2866,8 @@ def limited_edit(data, source=None):
             "mask": source["mask"],
             "grow": source["grow"],
             "strength": strength,
-            "keep": strength < 1,
+            "keep": True,
+            "painted": strength == 1,
         }
     strength, keep = float(data.get("edit_strength") or 1), bool(data.get("edit_keep"))
     if not edit_request(data) or (strength == 1 and not keep):
@@ -2928,6 +2932,7 @@ def _staged_limited_edit(image, limit, stage):
     if limit["keep"]:
         back["strength"] = limit["strength"]
         back["areas"] = limit.get("areas", False)
+        back["painted"] = limit.get("painted", False)
     return image.crop(box), back
 
 
@@ -3009,6 +3014,9 @@ def loaded_names(template_id) -> set:
 
 
 LATENT_NODES = ("EmptyLatentImage",)
+# Nodes that take the prompt and the picture's size together. MiniMax H3's workflow sizes
+# its node with a selector set to a square: a wide banner came out 4096x4096.
+SIZED_PROMPT_NODES = ("MiniMaxH3ImageConditioning", "PH3ImageConditioning")
 
 
 def _latent(node):
@@ -3151,8 +3159,8 @@ def roles(flow, *, linked_sampling=True):
             ("KSampler", "RandomNoise", "KSamplerAdvanced", "SamplerCustom"),
             ("seed", "noise_seed"),
         ),
-        "width": (LATENT_NODES, "width"),
-        "height": (LATENT_NODES, "height"),
+        "width": ((*LATENT_NODES, *SIZED_PROMPT_NODES), "width"),
+        "height": ((*LATENT_NODES, *SIZED_PROMPT_NODES), "height"),
         "length": (LATENT_NODES, "length"),
         "duration": (LATENT_NODES, "seconds"),
         "model": (tuple(MODEL_LOADERS), ("unet_name", "ckpt_name")),
@@ -3174,7 +3182,7 @@ def roles(flow, *, linked_sampling=True):
                 if sampling
                 else node["class_type"] in classes
             )
-            or (classes is LATENT_NODES and _latent(node))
+            or (classes[: len(LATENT_NODES)] == LATENT_NODES and _latent(node))
             for widget in widgets
             if widget in node["inputs"]
             and (
@@ -4821,6 +4829,11 @@ def compose(template_id, model_path, data, loras=(), components=None):
         if edit_images is not None and role in ("width", "height"):
             # An edit keeps the template's source-derived size.
             continue
+        if flow.prompt[control.node]["class_type"] in SIZED_PROMPT_NODES and role in (
+            "width",
+            "height",
+        ):
+            value = max(256, round(int(value) / 32) * 32)  # The node's own step.
         if role in ("sampler_name", "scheduler") and not _valid_choice(
             flow.prompt[control.node], control.widget, value
         ):

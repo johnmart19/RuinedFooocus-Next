@@ -33,7 +33,6 @@ data folder:
 
 - `outputs` holds the generated images. Each image carries its prompt and
   settings in its own metadata; that is the only lasting copy of a prompt.
-  Images made through the guest interface are kept apart in `outputs/guests`.
 - `cache` holds everything else from a session: uploads and files shown in the
   interface, Editor sessions and their images, the Gallery index and
   thumbnails, cached Chat sources and the local Chat server's log. Deleting the
@@ -245,6 +244,24 @@ with every checkpoint or text encoder. Adding a reference edits prompt text only
 
 Open an image with **Latest generated**, **Choose from Gallery** or **Upload**, or send one with **Open in Editor**
 from Gallery. Before you open one, the Editor shows the newest Gallery image.
+
+**What do you want to do?** sets everything up for the common edits, with a fitting installed model:
+
+| Choice                       | What you do                                                                                         |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Change a part**            | Paint over a word, a colour or an object, then say what it should be. Nothing else changes          |
+| **Change the whole picture** | Say what changes: light, weather, style, clothes. What you don't mention stays                      |
+| **Remove something**         | Paint over it and name it                                                                           |
+| **Make it sharp**            | Nothing, or name what must stay: a blurry or small picture is drawn again, large and in fine detail |
+| **Add space around**         | Set the margins; the picture continues there                                                        |
+| **Enlarge**                  | Pick an upscaler                                                                                    |
+| **Cut out the subject**      | Nothing: the background becomes transparent                                                         |
+
+**Quick** and **Best quality, takes minutes** switch between two installed models when there is a choice. You need not
+paint exactly: an object that changed only partly under the brush is finished. For a word or a text, always paint the
+place: in a whole picture the model often changes the wrong one.
+
+**All tools and settings** shows every tool:
 
 1. Choose an **Image action**. The buttons **All**, **AI Edit**, **Mask & Cutout**, **Restore & Upscale** and
    **Adjust & Compose** narrow the list.
