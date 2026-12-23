@@ -77,6 +77,8 @@ MEDIA_FOLDERS = {
     "audio": ("checkpoints", "diffusion_models", "loras", "text_encoders", "vae", "audio_cpp"),
     "3d": ("checkpoints", "diffusion_models", "loras", "vae", "clip_vision"),
 }
+# Chat's own: models/chat/<folder>.
+CHAT_FOLDERS = ("llm", "vision", "rag_embeddings")
 # Setting key -> folder name on disk.
 SETTING_DIRECTORY = {
     "clip": "text_encoders",
@@ -144,6 +146,8 @@ def ensure_model_root(root, *, required=False):
             if root.name in names or required:
                 return ensure_app_directory("models", media, root.name, existing_links=True)
             return root  # Made when a download needs it.
+    if root.parent == models / "chat" and root.name in CHAT_FOLDERS:
+        return ensure_app_directory("models", "chat", root.name, existing_links=not required)
     for name in MODEL_DIRECTORIES:
         if root == models / name:
             if (name not in NOT_BY_MEDIA or name == "inbox") and not required:
@@ -160,7 +164,7 @@ def ensure_model_root(root, *, required=False):
     # category resolves on its own only when it is itself a link or junction.
     models_resolved = models.resolve()
     if required and models_resolved != models:
-        for media in MEDIA_FOLDERS:
+        for media in (*MEDIA_FOLDERS, "chat"):
             if root.parent == models_resolved / media:
                 if root.is_dir():
                     return root

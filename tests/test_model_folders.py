@@ -26,6 +26,17 @@ class ModelFolderTests(unittest.TestCase):
             self.assertEqual(ensure_model_root(requested, required=True), requested)
         create.assert_called_once_with("models", "images", "text_encoders")
 
+    def test_chats_own_folders_are_made_on_a_new_install(self):
+        import tempfile
+
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.dict("os.environ", RF_DATA_DIR=temporary),
+        ):
+            for name in ("llm", "vision", "rag_embeddings"):
+                folder = Path(temporary) / "models" / "chat" / name
+                self.assertTrue(ensure_model_root(folder, required=True).is_dir())
+
     def test_a_missing_custom_folder_is_not_made_and_says_how_to_recover(self):
         import tempfile
 
