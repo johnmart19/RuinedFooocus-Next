@@ -672,6 +672,10 @@ the memory meter in the sidebar shows what it holds):
   low _and_ other programs' use has grown by 1 GiB or more since RF loaded its
   models. A large model that fills the GPU by itself stays loaded: llama.cpp fits
   it to leave about 1-2 GiB free.
+- **A game is running** (Windows): RF's models go one minute after the last job. A
+  game is a full-screen program that holds more than 1 GB of the card; it still counts
+  while you have switched away. RF also keeps 2 GB of a 24 GB card more free for it,
+  and gives way to it on the graphics card and the processor.
 - **The system is low on RAM** while RF keeps models in system memory.
 - **Idle** for the minutes set in Settings (`unload_idle_minutes`, 15 by default;
   0 turns this off).

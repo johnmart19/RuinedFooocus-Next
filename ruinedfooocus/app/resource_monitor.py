@@ -345,7 +345,7 @@ def _loop(stop: threading.Event) -> None:
         try:
             own = _rf_processes()
             graphics_priority.yield_to_others(own)
-            game_watch.update(own)
+            game_watch.calm_processor(own, game_watch.update(own))
             snapshot = sample()
             now = snapshot["time"]
             with _lock:

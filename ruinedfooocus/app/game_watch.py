@@ -102,3 +102,27 @@ def running():
 def room(total):
     """Bytes to leave free for the game to grow into: 2 GB of 24, 0.7 GB of 8."""
     return int((total or 0) / 12) if _game["pid"] is not None else 0
+
+
+_calmed: dict[int, int] = {}
+
+
+def calm_processor(pids, game):
+    """Let the game go first on the processor too: it can use nearly all of it, and an
+    encoder or chat model that runs there takes its frames. Back to normal afterwards."""
+    if sys.platform != "win32":
+        return
+    import psutil
+
+    for pid in set(pids) if game else list(_calmed):
+        try:
+            process = psutil.Process(pid)
+            if game and pid not in _calmed:
+                before = process.nice()
+                if before == psutil.NORMAL_PRIORITY_CLASS:
+                    process.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+                    _calmed[pid] = before
+            elif not game:
+                process.nice(_calmed.pop(pid))
+        except (psutil.Error, OSError):  # It ended meanwhile.
+            _calmed.pop(pid, None)

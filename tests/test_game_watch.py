@@ -63,6 +63,26 @@ class GameTests(unittest.TestCase):
             vram["vram"]["free"] = 7 * GB
             self.assertFalse(slipped.check(wrapper, "m"))
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows priority classes")
+    def test_the_processor_goes_to_the_game_first_and_back_afterwards(self):
+        import subprocess
+
+        import psutil
+
+        engine = subprocess.Popen([sys.executable, "-c", "input()"], stdin=subprocess.PIPE)
+        try:
+            process = psutil.Process(engine.pid)
+            process.nice(psutil.NORMAL_PRIORITY_CLASS)
+            game_watch.calm_processor([engine.pid], "GTA5.exe")
+            self.assertEqual(process.nice(), psutil.BELOW_NORMAL_PRIORITY_CLASS)
+            game_watch.calm_processor([engine.pid], None)
+            self.assertEqual(process.nice(), psutil.NORMAL_PRIORITY_CLASS)
+        finally:
+            engine.communicate(b"\n")
+        # An engine that is gone is forgotten.
+        game_watch.calm_processor([engine.pid], "GTA5.exe")
+        self.assertEqual(game_watch._calmed, {})
+
     @unittest.skipUnless(sys.platform == "win32", "Windows ranks programs on the card")
     def test_the_rank_on_the_card_is_lowered(self):
         before = graphics_priority.get_class()
