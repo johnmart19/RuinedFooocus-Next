@@ -4443,5 +4443,6 @@
   "polish.searching_a_long_document_needs_a_small_search_mod": "Uzun bir belgede arama için bir kez indirilen küçük bir arama modeli gerekir (yaklaşık 90 MB). Çevrimiçi modu açıp yeniden sorun.",
   "polish.this_model_can_t_read_reference_images_choose_one_": "Bu model referans resimleri okuyamaz. FLUX.2 Klein gibi resim düzenleyen bir model seçin ya da resmi Resimden resme bölümüne ekleyin.",
   "polish.the_model_looks_at_these_while_it_draws_say_what_t": "Model çizerken bunlara bakar. Neyin korunacağını yazın, örneğin \"aynı kız bisiklet üzerinde\".",
-  "polish.0_3_keeps_faces_and_lines_as_they_are_higher_value": "0,3 yüzleri ve çizgileri korur; daha yüksek değerler onları yeniden çizer."
+  "polish.0_3_keeps_faces_and_lines_as_they_are_higher_value": "0,3 yüzleri ve çizgileri korur; daha yüksek değerler onları yeniden çizer.",
+  "polish.transcribe_or_edit_a_recording": "Kaydı yazıya dök veya düzenle"
 }

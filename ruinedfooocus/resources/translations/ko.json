@@ -4443,5 +4443,6 @@
   "polish.searching_a_long_document_needs_a_small_search_mod": "긴 문서를 검색하려면 작은 검색 모델이 필요합니다(약 90MB, 한 번만 다운로드). 온라인 모드를 켜고 다시 질문하세요.",
   "polish.this_model_can_t_read_reference_images_choose_one_": "이 모델은 참조 이미지를 읽지 못합니다. FLUX.2 Klein처럼 그림을 편집하는 모델을 고르거나 이미지 투 이미지에 그림을 추가하세요.",
   "polish.the_model_looks_at_these_while_it_draws_say_what_t": "모델이 그리면서 이 그림을 봅니다. 무엇을 유지할지 적으세요. 예: \"같은 소녀가 자전거를 타고 있다\".",
-  "polish.0_3_keeps_faces_and_lines_as_they_are_higher_value": "0.3은 얼굴과 선을 그대로 두고, 값이 클수록 다시 그립니다."
+  "polish.0_3_keeps_faces_and_lines_as_they_are_higher_value": "0.3은 얼굴과 선을 그대로 두고, 값이 클수록 다시 그립니다.",
+  "polish.transcribe_or_edit_a_recording": "녹음을 받아쓰거나 편집"
 }

@@ -4443,5 +4443,6 @@
   "polish.searching_a_long_document_needs_a_small_search_mod": "Przeszukanie długiego dokumentu wymaga małego modelu wyszukiwania, pobieranego raz (około 90 MB). Włącz tryb online i zapytaj ponownie.",
   "polish.this_model_can_t_read_reference_images_choose_one_": "Ten model nie czyta obrazów referencyjnych. Wybierz taki, który edytuje obrazy, np. FLUX.2 Klein, albo dodaj obraz w sekcji Obraz do obrazu.",
   "polish.the_model_looks_at_these_while_it_draws_say_what_t": "Model patrzy na nie podczas rysowania. Napisz, co zachować, na przykład „ta sama dziewczyna na rowerze”.",
-  "polish.0_3_keeps_faces_and_lines_as_they_are_higher_value": "0,3 zostawia twarze i linie bez zmian; wyższe wartości rysują je od nowa."
+  "polish.0_3_keeps_faces_and_lines_as_they_are_higher_value": "0,3 zostawia twarze i linie bez zmian; wyższe wartości rysują je od nowa.",
+  "polish.transcribe_or_edit_a_recording": "Przepisz lub edytuj nagranie"
 }

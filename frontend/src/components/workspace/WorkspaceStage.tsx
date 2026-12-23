@@ -214,7 +214,7 @@ export const WorkspaceStage: React.FC<{
             className="rf-btn-secondary min-h-8 px-3 text-xs inline-flex items-center gap-1.5"
           >
             {caps.isAudioCpp
-              ? t("Clone a voice or edit a recording")
+              ? t("Transcribe or edit a recording")
               : t("Edit or remix a recording")}
           </button>
         </div>
