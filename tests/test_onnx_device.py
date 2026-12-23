@@ -26,6 +26,17 @@ class OnnxDeviceTests(unittest.TestCase):
         self.assertIsNone(self.device(0x10005))  # Mesa's software Vulkan.
         self.assertEqual(self.device(0x1414, 0x1002).device.vendor_id, 0x1002)
 
+    def test_unknown_free_memory_means_the_processor(self):
+        from ruinedfooocus.app import resource_monitor
+        from ruinedfooocus.packaging import backend_preferences
+
+        with patch.object(backend_preferences, "force_cpu_for_auxiliary", return_value=False):
+            for free, room in ((None, False), (2 * 1024**3, False), (9 * 1024**3, True)):
+                with patch.object(
+                    resource_monitor, "sample", return_value={"vram": {"free": free}}
+                ):
+                    self.assertEqual(onnx_session.room_for(1024), room)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4356,5 +4356,6 @@
   "desktop.edit_notice_still_there": "Ainda está lá. Pinte tudo e execute de novo.",
   "desktop.edit_notice_nothing_changed_best": "Nada mudou no lugar pintado. Escolha \"Melhor qualidade\": leva minutos, mas também muda textos pequenos.",
   "desktop.edit_example_words": "Por exemplo: Troque o telefone pelo telefone preto da segunda imagem, visto de trás",
-  "desktop.edit_example_hint": "Diga o que sai e descreva o novo: a cor, o lado que aparece."
+  "desktop.edit_example_hint": "Diga o que sai e descreva o novo: a cor, o lado que aparece.",
+  "desktop.cutout_first_download": "Na primeira vez, baixa o modelo, 444 MB."
 }

@@ -4356,5 +4356,6 @@
   "desktop.edit_notice_still_there": "Het staat er nog. Beschilder het helemaal en voer het opnieuw uit.",
   "desktop.edit_notice_nothing_changed_best": "Op de beschilderde plek is niets veranderd. Kies \"Beste kwaliteit\": het duurt minuten, maar verandert ook kleine tekst.",
   "desktop.edit_example_words": "Bijvoorbeeld: Vervang de telefoon door de zwarte telefoon uit de tweede afbeelding, van achteren gezien",
-  "desktop.edit_example_hint": "Zeg wat weg moet en beschrijf het nieuwe: de kleur, de zichtbare kant."
+  "desktop.edit_example_hint": "Zeg wat weg moet en beschrijf het nieuwe: de kleur, de zichtbare kant.",
+  "desktop.cutout_first_download": "De eerste keer downloadt het zijn model, 444 MB."
 }

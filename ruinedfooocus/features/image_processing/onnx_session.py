@@ -54,7 +54,8 @@ def room_for(model_bytes):
     if backend_preferences.force_cpu_for_auxiliary(args):
         return False
     vram = resource_monitor.sample().get("vram") or {}
-    return bool(vram) and not vram.get("shared") and vram["free"] > model_bytes + 3 * 1024**3
+    free = vram.get("free")  # None when the driver does not tell.
+    return bool(free) and not vram.get("shared") and free > model_bytes + 3 * 1024**3
 
 
 class OnnxModel:

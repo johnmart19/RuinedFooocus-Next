@@ -1382,6 +1382,11 @@ export const EditorPage: React.FC = () => {
         </div>
 
         <EditTasks task={task} onPick={pickTask} />
+        {task?.id === "cutout" && capabilities && !capabilities.rembg_models?.length && (
+          <p className="text-xs text-[var(--rf-text-muted)]">
+            {t("The first time it downloads its model, 444 MB.")}
+          </p>
+        )}
         <button
           type="button"
           aria-expanded={!task}

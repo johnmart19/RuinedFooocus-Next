@@ -4356,5 +4356,6 @@
   "desktop.edit_notice_still_there": "Sigue ahí. Píntalo entero y ejecútalo otra vez.",
   "desktop.edit_notice_nothing_changed_best": "No cambió nada en la zona pintada. Elige «Mejor calidad»: tarda minutos, pero también cambia texto pequeño.",
   "desktop.edit_example_words": "Por ejemplo: Sustituye el teléfono por el teléfono negro de la segunda imagen, visto por detrás",
-  "desktop.edit_example_hint": "Di qué se quita y describe lo nuevo: su color, el lado que se ve."
+  "desktop.edit_example_hint": "Di qué se quita y describe lo nuevo: su color, el lado que se ve.",
+  "desktop.cutout_first_download": "La primera vez descarga su modelo, 444 MB."
 }

@@ -4356,5 +4356,6 @@
   "desktop.edit_notice_still_there": "È ancora lì. Dipingilo per intero e riprova.",
   "desktop.edit_notice_nothing_changed_best": "Nella zona dipinta non è cambiato nulla. Scegli «Qualità migliore»: richiede minuti, ma cambia anche il testo piccolo.",
   "desktop.edit_example_words": "Per esempio: Sostituisci il telefono con il telefono nero della seconda immagine, visto da dietro",
-  "desktop.edit_example_hint": "Di' cosa va via e descrivi il nuovo: il colore, il lato visibile."
+  "desktop.edit_example_hint": "Di' cosa va via e descrivi il nuovo: il colore, il lato visibile.",
+  "desktop.cutout_first_download": "La prima volta scarica il suo modello, 444 MB."
 }

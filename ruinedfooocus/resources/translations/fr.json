@@ -4356,5 +4356,6 @@
   "desktop.edit_notice_still_there": "C'est toujours là. Peignez-le en entier et relancez.",
   "desktop.edit_notice_nothing_changed_best": "Rien n'a changé à l'endroit peint. Choisissez « Meilleure qualité » : cela prend des minutes, mais change aussi les petits textes.",
   "desktop.edit_example_words": "Par exemple : Remplace le téléphone par le téléphone noir de la deuxième image, vu de dos",
-  "desktop.edit_example_hint": "Dites ce qui part et décrivez le nouveau : sa couleur, le côté visible."
+  "desktop.edit_example_hint": "Dites ce qui part et décrivez le nouveau : sa couleur, le côté visible.",
+  "desktop.cutout_first_download": "La première fois, il télécharge son modèle, 444 Mo."
 }

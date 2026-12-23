@@ -4356,5 +4356,6 @@
   "desktop.edit_notice_still_there": "Nadal tam jest. Zamaluj całość i uruchom ponownie.",
   "desktop.edit_notice_nothing_changed_best": "W zamalowanym miejscu nic się nie zmieniło. Wybierz „Najlepsza jakość”: trwa to kilka minut, ale zmienia też mały tekst.",
   "desktop.edit_example_words": "Na przykład: Zamień telefon na czarny telefon z drugiego obrazu, widziany od tyłu",
-  "desktop.edit_example_hint": "Napisz, co ma zniknąć, i opisz nowe: kolor, widoczną stronę."
+  "desktop.edit_example_hint": "Napisz, co ma zniknąć, i opisz nowe: kolor, widoczną stronę.",
+  "desktop.cutout_first_download": "Za pierwszym razem pobiera swój model, 444 MB."
 }

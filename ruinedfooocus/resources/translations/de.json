@@ -4356,5 +4356,6 @@
   "desktop.edit_notice_still_there": "Es ist noch da. Malen Sie es ganz an und starten Sie erneut.",
   "desktop.edit_notice_nothing_changed_best": "An der bemalten Stelle hat sich nichts geändert. Wählen Sie „Beste Qualität“: Das dauert Minuten, ändert aber auch kleinen Text.",
   "desktop.edit_example_words": "Zum Beispiel: Ersetze das Telefon durch das schwarze Telefon aus dem zweiten Bild, von hinten gesehen",
-  "desktop.edit_example_hint": "Sagen Sie, was weg soll, und beschreiben Sie das Neue: seine Farbe, die sichtbare Seite."
+  "desktop.edit_example_hint": "Sagen Sie, was weg soll, und beschreiben Sie das Neue: seine Farbe, die sichtbare Seite.",
+  "desktop.cutout_first_download": "Beim ersten Mal lädt es sein Modell herunter, 444 MB."
 }

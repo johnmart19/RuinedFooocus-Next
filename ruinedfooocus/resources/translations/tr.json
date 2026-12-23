@@ -4356,5 +4356,6 @@
   "desktop.edit_notice_still_there": "Hâlâ orada. Tamamını boyayıp yeniden çalıştırın.",
   "desktop.edit_notice_nothing_changed_best": "Boyanan yerde hiçbir şey değişmedi. \"En iyi kalite\" seçeneğini seçin: dakikalar sürer ama küçük metni de değiştirir.",
   "desktop.edit_example_words": "Örneğin: Telefonu ikinci resimdeki siyah telefonla değiştir, arkadan görünüm",
-  "desktop.edit_example_hint": "Neyin gideceğini söyleyin ve yenisini anlatın: rengi, görünen yüzü."
+  "desktop.edit_example_hint": "Neyin gideceğini söyleyin ve yenisini anlatın: rengi, görünen yüzü.",
+  "desktop.cutout_first_download": "İlk seferinde modelini indirir, 444 MB."
 }

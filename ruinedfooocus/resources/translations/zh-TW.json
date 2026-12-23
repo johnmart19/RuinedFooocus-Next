@@ -4356,5 +4356,6 @@
   "desktop.edit_notice_still_there": "它還在。請塗滿整個物體後再執行。",
   "desktop.edit_notice_nothing_changed_best": "塗抹處沒有變化。請選擇「最佳品質」：需要幾分鐘，但也能修改小字。",
   "desktop.edit_example_words": "例如：把手機換成第二張圖中的黑色手機，背面朝前",
-  "desktop.edit_example_hint": "說明要替換什麼，並描述新的：顏色、可見的那一面。"
+  "desktop.edit_example_hint": "說明要替換什麼，並描述新的：顏色、可見的那一面。",
+  "desktop.cutout_first_download": "首次使用時會下載模型，444 MB。"
 }
