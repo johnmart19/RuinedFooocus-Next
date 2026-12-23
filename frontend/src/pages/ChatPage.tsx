@@ -29,7 +29,7 @@ import {
   Settings2,
   History,
 } from "lucide-react";
-import { apiFetch, getApiBaseUrl, getSessionToken, mediaUrl, uploadMedia } from "@/api/client";
+import { apiFetch, getActiveLocale, getApiBaseUrl, getSessionToken, mediaUrl, uploadMedia } from "@/api/client";
 import type { AssistantItem, ChatModelItem, GalleryItem, GenerationJob } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { ChatMarkdown } from "@/components/chat/ChatMarkdown";
@@ -805,6 +805,7 @@ export const ChatPage: React.FC = () => {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       const token = getSessionToken();
       if (token) headers["X-RF-Token"] = token;
+      headers["X-RF-Locale"] = getActiveLocale();
 
       const resp = await fetch(`${getApiBaseUrl()}/api/v1/chat/completions`, {
         method: "POST",
@@ -1017,6 +1018,7 @@ export const ChatPage: React.FC = () => {
     const headers: Record<string, string> = { "Content-Type": type };
     const token = getSessionToken();
     if (token) headers["X-RF-Token"] = token;
+      headers["X-RF-Locale"] = getActiveLocale();
     return headers;
   };
 
@@ -1281,6 +1283,7 @@ export const ChatPage: React.FC = () => {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       const token = getSessionToken();
       if (token) headers["X-RF-Token"] = token;
+      headers["X-RF-Locale"] = getActiveLocale();
       const resp = await fetch(`${getApiBaseUrl()}/api/v1/chat/completions`, {
         method: "POST",
         headers,

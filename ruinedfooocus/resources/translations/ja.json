@@ -4442,5 +4442,6 @@
   "polish.create_with_this_lora": "この LoRA で作成",
   "polish.searching_a_long_document_needs_a_small_search_mod": "長い文書の検索には小さな検索モデルが必要です（約90 MB、ダウンロードは一度だけ）。オンラインモードにして、もう一度質問してください。",
   "polish.this_model_can_t_read_reference_images_choose_one_": "このモデルは参照画像を読めません。FLUX.2 Klein のような画像編集モデルを選ぶか、「画像から画像」に画像を追加してください。",
-  "polish.the_model_looks_at_these_while_it_draws_say_what_t": "モデルはこれらを見ながら描きます。何を残すかを書いてください（例：「同じ女の子が自転車に乗っている」）。"
+  "polish.the_model_looks_at_these_while_it_draws_say_what_t": "モデルはこれらを見ながら描きます。何を残すかを書いてください（例：「同じ女の子が自転車に乗っている」）。",
+  "polish.0_3_keeps_faces_and_lines_as_they_are_higher_value": "0.3 なら顔や線はそのまま、値を上げると描き直されます。"
 }

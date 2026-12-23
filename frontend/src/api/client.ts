@@ -127,6 +127,9 @@ export async function pickFile(
   return entered ? entered.trim() : null;
 }
 
+/** The page's language, for requests that don't go through apiFetch (streams, sound). */
+export const getActiveLocale = (): string => activeLocale || "en";
+
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   // Wait first: the token comes with the address, and a request sent without it
   // is refused as unauthenticated.

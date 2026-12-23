@@ -1,3 +1,4 @@
+import { LATENT_DENOISE, UPSCALER_DENOISE, hiresStart, withHiresUpscaler } from "@/lib/hiresStart";
 import { LORA_KEYWORDS, withLoras } from "@/lib/draftLoras";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -1133,7 +1134,17 @@ export const ImageInspector: React.FC<{
                   <input
                     type="checkbox"
                     checked={draft.hiresEnabled}
-                    onChange={(e) => onUpdateDraft({ hiresEnabled: e.target.checked })}
+                    onChange={(e) =>
+                      onUpdateDraft((d) =>
+                        e.target.checked
+                          ? {
+                              ...d,
+                              ...hiresStart(d, hiresChoices, bootstrap?.upscaler_downloads),
+                              hiresEnabled: true,
+                            }
+                          : { ...d, hiresEnabled: false },
+                      )
+                    }
                     className="accent-[var(--rf-accent)]"
                   />
                   <span>{t("Enable two-pass Hires Fix")}</span>
@@ -1170,9 +1181,14 @@ export const ImageInspector: React.FC<{
                   min={0.05}
                   max={1}
                   step={0.05}
-                  defaultValue={0.55}
+                  defaultValue={draft.hiresUpscaler === "Latent" ? LATENT_DENOISE : UPSCALER_DENOISE}
                   onChange={(hiresDenoise) => onUpdateDraft({ hiresDenoise })}
                 />
+                {draft.hiresUpscaler !== "Latent" && (
+                  <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    {t("0.3 keeps faces and lines as they are; higher values draw them anew.")}
+                  </p>
+                )}
                 <SliderNumberField
                   label={t("Steps")}
                   value={draft.hiresSteps}
@@ -1189,7 +1205,9 @@ export const ImageInspector: React.FC<{
                   <RfSelect
                     size="sm"
                     value={draft.hiresUpscaler}
-                    onChange={(hiresUpscaler) => onUpdateDraft({ hiresUpscaler })}
+                    onChange={(hiresUpscaler) =>
+                      onUpdateDraft((d) => ({ ...d, ...withHiresUpscaler(d, hiresUpscaler) }))
+                    }
                     options={hiresChoices.map(upscalerOption)}
                     className="w-full"
                   />

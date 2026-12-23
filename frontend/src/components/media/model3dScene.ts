@@ -88,9 +88,35 @@ export interface Viewer {
  */
 export type Shading = "painted" | "lit";
 
+/** A texture of one tone (an optimized model without paint carries plain gray). */
+function isPlain(texture: Texture | null): boolean {
+  const image = texture?.image as CanvasImageSource | undefined;
+  if (!image) return false;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 24;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return false;
+    context.drawImage(image, 0, 0, 24, 24);
+    const { data } = context.getImageData(0, 0, 24, 24);
+    for (const channel of [0, 1, 2]) {
+      const tones: number[] = [];
+      for (let i = channel; i < data.length; i += 4) {
+        if (data[i - channel + 3] > 128) tones.push(data[i]);
+      }
+      if (Math.max(...tones) - Math.min(...tones) > 14) return false;
+    }
+    return true;
+  } catch {
+    return false; // A compressed texture can't be drawn: shown as made.
+  }
+}
+
 function paintedMaterial(material: Material): Material {
   const source = material as MeshStandardMaterial;
   if (!source.map && !source.vertexColors) return material;
+  // Without its lighting a plain model would be a flat silhouette.
+  if (!source.vertexColors && isPlain(source.map)) return material;
   return new MeshBasicMaterial({
     map: source.map ?? null,
     color: source.color?.clone(),

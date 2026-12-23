@@ -4442,5 +4442,6 @@
   "polish.create_with_this_lora": "Crear con este LoRA",
   "polish.searching_a_long_document_needs_a_small_search_mod": "Para buscar en un documento largo hace falta un pequeño modelo de búsqueda, que se descarga una vez (unos 90 MB). Activa el modo en línea y pregunta de nuevo.",
   "polish.this_model_can_t_read_reference_images_choose_one_": "Este modelo no lee imágenes de referencia. Elige uno que edite imágenes, como FLUX.2 Klein, o añade la imagen en Imagen a imagen.",
-  "polish.the_model_looks_at_these_while_it_draws_say_what_t": "El modelo las mira mientras dibuja. Di qué conservar de ellas, por ejemplo «la misma chica en bicicleta»."
+  "polish.the_model_looks_at_these_while_it_draws_say_what_t": "El modelo las mira mientras dibuja. Di qué conservar de ellas, por ejemplo «la misma chica en bicicleta».",
+  "polish.0_3_keeps_faces_and_lines_as_they_are_higher_value": "0,3 conserva caras y líneas; los valores más altos las dibujan de nuevo."
 }
