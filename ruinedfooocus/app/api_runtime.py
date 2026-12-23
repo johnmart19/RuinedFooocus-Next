@@ -587,7 +587,10 @@ def chat(payload, selected):
     grounded = uploads is not None
     attachments = None
     if grounded:
-        from ruinedfooocus.features.chat.attachment_retrieval import InlineAttachmentTurn
+        from ruinedfooocus.features.chat.attachment_retrieval import (
+            InlineAttachmentTurn,
+            earlier_question,
+        )
 
         if any(payload.get(key) for key in ("tools", "functions")) or any(
             payload.get(key) not in (None, "none") for key in ("tool_choice", "function_call")
@@ -596,11 +599,28 @@ def chat(payload, selected):
         for key in ("tools", "functions", "tool_choice", "function_call", "parallel_tool_calls"):
             payload.pop(key, None)
         attachments = InlineAttachmentTurn.capture(uploads, payload["messages"])
+        earlier = earlier_question(payload["messages"])
     has_images = any(
         isinstance(message.get("content"), list)
         and any(part.get("type") == "image_url" for part in message["content"])
         for message in payload["messages"]
     )
+    # A PDF's pages are shown to a model that sees, so tables and drawings reach it.
+    from ruinedfooocus.features.chat.llama_vision import requested_vision
+
+    shows_pages = bool(
+        grounded
+        and attachments.documents
+        and requested_vision(selected["path"], shared.settings.default_settings, True)
+    )
+    if grounded and not shows_pages:
+        from ruinedfooocus.features.chat.attachment_retrieval import without_text
+
+        if without_text(attachments.files):
+            raise ValueError(
+                "This PDF has no text, only pictures. Choose a chat model that can see pictures."
+            )
+    has_images = has_images or shows_pages
     prepared = capture_model(
         selected["path"],
         shared.settings.default_settings,
@@ -614,7 +634,7 @@ def chat(payload, selected):
 
         from ruinedfooocus.features.chat.attachment_retrieval import needs_search
 
-        if needs_search(attachments.files):
+        if needs_search(attachments.files, attachments.question, earlier):
             rag = capture_chat_rag(attachments.files, prepared.settings)
 
     def check(job):
@@ -663,9 +683,13 @@ def chat(payload, selected):
         model_id = data.pop("model")
         if grounded:
             from ruinedfooocus.features.chat.attachment_retrieval import (
+                add_pages,
                 add_references,
+                question_words,
                 rank_passages,
+                wanted_pages,
             )
+            from ruinedfooocus.features.chat.document_extraction import page_pictures
             from ruinedfooocus.features.chat.model_profiles import chat_load_profile
 
             ranked = rank_passages(prepared_passages, turn.question, rag, job, lambda: check(job))
@@ -674,7 +698,49 @@ def chat(payload, selected):
             ).settings
             if type(data.get("max_tokens")) is int and data["max_tokens"] > 0:
                 values["llm_n_predict"] = data["max_tokens"]
-            sources = add_references(data["messages"], ranked, values)
+            context = int(values.get("llm_n_ctx") or 8192)
+            # A page takes about 3,000 tokens as a picture: one in a small context.
+            limit = 2 if context >= 16384 else 1
+            pages = wanted_pages(turn.files, turn.question, ranked, limit, earlier)
+            page_sources = []
+            if pages:
+                pictures = {}
+                if shows_pages and pipeline.vision_projector:
+                    for source in {source for source, _ in pages if source in turn.documents}:
+                        numbers = [number for name, number in pages if name == source]
+                        shown = page_pictures(
+                            turn.documents[source],
+                            numbers,
+                            question_words(turn.question),
+                            small=context < 16384,
+                            check_cancelled=lambda: check(job),
+                        )
+                        pictures.update({(source, number): shown[number] for number in shown})
+                page_sources = add_pages(
+                    data["messages"],
+                    turn.files,
+                    pages,
+                    pictures,
+                    text_budget=min(16000, context // 3 if context >= 16384 else context // 6),
+                    words=question_words(turn.question),
+                )
+            # A page is there whole: no excerpts of it again.
+            ranked = [found for found in ranked if (found.source, found.page) not in pages]
+            if rag is None and pages:
+                ranked = [found for found in ranked if found.page is None]
+            sources = page_sources + add_references(data["messages"], ranked, values)
+            if page_sources:
+                # Reading, not writing: with Chat's usual 0.7 and a repeat penalty the same
+                # question about two wires came out right once in five, with these three times.
+                data["temperature"] = min(float(data.get("temperature") or 0.2), 0.2)
+                data["repeat_penalty"] = 1.0
+            chosen = str(prepared.settings.get("llm_chat_reasoning_effort") or "Auto")
+            if page_sources and not data.get("reasoning_effort") and chosen == "Auto":
+                # Page pictures fill much of the context, and a model that thought on and on
+                # about a wire it had already found left no room for the answer.
+                data["reasoning_effort"] = "low"
+                data["thinking_budget_tokens"] = min(3000, context // 7)
+                data["reasoning_budget_message"] = "\n\nThat is enough. I answer now."
             return chat_completion(
                 pipeline.llm,
                 data,

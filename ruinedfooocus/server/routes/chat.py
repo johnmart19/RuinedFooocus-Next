@@ -320,7 +320,11 @@ def save_startup_assistant(payload: StartupAssistantRequest):
 
 def _document_files(paths, names):
     """Attached files as Chat's attachments: their own name and their content."""
-    from ruinedfooocus.features.chat.attachments import MAX_MANIFEST_BYTES
+    from ruinedfooocus.features.chat.attachments import MAX_FILE_BYTES, MAX_MANIFEST_BYTES
+    from ruinedfooocus.features.chat.document_extraction import (
+        DOCUMENT_SUFFIXES,
+        MAX_DOCUMENT_BYTES,
+    )
 
     files = []
     for index, value in enumerate(paths):
@@ -329,9 +333,12 @@ def _document_files(paths, names):
         # The uploaded file's own name (only its last part), else the stored name.
         given = Path(str(names[index])).name.strip() if index < len(names) else ""
         name = given if given and Path(given).suffix.lower() == path.suffix.lower() else path.name
-        limit = MAX_MANIFEST_BYTES if path.suffix.lower() == ".rag" else 256 * 1024
+        suffix = path.suffix.lower()
+        limit = MAX_DOCUMENT_BYTES if suffix in DOCUMENT_SUFFIXES else MAX_FILE_BYTES
+        limit = MAX_MANIFEST_BYTES if suffix == ".rag" else limit
         if len(content) > limit:
-            raise HTTPException(400, f"Attachment '{name}' exceeds {limit // 1024} KiB limit.")
+            size = f"{limit // 1024**2} MB" if limit >= 1024**2 else f"{limit // 1024} KB"
+            raise HTTPException(400, f"'{name}' is too large: at most {size}.")
         files.append({"name": name, "data": base64.b64encode(content).decode("ascii")})
     return files
 

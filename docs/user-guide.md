@@ -922,8 +922,10 @@ Clear the thumbnails under [Settings → Maintenance](settings.md#cache-storage)
   can still be named), so many installed models do not fill a small context. Assistants
   connected over MCP get the same tools by the same names (`generate_video`, `generate_3d`,
   `generate_audio`), sending a picture as `image_base64`; MCP never uses your latest image.
-- **Attach document** takes `.txt`, `.md`, `.csv`, `.json`, `.pdf` and `.docx` files, up to four of 256 KiB each per
-  message. The reply lists the passages it used.
+- **Attach document** takes `.txt`, `.md`, `.csv`, `.json`, `.pdf` and `.docx` files, up to four per
+  message (PDF and DOCX up to 64 MB). With a chat model that sees pictures, the PDF pages your question is about are
+  shown to it, tables and drawings included: name the page if you know it. The document stays attached until you
+  remove it, and the reply lists the pages and passages it used.
 - **Sampling → Reasoning** sets how much the model thinks for this conversation: Auto, Low, Medium or High.
 - **Settings → Hardware & Runtime → Local Chat Runtime (llama.cpp) → Enable MoE CPU cache sharing**
   is on by default with a **MoE CPU cache share** of **0.5**. Changes apply when Chat loads its model again.

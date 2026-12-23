@@ -31,9 +31,9 @@ retrieval and source-provenance controls. Assistant/system/avatar stores, styles
 Random Prompt, One Button and optional rewriting keep their existing owners.
 
 Chat attachments use a bounded parser set: `.txt`, `.md`, `.csv`, `.json`, `.docx`, `.rag`, plus
-`.pdf` only when the pinned parser metadata matches. Limits remain four files,
-256 KiB each and 1 MiB total; choose a `.rag` manifest alone. PDF supports
-extractable text, at most 32 pages, without OCR, scanned or encrypted documents.
+`.pdf` only when the pinned parser metadata matches. Limits are four files,
+64 MB for PDF and DOCX and 256 KiB for text; choose a `.rag` manifest alone. PDF supports
+up to 1,000 pages; pages go to a model with vision as pictures, so scanned pages work there.
 DOCX extracts document text through the bounded standard-library XML/ZIP child.
 Document parsing never prepares a model or probes a GPU.
 

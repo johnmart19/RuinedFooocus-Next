@@ -1,10 +1,11 @@
 """Documents attached to Chat: PDFs are read, and short ones need no search model."""
 
 import unittest
+from base64 import b64decode
 from types import SimpleNamespace
 
 from ruinedfooocus.features.chat import attachment_retrieval as retrieval
-from ruinedfooocus.features.chat.document_extraction import extract_document
+from ruinedfooocus.features.chat.document_extraction import extract_document, page_pictures
 
 
 def pdf(text):
@@ -43,6 +44,52 @@ class ChatDocumentTests(unittest.TestCase):
         self.assertTrue(retrieval.needs_search([long]))
         found = tuple(retrieval.passages(short))
         self.assertEqual(retrieval.rank_passages(found, "When?", None, None, lambda: None), found)
+
+    def test_a_page_is_found_by_its_number_or_its_rare_words(self):
+        pages = ["Contents", "Capacitor table for PMX55", "R4706 is 150K on GPIO_10", "Notes"]
+        text = "\n".join(f"[Page {n}]\n{words}" for n, words in enumerate(pages, 1))
+        places = tuple((2 * n - 1, 2 * n, n) for n in range(1, 5))
+        files = [SimpleNamespace(source="D1", name="board.pdf", text=text, pages=places)]
+        for question, page in (
+            ("What is on page 2?", 2),
+            ("Что на странице 4?", 4),
+            ("What is the value of R4706?", 3),
+            ("Show the capacitor table", 2),
+            ("What is this about?", 1),
+        ):
+            with self.subTest(question):
+                self.assertEqual(retrieval.wanted_pages(files, question)[0], ("D1", page))
+        # A part is in the list of all parts and in its own drawing, which is the one to show;
+        # a follow-up stays with the drawing it was about.
+        lists = "[Page 1]\n" + " ".join(f"C{n}" for n in range(900))
+        text = f"{lists}\n[Page 2]\nC100 1uF bypass\n[Page 3]\nC200\n[Page 4]\nC100 C300 C301 10uF"
+        parts = [SimpleNamespace(source="D1", name="p.pdf", text=text, pages=places)]
+        self.assertEqual(retrieval.wanted_pages(parts, "C100?", limit=1), [("D1", 2)])
+        for question in ("And C100?", "And its value?"):
+            found = retrieval.wanted_pages(parts, question, limit=1, earlier="On page 4?")
+            self.assertEqual(found, [("D1", 4)])
+        # A named page needs no search model, however long the document is.
+        long = SimpleNamespace(source="D1", name="b.pdf", text=text + " x" * 9000, pages=places)
+        self.assertFalse(retrieval.needs_search([long], "What is on page 2?"))
+        self.assertTrue(retrieval.needs_search([long], "What is this about?"))
+
+    def test_a_model_that_sees_gets_the_page_as_a_picture(self):
+        raw = pdf("The harbour opens at nine")
+        text, places = extract_document(raw, ".pdf")
+        shown = page_pictures(raw, [1], ["harbour"])[1]
+        self.assertTrue(all(b64decode(picture).startswith(b"\xff\xd8") for picture in shown))
+        files = [SimpleNamespace(source="D1", name="note.pdf", text=text, pages=places)]
+        for pictures in ({("D1", 1): shown}, {}):
+            messages = [{"role": "user", "content": "When?"}]
+            sources = retrieval.add_pages(messages, files, [("D1", 1)], pictures, text_budget=4000)
+            self.assertEqual(sources[0]["page"], 1)
+            self.assertIn("The harbour opens at nine", str(messages[0]["content"]))
+            self.assertEqual("image_url" in str(messages[0]["content"]), bool(pictures))
+
+    def test_scanned_paper_is_recognised(self):
+        text, places = extract_document(pdf(""), ".pdf")
+        scan = SimpleNamespace(source="D1", name="scan.pdf", text=text, pages=places)
+        self.assertTrue(retrieval.without_text([scan]))
 
 
 if __name__ == "__main__":

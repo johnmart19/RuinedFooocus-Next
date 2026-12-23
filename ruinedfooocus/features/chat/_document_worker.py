@@ -1,5 +1,7 @@
-"""Private text-only parser child. Bytes enter and leave only through inherited pipes."""
+"""Private document child: text of a PDF or DOCX, and pictures of PDF pages. Bytes enter and
+leave only through inherited pipes."""
 
+import base64
 from io import BytesIO
 import json
 import logging
@@ -9,11 +11,12 @@ from xml.parsers import expat
 import zipfile
 
 
-MAX_INPUT = MAX_TEXT = 256 * 1024
-MAX_XML = 1024 * 1024
-MAX_EXPANDED = 2 * 1024 * 1024
-MAX_PAGES = 32
-MEMORY_LIMIT = 512 * 1024 * 1024
+MAX_INPUT = 64 * 1024 * 1024
+MAX_TEXT = 4 * 1024 * 1024
+MAX_XML = 16 * 1024 * 1024
+MAX_EXPANDED = 256 * 1024 * 1024
+MAX_PAGES = 1000
+MEMORY_LIMIT = 1024 * 1024 * 1024
 _WORD_NS = (
     "http://schemas.openxmlformats.org/wordprocessingml/2006/main}",
     "http://purl.oclc.org/ooxml/wordprocessingml/main}",
@@ -33,7 +36,7 @@ def _text_limit(text):
 def _docx(raw):
     with zipfile.ZipFile(BytesIO(raw)) as archive:
         entries = archive.infolist()
-        if len(entries) > 256 or sum(info.file_size for info in entries) > MAX_EXPANDED:
+        if len(entries) > 4096 or sum(info.file_size for info in entries) > MAX_EXPANDED:
             raise DocumentError("archive-limit")
         names = set()
         for info in entries:
@@ -77,7 +80,7 @@ def _docx(raw):
         nonlocal elements
         elements += 1
         stack.append(local(name))
-        if len(stack) > 64 or elements > 100000:
+        if len(stack) > 64 or elements > 2_000_000:
             raise DocumentError("archive-limit")
         if len(stack) == 1 and stack[0] != "document":
             raise DocumentError("invalid-docx")
@@ -112,6 +115,96 @@ def _docx(raw):
     if not text.strip():
         raise DocumentError("empty-docx")
     return _text_limit(text), []
+
+
+def _open_pdf(raw, pdfium):
+    """The document as any viewer opens it: also one that is protected but asks nobody for a
+    password. One that needs a password is refused."""
+    if b"%PDF-" not in raw[:1024]:
+        raise DocumentError("invalid-pdf")
+    try:
+        document = pdfium.PdfDocument(raw)
+    except pdfium.PdfiumError as error:
+        locked = "password" in str(error).lower()
+        raise DocumentError("encrypted-pdf" if locked else "invalid-pdf") from error
+    if not 1 <= len(document) <= MAX_PAGES:
+        raise DocumentError("page-limit")
+    return document
+
+
+def _pdf_text(raw, pdfium):
+    document = _open_pdf(raw, pdfium)
+    parts, locations = [], []
+    used, line = 0, 1
+    for number in range(1, len(document) + 1):
+        page = document[number - 1]
+        words = page.get_textpage()
+        text = words.get_text_range().replace("\r\n", "\n").replace("\r", "\n").replace("\f", "\n")
+        text = "".join(c for c in text if c in "\n\t" or (c.isprintable() and c != "\ufffe"))
+        words.close()
+        page.close()
+        block = f"[Page {number}]\n{text.strip()}\n"
+        used += len(block.encode("utf-8"))
+        if used > MAX_TEXT:
+            raise DocumentError("text-limit")
+        parts.append(block)
+        end = line + block.count("\n") - 1
+        locations.append([line, end, number])
+        line = end + 1
+    return "".join(parts)[:-1], locations
+
+
+def _places(page, words, bitmap):
+    """Where ``words`` stand on a page, as one box in the bitmap's pixels, or None. Names of
+    parts (R4706) come first; other words count when the page has them once or twice."""
+    text, position = page.get_textpage(), bitmap.get_posconv(page)
+    names = [word for word in words if any(c.isdigit() or c == "_" for c in word)]
+    for group, most in ((names, 6), ([word for word in words if word not in names], 2)):
+        boxes = []
+        for word in group:
+            search, found = text.search(word, match_whole_word=True), []
+            while (match := search.get_next()) and len(found) <= most:
+                for index in range(text.count_rects(*match)):
+                    left, bottom, right, top = text.get_rect(index)
+                    found.append((position.to_bitmap(left, bottom), position.to_bitmap(right, top)))
+            if len(found) <= most:
+                boxes += [point for box in found for point in box]
+        if boxes:
+            across, down = zip(*boxes, strict=True)
+            return min(across), min(down), max(across), max(down)
+    return None
+
+
+def _jpeg(picture, side):
+    picture.thumbnail((side, side))
+    buffer = BytesIO()
+    picture.convert("RGB").save(buffer, "JPEG", quality=90)
+    return base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+def _pdf_pictures(raw, pdfium, numbers, side, close, alone, words):
+    """[[page, whole page, close-up or None]] as JPEG. The close-up shows the part of the page
+    where ``words`` stand, with its surroundings: small print and thin lines stay readable."""
+    document, pictures = _open_pdf(raw, pdfium), []
+    for number in numbers:
+        if not 1 <= number <= len(document):
+            continue
+        page = document[number - 1]
+        bitmap = page.render(scale=2.2 * max(side, close, alone) / max(page.get_size()))
+        whole, detail = bitmap.to_pil(), None
+        box = _places(page, words, bitmap) if words else None
+        if box:
+            margin = 0.2 * max(whole.size)
+            left, top = max(0, box[0] - margin), max(0, box[1] - margin)
+            right = min(whole.width, box[2] + margin)
+            bottom = min(whole.height, box[3] + margin)
+            if (right - left) * (bottom - top) < 0.6 * whole.width * whole.height:
+                detail = _jpeg(whole.crop((int(left), int(top), int(right), int(bottom))), close)
+        # Without a close-up (a scan has no words to find) the page itself is the sharp one.
+        page_side = side if detail else alone
+        pictures.append([number, _jpeg(whole, page_side) if page_side else None, detail])
+        page.close()
+    return pictures
 
 
 def _pdf(raw, pypdf):
@@ -193,9 +286,24 @@ def main():
 
         resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT, MEMORY_LIMIT))
     logging.disable(logging.CRITICAL)
-    pypdf = None
+    pypdf = pdfium = None
     kind, expected_version = sys.argv[1:]
-    if kind == ".pdf":
+    if kind in (".pdf", ".pdf-pages"):
+        try:
+            import pypdfium2 as pdfium
+
+            if kind == ".pdf-pages":
+                # A trial page loads every module it takes, before files are closed off.
+                trial = pdfium.PdfDocument.new()
+                page = trial.new_page(8, 8)
+                bitmap = page.render()
+                _places(page, ["R1"], bitmap)
+                _jpeg(bitmap.to_pil(), 8)
+        except ImportError:
+            pdfium = None
+            if kind == ".pdf-pages":
+                return {"error": "parser-unavailable"}
+    if kind == ".pdf" and pdfium is None:
         try:
             import pypdf
 
@@ -213,18 +321,25 @@ def main():
         "".encode(encoding)
     sys.addaudithook(_no_external_io)
     try:
-        text, pages = _pdf(raw, pypdf) if kind == ".pdf" else _docx(raw)
+        if kind == ".pdf-pages":
+            # The question's words come over the pipe too: other programs can read arguments.
+            wanted, raw = raw.split(b"\n", 1)
+            return {"pictures": _pdf_pictures(raw, pdfium, **json.loads(wanted))}
+        if kind == ".pdf":
+            text, pages = _pdf_text(raw, pdfium) if pdfium else _pdf(raw, pypdf)
+        else:
+            text, pages = _docx(raw)
         return {"text": text, "pages": pages}
     except DocumentError as error:
         return {"error": str(error)}
     except (MemoryError, RecursionError):
-        return {"error": "pdf-limit" if kind == ".pdf" else "archive-limit"}
+        return {"error": "archive-limit" if kind == ".docx" else "pdf-limit"}
     except Exception as error:
         if pypdf is not None and isinstance(error, pypdf.errors.LimitReachedError):
             return {"error": "pdf-limit"}
         # Parser diagnostics can include document content. Never echo them to UI,
         # API errors, activity summaries or logs.
-        return {"error": "invalid-pdf" if kind == ".pdf" else "invalid-docx"}
+        return {"error": "invalid-docx" if kind == ".docx" else "invalid-pdf"}
 
 
 if __name__ == "__main__":

@@ -23,7 +23,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator, ValidationError
 from starlette.datastructures import UploadFile
 
-from ruinedfooocus.features.chat.attachments import MAX_FILES, MAX_FILE_BYTES
+from ruinedfooocus.features.chat.attachments import MAX_FILES
+from ruinedfooocus.features.chat.document_extraction import MAX_DOCUMENT_BYTES
 from ruinedfooocus.features.image_editing.inpaint_utils import (
     OUTPAINT_MAX_FEATHER,
     OUTPAINT_MAX_MARGIN,
@@ -39,8 +40,8 @@ class ChatAttachment(BaseModel):
     )
     data: str = Field(
         min_length=1,
-        max_length=4 * ((MAX_FILE_BYTES + 2) // 3),
-        description="Standard base64 of file bytes. Both the file and extracted UTF-8 text must fit 256 KiB.",
+        max_length=4 * ((MAX_DOCUMENT_BYTES + 2) // 3),
+        description="Standard base64 of file bytes. PDF and DOCX up to 64 MB, text files up to 256 KiB.",
     )
 
 

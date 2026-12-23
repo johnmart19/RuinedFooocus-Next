@@ -10,13 +10,17 @@ from threading import RLock
 from unicodedata import category
 from weakref import WeakSet
 
-from ruinedfooocus.features.chat.document_extraction import DOCUMENT_SUFFIXES, extract_document
+from ruinedfooocus.features.chat.document_extraction import (
+    DOCUMENT_SUFFIXES,
+    MAX_DOCUMENT_BYTES,
+    extract_document,
+)
 
 
 MAX_FILES = 4
 MAX_FILE_BYTES = 256 * 1024
-MAX_TOTAL_BYTES = 1024 * 1024
-MAX_MANIFEST_BYTES = 2 * MAX_TOTAL_BYTES + 4096
+MAX_TOTAL_BYTES = 128 * 1024 * 1024
+MAX_MANIFEST_BYTES = 2 * 1024 * 1024 + 4096
 MANIFEST_VERSION = 1
 TEXT_FILE_SUFFIXES = (".txt", ".md", ".csv", ".json")
 ATTACHMENT_SUFFIXES = TEXT_FILE_SUFFIXES + DOCUMENT_SUFFIXES
@@ -67,7 +71,8 @@ def decode_upload(payload, maximum, limit_error):
 def text_source(name, text, size, pages=()):
     if not plain_filename(name, ATTACHMENT_SUFFIXES):
         raise ValueError(_TEXT_FILENAME_ERROR)
-    if size > MAX_FILE_BYTES:
+    document = PurePath(name).suffix.lower() in DOCUMENT_SUFFIXES
+    if size > (MAX_DOCUMENT_BYTES if document else MAX_FILE_BYTES):
         raise ValueError("Each attachment must be 256 KiB or smaller.")
     # Form feeds are page breaks in plain-text documents, not binary data.
     if not text.strip() or any(category(char) == "Cc" and char not in "\n\r\t\f" for char in text):
@@ -154,7 +159,9 @@ def decode_files(files, check_cancelled=None):
         suffix = PurePath(name).suffix.lower()
         if suffix in DOCUMENT_SUFFIXES:
             raw = decode_upload_bytes(
-                file.get("data"), MAX_FILE_BYTES, "Each attachment must be 256 KiB or smaller."
+                file.get("data"),
+                MAX_DOCUMENT_BYTES,
+                "This document is too large: at most 64 MB.",
             )
             text, pages = extract_document(raw, suffix, check_cancelled)
             decoded.append(text_source(name, text, max(len(raw), len(text.encode("utf-8"))), pages))

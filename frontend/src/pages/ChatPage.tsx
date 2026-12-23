@@ -846,6 +846,7 @@ export const ChatPage: React.FC = () => {
       let sources: AttachmentSourceRef[] | undefined;
       let promptProposal: { prompt: string } | undefined;
       let latestUsage: ContextUsage | null = null;
+      let cutOff = false;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -889,13 +890,7 @@ export const ChatPage: React.FC = () => {
             if (parsed.done && typeof finalContent === "string") {
               accumulated = finalContent;
             }
-            if (parsed?.choices?.[0]?.finish_reason === "length") {
-              // Cut off by Max tokens: say so, as the reply may stop mid-sentence
-              // or (a reasoning model) before its answer.
-              accumulated +=
-                (accumulated ? "\n\n" : "") +
-                `*${t("The reply reached its token limit. Raise Max tokens in Sampling for a longer answer.")}*`;
-            }
+            if (parsed?.choices?.[0]?.finish_reason === "length") cutOff = true;
             setMessages((prev) => {
               const copy = [...prev];
               copy[copy.length - 1] = {
@@ -913,6 +908,24 @@ export const ChatPage: React.FC = () => {
             }
           }
         }
+      }
+      if (cutOff) {
+        // Say why it stops mid-sentence or (a reasoning model) before its answer: the
+        // context has no room left, or Max tokens ended it.
+        const usage = latestUsage as ContextUsage | null;
+        const full = usage?.context && usage.prompt + usage.reply >= usage.context * 0.98;
+        const why = full
+          ? t(
+              "The context is full. Start a new chat, or choose a larger context window in Settings.",
+            )
+          : t(
+              "The reply reached its token limit. Raise Max tokens in Sampling for a longer answer.",
+            );
+        accumulated += `${accumulated ? "\n\n" : ""}*${why}*`;
+        setMessages((prev) => [
+          ...prev.slice(0, -1),
+          { ...prev[prev.length - 1], content: accumulated },
+        ]);
       }
       if (!accumulated && !accumulatedReasoning) {
         // Stopped before the first word: say so instead of leaving an empty bubble.
@@ -1320,7 +1333,7 @@ export const ChatPage: React.FC = () => {
     };
     if (spoken === undefined) setInput("");
     setAttachedImages([]);
-    setAttachedDocs([]);
+    // Documents stay for the next questions about them, until the user removes them.
     // A long message (or a context near its limit) is sent after a compaction.
     const base = needsCompaction(contextUsage, compactAt, text, maxTokens)
       ? await compactNow(messages)
@@ -2130,7 +2143,11 @@ export const ChatPage: React.FC = () => {
             ))}
             {attachedDocs.map((doc) => (
               <span key={doc.path} className="rf-panel px-2 py-1 rounded flex items-center gap-1.5">
-                <span className="truncate max-w-36" title={doc.name}>
+                <Paperclip className="w-3 h-3 shrink-0" />
+                <span
+                  className="truncate max-w-60"
+                  title={`${doc.name}\n${t("Stays for your next questions, until you remove it.")}`}
+                >
                   {doc.name}
                 </span>
                 <button

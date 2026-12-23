@@ -248,12 +248,24 @@ and backend). A running audio.cpp job makes them wait with 409 rather than stop 
 ## Local text attachments
 
 Click **Attach document** beside the message box and choose a `.txt`, `.md`, `.csv`, `.json`, `.pdf` or `.docx` file.
-A message can carry up to four, at most 256 KiB each and 1 MiB together. They are listed above the message box, where ✕
-removes one, and they go with that message only: attach them again for a later question. Guest users have no Chat.
+A message can carry up to four: PDF and DOCX up to 64 MB each, text files up to 256 KiB. They are listed above the
+message box and stay for your next questions until you remove them with ✕. Guest users have no Chat.
 
-PDF and DOCX text also has a 256 KiB limit. PDFs can contain at most
-32 pages and must already contain selectable text; encrypted files and OCR are
-unsupported. DOCX reads visible body/table text, ignoring field instructions,
+**PDF pages.** Chat finds the page your question is about: the page number you name ("on page 44"), else the
+rarest words in it (a part number, a table's title), else the best passages. A chat model that can see pictures gets
+up to two such pages as pictures (one when its context is under 16,384 tokens) together with their text, so it can
+read tables, drawings and scanned pages. A model without vision gets only the text, and a scanned PDF then returns a
+message asking for a model that sees. A PDF can have up to 1,000 pages. One that opens without asking for a password
+works; one that asks for it is refused. When the question names a
+part (R4706) or a title, the model gets a close-up of that place, alone when the context is under 16,384 tokens. A
+follow-up stays on the same page. For these questions Chat reads with a low temperature, no repeat penalty and,
+while **Reasoning** is Auto, limited thinking.
+
+Printed values and tables come out well with a capable model (tried: Qwen4 35B). Following a long line across a dense
+drawing is less certain: on one schematic a second wire was right in about half the tries. Check such an answer on the
+page; small models make more mistakes.
+
+DOCX reads visible body/table text, ignoring field instructions,
 links, embedded objects and macros. Layout, headers, footnotes and pagination are
 not reconstructed. Extraction never follows URLs or file references. A corrupt,
 empty or resource-heavy file returns an error. Parsing is isolated
@@ -313,7 +325,7 @@ extraction as Chat. For example:
 }
 ```
 
-Send one to four files, up to 256 KiB decoded per file and 1 MiB combined. The
+Send one to four files: PDF and DOCX up to 64 MB each, text files up to 256 KiB. The
 last message must be a user message containing text. It can also carry the
 usual inline `image_url` parts for a vision-capable model. A vision model
 installed for chat answers to both its `chat/` ID and the `vision/` ID that
