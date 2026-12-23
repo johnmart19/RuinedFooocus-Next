@@ -73,10 +73,10 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
     >
       <div className="px-3.5 py-2.5 border-b border-[var(--rf-border)] bg-[var(--rf-bg-elevated)] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-semibold">
-          <Download className="w-3.5 h-3.5 text-[var(--rf-accent)]" />
+          <Download className="w-3.5 h-3.5 text-[var(--rf-accent-text)]" />
           <span>{t("Downloads")}</span>
           {items.length > 0 && (
-            <span className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)] text-[0.6875rem] font-medium">
+            <span className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)] text-xs font-medium">
               {items.length}
             </span>
           )}
@@ -86,7 +86,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
             <button
               type="button"
               onClick={clearFinishedDownloads}
-              className="text-[0.6875rem] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
+              className="text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
             >
               {t("Clear finished")}
             </button>
@@ -158,7 +158,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
                           onClick={() => void resumeDownload(dl.id)}
                           aria-label={t("Resume")}
                           title={t("Resume")}
-                          className="p-1 rounded hover:bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] cursor-pointer"
+                          className="p-1 rounded hover:bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] cursor-pointer"
                         >
                           <Play className="w-3.5 h-3.5" />
                         </button>
@@ -179,7 +179,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
                         onClick={() => void retryDownload(dl.id)}
                         aria-label={t("Retry")}
                         title={t("Retry")}
-                        className="p-1 rounded hover:bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] cursor-pointer"
+                        className="p-1 rounded hover:bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] cursor-pointer"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                       </button>
@@ -209,7 +209,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
                   </div>
                 )}
 
-                <div className="flex items-center justify-between gap-2 text-[0.6875rem] text-[var(--rf-text-muted)]">
+                <div className="flex items-center justify-between gap-2 text-xs text-[var(--rf-text-muted)]">
                   <span className="font-mono truncate">
                     {dl.total_bytes > 0
                       ? `${formatByteSize(dl.received_bytes)} / ${formatByteSize(dl.total_bytes)}`
@@ -247,12 +247,12 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
                   </span>
                 </div>
                 {active && owners.length > 0 && (
-                  <p className="text-[0.6875rem] text-[var(--rf-text-dim)] truncate">
+                  <p className="text-xs text-[var(--rf-text-dim)] truncate">
                     {t("Part of {names}", { names: owners.join(", ") })}
                   </p>
                 )}
                 {dl.status === "failed" && dl.error && (
-                  <p className="text-[0.6875rem] text-[var(--rf-danger)] break-words whitespace-pre-wrap">
+                  <p className="text-xs text-[var(--rf-danger)] break-words whitespace-pre-wrap">
                     {dl.error}
                   </p>
                 )}

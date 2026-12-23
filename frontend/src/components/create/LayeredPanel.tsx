@@ -38,10 +38,10 @@ export function LayeredPanel({
   return (
     <div className="space-y-2">
       <div className="text-xs font-semibold text-[var(--rf-text-muted)]">{t("Qwen Layered")}</div>
-      <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+      <p className="text-xs text-[var(--rf-text-muted)]">
         {t("Splits this image into ordered transparent layers. Image count controls repetitions.")}
       </p>
-      <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
+      <label className="text-xs text-[var(--rf-text-muted)] block">
         {t("Output layers")} ({layers})
         <input
           type="range"
@@ -59,7 +59,7 @@ export function LayeredPanel({
             alt={t("Image to split into layers")}
             className="w-12 h-12 rounded object-cover border border-[var(--rf-border)]"
           />
-          <span className="flex-1 text-[0.6875rem] text-[var(--rf-text-muted)]">
+          <span className="flex-1 text-xs text-[var(--rf-text-muted)]">
             {t("Image to split into layers")}
           </span>
           <button
@@ -85,7 +85,7 @@ export function LayeredPanel({
           />
         </label>
       )}
-      <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+      <p className="text-xs text-[var(--rf-text-muted)]">
         {t("Describe the overall scene. Keep automatic upscaling off and use PNG or EXR.")}
       </p>
     </div>

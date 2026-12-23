@@ -113,7 +113,7 @@ function Toggle(props: {
       />
       <span>
         <span className="block font-medium">{props.label}</span>
-        <span className="block text-[0.6875rem] text-[var(--rf-text-dim)]">{props.hint}</span>
+        <span className="block text-xs text-[var(--rf-text-dim)]">{props.hint}</span>
       </span>
     </label>
   );
@@ -306,7 +306,7 @@ export function SecurityPanel(props: {
             if (running?.api) rows.push([t("API"), `${base}/v1`]);
             if (running?.mcp) rows.push([t("MCP"), `${base}/mcp`]);
             return rows.map(([label, url]) => (
-              <div key={url} className="flex items-center gap-2 font-mono text-[0.6875rem]">
+              <div key={url} className="flex items-center gap-2 font-mono text-xs">
                 <span className="w-16 shrink-0 font-sans text-[var(--rf-text-dim)]">{label}</span>
                 <span className="truncate">{url}</span>
                 <button
@@ -374,15 +374,15 @@ export function SecurityPanel(props: {
               <div key={a.username} className="px-3 py-2 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{a.username}</span>
-                  <span className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-hover)] text-[0.625rem]">
+                  <span className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-hover)] text-xs">
                     {a.role === "owner" ? t("Owner") : t("Guest")}
                   </span>
                   {a.blocked && (
-                    <span className="rounded px-1.5 py-0.5 bg-red-500/20 text-red-300 text-[0.625rem]">
+                    <span className="rounded px-1.5 py-0.5 bg-red-500/20 text-red-300 text-xs">
                       {t("Blocked")}
                     </span>
                   )}
-                  <span className="flex-1 text-[var(--rf-text-dim)] text-[0.6875rem]">
+                  <span className="flex-1 text-[var(--rf-text-dim)] text-xs">
                     {t("Last sign-in")}: {ago(a.last_login)}
                     {a.last_ip ? ` · ${a.last_ip}` : ""}
                   </span>
@@ -392,7 +392,7 @@ export function SecurityPanel(props: {
                       setPasswordFor(passwordFor === a.username ? null : a.username);
                       setNewPassword("");
                     }}
-                    className="rf-btn-secondary px-2 py-1 text-[0.6875rem]"
+                    className="rf-btn-secondary px-2 py-1 text-xs"
                   >
                     {t("Change password")}
                   </button>
@@ -403,7 +403,7 @@ export function SecurityPanel(props: {
                         role: a.role === "owner" ? "guest" : "owner",
                       })
                     }
-                    className="rf-btn-secondary px-2 py-1 text-[0.6875rem]"
+                    className="rf-btn-secondary px-2 py-1 text-xs"
                   >
                     {a.role === "owner" ? t("Make guest") : t("Make owner")}
                   </button>
@@ -414,7 +414,7 @@ export function SecurityPanel(props: {
                         blocked: !a.blocked,
                       })
                     }
-                    className="rf-btn-secondary px-2 py-1 text-[0.6875rem]"
+                    className="rf-btn-secondary px-2 py-1 text-xs"
                   >
                     {a.blocked ? t("Unblock") : t("Block")}
                   </button>
@@ -546,10 +546,8 @@ export function SecurityPanel(props: {
             {state.api_keys.map((k) => (
               <div key={k.id} className="px-3 py-2 flex flex-wrap items-center gap-2">
                 <span className="font-medium">{k.name}</span>
-                <span className="font-mono text-[0.6875rem] text-[var(--rf-text-dim)]">
-                  {k.hint}
-                </span>
-                <span className="flex-1 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                <span className="font-mono text-xs text-[var(--rf-text-dim)]">{k.hint}</span>
+                <span className="flex-1 text-xs text-[var(--rf-text-dim)]">
                   {t("Last used")}: {ago(k.last_used)}
                   {k.last_ip ? ` · ${k.last_ip}` : ""} · {t("{n} requests", { n: k.uses })}
                 </span>
@@ -627,15 +625,12 @@ export function SecurityPanel(props: {
                 className="px-3 py-2 flex flex-wrap items-center gap-2"
               >
                 <span className="w-2 h-2 rounded-full bg-emerald-400" aria-hidden />
-                <span className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-hover)] text-[0.625rem]">
+                <span className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-hover)] text-xs">
                   {t(KIND_LABEL[c.kind])}
                 </span>
                 <span className="font-medium">{c.kind === "account" ? c.who : t(c.who)}</span>
-                <span className="font-mono text-[0.6875rem]">{c.ip || "-"}</span>
-                <span
-                  className="flex-1 truncate text-[0.6875rem] text-[var(--rf-text-dim)]"
-                  title={c.agent}
-                >
+                <span className="font-mono text-xs">{c.ip || "-"}</span>
+                <span className="flex-1 truncate text-xs text-[var(--rf-text-dim)]" title={c.agent}>
                   {t("Connected")} {ago(c.since)}
                 </span>
               </div>
@@ -649,15 +644,12 @@ export function SecurityPanel(props: {
               key={`${c.ip}|${c.who}|${c.kind}`}
               className="px-3 py-2 flex flex-wrap items-center gap-2"
             >
-              <span className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-hover)] text-[0.625rem]">
+              <span className="rounded px-1.5 py-0.5 bg-[var(--rf-bg-hover)] text-xs">
                 {t(KIND_LABEL[c.kind])}
               </span>
               <span className="font-medium">{c.kind === "account" ? c.who : t(c.who)}</span>
-              <span className="font-mono text-[0.6875rem]">{c.ip || "-"}</span>
-              <span
-                className="flex-1 truncate text-[0.6875rem] text-[var(--rf-text-dim)]"
-                title={c.agent}
-              >
+              <span className="font-mono text-xs">{c.ip || "-"}</span>
+              <span className="flex-1 truncate text-xs text-[var(--rf-text-dim)]" title={c.agent}>
                 {ago(c.last_seen)} · {t("{n} requests", { n: c.requests })}
               </span>
               {!LOOPBACK.has(c.ip) && !state.blocked_ips.includes(c.ip) && (
@@ -667,7 +659,7 @@ export function SecurityPanel(props: {
                     if (window.confirm(t("Block every connection from {ip}?", { ip: c.ip })))
                       call("/api/v1/access/blocked-ips", "POST", { ip: c.ip });
                   }}
-                  className="rf-btn-secondary px-2 py-1 text-[0.6875rem] flex items-center gap-1"
+                  className="rf-btn-secondary px-2 py-1 text-xs flex items-center gap-1"
                 >
                   <Ban className="w-3 h-3" />
                   {t("Block address")}
@@ -683,9 +675,9 @@ export function SecurityPanel(props: {
               {state.sessions.map((s) => (
                 <div key={s.id} className="px-3 py-2 flex flex-wrap items-center gap-2">
                   <span className="font-medium">{s.user}</span>
-                  <span className="font-mono text-[0.6875rem]">{s.ip || "-"}</span>
+                  <span className="font-mono text-xs">{s.ip || "-"}</span>
                   <span
-                    className="flex-1 truncate text-[0.6875rem] text-[var(--rf-text-dim)]"
+                    className="flex-1 truncate text-xs text-[var(--rf-text-dim)]"
                     title={s.agent}
                   >
                     {t("Signed in")} {ago(s.created)} · {t("last seen")} {ago(s.last_seen)}
@@ -693,7 +685,7 @@ export function SecurityPanel(props: {
                   <button
                     type="button"
                     onClick={() => call(`/api/v1/access/sessions/${s.id}`, "DELETE")}
-                    className="rf-btn-secondary px-2 py-1 text-[0.6875rem] flex items-center gap-1"
+                    className="rf-btn-secondary px-2 py-1 text-xs flex items-center gap-1"
                   >
                     <LogOut className="w-3 h-3" />
                     {t("Sign out")}
@@ -791,9 +783,7 @@ function ToolOverview() {
   if (!data) return null;
   const cell = (value: string | null, on: boolean) =>
     value ? (
-      <code className={`text-[0.6875rem] whitespace-nowrap ${on ? "" : "opacity-50"}`}>
-        {value}
-      </code>
+      <code className={`text-xs whitespace-nowrap ${on ? "" : "opacity-50"}`}>{value}</code>
     ) : (
       <span className="text-[var(--rf-text-dim)]">—</span>
     );
@@ -808,7 +798,7 @@ function ToolOverview() {
           "The same actions for Chat's model, MCP clients and the API. Without an API key only this computer can use the API and MCP; guests make images in the browser only.",
         )}
       </p>
-      <div className="flex flex-wrap gap-2 text-[0.6875rem]">
+      <div className="flex flex-wrap gap-2 text-xs">
         <span className="px-2 py-0.5 rounded-full border border-[var(--rf-border)]">
           {t("API")}: {data.api_running ? t("On") : t("Off")}
         </span>
@@ -835,7 +825,7 @@ function ToolOverview() {
                 <td className="py-1.5 pr-3 min-w-[12rem]">
                   <div>{t(row.what)}</div>
                   {row.needs_model && (
-                    <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+                    <div className="text-xs text-[var(--rf-text-dim)]">
                       {t("Install a model for it first")}
                     </div>
                   )}

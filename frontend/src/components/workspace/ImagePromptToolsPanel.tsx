@@ -300,7 +300,7 @@ export const ImagePromptToolsPanel: React.FC<{
                     "Standard",
                   )
                 }
-                className="text-[0.6875rem] text-[var(--rf-danger)] hover:underline cursor-pointer"
+                className="text-xs text-[var(--rf-danger)] hover:underline cursor-pointer"
               >
                 {t("Delete preset {name}", { name: obpPreset })}
               </button>
@@ -338,7 +338,7 @@ export const ImagePromptToolsPanel: React.FC<{
           />
           <span>
             {t("New random prompt for every image")}
-            <span className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+            <span className="block text-xs text-[var(--rf-text-dim)]">
               {t("Generate uses these options instead of the typed prompt.")}
             </span>
           </span>
@@ -359,12 +359,12 @@ export const ImagePromptToolsPanel: React.FC<{
           {t("Rewrite with chat model")}
         </div>
         {chatModelsInstalled === 0 && (
-          <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+          <p className="text-xs text-[var(--rf-text-muted)]">
             {t("This needs a local chat model, and none is installed yet.")}{" "}
             <button
               type="button"
               onClick={() => useAppStore.getState().openModels("chat", true)}
-              className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+              className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
             >
               {t("Browse models")}
             </button>
@@ -406,7 +406,7 @@ export const ImagePromptToolsPanel: React.FC<{
           {t("Preview rewrite")}
         </button>
         {rewritePreview && (
-          <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-[0.6875rem] space-y-1.5">
+          <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-xs space-y-1.5">
             <div>{rewritePreview}</div>
             <button
               type="button"
@@ -414,7 +414,7 @@ export const ImagePromptToolsPanel: React.FC<{
                 onPrompt(rewritePreview);
                 setRewritePreview("");
               }}
-              className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+              className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
             >
               {t("Apply rewrite")}
             </button>
@@ -433,7 +433,7 @@ export const ImagePromptToolsPanel: React.FC<{
       <CollapsibleSection title={t("Wildcards")} badgeCount={wildcards.length} defaultOpen={false}>
         {wildcards.length ? (
           <div className="space-y-2.5 text-xs">
-            <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+            <p className="text-xs text-[var(--rf-text-muted)]">
               {t(
                 "Choose a wildcard to insert a token. Each generation picks a random entry from that list.",
               )}
@@ -458,7 +458,7 @@ export const ImagePromptToolsPanel: React.FC<{
               );
               if (visible.length === 0) {
                 return (
-                  <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  <p className="text-xs text-[var(--rf-text-dim)]">
                     {t("No wildcards match your search.")}
                   </p>
                 );
@@ -475,7 +475,7 @@ export const ImagePromptToolsPanel: React.FC<{
                   {Array.from(grouped.entries()).map(([groupName, groupItems]) => (
                     <div key={groupName} className="space-y-1">
                       {showGroupHeaders && (
-                        <div className="text-[0.625rem] font-semibold uppercase tracking-wide text-[var(--rf-text-dim)]">
+                        <div className="text-xs font-semibold uppercase tracking-wide text-[var(--rf-text-dim)]">
                           {t(groupName)}
                         </div>
                       )}
@@ -492,12 +492,12 @@ export const ImagePromptToolsPanel: React.FC<{
                               onClick={() =>
                                 onPrompt((p) => (p ? `${p} ${item.token}` : item.token))
                               }
-                              className="rf-btn-secondary px-2 py-1 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+                              className="rf-btn-secondary px-2 py-1 text-xs inline-flex items-center gap-1 cursor-pointer"
                               title={sampleText}
                             >
                               <span>{t(item.label)}</span>
                               {typeof item.count === "number" && item.count > 0 && (
-                                <span className="text-[0.625rem] text-[var(--rf-text-dim)]">
+                                <span className="text-xs text-[var(--rf-text-dim)]">
                                   ({item.count})
                                 </span>
                               )}
@@ -512,7 +512,7 @@ export const ImagePromptToolsPanel: React.FC<{
             })()}
           </div>
         ) : (
-          <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+          <p className="text-xs text-[var(--rf-text-muted)]">
             {t("No wildcard files found in wildcards folder.")}
           </p>
         )}

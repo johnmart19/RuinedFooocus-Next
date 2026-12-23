@@ -56,10 +56,10 @@ export const WorkspaceHeader: React.FC<{
     <div className="shrink-0 space-y-1.5">
       <div className="rf-panel rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <Icon className="w-4 h-4 text-[var(--rf-accent)] shrink-0" />
+          <Icon className="w-4 h-4 text-[var(--rf-accent-text)] shrink-0" />
           <h1 className="text-sm font-semibold truncate">{t(meta.title)}</h1>
           {family && family !== "Unknown" && !caps.isConfigStale && task === "generate" && (
-            <span className="text-[0.6875rem] px-2 py-0.5 rounded-full bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium truncate">
+            <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-medium truncate">
               {familyLabel(family)}
             </span>
           )}
@@ -95,35 +95,35 @@ export const WorkspaceHeader: React.FC<{
           )}
 
           {!isGuest && (
-          <div
-            className="rf-segmented !p-0.5"
-            role="tablist"
-            aria-label={t("Workspace task")}
-            onKeyDown={onSegmentedKeyDown}
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={task === "generate"}
-              tabIndex={task === "generate" ? 0 : -1}
-              data-active={task === "generate" ? "true" : "false"}
-              onClick={() => onTaskChange("generate")}
-              className="rf-segmented-btn !min-h-[26px] !px-2.5 text-xs"
+            <div
+              className="rf-segmented !p-0.5"
+              role="tablist"
+              aria-label={t("Workspace task")}
+              onKeyDown={onSegmentedKeyDown}
             >
-              {t("Generate")}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={task === "process"}
-              tabIndex={task === "process" ? 0 : -1}
-              data-active={task === "process" ? "true" : "false"}
-              onClick={() => onTaskChange("process")}
-              className="rf-segmented-btn !min-h-[26px] !px-2.5 text-xs"
-            >
-              {t(meta.processLabel)}
-            </button>
-          </div>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={task === "generate"}
+                tabIndex={task === "generate" ? 0 : -1}
+                data-active={task === "generate" ? "true" : "false"}
+                onClick={() => onTaskChange("generate")}
+                className="rf-segmented-btn !min-h-[26px] !px-2.5 text-xs"
+              >
+                {t("Generate")}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={task === "process"}
+                tabIndex={task === "process" ? 0 : -1}
+                data-active={task === "process" ? "true" : "false"}
+                onClick={() => onTaskChange("process")}
+                className="rf-segmented-btn !min-h-[26px] !px-2.5 text-xs"
+              >
+                {t(meta.processLabel)}
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -131,7 +131,7 @@ export const WorkspaceHeader: React.FC<{
       {notices.length > 0 && task === "generate" && (
         <div className="rounded-lg border border-[var(--rf-border-strong)] bg-[var(--rf-surface)] px-3 py-1.5 flex items-center justify-between gap-2 text-xs text-[var(--rf-text-muted)]">
           <div className="flex items-center gap-2 min-w-0">
-            <Info className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" />
+            <Info className="w-3.5 h-3.5 text-[var(--rf-accent-text)] shrink-0" />
             <span className="truncate">{notices.map((n) => t(n)).join(" ")}</span>
           </div>
           <button

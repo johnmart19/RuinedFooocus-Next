@@ -50,7 +50,7 @@ export function EvolvePanel({
         {t("Prompt variations")}
       </div>
       <div>
-        <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+        <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
           {t("Variation method")}
         </label>
         <RfSelect
@@ -62,7 +62,7 @@ export function EvolvePanel({
         />
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+        <label className="text-xs text-[var(--rf-text-muted)]">
           {t("Variation strength %")} ({strength})
           <input
             type="range"
@@ -73,7 +73,7 @@ export function EvolvePanel({
             className="w-full accent-[var(--rf-accent)]"
           />
         </label>
-        <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+        <label className="text-xs text-[var(--rf-text-muted)]">
           {t("Variations")} ({count})
           <input
             type="range"
@@ -98,12 +98,12 @@ export function EvolvePanel({
           {result.candidates.map((candidate, i) => (
             <div
               key={i}
-              className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-[0.6875rem] space-y-1.5"
+              className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-xs space-y-1.5"
             >
               <div className="whitespace-pre-wrap">{candidate}</div>
               <button
                 onClick={() => onPrompt(candidate)}
-                className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+                className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
               >
                 {t("Apply")}
               </button>

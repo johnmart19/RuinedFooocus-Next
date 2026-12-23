@@ -271,7 +271,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
                   return (
                     <React.Fragment key={`${opt.value}-${idx}`}>
                       {showGroup && (
-                        <div className="px-2 pt-1.5 pb-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+                        <div className="px-2 pt-1.5 pb-0.5 text-xs font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
                           {opt.group}
                         </div>
                       )}
@@ -297,7 +297,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
                           {opt.label}
                         </span>
                         {isSelected && (
-                          <Check className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" />
+                          <Check className="w-3.5 h-3.5 text-[var(--rf-accent-text)] shrink-0" />
                         )}
                       </button>
                     </React.Fragment>

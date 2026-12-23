@@ -498,12 +498,12 @@ export const SettingsPage: React.FC = () => {
                     openSection(item.section);
                     setSettingsSearch("");
                   }}
-                  className="w-full text-left px-2 py-1 rounded text-[0.6875rem] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)] cursor-pointer truncate"
+                  className="w-full text-left px-2 py-1 rounded text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)] cursor-pointer truncate"
                 >
                   {t(item.label)}
                 </button>
               ))}
-              <p className="hidden only:block px-2 py-1 text-[0.6875rem] text-[var(--rf-text-dim)]">
+              <p className="hidden only:block px-2 py-1 text-xs text-[var(--rf-text-dim)]">
                 {t("No matches")}
               </p>
             </div>
@@ -598,7 +598,7 @@ export const SettingsPage: React.FC = () => {
               />
               <span>
                 {t("Show mature content")}
-                <span className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+                <span className="block text-xs text-[var(--rf-text-dim)]">
                   {t("Lists mature models and shows mature previews without blur.")}
                 </span>
               </span>
@@ -620,7 +620,7 @@ export const SettingsPage: React.FC = () => {
                       key={p}
                       className={`inline-flex items-center rounded-lg border overflow-hidden ${
                         isActive
-                          ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)] font-semibold"
+                          ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)] font-semibold"
                           : "rf-btn-secondary"
                       }`}
                     >
@@ -637,7 +637,7 @@ export const SettingsPage: React.FC = () => {
                       >
                         <span>{p}</span>
                         {isNextLaunch && (
-                          <span className="text-[0.625rem] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400">
+                          <span className="text-xs px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400">
                             {t("Next")}
                           </span>
                         )}
@@ -673,7 +673,7 @@ export const SettingsPage: React.FC = () => {
                             }
                           }}
                           title={t("Use on next launch")}
-                          className="px-2 py-1.5 text-[0.625rem] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] border-l border-[var(--rf-border)] cursor-pointer"
+                          className="px-2 py-1.5 text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] border-l border-[var(--rf-border)] cursor-pointer"
                         >
                           {t("Use next")}
                         </button>
@@ -745,7 +745,7 @@ export const SettingsPage: React.FC = () => {
                   <div>
                     <h2 className="text-sm font-semibold">{t("Model & Output Folders")}</h2>
                     {(pathsData.app_root || pathsData.data_root) && (
-                      <div className="text-[0.6875rem] text-[var(--rf-text-dim)] mt-1 space-y-0.5">
+                      <div className="text-xs text-[var(--rf-text-dim)] mt-1 space-y-0.5">
                         {pathsData.app_root && (
                           <div>{t("Project folder: {path}", { path: pathsData.app_root })}</div>
                         )}
@@ -766,7 +766,7 @@ export const SettingsPage: React.FC = () => {
                       <span className="block font-medium">
                         {t("Sort models into media folders automatically")}
                       </span>
-                      <span className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+                      <span className="block text-xs text-[var(--rf-text-dim)]">
                         {t(
                           "Files in the old flat folders or in folders you chose here move into Images, Video, Audio and 3D folders, inside the same folder. Turn this off if other programs use these folders.",
                         )}
@@ -798,7 +798,7 @@ export const SettingsPage: React.FC = () => {
 
                 <div className="rf-panel rounded-xl p-5 space-y-3 text-xs">
                   <h2 className="text-sm font-semibold">{t("Archive Gallery Folders")}</h2>
-                  <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  <p className="text-xs text-[var(--rf-text-dim)]">
                     {t("Additional output directories scanned in Archive views.")}
                   </p>
                   <div className="space-y-1.5">
@@ -808,7 +808,7 @@ export const SettingsPage: React.FC = () => {
                           type="text"
                           value={folder}
                           readOnly
-                          className="rf-input px-2.5 py-1.5 flex-1 text-[0.6875rem]"
+                          className="rf-input px-2.5 py-1.5 flex-1 text-xs"
                         />
                         <button
                           onClick={() =>
@@ -887,7 +887,7 @@ export const SettingsPage: React.FC = () => {
                 <div className="space-y-0.5">
                   <h2 className="text-sm font-semibold">{t("Detected GPUs & Accelerators")}</h2>
                   {hardwareData?.os_label && (
-                    <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    <div className="text-xs text-[var(--rf-text-dim)]">
                       {hardwareData.os_label}
                       {hardwareData.runtimes?.torch
                         ? ` · PyTorch ${hardwareData.runtimes.torch} (${hardwareData.torch_platform || hardwareData.runtimes.kind})`
@@ -916,7 +916,7 @@ export const SettingsPage: React.FC = () => {
                         <div className="font-medium text-xs break-words" title={gpu.name}>
                           {gpu.name}
                         </div>
-                        <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+                        <div className="text-xs text-[var(--rf-text-dim)]">
                           {gpu.vendor_label || gpu.vendor?.toUpperCase() || "GPU"}
                           {gpu.integrated ? ` · ${t("Integrated, shared memory")}` : ""}
                           {gpu.pci_id ? ` · ${gpu.pci_id}` : ""}
@@ -926,7 +926,7 @@ export const SettingsPage: React.FC = () => {
                   ))}
                 </div>
               ) : (
-                <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                <div className="text-xs text-[var(--rf-text-dim)]">
                   {t("No discrete GPU detected (running CPU mode).")}
                 </div>
               )}
@@ -943,7 +943,7 @@ export const SettingsPage: React.FC = () => {
                 />
                 <div>
                   <div className="font-medium">{t("Use CPU for everything")}</div>
-                  <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  <div className="text-xs text-[var(--rf-text-dim)]">
                     {t(
                       "Runs image generation, Chat and background removal on the CPU. Your individual choices are kept.",
                     )}
@@ -1051,7 +1051,7 @@ export const SettingsPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <label className="flex items-center gap-2 pt-1 cursor-pointer text-[0.6875rem] text-[var(--rf-text-muted)]">
+                    <label className="flex items-center gap-2 pt-1 cursor-pointer text-xs text-[var(--rf-text-muted)]">
                       <input
                         type="checkbox"
                         checked={showUnavailable}
@@ -1076,7 +1076,7 @@ export const SettingsPage: React.FC = () => {
                   return (
                     <div key={key}>
                       <label
-                        className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]"
+                        className="block text-[var(--rf-text-muted)] mb-1 text-xs"
                         title={field ? t(field.description) : undefined}
                       >
                         {field ? t(field.label) : key}
@@ -1092,7 +1092,7 @@ export const SettingsPage: React.FC = () => {
                         className="w-full"
                       />
                       {field && (
-                        <p className="mt-1 text-[0.625rem] text-[var(--rf-text-muted)]">
+                        <p className="mt-1 text-xs text-[var(--rf-text-muted)]">
                           {t(field.description)}
                         </p>
                       )}
@@ -1100,7 +1100,7 @@ export const SettingsPage: React.FC = () => {
                   );
                 })}
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                     {t("Reserved VRAM for other programs (GB, Auto)")}
                   </label>
                   <input
@@ -1122,7 +1122,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                     {t("VRAM headroom while loading (GB, Auto)")}
                   </label>
                   <input
@@ -1144,7 +1144,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                     {t("Free idle models after (minutes, 0 = never)")}
                   </label>
                   <input
@@ -1214,7 +1214,7 @@ export const SettingsPage: React.FC = () => {
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                     {t("llama.cpp server backend")}
                   </label>
                   <RfSelect
@@ -1242,7 +1242,7 @@ export const SettingsPage: React.FC = () => {
                 {/* An optional package; without it this choice changes nothing. */}
                 {hardwareData?.llm_backends?.xllamacpp_installed && (
                   <div>
-                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                       {t("xllamacpp backend")}
                     </label>
                     <RfSelect
@@ -1258,7 +1258,7 @@ export const SettingsPage: React.FC = () => {
                   </div>
                 )}
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                     {t("GPU Layers (-1 = auto/all)")}
                   </label>
                   <input
@@ -1273,7 +1273,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                     {t("Batch size (llm_batch_size)")}
                   </label>
                   <input
@@ -1289,7 +1289,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                     {t("MoE CPU cache share (0-1)")}
                   </label>
                   <input
@@ -1340,7 +1340,7 @@ export const SettingsPage: React.FC = () => {
                 </div>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                       {t("Chat reasoning mode")}
                     </label>
                     <RfSelect
@@ -1352,7 +1352,7 @@ export const SettingsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                       {t("Chat reasoning effort")}
                     </label>
                     <RfSelect
@@ -1371,7 +1371,7 @@ export const SettingsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                       {t("Prompt rewrite reasoning mode")}
                     </label>
                     <RfSelect
@@ -1385,7 +1385,7 @@ export const SettingsPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                       {t("Prompt rewrite reasoning effort")}
                     </label>
                     <RfSelect
@@ -1411,7 +1411,7 @@ export const SettingsPage: React.FC = () => {
                   {t("Chat model diagnostics")}
                 </summary>
                 {chatDiag ? (
-                  <div className="mt-3 space-y-2.5 text-[0.6875rem]">
+                  <div className="mt-3 space-y-2.5 text-xs">
                     <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
                       <div className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2">
                         <div className="text-[var(--rf-text-dim)]">{t("Active model")}</div>
@@ -1485,7 +1485,7 @@ export const SettingsPage: React.FC = () => {
                       )}
                   </div>
                 ) : (
-                  <div className="mt-2 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  <div className="mt-2 text-xs text-[var(--rf-text-dim)]">
                     {t("Diagnostics unavailable.")}
                   </div>
                 )}
@@ -1495,13 +1495,13 @@ export const SettingsPage: React.FC = () => {
             <div className="rf-panel rounded-xl p-5 space-y-4">
               <div>
                 <h2 className="text-sm font-semibold">{t("Documents and RAG")}</h2>
-                <p className="text-[0.6875rem] text-[var(--rf-text-dim)] mt-0.5">
+                <p className="text-xs text-[var(--rf-text-dim)] mt-0.5">
                   {t("Embedding model and device used to index attached chat documents.")}
                 </p>
               </div>
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                     {t("Embedding model")}
                   </label>
                   <RfSelect
@@ -1531,7 +1531,7 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                  <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                     {t("Embedding device")}
                   </label>
                   <RfSelect
@@ -1552,7 +1552,7 @@ export const SettingsPage: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-semibold">{t("Native Component Updates")}</h2>
-                    <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    <div className="text-xs text-[var(--rf-text-dim)]">
                       {t(
                         "ComfyUI, ComfyUI-GGUF, and llama.cpp release channel (applies next online start).",
                       )}
@@ -1587,7 +1587,7 @@ export const SettingsPage: React.FC = () => {
                         className="rounded-lg bg-[var(--rf-bg-input)] border border-[var(--rf-border)] px-3 py-2 flex items-center justify-between gap-2"
                       >
                         <span className="font-medium truncate">{repo.name}</span>
-                        <span className="text-[0.6875rem] font-mono text-[var(--rf-text-muted)] shrink-0">
+                        <span className="text-xs font-mono text-[var(--rf-text-muted)] shrink-0">
                           {repo.label} ({repo.current ? repo.current.slice(0, 10) : "not installed"}
                           )
                         </span>
@@ -1603,7 +1603,7 @@ export const SettingsPage: React.FC = () => {
                 <summary className="text-xs font-semibold cursor-pointer text-[var(--rf-text-muted)]">
                   {t("Raw hardware diagnostics")}
                 </summary>
-                <pre className="mt-3 bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 text-[0.6875rem] overflow-x-auto">
+                <pre className="mt-3 bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 text-xs overflow-x-auto">
                   {JSON.stringify(hardwareData, null, 2)}
                 </pre>
               </details>
@@ -1675,7 +1675,7 @@ export const SettingsPage: React.FC = () => {
                 <h2 className="text-sm font-semibold">{t("Downloads")}</h2>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                       {t("Downloads at once")}
                     </label>
                     <RfSelect
@@ -1686,12 +1686,12 @@ export const SettingsPage: React.FC = () => {
                       }
                       options={["1", "2", "3", "4", "5", "6", "7", "8"]}
                     />
-                    <p className="mt-1 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    <p className="mt-1 text-xs text-[var(--rf-text-dim)]">
                       {t("More wait in the queue. Applies to the next download that starts.")}
                     </p>
                   </div>
                   <div>
-                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                       {t("Speed limit (MB/s, all downloads together)")}
                     </label>
                     <input
@@ -1706,7 +1706,7 @@ export const SettingsPage: React.FC = () => {
                       }
                       className="rf-input w-full px-3 py-1.5"
                     />
-                    <p className="mt-1 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    <p className="mt-1 text-xs text-[var(--rf-text-dim)]">
                       {Number(vals.download_speed_limit_mbps ?? 0) > 0
                         ? t("Capped at {speed} MB/s; applies to running downloads at once.", {
                             speed: Number(vals.download_speed_limit_mbps),
@@ -1723,7 +1723,7 @@ export const SettingsPage: React.FC = () => {
                 <h2 className="text-sm font-semibold">{t("Startup & Server Defaults")}</h2>
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+                    <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
                       {t("Default server port")}
                     </label>
                     <input
@@ -1773,7 +1773,7 @@ export const SettingsPage: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold">{t("Cache Storage & Actions")}</h2>
-                  <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  <div className="text-xs text-[var(--rf-text-dim)]">
                     {t(
                       "Inspect derived cache sizes or clear temporary caches without touching models or outputs.",
                     )}
@@ -1804,12 +1804,10 @@ export const SettingsPage: React.FC = () => {
                         >
                           <div className="min-w-0 flex-1">
                             <div className="font-medium">{t(cat.label)}</div>
-                            <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
-                              {t(cat.reason)}
-                            </div>
+                            <div className="text-xs text-[var(--rf-text-dim)]">{t(cat.reason)}</div>
                           </div>
                           <div className="flex items-center gap-3 shrink-0">
-                            <span className="font-mono text-[0.6875rem] text-[var(--rf-text-muted)]">
+                            <span className="font-mono text-xs text-[var(--rf-text-muted)]">
                               {t(cat.files === 1 ? "1 file · {size}" : "{count} files · {size}", {
                                 count: cat.files,
                                 size: cat.bytes ? formatSize(cat.bytes) : "0 B",
@@ -1851,7 +1849,7 @@ export const SettingsPage: React.FC = () => {
                                     );
                                   }
                                 }}
-                                className="rf-btn-secondary px-2.5 py-1 text-[0.6875rem] cursor-pointer"
+                                className="rf-btn-secondary px-2.5 py-1 text-xs cursor-pointer"
                               >
                                 {t("Clear")}
                               </button>
@@ -1861,7 +1859,7 @@ export const SettingsPage: React.FC = () => {
                       ))}
                   </div>
                   {cacheStats.categories.some((cat) => cat.protected && cat.bytes) && (
-                    <p className="px-3 py-2 text-[0.625rem] text-[var(--rf-text-dim)] border-t border-[var(--rf-border)]">
+                    <p className="px-3 py-2 text-xs text-[var(--rf-text-dim)] border-t border-[var(--rf-border)]">
                       {t(
                         "Not listed: {size} the app keeps in use (model artwork, active downloads, runtimes, uploads). Remove models in Model Library and stop downloads in Downloads.",
                         {

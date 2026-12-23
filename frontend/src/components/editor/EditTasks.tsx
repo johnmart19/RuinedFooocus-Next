@@ -39,7 +39,7 @@ export function EditTasks({
               onClick={() => onPick(item)}
               className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs text-left cursor-pointer transition-colors ${
                 chosen
-                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)] font-medium"
+                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)] font-medium"
                   : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] hover:border-[var(--rf-accent)]"
               }`}
             >

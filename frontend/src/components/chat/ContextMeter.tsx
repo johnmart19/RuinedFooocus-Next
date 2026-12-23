@@ -74,7 +74,7 @@ export function ContextMeter({
         ) : (
           <Gauge className="w-3.5 h-3.5" />
         )}
-        <span className="text-[0.6875rem] tabular-nums">{label}</span>
+        <span className="text-xs tabular-nums">{label}</span>
         {context > 0 && (
           <span className="w-10 h-1.5 rounded-full bg-[var(--rf-border)] overflow-hidden">
             <span
@@ -164,7 +164,7 @@ export function ContextMeter({
               className="min-w-[5.5rem]"
             />
           </div>
-          <p className="text-[0.625rem] text-[var(--rf-text-dim)]">
+          <p className="text-xs text-[var(--rf-text-dim)]">
             {threshold
               ? t(
                   "Older messages become a summary the model keeps reading; the latest exchange stays as written.",

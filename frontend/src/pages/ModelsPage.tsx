@@ -675,7 +675,7 @@ export const ModelsPage: React.FC = () => {
               onClick={() => setSubTab("installed")}
               className={`px-3 py-1 rounded text-xs font-medium cursor-pointer ${
                 subTab === "installed"
-                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]"
                   : "text-[var(--rf-text-muted)]"
               }`}
             >
@@ -685,7 +685,7 @@ export const ModelsPage: React.FC = () => {
               onClick={() => setSubTab("download")}
               className={`px-3 py-1 rounded text-xs font-medium cursor-pointer ${
                 subTab === "download"
-                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]"
                   : "text-[var(--rf-text-muted)]"
               }`}
             >
@@ -783,7 +783,7 @@ export const ModelsPage: React.FC = () => {
             onClick={() => chooseMedia(tab.value)}
             className={`px-4 py-1.5 text-xs font-medium rounded-t-md border-b-2 cursor-pointer ${
               media === tab.value
-                ? "border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                ? "border-[var(--rf-accent)] text-[var(--rf-accent-text)]"
                 : "border-transparent text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
             }`}
           >
@@ -832,7 +832,7 @@ export const ModelsPage: React.FC = () => {
                     {formatBytes(sortPlan.total_bytes)}
                   </span>
                 </div>
-                <div className="flex-1 min-h-0 overflow-y-auto rounded-lg border border-[var(--rf-border)] divide-y divide-[var(--rf-border)] font-mono text-[0.6875rem]">
+                <div className="flex-1 min-h-0 overflow-y-auto rounded-lg border border-[var(--rf-border)] divide-y divide-[var(--rf-border)] font-mono text-xs">
                   {sortPlan.moves.map((m) => (
                     <div key={m.source} className="px-3 py-1.5 flex gap-2">
                       <span className="w-14 shrink-0 font-sans text-[var(--rf-text-dim)]">
@@ -897,7 +897,7 @@ export const ModelsPage: React.FC = () => {
                     }}
                     className={`px-3 py-1 rounded-md cursor-pointer ${
                       downloadSource === src
-                        ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                        ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-semibold"
                         : "rf-btn-secondary"
                     }`}
                   >
@@ -938,7 +938,7 @@ export const ModelsPage: React.FC = () => {
                           }}
                           className={`px-2.5 py-1 rounded-full cursor-pointer ${
                             popularCategory === cat
-                              ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                              ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-semibold"
                               : "rf-btn-secondary"
                           }`}
                         >
@@ -1133,14 +1133,14 @@ export const ModelsPage: React.FC = () => {
                           className={`relative w-full h-full object-cover ${item.mature_preview ? "rf-mature" : ""}`}
                         />
                       )}
-                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white">
+                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-xs text-white">
                         {familyLabel(item.family) || t(KIND_LABELS[item.kind] || item.kind)}
                         {item.edit_only ? ` · ${t("Edit")}` : ""}
                       </span>
                     </div>
                     <div className="p-2.5 flex-1 flex flex-col justify-between gap-0.5 w-full min-w-0">
                       <div className="text-xs font-medium line-clamp-2">{item.display_name}</div>
-                      <div className="text-[0.6875rem] text-[var(--rf-text-dim)] truncate">
+                      <div className="text-xs text-[var(--rf-text-dim)] truncate">
                         {formatBytes(item.size_bytes) || item.kind}
                       </div>
                     </div>
@@ -1178,7 +1178,7 @@ export const ModelsPage: React.FC = () => {
                     </div>
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="text-xs font-medium truncate">{item.display_name}</div>
-                      <div className="text-[0.6875rem] text-[var(--rf-text-dim)] truncate">
+                      <div className="text-xs text-[var(--rf-text-dim)] truncate">
                         {familyLabel(item.family) || t(KIND_LABELS[item.kind] || item.kind)}
                         {item.edit_only ? ` · ${t("Edit")}` : ""} ·{" "}
                         {formatBytes(item.size_bytes) || item.kind}
@@ -1235,7 +1235,7 @@ export const ModelsPage: React.FC = () => {
                           className="relative w-full h-full object-cover"
                         />
                       )}
-                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white">
+                      <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-xs text-white">
                         {entry.category}
                       </span>
                     </div>
@@ -1244,7 +1244,7 @@ export const ModelsPage: React.FC = () => {
                         <div className="text-xs font-medium line-clamp-2 [overflow-wrap:anywhere]">
                           {name}
                         </div>
-                        <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                        <div className="text-xs text-[var(--rf-text-dim)]">
                           {sizes.length === 0
                             ? ""
                             : low === high
@@ -1349,7 +1349,7 @@ export const ModelsPage: React.FC = () => {
                             />
                           )}
                           {family && (
-                            <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white">
+                            <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-xs text-white">
                               {familyLabel(family)}
                             </span>
                           )}
@@ -1358,11 +1358,11 @@ export const ModelsPage: React.FC = () => {
                           <div className="space-y-0.5">
                             <div className="text-xs font-medium line-clamp-2">{title}</div>
                             {typeof entry.description === "string" && entry.description && (
-                              <p className="text-[0.6875rem] text-[var(--rf-text-dim)] line-clamp-2">
+                              <p className="text-xs text-[var(--rf-text-dim)] line-clamp-2">
                                 {entry.description}
                               </p>
                             )}
-                            <div className="flex items-center justify-between text-[0.6875rem] text-[var(--rf-text-dim)]">
+                            <div className="flex items-center justify-between text-xs text-[var(--rf-text-dim)]">
                               <span
                                 title={
                                   partsByBase[String(entry.base || "")]
@@ -1384,7 +1384,7 @@ export const ModelsPage: React.FC = () => {
                                   href={pageUrl}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex items-center gap-0.5 text-[var(--rf-accent)] hover:underline"
+                                  className="inline-flex items-center gap-0.5 text-[var(--rf-accent-text)] hover:underline"
                                 >
                                   <span>{t("Info")}</span>
                                   <ExternalLink className="w-2.5 h-2.5" />
@@ -1466,7 +1466,7 @@ export const ModelsPage: React.FC = () => {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="text-[0.6875rem] text-[var(--rf-text-muted)] break-all">
+            <div className="text-xs text-[var(--rf-text-muted)] break-all">
               {selectedModel.name}
             </div>
             {selectedModel.trigger_words.length > 0 && (
@@ -1478,7 +1478,7 @@ export const ModelsPage: React.FC = () => {
                   {selectedModel.trigger_words.map((w) => (
                     <span
                       key={w}
-                      className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-[0.6875rem]"
+                      className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-xs"
                     >
                       {w}
                     </span>
@@ -1566,16 +1566,14 @@ export const ModelsPage: React.FC = () => {
                       })}
                     </div>
                     {quantizePlan?.reason && (
-                      <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                        {quantizePlan.reason}
-                      </div>
+                      <div className="text-xs text-[var(--rf-text-dim)]">{quantizePlan.reason}</div>
                     )}
                   </div>
                   <ModelCompare key={selectedModel.name} model={selectedModel} models={installed} />
                 </div>
 
                 {inspectSummary && (
-                  <pre className="rf-panel rounded-lg p-2.5 text-[0.6875rem] whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  <pre className="rf-panel rounded-lg p-2.5 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]">
                     {inspectSummary}
                   </pre>
                 )}
@@ -1612,13 +1610,13 @@ export const ModelsPage: React.FC = () => {
                               setComponentDownloadPending(false);
                             }
                           }}
-                          className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer disabled:opacity-50"
+                          className="text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer disabled:opacity-50"
                         >
                           {t("Download missing")}
                         </button>
                       )}
                     </div>
-                    <div className="space-y-2 text-[0.6875rem]">
+                    <div className="space-y-2 text-xs">
                       {(componentsData.inventory?.rows || []).map((row, idx) => {
                         const key = row.key;
                         const cands = componentsData.candidates?.[key] || [];

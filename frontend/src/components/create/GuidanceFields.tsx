@@ -19,7 +19,7 @@ export function GuidanceFields({
   const all = fields || [];
   const shown = all.filter((f) => f.group === group && visible(f, all, values));
   if (!shown.length) return null;
-  const labelClass = "text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1";
+  const labelClass = "text-xs text-[var(--rf-text-muted)] block mb-1";
   return (
     <div className="grid grid-cols-2 gap-2" data-guidance-group={group}>
       {shown.map((field) => {

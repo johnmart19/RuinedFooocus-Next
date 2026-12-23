@@ -49,10 +49,7 @@ export const SliderNumberField: React.FC<{
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2">
-        <label
-          className="text-[0.6875rem] text-[var(--rf-text-muted)] truncate"
-          title={hint || label}
-        >
+        <label className="text-xs text-[var(--rf-text-muted)] truncate" title={hint || label}>
           {label}
           {unit && <span className="text-[var(--rf-text-dim)] ml-1">({unit})</span>}
         </label>
@@ -65,7 +62,7 @@ export const SliderNumberField: React.FC<{
                 else if (defaultValue !== undefined) onChange(defaultValue);
               }}
               title={t("Reset to default")}
-              className="text-[0.6875rem] text-[var(--rf-text-dim)] hover:text-[var(--rf-accent)] cursor-pointer"
+              className="text-xs text-[var(--rf-text-dim)] hover:text-[var(--rf-accent-text)] cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
             </button>

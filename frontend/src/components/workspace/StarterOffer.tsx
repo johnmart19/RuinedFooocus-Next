@@ -72,7 +72,7 @@ export function StarterOffer({
               href={starter.license_url}
               target="_blank"
               rel="noreferrer"
-              className="text-[var(--rf-accent)] hover:underline"
+              className="text-[var(--rf-accent-text)] hover:underline"
             >
               {starter.license}
             </a>

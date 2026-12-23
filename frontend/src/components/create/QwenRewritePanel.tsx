@@ -46,12 +46,12 @@ export function QwenRewritePanel({
       <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
         {t("Qwen Image 2.1 prompt enhancement")}
       </div>
-      <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+      <p className="text-xs text-[var(--rf-text-muted)]">
         {t(
           "Uses Qwen's official rewriter for text-to-image or Native image edit. The first preview may download the 8.8 GB model for that mode.",
         )}
       </p>
-      <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
+      <label className="text-xs text-[var(--rf-text-muted)] block">
         {t("Maximum rewrite tokens")} ({maxTokens})
         <input
           type="range"
@@ -72,7 +72,7 @@ export function QwenRewritePanel({
         {t("Preview Qwen rewrite")}
       </button>
       {result && (
-        <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-[0.6875rem] space-y-1.5">
+        <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-xs space-y-1.5">
           <div className="text-[var(--rf-text-muted)]">{t("Suggested prompt")}</div>
           <div className="whitespace-pre-wrap max-h-48 overflow-y-auto">{result.prompt}</div>
           {(result.aspect_ratio || result.follow_reference) && (
@@ -89,7 +89,7 @@ export function QwenRewritePanel({
                 setPrevious(prompt);
                 onPrompt(result.prompt);
               }}
-              className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+              className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
             >
               {t("Apply rewrite")}
             </button>

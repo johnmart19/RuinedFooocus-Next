@@ -80,7 +80,7 @@ export const ComponentSlots: React.FC<{ checkpoint: string; onChanged: () => voi
         );
         const size = Number(row.published_bytes || row.bytes || 0);
         return (
-          <div key={row.key} className="space-y-1 text-[0.6875rem]">
+          <div key={row.key} className="space-y-1 text-xs">
             <div className="flex justify-between gap-2">
               <span className="truncate" title={row.filename || row.key}>
                 {row.label || row.filename || row.key}

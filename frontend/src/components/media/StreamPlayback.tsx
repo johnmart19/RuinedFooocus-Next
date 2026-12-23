@@ -21,7 +21,7 @@ export function PlayWhileGenerating({
       />
       <span>
         <span className="block">{t("Play while generating")}</span>
-        <span className="block text-[0.625rem] text-[var(--rf-text-dim)]">
+        <span className="block text-xs text-[var(--rf-text-dim)]">
           {t("Hear the speech as it is made; the full clip is saved when it finishes.")}
         </span>
       </span>
@@ -37,10 +37,10 @@ export function StreamingStatus({ jobId }: { jobId: number | null | undefined })
   return (
     <div
       role="status"
-      className="flex items-center justify-between gap-2 text-[0.6875rem] text-[var(--rf-text-muted)]"
+      className="flex items-center justify-between gap-2 text-xs text-[var(--rf-text-muted)]"
     >
       <span className="flex items-center gap-1.5">
-        <Radio className="w-3.5 h-3.5 text-[var(--rf-accent)] animate-pulse" />
+        <Radio className="w-3.5 h-3.5 text-[var(--rf-accent-text)] animate-pulse" />
         {t("Playing as it generates")}
       </span>
       <button

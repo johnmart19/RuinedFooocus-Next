@@ -93,7 +93,7 @@ export function NumberField({
     draft!.trim() !== "" &&
     ((min !== undefined && typed < min) || (max !== undefined && typed > max));
   return (
-    <label className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+    <label className="block text-xs text-[var(--rf-text-dim)]">
       {label}
       <input
         type="text"
@@ -120,7 +120,7 @@ export function NumberField({
         className="rf-input w-full px-2 py-1.5 text-xs tabular-nums"
       />
       {outside && (
-        <span className="block text-[0.625rem] text-[var(--rf-warning)]">
+        <span className="block text-xs text-[var(--rf-warning)]">
           {t("From {min} to {max}; kept inside on Enter.", { min: min ?? "", max: max ?? "" })}
         </span>
       )}
@@ -608,7 +608,7 @@ export function ColorsField({
           <button
             type="button"
             onClick={() => onChange([...colors, "#808080"])}
-            className="min-h-7 px-2.5 rounded-md border border-dashed border-[var(--rf-border)] text-[0.6875rem] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)]"
+            className="min-h-7 px-2.5 rounded-md border border-dashed border-[var(--rf-border)] text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)]"
           >
             <Plus className="w-3.5 h-3.5" />
             {t("Add colour")}

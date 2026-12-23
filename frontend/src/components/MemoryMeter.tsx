@@ -83,9 +83,12 @@ export function MemoryMeter() {
   const game = (data?.game_share ?? 1) < 1 ? data?.game?.replace(/\.exe$/i, "") : null;
   if (game) {
     lines.push(
-      t("{name} is running. RF pauses often to leave it the graphics card, so results take longer.", {
-        name: game,
-      }),
+      t(
+        "{name} is running. RF pauses often to leave it the graphics card, so results take longer.",
+        {
+          name: game,
+        },
+      ),
     );
   }
 
@@ -96,7 +99,7 @@ export function MemoryMeter() {
       aria-label={lines.join(". ")}
       data-section="memory-meter"
     >
-      <div className="hidden nav-wide:flex justify-between text-[0.625rem] text-[var(--rf-text-dim)] mb-0.5">
+      <div className="hidden nav-wide:flex justify-between text-xs text-[var(--rf-text-dim)] mb-0.5">
         <span>{label}</span>
         <span className="font-mono">
           {gb(rf + others)}/{gb(vram.total)} GB
@@ -107,7 +110,7 @@ export function MemoryMeter() {
         <div className="h-full bg-[var(--rf-text-dim)]" style={{ width: `${otherShare}%` }} />
       </div>
       {game && (
-        <div className="hidden nav-wide:block mt-1 truncate text-[0.625rem] text-[var(--rf-text-dim)]">
+        <div className="hidden nav-wide:block mt-1 truncate text-xs text-[var(--rf-text-dim)]">
           {t("Slower: {name} is running", { name: game })}
         </div>
       )}

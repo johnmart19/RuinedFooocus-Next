@@ -18,10 +18,7 @@ export function RouteStatus({
   const { t } = useI18n();
   if (state === "pending") {
     return (
-      <div
-        role="status"
-        className="flex items-center gap-1.5 text-[0.6875rem] text-[var(--rf-text-muted)]"
-      >
+      <div role="status" className="flex items-center gap-1.5 text-xs text-[var(--rf-text-muted)]">
         <Loader2 className="w-3 h-3 animate-spin" />
         {t("Working out which workflow Automatic runs…")}
       </div>
@@ -41,17 +38,17 @@ export function RouteStatus({
       <div
         role="alert"
         data-rf-field="workflow"
-        className="rounded-md border border-[var(--rf-border)] bg-[var(--rf-bg-input)]/40 px-2.5 py-2 text-[0.6875rem] space-y-1"
+        className="rounded-md border border-[var(--rf-border)] bg-[var(--rf-bg-input)]/40 px-2.5 py-2 text-xs space-y-1"
       >
         <div className="flex items-start gap-1.5 text-[var(--rf-text)]">
-          <AlertCircle className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0 mt-px" />
+          <AlertCircle className="w-3.5 h-3.5 text-[var(--rf-accent-text)] shrink-0 mt-px" />
           <span>{issue && t(issue.message, issue.vars)}</span>
         </div>
         {issue?.field === "workflowInputs" ? (
           <button
             type="button"
             onClick={() => revealField(sourceField)}
-            className="min-h-7 px-2 rounded-md text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)]"
+            className="min-h-7 px-2 rounded-md text-[var(--rf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)]"
           >
             {addLabel}
             <ArrowRight className="w-3 h-3" />
@@ -60,7 +57,7 @@ export function RouteStatus({
           <button
             type="button"
             onClick={() => revealField("workflow")}
-            className="min-h-7 px-2 rounded-md text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)]"
+            className="min-h-7 px-2 rounded-md text-[var(--rf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)]"
           >
             {t("Pick a workflow")}
             <ArrowRight className="w-3 h-3" />
@@ -74,7 +71,7 @@ export function RouteStatus({
       <div
         role="alert"
         data-rf-field="workflow"
-        className="rounded-md border border-[var(--rf-border)] bg-[var(--rf-bg-input)]/40 px-2.5 py-2 text-[0.6875rem] space-y-1"
+        className="rounded-md border border-[var(--rf-border)] bg-[var(--rf-bg-input)]/40 px-2.5 py-2 text-xs space-y-1"
       >
         <div className="flex items-start gap-1.5 text-[var(--rf-text)]">
           <AlertCircle className="w-3.5 h-3.5 text-[var(--rf-text-muted)] shrink-0 mt-px" />
@@ -87,7 +84,7 @@ export function RouteStatus({
           <button
             type="button"
             onClick={onRetry}
-            className="min-h-7 px-2 rounded-md text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)]"
+            className="min-h-7 px-2 rounded-md text-[var(--rf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)]"
           >
             <RotateCcw className="w-3 h-3" />
             {t("Retry")}

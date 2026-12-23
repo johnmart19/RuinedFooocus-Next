@@ -80,12 +80,12 @@ export function MidiPlayer({ url, filename }: { url: string; filename?: string }
   return (
     <div className="rf-panel rounded-lg p-4 space-y-3 text-xs w-full" data-media-preview="midi">
       <div className="flex items-center gap-3">
-        <FileMusic className="w-8 h-8 shrink-0 text-[var(--rf-accent)]" />
+        <FileMusic className="w-8 h-8 shrink-0 text-[var(--rf-accent-text)]" />
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium" title={filename}>
             {filename || "MIDI"}
           </div>
-          <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+          <div className="text-xs text-[var(--rf-text-dim)]">
             {current === undefined
               ? t("Loading...")
               : current === null
@@ -127,7 +127,7 @@ export function MidiPlayer({ url, filename }: { url: string; filename?: string }
               <span>{rendering ? t("Rendering...") : t("Save as WAV")}</span>
             </button>
           </div>
-          <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+          <div className="text-xs text-[var(--rf-text-dim)]">
             {t("A simple built-in synth; the MIDI file keeps every instrument for a music app.")}
           </div>
         </>

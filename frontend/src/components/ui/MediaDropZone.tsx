@@ -99,10 +99,10 @@ export const MediaDropZone: React.FC<{
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+        <span className="text-xs text-[var(--rf-text-muted)]">
           {label}
           {required && !value && (
-            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] text-[0.625rem] font-medium">
+            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] text-xs font-medium">
               {t("Required")}
             </span>
           )}
@@ -117,7 +117,7 @@ export const MediaDropZone: React.FC<{
                   ? t("Use the newest picture in the Gallery")
                   : t("Use the newest matching file in the Gallery")
               }
-              className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs text-[var(--rf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <Sparkles className="w-3 h-3" />
               {t("Latest")}
@@ -127,7 +127,7 @@ export const MediaDropZone: React.FC<{
             <button
               type="button"
               onClick={chooseFromGallery}
-              className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs text-[var(--rf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <FolderOpen className="w-3 h-3" />
               {t("Gallery")}
@@ -138,7 +138,7 @@ export const MediaDropZone: React.FC<{
               type="button"
               onClick={() => onChange(null)}
               title={t("Clear")}
-              className="text-[0.6875rem] text-[var(--rf-text-muted)] hover:text-[var(--rf-danger)] flex items-center gap-0.5 cursor-pointer"
+              className="text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-danger)] flex items-center gap-0.5 cursor-pointer"
             >
               <X className="w-3 h-3" />
               {t("Clear")}
@@ -148,7 +148,7 @@ export const MediaDropZone: React.FC<{
       </div>
 
       {hint && !value && (
-        <p className="text-[0.6875rem] leading-snug text-[var(--rf-text-dim)] -mt-0.5">{hint}</p>
+        <p className="text-xs leading-snug text-[var(--rf-text-dim)] -mt-0.5">{hint}</p>
       )}
 
       {value ? (
@@ -170,13 +170,13 @@ export const MediaDropZone: React.FC<{
           {kind === "audio" && <audio src={mediaUrl(value.url)} controls className="w-full h-8" />}
           {kind === "3d" && (
             <div className="flex items-center gap-2 text-xs text-[var(--rf-text)] py-1">
-              <Box className="w-4 h-4 text-[var(--rf-accent)] shrink-0" />
+              <Box className="w-4 h-4 text-[var(--rf-accent-text)] shrink-0" />
               <span className="truncate">{value.filename || value.path.split(/[\\/]/).pop()}</span>
             </div>
           )}
-          <div className="flex items-center justify-between text-[0.6875rem] text-[var(--rf-text-dim)] gap-2">
+          <div className="flex items-center justify-between text-xs text-[var(--rf-text-dim)] gap-2">
             <span className="truncate">{value.filename || value.path.split(/[\\/]/).pop()}</span>
-            <label className="text-[var(--rf-accent)] hover:underline cursor-pointer shrink-0">
+            <label className="text-[var(--rf-accent-text)] hover:underline cursor-pointer shrink-0">
               {t("Replace")}
               <input
                 type="file"
@@ -199,7 +199,7 @@ export const MediaDropZone: React.FC<{
           }`}
         >
           {uploading ? (
-            <Upload className="w-4 h-4 animate-bounce text-[var(--rf-accent)]" />
+            <Upload className="w-4 h-4 animate-bounce text-[var(--rf-accent-text)]" />
           ) : (
             <Icon className="w-4 h-4 text-[var(--rf-text-dim)]" />
           )}

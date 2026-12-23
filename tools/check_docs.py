@@ -33,6 +33,7 @@ PLACES = {
 # The release history and other people's notices name things that are gone.
 SKIPPED = {"update_log.md", "ruinedfooocus/resources/chat_templates/NOTICE.md"}
 # Options of compilers the AMD guide explains.
+STYLES = Path(__file__).resolve().parents[1] / "frontend" / "src" / "styles" / "index.css"
 OTHER_PROGRAMS = {"--offload-arch", "--cuda-device-only"}
 CODE = (".py", ".ts", ".tsx", ".rs", ".js", ".bat", ".sh", ".toml", ".json", ".yml")
 
@@ -77,7 +78,10 @@ def name_problems(text, files, code):
     tops = {name.split("/")[0] for name in files if "/" in name} - {"models"}
     for item in set(re.findall(r"`([^`\n]+)`", prose(text))):
         for option in re.findall(r"^--[a-z][a-z0-9-]+", item):
-            if option not in code and option not in OTHER_PROGRAMS:
+            if option.startswith("--rf-"):  # A theme's color, not a start option.
+                if f"{option}:" not in STYLES.read_text(encoding="utf-8"):
+                    yield f"no such theme color: {option}"
+            elif option not in code and option not in OTHER_PROGRAMS:
                 yield f"no such option: {option}"
         name = item.split(":")[0].rstrip("/")
         if (

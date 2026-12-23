@@ -85,7 +85,7 @@ export function GalleryPickerDialog({
                       {kind}
                     </div>
                   )}
-                  <div className="text-[0.6875rem] truncate">{item.filename}</div>
+                  <div className="text-xs truncate">{item.filename}</div>
                 </button>
               ))}
             </div>

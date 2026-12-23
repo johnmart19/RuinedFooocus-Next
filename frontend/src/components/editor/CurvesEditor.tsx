@@ -228,7 +228,7 @@ export const CurvesEditor: React.FC<CurvesEditorProps> = ({
               onClick={() => setChannel(ch.key)}
               className={`flex-1 py-1 px-1.5 rounded flex items-center justify-center gap-1 cursor-pointer ${
                 active
-                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-semibold"
                   : "rf-btn-secondary"
               }`}
             >
@@ -237,7 +237,7 @@ export const CurvesEditor: React.FC<CurvesEditorProps> = ({
                 style={{ backgroundColor: ch.stroke }}
               />
               <span>{ch.label}</span>
-              {modified && <span className="text-[0.625rem]">*</span>}
+              {modified && <span className="text-xs">*</span>}
             </button>
           );
         })}
@@ -326,7 +326,7 @@ export const CurvesEditor: React.FC<CurvesEditorProps> = ({
         })}
       </svg>
 
-      <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+      <div className="text-xs text-[var(--rf-text-dim)]">
         {t(
           "Click the graph to add a point, drag points to shape the curve, or double-click an interior point to remove it.",
         )}
@@ -339,9 +339,7 @@ export const CurvesEditor: React.FC<CurvesEditorProps> = ({
           const maxX = isEndpoint ? x : activePoints[idx + 1][0] - MIN_X_GAP;
           return (
             <div key={idx} className="flex items-center gap-1.5">
-              <span className="w-10 text-[0.6875rem] text-[var(--rf-text-dim)] font-mono">
-                #{idx + 1}
-              </span>
+              <span className="w-10 text-xs text-[var(--rf-text-dim)] font-mono">#{idx + 1}</span>
               <input
                 type="number"
                 aria-label={`${activeMeta.label} ${t("In")} ${idx + 1}`}
@@ -351,7 +349,7 @@ export const CurvesEditor: React.FC<CurvesEditorProps> = ({
                 step={0.01}
                 value={Number(x.toFixed(2))}
                 onChange={(e) => updatePointAt(idx, Number(e.target.value), y)}
-                className="rf-input flex-1 px-1.5 py-0.5 text-[0.6875rem] disabled:opacity-60"
+                className="rf-input flex-1 px-1.5 py-0.5 text-xs disabled:opacity-60"
               />
               <span className="text-[var(--rf-text-dim)]">-&gt;</span>
               <input
@@ -362,14 +360,14 @@ export const CurvesEditor: React.FC<CurvesEditorProps> = ({
                 step={0.01}
                 value={Number(y.toFixed(2))}
                 onChange={(e) => updatePointAt(idx, x, Number(e.target.value))}
-                className="rf-input flex-1 px-1.5 py-0.5 text-[0.6875rem]"
+                className="rf-input flex-1 px-1.5 py-0.5 text-xs"
               />
               <button
                 type="button"
                 disabled={isEndpoint}
                 onClick={() => removePointAt(idx)}
                 title={t("Remove point")}
-                className="rf-btn-secondary px-1.5 py-0.5 text-[0.6875rem] disabled:opacity-30 cursor-pointer"
+                className="rf-btn-secondary px-1.5 py-0.5 text-xs disabled:opacity-30 cursor-pointer"
               >
                 ×
               </button>
@@ -383,7 +381,7 @@ export const CurvesEditor: React.FC<CurvesEditorProps> = ({
           type="button"
           disabled={activePoints.length >= MAX_POINTS}
           onClick={handleAddMidpoint}
-          className="rf-btn-secondary px-2 py-1 text-[0.6875rem] cursor-pointer disabled:opacity-40"
+          className="rf-btn-secondary px-2 py-1 text-xs cursor-pointer disabled:opacity-40"
         >
           {t("Add midpoint")}
         </button>
@@ -395,7 +393,7 @@ export const CurvesEditor: React.FC<CurvesEditorProps> = ({
               [1, 1],
             ])
           }
-          className="rf-btn-secondary px-2 py-1 text-[0.6875rem] cursor-pointer"
+          className="rf-btn-secondary px-2 py-1 text-xs cursor-pointer"
         >
           {t("Reset channel")}
         </button>
@@ -421,14 +419,14 @@ export const CurvesEditor: React.FC<CurvesEditorProps> = ({
               ],
             })
           }
-          className="rf-btn-secondary px-2 py-1 text-[0.6875rem] cursor-pointer"
+          className="rf-btn-secondary px-2 py-1 text-xs cursor-pointer"
         >
           {t("Reset all")}
         </button>
       </div>
 
       <div className="space-y-1">
-        <label className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Interpolation")}</label>
+        <label className="text-xs text-[var(--rf-text-dim)]">{t("Interpolation")}</label>
         <RfSelect
           size="sm"
           value={interpolation}

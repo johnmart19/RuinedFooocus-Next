@@ -635,7 +635,7 @@ export const EditorPage: React.FC = () => {
         ] as const
       ).map(([label, value, onValue]) => (
         <label key={label} className="space-y-1">
-          <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t(label)}</span>
+          <span className="text-xs text-[var(--rf-text-dim)]">{t(label)}</span>
           <input
             type="number"
             min={0}
@@ -651,7 +651,7 @@ export const EditorPage: React.FC = () => {
   );
   const featherField = (
     <label className="flex items-center justify-between gap-2">
-      <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Feather")}</span>
+      <span className="text-xs text-[var(--rf-text-dim)]">{t("Feather")}</span>
       <input
         type="number"
         min={0}
@@ -1210,11 +1210,11 @@ export const EditorPage: React.FC = () => {
                   title={item.filename}
                 >
                   {item.kind === "audio" || item.kind === "3d" ? (
-                    <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-[0.625rem] text-[var(--rf-text-muted)]">
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-xs text-[var(--rf-text-muted)]">
                       {item.kind === "audio" ? (
-                        <Music className="w-6 h-6 text-[var(--rf-accent)]" />
+                        <Music className="w-6 h-6 text-[var(--rf-accent-text)]" />
                       ) : (
-                        <Box className="w-6 h-6 text-[var(--rf-accent)]" />
+                        <Box className="w-6 h-6 text-[var(--rf-accent-text)]" />
                       )}
                       <span className="uppercase">{item.filename.split(".").pop()}</span>
                     </div>
@@ -1461,7 +1461,7 @@ export const EditorPage: React.FC = () => {
           type="button"
           aria-expanded={!task}
           onClick={() => (task ? setTaskId(null) : pickTask(activeTask("part", "inpaint")!))}
-          className="text-xs text-[var(--rf-accent)] hover:underline cursor-pointer"
+          className="text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
         >
           {task ? t("All tools and settings") : t("Back to the simple view")}
         </button>
@@ -1553,9 +1553,9 @@ export const EditorPage: React.FC = () => {
                           }
                         }
                       }}
-                      className={`px-2 py-0.5 rounded text-[0.6875rem] border cursor-pointer transition-colors ${
+                      className={`px-2 py-0.5 rounded text-xs border cursor-pointer transition-colors ${
                         actionCategory === cat.id
-                          ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)] font-medium"
+                          ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)] font-medium"
                           : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
                       }`}
                     >
@@ -1598,7 +1598,7 @@ export const EditorPage: React.FC = () => {
                       onClick={() => setCheckpoint(suggested[kind]!)}
                       className={`rounded-lg border px-2.5 py-1.5 text-xs cursor-pointer ${
                         checkpoint === suggested[kind]
-                          ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)] font-medium"
+                          ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)] font-medium"
                           : "bg-[var(--rf-bg-input)] border-[var(--rf-border)]"
                       }`}
                     >
@@ -1608,7 +1608,7 @@ export const EditorPage: React.FC = () => {
                 </div>
               )}
               {task?.model && capabilities && !suggested?.quick && (
-                <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+                <p className="text-xs text-[var(--rf-text-muted)]">
                   {t(
                     "No model that edits by words is installed. FLUX.2 Klein is a good one: get it on the Models page.",
                   )}
@@ -1629,7 +1629,7 @@ export const EditorPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => useAppStore.getState().openModels("images")}
-                    className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                    className="text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                   >
                     {t("Browse models")}
                   </button>
@@ -1670,12 +1670,12 @@ export const EditorPage: React.FC = () => {
                   })}
                   className="w-full"
                 />
-                <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+                <p className="text-xs text-[var(--rf-text-muted)]">
                   {t(
                     "Required model-only style adapter. Missing registered files are prepared on Run.",
                   )}
                 </p>
-                <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
+                <label className="text-xs text-[var(--rf-text-muted)] block">
                   {t("Krea2 style strength")} ({kreaStyleStrength.toFixed(2)})
                   <input
                     type="range"
@@ -1744,14 +1744,14 @@ export const EditorPage: React.FC = () => {
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
-                        <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                        <span className="text-xs text-[var(--rf-text-dim)]">
                           {t(
                             "Say what goes, and describe the new one: its color, the side you see.",
                           )}
                         </span>
                       </>
                     ) : (
-                      <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                      <span className="text-xs text-[var(--rf-text-dim)]">
                         {t("A photo of the exact product or person, so the model need not guess.")}
                       </span>
                     )}
@@ -1795,7 +1795,7 @@ export const EditorPage: React.FC = () => {
                   />
                   <span>
                     {t("Change only what I describe")}
-                    <span className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    <span className="block text-xs text-[var(--rf-text-dim)]">
                       {t(
                         "Asks the model to keep the rest. To be sure, use Inpaint and paint the area: nothing outside it changes.",
                       )}
@@ -1840,7 +1840,7 @@ export const EditorPage: React.FC = () => {
                   {t("Inpaint options")}
                 </div>
                 <label className="flex items-center gap-2">
-                  <span className="w-24 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  <span className="w-24 text-xs text-[var(--rf-text-dim)]">
                     {byInstruction ? t("Strength") : t("Inpaint denoise")}
                   </span>
                   <input
@@ -1863,9 +1863,7 @@ export const EditorPage: React.FC = () => {
                   </span>
                 </label>
                 <label className="flex items-center justify-between gap-2">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Mask grow (px)")}
-                  </span>
+                  <span className="text-xs text-[var(--rf-text-dim)]">{t("Mask grow (px)")}</span>
                   <input
                     type="number"
                     min={0}
@@ -1877,9 +1875,7 @@ export const EditorPage: React.FC = () => {
                   />
                 </label>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Resize mode")}
-                  </span>
+                  <span className="text-xs text-[var(--rf-text-dim)]">{t("Resize mode")}</span>
                   <RfSelect
                     size="sm"
                     value={imageResizeMode}
@@ -1945,7 +1941,7 @@ export const EditorPage: React.FC = () => {
                   }
                   className={`rounded-lg border px-1.5 py-1.5 cursor-pointer ${
                     spaceSides.includes(side)
-                      ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)] font-medium"
+                      ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)] font-medium"
                       : "bg-[var(--rf-bg-input)] border-[var(--rf-border)]"
                   }`}
                 >
@@ -1968,7 +1964,7 @@ export const EditorPage: React.FC = () => {
                   onClick={() => setSpaceAmount(amount)}
                   className={`rounded-lg border px-1.5 py-1.5 cursor-pointer ${
                     spaceAmount === amount
-                      ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)] font-medium"
+                      ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)] font-medium"
                       : "bg-[var(--rf-bg-input)] border-[var(--rf-border)]"
                   }`}
                 >
@@ -2023,9 +2019,7 @@ export const EditorPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <label className="space-y-1">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                  {t("Target W (0=auto)")}
-                </span>
+                <span className="text-xs text-[var(--rf-text-dim)]">{t("Target W (0=auto)")}</span>
                 <input
                   type="number"
                   min={0}
@@ -2037,9 +2031,7 @@ export const EditorPage: React.FC = () => {
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                  {t("Target H (0=auto)")}
-                </span>
+                <span className="text-xs text-[var(--rf-text-dim)]">{t("Target H (0=auto)")}</span>
                 <input
                   type="number"
                   min={0}
@@ -2073,7 +2065,7 @@ export const EditorPage: React.FC = () => {
               onDownloaded={afterToolDownload}
             />
             <label
-              className="flex items-center gap-2 text-[0.6875rem] text-[var(--rf-text-muted)] cursor-pointer"
+              className="flex items-center gap-2 text-xs text-[var(--rf-text-muted)] cursor-pointer"
               title={t("Run removal even when the image already has alpha.")}
             >
               <input
@@ -2108,7 +2100,7 @@ export const EditorPage: React.FC = () => {
               </div>
             )}
             <label className="flex items-center justify-between gap-2">
-              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Seed")}</span>
+              <span className="text-xs text-[var(--rf-text-dim)]">{t("Seed")}</span>
               <input
                 type="number"
                 value={seedvr2Seed}
@@ -2126,7 +2118,7 @@ export const EditorPage: React.FC = () => {
               (capabilities?.downloads?.[action]?.length ?? 0) >
               0 && (
               <div className="space-y-1">
-                <label className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
+                <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
                   {t("Vision model")}
                 </label>
                 <ToolModelSelect
@@ -2151,9 +2143,7 @@ export const EditorPage: React.FC = () => {
             {action === "detect" && (
               <>
                 <div className="space-y-1">
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">
-                    {t("Class filter")}
-                  </label>
+                  <label className="text-xs text-[var(--rf-text-muted)]">{t("Class filter")}</label>
                   <RfSelect
                     size="sm"
                     value={detectClass}
@@ -2164,9 +2154,7 @@ export const EditorPage: React.FC = () => {
                   />
                 </div>
                 <label className="flex items-center justify-between gap-2">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Max objects")}
-                  </span>
+                  <span className="text-xs text-[var(--rf-text-dim)]">{t("Max objects")}</span>
                   <input
                     type="number"
                     min={1}
@@ -2182,9 +2170,7 @@ export const EditorPage: React.FC = () => {
             {action === "segment" && (
               <>
                 <div className="space-y-1">
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">
-                    {t("Segment by")}
-                  </label>
+                  <label className="text-xs text-[var(--rf-text-muted)]">{t("Segment by")}</label>
                   <RfSelect
                     size="sm"
                     value={segmentBy}
@@ -2206,7 +2192,7 @@ export const EditorPage: React.FC = () => {
                       placeholder={t("person:2, dog")}
                       className="rf-input w-full px-2 py-1"
                     />
-                    <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    <div className="text-xs text-[var(--rf-text-dim)]">
                       {t("Comma-separated categories; :N asks for up to N of each.")}
                     </div>
                   </div>
@@ -2214,7 +2200,7 @@ export const EditorPage: React.FC = () => {
                 {segmentBy !== "points" && (
                   <div className="grid grid-cols-2 gap-2 items-center">
                     <label className="flex items-center justify-between gap-2">
-                      <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                      <span className="text-xs text-[var(--rf-text-dim)]">
                         {t("Max instances")}
                       </span>
                       <input
@@ -2237,9 +2223,7 @@ export const EditorPage: React.FC = () => {
                   </div>
                 )}
                 <div className="space-y-1">
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">
-                    {t("Output mode")}
-                  </label>
+                  <label className="text-xs text-[var(--rf-text-muted)]">{t("Output mode")}</label>
                   <div className="flex gap-1.5">
                     {(["cutout", "mask"] as const).map((mode) => (
                       <button
@@ -2248,7 +2232,7 @@ export const EditorPage: React.FC = () => {
                         onClick={() => setSegmentOutput(mode)}
                         className={`flex-1 py-1 rounded capitalize cursor-pointer ${
                           segmentOutput === mode
-                            ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                            ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-semibold"
                             : "rf-btn-secondary"
                         }`}
                       >
@@ -2258,9 +2242,7 @@ export const EditorPage: React.FC = () => {
                   </div>
                 </div>
                 <label className="flex items-center gap-2">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Refine passes")}
-                  </span>
+                  <span className="text-xs text-[var(--rf-text-dim)]">{t("Refine passes")}</span>
                   <input
                     type="range"
                     min={0}
@@ -2272,10 +2254,7 @@ export const EditorPage: React.FC = () => {
                   />
                   <span className="w-5 text-right font-mono">{segmentRefine}</span>
                 </label>
-                <div
-                  className="text-[0.6875rem] text-[var(--rf-text-dim)]"
-                  hidden={segmentBy !== "points"}
-                >
+                <div className="text-xs text-[var(--rf-text-dim)]" hidden={segmentBy !== "points"}>
                   {t("Points placed")}:{" "}
                   <span className="text-emerald-400 font-semibold">
                     +{segmentPoints.filter((p) => p.positive).length}
@@ -2289,7 +2268,7 @@ export const EditorPage: React.FC = () => {
             )}
 
             <label className="flex items-center gap-2">
-              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Threshold")}</span>
+              <span className="text-xs text-[var(--rf-text-dim)]">{t("Threshold")}</span>
               <input
                 type="range"
                 min={0.05}
@@ -2309,7 +2288,7 @@ export const EditorPage: React.FC = () => {
             {(capabilities?.wevisone_models?.length ?? 0) > 0 ||
             (capabilities?.downloads?.wevisone?.length ?? 0) > 0 ? (
               <div className="space-y-1">
-                <label className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
+                <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
                   {t("WeVisOne model")}
                 </label>
                 <ToolModelSelect
@@ -2324,13 +2303,13 @@ export const EditorPage: React.FC = () => {
                 />
               </div>
             ) : (
-              <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+              <div className="text-xs text-[var(--rf-text-dim)]">
                 {t("No WeVisOne-VL 2B or 4B encoder installed in models/clip.")}
               </div>
             )}
 
             <div className="space-y-1">
-              <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+              <label className="text-xs text-[var(--rf-text-muted)]">
                 {action === "wevisone-detect" ? t("Object labels") : t("Subject description")}
               </label>
               <textarea
@@ -2348,9 +2327,7 @@ export const EditorPage: React.FC = () => {
 
             {action === "wevisone-matte" && (
               <div className="space-y-1">
-                <label className="text-[0.6875rem] text-[var(--rf-text-muted)]">
-                  {t("Output type")}
-                </label>
+                <label className="text-xs text-[var(--rf-text-muted)]">{t("Output type")}</label>
                 <RfSelect
                   size="sm"
                   value={wevisoneOutput}
@@ -2367,9 +2344,7 @@ export const EditorPage: React.FC = () => {
             )}
 
             <label className="flex items-center justify-between gap-2">
-              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                {t("Max answer length")}
-              </span>
+              <span className="text-xs text-[var(--rf-text-dim)]">{t("Max answer length")}</span>
               <input
                 type="number"
                 min={1}
@@ -2388,7 +2363,7 @@ export const EditorPage: React.FC = () => {
         {action === "adjust-image" && (
           <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
             <div className="space-y-1">
-              <label className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
+              <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
                 {t("Adjustment mode")}
               </label>
               <RfSelect
@@ -2420,9 +2395,7 @@ export const EditorPage: React.FC = () => {
             ) : utilityType === "glsl-effect" ? (
               <>
                 <div className="space-y-1">
-                  <label className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Effect")}
-                  </label>
+                  <label className="text-xs text-[var(--rf-text-dim)]">{t("Effect")}</label>
                   <RfSelect
                     size="sm"
                     value={shaderEffect}
@@ -2437,9 +2410,7 @@ export const EditorPage: React.FC = () => {
                   />
                 </div>
                 <label className="flex items-center gap-2">
-                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Amount")}
-                  </span>
+                  <span className="w-16 text-xs text-[var(--rf-text-dim)]">{t("Amount")}</span>
                   <input
                     type="range"
                     min={
@@ -2456,9 +2427,7 @@ export const EditorPage: React.FC = () => {
                 {shaderEffect === "levels" && (
                   <>
                     <label className="flex items-center gap-2">
-                      <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
-                        {t("Gamma")}
-                      </span>
+                      <span className="w-16 text-xs text-[var(--rf-text-dim)]">{t("Gamma")}</span>
                       <input
                         type="range"
                         min={0.2}
@@ -2472,9 +2441,7 @@ export const EditorPage: React.FC = () => {
                     </label>
                     <div className="grid grid-cols-2 gap-2">
                       <label className="space-y-0.5">
-                        <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                          {t("Black")}
-                        </span>
+                        <span className="text-xs text-[var(--rf-text-dim)]">{t("Black")}</span>
                         <input
                           type="number"
                           min={0}
@@ -2486,9 +2453,7 @@ export const EditorPage: React.FC = () => {
                         />
                       </label>
                       <label className="space-y-0.5">
-                        <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                          {t("White")}
-                        </span>
+                        <span className="text-xs text-[var(--rf-text-dim)]">{t("White")}</span>
                         <input
                           type="number"
                           min={0}
@@ -2504,9 +2469,7 @@ export const EditorPage: React.FC = () => {
                 )}
                 {shaderEffect === "posterize" && (
                   <label className="flex items-center justify-between gap-2">
-                    <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                      {t("Levels")}
-                    </span>
+                    <span className="text-xs text-[var(--rf-text-dim)]">{t("Levels")}</span>
                     <input
                       type="number"
                       min={2}
@@ -2521,9 +2484,7 @@ export const EditorPage: React.FC = () => {
             ) : (
               <>
                 <label className="flex items-center gap-2">
-                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Radius")}
-                  </span>
+                  <span className="w-16 text-xs text-[var(--rf-text-dim)]">{t("Radius")}</span>
                   <input
                     type="range"
                     min={1}
@@ -2536,9 +2497,7 @@ export const EditorPage: React.FC = () => {
                   <span className="w-8 text-right font-mono">{filterRadius}</span>
                 </label>
                 <label className="flex items-center gap-2">
-                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Sigma")}
-                  </span>
+                  <span className="w-16 text-xs text-[var(--rf-text-dim)]">{t("Sigma")}</span>
                   <input
                     type="range"
                     min={0.1}
@@ -2551,9 +2510,7 @@ export const EditorPage: React.FC = () => {
                   <span className="w-8 text-right font-mono">{filterSigma.toFixed(1)}</span>
                 </label>
                 <label className="flex items-center gap-2">
-                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Strength")}
-                  </span>
+                  <span className="w-16 text-xs text-[var(--rf-text-dim)]">{t("Strength")}</span>
                   <input
                     type="range"
                     min={0}
@@ -2566,9 +2523,7 @@ export const EditorPage: React.FC = () => {
                   <span className="w-10 text-right font-mono">{filterStrength.toFixed(2)}</span>
                 </label>
                 <label className="flex items-center gap-2">
-                  <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Factor")}
-                  </span>
+                  <span className="w-16 text-xs text-[var(--rf-text-dim)]">{t("Factor")}</span>
                   <input
                     type="range"
                     min={0.1}
@@ -2637,9 +2592,7 @@ export const EditorPage: React.FC = () => {
               </div>
             )}
             <div className="space-y-1">
-              <label className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                {t("Blend mode")}
-              </label>
+              <label className="text-xs text-[var(--rf-text-dim)]">{t("Blend mode")}</label>
               <RfSelect
                 size="sm"
                 value={composeMode}
@@ -2654,7 +2607,7 @@ export const EditorPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-2 gap-2">
               <label className="space-y-0.5">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">X</span>
+                <span className="text-xs text-[var(--rf-text-dim)]">X</span>
                 <input
                   type="number"
                   value={composeX}
@@ -2663,7 +2616,7 @@ export const EditorPage: React.FC = () => {
                 />
               </label>
               <label className="space-y-0.5">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">Y</span>
+                <span className="text-xs text-[var(--rf-text-dim)]">Y</span>
                 <input
                   type="number"
                   value={composeY}
@@ -2672,9 +2625,7 @@ export const EditorPage: React.FC = () => {
                 />
               </label>
               <label className="space-y-0.5">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                  {t("Width (0=auto)")}
-                </span>
+                <span className="text-xs text-[var(--rf-text-dim)]">{t("Width (0=auto)")}</span>
                 <input
                   type="number"
                   min={0}
@@ -2684,9 +2635,7 @@ export const EditorPage: React.FC = () => {
                 />
               </label>
               <label className="space-y-0.5">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                  {t("Height (0=auto)")}
-                </span>
+                <span className="text-xs text-[var(--rf-text-dim)]">{t("Height (0=auto)")}</span>
                 <input
                   type="number"
                   min={0}
@@ -2760,7 +2709,7 @@ export const EditorPage: React.FC = () => {
             )}
             <div className="grid grid-cols-2 gap-2">
               <label className="space-y-0.5">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Columns")}</span>
+                <span className="text-xs text-[var(--rf-text-dim)]">{t("Columns")}</span>
                 <input
                   type="number"
                   min={1}
@@ -2771,7 +2720,7 @@ export const EditorPage: React.FC = () => {
                 />
               </label>
               <label className="space-y-0.5">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Padding")}</span>
+                <span className="text-xs text-[var(--rf-text-dim)]">{t("Padding")}</span>
                 <input
                   type="number"
                   min={0}
@@ -2782,9 +2731,7 @@ export const EditorPage: React.FC = () => {
                 />
               </label>
               <label className="space-y-0.5">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                  {t("Cell width")}
-                </span>
+                <span className="text-xs text-[var(--rf-text-dim)]">{t("Cell width")}</span>
                 <input
                   type="number"
                   min={64}
@@ -2796,9 +2743,7 @@ export const EditorPage: React.FC = () => {
                 />
               </label>
               <label className="space-y-0.5">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                  {t("Cell height")}
-                </span>
+                <span className="text-xs text-[var(--rf-text-dim)]">{t("Cell height")}</span>
                 <input
                   type="number"
                   min={64}
@@ -2816,7 +2761,7 @@ export const EditorPage: React.FC = () => {
         {action === "image-transform" && (
           <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
             <div className="space-y-1">
-              <label className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
+              <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
                 {t("Transform operation")}
               </label>
               <RfSelect
@@ -2834,7 +2779,7 @@ export const EditorPage: React.FC = () => {
             {(transformOp === "resize" || transformOp === "crop") && (
               <div className="grid grid-cols-2 gap-2">
                 <label className="space-y-0.5">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Width")}</span>
+                  <span className="text-xs text-[var(--rf-text-dim)]">{t("Width")}</span>
                   <input
                     type="number"
                     min={0}
@@ -2845,7 +2790,7 @@ export const EditorPage: React.FC = () => {
                   />
                 </label>
                 <label className="space-y-0.5">
-                  <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Height")}</span>
+                  <span className="text-xs text-[var(--rf-text-dim)]">{t("Height")}</span>
                   <input
                     type="number"
                     min={0}
@@ -2866,7 +2811,7 @@ export const EditorPage: React.FC = () => {
                   ] as const
                 ).map(([label, value, onValue]) => (
                   <label key={label} className="space-y-0.5">
-                    <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{label}</span>
+                    <span className="text-xs text-[var(--rf-text-dim)]">{label}</span>
                     <input
                       type="number"
                       min={0}
@@ -2883,7 +2828,7 @@ export const EditorPage: React.FC = () => {
               <>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">
+                    <label className="text-xs text-[var(--rf-text-dim)] block mb-1">
                       {t("Fit")}
                     </label>
                     <RfSelect
@@ -2895,21 +2840,25 @@ export const EditorPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">
+                    <label className="text-xs text-[var(--rf-text-dim)] block mb-1">
                       {t("Interpolation")}
                     </label>
                     <RfSelect
                       size="sm"
                       value={transformInterp}
                       onChange={setTransformInterp}
-                      options={namedChoices(capabilities?.transform_interpolations, TOOL_CHOICES.SCALING, t)}
+                      options={namedChoices(
+                        capabilities?.transform_interpolations,
+                        TOOL_CHOICES.SCALING,
+                        t,
+                      )}
                       className="w-full"
                     />
                   </div>
                 </div>
                 {transformInterp === "amd-fsr" && (
                   <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">
+                    <label className="text-xs text-[var(--rf-text-dim)] block mb-1">
                       {t("AMD FSR version")}
                     </label>
                     <RfSelect
@@ -2927,21 +2876,25 @@ export const EditorPage: React.FC = () => {
             )}
             {transformOp === "rotate" && (
               <div>
-                <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">
+                <label className="text-xs text-[var(--rf-text-dim)] block mb-1">
                   {t("Rotation")}
                 </label>
                 <RfSelect
                   size="sm"
                   value={transformRotation}
                   onChange={setTransformRotation}
-                  options={namedChoices(capabilities?.transform_rotations?.filter((id) => id !== "none"), TOOL_CHOICES.TURNS, t)}
+                  options={namedChoices(
+                    capabilities?.transform_rotations?.filter((id) => id !== "none"),
+                    TOOL_CHOICES.TURNS,
+                    t,
+                  )}
                   className="w-full"
                 />
               </div>
             )}
             {transformOp === "flip" && (
               <div>
-                <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">
+                <label className="text-xs text-[var(--rf-text-dim)] block mb-1">
                   {t("Direction")}
                 </label>
                 <RfSelect
@@ -2955,9 +2908,7 @@ export const EditorPage: React.FC = () => {
             )}
             {transformOp === "straighten" && (
               <label className="flex items-center gap-2">
-                <span className="w-16 text-[0.6875rem] text-[var(--rf-text-dim)]">
-                  {t("Angle")}
-                </span>
+                <span className="w-16 text-xs text-[var(--rf-text-dim)]">{t("Angle")}</span>
                 <input
                   type="range"
                   min={-45}
@@ -2971,7 +2922,7 @@ export const EditorPage: React.FC = () => {
               </label>
             )}
             {cropsToMask && (
-              <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+              <p className="text-xs text-[var(--rf-text-dim)]">
                 {t("Paint over the part to keep. The picture is cropped to it.")}
               </p>
             )}
@@ -2981,7 +2932,7 @@ export const EditorPage: React.FC = () => {
                 {featherField}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-dim)] block mb-1">
+                    <label className="text-xs text-[var(--rf-text-dim)] block mb-1">
                       {t("Padding style")}
                     </label>
                     <RfSelect
@@ -2998,9 +2949,7 @@ export const EditorPage: React.FC = () => {
                   </div>
                   {transformPaddingStyle === "color" && (
                     <label className="space-y-0.5">
-                      <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                        {t("Color")}
-                      </span>
+                      <span className="text-xs text-[var(--rf-text-dim)]">{t("Color")}</span>
                       <input
                         type="text"
                         value={transformPaddingColor}
@@ -3018,7 +2967,7 @@ export const EditorPage: React.FC = () => {
         {action === "image-color" && (
           <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
             <div className="space-y-1">
-              <label className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
+              <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
                 {t("Color operation")}
               </label>
               <RfSelect
@@ -3188,7 +3137,7 @@ export const EditorPage: React.FC = () => {
             )}
             {colorOp === "sdr-to-hdr" && (
               <label className="flex items-center gap-2">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Luminance")}</span>
+                <span className="text-xs text-[var(--rf-text-dim)]">{t("Luminance")}</span>
                 <input
                   type="number"
                   min={100}
@@ -3206,7 +3155,7 @@ export const EditorPage: React.FC = () => {
         {action === "image-mask" && (
           <div className="rf-panel rounded-xl p-3 space-y-2.5 text-xs">
             <div className="space-y-1">
-              <label className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
+              <label className="text-xs font-semibold text-[var(--rf-text-muted)]">
                 {t("Mask operation")}
               </label>
               <RfSelect
@@ -3223,9 +3172,7 @@ export const EditorPage: React.FC = () => {
             </div>
             {maskOp === "grow" && (
               <label className="flex items-center justify-between gap-2">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                  {t("Expand (px)")}
-                </span>
+                <span className="text-xs text-[var(--rf-text-dim)]">{t("Expand (px)")}</span>
                 <input
                   type="number"
                   min={-256}
@@ -3250,7 +3197,7 @@ export const EditorPage: React.FC = () => {
               <div className="grid grid-cols-4 gap-1.5">
                 {(["left", "top", "right", "bottom"] as const).map((edge) => (
                   <label key={edge} className="space-y-0.5">
-                    <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    <span className="text-xs text-[var(--rf-text-dim)]">
                       {
                         {
                           left: t("Left"),
@@ -3299,7 +3246,7 @@ export const EditorPage: React.FC = () => {
             )}
             {maskOp === "threshold" && (
               <label className="flex items-center gap-2">
-                <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Threshold")}</span>
+                <span className="text-xs text-[var(--rf-text-dim)]">{t("Threshold")}</span>
                 <input
                   type="range"
                   min={0}
@@ -3423,7 +3370,7 @@ export const EditorPage: React.FC = () => {
                     key={step.id}
                     className={`px-2 py-1 rounded ${
                       i === wf.current_step
-                        ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                        ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-semibold"
                         : i < wf.current_step
                           ? "text-[var(--rf-success)] line-through"
                           : "text-[var(--rf-text-muted)]"
@@ -3474,7 +3421,7 @@ export const EditorPage: React.FC = () => {
               <span className="font-semibold text-[var(--rf-text-muted)]">
                 {t("RGB Histogram")}
               </span>
-              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+              <span className="text-xs text-[var(--rf-text-dim)]">
                 {histogram.source?.width}×{histogram.source?.height} ·{" "}
                 {histogram.source?.working_mode}
               </span>

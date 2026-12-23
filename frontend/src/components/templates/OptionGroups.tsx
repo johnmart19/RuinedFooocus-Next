@@ -50,7 +50,7 @@ export function OptionGroups<T extends Grouped>({
         {nodeSections(nestUnderParents(options)).map((section, index) =>
           section.title ? (
             <div key={`${section.title}-${index}`} className="space-y-2.5 pt-1">
-              <div className="border-b border-[var(--rf-border)] pb-1 text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
+              <div className="border-b border-[var(--rf-border)] pb-1 text-xs font-semibold text-[var(--rf-text-muted)]">
                 {section.title}
               </div>
               {section.items.map(show)}
@@ -69,11 +69,11 @@ export function OptionGroups<T extends Grouped>({
       {groups.map((group) => (
         <div key={group} className="space-y-2.5 pt-1">
           <div className="border-b border-[var(--rf-border)] pb-1">
-            <div className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
+            <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
               {t(GROUPS[group].title)}
             </div>
             {GROUPS[group].hint && (
-              <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+              <div className="text-xs text-[var(--rf-text-dim)]">
                 {t(GROUPS[group].hint as string)}
               </div>
             )}

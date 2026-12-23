@@ -67,9 +67,9 @@ export function DataFileField({
 
   return (
     <div className="space-y-1.5 text-xs">
-      <label htmlFor={id} className="block text-[var(--rf-text-muted)] text-[0.6875rem]">
+      <label htmlFor={id} className="block text-[var(--rf-text-muted)] text-xs">
         {label}
-        {required && <span className="text-[var(--rf-accent)]"> *</span>}
+        {required && <span className="text-[var(--rf-accent-text)]"> *</span>}
       </label>
       {paths.map((path) => (
         <div

@@ -83,7 +83,7 @@ export function ChatJobCard({
               setStopping(true);
               cancelJob(jobId).catch(() => setStopping(false));
             }}
-            className="rf-btn-secondary shrink-0 px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+            className="rf-btn-secondary shrink-0 px-2 py-0.5 text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
           >
             <Square className="w-3 h-3 fill-current" />
             {t("Stop")}
@@ -133,14 +133,14 @@ export function ChatJobCard({
               <button
                 type="button"
                 onClick={() => onOpenEditor(item.path)}
-                className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+                className="rf-btn-secondary px-2 py-0.5 text-xs inline-flex items-center gap-1 cursor-pointer"
               >
                 <ExternalLink className="w-3 h-3" />
                 <span>{t("Open in Editor")}</span>
               </button>
               <HandoffActions
                 file={{ path: item.path, url, filename: item.filename }}
-                buttonClassName="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                buttonClassName="rf-btn-secondary px-2 py-0.5 text-xs inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                 iconClassName="w-3 h-3"
               />
             </div>

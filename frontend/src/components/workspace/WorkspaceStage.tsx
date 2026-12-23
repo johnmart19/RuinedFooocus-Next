@@ -213,9 +213,7 @@ export const WorkspaceStage: React.FC<{
             onClick={() => setWorkspaceTask(caps.workspace, "process")}
             className="rf-btn-secondary min-h-8 px-3 text-xs inline-flex items-center gap-1.5"
           >
-            {caps.isAudioCpp
-              ? t("Transcribe or edit a recording")
-              : t("Edit or remix a recording")}
+            {caps.isAudioCpp ? t("Transcribe or edit a recording") : t("Edit or remix a recording")}
           </button>
         </div>
       );
@@ -361,7 +359,7 @@ export const WorkspaceStage: React.FC<{
                       {splitPace(activeJob.status_text || "").pace}
                     </span>
                   )}
-                  <span className="text-[var(--rf-accent)]">
+                  <span className="text-[var(--rf-accent-text)]">
                     {activeJob.progress != null && `${Math.round(activeJob.progress * 100)}%`}
                   </span>
                 </span>
@@ -401,17 +399,17 @@ export const WorkspaceStage: React.FC<{
             >
               {item.kind === "audio" ? (
                 <>
-                  <Music className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" />
+                  <Music className="w-3.5 h-3.5 text-[var(--rf-accent-text)] shrink-0" />
                   <span className="max-w-36 truncate">{item.filename}</span>
                 </>
               ) : item.kind === "3d" ? (
                 <>
-                  <Box className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" />
+                  <Box className="w-3.5 h-3.5 text-[var(--rf-accent-text)] shrink-0" />
                   <span className="max-w-36 truncate">{item.filename}</span>
                 </>
               ) : item.kind === "video" ? (
                 <>
-                  <Film className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" />
+                  <Film className="w-3.5 h-3.5 text-[var(--rf-accent-text)] shrink-0" />
                   <span className="max-w-36 truncate">{item.filename}</span>
                 </>
               ) : (
@@ -493,7 +491,7 @@ function ResultBar({
     "p-1.5 rounded-md text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-surface)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)]";
   return (
     <div className="flex items-center gap-2 px-3 py-1.5 border-b border-[var(--rf-border)] min-w-0">
-      <Icon className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" aria-hidden />
+      <Icon className="w-3.5 h-3.5 text-[var(--rf-accent-text)] shrink-0" aria-hidden />
       <div className="min-w-0 flex-1 leading-tight">
         <div className="text-xs font-medium truncate" title={name}>
           {name}
@@ -505,7 +503,7 @@ function ResultBar({
           )}
         </div>
         {usedPrompt && (
-          <div className="text-[0.6875rem] text-[var(--rf-text-muted)] truncate" title={usedPrompt}>
+          <div className="text-xs text-[var(--rf-text-muted)] truncate" title={usedPrompt}>
             {usedPrompt}
           </div>
         )}
@@ -515,7 +513,7 @@ function ResultBar({
           type="button"
           onClick={() => onUsePrompt(usedPrompt)}
           title={t("Put this result's prompt back in the prompt box")}
-          className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-md text-[0.6875rem] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-surface)] cursor-pointer shrink-0"
+          className="hidden sm:flex items-center gap-1 px-2 py-1 rounded-md text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-surface)] cursor-pointer shrink-0"
         >
           <CornerDownLeft className="w-3 h-3" />
           {t("Use this prompt")}
@@ -523,15 +521,15 @@ function ResultBar({
       )}
       <div className="flex items-center gap-0.5 shrink-0">
         {onEdit && (
-        <button
-          type="button"
-          onClick={onEdit}
-          className="rf-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 cursor-pointer mr-1"
-          title={t("Open in workflow editor")}
-        >
-          <PenTool className="w-3.5 h-3.5" />
-          <span>{editLabel}</span>
-        </button>
+          <button
+            type="button"
+            onClick={onEdit}
+            className="rf-btn-secondary px-2.5 py-1 text-xs flex items-center gap-1 cursor-pointer mr-1"
+            title={t("Open in workflow editor")}
+          >
+            <PenTool className="w-3.5 h-3.5" />
+            <span>{editLabel}</span>
+          </button>
         )}
         <HandoffActions
           file={file}

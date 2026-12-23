@@ -165,7 +165,7 @@ export function TaskBrowser({
       <div className="min-w-0 flex-1 space-y-3">
         {family && (
           <div className="flex items-center gap-2 text-xs">
-            <span className="px-2 py-1 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]">
+            <span className="px-2 py-1 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]">
               {t("For {model}", { model: family })}
             </span>
             {onClearFamily && (
@@ -190,7 +190,7 @@ export function TaskBrowser({
                 }}
                 className={`px-2.5 py-1 rounded text-xs cursor-pointer ${
                   task === entry.name
-                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-semibold"
                     : "rf-btn-secondary"
                 }`}
               >
@@ -248,7 +248,10 @@ export function TaskBrowser({
                 <div className="w-full aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
                   {row.audio_preview_url && !row.thumbnail_url ? (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[var(--rf-text-muted)]">
-                      <Music2 aria-hidden className="size-8 text-[var(--rf-accent)] opacity-80" />
+                      <Music2
+                        aria-hidden
+                        className="size-8 text-[var(--rf-accent-text)] opacity-80"
+                      />
                       <span
                         role="button"
                         tabIndex={0}
@@ -263,7 +266,7 @@ export function TaskBrowser({
                             toggleAudioPreview(row.audio_preview_url!);
                           }
                         }}
-                        className="rf-btn-secondary px-2.5 py-1 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+                        className="rf-btn-secondary px-2.5 py-1 text-xs inline-flex items-center gap-1 cursor-pointer"
                       >
                         {playingAudio === row.audio_preview_url ? (
                           <Pause className="w-3 h-3" />
@@ -290,12 +293,12 @@ export function TaskBrowser({
                     />
                   )}
                   {row.family && row.family.toLowerCase() !== "none" && (
-                    <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
+                    <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-xs text-white uppercase">
                       {row.family}
                     </span>
                   )}
                 </div>
-                <div className="p-2.5 space-y-1 text-[0.6875rem]">
+                <div className="p-2.5 space-y-1 text-xs">
                   <div className="text-xs font-medium line-clamp-2">{t(row.title)}</div>
                   <div className="flex items-center justify-between text-[var(--rf-text-dim)]">
                     {/* Download size, or the size on disk once installed. */}

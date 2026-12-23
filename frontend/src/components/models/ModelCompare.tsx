@@ -110,7 +110,7 @@ export const ModelCompare: React.FC<{
         <Gauge className="w-3.5 h-3.5" />
         <span>{t("Compare on this PC")}</span>
       </div>
-      <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+      <p className="text-xs text-[var(--rf-text-dim)]">
         {t("Draws the same picture twice with each model and compares time and GPU memory.")}
       </p>
       <RfSelect
@@ -147,7 +147,7 @@ export const ModelCompare: React.FC<{
                 {result.image && (
                   <img src={mediaUrl(result.image)} alt="" className="w-full rounded" />
                 )}
-                <figcaption className="text-[0.6875rem]">
+                <figcaption className="text-xs">
                   <div className="truncate" title={index ? other : model.name}>
                     {index ? other : model.name}
                   </div>

@@ -43,7 +43,7 @@ const Phrases: React.FC<{
   onText: (change: (text: string) => string) => void;
 }> = ({ title, phrases, text, onText }) => (
   <div className="space-y-1">
-    <div className="text-[0.6875rem] text-[var(--rf-text-muted)]">{title}</div>
+    <div className="text-xs text-[var(--rf-text-muted)]">{title}</div>
     <div className="flex flex-wrap gap-1">
       {phrases.map(({ label, words }) => {
         const used = hasTriggerWords(text, words);
@@ -56,9 +56,9 @@ const Phrases: React.FC<{
             onClick={() =>
               onText((current) => (used ? removeTriggerWords : addTriggerWords)(current, words))
             }
-            className={`inline-flex items-start gap-1 text-left px-1.5 py-0.5 rounded border text-[0.6875rem] cursor-pointer break-words min-w-0 ${
+            className={`inline-flex items-start gap-1 text-left px-1.5 py-0.5 rounded border text-xs cursor-pointer break-words min-w-0 ${
               used
-                ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)]"
                 : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] hover:bg-[var(--rf-bg-hover)]"
             }`}
           >
@@ -83,12 +83,12 @@ const Notice: React.FC<{ text: string; action: string; onAction: () => void }> =
   action,
   onAction,
 }) => (
-  <div className="rf-panel rounded-lg p-2.5 text-[0.6875rem] text-[var(--rf-text-muted)]">
+  <div className="rf-panel rounded-lg p-2.5 text-xs text-[var(--rf-text-muted)]">
     {text}{" "}
     <button
       type="button"
       onClick={onAction}
-      className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+      className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
     >
       {action}
     </button>
@@ -258,9 +258,7 @@ export const ChosenLoras: React.FC<{
             )}
             {presets.length > 0 && (
               <div className="space-y-1">
-                <div className="text-[0.6875rem] text-[var(--rf-text-muted)]">
-                  {t("Maker's presets")}
-                </div>
+                <div className="text-xs text-[var(--rf-text-muted)]">{t("Maker's presets")}</div>
                 <RfSelect
                   size="sm"
                   className="w-full"
@@ -291,13 +289,13 @@ export const ChosenLoras: React.FC<{
                   ]}
                 />
                 {automatic && lora.own_clothes && presetIn(text, presets) < 0 && (
-                  <p className="text-[0.625rem] text-[var(--rf-text-dim)]">
+                  <p className="text-xs text-[var(--rf-text-dim)]">
                     {t("Write the clothes in your prompt, for example: white swimsuit, straw hat.")}{" "}
                     {lora.strength > OWN_CLOTHES_STRENGTH && (
                       <button
                         type="button"
                         onClick={() => change(lora.name, { strength: OWN_CLOTHES_STRENGTH })}
-                        className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+                        className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                       >
                         {t("Usual outfit still visible? Set the strength to {value}", {
                           value: OWN_CLOTHES_STRENGTH,
@@ -322,7 +320,7 @@ export const ChosenLoras: React.FC<{
               <Phrases title={t("Trigger words")} phrases={words} text={text} onText={onText} />
             )}
             {(presets.length > 0 || words.length > 0) && (
-              <p className="text-[0.625rem] text-[var(--rf-text-dim)]">
+              <p className="text-xs text-[var(--rf-text-dim)]">
                 {lora.place
                   ? t("Goes into this character's text, where you can edit it.")
                   : t("Goes into your prompt, where you can edit it.")}
@@ -330,7 +328,7 @@ export const ChosenLoras: React.FC<{
             )}
             {own?.text && (
               <CollapsibleSection title={t("Maker's notes")} defaultOpen={false}>
-                <p className="whitespace-pre-wrap break-words text-[0.6875rem] text-[var(--rf-text-muted)] max-h-64 overflow-y-auto">
+                <p className="whitespace-pre-wrap break-words text-xs text-[var(--rf-text-muted)] max-h-64 overflow-y-auto">
                   {own.text}
                 </p>
               </CollapsibleSection>

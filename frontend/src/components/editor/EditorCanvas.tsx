@@ -297,7 +297,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Clear ({points.length})</span>
               </button>
-              <span className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+              <span className="text-xs text-[var(--rf-text-muted)]">
                 {t("Left-click: include • Right-click: exclude")}
               </span>
             </>
@@ -321,7 +321,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                   {t("Clear")} ({boxes.length})
                 </span>
               </button>
-              <span className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+              <span className="text-xs text-[var(--rf-text-muted)]">
                 {t("Drag on the image to draw a box around each object.")}
               </span>
             </>
@@ -332,7 +332,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                 onClick={() => setEraser(false)}
                 className={`px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer ${
                   !eraser
-                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]"
                     : "rf-btn-secondary"
                 }`}
               >
@@ -342,7 +342,9 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               <button
                 onClick={() => setEraser(true)}
                 className={`px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer ${
-                  eraser ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]" : "rf-btn-secondary"
+                  eraser
+                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]"
+                    : "rf-btn-secondary"
                 }`}
               >
                 <Eraser className="w-3.5 h-3.5" />
@@ -402,7 +404,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               onClick={() => setCompareBefore(!compareBefore)}
               className={`px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer ${
                 compareBefore
-                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]"
                   : "rf-btn-secondary"
               }`}
             >

@@ -85,7 +85,7 @@ export const ToolModelSelect: React.FC<{
         className="w-full"
       />
       {active ? (
-        <p className="text-[0.6875rem] text-[var(--rf-text-muted)]" role="status">
+        <p className="text-xs text-[var(--rf-text-muted)]" role="status">
           {progress == null
             ? t("Downloading {name}...", { name: active.label })
             : t("Downloading {name}: {percent}%", {
@@ -97,7 +97,7 @@ export const ToolModelSelect: React.FC<{
         installed.length === 0 &&
         downloads.length > 0 &&
         !firstUse && (
-          <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+          <p className="text-xs text-[var(--rf-text-dim)]">
             {t("No model for this tool is installed yet: pick one above to download it.")}
           </p>
         )

@@ -109,7 +109,7 @@ export const SamplingPanel: React.FC<{
         <span className="text-xs font-semibold text-[var(--rf-text-muted)]">
           {t("Sampling")}
           {sharedSource && (
-            <span className="ml-1.5 font-normal text-[0.625rem] text-[var(--rf-text-dim)]">
+            <span className="ml-1.5 font-normal text-xs text-[var(--rf-text-dim)]">
               · {sharedSource}
             </span>
           )}
@@ -130,7 +130,7 @@ export const SamplingPanel: React.FC<{
               onClick={() => void handleSamplingChange("reset_all")}
               title={t("Reset all sampling overrides")}
               aria-label={t("Reset all sampling overrides")}
-              className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs text-[var(--rf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
             </button>
@@ -139,11 +139,11 @@ export const SamplingPanel: React.FC<{
       </div>
 
       {typeof config.sampling?.notice === "string" && config.sampling.notice && (
-        <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">{config.sampling.notice}</p>
+        <p className="text-xs text-[var(--rf-text-muted)]">{config.sampling.notice}</p>
       )}
 
       {turbo && (
-        <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+        <p className="text-xs text-[var(--rf-text-muted)]">
           {t("Turbo is on: it uses its own few steps and CFG. These values count when it is off.")}
         </p>
       )}
@@ -168,7 +168,7 @@ export const SamplingPanel: React.FC<{
               <div className="col-span-5 truncate" title={row.info ? t(row.info) : row.sourceTitle}>
                 <div className="truncate">{t(row.label)}</div>
                 {!sharedSource && (
-                  <div className="text-[0.625rem] text-[var(--rf-text-dim)] truncate">
+                  <div className="text-xs text-[var(--rf-text-dim)] truncate">
                     {row.sourceLabel}
                   </div>
                 )}
@@ -202,7 +202,7 @@ export const SamplingPanel: React.FC<{
                     onClick={() => void handleSamplingChange("reset_field", row.key)}
                     title={t("Reset field")}
                     aria-label={`${t("Reset field")}: ${row.label}`}
-                    className="p-1 text-[var(--rf-text-dim)] hover:text-[var(--rf-accent)] cursor-pointer shrink-0"
+                    className="p-1 text-[var(--rf-text-dim)] hover:text-[var(--rf-accent-text)] cursor-pointer shrink-0"
                   >
                     <RotateCcw className="w-3 h-3" />
                   </button>

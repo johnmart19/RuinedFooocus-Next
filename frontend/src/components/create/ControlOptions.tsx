@@ -10,7 +10,7 @@ import { downloadLabel } from "@/lib/toolDownloads";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
-const labelClass = "text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1";
+const labelClass = "text-xs text-[var(--rf-text-muted)] block mb-1";
 
 function ImagePick({
   label,
@@ -232,7 +232,7 @@ export function ControlOptions({
       {recipe === "alimama-inpaint" && (
         <div className="space-y-2">
           {type !== "control" && (
-            <div className="text-[0.6875rem] text-[var(--rf-warning,orange)]">
+            <div className="text-xs text-[var(--rf-warning,orange)]">
               {t("AliMama inpainting needs the ControlNet / T2I adapter tool preset.")}
             </div>
           )}

@@ -30,7 +30,7 @@ import { useAppStore } from "@/stores/useAppStore";
 const LEVEL_ROW_CLASS: Record<ConsoleLevel, string> = {
   error: "bg-[var(--rf-danger)]/10 text-[var(--rf-danger)]",
   warn: "bg-amber-500/10 text-[var(--rf-warning,#f59e0b)]",
-  progress: "text-[var(--rf-accent)]",
+  progress: "text-[var(--rf-accent-text)]",
   success: "text-[var(--rf-success,#4ade80)]",
   info: "text-[var(--rf-text)]/90",
 };
@@ -361,10 +361,10 @@ export const BackendConsole: React.FC<{
         }`}
       >
         <div className="flex items-center gap-2 text-xs font-semibold min-w-0">
-          <Terminal className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" />
+          <Terminal className="w-3.5 h-3.5 text-[var(--rf-accent-text)] shrink-0" />
           <span>{t("Backend Console")}</span>
           {url && <span className="text-[var(--rf-text-dim)] font-normal truncate">{url}</span>}
-          <span className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-[0.625rem] font-normal text-[var(--rf-text-dim)] tabular-nums">
+          <span className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-xs font-normal text-[var(--rf-text-dim)] tabular-nums">
             {entries.length}
           </span>
         </div>
@@ -376,9 +376,9 @@ export const BackendConsole: React.FC<{
               aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen((open) => !open)}
               title={t("Choose what the console shows")}
-              className={`px-2 py-1 rounded text-[0.6875rem] flex items-center gap-1 border cursor-pointer ${
+              className={`px-2 py-1 rounded text-xs flex items-center gap-1 border cursor-pointer ${
                 sources.size < CONSOLE_SOURCES.length || showLevel !== "all"
-                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)]"
                   : "rf-btn-secondary"
               }`}
             >
@@ -391,20 +391,20 @@ export const BackendConsole: React.FC<{
                 className="absolute right-0 top-full mt-1 z-50 w-64 rf-elevated rounded-lg border border-[var(--rf-border-strong)] shadow-2xl p-2 text-xs space-y-2"
               >
                 <div>
-                  <div className="flex items-center justify-between px-1 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+                  <div className="flex items-center justify-between px-1 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
                     <span>{t("Sources")}</span>
                     <span className="flex gap-2 normal-case tracking-normal font-normal">
                       <button
                         type="button"
                         onClick={() => setAllSources(true)}
-                        className="hover:text-[var(--rf-accent)] cursor-pointer"
+                        className="hover:text-[var(--rf-accent-text)] cursor-pointer"
                       >
                         {t("All")}
                       </button>
                       <button
                         type="button"
                         onClick={() => setAllSources(false)}
-                        className="hover:text-[var(--rf-accent)] cursor-pointer"
+                        className="hover:text-[var(--rf-accent-text)] cursor-pointer"
                       >
                         {t("None")}
                       </button>
@@ -430,7 +430,7 @@ export const BackendConsole: React.FC<{
                   ))}
                 </div>
                 <div className="border-t border-[var(--rf-border)] pt-2">
-                  <div className="px-1 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+                  <div className="px-1 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
                     {t("Show")}
                   </div>
                   {(
@@ -467,13 +467,11 @@ export const BackendConsole: React.FC<{
               disabled={fontSize === FONT_SIZES[0]}
               title={t("Smaller text")}
               aria-label={t("Smaller text")}
-              className="px-1.5 py-0.5 text-[0.625rem] hover:bg-[var(--rf-bg-hover)] cursor-pointer disabled:opacity-40"
+              className="px-1.5 py-0.5 text-xs hover:bg-[var(--rf-bg-hover)] cursor-pointer disabled:opacity-40"
             >
               A−
             </button>
-            <span className="px-1 text-[0.625rem] tabular-nums text-[var(--rf-text-dim)]">
-              {fontSize}
-            </span>
+            <span className="px-1 text-xs tabular-nums text-[var(--rf-text-dim)]">{fontSize}</span>
             <button
               type="button"
               onClick={() => stepFont(1)}
@@ -490,9 +488,9 @@ export const BackendConsole: React.FC<{
             onClick={() => setWrap((v) => !v)}
             aria-pressed={wrap}
             title={t("Wrap long lines")}
-            className={`px-2 py-1 rounded text-[0.6875rem] flex items-center gap-1 border cursor-pointer ${
+            className={`px-2 py-1 rounded text-xs flex items-center gap-1 border cursor-pointer ${
               wrap
-                ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)]"
                 : "rf-btn-secondary"
             }`}
           >
@@ -504,7 +502,7 @@ export const BackendConsole: React.FC<{
             disabled={entries.length === 0}
             onClick={() => void handleCopy()}
             title={t("Copy")}
-            className="rf-btn-secondary px-2 py-1 text-[0.6875rem] flex items-center gap-1 cursor-pointer disabled:opacity-40"
+            className="rf-btn-secondary px-2 py-1 text-xs flex items-center gap-1 cursor-pointer disabled:opacity-40"
           >
             {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
             <span>{t("Copy")}</span>
@@ -514,7 +512,7 @@ export const BackendConsole: React.FC<{
             disabled={entries.length === 0}
             onClick={onClear}
             title={t("Clear")}
-            className="rf-btn-secondary px-2 py-1 text-[0.6875rem] flex items-center gap-1 cursor-pointer disabled:opacity-40"
+            className="rf-btn-secondary px-2 py-1 text-xs flex items-center gap-1 cursor-pointer disabled:opacity-40"
           >
             <Trash2 className="w-3 h-3" />
             <span>{t("Clear")}</span>
@@ -550,7 +548,7 @@ export const BackendConsole: React.FC<{
             <button
               type="button"
               onClick={onRestart}
-              className="rf-btn-secondary px-2 py-1 text-[0.6875rem] flex items-center gap-1 cursor-pointer"
+              className="rf-btn-secondary px-2 py-1 text-xs flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className="w-3 h-3" />
               <span>{t("Restart")}</span>
@@ -596,7 +594,7 @@ export const BackendConsole: React.FC<{
                 {entry.level === "error" && !hasExplicitErrorPrefix(entry.text) && (
                   <span
                     aria-hidden="true"
-                    className="select-none inline-block mr-1.5 px-1 rounded bg-[var(--rf-danger)]/20 text-[0.625rem] font-semibold uppercase tracking-wide align-baseline"
+                    className="select-none inline-block mr-1.5 px-1 rounded bg-[var(--rf-danger)]/20 text-xs font-semibold uppercase tracking-wide align-baseline"
                   >
                     {t("ERR")}
                   </span>
@@ -604,7 +602,7 @@ export const BackendConsole: React.FC<{
                 {entry.level === "warn" && !hasExplicitWarnPrefix(entry.text) && (
                   <span
                     aria-hidden="true"
-                    className="select-none inline-block mr-1.5 px-1 rounded bg-amber-500/20 text-[0.625rem] font-semibold uppercase tracking-wide align-baseline"
+                    className="select-none inline-block mr-1.5 px-1 rounded bg-amber-500/20 text-xs font-semibold uppercase tracking-wide align-baseline"
                   >
                     {t("WARN")}
                   </span>
@@ -619,7 +617,7 @@ export const BackendConsole: React.FC<{
           <button
             type="button"
             onClick={scrollToLatest}
-            className="absolute bottom-3 right-4 rf-btn-secondary px-2.5 py-1 text-[0.6875rem] shadow-lg flex items-center gap-1 cursor-pointer"
+            className="absolute bottom-3 right-4 rf-btn-secondary px-2.5 py-1 text-xs shadow-lg flex items-center gap-1 cursor-pointer"
           >
             <ArrowDown className="w-3 h-3" />
             <span>{t("Latest")}</span>

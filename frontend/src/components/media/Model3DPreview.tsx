@@ -170,12 +170,10 @@ export function Model3DPreview({
         className={`rf-panel rounded-xl p-6 flex flex-col items-center justify-center gap-3 text-center ${className}`}
         data-media-preview="3d"
       >
-        <Box className="w-10 h-10 text-[var(--rf-accent)]" />
+        <Box className="w-10 h-10 text-[var(--rf-accent-text)]" />
         <div className="space-y-0.5">
           <div className="text-xs font-semibold truncate max-w-xs">{filename || t("3D model")}</div>
-          <div className="text-[0.6875rem] text-[var(--rf-text-muted)]">
-            {ext.toUpperCase() || "3D"}
-          </div>
+          <div className="text-xs text-[var(--rf-text-muted)]">{ext.toUpperCase() || "3D"}</div>
         </div>
         <div className="flex gap-2">
           {viewable && (
@@ -243,14 +241,14 @@ export function Model3DPreview({
                   setAttempt((n) => n + 1);
                 }
               }}
-              className="rf-btn-primary px-2.5 py-1 text-[0.6875rem] cursor-pointer disabled:opacity-50"
+              className="rf-btn-primary px-2.5 py-1 text-xs cursor-pointer disabled:opacity-50"
             >
               {t("Free GPU memory and retry")}
             </button>
           </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[0.6875rem] text-[var(--rf-text-muted)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-[var(--rf-text-muted)]">
         <span className="truncate min-w-0 flex-[1_1_7rem]" title={filename}>
           {current?.count?.value
             ? `${filename || t("3D model")} · ${countLabel(current.count)}`
@@ -289,7 +287,7 @@ export function Model3DPreview({
                   setExporting(false);
                 }
               }}
-              className="rf-input h-6 px-1 text-[0.6875rem] cursor-pointer max-w-[14rem]"
+              className="rf-input h-6 px-1 text-xs cursor-pointer max-w-[14rem]"
             >
               <option value="">{exporting ? t("Exporting...") : t("Export as...")}</option>
               {serverList.length > 0 && (
@@ -326,7 +324,7 @@ export function Model3DPreview({
                   ? t("Showing the textures as painted. Click to light the model.")
                   : t("Lit by the viewer. Click to show the textures as painted.")
               }
-              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+              className="rf-btn-secondary px-2 py-0.5 text-xs inline-flex items-center gap-1 cursor-pointer"
             >
               {shading === "painted" ? (
                 <Paintbrush className="w-3 h-3" />
@@ -339,7 +337,7 @@ export function Model3DPreview({
           <button
             type="button"
             onClick={() => viewerRef.current?.reset()}
-            className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+            className="rf-btn-secondary px-2 py-0.5 text-xs inline-flex items-center gap-1 cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
             <span>{t("Reset view")}</span>
@@ -347,7 +345,7 @@ export function Model3DPreview({
           <a
             href={resolved}
             download={filename}
-            className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1"
+            className="rf-btn-secondary px-2 py-0.5 text-xs inline-flex items-center gap-1"
           >
             <Download className="w-3 h-3" />
             <span>{t("Download")}</span>

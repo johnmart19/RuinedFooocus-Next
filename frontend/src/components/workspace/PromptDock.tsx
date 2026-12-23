@@ -152,7 +152,7 @@ export const PromptDock: React.FC<{
             <button
               type="button"
               onClick={onUndoPrompt}
-              className="self-start flex items-center gap-1 text-xs text-[var(--rf-accent)] hover:underline cursor-pointer"
+              className="self-start flex items-center gap-1 text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
             >
               <Undo2 aria-hidden className="w-3.5 h-3.5" />
               {t("Undo prompt change")}
@@ -166,7 +166,7 @@ export const PromptDock: React.FC<{
               <button
                 type="button"
                 onClick={onStopRandomPrompt}
-                className="shrink-0 text-[var(--rf-accent)] hover:underline cursor-pointer"
+                className="shrink-0 text-[var(--rf-accent-text)] hover:underline cursor-pointer"
               >
                 {t("Turn off")}
               </button>
@@ -199,7 +199,7 @@ export const PromptDock: React.FC<{
 
       <div className="flex flex-col justify-center gap-1.5 sm:w-32 xl:w-40 2xl:w-44 shrink-0">
         {configProblem && !isRunning && (
-          <div role="alert" className="text-[0.6875rem] leading-tight text-[var(--rf-text-muted)]">
+          <div role="alert" className="text-xs leading-tight text-[var(--rf-text-muted)]">
             <div className="flex items-start gap-1">
               <AlertCircle className="w-3.5 h-3.5 text-[var(--rf-danger)] shrink-0 mt-px" />
               <span className="flex-1" title={configProblem.message}>
@@ -209,7 +209,7 @@ export const PromptDock: React.FC<{
             <button
               type="button"
               onClick={configProblem.onRetry}
-              className="mt-1 text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+              className="mt-1 text-[var(--rf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
               {t("Retry")}
@@ -219,7 +219,7 @@ export const PromptDock: React.FC<{
         {!configProblem && configLoading && !isRunning && !issue && (
           <span
             role="status"
-            className="text-[0.6875rem] leading-tight text-[var(--rf-text-dim)] flex items-center gap-1"
+            className="text-xs leading-tight text-[var(--rf-text-dim)] flex items-center gap-1"
           >
             <Loader2 className="w-3 h-3 animate-spin" />
             {t("Loading this model's settings…")}
@@ -229,9 +229,9 @@ export const PromptDock: React.FC<{
           <button
             type="button"
             onClick={() => revealField(issue.field)}
-            className="text-left text-[0.6875rem] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] flex items-start gap-1 leading-tight cursor-pointer group"
+            className="text-left text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] flex items-start gap-1 leading-tight cursor-pointer group"
           >
-            <AlertCircle className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0 mt-px" />
+            <AlertCircle className="w-3.5 h-3.5 text-[var(--rf-accent-text)] shrink-0 mt-px" />
             <span className="flex-1">{t(issue.message, issue.vars)}</span>
             <ArrowRight className="w-3 h-3 shrink-0 mt-px opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100" />
           </button>
@@ -286,7 +286,7 @@ export const PromptDock: React.FC<{
         )}
         {caps.supportsPrompt && !issue && (
           <span
-            className="hidden sm:block text-center text-[0.625rem] leading-tight text-[var(--rf-text-dim)]"
+            className="hidden sm:block text-center text-xs leading-tight text-[var(--rf-text-dim)]"
             title={caps.isImage ? t("A line with --- starts another prompt") : undefined}
           >
             {isRunning ? t("Esc stops") : t("Ctrl+Enter generates")}

@@ -8,12 +8,7 @@ import { StructuredSummary } from "@/components/templates/VisualEditor";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
-import {
-  LANGUAGE_OPTIONS,
-  languageChoices,
-  languageLabel,
-  languageValue,
-} from "@/lib/languages";
+import { LANGUAGE_OPTIONS, languageChoices, languageLabel, languageValue } from "@/lib/languages";
 import { useAppStore } from "@/stores/useAppStore";
 import { optionProblem } from "@/lib/workspaceCapabilities";
 import { readableInfo } from "@/lib/optionInfo";
@@ -188,10 +183,7 @@ export function TemplateOptionField({
   const info = (
     <>
       {described.short || described.full ? (
-        <div
-          className="text-[0.6875rem] leading-snug text-[var(--rf-text-dim)]"
-          title={described.full}
-        >
+        <div className="text-xs leading-snug text-[var(--rf-text-dim)]" title={described.full}>
           {described.short}
           {described.full && (
             <Info
@@ -202,7 +194,7 @@ export function TemplateOptionField({
         </div>
       ) : null}
       {problem ? (
-        <div role="alert" className="text-[0.625rem] text-[var(--rf-danger)]">
+        <div role="alert" className="text-xs text-[var(--rf-danger)]">
           {t(problem.message, problem.vars)}
         </div>
       ) : null}
@@ -227,9 +219,9 @@ export function TemplateOptionField({
   }
 
   const label = (
-    <label className="block text-[var(--rf-text-muted)] text-[0.6875rem]">
+    <label className="block text-[var(--rf-text-muted)] text-xs">
       {formatLabel(option.label, t)}
-      {option.required && <span className="text-[var(--rf-accent)]"> *</span>}
+      {option.required && <span className="text-[var(--rf-accent-text)]"> *</span>}
     </label>
   );
 
@@ -280,7 +272,7 @@ export function TemplateOptionField({
             <button
               type="button"
               onClick={() => onChange([...slots, ""].join(","))}
-              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] cursor-pointer"
+              className="rf-btn-secondary px-2 py-0.5 text-xs cursor-pointer"
             >
               {t("Add speaker")}
             </button>
@@ -289,13 +281,13 @@ export function TemplateOptionField({
             <button
               type="button"
               onClick={() => save(slots.slice(0, -1))}
-              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] cursor-pointer"
+              className="rf-btn-secondary px-2 py-0.5 text-xs cursor-pointer"
             >
               {t("Remove last speaker")}
             </button>
           )}
         </div>
-        <p className="text-[0.6875rem] text-[var(--rf-text-dim)] leading-snug">
+        <p className="text-xs text-[var(--rf-text-dim)] leading-snug">
           {t("Leave a speaker empty to let the model invent that voice.")}
         </p>
         {info}
@@ -354,7 +346,7 @@ export function TemplateOptionField({
             <button
               type="button"
               onClick={() => keep([...pairs, { audio: "", text: "" }])}
-              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] cursor-pointer"
+              className="rf-btn-secondary px-2 py-0.5 text-xs cursor-pointer"
             >
               {t("Add speaker")}
             </button>
@@ -363,7 +355,7 @@ export function TemplateOptionField({
             <button
               type="button"
               onClick={() => save(pairs.slice(0, -1))}
-              className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] cursor-pointer"
+              className="rf-btn-secondary px-2 py-0.5 text-xs cursor-pointer"
             >
               {t("Remove last speaker")}
             </button>

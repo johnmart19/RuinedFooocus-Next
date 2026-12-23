@@ -122,7 +122,7 @@ export const MediaInspector: React.FC<{
                   ? t("Every Audio.cpp model, with its size and VRAM, to download")
                   : t("Every model ComfyUI offers for this, with its size, to download")
               }
-              className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+              className="text-xs text-[var(--rf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <Boxes className="w-3 h-3" />
               {models.length === 0 ? t("Browse models") : t("More models")}
@@ -164,9 +164,9 @@ export const MediaInspector: React.FC<{
               return (
                 <span
                   key={label}
-                  className={`rounded px-1.5 py-0.5 text-[0.625rem] ${
+                  className={`rounded px-1.5 py-0.5 text-xs ${
                     label.startsWith("Needs") && !met
-                      ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                      ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]"
                       : "bg-[var(--rf-bg-input)] text-[var(--rf-text-muted)]"
                   }`}
                 >
@@ -187,14 +187,14 @@ export const MediaInspector: React.FC<{
             t,
           ).full;
           return spoken ? (
-            <p className="text-[0.6875rem] text-[var(--rf-text-muted)] leading-snug">
+            <p className="text-xs text-[var(--rf-text-muted)] leading-snug">
               <span className="font-semibold">{t("Languages")}:</span> {spoken}
             </p>
           ) : null;
         })()}
 
         {activeConfig?.templates?.summary && (
-          <p className="text-[0.6875rem] text-[var(--rf-text-dim)] leading-snug">
+          <p className="text-xs text-[var(--rf-text-dim)] leading-snug">
             {activeConfig.templates.summary}
           </p>
         )}
@@ -384,7 +384,7 @@ export const MediaInspector: React.FC<{
               title={t("Random seed")}
               className={`px-2 rounded border cursor-pointer shrink-0 ${
                 draft.randomSeed
-                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)]"
                   : "rf-btn-secondary"
               }`}
             >

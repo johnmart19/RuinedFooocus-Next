@@ -6,10 +6,12 @@ Open **Settings → Appearance & Language**. Choose **Obsidian Dark**, **Studio 
 
 All themes share CSS custom properties in [frontend/src/styles/index.css](../frontend/src/styles/index.css) with explicit `color-scheme` (`dark` or `light`), system Segoe UI typography (`"Segoe UI Variable Text", "Segoe UI", system-ui, ...`), segmented tab bars (`.rf-segmented`), custom dark-compatible `RfSelect` portal dropdowns, and `.rf-hw-*` hardware matrix rows:
 
-- **Obsidian Dark** (`dark`, default): Matches original RuinedFooocus warm neutral obsidian charcoal surfaces (`#141414` background, `#1b1b1b` sidebar, `#1e1e1e` panels, `#262626` inputs, `#2e2e2e` selected state) paired with the burnt-orange accent (`#e05a1b` / `#f97316`).
+- **Obsidian Dark** (`dark`, default): Matches original RuinedFooocus warm neutral obsidian charcoal surfaces (`#141414` background, `#1b1b1b` sidebar, `#1e1e1e` panels, `#262626` inputs, `#2e2e2e` selected state) paired with the burnt-orange accent (`#e05a1b`; buttons `#c94c12`, so their white text stays readable).
 - **Studio Light** (`light`): Warm stone neutral palette (`#f4f4f2` background, `#fafaf9` sidebar/inputs, `#ffffff` panels, `#c2410c` accent).
 - **Soft Slate** (`soft`): Muted slate charcoal surfaces (`#181a1f`–`#22262e`) with cyan sky accent (`#38bdf8`).
 - **Monochrome** (`monochrome`): High-contrast grayscale (`#0e0e0e`–`#1a1a1a`) with neutral light accent (`#e5e5e5`).
+
+The meaning of each token, text sizes and shared components: [Design guide](design-guide.md).
 
 ## Validation
 

@@ -11,7 +11,7 @@ import {
   type ScheduledLoraState,
 } from "@/components/create/scheduledLoraState";
 
-const labelClass = "text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1";
+const labelClass = "text-xs text-[var(--rf-text-muted)] block mb-1";
 
 export function ScheduledLoraPanel({
   value,
@@ -233,9 +233,7 @@ export function ScheduledLoraPanel({
           {value.mode === "keyframes" && (
             <div className="space-y-1.5 pt-1 border-t border-[var(--rf-border)]">
               <div className="flex items-center justify-between">
-                <span className="text-[0.6875rem] text-[var(--rf-text-muted)]">
-                  {t("Keyframes")}
-                </span>
+                <span className="text-xs text-[var(--rf-text-muted)]">{t("Keyframes")}</span>
                 <button
                   type="button"
                   onClick={addKeyframe}
@@ -243,7 +241,7 @@ export function ScheduledLoraPanel({
                     value.keyframes.length >= 100 ||
                     (value.keyframes[value.keyframes.length - 1]?.start ?? 0) >= 1
                   }
-                  className="rf-btn px-2 py-0.5 text-[0.6875rem] flex items-center gap-1 disabled:opacity-40"
+                  className="rf-btn px-2 py-0.5 text-xs flex items-center gap-1 disabled:opacity-40"
                 >
                   <Plus className="w-3 h-3" />
                   <span>{t("Add keyframe")}</span>
@@ -254,7 +252,7 @@ export function ScheduledLoraPanel({
                   <div key={idx} className="grid grid-cols-[1fr_1fr_auto] gap-1.5 items-center">
                     <div>
                       {idx === 0 && (
-                        <span className="text-[0.625rem] text-[var(--rf-text-muted)] block">
+                        <span className="text-xs text-[var(--rf-text-muted)] block">
                           {t("Start")}
                         </span>
                       )}
@@ -273,7 +271,7 @@ export function ScheduledLoraPanel({
                     </div>
                     <div>
                       {idx === 0 && (
-                        <span className="text-[0.625rem] text-[var(--rf-text-muted)] block">
+                        <span className="text-xs text-[var(--rf-text-muted)] block">
                           {t("Strength")}
                         </span>
                       )}
@@ -410,7 +408,7 @@ export function ScheduledLoraPanel({
               <button
                 type="button"
                 onClick={() => setShowExtraSources((prev) => !prev)}
-                className="text-[0.6875rem] font-medium text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
+                className="text-xs font-medium text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
               >
                 {t("Additional scheduled sources")} ({value.extraSources.length})
               </button>
@@ -418,7 +416,7 @@ export function ScheduledLoraPanel({
                 type="button"
                 onClick={addExtraSource}
                 disabled={value.extraSources.length >= maxExtra}
-                className="rf-btn px-2 py-0.5 text-[0.6875rem] flex items-center gap-1 disabled:opacity-40"
+                className="rf-btn px-2 py-0.5 text-xs flex items-center gap-1 disabled:opacity-40"
               >
                 <Plus className="w-3 h-3" />
                 <span>{t("Add source")}</span>

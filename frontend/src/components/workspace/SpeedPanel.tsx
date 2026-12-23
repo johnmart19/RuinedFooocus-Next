@@ -45,10 +45,10 @@ export const SpeedPanel: React.FC<{
           />
           <span className="min-w-0">
             <span className="text-xs font-semibold flex items-center gap-1">
-              <Zap className="w-3.5 h-3.5 text-[var(--rf-accent)]" />
+              <Zap className="w-3.5 h-3.5 text-[var(--rf-accent-text)]" />
               {t("Turbo mode")}
             </span>
-            <span className="block text-[0.6875rem] text-[var(--rf-text-muted)] leading-snug">
+            <span className="block text-xs text-[var(--rf-text-muted)] leading-snug">
               {t(
                 "{steps} steps instead of the usual number, several times faster. Steps, CFG and the negative prompt don't apply.",
                 { steps: speed.steps },
@@ -75,7 +75,7 @@ export const SpeedPanel: React.FC<{
   };
   return (
     <div className="rf-panel rounded-xl p-3 space-y-2" data-rf-field="turbo">
-      <p className="text-[0.6875rem] text-[var(--rf-text-muted)] leading-snug">
+      <p className="text-xs text-[var(--rf-text-muted)] leading-snug">
         {t("This model has a speed add-on that makes videos several times faster.")}
       </p>
       <button

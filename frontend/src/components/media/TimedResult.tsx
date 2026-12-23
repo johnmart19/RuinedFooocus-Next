@@ -61,7 +61,7 @@ export function TimedResult({
         <p className="rf-input p-2.5 text-xs whitespace-pre-wrap break-words">{firstLine}</p>
       )}
       {details?.language && (
-        <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+        <div className="text-xs text-[var(--rf-text-dim)]">
           {t("Language")}: {details.language}
         </div>
       )}
@@ -81,18 +81,18 @@ export function TimedResult({
                   type="button"
                   onClick={() => onSeek(Number(row.start))}
                   title={t("Play from here")}
-                  className="font-mono text-[0.625rem] text-[var(--rf-accent)] hover:underline shrink-0 tabular-nums cursor-pointer"
+                  className="font-mono text-xs text-[var(--rf-accent-text)] hover:underline shrink-0 tabular-nums cursor-pointer"
                 >
                   {stamp(row.start)}–{stamp(row.end)}
                 </button>
               ) : (
-                <span className="font-mono text-[0.625rem] text-[var(--rf-text-dim)] shrink-0 tabular-nums">
+                <span className="font-mono text-xs text-[var(--rf-text-dim)] shrink-0 tabular-nums">
                   {stamp(row.start)}–{stamp(row.end)}
                 </span>
               )}
               {who && (
                 <span
-                  className="shrink-0 rounded px-1.5 text-[0.625rem] font-medium text-black"
+                  className="shrink-0 rounded px-1.5 text-xs font-medium text-black"
                   style={{ background: color(who) }}
                 >
                   {t("Speaker {name}", { name: who })}

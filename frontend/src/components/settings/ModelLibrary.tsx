@@ -545,7 +545,7 @@ export const ModelLibrary: React.FC = () => {
                     </span>
                   </div>
                   {expanded && (
-                    <dl className="mt-1.5 ml-8 grid grid-cols-[9rem_1fr] gap-x-3 gap-y-1 text-[0.6875rem]">
+                    <dl className="mt-1.5 ml-8 grid grid-cols-[9rem_1fr] gap-x-3 gap-y-1 text-xs">
                       <dt className="text-[var(--rf-text-dim)]">{t("Location")}</dt>
                       <dd className="break-all">{item.path}</dd>
                       {item.imported && (
@@ -613,7 +613,7 @@ export const ModelLibrary: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => void downloadMissing(item)}
-                              className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+                              className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                             >
                               {item.missing.some((part) => part.bytes)
                                 ? t("Download missing parts ({size})", {
@@ -657,7 +657,7 @@ export const ModelLibrary: React.FC = () => {
                                     base: item.family || undefined,
                                   })
                                 }
-                                className="mr-3 text-[var(--rf-accent)] hover:underline cursor-pointer"
+                                className="mr-3 text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                               >
                                 {source === "Tasks"
                                   ? t("Find a compatible model (Hugging Face)")
@@ -754,7 +754,7 @@ export const ModelLibrary: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void restore(batch.batch)}
-                className="text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+                className="text-[var(--rf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
                 {t("Restore")}

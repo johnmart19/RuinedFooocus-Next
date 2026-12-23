@@ -489,7 +489,7 @@ export function AudioCppBrowser({
       return (
         <div className="space-y-1">
           <JobProgressBar progress={progress} label={t("Downloading...")} />
-          <div className="flex items-center justify-between gap-2 text-[0.6875rem] text-[var(--rf-text-muted)] tabular-nums">
+          <div className="flex items-center justify-between gap-2 text-xs text-[var(--rf-text-muted)] tabular-nums">
             <span className="truncate">
               {pkg.download?.size
                 ? `${formatSize(pkg.download.bytes ?? 0)} / ${formatSize(pkg.download.size)}` +
@@ -612,11 +612,11 @@ export function AudioCppBrowser({
       >
         <div className="w-full aspect-[4/3] bg-[var(--rf-bg-input)] overflow-hidden relative">
           <ModelPlaceholder media="audio" />
-          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white uppercase">
+          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-xs text-white uppercase">
             {categoryLabel(kindOf(entry))}
           </span>
           <span
-            className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-black/70 text-[0.625rem] text-white"
+            className="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-black/70 text-xs text-white"
             title={t("Runs on")}
           >
             {backendName(entry.runs_on)}
@@ -638,7 +638,7 @@ export function AudioCppBrowser({
             </span>
           )}
         </div>
-        <div className="p-2.5 flex-1 flex flex-col justify-between gap-2 text-[0.6875rem]">
+        <div className="p-2.5 flex-1 flex flex-col justify-between gap-2 text-xs">
           <div className="space-y-1 min-w-0">
             <div className="text-xs font-medium line-clamp-2">{entry.name}</div>
             <p className="text-[var(--rf-text-dim)] line-clamp-2">{entry.description}</p>
@@ -826,18 +826,18 @@ export function AudioCppBrowser({
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="font-medium truncate">{variantName(pkg, group)}</span>
-                      <span className="flex items-center gap-1 shrink-0 text-[0.625rem]">
+                      <span className="flex items-center gap-1 shrink-0 text-xs">
                         {isReady(pkg) && (
                           <Check className="w-3 h-3 text-[var(--rf-success,#4ade80)]" />
                         )}
                         {group.length > 1 && gpu !== null && pkg.id === recommended?.id && (
-                          <span className="rounded px-1 py-0.5 bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]">
+                          <span className="rounded px-1 py-0.5 bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]">
                             {t("Best for your GPU")}
                           </span>
                         )}
                       </span>
                     </span>
-                    <span className="flex items-center gap-3 text-[0.625rem] text-[var(--rf-text-dim)] tabular-nums">
+                    <span className="flex items-center gap-3 text-xs text-[var(--rf-text-dim)] tabular-nums">
                       <span className="flex items-center gap-1">
                         <HardDrive className="w-3 h-3" />
                         {formatSize(downloadBytes(pkg)) || "…"}
@@ -997,7 +997,7 @@ export function AudioCppBrowser({
               onClick={() => setCategory(entry.name)}
               className={`px-2.5 py-1 rounded-full cursor-pointer ${
                 category === entry.name
-                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                  ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-semibold"
                   : "rf-btn-secondary"
               }`}
             >
@@ -1031,7 +1031,7 @@ export function AudioCppBrowser({
           </label>
         </div>
       </div>
-      <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t(SUPPORT_HINTS[support])}</p>
+      <p className="text-xs text-[var(--rf-text-dim)]">{t(SUPPORT_HINTS[support])}</p>
 
       <div className="flex min-w-0 flex-col-reverse lg:flex-row lg:items-start gap-4">
         <div className="min-w-0 flex-1">

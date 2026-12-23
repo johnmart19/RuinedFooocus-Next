@@ -302,19 +302,19 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 type="button"
                 onClick={() => setChangelogOpen(true)}
                 title={t("What's new")}
-                className="block text-[0.6875rem] text-[var(--rf-text-dim)] hover:text-[var(--rf-accent)] hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)] rounded"
+                className="block text-xs text-[var(--rf-text-dim)] hover:text-[var(--rf-accent-text)] hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)] rounded"
               >
                 v{bootstrap.health.version}
               </button>
             ) : (
-              <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">ComfyUI + Tauri</div>
+              <div className="text-xs text-[var(--rf-text-dim)]">ComfyUI + Tauri</div>
             )}
           </div>
         </div>
 
         {/* On a phone only the open page shows its label, so all eight pages fit. */}
         <nav className="flex md:flex-col justify-between sm:justify-start gap-0.5 sm:gap-1 overflow-x-auto md:overflow-visible flex-1 md:mt-4">
-          <div className="hidden nav-wide:block px-3 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+          <div className="hidden nav-wide:block px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
             {t("Workspaces")}
           </div>
           {workspaceNav.map((item) => {
@@ -352,7 +352,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 
           {toolsNav.length > 0 && (
             <>
-              <div className="hidden nav-wide:block px-3 pt-3 pb-1 text-[0.625rem] font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
+              <div className="hidden nav-wide:block px-3 pt-3 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
                 {t("Library & Tools")}
               </div>
               <div className="hidden md:block nav-wide:hidden my-1.5 border-t border-[var(--rf-border)]" />
@@ -393,7 +393,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               aria-expanded={jobsOpen}
               aria-haspopup="dialog"
               aria-label={t("Queue")}
-              className="min-h-9 px-2 rounded-lg border border-[var(--rf-border)] text-xs font-semibold text-[var(--rf-accent)] cursor-pointer"
+              className="min-h-9 px-2 rounded-lg border border-[var(--rf-border)] text-xs font-semibold text-[var(--rf-accent-text)] cursor-pointer"
             >
               {activeJob.progress != null ? `${Math.round(activeJob.progress * 100)}%` : "..."}
             </button>
@@ -406,7 +406,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               aria-expanded={downloadsOpen}
               aria-haspopup="dialog"
               aria-label={t("Downloads")}
-              className="flex items-center gap-1 min-h-9 px-2 rounded-lg border border-[var(--rf-border)] text-xs font-semibold text-[var(--rf-accent)] cursor-pointer"
+              className="flex items-center gap-1 min-h-9 px-2 rounded-lg border border-[var(--rf-border)] text-xs font-semibold text-[var(--rf-accent-text)] cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               {activeDownloadCount}
@@ -430,7 +430,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 <span className="hidden nav-wide:inline font-medium truncate">
                   {t("Generating")}
                 </span>
-                <span className="text-[var(--rf-accent)] mx-auto nav-wide:mx-0">
+                <span className="text-[var(--rf-accent-text)] mx-auto nav-wide:mx-0">
                   {activeJob.progress != null ? `${Math.round(activeJob.progress * 100)}%` : "..."}
                 </span>
               </div>
@@ -465,7 +465,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 {allDownloadsPaused ? (
                   <Pause className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 ) : (
-                  <Download className="w-3.5 h-3.5 text-[var(--rf-accent)] shrink-0" />
+                  <Download className="w-3.5 h-3.5 text-[var(--rf-accent-text)] shrink-0" />
                 )}
                 <span className="hidden nav-wide:inline truncate">
                   {liveDownloads.length === 1 ? liveDownloads[0].filename : t("Downloads")}
@@ -473,7 +473,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               </span>
               {/* Only what still downloads: a finished item is not news. */}
               {activeDownloadCount > 0 && (
-                <span className="absolute -right-1 -top-1 nav-wide:static min-w-4 px-1 rounded bg-[var(--rf-bg-elevated)] border border-[var(--rf-border)] text-[0.625rem] nav-wide:text-xs text-[var(--rf-accent)] font-semibold leading-4 text-center">
+                <span className="absolute -right-1 -top-1 nav-wide:static min-w-4 px-1 rounded bg-[var(--rf-bg-elevated)] border border-[var(--rf-border)] text-xs nav-wide:text-xs text-[var(--rf-accent-text)] font-semibold leading-4 text-center">
                   {activeDownloadCount}
                 </span>
               )}
@@ -529,7 +529,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                       ? t("Offline mode (click to go Online)")
                       : t("Online mode (click to go Offline)")
                   }
-                  className={`px-1.5 py-0.5 rounded flex items-center gap-1 text-[0.625rem] border cursor-pointer ${
+                  className={`px-1.5 py-0.5 rounded flex items-center gap-1 text-xs border cursor-pointer ${
                     bootstrap.health?.offline
                       ? "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-dim)]"
                       : "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
@@ -549,13 +549,13 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 </button>
               )}
               {!isGuest && (
-              <button
-                onClick={() => setConsoleOpen(!consoleOpen)}
-                title={t("Backend console")}
-                className="p-1 rounded hover:bg-[var(--rf-bg-hover)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
-              >
-                <Terminal className="w-3.5 h-3.5" />
-              </button>
+                <button
+                  onClick={() => setConsoleOpen(!consoleOpen)}
+                  title={t("Backend console")}
+                  className="p-1 rounded hover:bg-[var(--rf-bg-hover)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
+                >
+                  <Terminal className="w-3.5 h-3.5" />
+                </button>
               )}
             </div>
           </div>
@@ -575,7 +575,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 {backend.status === "error" ? (
                   <AlertCircle className="w-7 h-7 text-[var(--rf-danger)] shrink-0" />
                 ) : (
-                  <Loader2 className="w-7 h-7 text-[var(--rf-accent)] animate-spin shrink-0" />
+                  <Loader2 className="w-7 h-7 text-[var(--rf-accent-text)] animate-spin shrink-0" />
                 )}
                 <div>
                   <h2 className="text-lg font-semibold">
@@ -613,7 +613,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                             : entry.level === "warn"
                               ? "text-[var(--rf-warning,#f59e0b)]"
                               : entry.level === "progress"
-                                ? "text-[var(--rf-accent)]"
+                                ? "text-[var(--rf-accent-text)]"
                                 : ""
                         }`}
                       >
@@ -670,7 +670,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         {!showStartupOverlay && bootstrapping && !bootstrap && (
           <div className="absolute inset-0 z-30 bg-[var(--rf-bg)]/80 flex items-center justify-center">
             <div className="flex items-center gap-2.5 text-sm text-[var(--rf-text-muted)]">
-              <Loader2 className="w-5 h-5 animate-spin text-[var(--rf-accent)]" />
+              <Loader2 className="w-5 h-5 animate-spin text-[var(--rf-accent-text)]" />
               <span>{t("Loading workspace...")}</span>
             </div>
           </div>
@@ -696,7 +696,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               className="rf-panel rounded-2xl w-full max-w-sm p-6 space-y-4"
             >
               <div className="flex items-center gap-2.5">
-                <Lock className="w-5 h-5 text-[var(--rf-accent)]" />
+                <Lock className="w-5 h-5 text-[var(--rf-accent-text)]" />
                 <h2 className="text-base font-semibold">
                   {loginRequired ? t("Sign in to RuinedFooocus") : t("Unlock RuinedFooocus")}
                 </h2>
@@ -801,7 +801,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               ) : toast.kind === "success" ? (
                 <CheckCircle2 className="w-4 h-4 text-[var(--rf-success)] shrink-0 mt-0.5" />
               ) : (
-                <Info className="w-4 h-4 text-[var(--rf-accent)] shrink-0 mt-0.5" />
+                <Info className="w-4 h-4 text-[var(--rf-accent-text)] shrink-0 mt-0.5" />
               )}
               <span className="flex-1 break-words">{toast.message}</span>
               <button

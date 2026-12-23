@@ -235,7 +235,7 @@ function VisualEditorDialog({
               long translation never squeezes into a column between them. */}
           <span
             className={
-              blocked ? "order-first basis-full text-[0.6875rem] text-[var(--rf-danger)]" : "hidden"
+              blocked ? "order-first basis-full text-xs text-[var(--rf-danger)]" : "hidden"
             }
             id="rf-editor-blocked"
           >
@@ -415,7 +415,7 @@ function ZoomFrame({ children }: { children: React.ReactNode }) {
       <div
         role="group"
         aria-label={t("Zoom")}
-        className="flex items-center justify-end gap-1 text-[0.6875rem] text-[var(--rf-text-muted)]"
+        className="flex items-center justify-end gap-1 text-xs text-[var(--rf-text-muted)]"
       >
         <span className="tabular-nums mr-1" aria-live="polite">
           {Math.round(zoom * 100)}%
@@ -458,9 +458,7 @@ function ZoomFrame({ children }: { children: React.ReactNode }) {
 }
 
 function Note({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="text-[0.6875rem] leading-snug text-[var(--rf-text-muted)] mt-2">{children}</p>
-  );
+  return <p className="text-xs leading-snug text-[var(--rf-text-muted)] mt-2">{children}</p>;
 }
 
 function ratio(extent: Extent) {
@@ -604,7 +602,7 @@ function CropsBody({
                 onChange={(next) => set(group.options[selected].name, next)}
               />
               {problems[selected]?.length > 0 && real && (
-                <p role="alert" className="text-[0.6875rem] text-[var(--rf-danger)]">
+                <p role="alert" className="text-xs text-[var(--rf-danger)]">
                   {problems[selected].includes("x") &&
                     t("X + width is {v}; the source is {w} wide.", {
                       v: box.x + box.width,
@@ -652,17 +650,17 @@ function RegionList({
             }`}
           >
             <span
-              className="w-5 h-5 rounded text-[0.625rem] font-semibold text-[#141414] flex items-center justify-center shrink-0"
+              className="w-5 h-5 rounded text-xs font-semibold text-[#141414] flex items-center justify-center shrink-0"
               style={{ background: REGION_COLORS[index % REGION_COLORS.length] }}
             >
               {item.name}
             </span>
             <span className="flex-1 min-w-0 truncate">{t(item.label)}</span>
             {item.problem ? (
-              <span className="text-[0.625rem] text-[var(--rf-danger)]">{t("Outside")}</span>
+              <span className="text-xs text-[var(--rf-danger)]">{t("Outside")}</span>
             ) : (
               item.changed && (
-                <span className="text-[0.625rem] text-[var(--rf-accent)]">{t("Changed")}</span>
+                <span className="text-xs text-[var(--rf-accent-text)]">{t("Changed")}</span>
               )
             )}
           </button>
@@ -750,7 +748,7 @@ function LayoutBody({
               <Plus className="w-3.5 h-3.5" />
               {t("Add box")}
             </button>
-            <span className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+            <span className="text-xs text-[var(--rf-text-muted)]">
               {t("{count} boxes", { count: boxes.length })}
             </span>
           </div>
@@ -764,10 +762,7 @@ function LayoutBody({
                 }
               />
               <div className="flex items-center gap-2">
-                <label
-                  className="text-[0.6875rem] text-[var(--rf-text-dim)]"
-                  htmlFor="rf-box-holds"
-                >
+                <label className="text-xs text-[var(--rf-text-dim)]" htmlFor="rf-box-holds">
                   {t("Holds")}
                 </label>
                 <select
@@ -806,7 +801,7 @@ function LayoutBody({
                 onChange={(e) => meta({ desc: e.target.value })}
                 className="rf-input w-full px-2 py-1.5 text-xs resize-y"
               />
-              <div className="text-[0.6875rem] text-[var(--rf-text-muted)]">{t("Box colours")}</div>
+              <div className="text-xs text-[var(--rf-text-muted)]">{t("Box colours")}</div>
               <ColorsField
                 value={box.metadata?.palette}
                 fallback={[]}
@@ -820,7 +815,7 @@ function LayoutBody({
             </p>
           )}
           {boxes.length > 1 && (
-            <div className="text-[0.6875rem] text-[var(--rf-text-muted)] pt-2 border-t border-[var(--rf-border)]">
+            <div className="text-xs text-[var(--rf-text-muted)] pt-2 border-t border-[var(--rf-border)]">
               {t("All boxes")}
             </div>
           )}
@@ -883,16 +878,16 @@ function CurvesBody({
                 }`}
               >
                 {t(o.label)}
-                {draft[o.name] !== undefined && <span className="text-[var(--rf-accent)]"> •</span>}
+                {draft[o.name] !== undefined && (
+                  <span className="text-[var(--rf-accent-text)]"> •</span>
+                )}
               </button>
             ))}
           </div>
           <div className="space-y-1.5">
             {points.map((point, index) => (
               <div key={index} className="flex items-end gap-1.5">
-                <span className="w-5 pb-2 text-[0.6875rem] text-[var(--rf-text-dim)]">
-                  {index + 1}
-                </span>
+                <span className="w-5 pb-2 text-xs text-[var(--rf-text-dim)]">{index + 1}</span>
                 <NumberField
                   label={t("Input")}
                   value={Number(point[0].toFixed(3))}
@@ -981,9 +976,7 @@ export function StructuredSummary({
                   interactive={false}
                   className="w-14 h-14"
                 />
-                <div className="text-[0.625rem] text-[var(--rf-text-dim)] truncate w-14">
-                  {t(o.label)}
-                </div>
+                <div className="text-xs text-[var(--rf-text-dim)] truncate w-14">{t(o.label)}</div>
               </div>
             );
           })}
@@ -1025,10 +1018,10 @@ export function StructuredSummary({
   return (
     <div className="space-y-1.5 text-xs">
       <div className="flex items-center gap-2">
-        <span className="text-[0.6875rem] text-[var(--rf-text-muted)] flex-1 min-w-0 truncate">
+        <span className="text-xs text-[var(--rf-text-muted)] flex-1 min-w-0 truncate">
           {t(group.label)}
         </span>
-        {changed && <span className="text-[0.625rem] text-[var(--rf-accent)]">{t("Changed")}</span>}
+        {changed && <span className="text-xs text-[var(--rf-accent-text)]">{t("Changed")}</span>}
       </div>
       <div className="flex items-center gap-3">
         <button

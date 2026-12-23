@@ -69,7 +69,7 @@ function ChatImage({ src, alt }: { src?: unknown; alt?: string }) {
         <button
           type="button"
           onClick={() => onOpenEditor(originals.get(url) || url)}
-          className="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+          className="rf-btn-secondary px-2 py-0.5 text-xs inline-flex items-center gap-1 cursor-pointer"
         >
           <ExternalLink className="w-3 h-3" />
           <span>{t("Open in Editor")}</span>
@@ -78,7 +78,7 @@ function ChatImage({ src, alt }: { src?: unknown; alt?: string }) {
           <HandoffActions
             file={{ path, url }}
             kind="image"
-            buttonClassName="rf-btn-secondary px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer"
+            buttonClassName="rf-btn-secondary px-2 py-0.5 text-xs inline-flex items-center gap-1 cursor-pointer"
             iconClassName="w-3 h-3"
           />
         )}

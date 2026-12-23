@@ -538,7 +538,7 @@ export function MediaEditor({
                 }}
               />
               {sourceRole.hint && (
-                <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">{t(sourceRole.hint)}</p>
+                <p className="text-xs text-[var(--rf-text-muted)]">{t(sourceRole.hint)}</p>
               )}
             </div>
           )}
@@ -550,7 +550,7 @@ export function MediaEditor({
               <span className="font-medium truncate" role="status">
                 {liveProgress.status_text || t("Running...")}
               </span>
-              <span className="text-[var(--rf-accent)] font-mono">
+              <span className="text-[var(--rf-accent-text)] font-mono">
                 {liveProgress.progress != null && `${Math.round(liveProgress.progress * 100)}%`}
               </span>
             </div>
@@ -695,10 +695,10 @@ export function MediaEditor({
             </p>
           )}
           {row?.description && (
-            <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">{row.description}</p>
+            <p className="text-xs text-[var(--rf-text-muted)]">{row.description}</p>
           )}
           {row && row.tasks.length > 0 && (
-            <div className="flex flex-wrap gap-1 text-[0.625rem]">
+            <div className="flex flex-wrap gap-1 text-xs">
               {row.tasks.map((task) => (
                 <span key={task} className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)]">
                   {t(task)}
@@ -710,7 +710,7 @@ export function MediaEditor({
             <ScultaRuntimePanel compact onInstalled={() => setReloads((n) => n + 1)} />
           )}
           {row && !row.installed && !isScultaTemplate(row.template) && row.missing.length > 0 && (
-            <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+            <p className="text-xs text-[var(--rf-text-muted)]">
               {t("Downloads on the first run:")} {row.missing.join(", ")}
               {downloadCost(row.download_bytes, row.vram_bytes, t) && (
                 <span className="block mt-0.5 font-medium text-[var(--rf-text)]">
@@ -828,7 +828,7 @@ export function MediaEditor({
 
         <div className="space-y-1.5 pt-1">
           {row && validationError && !running && (
-            <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">{t(validationError)}</p>
+            <p className="text-xs text-[var(--rf-text-muted)]">{t(validationError)}</p>
           )}
           {running ? (
             <button

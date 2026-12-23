@@ -45,7 +45,7 @@ export const SavedSizeRow: React.FC<{
       <button
         type="button"
         onClick={() => void send("sizes/remove", { selection })}
-        className="flex items-center gap-1 text-[0.6875rem] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
+        className="flex items-center gap-1 text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
       >
         <Trash2 className="w-3 h-3" />
         {t("Remove saved custom size")}

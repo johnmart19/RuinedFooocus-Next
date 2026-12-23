@@ -61,7 +61,7 @@ export const ChatSpeedSettings: React.FC<{
       </div>
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div>
-          <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+          <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
             {t("Context window")}
           </label>
           <RfSelect
@@ -81,7 +81,7 @@ export const ChatSpeedSettings: React.FC<{
         </div>
         {preset === "custom" && (
           <div>
-            <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+            <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
               {t("Custom context (tokens)")}
             </label>
             <input
@@ -96,7 +96,7 @@ export const ChatSpeedSettings: React.FC<{
         )}
         {context === 0 && (
           <div>
-            <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+            <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
               {t("VRAM left free (MiB)")}
             </label>
             <input
@@ -114,7 +114,7 @@ export const ChatSpeedSettings: React.FC<{
           </div>
         )}
         <div>
-          <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+          <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
             {t("Speculative decoding")}
           </label>
           <RfSelect
@@ -129,7 +129,7 @@ export const ChatSpeedSettings: React.FC<{
           />
         </div>
         <div>
-          <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+          <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
             {t("Loading chat models")}
           </label>
           <RfSelect
@@ -146,7 +146,7 @@ export const ChatSpeedSettings: React.FC<{
           />
         </div>
         <div>
-          <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+          <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
             {t("Review rounds")}
           </label>
           <RfSelect
@@ -164,7 +164,7 @@ export const ChatSpeedSettings: React.FC<{
         </div>
         {!off && (
           <div>
-            <label className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+            <label className="block text-[var(--rf-text-muted)] mb-1 text-xs">
               {t("Reuse text from the conversation (n-gram)")}
             </label>
             <RfSelect
@@ -180,13 +180,13 @@ export const ChatSpeedSettings: React.FC<{
           </div>
         )}
       </div>
-      <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+      <p className="text-xs text-[var(--rf-text-dim)]">
         {t("Fast (64 GB RAM or more)")}:{" "}
         {t(
           "Copies chat models straight to the graphics card instead of mapping their files: about a third faster here (17 GB in 8 s instead of 11 s). For PCs with 64 GB of RAM or more and an NVMe drive; with less RAM it can slow the whole PC down. Models used before stay in free RAM either way. Applies when a model loads again.",
         )}
       </p>
-      <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+      <p className="text-xs text-[var(--rf-text-dim)]">
         {context === 0
           ? t(
               "Auto sizes the context from the model's layers and the free VRAM when it loads; the backend console shows the result.",
@@ -195,7 +195,7 @@ export const ChatSpeedSettings: React.FC<{
       </p>
       {!off && (
         <div className="space-y-1.5">
-          <div className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+          <div className="text-xs text-[var(--rf-text-muted)]">
             {t("Tokens guessed per step, by GPU (0 = the drafter's own depth)")}
           </div>
           <table className="text-xs">
@@ -216,7 +216,9 @@ export const ChatSpeedSettings: React.FC<{
                       <td className="pr-4 py-0.5">
                         {LABELS[vendor]}
                         {vendor === current && (
-                          <span className="ml-1.5 text-[var(--rf-accent)]">{t("(this PC)")}</span>
+                          <span className="ml-1.5 text-[var(--rf-accent-text)]">
+                            {t("(this PC)")}
+                          </span>
                         )}
                       </td>
                       {(["drafter", "mtp"] as const).map((key) => (
@@ -237,7 +239,7 @@ export const ChatSpeedSettings: React.FC<{
                 })}
             </tbody>
           </table>
-          <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+          <p className="text-xs text-[var(--rf-text-dim)]">
             {t(
               "Measured on an RX 7900 XTX: Muse Glimmer 1.5 with its drafter ran 98 tokens/s guessing 3 and 61 guessing 15; Qwen4 with its MTP head 190 tokens/s, 132 without; gpt-oss-20b ran fastest without a drafter. Find fastest in Chat measures each model on this PC. The model checks every guessed token, so quality stays the same; now and then a close word choice differs.",
             )}
@@ -248,9 +250,7 @@ export const ChatSpeedSettings: React.FC<{
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {ADVANCED.map(({ key, label, values }) => (
             <div key={key}>
-              <span className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
-                {t(label)}
-              </span>
+              <span className="block text-[var(--rf-text-muted)] mb-1 text-xs">{t(label)}</span>
               <RfSelect
                 size="sm"
                 value={String(vals[key] ?? "Auto")}
@@ -262,7 +262,7 @@ export const ChatSpeedSettings: React.FC<{
           ))}
         </div>
         <label className="block">
-          <span className="block text-[var(--rf-text-muted)] mb-1 text-[0.6875rem]">
+          <span className="block text-[var(--rf-text-muted)] mb-1 text-xs">
             {t("Extra llama.cpp arguments")}
           </span>
           <input
@@ -276,7 +276,7 @@ export const ChatSpeedSettings: React.FC<{
             className="rf-input w-full px-2.5 py-1.5 text-xs font-mono"
           />
         </label>
-        <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+        <p className="text-xs text-[var(--rf-text-dim)]">
           {t(
             "A smaller KV cache precision fits a longer context in the same VRAM. The model loads again when one of these changes.",
           )}

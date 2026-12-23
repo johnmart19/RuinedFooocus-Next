@@ -24,7 +24,7 @@ html[data-theme="dark"] {
   --rf-border-strong: #3a3a3a;
   --rf-text: #ededed;
   --rf-text-muted: #a8a8a8;
-  --rf-text-dim: #7a7a7a;
+  --rf-text-dim: #969696;
   --rf-accent: #e05a1b;
   --rf-accent-hover: #f97316;
   --rf-accent-soft: rgba(224, 90, 27, 0.14);
@@ -34,6 +34,12 @@ html[data-theme="dark"] {
   --rf-radius: 0.625rem;
   --rf-radius-sm: 0.5rem;
   --rf-font-scale: 1;
+  --rf-surface: var(--rf-bg-hover);
+  --rf-accent-fill: #c94c12;
+  --rf-accent-fill-hover: #b5420e;
+  --rf-on-accent: #ffffff;
+  --rf-accent-text: #f27a3d;
+  --rf-edge: #6e6e6e;
 }
 
 html[data-theme="light"] {
@@ -50,13 +56,19 @@ html[data-theme="light"] {
   --rf-border-strong: #d9d9d5;
   --rf-text: #1c1c1a;
   --rf-text-muted: #57534e;
-  --rf-text-dim: #78716c;
+  --rf-text-dim: #6b655f;
   --rf-accent: #c2410c;
   --rf-accent-hover: #ea580c;
   --rf-accent-soft: rgba(194, 65, 12, 0.12);
-  --rf-success: #16a34a;
-  --rf-warning: #ca8a04;
+  --rf-success: #15803d;
+  --rf-warning: #8a6100;
   --rf-danger: #b42318;
+  --rf-surface: var(--rf-bg-hover);
+  --rf-accent-fill: #c2410c;
+  --rf-accent-fill-hover: #9a3412;
+  --rf-on-accent: #ffffff;
+  --rf-accent-text: #b23b0a;
+  --rf-edge: #8a857f;
 }
 
 html[data-theme="soft"] {
@@ -73,13 +85,19 @@ html[data-theme="soft"] {
   --rf-border-strong: #414857;
   --rf-text: #eceef2;
   --rf-text-muted: #a6adb9;
-  --rf-text-dim: #767f8e;
+  --rf-text-dim: #949dad;
   --rf-accent: #38bdf8;
   --rf-accent-hover: #7dd3fc;
   --rf-accent-soft: rgba(56, 189, 248, 0.14);
   --rf-success: #34d399;
   --rf-warning: #fbbf24;
   --rf-danger: #f87171;
+  --rf-surface: var(--rf-bg-hover);
+  --rf-accent-fill: #38bdf8;
+  --rf-accent-fill-hover: #7dd3fc;
+  --rf-on-accent: #07202e;
+  --rf-accent-text: #7dd3fc;
+  --rf-edge: #6f7888;
 }
 
 html[data-theme="monochrome"] {
@@ -96,13 +114,19 @@ html[data-theme="monochrome"] {
   --rf-border-strong: #424242;
   --rf-text: #f3f3f3;
   --rf-text-muted: #a3a3a3;
-  --rf-text-dim: #737373;
+  --rf-text-dim: #949494;
   --rf-accent: #e5e5e5;
   --rf-accent-hover: #ffffff;
   --rf-accent-soft: rgba(255, 255, 255, 0.12);
   --rf-success: #a3e635;
   --rf-warning: #facc15;
   --rf-danger: #f87171;
+  --rf-surface: var(--rf-bg-hover);
+  --rf-accent-fill: #e5e5e5;
+  --rf-accent-fill-hover: #ffffff;
+  --rf-on-accent: #0e0e0e;
+  --rf-accent-text: #f3f3f3;
+  --rf-edge: #6b6b6b;
 }
 
 * {
@@ -168,6 +192,8 @@ html:not([data-mature="shown"]) .rf-mature:hover {
 .rf-input {
   background-color: var(--rf-bg-input);
   border: 1px solid var(--rf-border-strong);
+  /* The lower edge alone reaches 3:1, so a field is found without heavy boxes. */
+  border-bottom-color: var(--rf-edge);
   color: var(--rf-text);
   border-radius: var(--rf-radius-sm);
   outline: none;
@@ -198,8 +224,8 @@ select optgroup {
 }
 
 .rf-btn-primary {
-  background-color: var(--rf-accent);
-  color: #ffffff;
+  background-color: var(--rf-accent-fill);
+  color: var(--rf-on-accent);
   font-weight: 600;
   border-radius: var(--rf-radius-sm);
   transition:
@@ -208,12 +234,8 @@ select optgroup {
     transform 100ms ease;
 }
 
-html[data-theme="monochrome"] .rf-btn-primary {
-  color: #0e0e0e;
-}
-
 .rf-btn-primary:hover:not(:disabled) {
-  background-color: var(--rf-accent-hover);
+  background-color: var(--rf-accent-fill-hover);
 }
 
 .rf-btn-primary:disabled {
@@ -239,6 +261,119 @@ html[data-theme="monochrome"] .rf-btn-primary {
 .rf-btn-secondary:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* ---- Shared text roles (docs/design-guide.md) ---- */
+.rf-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.rf-heading {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--rf-text);
+}
+.rf-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--rf-text-muted);
+}
+.rf-hint {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--rf-text-dim);
+}
+
+/* A quiet button for actions beside the main one. */
+.rf-btn-ghost {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--rf-text-muted);
+  border-radius: var(--rf-radius-sm);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.rf-btn-ghost:hover:not(:disabled) {
+  background-color: var(--rf-bg-hover);
+  color: var(--rf-text);
+}
+.rf-btn-ghost[aria-pressed="true"],
+.rf-btn-ghost[data-active="true"] {
+  background-color: var(--rf-accent-soft);
+  color: var(--rf-accent-text);
+}
+.rf-btn-ghost:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.rf-btn-danger {
+  background-color: color-mix(in srgb, var(--rf-danger) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rf-danger) 45%, transparent);
+  color: var(--rf-danger);
+  border-radius: var(--rf-radius-sm);
+  transition: background-color 140ms ease;
+}
+.rf-btn-danger:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--rf-danger) 24%, transparent);
+}
+
+.rf-badge {
+  --tone: var(--rf-text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.4375rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+}
+.rf-badge[data-tone="accent"] {
+  --tone: var(--rf-accent-text);
+}
+.rf-badge[data-tone="success"] {
+  --tone: var(--rf-success);
+}
+.rf-badge[data-tone="warning"] {
+  --tone: var(--rf-warning);
+}
+.rf-badge[data-tone="danger"] {
+  --tone: var(--rf-danger);
+}
+
+/* A picture or video card: lifts its edge, not its place, so the grid stays calm. */
+.rf-card {
+  background-color: var(--rf-bg-panel);
+  border: 1px solid var(--rf-border);
+  border-radius: var(--rf-radius);
+  overflow: hidden;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+.rf-card:hover {
+  border-color: var(--rf-text-dim);
+}
+.rf-card[data-selected="true"] {
+  border-color: var(--rf-accent);
+  box-shadow: 0 0 0 1px var(--rf-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* ---- Segmented control bar (original RuinedFooocus inspector & sub-tabs) ---- */
@@ -469,9 +604,9 @@ html[data-theme="monochrome"] .rf-btn-primary {
 }
 
 .rf-hw-badge-installed {
-  color: #4ade80;
-  background: rgba(74, 222, 128, 0.12);
-  border: 1px solid rgba(74, 222, 128, 0.32);
+  color: var(--rf-success);
+  background: color-mix(in srgb, var(--rf-success) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--rf-success) 32%, transparent);
 }
 
 .rf-hw-badge-available {
@@ -487,13 +622,9 @@ html[data-theme="monochrome"] .rf-btn-primary {
 }
 
 .rf-hw-badge-main {
-  color: #ffffff;
-  background: var(--rf-accent);
-  border: 1px solid var(--rf-accent);
-}
-
-html[data-theme="monochrome"] .rf-hw-badge-main {
-  color: #0e0e0e;
+  color: var(--rf-on-accent);
+  background: var(--rf-accent-fill);
+  border: 1px solid var(--rf-accent-fill);
 }
 
 .rf-hw-btn {
@@ -527,8 +658,8 @@ html[data-theme="monochrome"] .rf-hw-badge-main {
 }
 
 .rf-hw-btn-primary:hover:not(:disabled) {
-  background: var(--rf-accent);
-  color: #ffffff;
+  background: var(--rf-accent-fill);
+  color: var(--rf-on-accent);
 }
 
 .rf-hw-btn-secondary {

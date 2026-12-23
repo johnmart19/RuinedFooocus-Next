@@ -14,6 +14,7 @@ workflows, with an optional local Chat. Every guide describes the current state 
 | Connect agents and programs: API, MCP, Chat tools                 | [API, MCP and Chat tools](api-and-mcp.md)                      |
 | Know where each kind of model comes from and keep RF's lists live | [Model sources](model-sources.md)                              |
 | Choose a theme                                                    | [Themes](themes.md)                                            |
+| Design a page or a control                                        | [Design guide](design-guide.md)                                |
 | Choose model and output folders                                   | [Folder selection](paths.md)                                   |
 | Place model weights and retain legacy folder aliases              | [Model folders](model-folders.md)                              |
 | Customize One Button lists, presets and wildcards                 | [Prompt data](prompt-data.md)                                  |

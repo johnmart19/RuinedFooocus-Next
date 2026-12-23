@@ -110,7 +110,7 @@ export function AudioPreview({
     >
       {!bare && (
         <div className="flex items-center gap-2 text-xs font-medium text-[var(--rf-text-muted)]">
-          <Music className="w-4 h-4 text-[var(--rf-accent)] shrink-0" />
+          <Music className="w-4 h-4 text-[var(--rf-accent-text)] shrink-0" />
           <span className="truncate">{filename || t("Audio")}</span>
         </div>
       )}
@@ -120,7 +120,7 @@ export function AudioPreview({
           <track kind="captions" />
         </audio>
       )}
-      <div className="flex items-center gap-2 text-[0.6875rem] text-[var(--rf-text-muted)]">
+      <div className="flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
         <button
           type="button"
           disabled={!ready}

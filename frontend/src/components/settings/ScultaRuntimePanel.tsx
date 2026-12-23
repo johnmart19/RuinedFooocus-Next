@@ -60,7 +60,7 @@ export function ScultaRuntimePanel({
 
   const progress = installing && (
     <div className="space-y-1">
-      <div className="flex items-center justify-between text-[0.6875rem] text-[var(--rf-text-muted)]">
+      <div className="flex items-center justify-between text-xs text-[var(--rf-text-muted)]">
         <span>{phaseLabel}</span>
         {total > 0 && <span className="font-mono">{percent}%</span>}
       </div>
@@ -74,9 +74,7 @@ export function ScultaRuntimePanel({
   );
 
   const failed = failure && (
-    <p className="text-[0.6875rem] text-[var(--rf-danger)] whitespace-pre-wrap break-words">
-      {failure}
-    </p>
+    <p className="text-xs text-[var(--rf-danger)] whitespace-pre-wrap break-words">{failure}</p>
   );
 
   if (compact) {
@@ -102,7 +100,7 @@ export function ScultaRuntimePanel({
             <Box className="w-4 h-4" />
             {t("Sculta mesh tools")}
           </h2>
-          <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+          <div className="text-xs text-[var(--rf-text-dim)]">
             {t(
               "Decimate, unwrap, inspect, render and export 3D results as STEP or 3MF in 3D → Process & Texture. Runs on the CPU.",
             )}
@@ -110,7 +108,7 @@ export function ScultaRuntimePanel({
         </div>
         {button}
       </div>
-      <div className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+      <div className="text-xs text-[var(--rf-text-muted)]">
         {state?.runtime
           ? t("Installed: Sculta {version}", { version: state.runtime.tag }) +
             (state.latest

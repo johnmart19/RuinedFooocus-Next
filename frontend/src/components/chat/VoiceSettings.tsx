@@ -83,7 +83,7 @@ export const VoiceSettings: React.FC<{
   const tts = status.models.tts.find((m) => m.id === prefs.tts);
   const autoAsr = status.models.asr.find((m) => m.installed);
   const row = "space-y-1";
-  const note = "text-[0.6875rem] text-[var(--rf-text-dim)] leading-snug";
+  const note = "text-xs text-[var(--rf-text-dim)] leading-snug";
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 text-xs">

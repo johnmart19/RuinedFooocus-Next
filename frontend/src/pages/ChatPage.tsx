@@ -176,7 +176,7 @@ const renderMessageContent = (
           className="my-1.5 rounded-lg border border-[var(--rf-border)] bg-[var(--rf-bg-input)] px-2.5 py-1.5 text-xs text-[var(--rf-text-muted)]"
         >
           <summary className="cursor-pointer font-medium select-none">{thinkingLabel}</summary>
-          <div className="mt-1.5 whitespace-pre-wrap text-[0.6875rem] leading-relaxed">
+          <div className="mt-1.5 whitespace-pre-wrap text-xs leading-relaxed">
             {seg.body.trim()}
           </div>
         </details>
@@ -562,7 +562,7 @@ export const ChatPage: React.FC = () => {
       !allowed
         ? "text-[var(--rf-text-dim)] opacity-50 cursor-not-allowed"
         : on
-          ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium cursor-pointer"
+          ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-medium cursor-pointer"
           : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
     }`;
 
@@ -1608,9 +1608,9 @@ export const ChatPage: React.FC = () => {
                   aria-pressed={imageDraft}
                   onClick={toggleImageDraft}
                   title={t("Write the image prompt for the Images page without making the picture")}
-                  className={`px-1.5 py-1 rounded cursor-pointer text-[0.6875rem] ${
+                  className={`px-1.5 py-1 rounded cursor-pointer text-xs ${
                     imageDraft
-                      ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-medium"
+                      ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-medium"
                       : "text-[var(--rf-text-dim)]"
                   }`}
                 >
@@ -1679,7 +1679,7 @@ export const ChatPage: React.FC = () => {
           [...(imageOn ? ["image"] : []), ...mediaTools]
             .filter((media) => installedFor(media) === 0)
             .map((media) => (
-              <p key={media} className="text-[0.6875rem] text-[var(--rf-text-muted)] w-full">
+              <p key={media} className="text-xs text-[var(--rf-text-muted)] w-full">
                 {t("Chat may make {kind}, but no model for it is installed yet.", {
                   kind: t(
                     media === "image"
@@ -1696,7 +1696,7 @@ export const ChatPage: React.FC = () => {
                   onClick={() =>
                     useAppStore.getState().openModels(media === "image" ? "images" : media, true)
                   }
-                  className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+                  className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                 >
                   {t("Browse models")}
                 </button>
@@ -1704,7 +1704,7 @@ export const ChatPage: React.FC = () => {
             ))}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span
-            className={`px-2 py-1 rounded border text-[0.6875rem] max-w-[13.125rem] truncate ${
+            className={`px-2 py-1 rounded border text-xs max-w-[13.125rem] truncate ${
               activeModel || streaming || setupOpen ? "" : "hidden sm:block"
             } ${
               activeModel
@@ -1725,7 +1725,7 @@ export const ChatPage: React.FC = () => {
           </span>
           {activeModel && toolsTooSmall && (
             <span
-              className="text-[0.6875rem] text-[var(--rf-text-muted)]"
+              className="text-xs text-[var(--rf-text-muted)]"
               title={t(
                 "Models under 1.5B weights call image tools unreliably. Load a larger chat model to make or edit pictures from Chat.",
               )}
@@ -1734,7 +1734,7 @@ export const ChatPage: React.FC = () => {
             </span>
           )}
           {Boolean(moeCache?.enabled) && (
-            <span className="px-2 py-1 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-[0.6875rem] text-[var(--rf-text-muted)]">
+            <span className="px-2 py-1 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-xs text-[var(--rf-text-muted)]">
               MoE Cache
             </span>
           )}
@@ -1797,7 +1797,7 @@ export const ChatPage: React.FC = () => {
                         className="flex-1 min-w-0 text-left px-2 py-1.5 cursor-pointer"
                       >
                         <div className="truncate">{chat.title || t("New chat")}</div>
-                        <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+                        <div className="text-xs text-[var(--rf-text-dim)]">
                           {new Date(chat.updated).toLocaleString()}
                         </div>
                       </button>
@@ -1845,7 +1845,7 @@ export const ChatPage: React.FC = () => {
             onClick={() => setSamplingOpen((v) => !v)}
             className={`px-2.5 py-1.5 rounded items-center gap-1 cursor-pointer ${setupOpen ? "flex" : "hidden sm:flex"} ${
               samplingOpen
-                ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]"
                 : "rf-btn-secondary"
             }`}
           >
@@ -1869,7 +1869,7 @@ export const ChatPage: React.FC = () => {
         <div className="bg-[var(--rf-bg-panel)] border-b border-[var(--rf-border)] px-4 py-3 space-y-3 text-xs shrink-0">
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
             <label className="space-y-1">
-              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Temp")}</span>
+              <span className="text-xs text-[var(--rf-text-dim)]">{t("Temp")}</span>
               <input
                 type="number"
                 min={0}
@@ -1881,7 +1881,7 @@ export const ChatPage: React.FC = () => {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Max tokens")}</span>
+              <span className="text-xs text-[var(--rf-text-dim)]">{t("Max tokens")}</span>
               <input
                 type="number"
                 min={64}
@@ -1893,7 +1893,7 @@ export const ChatPage: React.FC = () => {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">Top P</span>
+              <span className="text-xs text-[var(--rf-text-dim)]">Top P</span>
               <input
                 type="number"
                 min={0}
@@ -1905,7 +1905,7 @@ export const ChatPage: React.FC = () => {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">Top K</span>
+              <span className="text-xs text-[var(--rf-text-dim)]">Top K</span>
               <input
                 type="number"
                 min={0}
@@ -1917,7 +1917,7 @@ export const ChatPage: React.FC = () => {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Repeat pen.")}</span>
+              <span className="text-xs text-[var(--rf-text-dim)]">{t("Repeat pen.")}</span>
               <input
                 type="number"
                 min={0.8}
@@ -1929,7 +1929,7 @@ export const ChatPage: React.FC = () => {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">Min P</span>
+              <span className="text-xs text-[var(--rf-text-dim)]">Min P</span>
               <input
                 type="number"
                 min={0}
@@ -1941,7 +1941,7 @@ export const ChatPage: React.FC = () => {
               />
             </label>
             <label className="space-y-1">
-              <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{t("Reasoning")}</span>
+              <span className="text-xs text-[var(--rf-text-dim)]">{t("Reasoning")}</span>
               <RfSelect
                 size="sm"
                 value={reasoningEffort}
@@ -1958,7 +1958,7 @@ export const ChatPage: React.FC = () => {
           </div>
           <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-[var(--rf-border)]">
             <div className="flex items-center gap-2 min-w-[16rem]">
-              <span className="text-[0.6875rem] text-[var(--rf-text-dim)] shrink-0">
+              <span className="text-xs text-[var(--rf-text-dim)] shrink-0">
                 {t("Vision fallback")}
               </span>
               <RfSelect
@@ -1995,7 +1995,7 @@ export const ChatPage: React.FC = () => {
               />
             </div>
             <div className="flex items-center gap-2 min-w-[11rem]">
-              <span className="text-[0.6875rem] text-[var(--rf-text-dim)] shrink-0">
+              <span className="text-xs text-[var(--rf-text-dim)] shrink-0">
                 {t("Image detail")}
               </span>
               <RfSelect
@@ -2010,7 +2010,7 @@ export const ChatPage: React.FC = () => {
                 className="flex-1"
               />
             </div>
-            <span className="text-[0.6875rem] text-[var(--rf-text-muted)] ml-auto">
+            <span className="text-xs text-[var(--rf-text-muted)] ml-auto">
               {!visionOn
                 ? t("Vision is off: attached pictures are not read, only passed to tools.")
                 : modelHasVision
@@ -2085,7 +2085,7 @@ export const ChatPage: React.FC = () => {
                     className="size-full rounded-lg object-cover"
                   />
                 ) : (
-                  <Bot className="w-4 h-4 text-[var(--rf-accent)]" />
+                  <Bot className="w-4 h-4 text-[var(--rf-accent-text)]" />
                 )}
               </div>
               <div className="space-y-1 min-w-0">
@@ -2165,7 +2165,7 @@ export const ChatPage: React.FC = () => {
                   )}
                 </div>
                 {m.sources && m.sources.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  <div className="flex flex-wrap gap-1.5 text-xs text-[var(--rf-text-dim)]">
                     {m.sources.map((src, sIdx) => (
                       <span
                         key={sIdx}
@@ -2178,7 +2178,7 @@ export const ChatPage: React.FC = () => {
                   </div>
                 )}
                 {m.content && !streaming && (
-                  <div className="flex items-center gap-2 text-[0.6875rem] text-[var(--rf-text-dim)] opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-2 text-xs text-[var(--rf-text-dim)] opacity-0 group-hover:opacity-100 transition-opacity">
                     <button
                       type="button"
                       onClick={() => void actions.copy(m.content, "Copied message")}

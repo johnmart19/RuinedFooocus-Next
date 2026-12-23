@@ -180,7 +180,7 @@ export function WorkflowPanel({
         className="w-full"
       />
       {row && !row.installed && (
-        <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+        <p className="text-xs text-[var(--rf-text-muted)]">
           {t("Its missing files download when it first runs; follow them under Downloads.")}
           {downloadCost(row.download_bytes, row.vram_bytes, t) && (
             <span className="block mt-0.5 font-medium text-[var(--rf-text)]">
@@ -190,24 +190,24 @@ export function WorkflowPanel({
         </p>
       )}
       {row?.model && (
-        <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+        <p className="text-xs text-[var(--rf-text-muted)]">
           {t("Runs its own model:")} {row.model}
         </p>
       )}
       {row?.mask && (
-        <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+        <p className="text-xs text-[var(--rf-text-muted)]">
           {t("Paint the area to change on the image.")}
         </p>
       )}
       {extraSlots > 0 && (
         <div className="space-y-1">
-          <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+          <p className="text-xs text-[var(--rf-text-muted)]">
             {t("This workflow also takes these images:")}
           </p>
           {Array.from({ length: extraSlots }, (_, index) => (
             <div key={index} className="flex items-center gap-1">
               <label
-                className="flex-1 min-w-0 flex items-center gap-2 text-[0.6875rem] cursor-pointer rf-input px-2 py-1"
+                className="flex-1 min-w-0 flex items-center gap-2 text-xs cursor-pointer rf-input px-2 py-1"
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
@@ -247,7 +247,7 @@ export function WorkflowPanel({
         </div>
       )}
       {row && row.tasks.length > 0 && (
-        <div className="flex flex-wrap gap-1 text-[0.625rem]">
+        <div className="flex flex-wrap gap-1 text-xs">
           {row.tasks.map((task) => (
             <span key={task} className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)]">
               {t(task)}
@@ -270,7 +270,7 @@ export function WorkflowPanel({
         source={source}
       />
       {shown.some((option) => option.advanced) && (
-        <details className="text-[0.6875rem]">
+        <details className="text-xs">
           <summary className="cursor-pointer text-[var(--rf-text-muted)]">{t("Advanced")}</summary>
           <div className="space-y-2 pt-2">
             <OptionGroups options={shown.filter((option) => option.advanced)} render={control} />

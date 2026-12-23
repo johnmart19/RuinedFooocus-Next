@@ -65,7 +65,7 @@ const App: React.FC = () => {
             className="flex-1 flex items-center justify-center text-[var(--rf-text-muted)]"
             aria-busy="true"
           >
-            <Loader2 className="w-5 h-5 animate-spin text-[var(--rf-accent)]" />
+            <Loader2 className="w-5 h-5 animate-spin text-[var(--rf-accent-text)]" />
           </div>
         }
       >

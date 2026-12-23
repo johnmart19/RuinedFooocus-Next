@@ -138,7 +138,7 @@ export function MemoryPanel({
         title={t("Memory: what Chat remembers about you across chats")}
         className={`px-2.5 py-1.5 rounded flex items-center gap-1 cursor-pointer ${
           enabled
-            ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] border border-[var(--rf-accent)]/30"
+            ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] border border-[var(--rf-accent)]/30"
             : "rf-btn-secondary"
         }`}
       >
@@ -167,7 +167,7 @@ export function MemoryPanel({
                   )}
                 </p>
                 {folder && (
-                  <p className="text-[0.625rem] text-[var(--rf-text-dim)] break-all">
+                  <p className="text-xs text-[var(--rf-text-dim)] break-all">
                     {t("Notes are markdown files you can also edit: {folder}", { folder })}
                   </p>
                 )}
@@ -211,7 +211,7 @@ export function MemoryPanel({
                     if (!rows.length) return null;
                     return (
                       <div key={category} className="space-y-0.5">
-                        <div className="px-1 flex items-baseline justify-between text-[0.625rem] uppercase tracking-wide text-[var(--rf-text-dim)]">
+                        <div className="px-1 flex items-baseline justify-between text-xs uppercase tracking-wide text-[var(--rf-text-dim)]">
                           <span>{t(CATEGORY_LABELS[category] || category)}</span>
                           <span className="normal-case tracking-normal">{loading(category)}</span>
                         </div>
@@ -225,7 +225,7 @@ export function MemoryPanel({
                             }}
                             className={`w-full text-left px-2 py-1.5 rounded truncate cursor-pointer ${
                               selected === row.id
-                                ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                                ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]"
                                 : "hover:bg-[var(--rf-bg-input)]"
                             }`}
                             title={row.text}
@@ -320,7 +320,7 @@ export function MemoryPanel({
                 ) : note ? (
                   <>
                     <h3 className="text-sm font-semibold break-words">{note.text}</h3>
-                    <div className="text-[0.625rem] text-[var(--rf-text-dim)] space-y-0.5">
+                    <div className="text-xs text-[var(--rf-text-dim)] space-y-0.5">
                       <div>
                         {t(CATEGORY_LABELS[note.category] || note.category)} ·{" "}
                         {loading(note.category)}

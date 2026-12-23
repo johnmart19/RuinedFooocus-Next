@@ -155,7 +155,7 @@ export const ChatDiscover: React.FC<{ query: string }> = ({ query }) => {
                 setItems(null);
               }}
               className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer ${
-                kind === id ? "bg-[var(--rf-accent)] text-white" : "rf-btn-secondary"
+                kind === id ? "rf-btn-primary" : "rf-btn-secondary"
               }`}
             >
               {label}
@@ -172,14 +172,14 @@ export const ChatDiscover: React.FC<{ query: string }> = ({ query }) => {
                 onClick={() => setFeed(f.id)}
                 className={`px-2.5 py-1 rounded-full text-xs cursor-pointer ${
                   feed === f.id
-                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] font-semibold"
+                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] font-semibold"
                     : "rf-btn-secondary"
                 }`}
               >
                 {t(f.label)}
               </button>
             ))}
-            <span className="text-[0.6875rem] text-[var(--rf-text-dim)] self-center ml-1">
+            <span className="text-xs text-[var(--rf-text-dim)] self-center ml-1">
               {feed === "curated"
                 ? t("LM Studio's curated GGUF builds (lmstudio-community)")
                 : feed === "newest"
@@ -214,13 +214,13 @@ export const ChatDiscover: React.FC<{ query: string }> = ({ query }) => {
                   <span className="truncate">{item.name}</span>
                   {item.curated && (
                     <Star
-                      className="w-3 h-3 shrink-0 text-[var(--rf-accent)]"
+                      className="w-3 h-3 shrink-0 text-[var(--rf-accent-text)]"
                       aria-label={t("Curated")}
                     />
                   )}
                 </div>
                 {/* What it can do, as LM Studio marks it: tools, pictures, reasoning. */}
-                <div className="flex flex-wrap gap-1 text-[0.625rem]">
+                <div className="flex flex-wrap gap-1 text-xs">
                   {item.tools && (
                     <span
                       className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300"
@@ -247,10 +247,10 @@ export const ChatDiscover: React.FC<{ query: string }> = ({ query }) => {
                     </span>
                   )}
                 </div>
-                <div className="text-[0.6875rem] text-[var(--rf-text-muted)] truncate">
+                <div className="text-xs text-[var(--rf-text-muted)] truncate">
                   {[item.author, item.parameters, item.architecture].filter(Boolean).join(" · ")}
                 </div>
-                <div className="text-[0.625rem] text-[var(--rf-text-dim)]">
+                <div className="text-xs text-[var(--rf-text-dim)]">
                   {t("{count} downloads", { count: item.downloads.toLocaleString() })} ·{" "}
                   {item.updated}
                   {item.license ? ` · ${item.license}` : ""}
@@ -272,7 +272,7 @@ export const ChatDiscover: React.FC<{ query: string }> = ({ query }) => {
           ) : (
             <>
               {files.vision && files.projectors[0] && (
-                <label className="flex items-center gap-2 text-[0.6875rem]">
+                <label className="flex items-center gap-2 text-xs">
                   <input
                     type="checkbox"
                     checked={withVision}
@@ -302,14 +302,14 @@ export const ChatDiscover: React.FC<{ query: string }> = ({ query }) => {
                       <span className="font-semibold">
                         {row.quant}
                         {row.recommended && (
-                          <span className="ml-1.5 text-[0.625rem] text-[var(--rf-accent)]">
+                          <span className="ml-1.5 text-xs text-[var(--rf-accent-text)]">
                             {t("Recommended")}
                           </span>
                         )}
                       </span>
                       <span>{formatSize(row.bytes)}</span>
                     </div>
-                    <div className={`text-[0.6875rem] ${fitClass}`}>
+                    <div className={`text-xs ${fitClass}`}>
                       {t(fitLabel)} · {t("needs ~{size}", { size: formatSize(row.memory_bytes) })}
                       {row.files.length > 1
                         ? ` · ${t("{count} parts", { count: row.files.length })}`
@@ -319,7 +319,7 @@ export const ChatDiscover: React.FC<{ query: string }> = ({ query }) => {
                       type="button"
                       disabled={row.installed || row.fit === "too_large"}
                       onClick={() => download(row)}
-                      className="rf-btn-primary px-2.5 py-1 text-[0.6875rem] disabled:opacity-50"
+                      className="rf-btn-primary px-2.5 py-1 text-xs disabled:opacity-50"
                     >
                       {row.installed ? t("Installed") : t("Download")}
                     </button>

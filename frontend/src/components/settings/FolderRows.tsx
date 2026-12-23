@@ -53,7 +53,7 @@ export const FolderRows: React.FC<{
               value={resolved[index] || folder}
               readOnly
               aria-label={label}
-              className="rf-input px-2.5 py-1.5 flex-1 min-w-0 text-[0.6875rem]"
+              className="rf-input px-2.5 py-1.5 flex-1 min-w-0 text-xs"
             />
             <button
               type="button"

@@ -385,7 +385,7 @@ export const GalleryPage: React.FC = () => {
                 }}
                 className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer ${
                   kind === value
-                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent)]"
+                    ? "bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)]"
                     : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
                 }`}
               >
@@ -493,23 +493,23 @@ export const GalleryPage: React.FC = () => {
                 >
                   <div className="aspect-square bg-[var(--rf-bg-input)] overflow-hidden relative flex items-center justify-center">
                     {item.kind === "video" && (
-                      <span className="absolute bottom-1.5 left-1.5 z-10 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[0.625rem] text-white">
+                      <span className="absolute bottom-1.5 left-1.5 z-10 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-xs text-white">
                         <Play className="w-3 h-3" />
                         {item.duration ? `${item.duration.toFixed(1)} s` : t("Video")}
                       </span>
                     )}
                     {item.kind === "audio" ? (
                       <div className="flex flex-col items-center justify-center gap-1.5 text-[var(--rf-text-muted)] p-3">
-                        <Music className="w-8 h-8 text-[var(--rf-accent)]" />
-                        <span className="text-[0.625rem] font-medium">
+                        <Music className="w-8 h-8 text-[var(--rf-accent-text)]" />
+                        <span className="text-xs font-medium">
                           {item.duration ? `${item.duration.toFixed(1)} s` : t("Audio")}
                         </span>
                         {item.prompt && <PromptQuote text={item.prompt} />}
                       </div>
                     ) : item.kind === "midi" ? (
                       <div className="flex flex-col items-center justify-center gap-1.5 text-[var(--rf-text-muted)] p-3">
-                        <FileMusic className="w-8 h-8 text-[var(--rf-accent)]" />
-                        <span className="text-[0.625rem] font-medium">
+                        <FileMusic className="w-8 h-8 text-[var(--rf-accent-text)]" />
+                        <span className="text-xs font-medium">
                           {item.duration ? `MIDI · ${item.duration.toFixed(1)} s` : "MIDI"}
                         </span>
                         {item.prompt && <PromptQuote text={item.prompt} />}
@@ -532,8 +532,8 @@ export const GalleryPage: React.FC = () => {
                     )}
                   </div>
                   <div className="p-2">
-                    <div className="text-[0.6875rem] font-medium truncate">{item.filename}</div>
-                    <div className="text-[0.625rem] text-[var(--rf-text-dim)] truncate">
+                    <div className="text-xs font-medium truncate">{item.filename}</div>
+                    <div className="text-xs text-[var(--rf-text-dim)] truncate">
                       {(toolResult(String(item.model ?? "")) &&
                         t(toolResult(String(item.model)))) ||
                         modelName(item.model) ||
@@ -732,30 +732,30 @@ export const GalleryPage: React.FC = () => {
                 {Boolean(detailMeta.Prompt) && (
                   <div>
                     <div className="flex items-center justify-between mb-0.5">
-                      <span className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
+                      <span className="text-xs font-semibold text-[var(--rf-text-muted)]">
                         {t("Prompt")}
                       </span>
                       <button
                         onClick={() =>
                           void actions.copy(String(detailMeta.Prompt), "Copied prompt")
                         }
-                        className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                        className="text-xs text-[var(--rf-accent-text)] hover:underline inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Copy className="w-3 h-3" />
                         <span>{t("Copy")}</span>
                       </button>
                     </div>
-                    <div className="text-[0.6875rem] break-words whitespace-pre-wrap">
+                    <div className="text-xs break-words whitespace-pre-wrap">
                       {String(detailMeta.Prompt)}
                     </div>
                   </div>
                 )}
                 {Boolean(detailMeta["Negative Prompt"]) && (
                   <div>
-                    <div className="text-[0.6875rem] font-semibold text-[var(--rf-text-muted)]">
+                    <div className="text-xs font-semibold text-[var(--rf-text-muted)]">
                       {t("Negative prompt")}
                     </div>
-                    <div className="text-[0.6875rem] break-words whitespace-pre-wrap">
+                    <div className="text-xs break-words whitespace-pre-wrap">
                       {String(detailMeta["Negative Prompt"])}
                     </div>
                   </div>
@@ -863,7 +863,7 @@ export const GalleryPage: React.FC = () => {
 /** A sound's or model's prompt on its card: what it is, since they all share an icon. */
 function PromptQuote({ text }: { text: string }) {
   return (
-    <span className="text-[0.6875rem] leading-snug text-[var(--rf-text-muted)] text-center line-clamp-3 px-1 [overflow-wrap:anywhere]">
+    <span className="text-xs leading-snug text-[var(--rf-text-muted)] text-center line-clamp-3 px-1 [overflow-wrap:anywhere]">
       “{text}”
     </span>
   );
@@ -905,9 +905,9 @@ function Model3DCard({ item }: { item: GalleryItem }) {
   return (
     <div className="flex flex-col items-center justify-center gap-1.5 text-[var(--rf-text-muted)] p-3">
       <Box
-        className={`w-8 h-8 text-[var(--rf-accent)] ${state === "making" ? "animate-pulse" : ""}`}
+        className={`w-8 h-8 text-[var(--rf-accent-text)] ${state === "making" ? "animate-pulse" : ""}`}
       />
-      <span className="text-[0.625rem] font-medium uppercase">{ext}</span>
+      <span className="text-xs font-medium uppercase">{ext}</span>
       {item.prompt && <PromptQuote text={item.prompt} />}
     </div>
   );
@@ -915,7 +915,7 @@ function Model3DCard({ item }: { item: GalleryItem }) {
 
 function Model3DBadge({ ext }: { ext: string }) {
   return (
-    <span className="absolute top-1.5 right-1.5 flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/70 text-[0.5625rem] text-white uppercase">
+    <span className="absolute top-1.5 right-1.5 flex items-center gap-1 px-1.5 py-0.5 rounded bg-black/70 text-xs text-white uppercase">
       <Box className="w-3 h-3" />
       {ext}
     </span>
@@ -1088,7 +1088,7 @@ function GalleryStage({
             {other.kind === "3d" ? (
               <Model3DCard item={other} />
             ) : other.kind === "audio" || other.kind === "midi" ? (
-              <FileMusic className="w-6 h-6 text-[var(--rf-accent)]" />
+              <FileMusic className="w-6 h-6 text-[var(--rf-accent-text)]" />
             ) : (
               <img
                 src={mediaUrl(other.thumbnail_url || other.image_url)}

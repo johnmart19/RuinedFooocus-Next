@@ -493,25 +493,25 @@ export const ImageInspector: React.FC<{
             // Those tools use the owner's chat and tagging models.
             .filter(([id]) => !(isGuest && id === "prompt"))
             .map(([id, label, count]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setInspectorTab(id)}
-              role="tab"
-              aria-selected={tab === id}
-              tabIndex={tab === id ? 0 : -1}
-              title={label}
-              data-active={tab === id ? "true" : "false"}
-              className="rf-segmented-btn whitespace-nowrap gap-1"
-            >
-              <span>{label}</span>
-              {count > 0 && (
-                <span className="px-1 rounded-full bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] text-[0.625rem]">
-                  {count}
-                </span>
-              )}
-            </button>
-          ))}
+              <button
+                key={id}
+                type="button"
+                onClick={() => setInspectorTab(id)}
+                role="tab"
+                aria-selected={tab === id}
+                tabIndex={tab === id ? 0 : -1}
+                title={label}
+                data-active={tab === id ? "true" : "false"}
+                className="rf-segmented-btn whitespace-nowrap gap-1"
+              >
+                <span>{label}</span>
+                {count > 0 && (
+                  <span className="px-1 rounded-full bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] text-xs">
+                    {count}
+                  </span>
+                )}
+              </button>
+            ))}
         </div>
       </div>
 
@@ -531,7 +531,7 @@ export const ImageInspector: React.FC<{
                       setTab("models");
                       setModelsSubTab("models");
                     }}
-                    className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-xs text-[var(--rf-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <Boxes className="w-3 h-3" />
                     {t("Browse models")}
@@ -564,7 +564,7 @@ export const ImageInspector: React.FC<{
                           }}
                           className={`rounded-lg border px-1.5 py-1.5 text-xs cursor-pointer ${
                             chosen
-                              ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)] font-medium"
+                              ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)] font-medium"
                               : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] hover:border-[var(--rf-accent)]"
                           }`}
                         >
@@ -576,7 +576,7 @@ export const ImageInspector: React.FC<{
                       );
                     })}
                   </div>
-                  <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+                  <p className="text-xs text-[var(--rf-text-muted)]">
                     {t(
                       chosenPurpose?.hint ??
                         "What should the picture be? One click picks the model.",
@@ -613,7 +613,7 @@ export const ImageInspector: React.FC<{
               {(activeConfig?.first_use?.files.length ?? 0) > 0 && (
                 // A new install's default (or any model not downloaded yet): say what
                 // Generate fetches before it runs, and what it needs.
-                <p className="text-[0.6875rem] text-[var(--rf-text-dim)] leading-snug">
+                <p className="text-xs text-[var(--rf-text-dim)] leading-snug">
                   {[
                     activeConfig?.first_use?.missing_bytes != null
                       ? t("Generate first downloads {count} files ({size}).", {
@@ -807,7 +807,7 @@ export const ImageInspector: React.FC<{
                   if (selection !== "Custom...") pick();
                 }}
               />
-              <label className="flex items-center gap-2 text-[0.6875rem] text-[var(--rf-text-muted)] cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-[var(--rf-text-muted)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={draft.followSize}
@@ -826,7 +826,7 @@ export const ImageInspector: React.FC<{
             <div className="rf-panel rounded-xl p-3 space-y-2.5">
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                  <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
                     {t("Image number")}
                   </label>
                   <input
@@ -847,13 +847,13 @@ export const ImageInspector: React.FC<{
                     className="rf-input w-full px-2.5 py-1.5 text-xs"
                   />
                   {draft.imageNumber === 0 && (
-                    <span className="block mt-1 text-[0.6875rem] text-[var(--rf-text-muted)]">
+                    <span className="block mt-1 text-xs text-[var(--rf-text-muted)]">
                       {t("0 keeps making images until you press Stop.")}
                     </span>
                   )}
                 </div>
                 <div>
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                  <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
                     {t("Seed")}
                   </label>
                   <div className="flex items-stretch gap-1">
@@ -875,7 +875,7 @@ export const ImageInspector: React.FC<{
                       title={t("Random seed")}
                       className={`px-2 rounded border cursor-pointer shrink-0 ${
                         draft.randomSeed
-                          ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                          ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)]"
                           : "rf-btn-secondary"
                       }`}
                     >
@@ -919,7 +919,7 @@ export const ImageInspector: React.FC<{
               {caps.supportsUsesCfg && cfgModes.length > 1 && (
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                    <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
                       {t("CFG guidance")}
                     </label>
                     <RfSelect
@@ -931,7 +931,7 @@ export const ImageInspector: React.FC<{
                     />
                   </div>
                   <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                    <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
                       {t("PAG scale")}
                     </label>
                     <input
@@ -949,7 +949,7 @@ export const ImageInspector: React.FC<{
               <div className="grid grid-cols-2 gap-2">
                 {caps.supportsSamplingShift && (
                   <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                    <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
                       {t("Sampling shift")}
                     </label>
                     <input
@@ -963,7 +963,7 @@ export const ImageInspector: React.FC<{
                   </div>
                 )}
                 <div className={caps.supportsSamplingShift ? "" : "col-span-2"}>
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                  <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
                     {t("Resize mode")}
                   </label>
                   <RfSelect
@@ -1060,7 +1060,7 @@ export const ImageInspector: React.FC<{
                   <button
                     type="button"
                     onClick={() => onResetSection("upscale")}
-                    className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                    className="text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                   >
                     {t("Reset")}
                   </button>
@@ -1104,7 +1104,7 @@ export const ImageInspector: React.FC<{
               </div>
               {draft.upscaler !== "Off" && Boolean(draft.img2imgPath) && (
                 <div className="space-y-1">
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
+                  <label className="text-xs text-[var(--rf-text-muted)] block">
                     {t("Upscale target")}
                   </label>
                   <RfSelect
@@ -1158,7 +1158,7 @@ export const ImageInspector: React.FC<{
                   />
                   <span>
                     {t("Refine faces")}
-                    <span className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    <span className="block text-xs text-[var(--rf-text-dim)]">
                       {t(
                         "Draws each face again on its own for sharper eyes and lines. Works with or without Hires Fix; takes about half a minute per face.",
                       )}
@@ -1181,11 +1181,13 @@ export const ImageInspector: React.FC<{
                   min={0.05}
                   max={1}
                   step={0.05}
-                  defaultValue={draft.hiresUpscaler === "Latent" ? LATENT_DENOISE : UPSCALER_DENOISE}
+                  defaultValue={
+                    draft.hiresUpscaler === "Latent" ? LATENT_DENOISE : UPSCALER_DENOISE
+                  }
                   onChange={(hiresDenoise) => onUpdateDraft({ hiresDenoise })}
                 />
                 {draft.hiresUpscaler !== "Latent" && (
-                  <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  <p className="text-xs text-[var(--rf-text-dim)]">
                     {t("0.3 keeps faces and lines as they are; higher values draw them anew.")}
                   </p>
                 )}
@@ -1199,7 +1201,7 @@ export const ImageInspector: React.FC<{
                   onChange={(hiresSteps) => onUpdateDraft({ hiresSteps })}
                 />
                 <div className="space-y-1">
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block">
+                  <label className="text-xs text-[var(--rf-text-muted)] block">
                     {t("Upscaler")}
                   </label>
                   <RfSelect
@@ -1234,14 +1236,14 @@ export const ImageInspector: React.FC<{
               onReset={() => onUpdateDraft({ selectedStyles: [] })}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="rf-segmented !p-0.5 text-[0.625rem]">
+                <div className="rf-segmented !p-0.5 text-xs">
                   {(["cards", "compact"] as const).map((mode) => (
                     <button
                       key={mode}
                       type="button"
                       onClick={() => setStyleViewMode(mode)}
                       data-active={styleViewMode === mode ? "true" : "false"}
-                      className="rf-segmented-btn !min-h-[22px] !px-2 !text-[0.625rem] capitalize"
+                      className="rf-segmented-btn !min-h-[22px] !px-2 !text-xs capitalize"
                     >
                       {t(mode === "cards" ? "Cards" : "Compact")}
                     </button>
@@ -1268,7 +1270,7 @@ export const ImageInspector: React.FC<{
                         selectedStyles: [],
                       });
                     }}
-                    className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                    className="text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                   >
                     {t("Bake into prompt")}
                   </button>
@@ -1289,7 +1291,7 @@ export const ImageInspector: React.FC<{
               >
                 {Object.entries(groupedStyles).map(([cat, list]) => (
                   <div key={cat}>
-                    <div className="text-[0.625rem] uppercase tracking-wider text-[var(--rf-text-dim)] mb-1">
+                    <div className="text-xs uppercase tracking-wider text-[var(--rf-text-dim)] mb-1">
                       {t(cat)}
                     </div>
                     {styleViewMode === "cards" ? (
@@ -1330,7 +1332,7 @@ export const ImageInspector: React.FC<{
                                   />
                                 </div>
                               )}
-                              <div className="px-1.5 py-1 text-[0.625rem] leading-tight truncate font-medium">
+                              <div className="px-1.5 py-1 text-xs leading-tight truncate font-medium">
                                 {t(short)}
                               </div>
                             </button>
@@ -1353,9 +1355,9 @@ export const ImageInspector: React.FC<{
                                     : [...draft.selectedStyles, s],
                                 })
                               }
-                              className={`px-2 py-0.5 rounded text-[0.6875rem] border cursor-pointer ${
+                              className={`px-2 py-0.5 rounded text-xs border cursor-pointer ${
                                 active
-                                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)]"
                                   : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
                               }`}
                             >
@@ -1394,7 +1396,7 @@ export const ImageInspector: React.FC<{
               )}
 
               <div>
-                <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
+                <label className="block text-xs text-[var(--rf-text-muted)] mb-1">
                   {t("Output format")}
                 </label>
                 <RfSelect
@@ -1418,7 +1420,7 @@ export const ImageInspector: React.FC<{
               {outputFormatOptions && (
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
+                    <label className="block text-xs text-[var(--rf-text-muted)] mb-1">
                       {t("Bit depth")}
                     </label>
                     <RfSelect
@@ -1431,7 +1433,7 @@ export const ImageInspector: React.FC<{
                   </div>
                   {outputFormatOptions.color_spaces.length > 1 && (
                     <div>
-                      <label className="block text-[0.6875rem] text-[var(--rf-text-muted)] mb-1">
+                      <label className="block text-xs text-[var(--rf-text-muted)] mb-1">
                         {t("Colour space")}
                       </label>
                       <RfSelect
@@ -1516,7 +1518,7 @@ export const ImageInspector: React.FC<{
                     onClick={() => setViewMode("cards")}
                     data-active={cardView ? "true" : "false"}
                     title={t("Cards")}
-                    className="rf-segmented-btn px-2 py-1 text-[0.6875rem] flex items-center gap-1"
+                    className="rf-segmented-btn px-2 py-1 text-xs flex items-center gap-1"
                   >
                     <LayoutGrid className="w-3 h-3" />
                     <span>{t("Cards")}</span>
@@ -1526,7 +1528,7 @@ export const ImageInspector: React.FC<{
                     onClick={() => setViewMode("compact")}
                     data-active={!cardView ? "true" : "false"}
                     title={t("Compact")}
-                    className="rf-segmented-btn px-2 py-1 text-[0.6875rem] flex items-center gap-1"
+                    className="rf-segmented-btn px-2 py-1 text-xs flex items-center gap-1"
                   >
                     <List className="w-3 h-3" />
                     <span>{t("Compact")}</span>
@@ -1601,7 +1603,7 @@ export const ImageInspector: React.FC<{
                               />
                             )}
                             {cardView && info?.family && (
-                              <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/70 text-[0.5625rem] text-white">
+                              <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/70 text-xs text-white">
                                 {info.family}
                               </span>
                             )}
@@ -1610,12 +1612,12 @@ export const ImageInspector: React.FC<{
                             className={`min-w-0 flex-1 ${cardView ? "px-2 py-1.5 flex flex-col justify-between gap-0.5" : ""}`}
                           >
                             <span
-                              className={`block text-[0.6875rem] font-medium ${cardView ? "line-clamp-2" : "truncate"}`}
+                              className={`block text-xs font-medium ${cardView ? "line-clamp-2" : "truncate"}`}
                             >
                               {title}
                             </span>
                             {!cardView && info?.family && (
-                              <span className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]">
+                              <span className="block truncate text-xs text-[var(--rf-text-dim)]">
                                 {info.family}
                               </span>
                             )}
@@ -1655,7 +1657,7 @@ export const ImageInspector: React.FC<{
                     />
                     <span>
                       {t("Add trigger words and character looks when generating")}
-                      <span className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+                      <span className="block text-xs text-[var(--rf-text-dim)]">
                         {t(
                           "Goes in front of your prompt. What you write yourself wins: a red dress replaces the usual clothes.",
                         )}
@@ -1684,7 +1686,7 @@ export const ImageInspector: React.FC<{
                         base: activeConfig.family,
                       })
                     }
-                    className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                    className="text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                   >
                     {t("More LoRAs for {model} on Civitai", { model: activeConfig.family })}
                   </button>
@@ -1701,7 +1703,7 @@ export const ImageInspector: React.FC<{
                             base: activeConfig?.family || "",
                           })
                         }
-                        className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+                        className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                       >
                         {t("Find LoRAs for it on Civitai")}
                       </button>
@@ -1733,7 +1735,7 @@ export const ImageInspector: React.FC<{
                           cardView ? "h-full flex-col" : "items-center gap-2 p-1.5"
                         } ${
                           active
-                            ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent)]"
+                            ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)]"
                             : "rf-panel hover:bg-[var(--rf-bg-hover)]"
                         }`}
                       >
@@ -1756,13 +1758,13 @@ export const ImageInspector: React.FC<{
                             />
                           )}
                           {cardView && meta?.family && (
-                            <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/70 text-[0.5625rem] text-white">
+                            <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/70 text-xs text-white">
                               {meta.family}
                             </span>
                           )}
                           {matchingLoras && fitFor(name) === "unknown" && (
                             <span
-                              className="absolute top-1 right-1 px-1 py-0.5 rounded bg-amber-500/80 text-[0.5625rem] text-black"
+                              className="absolute top-1 right-1 px-1 py-0.5 rounded bg-amber-500/80 text-xs text-black"
                               title={t("Its layers could not be read; it may not fit this model.")}
                             >
                               {t("Not checked")}
@@ -1773,12 +1775,12 @@ export const ImageInspector: React.FC<{
                           className={`min-w-0 flex-1 ${cardView ? "px-2 py-1.5 space-y-0.5" : ""}`}
                         >
                           <span
-                            className={`block text-[0.6875rem] font-medium ${cardView ? "line-clamp-2" : "truncate"}`}
+                            className={`block text-xs font-medium ${cardView ? "line-clamp-2" : "truncate"}`}
                           >
                             {meta?.display_name || name}
                           </span>
                           {(meta?.trigger_words?.length ?? 0) > 0 && (
-                            <span className="block truncate text-[0.625rem] text-[var(--rf-text-dim)]">
+                            <span className="block truncate text-xs text-[var(--rf-text-dim)]">
                               {meta?.trigger_words.join(", ")}
                             </span>
                           )}
@@ -1825,7 +1827,7 @@ export const ImageInspector: React.FC<{
                             base: activeConfig?.family || "",
                           })
                         }
-                        className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+                        className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                       >
                         {t("Browse models")}
                       </button>
@@ -1864,7 +1866,7 @@ export const ImageInspector: React.FC<{
                               />
                             )}
                             {cardView && sessionEntry && (
-                              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] text-[0.625rem]">
+                              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] text-xs">
                                 {sessionEntry.target === "negative" ? t("Negative") : t("Positive")}
                               </span>
                             )}
@@ -1873,13 +1875,13 @@ export const ImageInspector: React.FC<{
                             className={`flex items-center justify-between gap-1 min-w-0 ${cardView ? "px-2 pt-1.5" : "flex-1"}`}
                           >
                             <span
-                              className={`min-w-0 font-medium text-[0.6875rem] flex-1 ${cardView ? "line-clamp-2" : "truncate"}`}
+                              className={`min-w-0 font-medium text-xs flex-1 ${cardView ? "line-clamp-2" : "truncate"}`}
                               title={name}
                             >
                               {embInfo?.display_name || name}
                             </span>
                             {!cardView && sessionEntry && (
-                              <span className="px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] text-[0.625rem] shrink-0">
+                              <span className="px-1.5 py-0.5 rounded bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] text-xs shrink-0">
                                 {sessionEntry.target === "negative" ? t("Negative") : t("Positive")}
                               </span>
                             )}
@@ -1907,7 +1909,7 @@ export const ImageInspector: React.FC<{
                           <button
                             type="button"
                             onClick={() => activateEmbedding(name)}
-                            className="rf-btn-secondary px-2 py-1 text-[0.6875rem] cursor-pointer shrink-0"
+                            className="rf-btn-secondary px-2 py-1 text-xs cursor-pointer shrink-0"
                           >
                             {t("Activate")}
                           </button>
@@ -1915,7 +1917,7 @@ export const ImageInspector: React.FC<{
                             <button
                               type="button"
                               onClick={() => removeEmbedding(name)}
-                              className="rf-btn-secondary px-2 py-1 text-[0.6875rem] cursor-pointer shrink-0"
+                              className="rf-btn-secondary px-2 py-1 text-xs cursor-pointer shrink-0"
                             >
                               {t("Remove")}
                             </button>
@@ -1963,7 +1965,7 @@ export const ImageInspector: React.FC<{
                               setComponentDownloadPending(false);
                             }
                           }}
-                          className="text-[0.6875rem] text-[var(--rf-accent)] hover:underline cursor-pointer"
+                          className="text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                         >
                           {missingComponentBytes > 0
                             ? t("Download missing ({size})", {
@@ -1976,7 +1978,7 @@ export const ImageInspector: React.FC<{
                   {(activeConfig?.components?.rows || []).length === 0 &&
                   (activeConfig?.first_use?.files.length ?? 0) > 0 ? (
                     // Not downloaded yet: the parts come with it when Generate runs.
-                    <ul className="space-y-1 text-[0.6875rem] text-[var(--rf-text-muted)]">
+                    <ul className="space-y-1 text-xs text-[var(--rf-text-muted)]">
                       {activeConfig?.first_use?.files.map((file) => (
                         <li key={file.name} className="flex justify-between gap-2">
                           <span className="truncate" title={`${file.folder}/${file.name}`}>
@@ -1989,7 +1991,7 @@ export const ImageInspector: React.FC<{
                       ))}
                     </ul>
                   ) : (activeConfig?.components?.rows || []).length === 0 ? (
-                    <div className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                    <div className="text-xs text-[var(--rf-text-dim)]">
                       {t("All components embedded or unavailable offline.")}
                     </div>
                   ) : (
@@ -2030,7 +2032,7 @@ export const ImageInspector: React.FC<{
                           );
                           if (chosen) onUpdateDraft({ modelRecipePath: chosen });
                         }}
-                        className="rf-btn-secondary px-2 py-1.5 text-[0.6875rem] cursor-pointer shrink-0"
+                        className="rf-btn-secondary px-2 py-1.5 text-xs cursor-pointer shrink-0"
                       >
                         {t("Browse")}
                       </button>
@@ -2072,7 +2074,7 @@ export const ImageInspector: React.FC<{
               >
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                    <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
                       SDXL Refiner
                     </label>
                     <ToolModelSelect
@@ -2090,7 +2092,7 @@ export const ImageInspector: React.FC<{
                     />
                   </div>
                   <div>
-                    <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                    <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
                       {t("Switch at")}
                     </label>
                     <input
@@ -2112,7 +2114,7 @@ export const ImageInspector: React.FC<{
             {caps.supportsGligenHypernetwork &&
               ((activeConfig?.hypernetwork_models || []).length === 0 ||
                 (activeConfig?.gligen_models || []).length === 0) && (
-                <p className="text-[0.6875rem] text-[var(--rf-text-dim)] px-1">
+                <p className="text-xs text-[var(--rf-text-dim)] px-1">
                   {t(
                     "GLIGEN layouts and hypernetworks need an SDXL file of your own: none is published to download. Put it in models/gligen or models/hypernetworks and it appears here.",
                   )}
@@ -2185,7 +2187,7 @@ export const ImageInspector: React.FC<{
                   }}
                 />
               </label>
-              <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+              <p className="text-xs text-[var(--rf-text-dim)]">
                 {t(
                   'The model looks at these while it draws. Say what to keep from them, for example "the same girl on a bicycle".',
                 )}
@@ -2206,7 +2208,7 @@ export const ImageInspector: React.FC<{
                             referenceImages: draft.referenceImages.filter((_, i) => i !== idx),
                           })
                         }
-                        className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--rf-danger)] text-white flex items-center justify-center text-[0.625rem] cursor-pointer"
+                        className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--rf-danger)] text-white flex items-center justify-center text-xs cursor-pointer"
                       >
                         ×
                       </button>
@@ -2243,7 +2245,7 @@ export const ImageInspector: React.FC<{
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                  <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
                     {t("Tool preset")}
                   </label>
                   <RfSelect
@@ -2263,7 +2265,7 @@ export const ImageInspector: React.FC<{
                   />
                 </div>
                 <div>
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                  <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
                     {t("Control recipe")}
                   </label>
                   <RfSelect
@@ -2287,7 +2289,7 @@ export const ImageInspector: React.FC<{
               {((activeConfig?.controlnet_models || []).length > 0 ||
                 (controlDownloads?.length ?? 0) > 0) && (
                 <div>
-                  <label className="text-[0.6875rem] text-[var(--rf-text-muted)] block mb-1">
+                  <label className="text-xs text-[var(--rf-text-muted)] block mb-1">
                     {t("ControlNet model")}
                   </label>
                   <ToolModelSelect
@@ -2323,7 +2325,7 @@ export const ImageInspector: React.FC<{
                 onChange={(val) => onUpdateDraft({ img2imgStrength: val, cnStrength: val })}
               />
               {draft.cnSelection === "None" && draft.img2imgPath && (
-                <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                <p className="text-xs text-[var(--rf-text-dim)]">
                   {t(keptAt(draft.img2imgStrength))}{" "}
                   {!isGuest &&
                     t("To change one thing exactly and keep the rest, use Edit & Inpaint.")}
@@ -2397,7 +2399,7 @@ export const ImageInspector: React.FC<{
                       onDownloaded={(refAdapterModel) => onUpdateDraft({ refAdapterModel })}
                     />
                     {draft.refAdapterMode === "photomaker" ? (
-                      <p className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                      <p className="text-xs text-[var(--rf-text-dim)]">
                         {t(
                           "PhotoMaker uses its native identity encoding. Include photomaker in your prompt.",
                         )}
@@ -2472,7 +2474,7 @@ export const ImageInspector: React.FC<{
                                 ),
                               })
                             }
-                            className="rf-input flex-1 px-2 py-1 text-[0.6875rem]"
+                            className="rf-input flex-1 px-2 py-1 text-xs"
                           />
                           <button
                             type="button"
@@ -2486,7 +2488,7 @@ export const ImageInspector: React.FC<{
                             <X className="w-3 h-3" />
                           </button>
                         </div>
-                        <div className="grid grid-cols-4 gap-1 text-[0.625rem]">
+                        <div className="grid grid-cols-4 gap-1 text-xs">
                           {(["x", "y", "width", "height"] as const).map((dim) => (
                             <input
                               key={dim}
@@ -2519,7 +2521,7 @@ export const ImageInspector: React.FC<{
                           ],
                         })
                       }
-                      className="rf-btn-secondary w-full py-1 text-[0.6875rem] cursor-pointer"
+                      className="rf-btn-secondary w-full py-1 text-xs cursor-pointer"
                     >
                       {t("+ Add bounding box")}
                     </button>

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export function ToolField({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex items-center justify-between gap-2">
-      <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">{label}</span>
+      <span className="text-xs text-[var(--rf-text-dim)]">{label}</span>
       <span className="w-40 shrink-0">{children}</span>
     </label>
   );

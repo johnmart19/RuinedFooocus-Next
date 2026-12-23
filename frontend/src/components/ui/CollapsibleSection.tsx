@@ -63,12 +63,12 @@ export const CollapsibleSection: React.FC<{
           )}
           <span className="truncate">{title}</span>
           {badgeCount > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full text-[0.625rem] font-semibold bg-[var(--rf-accent-soft)] text-[var(--rf-accent)] shrink-0">
+            <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] shrink-0">
               {badgeCount}
             </span>
           )}
           {subtitle && (
-            <span className="text-[0.6875rem] font-normal text-[var(--rf-text-dim)] truncate ml-auto">
+            <span className="text-xs font-normal text-[var(--rf-text-dim)] truncate ml-auto">
               {subtitle}
             </span>
           )}
@@ -81,7 +81,7 @@ export const CollapsibleSection: React.FC<{
               onReset();
             }}
             title={t("Reset section")}
-            className="text-[0.6875rem] text-[var(--rf-text-muted)] hover:text-[var(--rf-accent)] flex items-center gap-1 shrink-0 cursor-pointer"
+            className="text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-accent-text)] flex items-center gap-1 shrink-0 cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
           </button>

@@ -157,12 +157,12 @@ export const ImageToPromptPanel: React.FC<{
         </label>
       )}
       {usesVision && visionModelInstalled === false && (
-        <p className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+        <p className="text-xs text-[var(--rf-text-muted)]">
           {t("This needs a local vision chat model, and none is installed yet.")}{" "}
           <button
             type="button"
             onClick={() => useAppStore.getState().openModels("chat", true)}
-            className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+            className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
           >
             {t("Browse models")}
           </button>
@@ -193,7 +193,7 @@ export const ImageToPromptPanel: React.FC<{
           />
           <span>
             {t("Recognize anime characters")}
-            <span className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+            <span className="block text-xs text-[var(--rf-text-dim)]">
               {t(
                 "Names the character and series with the PixAI anime tagger (1.3 GB, downloaded once).",
               )}
@@ -212,7 +212,7 @@ export const ImageToPromptPanel: React.FC<{
         />
       )}
       {busy && (
-        <p role="status" className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+        <p role="status" className="text-xs text-[var(--rf-text-muted)]">
           {t("Reading the picture: {n} s.", { n: seconds })}
           {usesVision && seconds > 5 && (
             <>
@@ -268,13 +268,13 @@ export const ImageToPromptPanel: React.FC<{
             onChange={(event) => setResult(event.target.value)}
             rows={5}
             aria-label={t("Generated prompt")}
-            className="rf-input w-full p-2 text-[0.6875rem]"
+            className="rf-input w-full p-2 text-xs"
           />
           <div className="flex gap-3">
             <button
               type="button"
               onClick={() => onPrompt(result)}
-              className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+              className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
             >
               {t("Apply to prompt")}
             </button>
@@ -282,7 +282,7 @@ export const ImageToPromptPanel: React.FC<{
               <button
                 type="button"
                 onClick={() => onPrompt(`${prompt.trim()}, ${result}`)}
-                className="text-[var(--rf-accent)] hover:underline cursor-pointer"
+                className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
               >
                 {t("Append to prompt")}
               </button>
