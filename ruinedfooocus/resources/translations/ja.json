@@ -4354,5 +4354,7 @@
   "chat.the_context_is_full_start_a_new_chat": "コンテキストがいっぱいです。新しいチャットを始めるか、設定でコンテキストウィンドウを大きくしてください。",
   "desktop.edit_notice_still_there_best": "まだ残っています。全体を塗ってもう一度実行するか、「最高品質」を選んでください。",
   "desktop.edit_notice_still_there": "まだ残っています。全体を塗ってもう一度実行してください。",
-  "desktop.edit_notice_nothing_changed_best": "塗った場所は変わっていません。「最高品質」を選んでください。数分かかりますが、小さな文字も変えられます。"
+  "desktop.edit_notice_nothing_changed_best": "塗った場所は変わっていません。「最高品質」を選んでください。数分かかりますが、小さな文字も変えられます。",
+  "desktop.edit_example_words": "例：電話を、2枚目の画像の黒い電話（背面）に置き換える",
+  "desktop.edit_example_hint": "何を外すかを書き、新しい物の色と見える面を説明してください。"
 }

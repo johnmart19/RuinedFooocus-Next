@@ -4354,5 +4354,7 @@
   "chat.the_context_is_full_start_a_new_chat": "컨텍스트가 가득 찼습니다. 새 채팅을 시작하거나 설정에서 더 큰 컨텍스트 창을 선택하세요.",
   "desktop.edit_notice_still_there_best": "아직 남아 있습니다. 전체를 칠하고 다시 실행하거나 \"최고 품질\"을(를) 선택하세요.",
   "desktop.edit_notice_still_there": "아직 남아 있습니다. 전체를 칠하고 다시 실행하세요.",
-  "desktop.edit_notice_nothing_changed_best": "칠한 곳이 바뀌지 않았습니다. \"최고 품질\"을(를) 선택하세요. 몇 분 걸리지만 작은 글자도 바꿉니다."
+  "desktop.edit_notice_nothing_changed_best": "칠한 곳이 바뀌지 않았습니다. \"최고 품질\"을(를) 선택하세요. 몇 분 걸리지만 작은 글자도 바꿉니다.",
+  "desktop.edit_example_words": "예: 휴대폰을 두 번째 그림의 검은색 휴대폰(뒷면)으로 바꾸기",
+  "desktop.edit_example_hint": "무엇을 없앨지 말하고 새것을 설명하세요: 색과 보이는 면."
 }

@@ -4354,5 +4354,7 @@
   "chat.the_context_is_full_start_a_new_chat": "Der Kontext ist voll. Starten Sie einen neuen Chat oder wählen Sie unter Einstellungen ein größeres Kontextfenster.",
   "desktop.edit_notice_still_there_best": "Es ist noch da. Malen Sie es ganz an und starten Sie erneut, oder wählen Sie „Beste Qualität“.",
   "desktop.edit_notice_still_there": "Es ist noch da. Malen Sie es ganz an und starten Sie erneut.",
-  "desktop.edit_notice_nothing_changed_best": "An der bemalten Stelle hat sich nichts geändert. Wählen Sie „Beste Qualität“: Das dauert Minuten, ändert aber auch kleinen Text."
+  "desktop.edit_notice_nothing_changed_best": "An der bemalten Stelle hat sich nichts geändert. Wählen Sie „Beste Qualität“: Das dauert Minuten, ändert aber auch kleinen Text.",
+  "desktop.edit_example_words": "Zum Beispiel: Ersetze das Telefon durch das schwarze Telefon aus dem zweiten Bild, von hinten gesehen",
+  "desktop.edit_example_hint": "Sagen Sie, was weg soll, und beschreiben Sie das Neue: seine Farbe, die sichtbare Seite."
 }

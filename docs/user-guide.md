@@ -266,7 +266,8 @@ paint exactly: an object that changed only partly under the brush is finished. F
 place: in a whole picture the model often changes the wrong one.
 
 **Add an example picture** (Change a part, Change the whole picture) shows the model what the new thing must look like:
-a photo of the exact product or person. Without one the model invents it.
+a photo of the exact product or person. Without one the model invents it. Describe the new thing too ("the black
+phone from the second picture, seen from the back"): "the one in the second picture" alone often keeps the old one.
 
 **All tools and settings** shows every tool:
 

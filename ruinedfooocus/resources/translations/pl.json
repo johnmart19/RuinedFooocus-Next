@@ -4354,5 +4354,7 @@
   "chat.the_context_is_full_start_a_new_chat": "Kontekst jest pełny. Zacznij nowy czat lub wybierz większe okno kontekstu w ustawieniach.",
   "desktop.edit_notice_still_there_best": "Nadal tam jest. Zamaluj całość i uruchom ponownie albo wybierz „Najlepsza jakość”.",
   "desktop.edit_notice_still_there": "Nadal tam jest. Zamaluj całość i uruchom ponownie.",
-  "desktop.edit_notice_nothing_changed_best": "W zamalowanym miejscu nic się nie zmieniło. Wybierz „Najlepsza jakość”: trwa to kilka minut, ale zmienia też mały tekst."
+  "desktop.edit_notice_nothing_changed_best": "W zamalowanym miejscu nic się nie zmieniło. Wybierz „Najlepsza jakość”: trwa to kilka minut, ale zmienia też mały tekst.",
+  "desktop.edit_example_words": "Na przykład: Zamień telefon na czarny telefon z drugiego obrazu, widziany od tyłu",
+  "desktop.edit_example_hint": "Napisz, co ma zniknąć, i opisz nowe: kolor, widoczną stronę."
 }

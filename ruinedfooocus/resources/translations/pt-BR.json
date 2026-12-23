@@ -4354,5 +4354,7 @@
   "chat.the_context_is_full_start_a_new_chat": "O contexto está cheio. Comece um novo chat ou escolha uma janela de contexto maior nas Configurações.",
   "desktop.edit_notice_still_there_best": "Ainda está lá. Pinte tudo e execute de novo, ou escolha \"Melhor qualidade\".",
   "desktop.edit_notice_still_there": "Ainda está lá. Pinte tudo e execute de novo.",
-  "desktop.edit_notice_nothing_changed_best": "Nada mudou no lugar pintado. Escolha \"Melhor qualidade\": leva minutos, mas também muda textos pequenos."
+  "desktop.edit_notice_nothing_changed_best": "Nada mudou no lugar pintado. Escolha \"Melhor qualidade\": leva minutos, mas também muda textos pequenos.",
+  "desktop.edit_example_words": "Por exemplo: Troque o telefone pelo telefone preto da segunda imagem, visto de trás",
+  "desktop.edit_example_hint": "Diga o que sai e descreva o novo: a cor, o lado que aparece."
 }

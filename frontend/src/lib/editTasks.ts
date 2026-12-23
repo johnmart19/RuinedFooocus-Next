@@ -115,6 +115,11 @@ export function spaceMargins(
   };
 }
 
+/** With an example picture the bare "the one in the second picture" kept the old thing: the
+ * new one has to be described. */
+export const EXAMPLE_WORDS =
+  "For example: Replace the phone with the black phone from the second picture, seen from the back";
+
 /** Whether a second picture can show how the new thing must look (this phone, this person). */
 export const takesExample = (task: EditTask | null): boolean =>
   task?.id === "part" || task?.id === "whole";

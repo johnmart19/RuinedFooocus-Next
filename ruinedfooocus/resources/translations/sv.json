@@ -4354,5 +4354,7 @@
   "chat.the_context_is_full_start_a_new_chat": "Kontexten är full. Starta en ny chatt eller välj ett större kontextfönster i inställningarna.",
   "desktop.edit_notice_still_there_best": "Det finns kvar. Måla över hela och kör igen, eller välj \"Bästa kvalitet\".",
   "desktop.edit_notice_still_there": "Det finns kvar. Måla över hela och kör igen.",
-  "desktop.edit_notice_nothing_changed_best": "Inget ändrades på den målade platsen. Välj \"Bästa kvalitet\": det tar minuter men ändrar även liten text."
+  "desktop.edit_notice_nothing_changed_best": "Inget ändrades på den målade platsen. Välj \"Bästa kvalitet\": det tar minuter men ändrar även liten text.",
+  "desktop.edit_example_words": "Till exempel: Byt ut telefonen mot den svarta telefonen från den andra bilden, sedd bakifrån",
+  "desktop.edit_example_hint": "Säg vad som ska bort och beskriv det nya: färgen, sidan man ser."
 }

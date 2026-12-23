@@ -4354,5 +4354,7 @@
   "chat.the_context_is_full_start_a_new_chat": "上下文已满。请开始新聊天，或在设置中选择更大的上下文窗口。",
   "desktop.edit_notice_still_there_best": "它还在。请涂满整个物体后再运行，或选择“最佳质量”。",
   "desktop.edit_notice_still_there": "它还在。请涂满整个物体后再运行。",
-  "desktop.edit_notice_nothing_changed_best": "涂抹处没有变化。请选择“最佳质量”：需要几分钟，但也能修改小字。"
+  "desktop.edit_notice_nothing_changed_best": "涂抹处没有变化。请选择“最佳质量”：需要几分钟，但也能修改小字。",
+  "desktop.edit_example_words": "例如：把手机换成第二张图中的黑色手机，背面朝前",
+  "desktop.edit_example_hint": "说明要替换什么，并描述新的：颜色、可见的那一面。"
 }

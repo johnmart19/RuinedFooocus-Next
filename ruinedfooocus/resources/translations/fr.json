@@ -4354,5 +4354,7 @@
   "chat.the_context_is_full_start_a_new_chat": "Le contexte est plein. Commencez une nouvelle discussion ou choisissez une fenêtre de contexte plus grande dans les réglages.",
   "desktop.edit_notice_still_there_best": "C'est toujours là. Peignez-le en entier et relancez, ou choisissez « Meilleure qualité ».",
   "desktop.edit_notice_still_there": "C'est toujours là. Peignez-le en entier et relancez.",
-  "desktop.edit_notice_nothing_changed_best": "Rien n'a changé à l'endroit peint. Choisissez « Meilleure qualité » : cela prend des minutes, mais change aussi les petits textes."
+  "desktop.edit_notice_nothing_changed_best": "Rien n'a changé à l'endroit peint. Choisissez « Meilleure qualité » : cela prend des minutes, mais change aussi les petits textes.",
+  "desktop.edit_example_words": "Par exemple : Remplace le téléphone par le téléphone noir de la deuxième image, vu de dos",
+  "desktop.edit_example_hint": "Dites ce qui part et décrivez le nouveau : sa couleur, le côté visible."
 }

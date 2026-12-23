@@ -39,6 +39,7 @@ import {
   activeTask,
   betterPainted,
   spaceMargins,
+  EXAMPLE_WORDS,
   takesExample,
   taskProblem,
   taskPrompt,
@@ -1619,7 +1620,11 @@ export const EditorPage: React.FC = () => {
                   rows={3}
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
-                  placeholder={t(task?.example ?? "Describe what to change, outpaint, or fill...")}
+                  placeholder={t(
+                    exampleSent
+                      ? EXAMPLE_WORDS
+                      : (task?.example ?? "Describe what to change, outpaint, or fill..."),
+                  )}
                   className="rf-input w-full px-3 py-2 text-xs"
                 />
                 {takesExample(task) && byInstruction && (
@@ -1651,14 +1656,21 @@ export const EditorPage: React.FC = () => {
                       />
                     </label>
                     {example ? (
-                      <button
-                        type="button"
-                        aria-label={t("Remove")}
-                        onClick={() => setExample(null)}
-                        className="p-1 cursor-pointer text-[var(--rf-text-muted)]"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          aria-label={t("Remove")}
+                          onClick={() => setExample(null)}
+                          className="p-1 cursor-pointer text-[var(--rf-text-muted)]"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
+                          {t(
+                            "Say what goes, and describe the new one: its color, the side you see.",
+                          )}
+                        </span>
+                      </>
                     ) : (
                       <span className="text-[0.6875rem] text-[var(--rf-text-dim)]">
                         {t("A photo of the exact product or person, so the model need not guess.")}

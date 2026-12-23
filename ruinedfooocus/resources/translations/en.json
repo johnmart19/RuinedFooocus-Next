@@ -4354,5 +4354,7 @@
   "chat.the_context_is_full_start_a_new_chat": "The context is full. Start a new chat, or choose a larger context window in Settings.",
   "desktop.edit_notice_still_there_best": "It is still there. Paint all of it and run it again, or choose \"Best quality\".",
   "desktop.edit_notice_still_there": "It is still there. Paint all of it and run it again.",
-  "desktop.edit_notice_nothing_changed_best": "Nothing changed in the painted place. Choose \"Best quality\": it takes minutes, but it also changes small text."
+  "desktop.edit_notice_nothing_changed_best": "Nothing changed in the painted place. Choose \"Best quality\": it takes minutes, but it also changes small text.",
+  "desktop.edit_example_words": "For example: Replace the phone with the black phone from the second picture, seen from the back",
+  "desktop.edit_example_hint": "Say what goes, and describe the new one: its color, the side you see."
 }
