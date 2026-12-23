@@ -48,17 +48,3 @@ def wildcard_choices(path):
     path = Path(path).resolve()
     stat = path.stat()
     return _read_choices(str(path), stat.st_mtime_ns, stat.st_size)
-
-
-@lru_cache(maxsize=2)
-def _word_index(filename, mtime_ns, size):
-    choices = tuple(word.lower() for word in _read_choices(filename, mtime_ns, size) if word)
-    return choices, frozenset(choices)
-
-
-def wildcard_word_index():
-    path = wildcard_files().get("words")
-    if path is None:
-        raise ValueError("Prompt variation needs a words.txt wildcard file.")
-    stat = path.stat()
-    return _word_index(str(path.resolve()), stat.st_mtime_ns, stat.st_size)

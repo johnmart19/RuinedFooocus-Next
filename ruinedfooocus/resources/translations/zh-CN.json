@@ -4435,5 +4435,7 @@
   "polish.it_fits_your_request": "符合你的要求。",
   "polish.not_right_yet": "还不对：",
   "polish.delete_the_profile_name_with_its_settings_folder_l": "删除配置 {name} 及其设置、文件夹列表和聊天记忆？模型和图片会保留。",
-  "polish.this_profile_is_in_use_switch_to_another_one_first": "此配置正在使用。请先切换到其他配置。"
+  "polish.this_profile_is_in_use_switch_to_another_one_first": "此配置正在使用。请先切换到其他配置。",
+  "polish.similar_words": "相似的词",
+  "polish.wilder_ideas_one_button": "更大胆的想法 (One Button)"
 }

@@ -6,9 +6,8 @@ import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
 const METHODS = [
-  { value: "words", label: "Words" },
-  { value: "tokens", label: "Tokens" },
-  { value: "one_button", label: "One Button" },
+  { value: "words", label: "Similar words" },
+  { value: "one_button", label: "Wilder ideas (One Button)" },
 ];
 
 /** Prompt variations (Evolve): preview changed prompts, apply one or batch them all. */
@@ -24,7 +23,7 @@ export function EvolvePanel({
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const [method, setMethod] = useState("words");
-  const [strength, setStrength] = useState(10);
+  const [strength, setStrength] = useState(30);
   const [count, setCount] = useState(3);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ candidates: string[]; batch_prompt: string } | null>(null);
@@ -67,7 +66,7 @@ export function EvolvePanel({
           {t("Variation strength %")} ({strength})
           <input
             type="range"
-            min={0}
+            min={5}
             max={100}
             value={strength}
             onChange={(e) => setStrength(Number(e.target.value))}

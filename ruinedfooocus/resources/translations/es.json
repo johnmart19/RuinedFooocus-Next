@@ -4435,5 +4435,7 @@
   "polish.it_fits_your_request": "Se ajusta a tu petición.",
   "polish.not_right_yet": "Aún no está bien:",
   "polish.delete_the_profile_name_with_its_settings_folder_l": "¿Eliminar el perfil {name} con sus ajustes, lista de carpetas y recuerdos del chat? Los modelos y las imágenes se conservan.",
-  "polish.this_profile_is_in_use_switch_to_another_one_first": "Este perfil está en uso. Cambia antes a otro."
+  "polish.this_profile_is_in_use_switch_to_another_one_first": "Este perfil está en uso. Cambia antes a otro.",
+  "polish.similar_words": "Palabras similares",
+  "polish.wilder_ideas_one_button": "Ideas más locas (One Button)"
 }

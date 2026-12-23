@@ -4435,5 +4435,7 @@
   "polish.it_fits_your_request": "Corrisponde alla tua richiesta.",
   "polish.not_right_yet": "Non ancora corretto:",
   "polish.delete_the_profile_name_with_its_settings_folder_l": "Eliminare il profilo {name} con impostazioni, elenco cartelle e ricordi della chat? Modelli e immagini restano.",
-  "polish.this_profile_is_in_use_switch_to_another_one_first": "Questo profilo è in uso. Passa prima a un altro."
+  "polish.this_profile_is_in_use_switch_to_another_one_first": "Questo profilo è in uso. Passa prima a un altro.",
+  "polish.similar_words": "Parole simili",
+  "polish.wilder_ideas_one_button": "Idee più audaci (One Button)"
 }
