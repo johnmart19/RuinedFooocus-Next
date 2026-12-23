@@ -1081,15 +1081,18 @@ def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Quer
         kind=comfy_templates.safe_template_kind,
         media=media or None,
     )
-    query = q.strip().casefold()
-    if query:
-        rows = [
-            row
-            for row in rows
-            if query in row["title"].casefold()
-            or query in row["family"].casefold()
-            or query in row["template"].casefold()
-        ]
+    words = q.casefold().split()
+    if words:
+        from ruinedfooocus.core.translation_manager import localize, request_locale
+
+        def named(row):  # Also by its tasks, as the page names them.
+            tasks = [
+                text for name in row["tasks"] for text in (name, localize(name, request_locale()))
+            ]
+            names = (row["title"], row["family"], row["template"], *tasks)
+            return "\n".join(map(str, names)).casefold()
+
+        rows = [row for row in rows if (text := named(row)) and all(w in text for w in words)]
     entries = [row.pop("_entry") for row in rows]
     for entry, row in zip(entries, rows, strict=True):
         thumb = comfy_template_catalogue.thumbnail(row["template"])

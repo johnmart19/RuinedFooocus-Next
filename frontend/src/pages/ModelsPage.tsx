@@ -29,6 +29,8 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useI18n } from "@/i18n/useI18n";
+import { familyLabel } from "@/lib/familyLabel";
+import { hasWords } from "@/lib/hasWords";
 import { kindChoices } from "@/lib/modelKinds";
 import { formatSize } from "@/lib/formatSize";
 import { useAppStore } from "@/stores/useAppStore";
@@ -108,18 +110,20 @@ export const ModelsPage: React.FC = () => {
   const [kind, setKind] = useState("all");
   const [query, setQuery] = useState("");
   const [installed, setInstalled] = useState<InstalledModelItem[]>([]);
-  const wanted = query.trim().toLowerCase();
+  const wanted = query.trim();
   // Only the types this tab really has, so no choice leads to an empty page.
   const kinds = kindChoices(installed, media);
   const shownKind = kinds.some((choice) => choice.value === kind) ? kind : "all";
-  const found = wanted
-    ? installed.filter((item) =>
-        [item.name, item.display_name, item.civitai_name, ...item.trigger_words]
-          .join(" ")
-          .toLowerCase()
-          .includes(wanted),
-      )
-    : installed;
+  const found = installed.filter((item) =>
+    hasWords(
+      query,
+      item.name,
+      item.display_name,
+      item.civitai_name,
+      familyLabel(item.family),
+      ...item.trigger_words,
+    ),
+  );
   const shownModels =
     shownKind === "all" ? found : found.filter((item) => item.kind === shownKind);
   const [catalogue, setCatalogue] = useState<CatalogueModelItem[]>([]);

@@ -11,6 +11,8 @@ import re
 import time
 from pathlib import Path
 
+from ruinedfooocus.features.chat.draft_models import SPEC_TYPES
+
 GB = 1024**3
 CURATED_AUTHOR = "lmstudio-community"
 FEEDS = ("curated", "newest", "trending", "search")
@@ -31,6 +33,8 @@ _VISION_NAME = re.compile(
     r"(?:^|[-_ ])(?:VL|VLM)(?:$|[-_ \d])|smolvlm|llava|moondream|minicpm-v|florence|pixtral|vision",
     re.I,
 )
+# Small models that only speed another one up: they cannot chat.
+_DRAFTER_NAME = re.compile(r"dflash|dspark|eagle-?3|speculator", re.I)
 _MAX_AGE = 3 * 3600
 # Quantizations best first when they fit: higher precision, then the common K-quants.
 _PREFERENCE = ("Q8_0", "Q6_K", "Q5_K_M", "Q5_K_S", "Q4_K_M", "Q4_K_S", "IQ4_XS", "IQ4_NL", "Q4_0")
@@ -155,6 +159,8 @@ def search(feed, cache_dir, query="", limit=40, kind="chat"):
         ):
             continue
         entry = _entry(item)
+        if entry["architecture"] in SPEC_TYPES or _DRAFTER_NAME.search(entry["name"]):
+            continue
         if entry["kind"] == kind:
             result.append(entry)
     return result[:limit]

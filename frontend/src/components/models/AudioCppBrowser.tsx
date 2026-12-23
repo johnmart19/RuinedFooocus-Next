@@ -17,6 +17,7 @@ import {
 
 import { apiFetch } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
+import { hasWords } from "@/lib/hasWords";
 import { useAppStore } from "@/stores/useAppStore";
 import { formatSize } from "@/lib/formatSize";
 import { languageLabel } from "@/lib/languages";
@@ -443,15 +444,15 @@ export function AudioCppBrowser({
   const familyInstalled = (family: AudioCppFamily) =>
     family.packages.some((pkg) => !pkg.component && pkg.installed);
 
-  const needle = query.trim().toLowerCase();
   const matching = state.families.filter(
     (family) =>
-      (!needle ||
-        family.name.toLowerCase().includes(needle) ||
-        family.description.toLowerCase().includes(needle) ||
-        family.packages.some(
-          (pkg) => pkg.name.toLowerCase().includes(needle) || pkg.id.toLowerCase().includes(needle),
-        )) &&
+      hasWords(
+        query,
+        family.name,
+        family.description,
+        t(family.description),
+        ...family.packages.flatMap((pkg) => [pkg.name, pkg.id]),
+      ) &&
       (!installedOnly || familyInstalled(family)),
   );
   const inSupport = matching.filter((family) => family.support === support);

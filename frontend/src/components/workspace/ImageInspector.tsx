@@ -1,3 +1,4 @@
+import { hasWords } from "@/lib/hasWords";
 import { LATENT_DENOISE, UPSCALER_DENOISE, hiresStart, withHiresUpscaler } from "@/lib/hiresStart";
 import { LORA_KEYWORDS, withLoras } from "@/lib/draftLoras";
 import React, { useEffect, useMemo, useState } from "react";
@@ -284,16 +285,10 @@ export const ImageInspector: React.FC<{
         (style.includes(": ") ? style.split(": ").slice(1).join(": ") : style),
     );
   const groupedStyles = useMemo(() => {
-    const query = styleSearch.trim().toLowerCase();
     const groups: Record<string, string[]> = {};
     for (const style of bootstrap?.styles || []) {
       // Found by its id or by the name shown for it.
-      if (
-        query &&
-        !style.toLowerCase().includes(query) &&
-        !styleName(style).toLowerCase().includes(query)
-      )
-        continue;
+      if (!hasWords(styleSearch, style, styleName(style))) continue;
       const [cat] = style.includes(": ") ? style.split(": ", 1) : ["General"];
       (groups[cat] ||= []).push(style);
     }
@@ -339,7 +334,6 @@ export const ImageInspector: React.FC<{
 
   const currentFamily = activeConfig?.family || "";
   const filteredLoras = useMemo(() => {
-    const q = loraSearch.trim().toLowerCase();
     return (bootstrap?.loras || [])
       .filter((name) => {
         if (!matchingLoras) return true;
@@ -351,13 +345,11 @@ export const ImageInspector: React.FC<{
         return loraMatchesFamily(loraInfo[name]?.family, currentFamily);
       })
       .sort((a, b) => Number(fitFor(a) === "unknown") - Number(fitFor(b) === "unknown"))
-      .filter(
-        (l) =>
-          !q ||
-          l.toLowerCase().includes(q) ||
-          (loraInfo?.[l]?.display_name || "").toLowerCase().includes(q),
-      )
-      .slice(0, 80);
+      .filter((l) => {
+        const info = loraInfo?.[l];
+        const words = info?.trigger_words ?? [];
+        return hasWords(loraSearch, l, info?.display_name, info?.civitai_name, ...words);
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bootstrap?.loras, loraSearch, loraInfo, matchingLoras, currentFamily, loraFit]);
 
@@ -372,10 +364,7 @@ export const ImageInspector: React.FC<{
   }[modelsSubTab === "components" ? "models" : modelsSubTab];
 
   const filteredEmbeddings = useMemo(() => {
-    const q = embeddingSearch.trim().toLowerCase();
-    return (bootstrap?.embeddings || [])
-      .filter((e) => !q || e.toLowerCase().includes(q))
-      .slice(0, 80);
+    return (bootstrap?.embeddings || []).filter((name) => hasWords(embeddingSearch, name));
   }, [bootstrap?.embeddings, embeddingSearch]);
 
   const applyRecommendedSize = (cfg: ModelConfigPayload | null) => {
@@ -1456,14 +1445,9 @@ export const ImageInspector: React.FC<{
                 <div className={resourceGrid}>
                   {models
                     .filter((m) => {
-                      const q = modelSearch.trim().toLowerCase();
-                      return (
-                        !q ||
-                        m.value.toLowerCase().includes(q) ||
-                        String(m.label || "")
-                          .toLowerCase()
-                          .includes(q)
-                      );
+                      const info = infoFor("checkpoints", m.value);
+                      const family = familyLabel(info?.family);
+                      return hasWords(modelSearch, m.value, m.label, info?.display_name, family);
                     })
                     .map((m) => {
                       const info = infoFor("checkpoints", m.value);
@@ -1504,7 +1488,7 @@ export const ImageInspector: React.FC<{
                             )}
                             {cardView && info?.family && (
                               <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/70 text-xs text-white">
-                                {info.family}
+                                {familyLabel(info.family)}
                               </span>
                             )}
                           </span>
@@ -1518,7 +1502,7 @@ export const ImageInspector: React.FC<{
                             </span>
                             {!cardView && info?.family && (
                               <span className="block truncate text-xs text-[var(--rf-text-dim)]">
-                                {info.family}
+                                {familyLabel(info.family)}
                               </span>
                             )}
                           </span>
@@ -1577,7 +1561,7 @@ export const ImageInspector: React.FC<{
                     }
                     className="min-h-6 text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                   >
-                    {t("More LoRAs for {model} on Civitai", { model: activeConfig.family })}
+                    {t("More LoRAs for {model} on Civitai", { model: familyLabel(activeConfig.family) })}
                   </button>
                 )}
                 <div className={resourceGrid}>
@@ -1653,7 +1637,7 @@ export const ImageInspector: React.FC<{
                           )}
                           {cardView && meta?.family && (
                             <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/70 text-xs text-white">
-                              {meta.family}
+                              {familyLabel(meta.family)}
                             </span>
                           )}
                           {matchingLoras && fitFor(name) === "unknown" && (

@@ -10,6 +10,7 @@ import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { SettingsList } from "@/components/workspace/SettingsList";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
+import { hasWords } from "@/lib/hasWords";
 import { wildcardItemFromRaw, type WildcardItem } from "@/lib/resourceHelpers";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -445,14 +446,16 @@ export const ImagePromptToolsPanel: React.FC<{
               className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
             />
             {(() => {
-              const q = wildcardSearch.trim().toLowerCase();
-              const visible = wildcards.filter(
-                (item) =>
-                  !q ||
-                  item.label.toLowerCase().includes(q) ||
-                  item.group.toLowerCase().includes(q) ||
-                  item.token.toLowerCase().includes(q) ||
-                  (item.samples || []).some((s) => s.toLowerCase().includes(q)),
+              const visible = wildcards.filter((item) =>
+                hasWords(
+                  wildcardSearch,
+                  item.label,
+                  t(item.label),
+                  item.group,
+                  t(item.group),
+                  item.token,
+                  ...(item.samples || []),
+                ),
               );
               if (visible.length === 0) {
                 return <p className="rf-hint">{t("No wildcards match your search.")}</p>;

@@ -1,3 +1,4 @@
+import { hasWords } from "@/lib/hasWords";
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
@@ -86,11 +87,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
   const showSearch = searchable ?? normalized.length >= 12;
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return normalized;
-    return normalized.filter(
-      (opt) => opt.label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q),
-    );
+    return normalized.filter((opt) => hasWords(query, opt.label, opt.value));
   }, [normalized, query]);
 
   const selectedOption = useMemo(

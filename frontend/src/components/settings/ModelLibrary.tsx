@@ -1,3 +1,4 @@
+import { hasWords } from "@/lib/hasWords";
 import { familyLabel } from "@/lib/familyLabel";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -222,14 +223,10 @@ export const ModelLibrary: React.FC = () => {
 
   const items = useMemo(() => data?.result?.items ?? [], [data]);
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
     return items.filter(
       (item) =>
         (filter === "all" || item.status === filter) &&
-        (!q ||
-          item.name.toLowerCase().includes(q) ||
-          (item.family || "").toLowerCase().includes(q) ||
-          item.path.toLowerCase().includes(q)),
+        hasWords(query, item.name, item.label, item.family, familyLabel(item.family), item.path),
     );
   }, [items, filter, query]);
   const hasActions = shown.some((item) =>

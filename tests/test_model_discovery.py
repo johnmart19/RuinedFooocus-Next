@@ -33,6 +33,20 @@ class CapabilityTests(unittest.TestCase):
         self.assertFalse(text["vision"])  # The template alone does not mean it can see.
 
 
+class SearchTests(unittest.TestCase):
+    def test_parts_that_only_speed_up_another_model_are_not_offered(self):
+        items = [_item(name) for name in ("Qwen4-GGUF", "Qwen4-DFlash2-GGUF", "LFM3-DSpark-GGUF")]
+        items.append(_item("Gemma-helper-GGUF"))
+        items[-1]["gguf"]["architecture"] = "eagle3"
+        original = md._cached
+        md._cached = lambda cache_dir, key, fetch: items
+        try:
+            found = md.search("trending", "unused")
+        finally:
+            md._cached = original
+        self.assertEqual([entry["name"] for entry in found], ["Qwen4-GGUF"])
+
+
 class QuantizationTests(unittest.TestCase):
     def test_split_files_group_and_projectors_stay_apart(self):
         manifest = {
