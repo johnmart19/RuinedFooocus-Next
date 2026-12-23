@@ -4443,5 +4443,6 @@
   "Transcribe or edit a recording": "polish.transcribe_or_edit_a_recording",
   "Keeps what stands out most and makes the rest transparent. Paint over something to keep only that.": "polish.keeps_what_stands_out_most_and_makes_the_rest_tran",
   "Show mature content": "polish.show_mature_content",
-  "Lists mature models and shows mature previews without blur.": "polish.lists_mature_models_and_shows_mature_previews_with"
+  "Lists mature models and shows mature previews without blur.": "polish.lists_mature_models_and_shows_mature_previews_with",
+  "Stopping...": "polish.stopping"
 }

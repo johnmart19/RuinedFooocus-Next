@@ -4447,5 +4447,6 @@
   "polish.transcribe_or_edit_a_recording": "録音を文字起こし・編集",
   "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "いちばん目立つものを残し、ほかを透明にします。塗った部分があれば、それだけを残します。",
   "polish.show_mature_content": "成人向けコンテンツを表示",
-  "polish.lists_mature_models_and_shows_mature_previews_with": "成人向けモデルも一覧に出し、プレビューをぼかさずに表示します。"
+  "polish.lists_mature_models_and_shows_mature_previews_with": "成人向けモデルも一覧に出し、プレビューをぼかさずに表示します。",
+  "polish.stopping": "停止しています..."
 }

@@ -113,3 +113,9 @@ test("a verdict after a thought still counts", () => {
     "<think>Hm</think>**Fits.** A dragon.",
   );
 });
+
+test("a job started right after a restart is not called gone", () => {
+  const chat = [message("assistant", "old [[rf-job:3]]"), message("assistant", "new [[rf-job:1]]")];
+  const shown = history.forgetEarlierJobs(chat, 1).map((item) => item.content);
+  assert.deepEqual(shown, ["old [[rf-job:-1]]", "new [[rf-job:1]]"]);
+});

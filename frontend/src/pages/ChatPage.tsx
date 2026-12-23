@@ -29,7 +29,14 @@ import {
   Settings2,
   History,
 } from "lucide-react";
-import { apiFetch, getActiveLocale, getApiBaseUrl, getSessionToken, mediaUrl, uploadMedia } from "@/api/client";
+import {
+  apiFetch,
+  getActiveLocale,
+  getApiBaseUrl,
+  getSessionToken,
+  mediaUrl,
+  uploadMedia,
+} from "@/api/client";
 import type { AssistantItem, ChatModelItem, GalleryItem, GenerationJob } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { ChatMarkdown } from "@/components/chat/ChatMarkdown";
@@ -392,6 +399,9 @@ export const ChatPage: React.FC = () => {
   }, [historyOpen]);
   const [savedChats, setSavedChats] = useState<SavedChat<ChatMsg>[]>([]);
   const serverRun = bootstrap?.server_run;
+  // The messages this page began with. A job started before the server answered is new:
+  // it was called gone too, and ran on unseen.
+  const restoredCount = useRef(messages.length);
   const savedRun = useRef(loadChats().find((chat) => chat.id === currentChatId())?.run);
   // Job numbers restart with the backend: a chat saved in an earlier run must not show
   // (or review again) whatever job now has its number.
@@ -399,7 +409,7 @@ export const ChatPage: React.FC = () => {
     if (!serverRun) return;
     if (savedRun.current && savedRun.current !== serverRun) {
       // oxlint-disable-next-line react/set-state-in-effect -- once, when the backend run is known
-      setMessages((current) => forgetEarlierJobs(current));
+      setMessages((current) => forgetEarlierJobs(current, restoredCount.current));
     }
     savedRun.current = serverRun;
   }, [serverRun]);
@@ -1018,7 +1028,7 @@ export const ChatPage: React.FC = () => {
     const headers: Record<string, string> = { "Content-Type": type };
     const token = getSessionToken();
     if (token) headers["X-RF-Token"] = token;
-      headers["X-RF-Locale"] = getActiveLocale();
+    headers["X-RF-Locale"] = getActiveLocale();
     return headers;
   };
 
@@ -1212,6 +1222,7 @@ export const ChatPage: React.FC = () => {
     for (const id of chatJobIds(shown)) reviewedJobsRef.current.add(id);
     setChatId(chat.id);
     setMessages(shown);
+    restoredCount.current = 0; // Already sorted out above.
     setContextUsage((chat as SavedChat<ChatMsg> & { usage?: ContextUsage }).usage ?? null);
     setAttachedImages([]);
     setAttachedDocs([]);
@@ -1733,6 +1744,7 @@ export const ChatPage: React.FC = () => {
             onClick={() => {
               // The finished chat stays in Recent chats.
               setChatId(newChatId());
+              restoredCount.current = 0;
               setMessages([]);
               setContextUsage(null);
               setAttachedImages([]);
@@ -1797,6 +1809,7 @@ export const ChatPage: React.FC = () => {
                           setSavedChats(loadChats<ChatMsg>());
                           if (chat.id === chatId) {
                             setChatId(newChatId());
+                            restoredCount.current = 0;
                             setMessages([]);
                           }
                         }}

@@ -13,16 +13,20 @@ class SlippedModelTests(unittest.TestCase):
     def setUp(self):
         slipped._tried.clear()
 
+    def test_what_is_missing_is_counted_once(self):
+        # Layers kept on the processor are shared memory as well.
+        self.assertEqual(slipped.missing_bytes(5.3 * GB, 4.9 * GB), 4.9 * GB)
+        self.assertAlmostEqual(slipped.missing_bytes(1.9 * GB) / GB, 1.5)
+        self.assertEqual((slipped.missing_bytes(0.3 * GB), slipped.missing_bytes(None)), (0, 0))
+        # On Linux only what RF kept there is known.
+        self.assertEqual(slipped.missing_bytes(None, 4.9 * GB), 4.9 * GB)
+
     def test_it_is_loaded_again_only_when_it_helps(self):
-        # Measured: 1.9 to 3.9 GB of 17 in system memory; up to 0.3 GB there is usual.
-        self.assertTrue(slipped.should_reload("a", 3.8 * GB, 8 * GB, now=0))
-        self.assertTrue(slipped.should_reload("a2", 1.9 * GB, 5 * GB, now=0))
-        self.assertFalse(slipped.should_reload("b", 0.8 * GB, 8 * GB, now=0))
-        self.assertFalse(slipped.should_reload("c", 3.8 * GB, 2 * GB, now=0))
-        self.assertFalse(slipped.should_reload("d", 3.8 * GB, None, now=0))
-        # Layers RF kept on the processor go back as soon as all of them fit.
-        self.assertTrue(slipped.should_reload("e", None, 8 * GB, 5 * GB, now=0))
-        self.assertFalse(slipped.should_reload("f", None, 6 * GB, 5 * GB, now=0))
+        # Measured: 11 layers of Gemma 4 26B are 4.9 GB, and 8.8 GB were free again.
+        self.assertTrue(slipped.should_reload("a", 4.9 * GB, 8.8 * GB, now=0))
+        self.assertFalse(slipped.should_reload("b", 0.5 * GB, 8 * GB, now=0))
+        self.assertFalse(slipped.should_reload("c", 4.9 * GB, 5 * GB, now=0))
+        self.assertFalse(slipped.should_reload("d", 4.9 * GB, None, now=0))
 
     def test_not_twice_in_a_row(self):
         self.assertTrue(slipped.should_reload("a", 4 * GB, 9 * GB, now=0))

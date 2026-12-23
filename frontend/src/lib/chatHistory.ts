@@ -111,9 +111,14 @@ export function needsRepair(reply: string): boolean {
 
 /** A chat saved in an earlier backend run: its job cards would show whatever job
  * now has that number, so they say the job is no longer available instead. */
-export function forgetEarlierJobs<M extends { content: string }>(messages: M[]): M[] {
-  return messages.map((message) => ({
-    ...message,
-    content: message.content.replace(JOB, "[[rf-job:-1]]"),
-  }));
+export function forgetEarlierJobs<M extends { content: string }>(
+  messages: M[],
+  /** Only the first ones, which were saved then; what came after is of this run. */
+  saved = messages.length,
+): M[] {
+  return messages.map((message, index) =>
+    index < saved
+      ? { ...message, content: message.content.replace(JOB, "[[rf-job:-1]]") }
+      : message,
+  );
 }

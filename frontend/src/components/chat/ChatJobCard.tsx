@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Loader2 } from "lucide-react";
+import { ExternalLink, Loader2, Square } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
 import type { GenerationJob } from "@/api/types";
 import { AudioPreview } from "@/components/media/AudioPreview";
 import { HandoffActions } from "@/components/media/HandoffActions";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { useI18n } from "@/i18n/useI18n";
+import { cancelJob } from "@/lib/stopJob";
 
 const VIDEO = /\.(mp4|webm|mov|mkv|gif)$/i;
 const AUDIO = /\.(wav|mp3|flac|ogg|opus|m4a)$/i;
@@ -29,6 +30,7 @@ export function ChatJobCard({
   const { t } = useI18n();
   const [job, setJob] = useState<GenerationJob | null>(null);
   const [missing, setMissing] = useState(false);
+  const [stopping, setStopping] = useState(false);
   const onDoneRef = useRef(onDone);
   useEffect(() => {
     onDoneRef.current = onDone;
@@ -71,7 +73,21 @@ export function ChatJobCard({
       <div className={shell} aria-live="polite">
         <div className="flex items-center gap-2 text-[var(--rf-text-muted)]">
           <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-          <span className="truncate">{job?.status_text || t("Queued")}</span>
+          <span className="truncate flex-1 min-w-0">
+            {stopping ? t("Stopping...") : job?.status_text || t("Queued")}
+          </span>
+          <button
+            type="button"
+            disabled={stopping}
+            onClick={() => {
+              setStopping(true);
+              cancelJob(jobId).catch(() => setStopping(false));
+            }}
+            className="rf-btn-secondary shrink-0 px-2 py-0.5 text-[0.6875rem] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+          >
+            <Square className="w-3 h-3 fill-current" />
+            {t("Stop")}
+          </button>
         </div>
         <div className="h-1.5 rounded-full bg-[var(--rf-border)] overflow-hidden">
           <div

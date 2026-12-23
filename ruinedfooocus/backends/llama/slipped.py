@@ -38,19 +38,17 @@ def shared_bytes(pid, items=None):
     )
 
 
-def slipped_bytes(shared, on_purpose=0):
-    """How much of the model is off the card that should be on it. ``on_purpose``: what RF
-    keeps in RAM itself (--n-cpu-moe)."""
-    gone = (shared or 0) - on_purpose - USUAL
-    return gone if gone >= LEAST else 0
+def missing_bytes(shared, on_purpose=0):
+    """How much of the model is not on the card. ``on_purpose``: what RF kept on the
+    processor (--n-cpu-moe); the driver counts that memory as shared too, so the two are
+    never added up."""
+    return max(0, on_purpose or 0, (shared or 0) - USUAL)
 
 
-def should_reload(model, shared, free, on_purpose=0, margin=1.5 * GB, now=None):
-    """Whether loading ``model`` again would bring it back: enough of it is gone, or RF kept
-    layers on the processor for want of room, the card has room for that now, and it was not
-    tried a moment ago."""
-    gone = slipped_bytes(shared, on_purpose) + on_purpose
-    if gone < LEAST or free is None or free < gone + margin:
+def should_reload(model, missing, free, margin=0.75 * GB, now=None):
+    """Whether loading ``model`` again would bring it back: enough of it is missing, the card
+    has room for that now, and it was not tried a moment ago."""
+    if missing < LEAST or free is None or free < missing + margin:
         return False
     now = time.monotonic() if now is None else now
     if now - _tried.get(model, -PAUSE) < PAUSE:
@@ -62,20 +60,21 @@ def should_reload(model, shared, free, on_purpose=0, margin=1.5 * GB, now=None):
 def check(client, model):
     """should_reload for a running llama-server, measured now; False when in doubt."""
     process = getattr(client, "process", None)
-    shared = shared_bytes(getattr(process, "pid", None))
-    on_purpose = getattr(client, "cpu_expert_bytes", 0) or 0
-    gone = slipped_bytes(shared, on_purpose) + on_purpose
-    if gone < LEAST:
+    missing = missing_bytes(
+        shared_bytes(getattr(process, "pid", None)), getattr(client, "cpu_expert_bytes", 0)
+    )
+    if missing < LEAST:
         return False
     from ruinedfooocus.app import resource_monitor
 
     vram = resource_monitor.sample().get("vram") or {}
     if vram.get("shared"):  # An integrated GPU works in system memory anyway.
         return False
-    if not should_reload(str(model), shared, vram.get("free"), on_purpose):
-        return False
+    free = vram.get("free")
+    again = should_reload(str(model), missing, free)
+    room = "unknown" if free is None else f"{free / GB:.1f} GB"
     print(
-        f"[Chat] {gone / GB:.1f} GB of the chat model is not on the graphics card and there is "
-        "room again: loading it once more."
+        f"[Chat] {missing / GB:.1f} GB of the chat model is not on the graphics card, {room} is "
+        f"free there: {'loading it once more' if again else 'it stays as it is'}."
     )
-    return True
+    return again

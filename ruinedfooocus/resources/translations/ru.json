@@ -4447,5 +4447,6 @@
   "polish.transcribe_or_edit_a_recording": "Расшифровать или изменить запись",
   "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "Оставляет самое заметное, остальное делает прозрачным. Закрасьте что-то, чтобы оставить только это.",
   "polish.show_mature_content": "Показывать контент для взрослых",
-  "polish.lists_mature_models_and_shows_mature_previews_with": "Показывает в списках модели для взрослых и их превью без размытия."
+  "polish.lists_mature_models_and_shows_mature_previews_with": "Показывает в списках модели для взрослых и их превью без размытия.",
+  "polish.stopping": "Останавливаю..."
 }
