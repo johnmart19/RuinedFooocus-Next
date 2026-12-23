@@ -4401,5 +4401,7 @@
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Nic się nie zmieniło: najpierw ustaw wartości tego narzędzia.",
   "editor_tools.picture_effects": "Efekty obrazu",
   "editor_tools.already_in_gallery": "Już w galerii: {name}",
-  "editor_tools.cutout_keeps": "Zostawia to, co najbardziej się wyróżnia, a resztę robi przezroczystą. Aby wybrać samemu: Wszystkie narzędzia i ustawienia, Segmentuj (SAM)."
+  "editor_tools.cutout_keeps": "Zostawia to, co najbardziej się wyróżnia, a resztę robi przezroczystą. Aby wybrać samemu: Wszystkie narzędzia i ustawienia, Segmentuj (SAM).",
+  "gallery.no_settings_to_reuse": "Ten obraz nie powstał tutaj z promptu: nie ma ustawień do ponownego użycia.",
+  "prompting.tokens_needs_model_loaded": "„Tokeny” wymagają wczytanego modelu obrazu: najpierw utwórz nim obraz albo użyj „Słów”."
 }

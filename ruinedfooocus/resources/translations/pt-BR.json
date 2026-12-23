@@ -4401,5 +4401,7 @@
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Nada mudou: ajuste primeiro os valores desta ferramenta.",
   "editor_tools.picture_effects": "Efeitos de imagem",
   "editor_tools.already_in_gallery": "Já está na galeria: {name}",
-  "editor_tools.cutout_keeps": "Mantém o que mais se destaca e deixa o resto transparente. Para escolher: Todas as ferramentas e ajustes, Segmentar (SAM)."
+  "editor_tools.cutout_keeps": "Mantém o que mais se destaca e deixa o resto transparente. Para escolher: Todas as ferramentas e ajustes, Segmentar (SAM).",
+  "gallery.no_settings_to_reuse": "Esta imagem não foi feita aqui a partir de um prompt: não há configurações para reutilizar.",
+  "prompting.tokens_needs_model_loaded": "\"Tokens\" precisa do modelo de imagem carregado: faça primeiro uma imagem com ele ou use \"Palavras\"."
 }

@@ -94,7 +94,7 @@ export function AudioPreview({
       const seconds = seekFor(event, seekChannel);
       if (seconds === null || !playerRef.current) return;
       playerRef.current.setTime(seconds);
-      void playerRef.current.play();
+      void playerRef.current.play().catch(() => {}); // The browser may ask for a click first.
     };
     window.addEventListener(SEEK_MEDIA, onSeek);
     return () => window.removeEventListener(SEEK_MEDIA, onSeek);

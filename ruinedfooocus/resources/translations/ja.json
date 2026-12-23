@@ -4401,5 +4401,7 @@
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "変わっていません。先にこのツールの値を設定してください。",
   "editor_tools.picture_effects": "画像エフェクト",
   "editor_tools.already_in_gallery": "すでにギャラリーにあります：{name}",
-  "editor_tools.cutout_keeps": "いちばん目立つものを残し、残りを透明にします。自分で選ぶには：すべてのツールと設定、セグメント (SAM)。"
+  "editor_tools.cutout_keeps": "いちばん目立つものを残し、残りを透明にします。自分で選ぶには：すべてのツールと設定、セグメント (SAM)。",
+  "gallery.no_settings_to_reuse": "この画像はここでプロンプトから作られたものではないため、再利用できる設定がありません。",
+  "prompting.tokens_needs_model_loaded": "「トークン」には選んだ画像モデルの読み込みが必要です。先に1枚作るか「単語」を使ってください。"
 }

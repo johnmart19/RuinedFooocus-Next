@@ -51,7 +51,9 @@ def source_path(record):
 def resolve_resource(models, kind, name, recorded_hash=None):
     names = models.get_names(kind)
     if not isinstance(name, str) or not name:
-        raise ValueError(f"The saved setup has no {kind} filename.")
+        raise ValueError(
+            "This picture was not made from a prompt here: it has no settings to use again."
+        )
     expected = (
         recorded_hash.lower()
         if isinstance(recorded_hash, str)

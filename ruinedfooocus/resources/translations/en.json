@@ -4401,5 +4401,7 @@
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Nothing changed: set the values of this tool first.",
   "editor_tools.picture_effects": "Picture effects",
   "editor_tools.already_in_gallery": "Already in the Gallery: {name}",
-  "editor_tools.cutout_keeps": "Keeps what stands out most and makes the rest transparent. To choose yourself: All tools and settings, Segment (SAM)."
+  "editor_tools.cutout_keeps": "Keeps what stands out most and makes the rest transparent. To choose yourself: All tools and settings, Segment (SAM).",
+  "gallery.no_settings_to_reuse": "This picture was not made from a prompt here: it has no settings to use again.",
+  "prompting.tokens_needs_model_loaded": "Tokens needs the chosen image model loaded: make one picture with it first, or use Words."
 }

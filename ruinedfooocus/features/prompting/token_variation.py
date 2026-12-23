@@ -15,7 +15,7 @@ def cached_tokenizer(checkpoint):
     pipeline = shared.state.get("pipeline") if shared is not None else None
     if not checkpoint or pipeline is None:
         raise ValueError(
-            "Tokens needs the selected image model's already cached tokenizer. No model is loaded by this tool."
+            "Tokens needs the chosen image model loaded: make one picture with it first, or use Words."
         )
     from ruinedfooocus.features.models.model_identity import file_signature, files_unchanged
 

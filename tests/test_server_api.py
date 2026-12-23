@@ -132,6 +132,20 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.app = create_server_app(_make_args(session_token=self.token))
         self.client = TestClient(self.app)
 
+    def test_a_known_problem_is_answered_with_its_reason(self):
+        with patch(
+            "ruinedfooocus.features.prompting.token_variation.cached_tokenizer",
+            side_effect=ValueError("Make one picture first."),
+        ):
+            answer = self.client.post(
+                "/api/v1/prompting/variations",
+                headers=self.headers,
+                json={"prompt": "a cat", "mode": "tokens", "checkpoint": "x"},
+            )
+        self.assertEqual(
+            (answer.status_code, answer.json()["detail"]), (400, "Make one picture first.")
+        )
+
     def test_editor_lists_an_upscaler_a_run_downloaded(self):
         import tempfile
 

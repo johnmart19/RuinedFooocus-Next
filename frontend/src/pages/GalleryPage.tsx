@@ -629,7 +629,8 @@ export const GalleryPage: React.FC = () => {
             <div className="grid grid-cols-2 gap-2 text-xs">
               {/* A MIDI file is a result to download or open in a DAW; nothing in
                   Create or the Editor takes MIDI as an input. */}
-              {selected.kind !== "midi" && (
+              {/* A tool's result was not made from a prompt: nothing to set up again. */}
+              {selected.kind !== "midi" && !toolResult(String(selected.model ?? "")) && (
                 <button
                   onClick={() => handleReplay(selected)}
                   className="rf-btn-primary py-2 px-2.5 flex items-center justify-center gap-1.5 cursor-pointer"

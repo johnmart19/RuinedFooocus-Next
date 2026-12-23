@@ -44,10 +44,10 @@ def bake_styles(payload: StyleTextRequest):
     """The prompt and negative prompt with the selected styles written in."""
     from ruinedfooocus.features.prompting.sdxl_styles import apply_style
 
-    prompt = payload.prompt
-    negative = payload.negative_prompt
-    for style in payload.styles:
-        prompt, negative = apply_style(style, prompt, negative, [])
+    # A LoRA's words are known when the picture is made: none are written in here.
+    prompt, negative = apply_style(
+        list(payload.styles), payload.prompt, payload.negative_prompt, lora_keywords=""
+    )
     return {"prompt": prompt, "negative_prompt": negative}
 
 

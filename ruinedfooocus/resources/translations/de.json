@@ -4401,5 +4401,7 @@
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Nichts geändert: Stellen Sie zuerst die Werte dieses Werkzeugs ein.",
   "editor_tools.picture_effects": "Bildeffekte",
   "editor_tools.already_in_gallery": "Schon in der Galerie: {name}",
-  "editor_tools.cutout_keeps": "Behält, was am meisten hervorsticht, und macht den Rest transparent. Selbst wählen: Alle Werkzeuge und Einstellungen, Segmentieren (SAM)."
+  "editor_tools.cutout_keeps": "Behält, was am meisten hervorsticht, und macht den Rest transparent. Selbst wählen: Alle Werkzeuge und Einstellungen, Segmentieren (SAM).",
+  "gallery.no_settings_to_reuse": "Dieses Bild wurde hier nicht aus einem Prompt erstellt: Es hat keine Einstellungen zum Wiederverwenden.",
+  "prompting.tokens_needs_model_loaded": "„Tokens“ braucht das gewählte Bildmodell geladen: Erstellen Sie zuerst ein Bild damit oder nutzen Sie „Wörter“."
 }

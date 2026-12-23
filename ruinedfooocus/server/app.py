@@ -79,6 +79,20 @@ def _shut_down_runtimes() -> None:
             pass
 
 
+async def _reason_as_answer(request, error):
+    """RF raises ValueError with a sentence for the user. A route that does not catch it gave a
+    bare "Internal Server Error" instead; the console still gets the whole story."""
+    import traceback
+
+    from fastapi.responses import JSONResponse
+    from ruinedfooocus.server.auth import session_role
+
+    traceback.print_exception(error)
+    # A guest is not told: the sentence may name a file on this PC.
+    told = "" if session_role(request) == "guest" else str(error)
+    return JSONResponse({"detail": told or "Invalid request."}, status_code=400)
+
+
 def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
     """Build the FastAPI + WebSocket application without forcing GPU initialization."""
     cfg = (
@@ -160,6 +174,7 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
     from ruinedfooocus.server import console_buffer
 
     console_buffer.install()
+    app.add_exception_handler(ValueError, _reason_as_answer)
     app.include_router(create_auth_router())
     app.include_router(system.router)
     app.include_router(media.router)

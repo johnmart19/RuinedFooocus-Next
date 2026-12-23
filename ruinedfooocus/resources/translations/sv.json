@@ -4401,5 +4401,7 @@
   "editor_tools.nothing_changed_set_the_values_of_this_tool_first": "Inget ändrades: ställ först in verktygets värden.",
   "editor_tools.picture_effects": "Bildeffekter",
   "editor_tools.already_in_gallery": "Finns redan i galleriet: {name}",
-  "editor_tools.cutout_keeps": "Behåller det som sticker ut mest och gör resten genomskinligt. Välj själv: Alla verktyg och inställningar, Segmentera (SAM)."
+  "editor_tools.cutout_keeps": "Behåller det som sticker ut mest och gör resten genomskinligt. Välj själv: Alla verktyg och inställningar, Segmentera (SAM).",
+  "gallery.no_settings_to_reuse": "Den här bilden gjordes inte från en prompt här: den har inga inställningar att återanvända.",
+  "prompting.tokens_needs_model_loaded": "\"Tokens\" kräver att bildmodellen är inläst: gör en bild med den först eller använd \"Ord\"."
 }
