@@ -4451,5 +4451,6 @@
   "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} is actief. RF pauzeert vaak om de grafische kaart vrij te laten, dus resultaten duren langer.",
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Leest het startmodel bij het starten van RF in vrij RAM, zodat de eerste afbeelding eerder begint. Gebruikt geen grafisch geheugen.",
   "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF kan dit bestand niet openen, omdat de map niet bij RF hoort. Kies het bestand opnieuw.",
-  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Auto haalt tekst-encoders vóór het samplen van de grafische kaart als minder dan de helft vrij is. De volgende prompt laadt ze opnieuw. Geldt vanaf de volgende afbeelding."
+  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Auto haalt tekst-encoders vóór het samplen van de grafische kaart als minder dan de helft vrij is. De volgende prompt laadt ze opnieuw. Geldt vanaf de volgende afbeelding.",
+  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} is actief en laat {free} GB van de grafische kaart vrij, maar dit model heeft {need} GB nodig. Kies een kleiner model of sluit het spel."
 }

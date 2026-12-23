@@ -4451,5 +4451,6 @@
   "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} 正在运行。RF 会经常暂停，把显卡让给它，因此出结果需要更长时间。",
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "RF 启动时将起始模型读入空闲内存，让第一张图片更早开始。不占用显存。",
   "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF 无法打开此文件，因为它所在的文件夹不属于 RF。请重新选择文件。",
-  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "自动：显卡空闲显存不足一半时，在采样前将文本编码器移出显卡。下一个提示词会重新加载它们。从下一张图片起生效。"
+  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "自动：显卡空闲显存不足一半时，在采样前将文本编码器移出显卡。下一个提示词会重新加载它们。从下一张图片起生效。",
+  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} 正在运行，显卡剩余 {free} GB，但此模型需要 {need} GB。请选择更小的模型或关闭游戏。"
 }

@@ -73,23 +73,35 @@ class GameTests(unittest.TestCase):
         try:
             process = psutil.Process(engine.pid)
             process.nice(psutil.NORMAL_PRIORITY_CLASS)
+            everything = process.cpu_affinity()
             game_watch.calm_processor([engine.pid], "GTA5.exe")
             self.assertEqual(process.nice(), psutil.BELOW_NORMAL_PRIORITY_CLASS)
+            quarter = game_watch.own_threads(len(everything))
+            self.assertEqual(process.cpu_affinity(), quarter)
             game_watch.calm_processor([engine.pid], None)
             self.assertEqual(process.nice(), psutil.NORMAL_PRIORITY_CLASS)
+            self.assertEqual(process.cpu_affinity(), everything)
         finally:
             engine.communicate(b"\n")
-        # RF itself only when it draws on the processor.
-        import os
-
+        # RF itself keeps its rank only while the card draws for it.
         rf = psutil.Process()
         before = rf.nice()
-        with patch.object(game_watch, "_draws_on_processor", return_value=False):
-            game_watch.calm_processor([os.getpid()], "GTA5.exe")
-        self.assertEqual(rf.nice(), before)
+        if before == psutil.NORMAL_PRIORITY_CLASS:
+            with patch.object(game_watch, "_draws_on_processor", return_value=False):
+                game_watch.calm_processor([], "GTA5.exe", busy=True)
+                self.assertEqual(rf.nice(), before)
+                game_watch.calm_processor([], "GTA5.exe")
+                self.assertEqual(rf.nice(), psutil.BELOW_NORMAL_PRIORITY_CLASS)
+                game_watch.calm_processor([], None)
+        self.assertEqual((rf.nice(), rf.cpu_affinity()), (before, everything))
         # An engine that is gone is forgotten.
         game_watch.calm_processor([engine.pid], "GTA5.exe")
-        self.assertEqual(game_watch._calmed, {})
+        self.assertNotIn(engine.pid, game_watch._calmed)
+        game_watch.calm_processor([], None)
+
+    def test_the_game_keeps_three_quarters_of_the_threads(self):
+        self.assertEqual(game_watch.own_threads(16), [12, 13, 14, 15])
+        self.assertEqual(game_watch.own_threads(4), [2, 3])
 
     @unittest.skipUnless(sys.platform == "win32", "Windows ranks programs on the card")
     def test_the_rank_on_the_card_is_lowered(self):
@@ -114,6 +126,28 @@ class GameTests(unittest.TestCase):
                 graphics_priority.yield_to_others([4321])
         self.assertEqual(ask.call_count, 2)
         graphics_priority._lowered.clear()
+
+    def test_a_chat_model_that_does_not_fit_beside_a_game_is_not_split(self):
+        from ruinedfooocus.backends.llama import context_fit, llama_server
+
+        server = llama_server.Server.__new__(llama_server.Server)
+        with (
+            patch.object(context_fit, "gpu_weight_bytes", return_value=0),
+            patch.object(context_fit, "needed_bytes", return_value=17 * GB),
+            patch.object(
+                context_fit,
+                "cpu_expert_layers",
+                side_effect=lambda _model, short: (20, 8 * GB) if short > 0 else (0, 0),
+            ),
+        ):
+            split = server._experts_to_cpu("m.gguf", {}, [], 0, 9 * GB)
+            self.assertEqual(split, ["--n-cpu-moe", "20"])
+            game_watch._game.update(pid=10, name="GTA5.exe")
+            with self.assertRaises(llama_server.GameNeedsTheCard) as caught:
+                server._experts_to_cpu("m.gguf", {}, [], 0, 9 * GB)
+            self.assertIn("GTA5 is running and leaves 9.0 GB", str(caught.exception))
+            # A model that fits runs as always.
+            self.assertEqual(server._experts_to_cpu("m.gguf", {}, [], 0, 18 * GB), [])
 
 
 class PaceTests(unittest.TestCase):

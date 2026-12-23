@@ -4451,5 +4451,6 @@
   "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} está en marcha. RF hace pausas frecuentes para dejarle la tarjeta gráfica, así que los resultados tardan más.",
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "Lee el modelo inicial en la RAM libre al iniciar RF para que la primera imagen empiece antes. No usa memoria gráfica.",
   "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "RF no puede abrir este archivo porque su carpeta no es una de las de RF. Vuelve a elegir el archivo.",
-  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Auto retira los codificadores de texto de la tarjeta gráfica antes del muestreo cuando queda libre menos de la mitad. El siguiente prompt los vuelve a cargar. Se aplica desde la próxima imagen."
+  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "Auto retira los codificadores de texto de la tarjeta gráfica antes del muestreo cuando queda libre menos de la mitad. El siguiente prompt los vuelve a cargar. Se aplica desde la próxima imagen.",
+  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} está en marcha y deja libres {free} GB de la tarjeta gráfica, pero este modelo necesita {need} GB. Elige un modelo más pequeño o cierra el juego."
 }

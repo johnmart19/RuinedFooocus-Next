@@ -106,6 +106,7 @@ def room(total):
 
 
 _calmed: dict[int, int] = {}
+_threads: dict = {"all": None}
 
 
 def _draws_on_processor():
@@ -116,25 +117,37 @@ def _draws_on_processor():
         return False
 
 
-def calm_processor(pids, game):
-    """Let the game go first on the processor too: it can use nearly all of it, and an
-    encoder or chat model that runs there takes its frames. Back to normal afterwards."""
+def own_threads(count):
+    """The processor threads RF keeps to beside a game: the last quarter, two at least."""
+    return list(range(count))[-max(2, count // 4) :]
+
+
+def calm_processor(pids, game, busy=False):
+    """Keep RF and its engines out of the game's way on the processor, and undo it after
+    the game. A lower rank alone was not enough: a game stood still for seconds while RF
+    opened its page or a chat model computed on the processor. ``busy``: RF has a job."""
     if sys.platform != "win32":
         return
     import psutil
 
-    # RF itself hardly uses the processor while the card draws, but it hands the card each
-    # piece of work: made to wait there, it would only be slow.
-    pids = set(pids) if _draws_on_processor() else set(pids) - {os.getpid()}
-    for pid in pids if game else list(_calmed):
+    me = os.getpid()
+    if game and _threads["all"] is None:
+        _threads["all"] = psutil.Process(me).cpu_affinity()
+    for pid in {me, *pids} if game else list(_calmed):
         try:
             process = psutil.Process(pid)
-            if game and pid not in _calmed:
-                before = process.nice()
-                if before == psutil.NORMAL_PRIORITY_CLASS:
-                    process.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
-                    _calmed[pid] = before
-            elif not game:
+            if not game:
                 process.nice(_calmed.pop(pid))
-        except (psutil.Error, OSError):  # It ended meanwhile.
+                process.cpu_affinity(_threads["all"])
+                continue
+            if pid not in _calmed:
+                before = process.nice()
+                process.cpu_affinity(own_threads(len(_threads["all"])))
+                _calmed[pid] = before
+            # While the card draws, RF hands it each piece of work: that must not wait.
+            hands_over = pid == me and busy and not _draws_on_processor()
+            rank = _calmed[pid] if hands_over else psutil.BELOW_NORMAL_PRIORITY_CLASS
+            if process.nice() != rank and _calmed[pid] == psutil.NORMAL_PRIORITY_CLASS:
+                process.nice(rank)
+        except (psutil.Error, OSError, ValueError):  # It ended meanwhile.
             _calmed.pop(pid, None)

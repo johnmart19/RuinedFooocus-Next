@@ -277,6 +277,10 @@ def _print_usage(timings):
     )
 
 
+class GameNeedsTheCard(ValueError):
+    """Beside a game no model is split: 19 characters took 81 s, and the game stood still."""
+
+
 class Server:
     def __init__(
         self,
@@ -471,7 +475,11 @@ class Server:
         self.cpu_expert_bytes = 0
         if gpu:
             free = self._make_room(model, settings, extra, context or 8192)
-            extra = self._experts_to_cpu(model, settings, extra, context, free)
+            try:
+                extra = self._experts_to_cpu(model, settings, extra, context, free)
+            except GameNeedsTheCard:
+                self.session.close()
+                raise
         if context == 0:
             context = self._auto_context(model, settings, gpu, extra)
         if (
@@ -709,6 +717,8 @@ class Server:
         needs. Never with the user's own GPU-layer or MoE options. Experts in RAM cost speed (one layer's halved Qwen4's tokens per
         second), so only what the model needs at the smallest Auto context with half
         the VRAM margin moves; a smaller shortfall shrinks the Auto context instead."""
+        from ruinedfooocus.app import game_watch
+        from ruinedfooocus.core.translation_manager import localize
         from ruinedfooocus.backends.llama.context_fit import (
             MIN_CONTEXT,
             cpu_expert_layers,
@@ -735,7 +745,20 @@ class Server:
                 "f16" if kv_type == "Auto" else kv_type,
                 int(settings.get("llm_vram_margin_mb", 768)) // 2,
             )
+            game = game_watch.running()
+            if game and need > free:
+                raise GameNeedsTheCard(
+                    localize(
+                        "{name} is running and leaves {free} GB of the graphics card, but this "
+                        "model needs {need} GB. Choose a smaller model or close the game.",
+                        name=game.removesuffix(".exe"),
+                        free=f"{max(0, free) / 1024**3:.1f}",
+                        need=f"{need / 1024**3:.1f}",
+                    )
+                )
             layers, moved = cpu_expert_layers(model, need - free)
+        except GameNeedsTheCard:
+            raise
         except Exception as error:
             print(f"Chat: could not size expert offload ({type(error).__name__}: {error})")
             return extra

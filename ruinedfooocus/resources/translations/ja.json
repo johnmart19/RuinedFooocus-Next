@@ -4451,5 +4451,6 @@
   "polish.name_is_running_rf_pauses_often_to_leave_it_the_gr": "{name} を実行中です。RF はグラフィックカードを譲るためにこまめに休止するので、結果が出るまで時間がかかります。",
   "polish.reads_the_start_model_into_free_ram_when_rf_starts": "RF の起動時に開始モデルを空き RAM に読み込み、最初の画像を早く始められるようにします。グラフィックメモリは使いません。",
   "polish.rf_can_t_open_this_file_because_its_folder_is_not_": "このファイルのフォルダーは RF のフォルダーではないため、開けません。ファイルを選び直してください。",
-  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "自動では、グラフィックカードの空きが半分未満のとき、サンプリング前にテキストエンコーダーを外します。次のプロンプトで再び読み込みます。次の画像から適用されます。"
+  "polish.auto_takes_text_encoders_off_the_graphics_card_bef": "自動では、グラフィックカードの空きが半分未満のとき、サンプリング前にテキストエンコーダーを外します。次のプロンプトで再び読み込みます。次の画像から適用されます。",
+  "polish.name_is_running_and_leaves_free_gb_of_the_graphics": "{name} の実行中で、グラフィックカードの空きは {free} GB ですが、このモデルには {need} GB 必要です。小さいモデルを選ぶか、ゲームを終了してください。"
 }

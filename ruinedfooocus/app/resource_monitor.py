@@ -341,11 +341,13 @@ def _release(reason: str, snapshot: dict) -> None:
 
 
 def _loop(stop: threading.Event) -> None:
-    while not stop.wait(INTERVAL):
+    pause = 0.0  # At once first: starting is the busiest time on the processor.
+    while not stop.wait(pause):
+        pause = INTERVAL
         try:
             own = _rf_processes()
             graphics_priority.yield_to_others(own)
-            game_watch.calm_processor(own, game_watch.update(own))
+            game_watch.calm_processor(own, game_watch.update(own), _busy())
             snapshot = sample()
             now = snapshot["time"]
             with _lock:
