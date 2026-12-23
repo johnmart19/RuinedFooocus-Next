@@ -2940,6 +2940,40 @@ REMOVAL_INSTRUCTION = (
 )
 
 
+# What a painted request names when it isn't a sentence: "a camera icon", "the logo".
+NAMED_THING = re.compile(
+    r"\s*(?:an?|the|one|two|three|small|new)\b[^.!?\n]{2,80}[.!?]?\s*\Z", re.IGNORECASE
+)
+SMALL_SIGN = re.compile(r"\b(?:icon|symbol|pictogram|button|badge|emblem|sign)s?\b", re.IGNORECASE)
+
+
+def _painted_instruction(prompt, mask):
+    """A painted request that only names a thing, as an instruction: the model sees the
+    picture, not the paint, and drew one large lens over a row of small icons for "a camera
+    icon". ``mask``: the painted place within the picture the model gets."""
+    prompt = str(prompt or "")
+    box = mask.convert("L").point(lambda value: 255 if value > 127 else 0).getbbox()
+    if box is None or not NAMED_THING.match(prompt):
+        return prompt
+    across = (box[0] + box[2]) / 2 / mask.width
+    down = (box[1] + box[3]) / 2 / mask.height
+    side = "left" if across < 0.36 else "right" if across > 0.64 else ""
+    height = "top" if down < 0.36 else "bottom" if down > 0.64 else ""
+    place = f"{height} {side}".strip() or "middle"
+    share = max(1, round(100 * (box[2] - box[0]) / mask.width))
+    thing = prompt.strip().rstrip(".!?")
+    words = (
+        f"Replace what is at the {place} of the picture, about {share}% of its width, with "
+        f"{thing}. It fits completely into that place, with nothing cut off."
+    )
+    if SMALL_SIGN.search(thing):
+        words += (
+            " Draw it as simply and as small as the other icons beside it: the same size, "
+            "color, line thickness and background."
+        )
+    return words + " Everything else stays exactly as it is."
+
+
 def _outpaint_instruction(margins, prompt):
     sides = [
         name for name, size in zip(("left", "top", "right", "bottom"), margins, strict=True) if size
@@ -6286,6 +6320,10 @@ def staged_sources(data):
                 data = {**data, "positive_prompt": words}
             elif back.pop("emptied", False):
                 data = {**data, "positive_prompt": REMOVAL_INSTRUCTION}
+            elif limit["mask"] is not None and not limit.get("removal"):
+                painted = limit["mask"].resize(original.size).crop(back["box"])
+                words = _painted_instruction(data.get("positive_prompt"), painted)
+                data = {**data, "positive_prompt": words}
             yield {
                 **data,
                 EDIT_KEY: [stage(part), *(stage(image) for image in others)],

@@ -18,6 +18,18 @@ class LimitedEditTests(unittest.TestCase):
         self.mask = Image.new("L", self.picture.size, 0)
         ImageDraw.Draw(self.mask).ellipse((700, 300, 800, 380), fill=255)
 
+    def test_a_painted_name_becomes_an_instruction_with_its_place(self):
+        mask = Image.new("L", (1000, 500), 0)
+        mask.paste(255, (850, 220, 910, 280))
+        words = ct._painted_instruction("a camera icon", mask)
+        self.assertIn("at the right of the picture, about 6% of its width", words)
+        self.assertIn("with a camera icon.", words)
+        self.assertIn("as the other icons beside it", words)
+        self.assertNotIn("icons beside", ct._painted_instruction("a red cup", mask))
+        # A sentence already says what to do.
+        for own in ("Change 22 DEC to 24 DEC 2026", "Make the sky darker", ""):
+            self.assertEqual(ct._painted_instruction(own, mask), own)
+
     def test_a_small_area_is_edited_on_a_cutout_and_put_back_at_full_size(self):
         saved = []
         limit = {"mask": self.mask, "grow": 8, "strength": 1.0, "keep": False}

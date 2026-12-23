@@ -478,7 +478,11 @@ export const SettingsPage: React.FC = () => {
             <div className="mt-1 space-y-0.5 max-h-48 overflow-y-auto">
               {SETTINGS_SEARCH_INDEX.filter((item) => {
                 const q = settingsSearch.trim().toLowerCase();
-                return item.label.toLowerCase().includes(q) || item.keywords.includes(q);
+                return (
+                  item.label.toLowerCase().includes(q) ||
+                  t(item.label).toLowerCase().includes(q) ||
+                  item.keywords.includes(q)
+                );
               }).map((item) => (
                 <button
                   key={item.label}
