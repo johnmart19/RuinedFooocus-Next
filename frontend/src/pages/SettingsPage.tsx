@@ -156,6 +156,11 @@ const SETTINGS_SEARCH_INDEX: Array<{
     keywords: "llama.cpp xllamacpp moe context batch gpu layers reasoning diagnostics refresh",
   },
   {
+    label: "Show mature content",
+    section: "appearance",
+    keywords: "mature nsfw adult blur previews hidden",
+  },
+  {
     label: "Documents and RAG",
     section: "hardware",
     keywords: "rag documents embedding model device",
@@ -234,6 +239,8 @@ export const SettingsPage: React.FC = () => {
   const theme = useAppStore((s) => s.theme);
   const setTheme = useAppStore((s) => s.setTheme);
   const fontScale = useAppStore((s) => s.fontScale);
+  const showMature = useAppStore((s) => s.showMature);
+  const setShowMature = useAppStore((s) => s.setShowMature);
   const setFontScale = useAppStore((s) => s.setFontScale);
   const locale = useAppStore((s) => s.locale);
   const changeLocale = useAppStore((s) => s.changeLocale);
@@ -582,6 +589,20 @@ export const SettingsPage: React.FC = () => {
                 />
               </div>
             </div>
+            <label className="flex items-start gap-2 text-xs cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showMature}
+                onChange={(e) => setShowMature(e.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                {t("Show mature content")}
+                <span className="block text-[0.6875rem] text-[var(--rf-text-dim)]">
+                  {t("Lists mature models and shows mature previews without blur.")}
+                </span>
+              </span>
+            </label>
           </div>
         )}
 

@@ -617,6 +617,7 @@ export const EditorPage: React.FC = () => {
   const paintsMask = action === "image-mask" && maskOp !== "color" && maskOp !== "channel";
   const sendsMask =
     action === "inpaint" ||
+    action === "rembg" ||
     workflowMask ||
     cropsToMask ||
     paintsMask ||

@@ -146,12 +146,12 @@ body {
   font-size: 0.875rem;
 }
 
-/* A preview rated mature: seen only when pointed at. */
-.rf-mature {
+/* A preview rated mature: seen only when pointed at, or always with the setting on. */
+html:not([data-mature="shown"]) .rf-mature {
   filter: blur(14px);
   transition: filter 0.2s;
 }
-.rf-mature:hover {
+html:not([data-mature="shown"]) .rf-mature:hover {
   filter: none;
 }
 

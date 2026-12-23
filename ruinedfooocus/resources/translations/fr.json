@@ -4444,5 +4444,8 @@
   "polish.this_model_can_t_read_reference_images_choose_one_": "Ce modèle ne lit pas les images de référence. Choisissez-en un qui modifie des images, comme FLUX.2 Klein, ou ajoutez l’image sous Image vers image.",
   "polish.the_model_looks_at_these_while_it_draws_say_what_t": "Le modèle les regarde en dessinant. Dites ce qu’il faut en garder, par exemple « la même fille à vélo ».",
   "polish.0_3_keeps_faces_and_lines_as_they_are_higher_value": "0,3 garde les visages et les lignes ; des valeurs plus hautes les redessinent.",
-  "polish.transcribe_or_edit_a_recording": "Transcrire ou modifier un enregistrement"
+  "polish.transcribe_or_edit_a_recording": "Transcrire ou modifier un enregistrement",
+  "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "Garde ce qui ressort le plus et rend le reste transparent. Peignez sur un élément pour ne garder que lui.",
+  "polish.show_mature_content": "Afficher le contenu pour adultes",
+  "polish.lists_mature_models_and_shows_mature_previews_with": "Liste les modèles pour adultes et montre leurs aperçus sans flou."
 }

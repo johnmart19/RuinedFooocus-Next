@@ -43,6 +43,58 @@ def clear_model(owner):
         owner._native_background = None
 
 
+def keep_painted(image, whole, painted, look, check_cancelled=lambda: None):
+    """The cutout of what is painted, and of nothing else.
+
+    ``whole``: the subject found in the whole picture; ``look(part)`` finds it in a part. On a
+    banner the tool kept two phones and dropped the girl beside them: looked at alone, each
+    painted place shows its own subject, with clean edges however roughly it is painted."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    from scipy import ndimage
+
+    size = image.size
+    marked = np.asarray(painted.convert("L").resize(size)) > 127
+    # Strokes that nearly touch are one place.
+    labels, count = ndimage.label(
+        ndimage.binary_dilation(marked, iterations=max(2, max(size) // 250))
+    )
+    found = np.asarray(whole, dtype=np.float32) / 255
+    result = np.zeros(marked.shape, np.float32)
+    for index in range(1, min(count, 12) + 1):
+        check_cancelled()
+        place = marked & (labels == index)
+        rows, columns = np.nonzero(place)
+        if len(rows) < 25:
+            continue
+        left, top = columns.min(), rows.min()
+        right, bottom = columns.max() + 1, rows.max() + 1
+        across, down = int((right - left) * 0.12) + 16, int((bottom - top) * 0.12) + 16
+        box = (
+            max(0, int(left) - across),
+            max(0, int(top) - down),
+            min(size[0], int(right) + across),
+            min(size[1], int(bottom) + down),
+        )
+        close = np.zeros(marked.shape, np.float32)
+        close[box[1] : box[3], box[0] : box[2]] = (
+            np.asarray(look(image.crop(box)), dtype=np.float32) / 255
+        )
+        subject = np.maximum(close, found)
+        if subject[place].mean() < 0.25:
+            subject = np.ones_like(subject)  # Nothing stands out there: as it was painted.
+            reach = 1
+        else:
+            reach = max(6, round(0.03 * max(right - left, bottom - top)))
+        near = Image.fromarray(
+            (ndimage.binary_dilation(place, iterations=reach) * 255).astype(np.uint8)
+        ).filter(ImageFilter.GaussianBlur(max(1, reach / 3)))
+        result = np.maximum(result, subject * (np.asarray(near, dtype=np.float32) / 255))
+    if not result.any():
+        return whole
+    return Image.fromarray((result * 255).round().astype(np.uint8))
+
+
 def remove_background(owner, image, data, manager, check_cancelled):
     import numpy as np
     import torch
@@ -79,16 +131,24 @@ def remove_background(owner, image, data, manager, check_cancelled):
             model.patcher.load_device = image_device
             owner._native_background = (signature, model)
         model = owner._native_background[1]
-        pixels = torch.from_numpy(np.asarray(image.convert("RGB"), dtype=np.float32) / 255.0)[None,]
-        check_cancelled()
-        with torch.inference_mode():
-            mask = RemoveBackground.execute(model, pixels)[0]
-        check_cancelled()
-        if tuple(mask.shape) != (1, image.height, image.width) or not torch.isfinite(mask).all():
-            raise ValueError("The native background model returned an invalid foreground mask.")
-        alpha = Image.fromarray(
-            (mask[0].detach().cpu().clamp(0, 1).numpy() * 255).round().astype(np.uint8)
-        )
+
+        def look(picture):
+            pixels = np.asarray(picture.convert("RGB"), dtype=np.float32) / 255.0
+            check_cancelled()
+            with torch.inference_mode():
+                mask = RemoveBackground.execute(model, torch.from_numpy(pixels)[None,])[0]
+            check_cancelled()
+            shape = (1, picture.height, picture.width)
+            if tuple(mask.shape) != shape or not torch.isfinite(mask).all():
+                raise ValueError("The native background model returned an invalid foreground mask.")
+            return Image.fromarray(
+                (mask[0].detach().cpu().clamp(0, 1).numpy() * 255).round().astype(np.uint8)
+            )
+
+        alpha = look(image)
+        if data.get("rembg_keep"):
+            with Image.open(data["rembg_keep"]) as painted:
+                alpha = keep_painted(image, alpha, painted, look, check_cancelled)
         image.putalpha(ImageChops.multiply(image.getchannel("A"), alpha))
         if file_signature(path) != signature:
             raise ValueError("The background-removal model changed. Submit the image again.")

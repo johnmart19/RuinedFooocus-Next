@@ -456,8 +456,9 @@ of your model families.
 Only entries the application can run are kept: the base model named by the
 listing must be a supported family, the
 file must be `.safetensors` or `.gguf`, and the publisher must state its SHA256.
-Models the site marks as mature are left out unless you tick **Mature**, and those it sells or keeps in early access
-unless you tick **Paid**. Only pictures the site rates for everyone are shown.
+Models the site marks as mature are left out, and mature previews of installed models are blurred, unless you tick
+**Mature** (the same switch as **Settings → Appearance & Language → Show mature content**; off at first, remembered). Those it sells or keeps in early access
+are left out unless you tick **Paid**. In the list, pictures the site rates for everyone come first.
 
 A list is saved in `cache/popular/popular-models` and its pictures in
 `cache/popular/catalogue-previews/popular`. It is fetched again when it is older than

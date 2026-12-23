@@ -228,7 +228,9 @@ export const ModelsPage: React.FC = () => {
   const [popularCategory, setPopularCategory] = useState("");
   const [popularSort, setPopularSort] = useState("");
   const [popularPeriod, setPopularPeriod] = useState("This month");
-  const [includeMature, setIncludeMature] = useState(false);
+  // One switch with Settings, remembered: also shows installed mature previews unblurred.
+  const includeMature = useAppStore((s) => s.showMature);
+  const setIncludeMature = useAppStore((s) => s.setShowMature);
   const [includePaid, setIncludePaid] = useState(false);
   // Civitai: only what is made for one installed model's class ("" = any).
   const [popularBase, setPopularBase] = useState("");
@@ -1022,7 +1024,10 @@ export const ModelsPage: React.FC = () => {
                         options={currentPopular.periods || []}
                         className="min-w-[6.875rem]"
                       />
-                      <label className="flex items-center gap-1 cursor-pointer select-none">
+                      <label
+                        className="flex items-center gap-1 cursor-pointer select-none"
+                        title={t("Lists mature models and shows mature previews without blur.")}
+                      >
                         <input
                           type="checkbox"
                           checked={includeMature}

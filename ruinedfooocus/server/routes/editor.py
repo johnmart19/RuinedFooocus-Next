@@ -840,10 +840,10 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         "revision": snap.revision,
         "source_id": snap.current.artifact_id,
     }
-    if mask_id:
+    action = payload.action
+    if mask_id and action != "rembg":  # There it says what to keep, not what to change.
         context["mask_id"] = mask_id
 
-    action = payload.action
     opts = dict(payload.options or {})
     keep_rest = bool(opts.pop("keep_rest", False))
     # Pictures that show how something must look ("this phone"), after the edited one; a
@@ -891,6 +891,8 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         api_payload["controlnet"] = {"type": "rembg", "force": bool(opts.get("force"))}
         if payload.tool_resource:
             api_payload["rembg_native_model"] = payload.tool_resource
+        if mask_id:
+            api_payload["rembg_keep"] = str(mask_ref.path)
     elif action in ("depth-map", "detect", "segment"):
         api_payload["controlnet"] = {"type": action}
         if payload.tool_resource:

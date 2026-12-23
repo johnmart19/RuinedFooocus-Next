@@ -2003,6 +2003,8 @@ def _image_operation(
     from ruinedfooocus.features.models.yaml_recipes import normalize_policy
 
     values["rembg_native_model"] = native_background
+    if payload.get("rembg_keep") and payload.get("editor_context") is not None:
+        values["rembg_keep"] = payload["rembg_keep"]  # The Editor's own painted area.
     if isinstance(control, dict) and control.get("type") in ("detect", "segment"):
         from ruinedfooocus.features.image_processing.native_vision import FIELDS
 

@@ -4444,5 +4444,8 @@
   "polish.this_model_can_t_read_reference_images_choose_one_": "Modellen kan inte läsa referensbilder. Välj en som redigerar bilder, till exempel FLUX.2 Klein, eller lägg till bilden under Bild till bild.",
   "polish.the_model_looks_at_these_while_it_draws_say_what_t": "Modellen tittar på dem när den ritar. Skriv vad som ska behållas, till exempel ”samma flicka på en cykel”.",
   "polish.0_3_keeps_faces_and_lines_as_they_are_higher_value": "0,3 behåller ansikten och linjer; högre värden ritar om dem.",
-  "polish.transcribe_or_edit_a_recording": "Skriv ut eller redigera en inspelning"
+  "polish.transcribe_or_edit_a_recording": "Skriv ut eller redigera en inspelning",
+  "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "Behåller det som sticker ut mest och gör resten genomskinligt. Måla över något för att bara behålla det.",
+  "polish.show_mature_content": "Visa vuxeninnehåll",
+  "polish.lists_mature_models_and_shows_mature_previews_with": "Visar även vuxenmodeller och deras förhandsbilder utan oskärpa."
 }

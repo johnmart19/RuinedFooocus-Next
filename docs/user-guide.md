@@ -259,7 +259,7 @@ from Gallery. Before you open one, the Editor shows the newest Gallery image.
 | **Make it sharp**            | Nothing, or name what must stay: a blurry or small picture is drawn again, large and in fine detail |
 | **Add space around**         | Choose the sides and how much; the picture continues there                                          |
 | **Enlarge**                  | Pick an upscaler                                                                                    |
-| **Cut out the subject**      | Nothing: the background becomes transparent                                                         |
+| **Cut out the subject**      | Nothing: the background becomes transparent. Paint over something to keep only that                 |
 
 **Quick** and **Best quality, takes minutes** switch between two installed models when there is a choice. You need not
 paint exactly: an object that changed only partly under the brush is finished. For a word or a text, always paint the

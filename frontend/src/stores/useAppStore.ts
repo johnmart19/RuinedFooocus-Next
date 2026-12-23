@@ -38,6 +38,9 @@ interface AppState {
   setEditorBusy: (busy: boolean) => void;
   theme: ThemeId;
   fontScale: number;
+  /** Mature models and previews are shown as they are; off until the user turns it on. */
+  showMature: boolean;
+  setShowMature: (show: boolean) => void;
   locale: string;
   messages: Record<string, string>;
   backend: BackendInfo;
@@ -146,6 +149,9 @@ queueMicrotask(() =>
 
 const savedTheme = (localStorage.getItem("rf_theme") as ThemeId) || "dark";
 const savedScale = Number(localStorage.getItem("rf_font_scale") || "1") || 1;
+const savedMature = localStorage.getItem("rf_show_mature") === "1";
+if (typeof document !== "undefined")
+  document.documentElement.dataset.mature = savedMature ? "shown" : "hidden";
 const savedLocale = localStorage.getItem("rf_locale") || "en";
 
 document.documentElement.setAttribute("data-theme", savedTheme);
@@ -201,6 +207,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   setEditorBusy: (busy) => set({ editorBusy: busy }),
   theme: savedTheme,
   fontScale: savedScale,
+  showMature: savedMature,
+  setShowMature: (show) => {
+    localStorage.setItem("rf_show_mature", show ? "1" : "0");
+    document.documentElement.dataset.mature = show ? "shown" : "hidden";
+    set({ showMature: show });
+  },
   locale: savedLocale,
   messages: {},
   backend: {

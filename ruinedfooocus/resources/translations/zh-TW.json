@@ -4444,5 +4444,8 @@
   "polish.this_model_can_t_read_reference_images_choose_one_": "此模型無法讀取參考圖。請選擇能編輯圖片的模型，例如 FLUX.2 Klein，或在「圖生圖」中加入圖片。",
   "polish.the_model_looks_at_these_while_it_draws_say_what_t": "模型繪製時會參考這些圖片。請寫明要保留什麼，例如「同一個女孩騎自行車」。",
   "polish.0_3_keeps_faces_and_lines_as_they_are_higher_value": "0.3 保持臉部和線條不變；數值越高，重繪越多。",
-  "polish.transcribe_or_edit_a_recording": "轉寫或編輯錄音"
+  "polish.transcribe_or_edit_a_recording": "轉寫或編輯錄音",
+  "polish.keeps_what_stands_out_most_and_makes_the_rest_tran": "保留最突出的內容，其餘變為透明。塗抹某處可只保留它。",
+  "polish.show_mature_content": "顯示成人內容",
+  "polish.lists_mature_models_and_shows_mature_previews_with": "列出成人模型，並以不模糊的方式顯示其預覽。"
 }
