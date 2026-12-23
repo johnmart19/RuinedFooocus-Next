@@ -105,6 +105,16 @@ class PerformanceSettings:
             from comfy.samplers import KSampler as current
         return tuple(current.SAMPLERS), tuple(current.SCHEDULERS)
 
+    def named(self, name):
+        """``name`` as a job can use it. A retired preset that is no longer stored gives
+        the model's own defaults; None for a name RF does not know: 30 steps at CFG 8
+        turned a turbo model's picture into a blur without a word."""
+        if name in (*MODEL_DEFAULT_SELECTIONS, self.CUSTOM_PERFORMANCE, "Custom..."):
+            return name
+        if name in self.performance_options or name in self.legacy_options:
+            return name
+        return self.MODEL_PERFORMANCE if name in self.RETIRED_PRESETS else None
+
     def saved_for(self, defaults, model):
         """The profile's saved performance for ``model``. Own settings (steps, guidance,
         sampler) were set for one model; another model gets its own defaults instead:

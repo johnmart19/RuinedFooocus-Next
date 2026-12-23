@@ -714,6 +714,12 @@ def _job_sampling(shared, payload, checkpoint, defaults):
             pass  # The profile's own values stay the fallback.
     elif performance is None:
         performance = shared.performance_settings.MODEL_PERFORMANCE
+    else:
+        settings = shared.performance_settings
+        performance = settings.named(performance)
+        if performance is None:
+            names = [settings.MODEL_PERFORMANCE, custom, *settings.performance_options]
+            raise HTTPException(400, f"Unknown performance. Use one of: {', '.join(names)}.")
     return performance, fallback | explicit
 
 

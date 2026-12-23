@@ -32,6 +32,7 @@ class SavedPerformanceTests(unittest.TestCase):
         from ruinedfooocus.features.models.performance import PerformanceSettings
 
         performance = PerformanceSettings.__new__(PerformanceSettings)
+        performance.performance_options, performance.legacy_options = {"My own": {}}, {}
         return types.SimpleNamespace(
             settings=types.SimpleNamespace(default_settings=defaults),
             performance_settings=performance,
@@ -96,9 +97,20 @@ class JobSamplingTests(unittest.TestCase):
         self.assertEqual(performance, "Model Defaults")
 
     def test_a_named_performance_is_kept(self):
-        performance, values = self._run(performance="Quality", cfg=5.5)
-        self.assertEqual(performance, "Quality")
+        performance, values = self._run(performance="My own", cfg=5.5)
+        self.assertEqual(performance, "My own")
         self.assertEqual(values["cfg"], 5.5)
+
+    def test_a_retired_preset_uses_the_models_defaults(self):
+        self.assertEqual(self._run(performance="Quality")[0], "Model Defaults")
+
+    def test_an_unknown_performance_is_refused_with_the_right_names(self):
+        from fastapi import HTTPException
+
+        with self.assertRaises(HTTPException) as caught:
+            self._run(performance="Quick")
+        self.assertEqual(caught.exception.status_code, 400)
+        self.assertIn("Model Defaults, Own settings, My own", caught.exception.detail)
 
 
 class RetiredDefaultTests(unittest.TestCase):
