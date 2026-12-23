@@ -16,8 +16,8 @@ from ruinedfooocus.features.image_processing.native_vision import _number
 KINDS = ("image-curves", "glsl-effect")
 LABELS = {"image-curves": "RGB curves", "glsl-effect": "GLSL image effect"}
 EFFECTS = {
-    "invert": "Invert RGB",
-    "bt709-grayscale": "BT.709 grayscale",
+    "invert": "Invert colors",
+    "bt709-grayscale": "Black and white",
     "posterize": "Posterize",
     "auto-contrast": "Auto contrast",
     "auto-color": "Auto color",
@@ -39,6 +39,16 @@ EFFECTS = {
 SIGNED_EFFECTS = frozenset(
     ("saturation", "vibrance", "exposure", "midtones", "temperature", "tint", "hue", "vignette")
 )
+
+
+def page_choices():
+    """What the Editor lists. Levels needs its own black and white points: the page has
+    only Amount, and with that alone it changes nothing."""
+    return [
+        {"value": name, "label": label, "min": amount_range(name)[0]}
+        for name, label in EFFECTS.items()
+        if name != "levels"
+    ]
 
 
 def amount_range(effect):

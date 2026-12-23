@@ -383,10 +383,12 @@ def delete_assistant(identity: str):
         assistant_revision,
         delete_assistant as _delete_assistant,
     )
+    from ruinedfooocus.features.chat import memories
 
     try:
         rev = assistant_revision(identity) if identity.startswith("user:") else None
         _delete_assistant(identity, revision=rev)
+        memories.forget_assistant(identity)
     except (ValueError, OSError) as error:
         raise HTTPException(400, str(error)) from error
     return {"deleted": identity}

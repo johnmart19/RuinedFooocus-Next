@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
+import shutil
 import threading
 import uuid
 
@@ -300,6 +301,14 @@ def clear(scope=None):
         for path in folder(scope).glob("*.md"):
             path.unlink(missing_ok=True)
         _index(scope)
+
+
+def forget_assistant(identity):
+    """Remove a deleted assistant's notes: a later one must not find them."""
+    if not str(identity).startswith("user:"):
+        return
+    with _LOCK:
+        shutil.rmtree(folder(identity), ignore_errors=True)
 
 
 def find(memory_id, scope=None) -> dict | None:

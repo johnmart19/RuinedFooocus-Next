@@ -68,6 +68,14 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(memories.load(), [])
         self.assertEqual(len(memories.load("Coder")), 1)
 
+    def test_a_deleted_assistant_leaves_no_notes(self):
+        memories.add("Likes tea", scope="user:abc")
+        memories.add("Name is Ivan")
+        memories.forget_assistant("user:abc")
+        memories.forget_assistant("__normal__")
+        self.assertFalse((self.root / "user-abc").exists())
+        self.assertTrue((self.root / "general").exists())
+
     def test_compaction_adds_updates_and_deletes(self):
         keep = memories.add("Likes anime")
         old = memories.add("Uses SDXL")

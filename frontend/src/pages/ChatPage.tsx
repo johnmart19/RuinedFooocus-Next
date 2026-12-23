@@ -711,7 +711,7 @@ export const ChatPage: React.FC = () => {
   const handleDeleteAssistant = async () => {
     if (!editIdentity || !editIdentity.startsWith("user:")) return;
     if (
-      !window.confirm(t("Delete the assistant {name}? This cannot be undone.", { name: editName }))
+      !window.confirm(t("Delete the assistant {name} and what it remembers? This cannot be undone.", { name: editName }))
     )
       return;
     try {
@@ -2006,6 +2006,12 @@ export const ChatPage: React.FC = () => {
               <div className="w-8 h-8 rounded-lg rf-panel flex items-center justify-center shrink-0">
                 {m.role === "user" ? (
                   <User className="w-4 h-4" />
+                ) : currentAssistantObj?.avatar_url ? (
+                  <img
+                    src={mediaUrl(currentAssistantObj.avatar_url)}
+                    alt={currentAssistantObj.name}
+                    className="size-full rounded-lg object-cover"
+                  />
                 ) : (
                   <Bot className="w-4 h-4 text-[var(--rf-accent)]" />
                 )}
@@ -2471,8 +2477,12 @@ export const ChatPage: React.FC = () => {
                   {t("Avatar (optional)")}
                 </label>
                 <div className="flex items-center gap-2">
-                  {editAvatarData && (
-                    <img src={editAvatarData} alt="" className="w-9 h-9 rounded-lg object-cover" />
+                  {(editAvatarData || (editIdentity && currentAssistantObj?.avatar_url)) && (
+                    <img
+                      src={editAvatarData || mediaUrl(currentAssistantObj?.avatar_url || "")}
+                      alt=""
+                      className="w-9 h-9 rounded-lg object-cover"
+                    />
                   )}
                   <label className="rf-btn-secondary px-2.5 py-1.5 cursor-pointer flex items-center gap-1.5">
                     <ImageIcon className="w-3.5 h-3.5" />

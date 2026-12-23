@@ -434,7 +434,6 @@ export const EditorPage: React.FC = () => {
         if (caps.segment_models?.length) setSegmentModel(caps.segment_models[0].value);
         if (caps.wevisone_models?.length) setWevisoneModel(caps.wevisone_models[0].value);
         if (caps.seedvr2_models?.length) setSeedvr2Model(caps.seedvr2_models[0].value);
-        if (caps.shader_effects?.length) setShaderEffect(caps.shader_effects[0]);
         if (caps.composition_modes?.length) setComposeMode(caps.composition_modes[0]);
       })
       .catch(() => {});
@@ -2409,12 +2408,16 @@ export const EditorPage: React.FC = () => {
               <>
                 <div className="space-y-1">
                   <label className="text-[0.6875rem] text-[var(--rf-text-dim)]">
-                    {t("Shader preset")}
+                    {t("Effect")}
                   </label>
                   <RfSelect
                     size="sm"
                     value={shaderEffect}
-                    onChange={(val) => setShaderEffect(val)}
+                    onChange={(val) => {
+                      setShaderEffect(val);
+                      const low = capabilities?.shader_effects.find((e) => e.value === val)?.min ?? -1;
+                      setShaderAmount((amount) => Math.max(amount, low));
+                    }}
                     options={capabilities?.shader_effects || []}
                     className="w-full"
                   />
@@ -2425,7 +2428,7 @@ export const EditorPage: React.FC = () => {
                   </span>
                   <input
                     type="range"
-                    min={-1}
+                    min={capabilities?.shader_effects.find((e) => e.value === shaderEffect)?.min ?? -1}
                     max={1}
                     step={0.05}
                     value={shaderAmount}

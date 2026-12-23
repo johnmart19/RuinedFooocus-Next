@@ -432,7 +432,7 @@ export interface EditorCapabilities {
   coco_classes: string[];
   depth_utilities: Array<{ id: string; label: string }>;
   filter_modes: Array<{ id: string; label: string }>;
-  shader_effects: string[];
+  shader_effects: Array<{ value: string; label: string; min: number }>;
   curve_interpolations?: string[];
   composition_modes: string[];
   transform_operations?: string[];

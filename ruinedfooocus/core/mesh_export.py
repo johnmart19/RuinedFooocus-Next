@@ -533,12 +533,25 @@ def _z_up(points):
     return np.column_stack([points[:, 0], -points[:, 2], points[:, 1]])
 
 
-def write_stl(model: Document) -> bytes:
+# Slicers read STL as millimetres, and a generated model is about 2 units tall.
+PRINT_MM = 100.0
+
+
+def print_scale(model: Document) -> float:
+    """What makes a small model PRINT_MM on its longest side; 1 when it has a real size."""
+    import numpy as np
+
+    points = np.concatenate([primitive.positions for primitive in model.primitives])
+    longest = float(np.ptp(points, axis=0).max()) if len(points) else 0.0
+    return PRINT_MM / longest if 0 < longest < 10 else 1.0
+
+
+def write_stl(model: Document, scale: float = 1.0) -> bytes:
     import numpy as np
 
     triangles = np.concatenate(
         [_z_up(primitive.positions)[primitive.faces] for primitive in model.primitives]
-    ).astype(np.float32)
+    ).astype(np.float32) * np.float32(scale)
     normals = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
     length = np.linalg.norm(normals, axis=1, keepdims=True)
     normals = (normals / np.where(length == 0, 1.0, length)).astype(np.float32)
@@ -679,7 +692,10 @@ def export(source, fmt: str, dest_dir) -> dict:
         _zip(target, files)
     elif fmt == "stl":
         target = dest_dir / f"{stem}.stl"
-        target.write_bytes(write_stl(model))
+        scale = print_scale(model)
+        target.write_bytes(write_stl(model, scale))
+        if scale != 1.0:
+            warnings.append("Made 100 mm on its longest side. Your slicer can change the size.")
         if model.images or any(p.colors is not None for p in model.primitives):
             warnings.append("STL holds geometry only: colours and textures are not kept.")
     else:

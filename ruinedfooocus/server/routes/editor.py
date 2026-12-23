@@ -582,7 +582,7 @@ def get_editor_capabilities():
         "filter_modes": [
             {"id": k, "label": image_filters.LABELS.get(k, k)} for k in image_filters.KINDS
         ],
-        "shader_effects": list(image_shaders.EFFECTS.keys()),
+        "shader_effects": image_shaders.page_choices(),
         "curve_interpolations": ["monotone_cubic", "linear"],
         # Blend modes for Compose; SRC_OVER (plain overlay) first as the default.
         "composition_modes": _composition_modes(),

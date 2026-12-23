@@ -39,6 +39,14 @@ export const ImageToPromptPanel: React.FC<{
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState("");
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() => {
+    if (!busy) return;
+    setSeconds(0);
+    const timer = window.setInterval(() => setSeconds((n) => n + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [busy]);
 
   useEffect(() => {
     let live = true;
@@ -198,6 +206,19 @@ export const ImageToPromptPanel: React.FC<{
           placeholder={t("e.g. Focus on outfit, pose, and lighting; ignore background")}
           className="rf-input w-full px-2.5 py-1.5"
         />
+      )}
+      {busy && (
+        <p role="status" className="text-[0.6875rem] text-[var(--rf-text-muted)]">
+          {t("Reading the picture: {n} s.", { n: seconds })}
+          {usesVision && seconds > 5 && (
+            <>
+              {" "}
+              {t(
+                "A large vision model can take a minute, most of it loading. A smaller one under Vision model is quicker.",
+              )}
+            </>
+          )}
+        </p>
       )}
       <label
         className={`rf-btn-secondary w-full py-1.5 flex items-center justify-center gap-1.5 ${busy ? "opacity-60" : "cursor-pointer"}`}

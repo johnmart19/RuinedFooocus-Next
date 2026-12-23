@@ -133,6 +133,14 @@ class MeshExportTests(unittest.TestCase):
         stl = mesh_export.export(self.glb, "stl", self.out)
         self.assertEqual(stl["path"].stat().st_size, 84 + 50 * 2)
         self.assertTrue(stl["warnings"])
+        # Slicers read millimetres: 100 on the longest side, not 1.
+        import numpy as np
+
+        corners = np.frombuffer(
+            stl["path"].read_bytes()[84:],
+            dtype=[("n", "<f4", 3), ("c", "<f4", (3, 3)), ("a", "<u2")],
+        )["c"].reshape(-1, 3)
+        self.assertAlmostEqual(float(np.ptp(corners, axis=0).max()), 100.0, places=2)
         ply = mesh_export.export(self.glb, "ply", self.out)
         data = ply["path"].read_bytes()
         header, _, body = data.partition(b"end_header\n")
