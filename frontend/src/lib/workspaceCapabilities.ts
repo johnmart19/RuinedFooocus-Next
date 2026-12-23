@@ -648,6 +648,7 @@ const NEEDS_LABELS: Record<string, string> = {
   video: "Needs a video",
   audio: "Needs audio",
 };
+export const NEEDS_VIEWS = "Needs one picture with front, side and back views";
 const OPTIONAL_LABELS: Record<string, string> = {
   image: "Optional image",
   video: "Optional video",
@@ -656,7 +657,13 @@ const OPTIONAL_LABELS: Record<string, string> = {
 
 const KIND_WORDS: Record<string, string> = { image: "Image", video: "Video", audio: "Audio" };
 
-type MediaEntry = { needs?: string[]; accepts?: string[]; ways?: string[][] } | null | undefined;
+type MediaEntry =
+  | { needs?: string[]; accepts?: string[]; ways?: string[][]; needs_views?: boolean }
+  | null
+  | undefined;
+/** What a needed input is called; some 3D models build from several sides of a character. */
+const needLabel = (entry: MediaEntry, kind: string) =>
+  kind === "image" && entry?.needs_views ? NEEDS_VIEWS : NEEDS_LABELS[kind];
 
 /**
  * Inputs one of which a model needs when no workflow runs from a prompt and none
@@ -674,7 +681,7 @@ export function inputLabels(entry: MediaEntry, takesPrompt: boolean): string[] {
   const needs = entry?.needs ?? [];
   const oneOf = oneOfKinds(entry);
   const labels = takesPrompt ? ["Text prompt"] : [];
-  for (const kind of needs) if (NEEDS_LABELS[kind]) labels.push(NEEDS_LABELS[kind]);
+  for (const kind of needs) if (needLabel(entry, kind)) labels.push(needLabel(entry, kind));
   if (oneOf.length) {
     labels.push("Needs one of these inputs");
     return labels;
@@ -730,7 +737,7 @@ const OPTIONAL_WITH: Record<string, string> = {
 
 /** English labels of the input media a model always needs, for its name in a list. */
 export function needsLabels(entry: MediaEntry): string[] {
-  const labels = (entry?.needs ?? []).map((kind) => NEEDS_LABELS[kind]).filter(Boolean);
+  const labels = (entry?.needs ?? []).map((kind) => needLabel(entry, kind)).filter(Boolean);
   if (oneOfKinds(entry).length) labels.push("Needs one of these inputs");
   return labels;
 }

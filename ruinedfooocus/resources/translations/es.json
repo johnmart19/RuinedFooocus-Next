@@ -4403,5 +4403,6 @@
   "editor_tools.already_in_gallery": "Ya está en la galería: {name}",
   "editor_tools.cutout_keeps": "Conserva lo que más destaca y hace transparente el resto. Para elegir tú: Todas las herramientas y ajustes, Segmentar (SAM).",
   "gallery.no_settings_to_reuse": "Esta imagen no se hizo aquí a partir de un prompt: no tiene ajustes que reutilizar.",
-  "prompting.tokens_needs_model_loaded": "«Tokens» necesita el modelo de imagen cargado: haz primero una imagen con él o usa «Palabras»."
+  "prompting.tokens_needs_model_loaded": "«Tokens» necesita el modelo de imagen cargado: haz primero una imagen con él o usa «Palabras».",
+  "media.needs_several_views": "Necesita una imagen con vista frontal, lateral y trasera"
 }

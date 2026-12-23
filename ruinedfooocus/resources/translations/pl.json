@@ -4403,5 +4403,6 @@
   "editor_tools.already_in_gallery": "Już w galerii: {name}",
   "editor_tools.cutout_keeps": "Zostawia to, co najbardziej się wyróżnia, a resztę robi przezroczystą. Aby wybrać samemu: Wszystkie narzędzia i ustawienia, Segmentuj (SAM).",
   "gallery.no_settings_to_reuse": "Ten obraz nie powstał tutaj z promptu: nie ma ustawień do ponownego użycia.",
-  "prompting.tokens_needs_model_loaded": "„Tokeny” wymagają wczytanego modelu obrazu: najpierw utwórz nim obraz albo użyj „Słów”."
+  "prompting.tokens_needs_model_loaded": "„Tokeny” wymagają wczytanego modelu obrazu: najpierw utwórz nim obraz albo użyj „Słów”.",
+  "media.needs_several_views": "Wymaga obrazu z widokiem z przodu, z boku i z tyłu"
 }

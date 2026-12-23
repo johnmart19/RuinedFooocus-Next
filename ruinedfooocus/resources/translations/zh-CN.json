@@ -4403,5 +4403,6 @@
   "editor_tools.already_in_gallery": "已在图库中：{name}",
   "editor_tools.cutout_keeps": "保留最突出的内容，其余变为透明。自行选择：所有工具和设置，分割 (SAM)。",
   "gallery.no_settings_to_reuse": "此图片不是在这里用提示词生成的：没有可重复使用的设置。",
-  "prompting.tokens_needs_model_loaded": "“词元”需要已加载所选图像模型：请先用它生成一张图片，或使用“单词”。"
+  "prompting.tokens_needs_model_loaded": "“词元”需要已加载所选图像模型：请先用它生成一张图片，或使用“单词”。",
+  "media.needs_several_views": "需要一张包含正面、侧面和背面的图片"
 }

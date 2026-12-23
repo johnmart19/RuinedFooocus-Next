@@ -129,6 +129,8 @@ export function buildGenerationPayload(
       payload.loras = [{ name: lora, strength }];
       payload.steps = steps;
       payload.cfg = cfg;
+      // A named performance brings its own steps: "Model Defaults" ran 20 with Turbo ticked.
+      delete payload.performance;
     }
     if (caps.supportsSize) {
       payload.width = draft.width;

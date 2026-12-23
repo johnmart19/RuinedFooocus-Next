@@ -4403,5 +4403,6 @@
   "editor_tools.already_in_gallery": "Zaten galeride: {name}",
   "editor_tools.cutout_keeps": "En belirgin olanı tutar, gerisini saydam yapar. Kendiniz seçmek için: Tüm araçlar ve ayarlar, Bölütle (SAM).",
   "gallery.no_settings_to_reuse": "Bu resim burada bir komuttan yapılmadı: yeniden kullanılacak ayarı yok.",
-  "prompting.tokens_needs_model_loaded": "\"Tokenlar\" için seçili görsel modeli yüklü olmalı: önce onunla bir resim yapın ya da \"Kelimeler\"i kullanın."
+  "prompting.tokens_needs_model_loaded": "\"Tokenlar\" için seçili görsel modeli yüklü olmalı: önce onunla bir resim yapın ya da \"Kelimeler\"i kullanın.",
+  "media.needs_several_views": "Ön, yan ve arka görünümlü tek resim gerekir"
 }

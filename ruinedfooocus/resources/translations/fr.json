@@ -4403,5 +4403,6 @@
   "editor_tools.already_in_gallery": "Déjà dans la galerie : {name}",
   "editor_tools.cutout_keeps": "Garde ce qui ressort le plus et rend le reste transparent. Pour choisir vous-même : Tous les outils et réglages, Segmenter (SAM).",
   "gallery.no_settings_to_reuse": "Cette image n’a pas été créée ici à partir d’un prompt : elle n’a aucun réglage à réutiliser.",
-  "prompting.tokens_needs_model_loaded": "« Tokens » nécessite le modèle d’image chargé : créez d’abord une image avec lui, ou utilisez « Mots »."
+  "prompting.tokens_needs_model_loaded": "« Tokens » nécessite le modèle d’image chargé : créez d’abord une image avec lui, ou utilisez « Mots ».",
+  "media.needs_several_views": "Nécessite une image avec vues de face, de côté et de dos"
 }

@@ -16,6 +16,7 @@ import { SamplingPanel } from "@/components/workspace/SamplingPanel";
 import { useI18n } from "@/i18n/useI18n";
 import { languageSummary } from "@/lib/languages";
 import {
+  NEEDS_VIEWS,
   countSectionOverrides,
   generateModels,
   getTemplateOptionValue,
@@ -157,7 +158,7 @@ export const MediaInspector: React.FC<{
             {inputLabels(activeConfig.media, caps.supportsPrompt).map((label) => {
               // A requirement the workspace already has an input for reads as met.
               const met =
-                (label === "Needs an image" && !!draft.startImage) ||
+                ((label === "Needs an image" || label === NEEDS_VIEWS) && !!draft.startImage) ||
                 (label === "Needs a video" && !!draft.inputVideo) ||
                 (label === "Needs audio" && !!draft.inputAudio);
               return (

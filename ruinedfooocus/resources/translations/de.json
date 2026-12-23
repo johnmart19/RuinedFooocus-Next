@@ -4403,5 +4403,6 @@
   "editor_tools.already_in_gallery": "Schon in der Galerie: {name}",
   "editor_tools.cutout_keeps": "Behält, was am meisten hervorsticht, und macht den Rest transparent. Selbst wählen: Alle Werkzeuge und Einstellungen, Segmentieren (SAM).",
   "gallery.no_settings_to_reuse": "Dieses Bild wurde hier nicht aus einem Prompt erstellt: Es hat keine Einstellungen zum Wiederverwenden.",
-  "prompting.tokens_needs_model_loaded": "„Tokens“ braucht das gewählte Bildmodell geladen: Erstellen Sie zuerst ein Bild damit oder nutzen Sie „Wörter“."
+  "prompting.tokens_needs_model_loaded": "„Tokens“ braucht das gewählte Bildmodell geladen: Erstellen Sie zuerst ein Bild damit oder nutzen Sie „Wörter“.",
+  "media.needs_several_views": "Braucht ein Bild mit Vorder-, Seiten- und Rückansicht"
 }

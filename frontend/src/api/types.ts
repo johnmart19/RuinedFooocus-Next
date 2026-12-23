@@ -38,6 +38,8 @@ export interface ChoiceOption {
   /** Image models: only changes a given picture (Qwen Image Edit), so it is an Edit model. */
   edit_only?: boolean;
   /** Video, audio and 3D models: whether the model can start from a prompt. */
+  /** A 3D model that needs a picture showing several sides of the character. */
+  needs_views?: boolean;
   from_prompt?: boolean;
   /** Video, audio and 3D models: input media the model always needs. */
   needs?: string[];

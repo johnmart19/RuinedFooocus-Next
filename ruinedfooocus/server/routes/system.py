@@ -212,6 +212,7 @@ def get_bootstrap(request: Request):
                 settings = media_settings(path) or {}
                 choice["from_prompt"] = bool(settings.get("from_prompt"))
                 choice["needs"] = settings.get("needs") or []
+                choice["needs_views"] = bool(settings.get("needs_views"))
                 choice["accepts"] = settings.get("accepts") or []
                 choice["ways"] = settings.get("ways") or []
     except Exception:

@@ -4399,5 +4399,6 @@
   "Already in the Gallery: {name}": "editor_tools.already_in_gallery",
   "Keeps what stands out most and makes the rest transparent. To choose yourself: All tools and settings, Segment (SAM).": "editor_tools.cutout_keeps",
   "This picture was not made from a prompt here: it has no settings to use again.": "gallery.no_settings_to_reuse",
-  "Tokens needs the chosen image model loaded: make one picture with it first, or use Words.": "prompting.tokens_needs_model_loaded"
+  "Tokens needs the chosen image model loaded: make one picture with it first, or use Words.": "prompting.tokens_needs_model_loaded",
+  "Needs one picture with front, side and back views": "media.needs_several_views"
 }
