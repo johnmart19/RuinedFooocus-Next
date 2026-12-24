@@ -3826,6 +3826,39 @@ PLAIN_LABELS = {
     "switch to image edit": "Change a picture",
     "trajectory json": "Motion path (JSON)",
 }
+# What a node does, for its settings' group: "Noise schedule: shift", not "Model
+# Sampling SD3: shift".
+PLAIN_NODES = {
+    "BakeAmbientOcclusion": "Baked shadows",
+    "BakeNormalMapFromMesh": "Fine surface detail",
+    "CFGNorm": "Even out guidance",
+    "CFGOverride": "Guidance for part of the steps",
+    "CLIPVisionEncode": "Picture reading",
+    "ControlNetInpaintingAliMamaApply": "Inpainting control",
+    "DecimateMesh": "Fewer triangles",
+    "ImageCompositeMasked": "Put back into the picture",
+    "Ideogram4Scheduler": "Noise schedule",
+    "ImageCropToMask": "Cut out the figure",
+    "ImageCropV2": "Cut out a side",
+    "MeshSmoothNormals": "Smooth shading",
+    "MiniMaxMusic3TextEncode": "Song writing",
+    "MoGeInference": "Camera and depth",
+    "MoGeGeometryToFOV": "Camera angle",
+    "MOSSImageControl": "Color and depth control",
+    "Pixal3DMultiViewConditioning": "Camera angle",
+    "RemeshMesh": "Rebuild the surface",
+    "RescaleCFG": "Soften guidance",
+    "SkipLayerGuidanceDiTSimple": "Cleaner structure",
+    "TemporalScoreRescaling": "Detail balance",
+    "GrowMask": "Mask edge",
+    "ImageBlur": "Mask edge",
+    "TextGenerate": "Prompt writer",
+    "TextGenerateV2": "Prompt writer",
+    "Trellis2UpsampleStage": "Fine shape",
+    "UnwrapMesh": "Texture layout",
+    "VaeDecodeStructureTrellis2": "Rough shape",
+    "VoxelToMesh": "Build the surface",
+}
 # What only matters to someone who tunes a workflow: under Advanced.
 TECHNICAL_LABELS = re.compile(
     r"^(?:(?:model )?attention(?: backend)?|(?:cache |weight )?dtype|cache device|"
@@ -4409,7 +4442,12 @@ def _node_name(flow, key, kind_name):
     # One group is the workflow itself ("Text to Image (Krea-2 Turbo)"): it names
     # nothing. Several (Glow, Film Grain, ...) each name their settings.
     group = groups.get(key) if len(set(groups.values())) > 1 else None
-    return (getattr(flow, "titles", {}) or {}).get(key) or group or _display_name(kind_name)
+    title = (getattr(flow, "titles", {}) or {}).get(key)
+    # Each family has its own node for the same setting (SD3's, Flux's, AuraFlow's).
+    plain = (
+        "Noise schedule" if kind_name.startswith("ModelSampling") else PLAIN_NODES.get(kind_name)
+    )
+    return title or group or plain or _display_name(kind_name)
 
 
 def _switch_label(flow, key):

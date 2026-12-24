@@ -134,6 +134,17 @@ class OptionTests(unittest.TestCase):
             self.assertTrue(ct.TECHNICAL_LABELS.match(technical), technical)
         self.assertFalse(ct.TECHNICAL_LABELS.match("Duration"))
 
+    def test_a_settings_group_says_what_its_node_does(self):
+        graph = flow({})
+        for kind, name in (
+            ("ModelSamplingSD3", "Noise schedule"),
+            ("CFGNorm", "Even out guidance"),
+            ("MeshSmoothNormals", "Smooth shading"),
+        ):
+            self.assertEqual(ct._node_name(graph, "1", kind), name)
+        graph.titles = {"1": "Film Grain"}  # The author's own title stays.
+        self.assertEqual(ct._node_name(graph, "1", "CFGNorm"), "Film Grain")
+
 
 class ModelTests(unittest.TestCase):
     def test_a_file_named_high_or_low_noise_replaces_that_model(self):

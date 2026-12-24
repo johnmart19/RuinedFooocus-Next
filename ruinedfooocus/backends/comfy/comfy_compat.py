@@ -335,7 +335,8 @@ def configure_comfy_runtime(launch_args, comfy_args):
 
     for name in COMFY_DESTINATIONS:
         setattr(comfy_args, name, getattr(launch_args, name))
-    if platform.system() == "Windows" and os.environ.get("TORCH_PLATFORM", "").startswith("rocm"):
+    # The installed PyTorch decides: a start that skips the installation names no platform.
+    if platform.system() == "Windows" and _native_mask_backend(launch_args) == "hip":
         # Pinned RAM counts as shared GPU memory there: 17 GB for MiniMax H3, kept after the
         # job, and small stalls of the desktop. Steps take just as long without it.
         comfy_args.disable_pinned_memory = True

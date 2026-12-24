@@ -142,6 +142,14 @@ class MediaFolderTests(unittest.TestCase):
         self.assertEqual(planned["moves"], [])
         self.assertIn("longer than Windows allows", planned["kept"][0]["reason"])
 
+    def test_an_unfinished_download_stays_where_it_is(self):
+        folder = self.models / "loras"
+        folder.mkdir(parents=True, exist_ok=True)
+        for name in ("big.safetensors.part", "other.crdownload"):
+            (folder / name).write_bytes(b"x")
+        moved = [move["source"] for move in media_sort.plan(self.manager)["moves"]]
+        self.assertFalse([name for name in moved if "part" in name or "crdownload" in name])
+
     def test_sort_never_overwrites(self):
         (self.models / "loras").mkdir(parents=True)
         (self.models / "images" / "loras").mkdir(parents=True)

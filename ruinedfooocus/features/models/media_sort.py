@@ -27,6 +27,8 @@ WHOLE_FOLDERS = {
 }
 
 # Files that describe a model (preview, Civitai info, trigger words) move with it.
+# A download that still runs, or resumes later, by RF, a browser or another program.
+_UNFINISHED = {".part", ".crdownload", ".download", ".tmp", ".aria2"}
 _MODEL_SUFFIXES = {".safetensors", ".sft", ".gguf", ".ckpt", ".pt", ".pth", ".bin", ".onnx"}
 
 
@@ -119,6 +121,7 @@ def _plan_files(folder, directory, place, moves, kept, family_of, by_template, *
         if p.is_file()
         and not p.name.startswith(".")
         and p.name.lower() != "readme.md"
+        and p.suffix.lower() not in _UNFINISHED
         and p.relative_to(folder).parts[0] not in MEDIA  # Already in a media folder.
     ]
     model_files = [p for p in files if p.suffix.lower() in _MODEL_SUFFIXES]
