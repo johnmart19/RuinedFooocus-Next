@@ -760,7 +760,7 @@ class AudioCppContractTests(unittest.TestCase):
             self.assertEqual(models.eligibility(ref), [])
             self.assertEqual(models.model_settings(ref)["session_options"], [])
             self.assertEqual(
-                server._entry(models.installed_models()[0])["session_options"],
+                server._entry(models.installed_models(("clone",))[0])["session_options"],
                 {"auk.variant": "flash", "auk.model_gguf": "auk-flash-f16.gguf"},
             )
         self.assertEqual(self.fetched, ["AuK/qwen2.5-omni-3b-bf16.gguf", "AuK/auk-vae-f32.gguf"])
