@@ -82,10 +82,10 @@ class VoiceChoiceTests(unittest.TestCase):
             {"package_id": "supertonic_3_f16", "family": "supertonic", "languages": ["en", "uk"]},
         ]
         with patch.object(voice, "_installed", side_effect=lambda task: list(installed)):
-            self.assertEqual(voice._tts_for("uk", "Auto")["family"], "supertonic")
-            self.assertEqual(voice._tts_for("zh", "supertonic_3_f16")["family"], "kokoro_tts")
-            self.assertEqual(voice._tts_for("en", "kokoro_82m_q8_0")["family"], "kokoro_tts")
-            self.assertIsNone(voice._tts_for("ko", "Auto"))
+            self.assertEqual(voice._tts_models("uk", "Auto")[0]["family"], "supertonic")
+            self.assertEqual(voice._tts_models("zh", "supertonic_3_f16")[0]["family"], "kokoro_tts")
+            self.assertEqual(voice._tts_models("en", "kokoro_82m_q8_0")[0]["family"], "kokoro_tts")
+            self.assertEqual(voice._tts_models("ko", "Auto"), [])
 
     def test_recognition_prefers_a_model_that_finds_the_language_and_a_light_one_on_cpu(self):
         installed = [

@@ -57,13 +57,18 @@ def _ensure_chat_ws_listener():
         if flag == "results":
             with _CHAT_TASKS_LOCK:
                 _CHAT_TASKS.pop(task_id, None)
+            if kind == "measure":
+                from ruinedfooocus.backends.llama import drafter_bench
+
+                failed = product.get("error") if isinstance(product, dict) else None
+                drafter_bench.ended(str(failed) if failed else None)
             if isinstance(product, dict) and product.get("error"):
                 ws_manager.broadcast_sync(
                     "chat.model_error",
                     {"task_id": task_id, "error": str(product["error"])},
                     owner=task_owner,
                 )
-            elif kind == "unload":
+            elif kind in ("unload", "measure"):  # A measurement leaves no model loaded.
                 ws_manager.broadcast_sync(
                     "chat.model_unloaded", {"task_id": task_id}, owner=task_owner
                 )
@@ -121,7 +126,10 @@ def _drafters(path, settings):
 def get_chat_models():
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.app.resource_lifecycle import service_pipeline
-    from ruinedfooocus.backends.llama.moe_cache import public_moe_cache_state
+    from ruinedfooocus.backends.llama.moe_cache import (
+        moe_cache_cpu_share_capability,
+        public_moe_cache_state,
+    )
     from ruinedfooocus.features.chat.llama_models import (
         local_models,
         model_catalogue,
@@ -218,13 +226,15 @@ def get_chat_models():
     except Exception:
         catalogue_groups = []
 
-    moe = {}
-    try:
-        moe = public_moe_cache_state(shared.settings.default_settings)
-    except Exception:
-        pass
-
     runtime = initialized_runtime_status()
+    moe = (runtime.get("runtime_snapshot") or {}).get("moe_cache")
+    if not moe:  # No model is loaded: what the settings ask for.
+        try:
+            moe = public_moe_cache_state(
+                moe_cache_cpu_share_capability(shared.settings.default_settings)
+            )
+        except ValueError:  # Extra arguments that make no sense: the load says which.
+            moe = {}
     owner_pipe = service_pipeline("chat")
     vision_projector = (
         getattr(owner_pipe, "vision_projector", None)
@@ -451,13 +461,16 @@ def start_drafter_benchmark(payload: DrafterBenchRequest, request: Request):
     try:
         task_id = _add_chat_task(
             worker,
-            {"task_type": "llama", "drafter_bench": str(path)},
-            "load",
+            # Without its name the default chat model would be prepared, and downloaded.
+            {"task_type": "llama", "drafter_bench": str(path), "model": str(path)},
+            "measure",
             current_request_owner(request),
         )
-    except (ValueError, RuntimeError) as error:
-        drafter_bench.STATE.update(running=False, error=str(error))
-        raise HTTPException(400, str(error)) from error
+    except Exception as error:
+        drafter_bench.ended(str(error))
+        if isinstance(error, (ValueError, RuntimeError)):
+            raise HTTPException(400, str(error)) from error
+        raise
     return {"task_id": task_id, "status": "measuring"}
 
 
@@ -637,6 +650,13 @@ def _loaded_context():
     return size or int(shared.settings.default_settings.get("llm_n_ctx") or 0) or None
 
 
+def _chat_ended(owner, job):
+    """Forget a finished turn for Stop, unless a newer one has taken its place."""
+    with _ACTIVE_CHAT_LOCK:
+        if _ACTIVE_CHAT_JOBS.get(owner) is job:
+            _ACTIVE_CHAT_JOBS.pop(owner)
+
+
 def _with_memory_and_summary(messages, payload):
     """Messages with one system prompt holding the assistant's instructions, the
     memories (memory on) and the summary of compacted messages; and those parts as
@@ -700,6 +720,27 @@ def _switched_off(payload):
         "You can't make those yourself. If the user asks you to draw or make something of a kind that is off, don't "
         "write code or a drawing in characters: say in one sentence, in the user's language, which switch to turn on."
     )
+
+
+# What the page's sampling sliders start at (frontend/src/components/chat/sampling.ts). It
+# sends them all with every message, so only a moved one says what the user wants.
+PAGE_SAMPLING = {
+    "temperature": 0.7,
+    "top_p": 0.95,
+    "top_k": 40,
+    "repeat_penalty": 1.1,
+    "min_p": 0.05,
+}
+
+
+def _chosen_sampling(payload):
+    """The sampling values the user changed; the others stay the model's own."""
+    values = {name: getattr(payload, name) for name in PAGE_SAMPLING}
+    return {
+        name: value
+        for name, value in values.items()
+        if value is not None and value != PAGE_SAMPLING[name]
+    }
 
 
 def _start_chat(payload, owner, request):
@@ -828,16 +869,7 @@ def _start_chat(payload, owner, request):
         or shared.settings.default_settings.get("llm_n_predict", 1024),
         "image_tool_intent": payload.image_tool_mode,
     }
-    if payload.temperature is not None:
-        req_body["temperature"] = payload.temperature
-    if payload.top_p is not None:
-        req_body["top_p"] = payload.top_p
-    if payload.top_k is not None:
-        req_body["top_k"] = payload.top_k
-    if payload.repeat_penalty is not None:
-        req_body["repeat_penalty"] = payload.repeat_penalty
-    if payload.min_p is not None:
-        req_body["min_p"] = payload.min_p
+    req_body.update(_chosen_sampling(payload))
     if payload.reasoning_effort is not None:
         req_body["reasoning_effort"] = payload.reasoning_effort
     if payload.attachments:
@@ -870,8 +902,7 @@ async def chat_completions(payload: ChatCompletionRequest, request: Request):
             result = await asyncio.to_thread(api_runtime.wait_for_result, job, 600)
             return result
         finally:
-            with _ACTIVE_CHAT_LOCK:
-                _ACTIVE_CHAT_JOBS.pop(owner, None)
+            _chat_ended(owner, job)
 
     async def event_stream():
         try:
@@ -898,8 +929,7 @@ async def chat_completions(payload: ChatCompletionRequest, request: Request):
                     return
         finally:
             job.cancelled.set()
-            with _ACTIVE_CHAT_LOCK:
-                _ACTIVE_CHAT_JOBS.pop(owner, None)
+            _chat_ended(owner, job)
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 
@@ -1149,6 +1179,7 @@ def _image_chat_stream(
         ),
         "chat_image_paths": [str(p) for p in image_paths or ()],
         "review_results": bool(payload.review_results),
+        "sampling": _chosen_sampling(payload),
         "_chat_owner": owner,
     }
     if image_paths:
@@ -1232,9 +1263,7 @@ def _image_chat_stream(
                 yield chunk
             ended = True
         finally:
-            with _ACTIVE_CHAT_LOCK:
-                if _ACTIVE_CHAT_JOBS.get(owner) is turn:
-                    _ACTIVE_CHAT_JOBS.pop(owner)
+            _chat_ended(owner, turn)
             # Closed by the client or the server (a disconnect, a cancelled
             # response): the turn and its image tool calls stop too.
             if not ended:

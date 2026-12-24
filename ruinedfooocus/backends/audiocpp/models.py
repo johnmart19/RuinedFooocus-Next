@@ -2859,12 +2859,12 @@ def install(package_id: str, cancelled=None, *, on_progress=None) -> Path:
             _DOWNLOADS[package_id] = {"phase": "ready", "done": len(names), "total": len(names)}
         return directory
     except CancelledError:
-        _take_back(moved, directory)
+        _take_back(moved)
         with _LOCK:
             _DOWNLOADS[package_id] = {"phase": "cancelled"}
         raise
     except Exception as error:
-        _take_back(moved, directory)
+        _take_back(moved)
         with _LOCK:
             _DOWNLOADS[package_id] = {"phase": "failed", "error": str(error)}
             if absent:
@@ -2886,7 +2886,7 @@ def _drop_empty(folder):
         folder = folder.parent
 
 
-def _take_back(moved, directory):
+def _take_back(moved):
     """Remove files this install moved into place, and folders it left empty."""
     with _FILES_LOCK:
         for target in moved:

@@ -236,9 +236,7 @@ def moe_cache_cpu_share_capability(
         raise ValueError("--moe-cache-mib cannot be negative.")
     counts, _ = _options(extra, {"-ncmoe", "--n-cpu-moe"})
     count = _number(
-        counts[-1]
-        if counts
-        else settings.get("llm_n_cpu_moe", environment.get("LLAMA_ARG_N_CPU_MOE", 0)),
+        counts[-1] if counts else environment.get("LLAMA_ARG_N_CPU_MOE", 0),
         "--n-cpu-moe",
         integer=True,
     )

@@ -99,9 +99,7 @@ def _check_stamp(backend):
 
 def _package(backend, tag):
     system, machine, backend = _family(backend)
-    return installer.package_name(
-        system, machine, backend != "CPU", rocm=backend == "ROCm", backend=backend, version=tag
-    )
+    return installer.package_name(system, machine, backend != "CPU", backend=backend, version=tag)
 
 
 def _read_selected(backend):

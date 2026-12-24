@@ -957,18 +957,54 @@ def speech(
     return response.content
 
 
+@contextlib.contextmanager
+def _stopped_with(cancelled, ended: threading.Event):
+    """Shut the server down once ``cancelled()``, and set ``ended``: until its first piece
+    of audio a stream sends nothing that a Stop could be checked at."""
+    done = threading.Event()
+
+    def watch():
+        while not done.wait(0.5):
+            if cancelled():
+                ended.set()
+                stop()
+                return
+
+    watcher = threading.Thread(target=watch, daemon=True, name="audiocpp-stop")
+    watcher.start()
+    try:
+        yield
+    finally:
+        done.set()
+        watcher.join()
+
+
 def stream_task(model_id: str, request: dict, on_audio, cancelled=lambda: False) -> dict:
     """Run a request through the model's streaming entry and return the final
     result. ``on_audio(index, wav_bytes)`` gets each chunk as audio.cpp produces
-    it; ``cancelled()`` is checked between chunks and closes the stream."""
+    it; ``cancelled()`` between chunks closes the stream, and while none comes it stops
+    the server."""
     import requests
 
     port = ensure_running(model_id)
     server_id, _ = resolve_server_id(model_id)
     body = {"model": server_id + STREAM, "request": request, "stream_format": "sse"}
-    with requests.post(
-        f"http://127.0.0.1:{port}/v1/tasks/stream", json=body, stream=True, timeout=1800
-    ) as response:
+    url, ended = f"http://127.0.0.1:{port}/v1/tasks/stream", threading.Event()
+    try:
+        with _stopped_with(cancelled, ended):
+            return _read_stream(url, body, on_audio, cancelled)
+    except (requests.RequestException, RuntimeError) as error:
+        if ended.is_set():
+            raise InterruptedError("Cancelled while streaming.") from error
+        if isinstance(error, requests.RequestException):
+            raise RuntimeError(_SERVER_LOST) from error
+        raise
+
+
+def _read_stream(url, body, on_audio, cancelled) -> dict:
+    import requests
+
+    with requests.post(url, json=body, stream=True, timeout=1800) as response:
         _raise_for_error(response)
         index = 0
         for line in response.iter_lines(decode_unicode=True):

@@ -101,8 +101,9 @@ def catalogue_bytes(key):
     return sum(sizes)
 
 
-def _vram_hint(name, value, installed, registry=None):
-    """Return concise approximate VRAM label for a Chat/Vision GGUF without opening weights."""
+def _vram_hint(name, value, installed, registry=None, known=None):
+    """Return concise approximate VRAM label for a Chat/Vision GGUF without opening weights.
+    ``known`` is the registry's language models by file name (see _by_file_name)."""
     entry = None
     if registry is not None:
         base = Path(name).name
@@ -113,10 +114,7 @@ def _vram_hint(name, value, installed, registry=None):
             if entry is not None:
                 break
         if entry is None:
-            for item in registry.entries(role="language_model"):
-                if Path(item.get("catalogue_key", "")).name == base:
-                    entry = item
-                    break
+            entry = (known or {}).get(base)
     if entry is not None:
         from collections.abc import Mapping
 
@@ -159,17 +157,28 @@ def _vram_hint(name, value, installed, registry=None):
     return ""
 
 
+def _by_file_name(entries):
+    """{file name: registry entry}, the first one of a name. The registry checks every
+    entry each time it is asked: once for the whole list, not for each of its models."""
+    found = {}
+    for entry in entries:
+        found.setdefault(Path(entry.get("catalogue_key", "")).name, entry)
+    return found
+
+
 def model_catalogue(source=None):
     local = local_models()
     downloadable = path_manager.get_folder_list("llm")
     from ruinedfooocus.features.models.model_registry import load_registry, RegistryError
 
-    registry = None
+    registry, known = None, {}
     try:
         registry = load_registry()
+        languages = registry.entries(role="language_model")
+        known = _by_file_name(languages)
         downloadable = list(downloadable) + [
             row["catalogue_key"].removeprefix("vision/")
-            for row in registry.entries(role="language_model")
+            for row in languages
             if row["chat_weight"]
             and row["catalogue_key"].startswith("vision/")
             and row["catalogue_key"] in path_manager.DOWNLOADABLE_FILES
@@ -227,7 +236,7 @@ def model_catalogue(source=None):
                 status += f" ({_format_size(size)})"
         if installed and name != Path(name).name:
             status += " · " + str(Path(value).parent)
-        vram = _vram_hint(name, value, installed, registry)
+        vram = _vram_hint(name, value, installed, registry, known)
         parts = [quant.upper(), vram, status] if vram else [quant.upper(), status]
         # What the model can do, as LM Studio marks it: tools, pictures, reasoning.
         parts += _capability_tags(name, value, installed)

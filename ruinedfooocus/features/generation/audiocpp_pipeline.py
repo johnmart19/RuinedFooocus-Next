@@ -530,7 +530,7 @@ class pipeline:
             def stopped():
                 try:
                     worker.check_interrupt(gen_data)
-                except Exception:
+                except BaseException:  # ComfyUI's interrupt is no Exception.
                     return True
                 return False
 

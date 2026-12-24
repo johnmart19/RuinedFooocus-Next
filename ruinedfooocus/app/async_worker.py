@@ -1715,6 +1715,7 @@ def worker():
                 gen_data = parse_gen_data(gen_data)
             results = pipeline.process(gen_data)
         except Exception as error:
+            check_interrupt(gen_data)  # A stopped request fails too: that is no fault.
             traceback.print_exc()
             results = {"error": describe_error(error)}
 

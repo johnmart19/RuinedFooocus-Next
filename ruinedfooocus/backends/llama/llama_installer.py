@@ -117,7 +117,7 @@ def validate_cuda_backend(backend):
         )
 
 
-def backend_choices(system=None, machine=None, *, version=VERSION):
+def backend_choices(system=None, machine=None):
     system = system or platform.system()
     machine = (machine or platform.machine()).lower()
     choices = ["Auto", "CPU"]
@@ -142,9 +142,9 @@ def backend_choices(system=None, machine=None, *, version=VERSION):
     return choices
 
 
-def package_name(system, machine, gpu, rocm=False, backend="Auto", *, version=VERSION):
+def package_name(system, machine, gpu, *, backend="Auto", version=VERSION):
     backend = canonical_backend(backend)
-    if backend not in backend_choices(system, machine, version=version):
+    if backend not in backend_choices(system, machine):
         raise RuntimeError(
             f"No official {backend} build for {system}/{machine}; use LLAMA_SERVER for a custom build."
         )
@@ -485,7 +485,7 @@ def package_directory(package, *, version=VERSION):
 def runtime_package(system, machine, gpu, backend):
     """Select the pinned package without downloads or native probes."""
     version = pinned_version(system, backend)
-    package = package_name(system, machine, gpu, False, backend, version=version)
+    package = package_name(system, machine, gpu, backend=backend, version=version)
     return version, package, package_directory(package, version=version)
 
 

@@ -1,5 +1,7 @@
 """Managed local llama-server with the completion API used by Chat bots."""
 
+import contextlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -9,9 +11,11 @@ import shlex
 import socket
 import subprocess
 import sys
+import threading
 import time
 import weakref
 from concurrent.futures import CancelledError
+from urllib.parse import urlsplit
 
 import requests
 from ruinedfooocus.backends.llama.llama_installer import (
@@ -277,6 +281,56 @@ def _print_usage(timings):
     )
 
 
+@contextlib.contextmanager
+def _closed_by_stop(connection, job):
+    """Close ``connection`` (a socket) as soon as ``job`` is stopped."""
+    if job is None:
+        yield
+        return
+    done = threading.Event()
+
+    def watch():
+        while not done.wait(0.1):
+            if job.cancelled.is_set():
+                with contextlib.suppress(OSError):  # The engine closed it first.
+                    connection.shutdown(socket.SHUT_RDWR)
+                return
+
+    watcher = threading.Thread(target=watch, daemon=True, name="chat-stop")
+    watcher.start()
+    try:
+        yield
+    finally:
+        done.set()
+        watcher.join()
+
+
+def _without_refused_options(endpoint, status, text, data):
+    """The request again without what this model's template refused, or None."""
+    template_kwargs = data.get("chat_template_kwargs") or {}
+    if (
+        endpoint == "/v1/chat/completions"
+        and status == 400
+        and data.get("tools")
+        and "tools_in_user_message" not in template_kwargs
+        and "Unable to generate parser" in text
+        and "Cannot put tools in the first user message" in text
+    ):
+        # Some Llama templates fail during the parser's empty-history probe.
+        # Keep tools enabled, but render their definitions in the system message.
+        return {**data, "chat_template_kwargs": {**template_kwargs, "tools_in_user_message": False}}
+    if (
+        "enable_thinking" in template_kwargs
+        and "reasoning_effort" in template_kwargs
+        and "Conflicting thinking settings" in text
+    ):
+        # Templates with both switches (Qwen4) refuse a pair that others read one key
+        # of: keep enable_thinking, which they all understand.
+        kept = {key: value for key, value in template_kwargs.items() if key != "reasoning_effort"}
+        return {**data, "chat_template_kwargs": kept}
+    return None
+
+
 LOOKUP_TABLE_IN_RAM = "per_layer_token_embd=CPU"  # draft_models.lookup_table_arguments
 
 
@@ -360,7 +414,7 @@ class Server:
             )
             model_identity = file_identity(model)
             header = model_header_evidence(model, check_cancelled=self.load.check)
-        except Exception:
+        except BaseException:
             self.session.close()
             raise
         try:
@@ -441,49 +495,6 @@ class Server:
             and not existing_flags.intersection({"--batch-size", "-b"})
         ):
             perf_options += ["--batch-size", str(batch_size)]
-        ubatch_size = int(settings.get("llm_ubatch_size") or 0)
-        if (
-            ubatch_size > 0
-            and "LLAMA_ARG_UBATCH" not in environment
-            and not existing_flags.intersection({"--ubatch-size", "-ub"})
-        ):
-            perf_options += ["--ubatch-size", str(ubatch_size)]
-        cache_reuse = int(settings.get("llm_cache_reuse") or 0)
-        if (
-            cache_reuse > 0
-            and "LLAMA_ARG_CACHE_REUSE" not in environment
-            and not existing_flags.intersection({"--cache-reuse"})
-        ):
-            perf_options += ["--cache-reuse", str(cache_reuse)]
-        n_cpu_moe = int(settings.get("llm_n_cpu_moe") or 0)
-        if (
-            n_cpu_moe > 0
-            and "LLAMA_ARG_N_CPU_MOE" not in environment
-            and "LLAMA_ARG_CPU_MOE" not in environment
-            and not existing_flags.intersection({"--n-cpu-moe", "-ncmoe", "--cpu-moe", "-cmoe"})
-        ):
-            perf_options += ["--n-cpu-moe", str(n_cpu_moe)]
-        fit_mode = str(settings.get("llm_fit", "Auto") or "Auto")
-        if (
-            fit_mode in ("On", "Off")
-            and "LLAMA_ARG_FIT" not in environment
-            and not existing_flags.intersection({"--fit", "-fit"})
-        ):
-            perf_options += ["--fit", fit_mode.lower()]
-        reasoning_budget = settings.get("llm_reasoning_budget")
-        if (
-            reasoning_budget is not None
-            and "LLAMA_ARG_THINK_BUDGET" not in environment
-            and not existing_flags.intersection({"--reasoning-budget"})
-        ):
-            perf_options += ["--reasoning-budget", str(int(reasoning_budget))]
-        reasoning_effort = str(settings.get("llm_reasoning_effort", "") or "").strip().lower()
-        if (
-            reasoning_effort in ("minimal", "low", "medium", "high", "xhigh", "max")
-            and "LLAMA_ARG_REASONING_EFFORT" not in environment
-            and not existing_flags.intersection({"--reasoning-effort"})
-        ):
-            perf_options += ["--reasoning-effort", reasoning_effort]
         mmap_mode = str(settings.get("llm_mmap", "Auto") or "Auto")
         if (
             mmap_mode in ("Enabled", "Disabled", "mmap", "none", "mlock", "mmap+mlock", "dio")
@@ -538,7 +549,7 @@ class Server:
             and sys.platform == "win32"
             and not self.cpu_expert_bytes  # On the CPU larger packets are much faster.
             and "LLAMA_ARG_UBATCH" not in environment
-            and not {"--ubatch-size", "-ub"}.intersection([*perf_options, *existing_flags])
+            and not {"--ubatch-size", "-ub"}.intersection(existing_flags)
         ):
             perf_options += ["--ubatch-size", str(SMALL_PACKET)]
         command = [
@@ -704,6 +715,10 @@ class Server:
             self.close()
             self.load.emit(phase="failed", message="The selected runtime could not load the model.")
             raise
+        except BaseException:  # Stop during a load: ComfyUI's interrupt is no Exception.
+            self.close()
+            self.load.emit(phase="cancelled", message="Model loading was cancelled.")
+            raise
 
     @staticmethod
     def _stop(process, session, job=None):
@@ -829,7 +844,7 @@ class Server:
                 gpu_weight_bytes(model, (after("--mmproj"), after("--model-draft"))),
                 context or MIN_CONTEXT,
                 "f16" if kv_type == "Auto" else kv_type,
-                int(settings.get("llm_vram_margin_mb", 768)) // 2,
+                vram_margin_mb(settings) // 2,
             )
             game = game_watch.running()
             if game and need > free:
@@ -924,67 +939,65 @@ class Server:
         return max(MIN_CONTEXT, context)
 
     def _request(self, endpoint, data, callback=None):
-        with self.session.post(
-            self.url + endpoint, json=data, stream=bool(callback), timeout=(10, 600)
-        ) as response:
-            if not response.ok:
-                template_kwargs = data.get("chat_template_kwargs") or {}
-                if (
-                    endpoint == "/v1/chat/completions"
-                    and response.status_code == 400
-                    and data.get("tools")
-                    and "tools_in_user_message" not in template_kwargs
-                    and "Unable to generate parser" in response.text
-                    and "Cannot put tools in the first user message" in response.text
-                ):
-                    # Some Llama templates fail during the parser's empty-history probe.
-                    # Keep tools enabled, but render their definitions in the system message.
-                    retry = {
-                        **data,
-                        "chat_template_kwargs": {
-                            **template_kwargs,
-                            "tools_in_user_message": False,
-                        },
-                    }
-                    response.close()
-                    return self._request(endpoint, retry, callback)
-                if (
-                    "enable_thinking" in template_kwargs
-                    and "reasoning_effort" in template_kwargs
-                    and "Conflicting thinking settings" in response.text
-                ):
-                    # Templates with both switches (Qwen4) refuse a pair that others
-                    # read one key of: keep enable_thinking, which they all understand.
-                    retry = {
-                        **data,
-                        "chat_template_kwargs": {
-                            key: value
-                            for key, value in template_kwargs.items()
-                            if key != "reasoning_effort"
-                        },
-                    }
-                    response.close()
-                    return self._request(endpoint, retry, callback)
-                raise RuntimeError(f"llama-server: {response.status_code}: {response.text[:1000]}")
-            if callback is None:
-                result = response.json()
-                _print_usage(result.get("timings"))
-                return result
-            for line in response.iter_lines():
-                if line.startswith(b"data: "):
-                    payload = line[6:]
-                    if payload == b"[DONE]":
-                        break
-                    chunk = json.loads(payload)
-                    if "error" in chunk:
-                        raise RuntimeError(str(chunk["error"]))
-                    _print_usage(
-                        chunk.get("timings")
-                        if chunk.get("choices", [{}])[0:1]
-                        and chunk["choices"][0].get("finish_reason")
-                        else None
-                    )
-                    callback(chunk)
+        """One request to the engine. Stop closes the connection, which ends the engine's
+        work as well: while it reads a long chat (over a minute) no reply comes that could
+        be checked for a Stop."""
+        from ruinedfooocus.app.resource_lifecycle import current_job
+
+        address = urlsplit(self.url)
+        connection = http.client.HTTPConnection(address.hostname, address.port, timeout=10)
+        try:
+            connection.connect()
+            connection.sock.settimeout(600)
+            with _closed_by_stop(connection.sock, current_job()):
+                connection.request(
+                    "POST",
+                    endpoint,
+                    json.dumps(data).encode("utf-8"),
+                    {
+                        "Content-Type": "application/json",
+                        "Authorization": self.session.headers["Authorization"],
+                    },
+                )
+                response = connection.getresponse()
+                if response.status == 200:
+                    return self._read_reply(response, callback)
+                status, text = response.status, response.read().decode("utf-8", "replace")
+        except (OSError, http.client.HTTPException) as error:
+            if (job := current_job()) is not None:
+                job.check()
+            raise RuntimeError(
+                f"llama-server ended the connection ({type(error).__name__}: {error})"
+            ) from error
+        finally:
+            connection.close()
+        retry = _without_refused_options(endpoint, status, text, data)
+        if retry is not None:
+            return self._request(endpoint, retry, callback)
+        raise RuntimeError(f"llama-server: {status}: {text[:1000]}")
+
+    @staticmethod
+    def _read_reply(response, callback):
+        if callback is None:
+            result = json.loads(response.read())
+            _print_usage(result.get("timings"))
+            return result
+        while line := response.readline():
+            if not line.startswith(b"data: "):
+                continue
+            payload = line[6:].strip()
+            if payload == b"[DONE]":
+                return None
+            chunk = json.loads(payload)
+            if "error" in chunk:
+                raise RuntimeError(str(chunk["error"]))
+            _print_usage(
+                chunk.get("timings")
+                if chunk.get("choices", [{}])[0:1] and chunk["choices"][0].get("finish_reason")
+                else None
+            )
+            callback(chunk)
+        raise http.client.IncompleteRead(b"")  # Closed in the middle of the reply.
 
     def handle_chat_completions(self, data, callback=None):
         return self._request("/v1/chat/completions", data, callback)

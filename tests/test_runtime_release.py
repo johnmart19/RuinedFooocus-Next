@@ -1,5 +1,6 @@
 """One heavy runtime at a time, Free GPU memory, and ComfyUI freed between media."""
 
+from concurrent.futures import CancelledError
 import sys
 import threading
 from types import SimpleNamespace
@@ -86,6 +87,41 @@ class RuntimeReleaseTests(unittest.TestCase):
             self.assertIs(state["pipeline"], self.chat)
             with lifecycle.service_scope("image", state, item=_item()):
                 self.assertEqual(self.chat.unloads, 1)
+
+    def _leave_chat_with(self, error, inner=None):
+        state = {"pipeline": self.chat}
+        with (
+            patch.object(lifecycle, "_release_native"),
+            patch.object(lifecycle, "_RESIDENT", None),
+            self.assertRaises(type(error)),
+        ):
+            try:
+                with lifecycle.service_scope("chat", state, item=_item()):
+                    if inner:
+                        with (
+                            lifecycle.keep_loaded("chat"),
+                            lifecycle.service_scope(inner, state, item=_item()),
+                        ):
+                            raise error
+                    raise error
+            finally:
+                resident = lifecycle._RESIDENT
+        return resident
+
+    def test_stop_keeps_the_chat_model_loaded(self):
+        class InterruptProcessingException(BaseException):
+            """As ComfyUI declares it."""
+
+        for error in (InterruptProcessingException(), CancelledError()):
+            for inner in (None, "image"):
+                with self.subTest(error=type(error).__name__, inner=inner):
+                    self.assertEqual(self._leave_chat_with(error, inner), "chat")
+                    self.assertEqual(self.chat.unloads, 0)
+                    self.assertIs(lifecycle.service_pipeline("chat"), self.chat)
+
+    def test_a_fault_still_unloads_the_chat_model(self):
+        self.assertIsNone(self._leave_chat_with(RuntimeError("driver")))
+        self.assertEqual(self.chat.unloads, 1)
 
     def test_free_gpu_memory_releases_every_runtime(self):
         self.assertEqual(lifecycle.release_all(), ["chat", "audio.cpp", "comfy"])

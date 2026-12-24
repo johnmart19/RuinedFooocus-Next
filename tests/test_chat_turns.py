@@ -1,0 +1,242 @@
+"""What a Chat turn sends to the model: every picture, the sampling the user chose, and a
+long chat shortened by whole exchanges."""
+
+from contextlib import ExitStack
+from pathlib import Path
+import re
+import sys
+import tempfile
+from types import ModuleType, SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from PIL import Image
+
+from ruinedfooocus.server.routes import chat
+from ruinedfooocus.server.schemas import ChatCompletionRequest
+from tests.test_comfy_template_route import stand_in_module
+
+ROOT = Path(__file__).resolve().parents[1]
+PIPELINE = "ruinedfooocus.features.chat.llama_pipeline"
+
+
+def pipeline_module():
+    if PIPELINE in sys.modules:
+        return sys.modules[PIPELINE]
+    worker, comfy = ModuleType("async_worker"), ModuleType("comfy")
+    comfy.model_management = ModuleType("comfy.model_management")
+    with ExitStack() as stack:
+        for name, module in (
+            ("ruinedfooocus.app.async_worker", worker),
+            ("comfy", comfy),
+            ("comfy.model_management", comfy.model_management),
+        ):
+            stack.enter_context(stand_in_module(name, module))
+        from ruinedfooocus.features.chat import llama_pipeline
+    sys.modules.pop(PIPELINE, None)  # Imported against stand-ins: not kept for others.
+    return llama_pipeline
+
+
+class Model:
+    """Answers when the chat has at most ``room`` messages."""
+
+    reasoning_capability = image_tool_capability = None
+
+    def __init__(self, room=99):
+        self.room, self.asked = room, []
+
+    def reasoning_state(self, data):
+        return {}
+
+    def handle_chat_completions(self, body, callback):
+        self.asked.append({**body, "messages": list(body["messages"])})
+        if len(body["messages"]) > self.room:
+            raise RuntimeError("llama-server: 400: exceed_context_size_error")
+        callback({"choices": [{"delta": {"content": "Yes."}, "finish_reason": "stop"}]})
+
+
+class TurnTests(unittest.TestCase):
+    def setUp(self):
+        self.module = pipeline_module()
+        worker = SimpleNamespace(
+            add_result=lambda *event: None, check_interrupt=lambda gen_data: None
+        )
+        kind = self.module.pipeline
+        for item in (
+            patch.object(self.module, "worker", worker),
+            patch.object(kind, "current_model_settings", lambda *a, **k: "same"),
+            patch.object(kind, "left_the_card", lambda self: False),
+            patch.object(kind, "turn_vision", lambda self, model, vision, values=None: vision),
+            patch.object(kind, "_report_context", lambda *a, **k: None),
+        ):
+            item.start()
+            self.addCleanup(item.stop)
+
+    def turn(self, model, history, **data):
+        pipeline = self.module.pipeline()
+        pipeline.llm, pipeline.model_settings = model, "same"
+        pipeline.embeddings_hash = "[]"
+        pipeline.vision_projector = data.pop("projector", None)
+        return pipeline.process(
+            {"task_id": 1, "model": "m.gguf", "system": "Be brief.", "history": history, **data}
+        )
+
+    @staticmethod
+    def long_chat(exchanges):
+        found = []
+        for number in range(exchanges):
+            found += [
+                {"role": "user", "content": f"q{number}"},
+                {"role": "assistant", "content": f"a{number}"},
+            ]
+        return [*found, {"role": "user", "content": "last"}]
+
+    def test_a_long_chat_is_shortened_until_it_fits(self):
+        model = Model(room=4)
+        self.assertEqual(self.turn(model, self.long_chat(12)), "Yes.")
+        sent = [message["content"] for message in model.asked[-1]["messages"]]
+        self.assertEqual(sent[1:], ["q11", "a11", "last"])
+
+    def test_a_last_message_that_does_not_fit_says_so(self):
+        with self.assertRaisesRegex(ValueError, "The context is full"):
+            self.turn(Model(room=0), self.long_chat(2))
+
+    def test_a_tool_call_goes_with_its_result(self):
+        rows = ["system", "user", "assistant", "tool", "assistant", "user", "assistant", "user"]
+        chat_rows = [{"role": role, "n": n} for n, role in enumerate(rows)]
+        shorter = self.module.without_oldest_exchange(chat_rows)
+        self.assertEqual([row["n"] for row in shorter], [0, 5, 6, 7])
+        shorter = self.module.without_oldest_exchange(shorter)
+        self.assertEqual([row["n"] for row in shorter], [0, 7])
+        self.assertIsNone(self.module.without_oldest_exchange(shorter))
+
+    def test_chosen_sampling_reaches_the_model(self):
+        model = Model()
+        self.turn(model, self.long_chat(0), sampling={"temperature": 0.1, "top_k": 5})
+        self.assertEqual((model.asked[0]["temperature"], model.asked[0]["top_k"]), (0.1, 5))
+        self.turn(model, self.long_chat(0))
+        self.assertNotIn("temperature", model.asked[1])
+
+    def test_every_attached_picture_is_sent(self):
+        with tempfile.TemporaryDirectory() as folder:
+            paths = []
+            for number in range(3):
+                paths.append(str(Path(folder) / f"{number}.png"))
+                Image.new("RGB", (8 + number, 8)).save(paths[-1])
+            data = {
+                "image_source": "Uploaded image",
+                "image_reference": Image.new("RGB", (8, 8)),
+                "chat_image_paths": paths,
+                "vision_enabled": True,
+            }
+            model = Model()
+            with patch.object(self.module, "requested_vision", return_value=True):
+                self.turn(model, self.long_chat(0), projector="eye.gguf", **data)
+        parts = model.asked[0]["messages"][-1]["content"]
+        kinds = [part["type"] for part in parts]
+        self.assertEqual(kinds, ["text", "image_url", "image_url", "image_url"])
+
+    def test_a_vision_model_asked_for_help_sees_every_picture(self):
+        from ruinedfooocus.features.chat.llama_vision import review_messages
+
+        pictures = [Image.new("RGB", (8, 8)) for _ in range(3)]
+        found = review_messages(pictures[0], "compare", "", more=pictures[1:])
+        self.assertEqual(sum(p["type"] == "image_url" for p in found[1]["content"]), 3)
+
+
+class SettingsWithoutReloadTests(unittest.TestCase):
+    def test_sampling_and_thinking_need_no_new_load(self):
+        pipeline = pipeline_module().pipeline()
+        key = pipeline.current_model_settings("m.gguf", values={"llm_n_gpu_layers": -1})
+        changed = {
+            "llm_n_gpu_layers": -1,
+            "llm_sampling": {"temperature": 0.2},
+            "llm_chat_reasoning_mode": "Off",
+            "llm_rewrite_reasoning": "High",
+        }
+        self.assertEqual(pipeline.current_model_settings("m.gguf", values=changed), key)
+        self.assertNotEqual(
+            pipeline.current_model_settings("m.gguf", values={"llm_n_gpu_layers": 5}), key
+        )
+
+    def test_the_loaded_model_takes_the_new_choices(self):
+        from ruinedfooocus.features.chat.model_profiles import ProfiledChatClient
+
+        sent = []
+        engine = SimpleNamespace(handle_chat_completions=lambda body, callback: sent.append(body))
+        pipeline = pipeline_module().pipeline()
+        pipeline.llm = ProfiledChatClient(engine, None, {"llm_sampling": {"temperature": 0.9}})
+        pipeline.llm.handle_chat_completions({"messages": []})
+        pipeline.use_request_settings({"llm_sampling": {"temperature": 0.2}})
+        pipeline.llm.handle_chat_completions({"messages": []})
+        self.assertEqual([body["temperature"] for body in sent], [0.9, 0.2])
+
+
+class CatalogueTests(unittest.TestCase):
+    def test_the_registry_is_read_once_for_the_whole_list(self):
+        from ruinedfooocus.features.chat import llama_models
+        from ruinedfooocus.features.models.model_registry import load_registry
+
+        registry = load_registry()
+        kind = type(registry)
+        with patch.object(kind, "entries", autospec=True, side_effect=kind.entries) as entries:
+            found = llama_models.model_catalogue()
+        self.assertGreater(len(found), 5)
+        self.assertEqual(entries.call_count, 1)
+
+
+class DocumentContextTests(unittest.TestCase):
+    def test_excerpts_fill_the_context_the_model_runs_with(self):
+        from ruinedfooocus.features.chat.attachment_retrieval import Passage, add_references
+        from ruinedfooocus.features.chat.context_usage import running_context
+
+        found = [Passage("D1", "a.txt", n, n, "", "word " * 70) for n in range(1, 5)]
+        auto, sizes = {"llm_n_ctx": 0}, {}
+        for loaded in (2048, 100_000):
+            engine = SimpleNamespace(runtime_snapshot={"effective": {"context": loaded}})
+            context = running_context(engine, auto)
+            self.assertEqual(context, loaded)
+            messages = [{"role": "user", "content": "What?"}]
+            sizes[loaded] = len(add_references(messages, found, {"llm_n_ctx": context}))
+        self.assertLess(sizes[2048], sizes[100_000])
+        self.assertEqual(running_context(None, auto), 8192)
+        self.assertEqual(running_context(None, {"llm_n_ctx": 4096}), 4096)
+
+
+class SamplingTests(unittest.TestCase):
+    def test_the_defaults_are_the_pages(self):
+        text = (ROOT / "frontend/src/components/chat/sampling.ts").read_text(encoding="utf-8")
+        page = {k: float(v) for k, v in re.findall(r"^\s*(\w+): ([\d.]+),", text, re.M)}
+        page.pop("max_tokens")
+        self.assertEqual(page, chat.PAGE_SAMPLING)
+
+    def test_only_what_the_user_moved_is_sent(self):
+        page = {**chat.PAGE_SAMPLING, "messages": []}
+        self.assertEqual(chat._chosen_sampling(ChatCompletionRequest(**page)), {})
+        moved = ChatCompletionRequest(**{**page, "temperature": 0, "top_k": 0})
+        self.assertEqual(chat._chosen_sampling(moved), {"temperature": 0, "top_k": 0})
+        self.assertEqual(chat._chosen_sampling(ChatCompletionRequest(messages=[])), {})
+
+
+class StopButtonTests(unittest.TestCase):
+    def test_a_finished_turn_leaves_a_newer_ones_stop_alone(self):
+        old, new = object(), object()
+        with patch.dict(chat._ACTIVE_CHAT_JOBS, {("me",): new}, clear=True):
+            chat._chat_ended(("me",), old)
+            self.assertIs(chat._ACTIVE_CHAT_JOBS[("me",)], new)
+            chat._chat_ended(("me",), new)
+            self.assertEqual(chat._ACTIVE_CHAT_JOBS, {})
+
+
+class ModelListTests(unittest.TestCase):
+    def test_the_moe_state_is_not_the_whole_settings_file(self):
+        import ruinedfooocus.app.state as shared
+
+        with patch.dict(shared.settings.default_settings, {"a_private_setting": "x"}):
+            state = chat.get_chat_models()["moe_cache"]
+        self.assertIn("requested_share", state)
+        self.assertNotIn("a_private_setting", state)
+
+
+if __name__ == "__main__":
+    unittest.main()

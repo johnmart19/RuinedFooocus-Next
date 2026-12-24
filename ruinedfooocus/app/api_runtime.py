@@ -671,6 +671,7 @@ def chat(payload, selected):
                 load_id=f"api-chat-{task_id}",
                 check_cancelled=lambda: check(job),
             )
+        pipeline.use_request_settings(prepared.settings)
         data = dict(payload)
         data["messages"] = (
             copy.deepcopy(payload["messages"]) if grounded else image_tool_messages(payload)
@@ -701,7 +702,9 @@ def chat(payload, selected):
             ).settings
             if type(data.get("max_tokens")) is int and data["max_tokens"] > 0:
                 values["llm_n_predict"] = data["max_tokens"]
-            context = int(values.get("llm_n_ctx") or 8192)
+            from ruinedfooocus.features.chat.context_usage import running_context
+
+            context = values["llm_n_ctx"] = running_context(pipeline.llm, values)
             # A page takes about 3,000 tokens as a picture: one in a small context.
             limit = 2 if context >= 16384 else 1
             pages = wanted_pages(turn.files, turn.question, ranked, limit, earlier)

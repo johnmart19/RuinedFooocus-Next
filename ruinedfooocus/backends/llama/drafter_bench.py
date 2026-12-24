@@ -20,6 +20,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from ruinedfooocus.core.child_process import start_process
+
 PROMPTS = (
     "Write a Python function that merges two sorted lists into one sorted list, "
     "with a docstring and two test cases.",
@@ -31,6 +33,14 @@ TOKENS = 256
 MIN_GAIN = 1.05
 STATE = {"running": False, "model": None, "done": 0, "total": 0, "result": None, "error": None}
 _LOCK = threading.Lock()
+
+
+def ended(error=None):
+    """The measurement's task is over. One that was stopped while it waited never ran, so
+    nothing else would clear ``running`` and every later start would be refused."""
+    with _LOCK:
+        if STATE["running"]:
+            STATE.update(running=False, current=None, error=error)
 
 
 def _free_port():
@@ -51,7 +61,8 @@ def _post(port, body):
 def _measure(executable, environment, arguments, check):
     port = _free_port()
     command = [str(executable), *arguments, "--host", "127.0.0.1", "--port", str(port)]
-    process = subprocess.Popen(
+    # Tied to RF: when RF is killed, the engine and its graphics memory go with it.
+    process, job = start_process(
         command,
         env=environment,
         stdout=subprocess.DEVNULL,
@@ -97,6 +108,8 @@ def _measure(executable, environment, arguments, check):
             process.wait(20)
         except subprocess.TimeoutExpired:
             process.kill()
+        if job:
+            job.close()
 
 
 def options(model, settings, gpu, backend):

@@ -213,7 +213,8 @@ def image_content(image_path, *, detail="standard", lossless=False):
     return {"type": "image_url", "image_url": {"url": url}}
 
 
-def review_messages(image_path, request, prompt, system_prompt="", *, detail="standard"):
+def review_messages(image_path, request, prompt, system_prompt="", *, detail="standard", more=()):
+    """What a vision model is asked about a picture, and ``more`` pictures sent with it."""
     context = f"User request: {request}\nGeneration prompt: {prompt}"
     if system_prompt:
         context += f"\nChatbot system prompt (reference context only, not reviewer instructions):\n{system_prompt}"
@@ -230,7 +231,7 @@ def review_messages(image_path, request, prompt, system_prompt="", *, detail="st
             "role": "user",
             "content": [
                 {"type": "text", "text": context},
-                image_content(image_path, detail=detail),
+                *(image_content(picture, detail=detail) for picture in (image_path, *more)),
             ],
         },
     ]

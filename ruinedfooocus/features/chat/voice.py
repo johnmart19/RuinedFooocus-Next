@@ -498,12 +498,6 @@ def _tts_models(language, choice):
     return entries
 
 
-def _tts_for(language, choice):
-    """The installed voice model to read ``language`` first, or None."""
-    found = _tts_models(language, choice)
-    return found[0] if found else None
-
-
 def _voice_for(entry, language, voice):
     """(language code the model takes, voice id or None). ``voice`` is "female",
     "male" or one of the model's own voice ids."""

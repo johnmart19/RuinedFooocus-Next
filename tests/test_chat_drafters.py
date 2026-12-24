@@ -400,41 +400,6 @@ class ProjectorKeptTests(unittest.TestCase):
         self.assertFalse(self.pipeline(True).turn_vision("other.gguf", False))
 
 
-class ThinkingSwitchTests(unittest.TestCase):
-    def test_a_template_refusing_both_switches_is_retried_with_one(self):
-        from ruinedfooocus.backends.llama.llama_server import Server
-
-        sent = []
-
-        class Response:
-            def __init__(self, ok):
-                self.ok, self.status_code = ok, 200 if ok else 500
-                self.text = "" if ok else "Conflicting thinking settings: enable_thinking=false"
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *args):
-                return False
-
-            def close(self):
-                pass
-
-            def json(self):
-                return {"choices": []}
-
-        def post(url, json, stream, timeout):
-            sent.append(json["chat_template_kwargs"])
-            return Response(ok="reasoning_effort" not in json["chat_template_kwargs"])
-
-        server = Server.__new__(Server)
-        server.url = "http://x"
-        server.session = SimpleNamespace(post=post)
-        kwargs = {"enable_thinking": False, "reasoning_effort": "low"}
-        server._request("/v1/chat/completions", {"chat_template_kwargs": kwargs})
-        self.assertEqual(sent, [kwargs, {"enable_thinking": False}])
-
-
 class LoadFailureTests(unittest.TestCase):
     def test_an_unknown_projector_type_says_what_to_do(self):
         from ruinedfooocus.backends.llama.llama_server import exit_reason

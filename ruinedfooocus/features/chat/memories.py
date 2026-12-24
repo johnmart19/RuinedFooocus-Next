@@ -134,6 +134,10 @@ def _index(scope):
             lines += [f"- [{row['id']}]({row['id']}.md) - {row['text']}" for row in chosen]
             lines.append("")
     base.mkdir(parents=True, exist_ok=True)
+    for path in base.glob(".*.digest.md"):
+        # A digest repeats what its note says: it goes when the note is forgotten.
+        if not (base / f"{path.name[1:].removesuffix('.digest.md')}.md").exists():
+            path.unlink(missing_ok=True)
     (base / INDEX).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -278,7 +282,10 @@ def update(memory_id, text=None, scope=None, details=None, category=None) -> boo
         if text is not None and _clean(text):
             row["text"] = _clean(text)
         if details is not None:
-            row["details"] = str(details)[:MAX_DETAILS]
+            details = str(details)[:MAX_DETAILS].strip()
+            if details != row["details"]:
+                _digest_path(row, scope).unlink(missing_ok=True)  # It has the old text.
+            row["details"] = details
         if category is not None:
             row["category"] = _category(category)
         _write(folder(scope), row)

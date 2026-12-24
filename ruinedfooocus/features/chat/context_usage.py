@@ -40,6 +40,12 @@ def context_size(llm) -> int | None:
         return None
 
 
+def running_context(llm, values) -> int:
+    """The context the loaded model runs with. The setting is 0 for Auto, so it says
+    nothing about the room there is."""
+    return context_size(llm) or int(values.get("llm_n_ctx") or 0) or 8192
+
+
 def usage(llm, total, cached=0, parts=None, reply=0) -> dict:
     """The turn's prompt in parts. ``total`` is llama.cpp's own prompt count; the
     conversation is what the other parts leave of it."""

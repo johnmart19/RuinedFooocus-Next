@@ -152,9 +152,23 @@ class MemoryTests(unittest.TestCase):
         self.assertIn("Sections: Part 0", view)
         self.assertIn("topic7", view)
         self.assertLessEqual(len(view), memories.read_size(4096) + 400)
-        # A changed note needs a new digest.
+        # A changed note needs a new digest, and the digest of the old text goes.
         memories.update(row["id"], details=row["details"] + " more")
         self.assertTrue(memories.needs_digest(memories.find(row["id"]), 4096))
+        self.assertEqual(self.digests(), [])
+
+    def digests(self):
+        return [path.name for path in (self.root / "general").glob(".*.digest.md")]
+
+    def test_a_forgotten_note_leaves_no_digest(self):
+        kept = memories.add("Kept", details="kept " * 2000, category="reference")
+        gone = memories.add("Private", details="private " * 2000, category="reference")
+        for row in (kept, gone):
+            memories.save_digest(row, "what it says")
+        memories.delete(gone["id"])
+        self.assertEqual(self.digests(), [f".{kept['id']}.digest.md"])
+        memories.update(kept["id"], text="Kept, renamed", details=kept["details"])
+        self.assertEqual(len(self.digests()), 1)  # The same text: its digest still holds.
 
     def test_an_overfull_memory_asks_compaction_to_merge(self):
         for index in range(40):

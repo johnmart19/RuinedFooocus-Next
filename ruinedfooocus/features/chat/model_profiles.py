@@ -804,13 +804,11 @@ class ProfiledChatClient:
         self.sampling_profile = self.profile or (
             verified_sampling_profile(self.sampling_source) if self.use_model_defaults else {}
         )
-        self.user = validate_sampling(settings.get("llm_sampling", {}))
         self.cli = (
             cli_sampling(settings.get("llama_server_args", ""))
             if settings.get("llm_runtime", "llama.cpp") == "llama.cpp"
             else {}
         )
-        self.reasoning = settings.get("llm_rewrite_reasoning", "Low")
         self.reasoning_capability = initialized_reasoning(
             artifact,
             settings,
@@ -828,19 +826,24 @@ class ProfiledChatClient:
             initialized_runtime=initialized_runtime,
             parameters=parameters,
         )
-        self.reasoning_settings = deepcopy(
-            {
-                key: settings[key]
-                for key in (
-                    "llm_chat_reasoning_mode",
-                    "llm_chat_reasoning_effort",
-                    "llm_rewrite_reasoning_mode",
-                    "llm_rewrite_reasoning_effort",
-                )
-                if key in settings
-            }
-        )
+        self.use_request_settings(settings)
         self._close = close
+
+    def use_request_settings(self, settings):
+        """The saved sampling and thinking choices: they go with each request, so a change
+        needs no new load."""
+        self.user = validate_sampling(settings.get("llm_sampling", {}))
+        self.reasoning = settings.get("llm_rewrite_reasoning", "Low")
+        self.reasoning_settings = {
+            key: settings[key]
+            for key in (
+                "llm_chat_reasoning_mode",
+                "llm_chat_reasoning_effort",
+                "llm_rewrite_reasoning_mode",
+                "llm_rewrite_reasoning_effort",
+            )
+            if key in settings
+        }
 
     def sampling_state(self, data=None):
         """Effective explicit fields and their winning origins; never fetch metadata."""

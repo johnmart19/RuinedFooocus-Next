@@ -618,6 +618,14 @@ def keep_loaded(service):
         _KEPT.reset(token)
 
 
+def _stopped_by_user(error):
+    """Whether a stage ended by Stop, not by a fault. ComfyUI's interrupt is a
+    BaseException of its own; its module is not imported here only to name it."""
+    return (
+        isinstance(error, CancelledError) or type(error).__name__ == "InterruptProcessingException"
+    )
+
+
 @contextmanager
 def service_scope(service, state, *, item=None):
     """Actual callers share one conservative compute domain, including nested stages.
@@ -644,7 +652,12 @@ def service_scope(service, state, *, item=None):
         failed = False
         try:
             yield
-        except BaseException:
+        except BaseException as error:
+            if service == "chat" and _stopped_by_user(error):
+                # A stopped reply leaves a sound model: loading it again takes up to half
+                # a minute. A load that was stopped has already cleaned up after itself.
+                _RESIDENT = service  # A nested stage that was stopped cleared it.
+                raise
             failed = True
             try:
                 _release_service(service)

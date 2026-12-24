@@ -151,6 +151,15 @@ def run_llama(system_file, prompt, *, instruction=None, check_cancelled=None, pr
 SMALL_MODEL = 4_000_000_000
 
 
+def without_oldest_exchange(chat):
+    """The chat without its oldest question and all that answered it: a tool call left
+    without its result, or the reverse, is refused by chat templates. None when only the
+    last question is there."""
+    first = next((i for i, m in enumerate(chat) if m.get("role") != "system"), len(chat))
+    following = next((i for i, m in enumerate(chat) if i > first and m.get("role") == "user"), None)
+    return None if following is None else [*chat[:first], *chat[following:]]
+
+
 class _RunawayReply(Exception):
     """Raised inside the stream when a reply loops."""
 
@@ -191,6 +200,12 @@ class pipeline:
             return vision
         return self.model_settings == self.current_model_settings(model, vision=True, values=values)
 
+    def use_request_settings(self, values):
+        """Take over the settings that go with each request (sampling and thinking); the
+        loaded model stays, unlike with those in current_model_settings."""
+        if hasattr(self.llm, "use_request_settings"):
+            self.llm.use_request_settings(values)
+
     def current_model_settings(self, model=None, *, vision=False, values=None):
         from ruinedfooocus.features.chat.model_profiles import chat_load_profile
         from ruinedfooocus.features.models.model_identity import file_signature
@@ -220,13 +235,7 @@ class pipeline:
             "llm_batch_size",
             "llm_mmap",
             "llama_mmproj",
-            "llm_sampling",
             "llm_use_model_defaults",
-            "llm_rewrite_reasoning",
-            "llm_chat_reasoning_mode",
-            "llm_chat_reasoning_effort",
-            "llm_rewrite_reasoning_mode",
-            "llm_rewrite_reasoning_effort",
         )
         selected = model or values.get("llama_localfile") or DEFAULT_MODEL
         profile_identity = load_profile.identity
@@ -270,7 +279,7 @@ class pipeline:
         shared.state["_chat_tokens"] = report["prompt"] + report["reply"]
         worker.add_result(gen_data["task_id"], "context_usage", report)
 
-    def _memory_step(self, gen_data, text, arguments):
+    def _memory_step(self, gen_data, arguments):
         """Run one memory tool call, then continue the turn: the model may make more
         changes (several notes) or read a note, and then answers. After MEMORY_STEPS
         the tool is withdrawn, so the turn always ends in an answer."""
@@ -622,7 +631,7 @@ class pipeline:
             )
             load.check()
             load.emit(phase="ready", result=self.runtime_snapshot)
-        except CancelledError:
+        except (CancelledError, model_management.InterruptProcessingException):
             if self._runtime_load is load:
                 self.unload()
             load.emit(phase="cancelled", message="Model loading was cancelled.")
@@ -1206,6 +1215,8 @@ class pipeline:
             answer = strip_thinking(
                 self.complete_text(messages, lambda: worker.check_interrupt(gen_data))
             )
+        except CancelledError:
+            raise
         except Exception as error:  # The observation is still the answer.
             print(f"[Chat] Answer from the picture failed: {error}")
             return "\n\n**Vision model feedback:**\n\n" + observation
@@ -1370,6 +1381,13 @@ class pipeline:
             reference is not None and vision_enabled and gen_data.get("_review_preparation")
         )
 
+        # The first attached picture is the reference; the others are looked at beside it.
+        more_pictures = (
+            gen_data.get("chat_image_paths", ())[1:]
+            if source_mode == "Uploaded image" and vision_enabled
+            else ()
+        )
+
         def look(messages, **options):
             return self.inspect_image(
                 review_messages(
@@ -1378,6 +1396,7 @@ class pipeline:
                     reference_prompt,
                     (gen_data.get("system") or "") if gen_data.get("vision_include_system") else "",
                     detail=gen_data.get("image_detail", "standard"),
+                    more=more_pictures,
                 ),
                 gen_data["vision_model"],
                 original_model,
@@ -1460,6 +1479,9 @@ class pipeline:
                     else None,
                 }
 
+        self.use_request_settings(
+            prepared.settings if prepared is not None else settings.default_settings
+        )
         if gen_data.get("load_only"):
             sampling_state = getattr(self.llm, "sampling_state", lambda: None)()
             runtime_state = {
@@ -1748,6 +1770,7 @@ class pipeline:
             load_settings = chat_load_profile(
                 getattr(self, "model_annotation", None), values
             ).settings
+            load_settings["llm_n_ctx"] = context_usage.running_context(self.llm, load_settings)
             references = add_references(
                 chat,
                 ranked_passages,
@@ -1771,7 +1794,8 @@ class pipeline:
             attach_image_feedback(chat, h)
 
         if reference is not None and self.vision_projector:
-            attach_image(chat, reference, detail=gen_data.get("image_detail", "standard"))
+            for picture in (reference, *more_pictures):
+                attach_image(chat, picture, detail=gen_data.get("image_detail", "standard"))
         elif borrows_vision:
             # This model cannot see. The Vision model chosen in Chat looks at the image
             # and its observations go to this turn; the Chat model is then restored.
@@ -1846,9 +1870,12 @@ class pipeline:
             worker.add_result(
                 gen_data["task_id"], "reasoning", self.llm.reasoning_state(reasoning_request)
             )
+            chosen_sampling = gen_data.get("sampling") or {}
             if hasattr(self.llm, "sampling_state"):
                 worker.add_result(
-                    gen_data["task_id"], "sampling", self.llm.sampling_state(reasoning_request)
+                    gen_data["task_id"],
+                    "sampling",
+                    self.llm.sampling_state({**reasoning_request, **chosen_sampling}),
                 )
             request_body = {
                 **reasoning_request,
@@ -1873,6 +1900,7 @@ class pipeline:
             if isinstance(gen_data.get("max_tokens"), int) and gen_data["max_tokens"] > 0:
                 # Chat's Max tokens: without it a step ran to 3,147 tokens.
                 request_body["max_tokens"] = gen_data["max_tokens"]
+            request_body.update(chosen_sampling)
             if app_looks:
                 arguments = {"source_id": tool_context.source_id, "question": request}
                 call = {
@@ -1884,7 +1912,7 @@ class pipeline:
                 callback(
                     {"choices": [{"delta": {"tool_calls": [call]}, "finish_reason": "tool_calls"}]}
                 )
-            for _attempt in range(0 if app_looks else 4):
+            while not app_looks:
                 try:
                     self.llm.handle_chat_completions(request_body, callback)
                     break
@@ -1897,12 +1925,19 @@ class pipeline:
                 except RuntimeError as error:
                     # A chat longer than the context (an API client that does not
                     # compact): the oldest exchange goes and the turn tries again.
-                    older = [i for i, m in enumerate(chat) if m.get("role") != "system"]
-                    if "exceed_context_size" not in str(error) or len(older) <= 2:
+                    if "exceed_context_size" not in str(error):
                         raise
-                    drop = older[:2]
-                    chat = [m for i, m in enumerate(chat) if i not in drop]
-                    request_body["messages"] = chat
+                    shorter = without_oldest_exchange(chat)
+                    if shorter is None:
+                        from ruinedfooocus.core.translation_manager import localize
+
+                        raise ValueError(
+                            localize(
+                                "The context is full. Start a new chat, or choose a larger "
+                                "context window in Settings."
+                            )
+                        ) from error
+                    chat = request_body["messages"] = shorter
                     print("[Chat] Too long for the context: dropped the oldest exchange.")
             if attachments is not None:
                 check_attachments()
@@ -1926,7 +1961,7 @@ class pipeline:
             media_call = tool_calls.call["function"]["name"]
             media_after = None
             if tool_calls.seen and not tool_calls.error and media_call == "memory":
-                return self._memory_step(gen_data, text, tool_calls.call["function"]["arguments"])
+                return self._memory_step(gen_data, tool_calls.call["function"]["arguments"])
             if tool_calls.seen and not tool_calls.error and tools:
                 from ruinedfooocus.features.chat import media_tools
 
