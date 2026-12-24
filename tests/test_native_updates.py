@@ -47,7 +47,7 @@ class NativeUpdateTests(unittest.TestCase):
             for name, text in (
                 ("repositories/ComfyUI/requirements.txt", "aiohttp\n"),
                 ("pip/modules.txt", "pillow\n"),
-                ("requirements_api_versions.txt", "httpx2==2.18.1\n"),
+                ("requirements_api_versions.txt", "httpx2==2.18.2\n"),
             ):
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).write_text(text, encoding="utf-8", newline="\n")
@@ -60,7 +60,7 @@ class NativeUpdateTests(unittest.TestCase):
             ):
                 package_plan.bootstrap_plan(root, "rev", "cpu", [], candidate=None)
         asked = [line for layer in resolve.call_args.args[0] for line in layer.requirements]
-        self.assertIn("httpx2==2.18.1", asked)
+        self.assertIn("httpx2==2.18.2", asked)
 
 
 if __name__ == "__main__":
