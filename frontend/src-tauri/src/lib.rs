@@ -893,6 +893,27 @@ fn copy_result(from: &Path, to: &Path) -> Result<(), String> {
     write_result(to, &bytes)
 }
 
+/// The path itself, or "name (2).png" and so on while a file has that name: several
+/// copies go into one folder without a question, so none may replace a file there.
+fn free_path(to: PathBuf) -> PathBuf {
+    let stem = to
+        .file_stem()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_string();
+    let suffix = to
+        .extension()
+        .map(|e| format!(".{}", e.to_string_lossy()))
+        .unwrap_or_default();
+    let mut free = to.clone();
+    let mut number = 2;
+    while free.exists() {
+        free = to.with_file_name(format!("{stem} ({number}){suffix}"));
+        number += 1;
+    }
+    free
+}
+
 /// Write bytes to the chosen path through a temporary file in the same folder.
 fn write_result(to: &Path, bytes: &[u8]) -> Result<(), String> {
     let parent = to
@@ -934,8 +955,17 @@ fn percent_decode(text: &str) -> Result<String, String> {
 }
 
 #[tauri::command]
-async fn save_result_copy(from: String, to: String) -> Result<(), String> {
-    off_main_thread(move || copy_result(Path::new(&from), Path::new(&to))).await?
+async fn save_result_copy(from: String, to: String, keep: Option<bool>) -> Result<(), String> {
+    off_main_thread(move || {
+        let to = PathBuf::from(to);
+        let to = if keep == Some(true) {
+            free_path(to)
+        } else {
+            to
+        };
+        copy_result(Path::new(&from), &to)
+    })
+    .await?
 }
 
 /// Save downloaded bytes (a remote backend's result) to the path in the
@@ -950,7 +980,9 @@ fn save_result_bytes(request: tauri::ipc::Request<'_>) -> Result<(), String> {
         .get("x-rf-path")
         .and_then(|value| value.to_str().ok())
         .ok_or_else(|| "Missing the target path.".to_string())?;
-    write_result(Path::new(&percent_decode(path)?), bytes)
+    let to = PathBuf::from(percent_decode(path)?);
+    let keep = request.headers().contains_key("x-rf-keep");
+    write_result(&if keep { free_path(to) } else { to }, bytes)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -1002,6 +1034,20 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Copies of several files never replace one that is already in the folder.
+    #[test]
+    fn a_taken_name_gets_a_number() {
+        let dir = std::env::temp_dir().join(format!("rf-free-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let wanted = dir.join("a.b.png");
+        assert_eq!(free_path(wanted.clone()), wanted);
+        std::fs::write(&wanted, b"1").unwrap();
+        assert_eq!(free_path(wanted.clone()), dir.join("a.b (2).png"));
+        std::fs::write(dir.join("a.b (2).png"), b"2").unwrap();
+        assert_eq!(free_path(wanted), dir.join("a.b (3).png"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     /// A fresh clone gets its venv from a real system Python (never the Windows Store
     /// placeholder). Needs Python 3.10+ installed, as the app itself does.

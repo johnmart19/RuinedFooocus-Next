@@ -60,7 +60,12 @@ import { VoiceSettings } from "@/components/chat/VoiceSettings";
 import { loadVoicePrefs, type VoicePrefs, type VoiceStatus } from "@/lib/voicePrefs";
 import { ContextButton, ContextMeter } from "@/components/chat/ContextMeter";
 import { MemoryPanel } from "@/components/chat/MemoryPanel";
-import { needsCompaction, splitForCompaction, type ContextUsage } from "@/lib/chatContext";
+import {
+  needsCompaction,
+  splitForCompaction,
+  usageWith,
+  type ContextUsage,
+} from "@/lib/chatContext";
 import {
   chatJobIds,
   chatTitle,
@@ -72,6 +77,7 @@ import {
   saveChat,
   sentByPage,
   verdictWords,
+  withMessageEdited,
   type SavedChat,
 } from "@/lib/chatHistory";
 
@@ -277,6 +283,7 @@ export const ChatPage: React.FC = () => {
           (SavedChat<ChatMsg> & { usage?: ContextUsage }) | undefined
       )?.usage ?? null,
   );
+  const retitle = useRef(false);
   const [compacting, setCompacting] = useState(false);
   // The reply handler (defined first) reaches compactNow through this.
   const compactRef = useRef<((list: ChatMsg[]) => Promise<ChatMsg[]>) | null>(null);
@@ -314,14 +321,16 @@ export const ChatPage: React.FC = () => {
     const timer = window.setTimeout(() => {
       saveChat<ChatMsg>({
         id: chatId,
-        // A chat keeps its first title: compaction removes the first message.
+        // A chat keeps its first title, unless its first message was edited.
         title:
-          loadChats<ChatMsg>().find((chat) => chat.id === chatId)?.title || chatTitle(messages),
+          (!retitle.current && loadChats<ChatMsg>().find((chat) => chat.id === chatId)?.title) ||
+          chatTitle(messages),
         updated: Date.now(),
         run: serverRun,
         messages,
         usage: contextUsage,
       } as SavedChat<ChatMsg>);
+      retitle.current = false;
     }, 600);
     return () => window.clearTimeout(timer);
   }, [chatId, messages, serverRun, contextUsage]);
@@ -1243,6 +1252,23 @@ export const ChatPage: React.FC = () => {
     await streamCompletion(base, question.images ?? [], attachedDocs);
   };
 
+  /** One of the user's messages, asked differently: the chat goes on from there. */
+  const handleEdit = async (index: number, text: string) => {
+    if (streaming || compacting) return;
+    stopSpeaking();
+    mediaReviewsRef.current = 0;
+    if (index === messages.findIndex((message) => message.role === "user")) retitle.current = true;
+    const edited = withMessageEdited(messages, index, text);
+    const question = edited[index];
+    inputRef.current?.focus({ preventScroll: true });
+    // Messages the dropped summary stood in for may fill the context again.
+    let base = edited.slice(0, index);
+    const usage = usageWith(contextUsage, base);
+    setContextUsage(usage);
+    if (needsCompaction(usage, compactAt, text, maxTokens)) base = await compactNow(base);
+    await streamCompletion([...base, question], question.images ?? [], attachedDocs);
+  };
+
   const selectedFile = selectedModel.split(/[\\/]/).pop() || "";
   const ready = Boolean(activeName) && activeName === selectedFile;
   const lastMessage = messages.at(-1);
@@ -1471,7 +1497,7 @@ export const ChatPage: React.FC = () => {
                       </details>
                     ) : (
                       <ChatMessage
-                        key={idx}
+                        key={`${chatId}-${idx}`}
                         message={m}
                         shownContent={
                           idx > 0 && sentByPage(messages[idx - 1])
@@ -1496,6 +1522,7 @@ export const ChatPage: React.FC = () => {
                             : undefined
                         }
                         onRegenerate={() => void handleRegenerate()}
+                        onEdit={(text) => void handleEdit(idx, text)}
                         onApplyPrompt={(prompt) => replayInCreate({ prompt, prompt_only: true })}
                       />
                     ),

@@ -12,6 +12,7 @@ import {
   OPTION_VALUES_MESSAGE,
   optionId,
   optionProblem,
+  takesEndImage,
   type DerivedCapabilities,
   type WorkspaceDraft,
 } from "./workspaceCapabilities.ts";
@@ -149,6 +150,9 @@ export function buildGenerationPayload(
     }
     if (caps.supportsMediaImage && draft.startImage) {
       payload.media_image = draft.startImage.path;
+    }
+    if (takesEndImage(caps, draft) && draft.endImage) {
+      payload.media_end_image = draft.endImage.path;
     }
     if (caps.supportsMediaVideo && draft.inputVideo) {
       payload.media_video = draft.inputVideo.path;

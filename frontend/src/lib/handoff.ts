@@ -29,6 +29,7 @@ export function sendImageTo(workspace: "3d" | "video", image: HandoffFile) {
   const current = store.drafts[workspace].checkpoint;
   const patch: Partial<WorkspaceDraft> = {
     startImage: { path: image.path, url: image.url || image.path },
+    endImage: null,
   };
   if (models.length && !models.some((m) => m.value === current)) {
     Object.assign(patch, {

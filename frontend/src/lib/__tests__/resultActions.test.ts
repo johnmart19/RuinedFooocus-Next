@@ -3,8 +3,10 @@ import { describe, it } from "node:test";
 import {
   canReveal,
   copyText,
+  failedName,
   revealResult,
   saveResult,
+  saveResults,
   type ActionBridge,
 } from "../resultActions.ts";
 
@@ -15,6 +17,7 @@ function bridge(overrides: Partial<ActionBridge> = {}) {
     remoteBackend: false,
     invoke: async (...args) => void calls.push(["invoke", ...args]),
     saveDialog: async (name) => (calls.push(["dialog", name]), `D:\\Saved\\${name}`),
+    folderDialog: async () => (calls.push(["folder"]), "D:\\Saved"),
     fetchBytes: async (url) => (calls.push(["fetch", url]), new Uint8Array([1, 2])),
     browserDownload: (url, name) => void calls.push(["download", url, name]),
     writeClipboard: async (text) => void calls.push(["clip", text]),
@@ -86,5 +89,68 @@ describe("result actions", () => {
       },
     });
     assert.equal(await copyText("hi", denied.b), false);
+  });
+});
+
+describe("saving several results", () => {
+  const files = [
+    { path: "D:\\out\\a.png", url: "/a" },
+    { path: "D:\\out\\b.png", url: "/b" },
+    { path: "D:\\out\\c.png", url: "/c" },
+  ];
+
+  it("the desktop app asks once and never replaces a file there", async () => {
+    const { b, calls } = bridge();
+    assert.deepEqual(await saveResults(files.slice(0, 2), b), { saved: 2, failed: [] });
+    assert.deepEqual(calls, [
+      ["folder"],
+      ["invoke", "save_result_copy", { from: files[0].path, to: "D:\\Saved\\a.png", keep: true }],
+      ["invoke", "save_result_copy", { from: files[1].path, to: "D:\\Saved\\b.png", keep: true }],
+    ]);
+  });
+
+  it("joins a Linux folder and a drive's root", async () => {
+    for (const [folder, to] of [
+      ["/home/me/Pictures", "/home/me/Pictures/a.png"],
+      ["E:\\", "E:\\a.png"],
+      ["/", "/a.png"],
+    ]) {
+      const { b, calls } = bridge({ folderDialog: async () => folder });
+      await saveResults([files[0]], b);
+      assert.equal((calls[0][2] as { to: string }).to, to);
+    }
+  });
+
+  it("a remote backend's files are written from their bytes", async () => {
+    const { b, calls } = bridge({ remoteBackend: true });
+    await saveResults([files[0]], b);
+    assert.deepEqual(calls[2][3], {
+      headers: { "x-rf-path": encodeURIComponent("D:\\Saved\\a.png"), "x-rf-keep": "1" },
+    });
+  });
+
+  it("a cancelled folder saves nothing; a browser downloads each file", async () => {
+    const cancelled = bridge({ folderDialog: async () => null });
+    assert.equal(await saveResults(files, cancelled.b), null);
+    assert.equal(cancelled.calls.length, 0);
+    const web = bridge({ tauri: false });
+    assert.deepEqual(await saveResults(files, web.b, 0), { saved: 3, failed: [] });
+    assert.deepEqual(
+      web.calls,
+      files.map((row) => ["download", row.url, row.path.slice(-5)]),
+    );
+  });
+
+  it("a file that fails stops no other and is named", async () => {
+    const { b } = bridge({
+      invoke: async (_cmd, args) => {
+        if (!(args as { from: string }).from.endsWith("a.png")) throw new Error("Disk full");
+      },
+    });
+    const outcome = await saveResults(files, b);
+    assert.equal(outcome?.saved, 1);
+    assert.equal(outcome?.failed[0].reason, "Disk full");
+    assert.equal(failedName(outcome!.failed), "b.png (+1)");
+    assert.equal(failedName(outcome!.failed.slice(0, 1)), "b.png");
   });
 });

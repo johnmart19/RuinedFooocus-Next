@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleAlert,
+  CircleCheck,
   Images,
   Loader2,
   Play,
@@ -16,15 +17,24 @@ import { GalleryDetails } from "@/components/gallery/GalleryDetails";
 import { GalleryStage } from "@/components/gallery/GalleryStage";
 import { GalleryTile } from "@/components/gallery/GalleryTile";
 import { byDay } from "@/components/gallery/itemText";
+import { SelectionBar } from "@/components/gallery/SelectionBar";
 import { Slideshow } from "@/components/gallery/Slideshow";
 import { RfSelect } from "@/components/RfSelect";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useI18n } from "@/i18n/useI18n";
 import { onSegmentedKeyDown } from "@/lib/segmented";
-import { confirmAction } from "@/lib/ask";
-import { selectionOnPage, type GallerySelection } from "@/lib/gallerySelection";
+import { ask, confirmAction, useQuestion } from "@/lib/ask";
+import {
+  pick,
+  picksOnPage,
+  selectionOnPage,
+  type GallerySelection,
+  type Picks,
+} from "@/lib/gallerySelection";
 import { latestOnly } from "@/lib/latest";
+import { failedName } from "@/lib/resultActions";
+import { useResultActions } from "@/hooks/useResultActions";
 import { useAppStore } from "@/stores/useAppStore";
 import { useGalleryStore } from "@/stores/useGalleryStore";
 
@@ -72,6 +82,13 @@ export const GalleryPage: React.FC = () => {
   );
   const selected = selection?.item ?? null;
   const focused = selection?.focused ?? false;
+  // Several files for one action; null while none are being selected.
+  const [picks, setPicks] = useState<Picks | null>(null);
+  const [picksBusy, setPicksBusy] = useState(false);
+  const pickAnchor = useRef<string | null>(null);
+  const selectButton = useRef<HTMLButtonElement>(null);
+  const picksBar = useRef<HTMLDivElement>(null);
+  const actions = useResultActions();
   // The metadata answer and the file it belongs to: a slow answer for an earlier
   // selection never shows under a newer one.
   const [loadedMeta, setLoadedMeta] = useState<{
@@ -133,6 +150,7 @@ export const GalleryPage: React.FC = () => {
       setItems(res.items);
       setLoadError("");
       setSelection((current) => selectionOnPage(current, res.items));
+      setPicks((current) => picksOnPage(current, res.items));
       if (!res.items.length) setSlideshowOpen(false);
       setSlideshowIdx((i) => (i < res.items.length ? i : 0));
       setTotal(res.total);
@@ -241,6 +259,27 @@ export const GalleryPage: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [slideshowOpen, slideshowPaused, slideshowIntervalMs, items.length]);
 
+  const startPicking = () => {
+    setSelection(null);
+    pickAnchor.current = null;
+    setPicks(new Set());
+  };
+  const stopPicking = () => {
+    // The bar goes away with the focus in it.
+    if (picksBar.current?.contains(document.activeElement)) selectButton.current?.focus();
+    setPicks(null);
+  };
+  const onPickKey = useEffectEvent((e: KeyboardEvent) => {
+    if (!picks || picksBusy || useQuestion.getState().open) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      stopPicking();
+    } else if (e.key.toLowerCase() === "a" && (e.ctrlKey || e.metaKey) && !e.altKey) {
+      e.preventDefault();
+      setPicks(new Set(items.map((item) => item.path)));
+    }
+  });
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
@@ -276,7 +315,7 @@ export const GalleryPage: React.FC = () => {
           e.preventDefault();
           setSelection(focused ? { item: selected, focused: false } : null);
         }
-      }
+      } else onPickKey(e);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -324,6 +363,53 @@ export const GalleryPage: React.FC = () => {
     }
   };
 
+  const picked = items.filter((item) => picks?.has(item.path));
+  const savePicked = async () => {
+    setPicksBusy(true);
+    const files = picked.map(({ path, image_url: url, filename }) => ({ path, url, filename }));
+    await (files.length === 1 ? actions.save(files[0]) : actions.saveMany(files));
+    setPicksBusy(false);
+  };
+  const deletePicked = async () => {
+    const files = picked;
+    const answer = await ask({
+      title: t("Delete the selected files?"),
+      items: files.map((item) => ({ name: item.filename })),
+      text: t("Files: {count}. This cannot be undone.", { count: files.length }),
+      actions: [{ value: "yes", label: t("Delete"), tone: "danger" }],
+    });
+    if (answer !== "yes") return;
+    setPicksBusy(true);
+    const failed: Array<{ name: string; reason: string }> = [];
+    for (const item of files) {
+      try {
+        await apiFetch(`/api/v1/gallery/item?path=${encodeURIComponent(item.path)}`, {
+          method: "DELETE",
+        });
+      } catch (err) {
+        failed.push({
+          name: item.filename,
+          reason: err instanceof Error ? err.message : t("Delete failed."),
+        });
+      }
+    }
+    await reloadCurrentPage();
+    setPicksBusy(false);
+    const deleted = files.length - failed.length;
+    if (deleted) pushToast("success", t("Deleted files: {count}", { count: deleted }));
+    if (failed.length) {
+      const { reason } = failed[0];
+      pushToast(
+        "error",
+        t("Could not delete {name}: {reason}", { name: failedName(failed), reason }),
+      );
+    } else {
+      setPicks(null);
+    }
+    // The Delete button was off meanwhile and lost the focus.
+    selectButton.current?.focus();
+  };
+
   // A new page starts at its top.
   const openPage = async (target: number) => {
     await loadGallery(target);
@@ -346,7 +432,20 @@ export const GalleryPage: React.FC = () => {
         count={total}
         actions={
           <>
-            {items.length > 0 && (
+            {(items.length > 0 || picks) && (
+              <button
+                ref={selectButton}
+                type="button"
+                // Not disabled: it takes the focus back once the files are deleted.
+                aria-disabled={picksBusy}
+                onClick={picksBusy ? undefined : picks ? stopPicking : startPicking}
+                className="rf-btn-ghost flex min-h-8 cursor-pointer items-center gap-1.5 px-3 text-xs"
+              >
+                <CircleCheck className="h-3.5 w-3.5" />
+                <span>{picks ? t("Done") : t("Select")}</span>
+              </button>
+            )}
+            {items.length > 0 && !picks && (
               <button
                 type="button"
                 onClick={() => {
@@ -448,6 +547,22 @@ export const GalleryPage: React.FC = () => {
         </div>
       </PageHeader>
 
+      {picks && (
+        <SelectionBar
+          box={picksBar}
+          count={picked.length}
+          busy={picksBusy}
+          onSave={() => void savePicked()}
+          onDelete={() => void deletePicked()}
+          onClear={() => {
+            setPicks(new Set());
+            pickAnchor.current = null;
+            // This button is off now, and a button that is off takes no keys.
+            selectButton.current?.focus();
+          }}
+        />
+      )}
+
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div
           ref={gridRef}
@@ -541,7 +656,15 @@ export const GalleryPage: React.FC = () => {
                         key={item.path}
                         item={item}
                         selected={selected?.path === item.path}
-                        onSelect={() => setSelection({ item, focused: false })}
+                        picked={picks?.has(item.path)}
+                        onSelect={(range) => {
+                          if (!picks) return setSelection({ item, focused: false });
+                          if (picksBusy) return;
+                          setPicks(
+                            pick(picks, items, item.path, range ? pickAnchor.current : null),
+                          );
+                          pickAnchor.current = item.path;
+                        }}
                         onOpen={() => setSelection({ item, focused: true })}
                       />
                     ))}

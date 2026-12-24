@@ -78,6 +78,15 @@ export function replayPatch(
   } else if (typeof replay.base_model_name === "string") {
     patch.startImage = null;
   }
+  if (
+    patch.startImage &&
+    typeof replay.media_end_image === "string" &&
+    typeof replay.media_end_image_url === "string"
+  ) {
+    patch.endImage = { path: replay.media_end_image, url: replay.media_end_image_url };
+  } else if (typeof replay.base_model_name === "string") {
+    patch.endImage = null;
+  }
   if (typeof replay.media_video === "string" && typeof replay.media_video_url === "string") {
     patch.inputVideo = { path: replay.media_video, url: replay.media_video_url };
   } else if (typeof replay.base_model_name === "string") {

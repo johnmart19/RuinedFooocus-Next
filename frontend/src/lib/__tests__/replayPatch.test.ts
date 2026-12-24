@@ -95,3 +95,51 @@ describe("reusing a saved result replaces the job, not the user's preferences", 
     assert.equal(chat.img2imgPath, "D:/outputs/source.png");
   });
 });
+
+describe("a video's end image", () => {
+  const video = (end_image?: boolean) =>
+    ({
+      ...config,
+      media: {
+        kind: "video",
+        template: "wan",
+        length: null,
+        frame_rate: null,
+        from_image: true,
+        from_prompt: true,
+        ...(end_image === undefined ? {} : { end_image }),
+      },
+    }) as unknown as ModelConfigPayload;
+  const send = (draft: WorkspaceDraft, model = video(true)) =>
+    buildGenerationPayload(draft, deriveCapabilities(model, "video", "comfyui", CKPT), model);
+  const start = { path: "D:/in/start.png", url: "/start" };
+  const end = { path: "D:/in/end.png", url: "/end" };
+  const both = { ...createDefaultDraft(), checkpoint: CKPT, startImage: start, endImage: end };
+
+  it("is sent only with a start image, to a model that takes one", () => {
+    assert.equal(send(both).media_end_image, end.path);
+    assert.equal("media_end_image" in send({ ...both, endImage: null }), false);
+    assert.equal("media_end_image" in send({ ...both, startImage: null }), false);
+    for (const model of [video(false), video()])
+      assert.equal("media_end_image" in send(both, model), false);
+  });
+
+  it("comes back with Reuse setup, and leaves with a result that had none", () => {
+    const setup = {
+      base_model_name: CKPT,
+      media_image: start.path,
+      media_image_url: start.url,
+      media_end_image: end.path,
+      media_end_image_url: end.url,
+    };
+    const draft = reuse(createDefaultDraft(), setup);
+    assert.deepEqual([draft.startImage, draft.endImage], [start, end]);
+    const { media_end_image: _path, media_end_image_url: _url, ...without } = setup;
+    assert.equal(reuse(draft, without).endImage, null);
+    // Its start image is gone: the end image alone has no use.
+    const { media_image: _start, media_image_url: _startUrl, ...endOnly } = setup;
+    assert.equal(reuse(draft, endOnly).endImage, null);
+    // A partial handoff (a prompt from Chat) leaves both alone.
+    assert.equal("endImage" in replayPatch({ prompt: "x" }, "", draft), false);
+  });
+});

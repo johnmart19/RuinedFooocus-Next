@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { needsCompaction, splitForCompaction, type ContextUsage } from "../chatContext.ts";
+import {
+  needsCompaction,
+  splitForCompaction,
+  usageWith,
+  type ContextUsage,
+} from "../chatContext.ts";
 
 const usage = (messages: number, tools: number, reply = 100): ContextUsage => ({
   context: 4096,
@@ -37,4 +42,19 @@ test("already compacted messages are not summarized again", () => {
   );
   // Only a summary before the latest exchange: nothing to compact.
   assert.equal(splitForCompaction(messages.slice(0, 5)).older.length, 0);
+});
+
+test("the use of a shortened conversation counts its messages, not the dropped ones", () => {
+  const before = usage(3000, 500);
+  before.parts.summary = 200;
+  before.prompt += 200;
+  const after = usageWith(before, [
+    { content: "x".repeat(350) },
+    { content: "x".repeat(9999), compacted: true },
+  ]);
+  assert.equal(after?.prompt, 600);
+  assert.equal(after?.parts.messages, 100);
+  assert.equal(needsCompaction(before, 75, "", 4096), true);
+  assert.equal(needsCompaction(after, 75, "", 4096), false);
+  assert.equal(usageWith(null, []), null);
 });

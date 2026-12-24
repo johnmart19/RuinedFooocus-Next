@@ -24,6 +24,7 @@ export interface ActionBridge {
     options?: { headers: Record<string, string> },
   ) => Promise<unknown>;
   saveDialog: (defaultName: string) => Promise<string | null>;
+  folderDialog: () => Promise<string | null>;
   fetchBytes: (url: string) => Promise<Uint8Array>;
   browserDownload: (url: string, filename: string) => void;
   writeClipboard: (text: string) => Promise<void>;
@@ -59,6 +60,47 @@ export async function saveResult(file: ResultFile, bridge: ActionBridge): Promis
   }
   return "saved";
 }
+
+/** A browser drops downloads that start all at once. */
+const DOWNLOAD_GAP = 300;
+
+/** Save copies of several files: the desktop app asks for one folder and never replaces a
+ * file there; a browser downloads one after another. A file that fails stops no other;
+ * null when no folder was chosen. */
+export async function saveResults(
+  files: ResultFile[],
+  bridge: ActionBridge,
+  gap = DOWNLOAD_GAP,
+): Promise<{ saved: number; failed: Array<{ name: string; reason: string }> } | null> {
+  const folder = bridge.tauri ? await bridge.folderDialog() : "";
+  if (folder === null) return null;
+  const failed: Array<{ name: string; reason: string }> = [];
+  for (const [index, file] of files.entries()) {
+    const name = fileName(file);
+    try {
+      if (!bridge.tauri) {
+        if (index) await new Promise((resolve) => setTimeout(resolve, gap));
+        bridge.browserDownload(file.url, name);
+        continue;
+      }
+      const to = `${folder.replace(/[\\/]$/, "")}${folder.includes("\\") ? "\\" : "/"}${name}`;
+      if (bridge.remoteBackend) {
+        await bridge.invoke("save_result_bytes", await bridge.fetchBytes(file.url), {
+          headers: { "x-rf-path": encodeURIComponent(to), "x-rf-keep": "1" },
+        });
+      } else {
+        await bridge.invoke("save_result_copy", { from: file.path, to, keep: true });
+      }
+    } catch (err) {
+      failed.push({ name, reason: err instanceof Error ? err.message : String(err) });
+    }
+  }
+  return { saved: files.length - failed.length, failed };
+}
+
+/** The files that failed, as one name for a message: "a.png (+2)". */
+export const failedName = (failed: Array<{ name: string }>): string =>
+  failed[0].name + (failed.length > 1 ? ` (+${failed.length - 1})` : "");
 
 /** Save bytes the page made (a WAV rendered from MIDI, an exported 3D model). */
 export async function saveBytes(

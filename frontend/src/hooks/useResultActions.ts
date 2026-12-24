@@ -1,13 +1,15 @@
 import { useMemo } from "react";
-import { invokeTauri, isTauri, mediaUrl } from "@/api/client";
+import { invokeTauri, isTauri, mediaUrl, pickFolder } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
 import {
   canReveal,
   copyText,
+  failedName,
   fileName,
   revealResult,
   saveBytes,
   saveResult,
+  saveResults,
   type ActionBridge,
   type ResultFile,
 } from "@/lib/resultActions";
@@ -31,6 +33,7 @@ export function useResultActions() {
         const { save } = await import("@tauri-apps/plugin-dialog");
         return (await save({ defaultPath: defaultName })) ?? null;
       },
+      folderDialog: () => pickFolder(),
       fetchBytes: async (url) => {
         const response = await fetch(mediaUrl(url));
         if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
@@ -64,6 +67,25 @@ export function useResultActions() {
             reason: err instanceof Error ? err.message : String(err),
           }),
         );
+      }
+    },
+    /** Copies of several files: into one folder in the desktop app, downloads in a browser. */
+    saveMany: async (files: ResultFile[]) => {
+      try {
+        const outcome = await saveResults(files, bridge);
+        if (!outcome) return;
+        if (bridge.tauri && outcome.saved)
+          pushToast("success", t("Saved files: {count}", { count: outcome.saved }));
+        if (outcome.failed.length)
+          pushToast(
+            "error",
+            t("Could not save {name}: {reason}", {
+              name: failedName(outcome.failed),
+              reason: outcome.failed[0].reason,
+            }),
+          );
+      } catch (err) {
+        pushToast("error", err instanceof Error ? err.message : String(err));
       }
     },
     /** Save bytes made in the page under a suggested name. */

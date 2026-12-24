@@ -606,6 +606,8 @@ The **Video**, **3D** and **Audio** workspaces in the sidebar each list their
 installed models. Each shows only what its ComfyUI workflow uses:
 video models take a prompt, size, length, frame rate and an optional start image
 (asked for in the middle of the page before the first result, then in the settings);
+models that can also end on a given picture show an optional **End image** beside it
+once there is a start image;
 audio models a description, duration, lyrics (ACE Step) and an optional input clip;
 3D models an input image and no prompt. Audio plays in a waveform player with seek
 and zoom; 3D models (glTF, OBJ, STL, PLY, 3MF and Gaussian splats) open in a viewer you
@@ -891,6 +893,11 @@ Select a result to see its prompt and settings, and use:
 - **Save a copy**, **Save as...** (video and audio) and **Show in folder** (desktop app).
 - **Delete**: asks first, then removes the file.
 
+**Select** marks several files on the page for one action: click a file to check or uncheck it, Shift+click to check
+everything from the last one to it, or press Ctrl+A for the whole page. **Save a copy** puts them into a folder you choose
+(desktop app; a file already there is never replaced) or downloads them one after another (browser), **Delete** asks once
+for all of them, and **Clear** unchecks them. **Done** or Escape ends it.
+
 **Slideshow** shows the page's results one after another, every 3, 5 or 10 seconds; the arrow keys move, Space pauses.
 Clear the thumbnails under [Settings → Maintenance](settings.md#cache-storage).
 
@@ -940,6 +947,8 @@ Clear the thumbnails under [Settings → Maintenance](settings.md#cache-storage)
   **Image**, **Video**, **3D** and **Audio**. With none on, it reads **Can make: text only** and Chat only talks.
   **Image** makes or edits a picture when you ask. With **Draft only** (under **Image** while it is on), Chat writes the
   prompt instead and the reply offers **Apply prompt to Images**. The same list holds **Vision** and **Review**.
+- **Changing a message you sent:** the pencil below it opens its text. **Send again** (or Enter) replaces the message,
+  removes everything after it and asks the model again; its pictures stay. **Cancel** or Escape leaves it as it was.
 - **Chat vision:** attach images with **Attach image** in the message box, or with **Attach latest generated image** or
   **Attach image from Gallery** under **More options** (the three dots) beside it.
   Models with a matching GGUF vision projector inspect images directly; text-only models use the selected

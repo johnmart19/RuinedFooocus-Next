@@ -610,6 +610,9 @@ export function AudioCppBrowser({
             )}
             <FitBadge fits={version ? fitsGpu(version) : null} />
             {entry.runs_on === "cpu" && <Badge>{t("Runs on {backend}", { backend: "CPU" })}</Badge>}
+            {entry.support === "supported" && !entry.verified && (
+              <Badge title={t(UNTESTED_HINT)}>{t("Not tested here")}</Badge>
+            )}
             {entry.support === "experimental" && (
               <Badge tone="warning" title={t(entry.support_note || "Experimental")}>
                 {t("Experimental")}

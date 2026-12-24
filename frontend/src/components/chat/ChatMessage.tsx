@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   Bot,
   Copy,
   FileText,
   Loader2,
+  Pencil,
   RotateCcw,
   Volume2,
   Wand2,
@@ -118,6 +119,70 @@ function Reply({
   });
 }
 
+/** The user's own message as a text box, to ask it differently. */
+function MessageEditor({
+  text,
+  blocked,
+  onCancel,
+  onSend,
+}: {
+  text: string;
+  /** A reply is being written: nothing can be sent now. */
+  blocked: boolean;
+  onCancel: () => void;
+  onSend: (text: string) => void;
+}) {
+  const { t } = useI18n();
+  const [draft, setDraft] = useState(text);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    box.current?.focus();
+    box.current?.setSelectionRange(text.length, text.length);
+  }, [text]);
+  const ready = Boolean(draft.trim()) && !blocked;
+  const send = () => ready && onSend(draft.trim());
+  return (
+    <div className="space-y-2">
+      <textarea
+        ref={box}
+        value={draft}
+        rows={3}
+        aria-label={t("Message")}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          // Both keys also belong to Japanese, Chinese and Korean input.
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            send();
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            onCancel();
+          }
+        }}
+        className="rf-input field-sizing-content max-h-80 min-h-20 w-full resize-none px-3 py-2 text-sm leading-relaxed"
+      />
+      <div className="flex flex-wrap justify-end gap-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rf-btn-secondary min-h-8 cursor-pointer px-3 text-[0.8125rem]"
+        >
+          {t("Cancel")}
+        </button>
+        <button
+          type="button"
+          disabled={!ready}
+          onClick={send}
+          className="rf-btn-primary min-h-8 cursor-pointer px-3 text-[0.8125rem]"
+        >
+          {t("Send again")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** One message: the user's in a bubble on the right, the reply as plain text beside the
  * assistant's picture, with its sources, its actions and what went wrong. */
 export function ChatMessage({
@@ -133,6 +198,7 @@ export function ChatMessage({
   onCopy,
   onReadAloud,
   onRegenerate,
+  onEdit,
   onApplyPrompt,
 }: {
   message: ChatMsg;
@@ -149,10 +215,21 @@ export function ChatMessage({
   onCopy: () => void;
   onReadAloud?: () => void;
   onRegenerate: () => void;
+  /** Sends the user's message again with this text, in place of the old one. */
+  onEdit: (text: string) => void;
   onApplyPrompt: (prompt: string) => void;
 }) {
   const { t } = useI18n();
   const mine = m.role === "user";
+  const [editing, setEditing] = useState(false);
+  const bubble = useRef<HTMLDivElement>(null);
+  const cancelEdit = () => {
+    setEditing(false);
+    // The pencil is back once the box is gone.
+    requestAnimationFrame(() =>
+      bubble.current?.querySelector<HTMLElement>("[data-edit]")?.focus({ preventScroll: true }),
+    );
+  };
   const writing = streaming && last;
   const stopped = m.failed === t("Stopped.");
   // Kept in place while a reply is written, so nothing moves when it ends.
@@ -163,6 +240,9 @@ export function ChatMessage({
       } ${streaming ? "invisible" : ""} ${mine ? "justify-end" : "-ml-2"}`}
     >
       <IconButton icon={Copy} label={t("Copy")} onClick={onCopy} />
+      {mine && (
+        <IconButton icon={Pencil} label={t("Edit")} data-edit onClick={() => setEditing(true)} />
+      )}
       {onReadAloud && <IconButton icon={Volume2} label={t("Read aloud")} onClick={onReadAloud} />}
       {!mine && last && !m.failed && (
         <IconButton icon={RotateCcw} label={t("Regenerate")} onClick={onRegenerate} />
@@ -172,7 +252,12 @@ export function ChatMessage({
 
   if (mine) {
     return (
-      <div className={`group ml-auto w-fit max-w-[85%] ${m.compacted ? "opacity-60" : ""}`}>
+      <div
+        ref={bubble}
+        className={`group ml-auto max-w-[85%] ${editing ? "w-full" : "w-fit"} ${
+          m.compacted && !editing ? "opacity-60" : ""
+        }`}
+      >
         <div className="rounded-2xl rounded-br-md bg-[var(--rf-bg-selected)] px-4 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap">
           {m.images && m.images.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-2">
@@ -194,9 +279,21 @@ export function ChatMessage({
               ))}
             </div>
           )}
-          {m.content}
+          {editing ? (
+            <MessageEditor
+              text={m.content}
+              blocked={streaming}
+              onCancel={cancelEdit}
+              onSend={(text) => {
+                setEditing(false);
+                onEdit(text);
+              }}
+            />
+          ) : (
+            m.content
+          )}
         </div>
-        {actions}
+        {!editing && actions}
       </div>
     );
   }

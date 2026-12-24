@@ -24,6 +24,26 @@ export function replyReserve(context: number, maxTokens: number): number {
   return Math.min(Math.max(256, maxTokens || 1024), Math.floor(context / 4));
 }
 
+/** The last turn's use, with these messages as the conversation instead of the counted ones. */
+export function usageWith(
+  usage: ContextUsage | null,
+  messages: Array<{ content: string; compacted?: boolean }>,
+): ContextUsage | null {
+  if (!usage) return null;
+  const size = messages.reduce(
+    (sum, message) => sum + (message.compacted ? 0 : estimateTokens(message.content)),
+    0,
+  );
+  const { messages: counted = 0, summary = 0 } = usage.parts;
+  return {
+    ...usage,
+    prompt: Math.max(0, usage.prompt - counted - summary) + size,
+    reply: 0,
+    cached: 0,
+    parts: { ...usage.parts, messages: size, summary: 0 },
+  };
+}
+
 /** Whether the next turn would pass the compaction point (percent of the context). */
 export function needsCompaction(
   usage: ContextUsage | null,

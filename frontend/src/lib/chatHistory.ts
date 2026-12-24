@@ -63,6 +63,20 @@ export function chatTitle(messages: Array<{ role: string; content: string }>): s
   return line.length > 60 ? `${line.slice(0, 57)}...` : line;
 }
 
+/** The conversation with one of the user's messages rewritten: what followed is gone, its
+ * attachments stay. A summary that covered it is gone too, so the messages that summary
+ * stood in for are sent to the model again. */
+export function withMessageEdited<
+  M extends { role: string; content: string; summary?: boolean; compacted?: boolean },
+>(messages: M[], index: number, text: string): M[] {
+  const kept = [...messages.slice(0, index), { ...messages[index], content: text }];
+  // An earlier summary still covers what stands before it.
+  const summary = kept.findLastIndex((message) => message.summary);
+  return kept.map((message, at) =>
+    at >= summary && message.compacted ? { ...message, compacted: undefined } : message,
+  );
+}
+
 const JOB = /\[\[rf-job:(-?\d+)\]\]/g;
 
 /** Job numbers in a chat's replies. */

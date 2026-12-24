@@ -119,3 +119,36 @@ test("a job started right after a restart is not called gone", () => {
   const shown = history.forgetEarlierJobs(chat, 1).map((item) => item.content);
   assert.deepEqual(shown, ["old [[rf-job:-1]]", "new [[rf-job:1]]"]);
 });
+
+test("an edited message replaces the old one and everything after it", () => {
+  const chat = [
+    message("user", "a cat"),
+    message("assistant", "here"),
+    { ...message("user", "make it red"), images: ["cat.png"] },
+    message("assistant", "done"),
+    message("user", "thanks"),
+  ];
+  const edited = history.withMessageEdited(chat, 2, "make it blue");
+  assert.deepEqual(edited.slice(0, 2), chat.slice(0, 2));
+  assert.deepEqual(edited.slice(2), [{ ...message("user", "make it blue"), images: ["cat.png"] }]);
+  assert.equal(chat[2].content, "make it red");
+});
+
+test("messages are sent again when the summary that stood in for them is dropped", () => {
+  const old = (role: string, content: string) => ({ ...message(role, content), compacted: true });
+  const summary = { ...message("assistant", "so far"), summary: true };
+  const sent = (messages: Array<{ content: string; compacted?: boolean }>) =>
+    messages.filter((row) => !row.compacted).map((row) => row.content);
+  const once = [
+    old("user", "a"),
+    old("assistant", "b"),
+    old("user", "c"),
+    summary,
+    message("user", "d"),
+  ];
+  assert.deepEqual(sent(history.withMessageEdited(once, 2, "C")), ["a", "b", "C"]);
+  assert.deepEqual(sent(history.withMessageEdited(once, 4, "D")), ["so far", "D"]);
+  // Compacted twice: the first summary covers what stands before it again.
+  const twice = [old("user", "a"), { ...summary, compacted: true }, old("user", "b"), summary];
+  assert.deepEqual(sent(history.withMessageEdited(twice, 2, "B")), ["so far", "B"]);
+});

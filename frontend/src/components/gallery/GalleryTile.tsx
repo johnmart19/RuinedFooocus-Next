@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Box, FileMusic, Music, Play } from "lucide-react";
+import { Box, Check, FileMusic, Music, Play } from "lucide-react";
 import { mediaUrl } from "@/api/client";
 import type { GalleryItem } from "@/api/types";
 import { itemTitle, madeText, madeTime, shortModel, toolName } from "@/components/gallery/itemText";
@@ -14,15 +14,19 @@ const seconds = (value: number) => `${value.toFixed(1)} s`;
 export function GalleryTile({
   item,
   selected,
+  picked,
   onSelect,
   onOpen,
 }: {
   item: GalleryItem;
   selected: boolean;
-  onSelect: () => void;
+  /** While several files are being selected: whether this one is. */
+  picked?: boolean;
+  onSelect: (range: boolean) => void;
   onOpen: () => void;
 }) {
   const { t } = useI18n();
+  const picking = picked !== undefined;
   const locale = useAppStore((s) => s.locale);
   const title = itemTitle(item, t, locale);
   const tool = toolName(item.model);
@@ -33,16 +37,30 @@ export function GalleryTile({
   return (
     <button
       type="button"
-      onClick={onSelect}
-      onDoubleClick={onOpen}
+      onClick={(event) => onSelect(event.shiftKey)}
+      onDoubleClick={picking ? undefined : onOpen}
       title={item.prompt || item.filename}
       aria-label={`${title}, ${item.filename}`}
-      aria-pressed={selected}
-      data-selected={selected}
+      role={picking ? "checkbox" : undefined}
+      aria-checked={picked}
+      aria-pressed={picking ? undefined : selected}
+      data-selected={picking ? picked : selected}
       className="rf-card flex cursor-pointer flex-col text-left"
     >
       <span className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-[var(--rf-bg-input)]">
         <TilePicture item={item} />
+        {picking && (
+          <span
+            aria-hidden
+            className={`absolute top-1.5 right-1.5 grid h-6 w-6 place-items-center rounded-full border-2 ${
+              picked
+                ? "border-[var(--rf-accent)] bg-[var(--rf-accent-fill)] text-[var(--rf-on-accent)]"
+                : "border-white bg-black/50"
+            }`}
+          >
+            {picked && <Check className="h-4 w-4" strokeWidth={3} />}
+          </span>
+        )}
         {item.kind === "video" ? (
           <TileBadge icon={<Play className="h-3 w-3" />}>
             {item.duration ? seconds(item.duration) : t("Video")}

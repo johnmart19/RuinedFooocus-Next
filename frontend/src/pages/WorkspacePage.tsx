@@ -483,6 +483,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
       selectedWorkflow: "",
       templateValues: {},
       startImage: null,
+      endImage: null,
       inputVideo: null,
       inputAudio: null,
     });

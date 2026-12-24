@@ -1,9 +1,11 @@
+import { Fragment } from "react";
 import type { MediaSettings } from "@/api/types";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import type { InputKind } from "@/components/workspace/stageInputs";
 import { useI18n } from "@/i18n/useI18n";
 import {
   inputFieldHint,
+  takesEndImage,
   type DerivedCapabilities,
   type WorkspaceDraft,
 } from "@/lib/workspaceCapabilities";
@@ -41,18 +43,37 @@ export function MediaInputs({
       {kinds.map((kind) => {
         const hint = inputFieldHint(media, kind);
         return (
-          <MediaDropZone
-            key={kind}
-            kind={kind}
-            label={labels[kind]}
-            accept={`${kind}/*`}
-            field={FIELDS[kind]}
-            pickFromGallery
-            hint={hint ? t(hint) : null}
-            required={required[kind]}
-            value={draft[FIELDS[kind]]}
-            onChange={(next) => onUpdateDraft({ [FIELDS[kind]]: next })}
-          />
+          <Fragment key={kind}>
+            <MediaDropZone
+              kind={kind}
+              label={labels[kind]}
+              accept={`${kind}/*`}
+              field={FIELDS[kind]}
+              pickFromGallery
+              hint={hint ? t(hint) : null}
+              required={required[kind]}
+              value={draft[FIELDS[kind]]}
+              onChange={(next) =>
+                onUpdateDraft({
+                  [FIELDS[kind]]: next,
+                  // An end image alone has no use.
+                  ...(kind === "image" && !next ? { endImage: null } : {}),
+                })
+              }
+            />
+            {kind === "image" && takesEndImage(caps, draft) && (
+              <MediaDropZone
+                kind="image"
+                label={t("End image")}
+                accept="image/*"
+                field="endImage"
+                pickFromGallery
+                hint={`${t("Optional.")} ${t("The clip ends on this picture.")}`}
+                value={draft.endImage ?? null}
+                onChange={(endImage) => onUpdateDraft({ endImage })}
+              />
+            )}
+          </Fragment>
         );
       })}
     </>

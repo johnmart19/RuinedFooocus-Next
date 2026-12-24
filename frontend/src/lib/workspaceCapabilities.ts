@@ -141,6 +141,8 @@ export interface WorkspaceDraft {
   /** audio.cpp speech: play while it generates, where the model streams. */
   streamAudio: boolean;
   startImage: MediaRef | null;
+  /** The picture the clip ends on; only together with a start image. */
+  endImage: MediaRef | null;
   inputVideo: MediaRef | null;
   inputAudio: MediaRef | null;
   inputVoice: MediaRef | null;
@@ -173,6 +175,7 @@ export interface DerivedCapabilities {
   audioDurationRange: MediaRange | null;
   supportsMediaImage: boolean;
   requiresMediaImage: boolean;
+  supportsEndImage: boolean;
   supportsMediaVideo: boolean;
   requiresMediaVideo: boolean;
   requiresMediaAudio: boolean;
@@ -280,6 +283,7 @@ export function createDefaultDraft(defaults?: Record<string, unknown> | null): W
     audioDuration: 0,
     streamAudio: true,
     startImage: null,
+    endImage: null,
     inputVideo: null,
     inputAudio: null,
     inputVoice: null,
@@ -750,6 +754,12 @@ export function inputFieldHint(entry: MediaEntry, kind: string): string | null {
   return "Optional.";
 }
 
+/** Whether the end image applies now: the model takes one and there is a start image. */
+export const takesEndImage = (
+  caps: Pick<DerivedCapabilities, "supportsEndImage">,
+  draft: Pick<WorkspaceDraft, "startImage">,
+): boolean => caps.supportsEndImage && Boolean(draft.startImage);
+
 const OPTIONAL_WITH: Record<string, string> = {
   "video+image": "Optional video (with an image)",
   "audio+image": "Optional audio (with an image)",
@@ -859,6 +869,7 @@ export function deriveCapabilities(
       : Boolean(
           media?.from_image && !media?.from_prompt && !media?.from_video && !media?.from_audio,
         ),
+    supportsEndImage: Boolean(media?.from_image) && media?.end_image === true,
     supportsMediaVideo: Boolean(media?.from_video),
     requiresMediaVideo: media?.needs
       ? media.needs.includes("video")

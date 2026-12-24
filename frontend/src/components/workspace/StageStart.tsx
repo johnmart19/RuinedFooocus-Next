@@ -15,10 +15,11 @@ import { stageInputs } from "@/components/workspace/stageInputs";
 import { PICTURES_FOR_3D, startFor, VIEWS_FOR_3D } from "@/components/workspace/startPrompts";
 import { useI18n } from "@/i18n/useI18n";
 import { revealField } from "@/lib/revealField";
-import type {
-  DerivedCapabilities,
-  ValidationIssue,
-  WorkspaceDraft,
+import {
+  takesEndImage,
+  type DerivedCapabilities,
+  type ValidationIssue,
+  type WorkspaceDraft,
 } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
@@ -160,6 +161,7 @@ export function StageStart({
           : t(start.hint)
         : null;
   const inputs = stageInputs(caps, media);
+  const fields = inputs.length + (inputs.includes("image") && takesEndImage(caps, draft) ? 1 : 0);
   const examples = dialogueExample ? [dialogueExample] : promptHint ? [] : start.examples;
 
   return (
@@ -188,7 +190,7 @@ export function StageStart({
 
       {inputs.length > 0 && media && (
         <div
-          className={`mx-auto grid gap-4 ${inputs.length > 1 ? "max-w-2xl sm:grid-cols-2" : "max-w-sm"}`}
+          className={`mx-auto grid gap-4 ${fields > 1 ? "max-w-2xl sm:grid-cols-2" : "max-w-sm"}`}
         >
           <MediaInputs
             kinds={inputs}
