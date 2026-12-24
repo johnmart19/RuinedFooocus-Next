@@ -142,9 +142,9 @@ function speakerLabel(speaker: string, format: string | undefined, n: number): s
 }
 
 /** A choice written like code as words: "surface net" → "Surface net", "img_to_img" → "Img to
- * img". Names people look up (samplers, codecs, short forms such as udf) stay as they are. */
+ * img". Names people look up (samplers, codecs, adapters, short forms such as udf) stay as they are. */
 function choiceWords(option: string, choice: string): string {
-  if (/sampler|scheduler|dtype|codec/i.test(option)) return choice;
+  if (/sampler|scheduler|dtype|codec|lora/i.test(option)) return choice;
   if (!/^[a-z]+(?:[ _][a-z]+)*$/.test(choice)) return choice;
   if (choice.length < 4 && !["on", "off", "low", "max", "min"].includes(choice)) return choice;
   const words = choice.replace(/_/g, " ");

@@ -240,8 +240,8 @@ not (`ruinedfooocus/backends/audiocpp/`):
     Changing adapters reuses the loaded session. Fixed and switching are mutually
     exclusive: the switch chooses which.
   - **Runtime:** controls come from the installed release's spec only. Drama 3
-    has its slot since v0.9.9; the switch was tested with stand-in specs, not with
-    a real tower adapter.
+    has its slot since v0.9.9; the switch ran on the GPU with made-up adapters (A, B,
+    A, None in one session), not with a trained one.
 - **Streaming** (`models.streams`: `tts`, `design`, `clone` of families with a
   streaming mode): the server config gets a second, streaming-mode entry per
   model (`<id>+stream`). With **Play while generating** on (default), the job runs

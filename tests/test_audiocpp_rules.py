@@ -458,6 +458,19 @@ class VerifiedTests(unittest.TestCase):
         self.assertEqual(asked, [f"{runtime.RELEASES_API}/tags/v1"])
 
 
+class MemoryEstimateTests(unittest.TestCase):
+    def test_every_part_a_model_loads_counts(self):
+        from ruinedfooocus.backends.audiocpp import models
+
+        gib = 1024**3
+        ids = {"auk_base_f32": 7, "auk_qwen_bf16": 6, "auk_vae_f32": 1}
+        packages = [{"id": name} for name in ids]
+        spec = {"family": "auk", "packages": packages}
+        sizes = {name: {"weight_bytes": size * gib} for name, size in ids.items()}
+        found = models._estimated_vram_bytes(spec, packages[0], packages, sizes)
+        self.assertGreater(found, 14 * gib)
+
+
 class EmptyFolderTests(unittest.TestCase):
     def test_only_empty_folders_inside_the_models_folder_go(self):
         import tempfile

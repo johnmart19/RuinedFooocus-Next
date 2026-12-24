@@ -1601,12 +1601,16 @@ def _estimated_vram_bytes(spec, package, spec_packages, sizes_by_id):
     weight_bytes = sizes_by_id.get(package["id"], {}).get("weight_bytes")
     if weight_bytes is None:
         return None
-    comp_bytes = [
-        sizes_by_id[p["id"]]["weight_bytes"]
-        for p in spec_packages
-        if is_component(spec, p) and sizes_by_id.get(p["id"], {}).get("weight_bytes")
-    ]
-    companion = min(comp_bytes) if comp_bytes else 0
+
+    def weights(parts):
+        found = [sizes_by_id.get(p["id"], {}).get("weight_bytes") for p in parts]
+        return [size for size in found if size]
+
+    # The parts it always loads count together (AuK: a 7 GB text model and its VAE);
+    # where one of several versions is chosen, the smallest.
+    needed = [p for p in _required_components(spec, package) if is_component(spec, p)]
+    parts = weights(needed) or weights(p for p in spec_packages if is_component(spec, p))
+    companion = sum(parts) if needed else min(parts, default=0)
     overhead = max(512 * 1024**2, int(weight_bytes * 0.2))
     return weight_bytes + companion + overhead
 
