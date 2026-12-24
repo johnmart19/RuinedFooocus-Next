@@ -12,6 +12,7 @@ class BackendWebSocket {
   private reconnectTimer: number | null = null;
   private pingTimer: number | null = null;
   private stopped = false;
+  private url = "";
 
   get connected(): boolean {
     return this.ws?.readyState === WebSocket.OPEN;
@@ -37,19 +38,20 @@ class BackendWebSocket {
 
   private openSocket() {
     if (this.stopped) return;
-    if (
-      this.ws &&
-      (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)
-    ) {
-      return;
-    }
+    if (this.reconnectTimer !== null) window.clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
     const base = getApiBaseUrl().replace(/^http/, "ws");
     const token = getSessionToken();
     const url = token
       ? `${base}/api/v1/ws?token=${encodeURIComponent(token)}`
       : `${base}/api/v1/ws`;
+    if (this.ws && this.ws.readyState <= WebSocket.OPEN) {
+      if (this.url === url) return;
+      this.ws.close(); // Another backend, or another login: its events are not ours.
+    }
     const socket = new WebSocket(url);
     this.ws = socket;
+    this.url = url;
 
     socket.onopen = () => {
       if (this.pingTimer !== null) window.clearInterval(this.pingTimer);
@@ -61,6 +63,7 @@ class BackendWebSocket {
     };
 
     socket.onmessage = (evt) => {
+      if (this.ws !== socket) return;
       try {
         const parsed = JSON.parse(evt.data);
         for (const listener of this.listeners) {
@@ -72,6 +75,7 @@ class BackendWebSocket {
     };
 
     socket.onclose = () => {
+      if (this.ws !== socket) return; // Replaced: the new one has its own timers.
       if (this.pingTimer !== null) {
         window.clearInterval(this.pingTimer);
         this.pingTimer = null;

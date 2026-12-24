@@ -58,7 +58,8 @@ export const GalleryPage: React.FC = () => {
   const { t } = useI18n();
   const locale = useAppStore((s) => s.locale);
   const replayInCreate = useAppStore((s) => s.replayInCreate);
-  const recentJobsCount = useAppStore((s) => s.recentJobs.length);
+  const finishedJobs = useAppStore((s) => s.finishedJobs);
+  const shownJobs = useRef(finishedJobs);
   const pushToast = useAppStore((s) => s.pushToast);
 
   const [items, setItems] = useState<GalleryItem[]>([]);
@@ -198,11 +199,12 @@ export const GalleryPage: React.FC = () => {
 
   // New finished jobs refresh the page being viewed.
   useEffect(() => {
-    if (recentJobsCount > 0) {
+    if (shownJobs.current !== finishedJobs) {
+      shownJobs.current = finishedJobs;
       // oxlint-disable-next-line react/set-state-in-effect -- loadGallery raises its loading flag before fetching
       onJobFinished();
     }
-  }, [recentJobsCount]);
+  }, [finishedJobs]);
 
   const selectedPath = selected?.path;
   const metaForSelection = selectedPath && loadedMeta?.path === selectedPath ? loadedMeta : null;

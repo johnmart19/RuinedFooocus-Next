@@ -84,34 +84,23 @@ impl BackendProcessManager {
         info
     }
 
-    fn kill_child(&self) {
-        let mut child_opt = {
+    /// Stop the running backend. Returns the number of the start that may follow: a
+    /// later stop or start makes it out of date.
+    fn kill_child(&self) -> u64 {
+        let (child, generation) = {
             let mut state = self.inner.lock().unwrap();
             state.generation += 1;
-            state.child.take()
+            (state.child.take(), state.generation)
         };
-        if let Some(mut child) = child_opt.take() {
-            let pid = child.id();
-            #[cfg(target_os = "windows")]
-            {
-                let _ = Command::new("taskkill")
-                    .args(["/PID", &pid.to_string(), "/T", "/F"])
-                    .stdout(Stdio::null())
-                    .stderr(Stdio::null())
-                    .status();
-            }
-            #[cfg(unix)]
-            {
-                // The backend leads its own process group (see `start`): end all of it.
-                let _ = Command::new("kill")
-                    .args(["-KILL", "--", &format!("-{pid}")])
-                    .stdout(Stdio::null())
-                    .stderr(Stdio::null())
-                    .status();
-            }
-            let _ = child.kill();
-            let _ = child.wait();
+        if let Some(child) = child {
+            end_process(child);
         }
+        generation
+    }
+
+    /// Whether another start, a remote connection or the end of the app came since.
+    fn outdated(&self, generation: u64) -> bool {
+        self.inner.lock().unwrap().generation != generation
     }
 
     fn start_local(&self, app: AppHandle) {
@@ -120,7 +109,7 @@ impl BackendProcessManager {
 
     /// Start the local backend; `repair` reinstalls every package first.
     fn start_backend(&self, app: AppHandle, repair: bool) {
-        self.kill_child();
+        let generation = self.kill_child();
 
         if let Ok(remote_url) = std::env::var("RF_BACKEND_URL") {
             let trimmed = remote_url.trim().trim_end_matches('/').to_string();
@@ -141,6 +130,13 @@ impl BackendProcessManager {
                 return;
             }
         }
+
+        {
+            let mut state = self.inner.lock().unwrap();
+            state.info.status = "starting".into();
+            state.info.error = None;
+        }
+        self.emit_status(&app);
 
         let found = find_repo_root(&app).or_else(|| {
             // An installed app (MSI, setup.exe, .deb, AppImage) carries RF itself.
@@ -168,6 +164,9 @@ impl BackendProcessManager {
             return;
         };
 
+        if self.outdated(generation) {
+            return;
+        }
         if let Err(error) = ensure_venv(&root) {
             {
                 let mut state = self.inner.lock().unwrap();
@@ -183,8 +182,11 @@ impl BackendProcessManager {
         let token = Uuid::new_v4().to_string();
         let url = format!("http://127.0.0.1:{}", port);
 
-        let generation = {
+        {
             let mut state = self.inner.lock().unwrap();
+            if state.generation != generation {
+                return; // Restart was clicked again: that start goes on.
+            }
             state.logs.clear();
             state.info = BackendInfo {
                 url: url.clone(),
@@ -194,8 +196,7 @@ impl BackendProcessManager {
                 error: None,
                 logs: Vec::new(),
             };
-            state.generation
-        };
+        }
         self.push_log(
             &app,
             format!("Starting backend ({}) on {} ...", python.display(), url),
@@ -252,7 +253,13 @@ impl BackendProcessManager {
                 let stderr = child.stderr.take();
                 {
                     let mut state = self.inner.lock().unwrap();
-                    state.child = Some(child);
+                    if state.generation == generation {
+                        state.child = Some(child);
+                    } else {
+                        drop(state);
+                        end_process(child); // Nobody would stop it later.
+                        return;
+                    }
                 }
 
                 if let Some(out) = stdout {
@@ -282,12 +289,16 @@ impl BackendProcessManager {
                                 mgr.push_log_record(&app_handle, cleaned, false, is_cr);
                             }
                         }
-                        // Process stdout closed — check if it exited unexpectedly.
+                        // Its output closed without a stop or restart: it ended by itself.
                         let mut state = mgr.inner.lock().unwrap();
-                        if state.generation == generation && state.info.status == "starting" {
+                        if state.generation == generation && state.info.status != "error" {
+                            let message = if state.info.status == "starting" {
+                                "Backend process exited before becoming ready."
+                            } else {
+                                "RuinedFooocus stopped unexpectedly. Restart it to go on."
+                            };
                             state.info.status = "error".into();
-                            state.info.error =
-                                Some("Backend process exited before becoming ready.".into());
+                            state.info.error = Some(message.into());
                             drop(state);
                             mgr.emit_status(&app_handle);
                         }
@@ -322,6 +333,32 @@ impl BackendProcessManager {
             }
         }
     }
+}
+
+/// End a backend and everything it started.
+fn end_process(mut child: Child) {
+    let pid = child.id();
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        let _ = Command::new("taskkill")
+            .args(["/PID", &pid.to_string(), "/T", "/F"])
+            .creation_flags(0x08000000) // No console window.
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+    #[cfg(unix)]
+    {
+        // The backend leads its own process group (see `start_backend`): end all of it.
+        let _ = Command::new("kill")
+            .args(["-KILL", "--", &format!("-{pid}")])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+    let _ = child.kill();
+    let _ = child.wait();
 }
 
 /// Records of a child's output, decoded lossily and split on `\n` or `\r`
@@ -1018,7 +1055,9 @@ pub fn run() {
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
-            mgr_setup.start_local(handle);
+            // Off the main thread: the first start copies the bundled files, and the
+            // window should show that instead of standing still.
+            std::thread::spawn(move || mgr_setup.start_local(handle));
             Ok(())
         })
         .build(tauri::generate_context!())

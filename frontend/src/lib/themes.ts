@@ -326,10 +326,6 @@ export function themeTokens(id: string, look: Pick<Look, "accent" | "glow">) {
         surfaces["bg-panel"],
       ]),
       accent: accentShown,
-      "accent-hover": toHex({
-        ...toLch(accentShown),
-        l: toLch(accentShown).l + (dark ? 0.06 : -0.05),
-      }),
       "accent-soft": `color-mix(in srgb, ${accentShown} ${soft * 100}%, transparent)`,
       "accent-text": text(accent, 4.5, [...grounds, ...chosen]),
       "accent-fill": fill,

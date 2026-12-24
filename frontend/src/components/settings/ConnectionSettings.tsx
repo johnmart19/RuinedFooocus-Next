@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Plug, Terminal } from "lucide-react";
-import { invokeTauri, isTauri, setApiConnection } from "@/api/client";
+import { checkBackend, invokeTauri, isTauri, setApiConnection } from "@/api/client";
 import type { BackendInfo } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { KeyRow } from "@/components/settings/KeyRow";
@@ -35,15 +35,15 @@ export function ConnectionSettings({
 
   const connect = async () => {
     try {
+      await checkBackend(url, token);
       if (isTauri()) {
         const updated = await invokeTauri<BackendInfo>("connect_remote_backend", { url, token });
         useAppStore.setState({ backend: updated });
       }
       setApiConnection(url, token);
-      await refreshBootstrap();
-      pushToast("success", t("Connected to backend."));
+      if (await refreshBootstrap()) pushToast("success", t("Connected to backend."));
     } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Failed to connect.");
+      pushToast("error", t(err instanceof Error ? err.message : "Failed to connect."));
     }
   };
 

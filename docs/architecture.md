@@ -71,7 +71,7 @@ contracts. They retain worker/API ownership rather than introducing another exec
 capability/precedence policy; the Chat status route reports it without constructing
 a Chat runtime.
 
-The native image pin is ComfyUI v0.48.2, `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`.
+The native image pin is ComfyUI v0.50.0 (`git_repos` in `app/bootstrap.py`).
 The image and optional Chat boundary owns
 product scope; native registrations do not automatically become RF features.
 `backends/comfy/comfy_compat.py` translates finalized launch/profile choices,

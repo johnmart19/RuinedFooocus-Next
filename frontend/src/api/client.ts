@@ -151,6 +151,34 @@ export async function pickFile(
 /** The page's language, for requests that don't go through apiFetch (streams, sound). */
 export const getActiveLocale = (): string => activeLocale || "en";
 
+/** FastAPI's own checks answer with a list of {loc, msg}: as one readable line. */
+export function errorText(detail: unknown): string | null {
+  if (typeof detail === "string") return detail;
+  if (!Array.isArray(detail)) return null;
+  const parts = detail.map((item: { loc?: unknown[]; msg?: string }) =>
+    [item?.loc?.filter((part) => part !== "body").join("."), item?.msg].filter(Boolean).join(": "),
+  );
+  return parts.filter(Boolean).join("; ") || null;
+}
+
+/** Ask a backend who we are there before leaving the present one. Throws with the reason. */
+export async function checkBackend(address: string, token: string): Promise<void> {
+  const url = address.trim().replace(/\/+$/, "");
+  let answer: Response;
+  try {
+    answer = await fetch(`${url}/api/v1/auth/me`, {
+      headers: token.trim() ? { "X-RF-Token": token.trim() } : {},
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch {
+    throw new Error("No RuinedFooocus answers at this address.");
+  }
+  const body = (await answer.json().catch(() => null)) as { authenticated?: unknown } | null;
+  if (!answer.ok || !body || !("authenticated" in body)) {
+    throw new Error("No RuinedFooocus answers at this address.");
+  }
+}
+
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   // Wait first: the token comes with the address, and a request sent without it
   // is refused as unauthenticated.
@@ -181,7 +209,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     let message = `${resp.status} ${resp.statusText}`;
     try {
       const body = await resp.json();
-      message = body?.detail || body?.error?.message || message;
+      message = errorText(body?.detail) || body?.error?.message || message;
     } catch {
       // ignore non-json error
     }

@@ -1,6 +1,6 @@
 # Reusing ComfyUI platform support
 
-Embedded ComfyUI is pinned to v0.48.2, `d17e3b67206f516a278a7b4b22bd312cdb0ec2ca`; the
+Embedded ComfyUI is pinned to v0.50.0 (`git_repos` in `app/bootstrap.py`); the
 adoption contract covers its packages and new families.
 Bootstrap reconciles the vendor checkout on normal startup; an active runtime must
 finish before its source changes. RF reuses ComfyUI's compute path directly, including
@@ -24,10 +24,10 @@ that boundary; packaging policy lives in `ruinedfooocus/packaging/`.
 | Startup              | Translate RF's CLI/profile choices before importing runtime modules; reproduce only required standalone initialization and DynamicVRAM setup. Keep requested and effective state distinct.                                       |
 | CPU                  | Native CPU execution is reusable. RF's `cpu_startup.py` suppresses early accelerator discovery during the serialized model-manager import, before service threads, and restores Torch APIs/module entries on success or failure. |
 
-The [pinned model manager](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/comfy/model_management.py)
+The [pinned model manager](https://github.com/Comfy-Org/ComfyUI/blob/908b255d84823bcd8449ce149bdd1ef3706a6490/comfy/model_management.py)
 already owns much of this logic. RF's allocator adapter invokes the pinned
 `cuda_malloc.py`; adding a second allocator implementation would duplicate it.
-Compare [standalone startup](https://github.com/Comfy-Org/ComfyUI/blob/d17e3b67206f516a278a7b4b22bd312cdb0ec2ca/main.py)
+Compare [standalone startup](https://github.com/Comfy-Org/ComfyUI/blob/908b255d84823bcd8449ce149bdd1ef3706a6490/main.py)
 at each pin update. Preserve app-owned failure/recovery contracts when removing
 a workaround; similarity of function names is not sufficient evidence.
 

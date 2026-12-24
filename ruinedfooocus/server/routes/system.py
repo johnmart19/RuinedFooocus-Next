@@ -31,7 +31,7 @@ def _safe_comfy_revision():
 
         return active_revision("ComfyUI", ())
     except Exception:
-        return "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca"
+        return ""
 
 
 def _health_payload(request: Request):

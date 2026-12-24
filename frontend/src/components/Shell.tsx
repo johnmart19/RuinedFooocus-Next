@@ -25,7 +25,7 @@ import {
   Pause,
   LogOut,
 } from "lucide-react";
-import { apiFetch, invokeTauri, isTauri, setApiConnection } from "@/api/client";
+import { apiFetch, checkBackend, invokeTauri, isTauri, setApiConnection } from "@/api/client";
 import type { AppTab, BackendInfo, GenerationJob } from "@/api/types";
 import { AskDialog } from "@/components/ui/AskDialog";
 import { useI18n } from "@/i18n/useI18n";
@@ -269,6 +269,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const handleConnectRemote = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      await checkBackend(remoteUrl, remoteToken);
       if (isTauri()) {
         const updated = await invokeTauri<BackendInfo>("connect_remote_backend", {
           url: remoteUrl,
@@ -280,7 +281,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
       setRemoteModal(false);
       await refreshBootstrap();
     } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Failed to connect.");
+      pushToast("error", t(err instanceof Error ? err.message : "Failed to connect."));
     }
   };
 
@@ -317,8 +318,8 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     }
   };
 
-  const showStartupOverlay =
-    backend.status === "starting" || (backend.status === "error" && !bootstrap);
+  // Also when it ends later: without it nothing on the page works.
+  const showStartupOverlay = backend.status === "starting" || backend.status === "error";
 
   // The startup log stays on its newest line unless the user scrolled up to read.
   // The list is capped at 500 lines and progress lines change in place, so it

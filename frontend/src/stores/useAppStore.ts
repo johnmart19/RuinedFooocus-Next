@@ -61,7 +61,8 @@ interface AppState {
   jobs: JobMap;
   /** What the app-wide indicator follows: the newest running job. */
   activeJob: GenerationJob | null;
-  recentJobs: GenerationJob[];
+  /** How many jobs finished since the page loaded: the Gallery refreshes with it. */
+  finishedJobs: number;
   downloads: Record<string, DownloadItem>;
   pendingEditorPath: string | null;
   /** An edit model picked elsewhere (Models, a result's settings), for the Editor. */
@@ -99,7 +100,6 @@ interface AppState {
   clearBackendLogs: () => void;
   /** Lines read from GET /api/v1/console (browser mode). */
   appendBackendLogs: (lines: string[]) => void;
-  setLoginRequired: (required: boolean) => void;
   pushToast: (kind: ToastItem["kind"], message: string) => void;
   dismissToast: (id: string) => void;
   dismissDownload: (id: string) => void;
@@ -115,7 +115,8 @@ interface AppState {
   clearPendingCreateReplay: () => void;
   changeLocale: (locale: string) => Promise<void>;
   initApp: () => Promise<void>;
-  refreshBootstrap: () => Promise<void>;
+  /** Load the page's data again; false when the backend did not answer. */
+  refreshBootstrap: () => Promise<boolean>;
   toggleOffline: () => Promise<void>;
   trackJob: (job: GenerationJob) => void;
 }
@@ -158,6 +159,9 @@ const savedScale = Number(localStorage.getItem("rf_font_scale") || "1") || 1;
 const savedMature = localStorage.getItem("rf_show_mature") === "1";
 if (typeof document !== "undefined")
   document.documentElement.dataset.mature = savedMature ? "shown" : "hidden";
+let bootstrapTurn = 0;
+let downloadReload: number | undefined;
+
 const savedLocale = localStorage.getItem("rf_locale") || "en";
 
 applyLook(savedLook, systemMode.matches);
@@ -248,7 +252,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   toasts: [],
   jobs: {},
   activeJob: null,
-  recentJobs: [],
+  finishedJobs: 0,
   downloads: {},
   pendingEditorPath: null,
   pendingEditorSetup: null,
@@ -295,8 +299,6 @@ export const useAppStore = create<AppState>((set, get) => ({
         logs: lines.reduce<string[]>((acc, line) => appendRawConsoleLog(acc, line), s.backend.logs),
       },
     })),
-  setLoginRequired: (required) => set({ loginRequired: required }),
-
   pushToast: (kind, message) => {
     // A fixed English message (an error fallback, a server message) shows in the
     // user's language when it is registered; callers with values pass t() text.
@@ -507,6 +509,8 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   refreshBootstrap: async () => {
     set({ bootstrapping: true });
+    // Several at once (a model's files finishing together): only the newest counts.
+    const turn = ++bootstrapTurn;
     try {
       const me = await apiFetch<{
         authenticated: boolean;
@@ -520,9 +524,10 @@ export const useAppStore = create<AppState>((set, get) => ({
       });
       if (me.login_required) {
         set({ loginRequired: true, bootstrapping: false });
-        return;
+        return true;
       }
       const data = await apiFetch<BootstrapPayload>("/api/v1/bootstrap");
+      if (turn !== bootstrapTurn) return true;
       set({
         bootstrap: data,
         messages: data.locale?.messages || {},
@@ -542,12 +547,15 @@ export const useAppStore = create<AppState>((set, get) => ({
           set({ downloads: downloadMap(downloads || []) });
         })
         .catch(() => {});
+      return true;
     } catch (err) {
+      if (turn !== bootstrapTurn) return false;
       set({ bootstrapping: false });
       get().pushToast(
         "error",
         err instanceof Error ? err.message : "Failed to connect to backend.",
       );
+      return false;
     }
   },
 
@@ -590,12 +598,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         const known = Boolean(get().jobs[id]?.checkpoint);
         set((s) => {
           const jobs = applyJobEvent(s.jobs, type, payload, event.timestamp);
-          const job = jobs[id];
           return {
             ...withJobs(jobs),
-            ...(type === "job.completed" && job
-              ? { recentJobs: [job, ...s.recentJobs.slice(0, 19)] }
-              : {}),
+            ...(type === "job.completed" ? { finishedJobs: s.finishedJobs + 1 } : {}),
           };
         });
         // A job queued before this page loaded: learn its model, so the right
@@ -700,7 +705,9 @@ export const useAppStore = create<AppState>((set, get) => ({
             "success",
             tr(get().messages, "Downloaded {name}", { name: String(payload.filename || "") }),
           );
-          get().refreshBootstrap();
+          // A model of several files finishes them close together: one reload for all.
+          clearTimeout(downloadReload);
+          downloadReload = window.setTimeout(() => void get().refreshBootstrap(), 600);
         } else if (type === "download.failed") {
           get().pushToast(
             "error",

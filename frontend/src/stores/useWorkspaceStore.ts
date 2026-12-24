@@ -39,8 +39,6 @@ interface WorkspaceState {
   mediaSources: Record<"video" | "audio" | "3d", PendingMediaSource | null>;
   defaultsApplied: boolean;
 
-  getBucket: (workspace: WorkspaceId) => DraftBucket;
-  getDraft: (workspace: WorkspaceId) => WorkspaceDraft;
   updateDraft: (
     workspace: WorkspaceId,
     patch: Partial<WorkspaceDraft> | ((prev: WorkspaceDraft) => WorkspaceDraft),
@@ -77,7 +75,7 @@ type SavedWorkspace = Pick<
 
 export const useWorkspaceStore = create<WorkspaceState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       drafts: makeInitialDrafts(),
       audioEngine: "comfyui",
       activeWorkspaceTask: {
@@ -99,13 +97,6 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         "3d": null,
       },
       defaultsApplied: false,
-
-      getBucket: (workspace) => bucketForWorkspace(workspace, get().audioEngine),
-
-      getDraft: (workspace) => {
-        const bucket = bucketForWorkspace(workspace, get().audioEngine);
-        return get().drafts[bucket];
-      },
 
       updateDraft: (workspace, patch) => {
         set((state) => {
