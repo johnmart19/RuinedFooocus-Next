@@ -323,12 +323,17 @@ export async function mountViewer(
   const splat = SPLAT_FORMATS.has(ext) || (ext === "ply" && isGaussianPly(bytes));
 
   // Spark recommends no antialiasing for splats.
-  const renderer = new WebGLRenderer({
-    canvas,
-    antialias: !splat,
-    alpha: true,
-    preserveDrawingBuffer: true,
-  });
+  let renderer: WebGLRenderer;
+  try {
+    renderer = new WebGLRenderer({
+      canvas,
+      antialias: !splat,
+      alpha: true,
+      preserveDrawingBuffer: true,
+    });
+  } catch {
+    return null;
+  }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = splat ? renderer.toneMapping : ACESFilmicToneMapping;

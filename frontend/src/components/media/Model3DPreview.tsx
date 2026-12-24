@@ -355,7 +355,7 @@ export function Model3DPreview({
                   setExporting(false);
                 }
               }}
-              className="rf-input h-7 px-1.5 text-xs cursor-pointer max-w-[14rem]"
+              className="rf-input h-7 pl-2 pr-6 text-xs cursor-pointer max-w-[14rem]"
             >
               <option value="">{exporting ? t("Exporting...") : t("Export as...")}</option>
               {serverList.length > 0 && (
@@ -409,7 +409,7 @@ export function Model3DPreview({
                     setRendering(false);
                   }
                 }}
-                className="rf-input h-7 px-1.5 text-xs cursor-pointer max-w-[12rem]"
+                className="rf-input h-7 pl-2 pr-6 text-xs cursor-pointer max-w-[12.5rem]"
               >
                 <option value="">{rendering ? t("Rendering...") : t("Render PNG...")}</option>
                 {RENDER_PRESETS.map((preset) => (
@@ -430,7 +430,7 @@ export function Model3DPreview({
                 setLightPreset(next);
                 viewerRef.current?.setLightPreset(next);
               }}
-              className="rf-input h-7 px-1.5 text-xs cursor-pointer max-w-[9rem]"
+              className="rf-input h-7 pl-2 pr-6 text-xs cursor-pointer max-w-[9.5rem]"
             >
               {LIGHT_PRESETS.map((preset) => (
                 <option key={preset} value={preset}>

@@ -39,7 +39,7 @@ export function ChatSettingsPanel({
         event.preventDefault();
         onClose();
       }}
-      className="absolute inset-y-0 right-0 z-30 flex w-[22rem] max-w-full shrink-0 flex-col border-l border-[var(--rf-border)] bg-[var(--rf-bg-elevated)] shadow-2xl outline-none xl:static xl:shadow-none"
+      className="absolute inset-y-0 right-0 z-30 flex w-[22rem] max-w-full shrink-0 flex-col border-l border-[var(--rf-border)] bg-[var(--rf-bg-elevated)] shadow-2xl outline-none lg:static lg:shadow-none"
     >
       <div className="flex items-center justify-between gap-2 border-b border-[var(--rf-border)] py-2 pl-4 pr-2">
         <h2 className="rf-heading">{t("Chat settings")}</h2>

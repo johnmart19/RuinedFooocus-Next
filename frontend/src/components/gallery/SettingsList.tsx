@@ -13,10 +13,15 @@ const GROUP_TITLES: Record<string, string> = {
   audiocpp_adapters: "Adapter",
 };
 
+const OPTION_LABELS: Record<string, string> = {
+  "rf.mesh_quality": "3D quality",
+};
+
 /** "18:11.sampling_mode.temperature" → "Sampling mode temperature"; "speed" → "Speed". */
 function readableOption(name: string): string {
+  if (OPTION_LABELS[name]) return OPTION_LABELS[name];
   const widget = /^[\d:]+\./.test(name) ? name.slice(name.indexOf(".") + 1) : name;
-  const words = widget.replace(/[._]/g, " ").trim();
+  const words = widget.replace(/^rf\./, "").replace(/[._]/g, " ").trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
