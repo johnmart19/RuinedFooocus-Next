@@ -105,6 +105,21 @@ def _rows(locale):
             "3d",
             [
                 _option(
+                    "target_triangles",
+                    localize("Target triangles (0 = use %)", locale),
+                    "INT",
+                    0,
+                    localize(
+                        "Exact triangle budget for games or Blender (e.g. 15,000 for game "
+                        "low-poly, 30,000 for characters, 60,000 for hero assets). "
+                        "0 uses Keep triangles (%).",
+                        locale,
+                    ),
+                    min=0,
+                    max=500000,
+                    step=1000,
+                ),
+                _option(
                     "percent",
                     localize("Keep triangles (%)", locale),
                     "INT",
@@ -117,6 +132,17 @@ def _rows(locale):
                 bake,
                 resolution,
                 _option(
+                    "ground_pivot",
+                    localize("Place origin at feet (ground on floor)", locale),
+                    "BOOLEAN",
+                    True,
+                    localize(
+                        "Moves the origin to the bottom centre so the model stands on the "
+                        "floor in Blender, Unity, Unreal and Godot.",
+                        locale,
+                    ),
+                ),
+                _option(
                     "repair",
                     localize("Rebuild as one closed surface", locale),
                     "BOOLEAN",
@@ -127,6 +153,36 @@ def _rows(locale):
                         "thin parts may thicken.",
                         locale,
                     ),
+                ),
+                _option(
+                    "height_m",
+                    localize("Target height (metres)", locale),
+                    "FLOAT",
+                    0.0,
+                    localize(
+                        "Scales the model to this height in metres for Blender and game "
+                        "engines (e.g. 1.65 for a character). 0 keeps the current size.",
+                        locale,
+                    ),
+                    min=0.0,
+                    max=100.0,
+                    step=0.05,
+                    advanced=True,
+                ),
+                _option(
+                    "crease_angle",
+                    localize("Smooth shading angle (degrees)", locale),
+                    "FLOAT",
+                    180.0,
+                    localize(
+                        "180 keeps organic models smooth so baked normal maps shade "
+                        "without creases; lower values (35–60) keep sharp mechanical edges.",
+                        locale,
+                    ),
+                    min=0.0,
+                    max=180.0,
+                    step=5.0,
+                    advanced=True,
                 ),
                 padding,
             ],

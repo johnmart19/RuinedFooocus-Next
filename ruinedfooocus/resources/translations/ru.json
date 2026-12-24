@@ -4793,5 +4793,13 @@
   "desktop.music_model": "Модель музыки",
   "desktop.no_speech_models_installed": "Модели речи не установлены",
   "desktop.no_music_models_installed": "Модели музыки не установлены",
-  "desktop.every_speech_model_with_its_size_and_vram_to_download": "Все модели речи с размером и VRAM для загрузки"
+  "desktop.every_speech_model_with_its_size_and_vram_to_download": "Все модели речи с размером и VRAM для загрузки",
+  "image_processing.target_triangles_0_use": "Целевое число треугольников (0 = %)",
+  "image_processing.exact_triangle_budget_for_games_or_blender_e_g_15_000_for_game_low_poly_30_000_for_characters_60_000_for_hero_assets_0_uses_keep_triangles": "Точный бюджет треугольников для игр или Blender (напр., 15 000 для low-poly, 30 000 для персонажей, 60 000 для детализированных моделей). 0 использует Сохранить треугольники (%).",
+  "image_processing.place_origin_at_feet_ground_on_floor": "Точка отсчёта у ног (поставить на пол)",
+  "image_processing.moves_the_origin_to_the_bottom_centre_so_the_model_stands_on_the_floor_in_blender_unity_unreal_and_godot": "Переносит центр координат в низ основания, чтобы модель стояла на полу в Blender, Unity, Unreal и Godot.",
+  "image_processing.target_height_metres": "Целевая высота (метры)",
+  "image_processing.scales_the_model_to_this_height_in_metres_for_blender_and_game_engines_e_g_1_65_for_a_character_0_keeps_the_current_size": "Масштабирует модель до указанной высоты в метрах для Blender и игровых движков (напр., 1,65 для персонажа). 0 сохраняет текущий размер.",
+  "image_processing.smooth_shading_angle_degrees": "Угол сглаживания (градусы)",
+  "image_processing.180_keeps_organic_models_smooth_so_baked_normal_maps_shade_without_creases_lower_values_35_60_keep_sharp_mechanical_edges": "180 сохраняет органические модели гладкими без резких швов на запечённых картах нормалей; меньшие значения (35–60) сохраняют острые грани."
 }

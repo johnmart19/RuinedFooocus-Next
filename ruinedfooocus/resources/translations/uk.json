@@ -4793,5 +4793,13 @@
   "desktop.music_model": "Модель музики",
   "desktop.no_speech_models_installed": "Моделі мовлення не встановлено",
   "desktop.no_music_models_installed": "Моделі музики не встановлено",
-  "desktop.every_speech_model_with_its_size_and_vram_to_download": "Усі моделі мовлення з розміром і VRAM для завантаження"
+  "desktop.every_speech_model_with_its_size_and_vram_to_download": "Усі моделі мовлення з розміром і VRAM для завантаження",
+  "image_processing.target_triangles_0_use": "Цільова кількість трикутників (0 = %)",
+  "image_processing.exact_triangle_budget_for_games_or_blender_e_g_15_000_for_game_low_poly_30_000_for_characters_60_000_for_hero_assets_0_uses_keep_triangles": "Точний бюджет трикутників для ігор або Blender (напр. 15 000 для low-poly, 30 000 для персонажів, 60 000 для деталізованих моделей). 0 використовує Зберегти трикутники (%).",
+  "image_processing.place_origin_at_feet_ground_on_floor": "Помістити початок координат біля ніг (на підлозі)",
+  "image_processing.moves_the_origin_to_the_bottom_centre_so_the_model_stands_on_the_floor_in_blender_unity_unreal_and_godot": "Переміщує точку відліку в центр основи, щоб модель стояла на підлозі в Blender, Unity, Unreal і Godot.",
+  "image_processing.target_height_metres": "Цільова висота (метри)",
+  "image_processing.scales_the_model_to_this_height_in_metres_for_blender_and_game_engines_e_g_1_65_for_a_character_0_keeps_the_current_size": "Масштабує модель до цієї висоти в метрах для Blender та ігрових рушіїв (напр. 1,65 для персонажа). 0 зберігає поточний розмір.",
+  "image_processing.smooth_shading_angle_degrees": "Кут згладжування (градуси)",
+  "image_processing.180_keeps_organic_models_smooth_so_baked_normal_maps_shade_without_creases_lower_values_35_60_keep_sharp_mechanical_edges": "180 зберігає органічні моделі гладкими, щоб запечені карти нормалей не мали різких швів; менші значення (35–60) зберігають гострі грані."
 }

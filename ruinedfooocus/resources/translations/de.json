@@ -4793,5 +4793,13 @@
   "desktop.music_model": "Musikmodell",
   "desktop.no_speech_models_installed": "Keine Sprachmodelle (Stimme) installiert",
   "desktop.no_music_models_installed": "Keine Musikmodelle installiert",
-  "desktop.every_speech_model_with_its_size_and_vram_to_download": "Alle Sprachmodelle (Stimme) mit Größe und VRAM zum Herunterladen"
+  "desktop.every_speech_model_with_its_size_and_vram_to_download": "Alle Sprachmodelle (Stimme) mit Größe und VRAM zum Herunterladen",
+  "image_processing.target_triangles_0_use": "Ziel-Dreiecke (0 = % verwenden)",
+  "image_processing.exact_triangle_budget_for_games_or_blender_e_g_15_000_for_game_low_poly_30_000_for_characters_60_000_for_hero_assets_0_uses_keep_triangles": "Exaktes Dreiecksbudget für Spiele oder Blender (z. B. 15.000 für Low-Poly, 30.000 für Charaktere, 60.000 für Hero-Assets). 0 verwendet Dreiecke behalten (%).",
+  "image_processing.place_origin_at_feet_ground_on_floor": "Ursprung an die Füße setzen (auf Boden)",
+  "image_processing.moves_the_origin_to_the_bottom_centre_so_the_model_stands_on_the_floor_in_blender_unity_unreal_and_godot": "Verschiebt den Ursprung in die untere Mitte, damit das Modell in Blender, Unity, Unreal und Godot auf dem Boden steht.",
+  "image_processing.target_height_metres": "Zielhöhe (Meter)",
+  "image_processing.scales_the_model_to_this_height_in_metres_for_blender_and_game_engines_e_g_1_65_for_a_character_0_keeps_the_current_size": "Skaliert das Modell auf diese Höhe in Metern für Blender und Spiel-Engines (z. B. 1,65 für einen Charakter). 0 behält die aktuelle Größe.",
+  "image_processing.smooth_shading_angle_degrees": "Glättungswinkel (Grad)",
+  "image_processing.180_keeps_organic_models_smooth_so_baked_normal_maps_shade_without_creases_lower_values_35_60_keep_sharp_mechanical_edges": "180 hält organische Modelle glatt, damit gebackene Normal-Maps ohne Kanten schattieren; niedrigere Werte (35–60) bewahren scharfe Kanten."
 }

@@ -4793,5 +4793,13 @@
   "desktop.music_model": "音樂模型",
   "desktop.no_speech_models_installed": "未安裝語音模型",
   "desktop.no_music_models_installed": "未安裝音樂模型",
-  "desktop.every_speech_model_with_its_size_and_vram_to_download": "可下載的全部語音模型（含大小與 VRAM）"
+  "desktop.every_speech_model_with_its_size_and_vram_to_download": "可下載的全部語音模型（含大小與 VRAM）",
+  "image_processing.target_triangles_0_use": "目標三角形數量（0 = 使用百分比）",
+  "image_processing.exact_triangle_budget_for_games_or_blender_e_g_15_000_for_game_low_poly_30_000_for_characters_60_000_for_hero_assets_0_uses_keep_triangles": "面向遊戲或 Blender 的精確三角形預算（例如低模 15,000、角色 30,000、高精度資產 60,000）。設為 0 時使用保留三角形（%）。",
+  "image_processing.place_origin_at_feet_ground_on_floor": "原點置於腳底（貼合地面）",
+  "image_processing.moves_the_origin_to_the_bottom_centre_so_the_model_stands_on_the_floor_in_blender_unity_unreal_and_godot": "將模型原點移至底部中心，使其在 Blender、Unity、Unreal 與 Godot 中穩立於地面。",
+  "image_processing.target_height_metres": "目標高度（公尺）",
+  "image_processing.scales_the_model_to_this_height_in_metres_for_blender_and_game_engines_e_g_1_65_for_a_character_0_keeps_the_current_size": "將模型縮放至此公尺高度以適配 Blender 與遊戲引擎（例如角色 1.65）。設為 0 保持原尺寸。",
+  "image_processing.smooth_shading_angle_degrees": "平滑著色角度（度）",
+  "image_processing.180_keeps_organic_models_smooth_so_baked_normal_maps_shade_without_creases_lower_values_35_60_keep_sharp_mechanical_edges": "180 可保持有機模型平滑，避免烘焙法線貼圖出現硬邊折痕；較低值（35–60）可保留硬表面稜角。"
 }

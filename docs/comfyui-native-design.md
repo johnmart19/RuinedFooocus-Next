@@ -305,16 +305,23 @@ The Editor's 3D mesh tools (`features/image_processing/mesh_tools.py` lists them
   (`checkpoint: "mesh:<tool>"`, options in the `mesh_tools` group, source in
   `media_model`) run by `features/generation/mesh_tools_pipeline.py` as a graph of
   ComfyUI's own mesh nodes on its torch device. Optimize: `WeldVertices` →
-  `FillHoles` → (`RemeshMesh` solid) → `DecimateMesh` → `UnwrapMesh`, then the
-  original is rendered from ten cameras (`CreateCameraOrbit`, `RenderMesh` with its
-  mask) and projected onto the new UVs (`BakeTextureFromViews`) for base colour and,
-  when the source has an ORM map, metallic and roughness (`MeshTextureToImage`
-  supplies them as render textures); `BakeNormalMapFromMesh` and
+  `FillHoles` → (`RemeshMesh` solid) → `DecimateMesh` (either by percentage or an
+  explicit `target_triangles` budget) → `UnwrapMesh`, then the original is rendered
+  from ten cameras (`CreateCameraOrbit`, `RenderMesh` with its mask) and projected
+  onto the new UVs (`BakeTextureFromViews`) for base colour and, when the source has
+  an ORM map, metallic and roughness (`MeshTextureToImage` supplies them as render
+  textures; constant metallic/roughness channels are detected directly from the
+  source ORM image via `pbr_channel_constants` and replaced with a constant
+  `EmptyImage`, cutting optimize time by ~39%); `BakeNormalMapFromMesh` and
   `BakeAmbientOcclusion` bake the dense original's detail. Base colour and the
   normal map use the chosen resolution; metallic, roughness and AO (32 rays) bake at
-  up to 1024, which carry little fine detail: on an RX 7900 XTX a 142k-triangle
-  optimize went from 331 s to 99 s with renders differing by 0.3/255; `ApplyTextureToMesh` →
-  `MeshSmoothNormals` → `SaveGLB`. Untextured sources get a neutral base colour;
+  up to 1024, which carry little fine detail; `ApplyTextureToMesh` →
+  `MeshSmoothNormals` (`crease_angle` defaults to `180°` when baking so vertex
+  normals match the smooth normal baker without hard shading ridges, or `35°` for
+  unbaked shape-only meshes) → `SaveGLB`, followed by `finalize_game_glb` which
+  grounds the pivot at bottom-center (`Y = 0`), optionally scales to a real-world
+  `height_m`, sets `doubleSided: false` on closed watertight meshes, and strips
+  internal ComfyUI prompt metadata. Untextured sources get a neutral base colour;
   untextured saves get a non-metallic clay material (`clay_material`), since Save
   GLB writes a fully metallic grey. Shape-only unwraps drop the stale texture
   (`strip_textures`). The four-view render is stitched 2 × 2 in RF. Every node these

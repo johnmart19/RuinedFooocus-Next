@@ -4793,5 +4793,13 @@
   "desktop.no_music_models_installed": "No music models installed",
   "desktop.every_speech_model_with_its_size_and_vram_to_download": "Every speech model, with its size and VRAM, to download",
   "desktop.speech": "Speech",
-  "desktop.music_sound": "Music & sound"
+  "desktop.music_sound": "Music & sound",
+  "image_processing.target_triangles_0_use": "Target triangles (0 = use %)",
+  "image_processing.exact_triangle_budget_for_games_or_blender_e_g_15_000_for_game_low_poly_30_000_for_characters_60_000_for_hero_assets_0_uses_keep_triangles": "Exact triangle budget for games or Blender (e.g. 15,000 for game low-poly, 30,000 for characters, 60,000 for hero assets). 0 uses Keep triangles (%).",
+  "image_processing.place_origin_at_feet_ground_on_floor": "Place origin at feet (ground on floor)",
+  "image_processing.moves_the_origin_to_the_bottom_centre_so_the_model_stands_on_the_floor_in_blender_unity_unreal_and_godot": "Moves the origin to the bottom centre so the model stands on the floor in Blender, Unity, Unreal and Godot.",
+  "image_processing.target_height_metres": "Target height (metres)",
+  "image_processing.scales_the_model_to_this_height_in_metres_for_blender_and_game_engines_e_g_1_65_for_a_character_0_keeps_the_current_size": "Scales the model to this height in metres for Blender and game engines (e.g. 1.65 for a character). 0 keeps the current size.",
+  "image_processing.smooth_shading_angle_degrees": "Smooth shading angle (degrees)",
+  "image_processing.180_keeps_organic_models_smooth_so_baked_normal_maps_shade_without_creases_lower_values_35_60_keep_sharp_mechanical_edges": "180 keeps organic models smooth so baked normal maps shade without creases; lower values (35–60) keep sharp mechanical edges."
 }

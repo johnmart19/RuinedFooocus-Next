@@ -468,5 +468,132 @@ class JobSettingsTests(unittest.TestCase):
         self.assertEqual(missing.exception.status_code, 400)
 
 
+class GameReadinessTests(unittest.TestCase):
+    def test_target_triangles_and_crease_angle_defaults(self):
+        prompt, _ = mt.graph(
+            "decimate", "m.glb", {"target_triangles": 30_000, "percent": 50}, 700_000, "pbr"
+        )
+        self.assertEqual(_inputs(prompt, "tool")["target_face_count"], 30_000)
+        self.assertEqual(_inputs(prompt, "normals")["crease_angle"], 180.0)
+
+        # Explicit target works even when source triangle count is unknown.
+        prompt2, _ = mt.graph("decimate", "m.glb", {"target_triangles": 15_000}, None, None)
+        self.assertEqual(_inputs(prompt2, "tool")["target_face_count"], 15_000)
+
+        # Shape-only defaults to 35 deg hard creases unless overridden.
+        shape, _ = mt.graph("decimate", "m.glb", {"bake": False}, 1000, "pbr")
+        self.assertEqual(_inputs(shape, "normals")["crease_angle"], 35.0)
+        custom, _ = mt.graph("decimate", "m.glb", {"crease_angle": 60.0}, 1000, "pbr")
+        self.assertEqual(_inputs(custom, "normals")["crease_angle"], 60.0)
+
+    def test_constant_pbr_channels_skip_multiview_bake(self):
+        import io
+        from PIL import Image
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "flat_orm.glb"
+        buf = io.BytesIO()
+        # R=AO(170), G=roughness(227), B=metallic(0)
+        Image.new("RGB", (16, 16), (170, 227, 0)).save(buf, format="PNG")
+        img_bytes = buf.getvalue()
+        doc = {
+            "asset": {"version": "2.0"},
+            "buffers": [{"byteLength": len(img_bytes)}],
+            "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(img_bytes)}],
+            "images": [{"bufferView": 0, "mimeType": "image/png"}],
+            "textures": [{"source": 0}],
+            "materials": [{"pbrMetallicRoughness": {"metallicRoughnessTexture": {"index": 0}}}],
+        }
+        mt._write_glb(path, doc, img_bytes)
+        self.assertEqual(mt.pbr_channel_constants(path), (0, 227))
+
+        prompt, _ = mt.graph(
+            "decimate", "m.glb", {"percent": 25}, 1000, "pbr", pbr_constants=(0, 227)
+        )
+        self.assertNotIn("views_metallic", prompt)
+        self.assertNotIn("views_roughness", prompt)
+        self.assertNotIn("maps", prompt)
+        self.assertEqual(_inputs(prompt, "metallic")["color"], 0x000000)
+        self.assertEqual(_inputs(prompt, "roughness")["color"], 0xE3E3E3)
+
+    def test_finalize_game_glb_grounds_scales_culls_and_cleans_extras(self):
+        import numpy as np
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "cube.glb"
+        # Closed unit cube centered at (1.0, 0.0, -2.0) with Y in [-0.5, 0.5]
+        verts = np.array(
+            [
+                [0.5, -0.5, -2.5],
+                [1.5, -0.5, -2.5],
+                [1.5, 0.5, -2.5],
+                [0.5, 0.5, -2.5],
+                [0.5, -0.5, -1.5],
+                [1.5, -0.5, -1.5],
+                [1.5, 0.5, -1.5],
+                [0.5, 0.5, -1.5],
+            ],
+            dtype=np.float32,
+        )
+        faces = np.array(
+            [
+                [0, 2, 1],
+                [0, 3, 2],
+                [4, 5, 6],
+                [4, 6, 7],
+                [0, 1, 5],
+                [0, 5, 4],
+                [2, 3, 7],
+                [2, 7, 6],
+                [0, 4, 7],
+                [0, 7, 3],
+                [1, 2, 6],
+                [1, 6, 5],
+            ],
+            dtype=np.uint32,
+        )
+        v_bytes = verts.tobytes()
+        f_bytes = faces.tobytes()
+        binary = v_bytes + f_bytes
+        doc = {
+            "asset": {"version": "2.0", "generator": "ComfyUI", "extras": {"prompt": "{...}"}},
+            "buffers": [{"byteLength": len(binary)}],
+            "bufferViews": [
+                {"buffer": 0, "byteOffset": 0, "byteLength": len(v_bytes)},
+                {"buffer": 0, "byteOffset": len(v_bytes), "byteLength": len(f_bytes)},
+            ],
+            "accessors": [
+                {
+                    "bufferView": 0,
+                    "componentType": 5126,
+                    "count": len(verts),
+                    "type": "VEC3",
+                    "min": verts.min(axis=0).tolist(),
+                    "max": verts.max(axis=0).tolist(),
+                },
+                {
+                    "bufferView": 1,
+                    "componentType": 5125,
+                    "count": faces.size,
+                    "type": "SCALAR",
+                },
+            ],
+            "materials": [{"doubleSided": True}],
+            "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}],
+        }
+        mt._write_glb(path, doc, binary)
+        mt.finalize_game_glb(path, ground_pivot=True, target_height=1.65)
+        out_doc, _out_bin = mt._read_glb(path.read_bytes())
+        acc = out_doc["accessors"][0]
+        self.assertAlmostEqual(acc["min"][1], 0.0, places=5)
+        self.assertAlmostEqual(acc["max"][1], 1.65, places=5)
+        self.assertAlmostEqual((acc["min"][0] + acc["max"][0]) / 2, 0.0, places=5)
+        self.assertAlmostEqual((acc["min"][2] + acc["max"][2]) / 2, 0.0, places=5)
+        self.assertFalse(out_doc["materials"][0]["doubleSided"])
+        self.assertNotIn("extras", out_doc["asset"])
+
+
 if __name__ == "__main__":
     unittest.main()

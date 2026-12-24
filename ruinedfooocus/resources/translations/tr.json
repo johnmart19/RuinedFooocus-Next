@@ -4793,5 +4793,13 @@
   "desktop.music_model": "Müzik modeli",
   "desktop.no_speech_models_installed": "Yüklü konuşma modeli yok",
   "desktop.no_music_models_installed": "Yüklü müzik modeli yok",
-  "desktop.every_speech_model_with_its_size_and_vram_to_download": "Boyut ve VRAM bilgisiyle indirilebilir tüm konuşma modelleri"
+  "desktop.every_speech_model_with_its_size_and_vram_to_download": "Boyut ve VRAM bilgisiyle indirilebilir tüm konuşma modelleri",
+  "image_processing.target_triangles_0_use": "Hedef üçgen sayısı (0 = % kullan)",
+  "image_processing.exact_triangle_budget_for_games_or_blender_e_g_15_000_for_game_low_poly_30_000_for_characters_60_000_for_hero_assets_0_uses_keep_triangles": "Oyunlar veya Blender için kesin üçgen bütçesi (örn. low-poly için 15.000, karakterler için 30.000, ana varlıklar için 60.000). 0, Üçgenleri koru (%) ayarını kullanır.",
+  "image_processing.place_origin_at_feet_ground_on_floor": "Orijini ayaklara yerleştir (zemine oturt)",
+  "image_processing.moves_the_origin_to_the_bottom_centre_so_the_model_stands_on_the_floor_in_blender_unity_unreal_and_godot": "Modelin Blender, Unity, Unreal ve Godot'ta zemin üzerinde durması için orijini alt merkeze taşır.",
+  "image_processing.target_height_metres": "Hedef yükseklik (metre)",
+  "image_processing.scales_the_model_to_this_height_in_metres_for_blender_and_game_engines_e_g_1_65_for_a_character_0_keeps_the_current_size": "Blender ve oyun motorları için modeli bu metre yüksekliğine ölçekler (örn. bir karakter için 1,65). 0 mevcut boyutu korur.",
+  "image_processing.smooth_shading_angle_degrees": "Yumuşatma açısı (derece)",
+  "image_processing.180_keeps_organic_models_smooth_so_baked_normal_maps_shade_without_creases_lower_values_35_60_keep_sharp_mechanical_edges": "180 organik modelleri pürüzsüz tutarak normal haritalarda keskin izleri önler; düşük değerler (35–60) keskin mekanik kenarları korur."
 }

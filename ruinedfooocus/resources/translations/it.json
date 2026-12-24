@@ -4793,5 +4793,13 @@
   "desktop.music_model": "Modello musicale",
   "desktop.no_speech_models_installed": "Nessun modello vocale installato",
   "desktop.no_music_models_installed": "Nessun modello musicale installato",
-  "desktop.every_speech_model_with_its_size_and_vram_to_download": "Tutti i modelli vocali, con dimensione e VRAM, da scaricare"
+  "desktop.every_speech_model_with_its_size_and_vram_to_download": "Tutti i modelli vocali, con dimensione e VRAM, da scaricare",
+  "image_processing.target_triangles_0_use": "Triangoli target (0 = usa %)",
+  "image_processing.exact_triangle_budget_for_games_or_blender_e_g_15_000_for_game_low_poly_30_000_for_characters_60_000_for_hero_assets_0_uses_keep_triangles": "Budget esatto di triangoli per giochi o Blender (es. 15.000 per low-poly, 30.000 per personaggi, 60.000 per modelli principali). 0 usa Mantieni triangoli (%).",
+  "image_processing.place_origin_at_feet_ground_on_floor": "Posiziona origine ai piedi (sul pavimento)",
+  "image_processing.moves_the_origin_to_the_bottom_centre_so_the_model_stands_on_the_floor_in_blender_unity_unreal_and_godot": "Sposta l'origine al centro inferiore così il modello poggia sul pavimento in Blender, Unity, Unreal e Godot.",
+  "image_processing.target_height_metres": "Altezza target (metri)",
+  "image_processing.scales_the_model_to_this_height_in_metres_for_blender_and_game_engines_e_g_1_65_for_a_character_0_keeps_the_current_size": "Scala il modello a questa altezza in metri per Blender e motori di gioco (es. 1,65 per un personaggio). 0 mantiene la dimensione attuale.",
+  "image_processing.smooth_shading_angle_degrees": "Angolo di levigatura (gradi)",
+  "image_processing.180_keeps_organic_models_smooth_so_baked_normal_maps_shade_without_creases_lower_values_35_60_keep_sharp_mechanical_edges": "180 mantiene lisci i modelli organici evitando pieghe sulle normal map; valori più bassi (35–60) mantengono spigoli netti."
 }

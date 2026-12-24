@@ -116,7 +116,9 @@ def _bool(values, name, default):
     return value if isinstance(value, bool) else str(value).lower() in ("1", "true", "yes", "on")
 
 
-def graph(name, model_file, values, triangles=None, textured=None) -> tuple[dict, list[str]]:
+def graph(
+    name, model_file, values, triangles=None, textured=None, *, pbr_constants=(None, None)
+) -> tuple[dict, list[str]]:
     """The ComfyUI prompt for a tool on the staged model file, and its output nodes.
 
     Decimate and Unwrap keep the model's look: the textured original is rendered from
@@ -135,15 +137,23 @@ def graph(name, model_file, values, triangles=None, textured=None) -> tuple[dict
     )
     original = _node(prompt, "mesh", "Get3DComponents", model_3d=["load", 0])
     if name in ("decimate", "unwrap"):
-        return _optimized(prompt, name, original, values, triangles, textured)
+        return _optimized(prompt, name, original, values, triangles, textured, pbr_constants)
     if name == "render":
         return _render(prompt, original, values)
     raise ValueError(f"Unknown mesh tool: {name}")
 
 
-def _optimized(prompt, name, original, values, triangles, textured):
+def _gray_hex(level: int) -> int:
+    clamped = min(max(int(level), 0), 255)
+    return (clamped << 16) | (clamped << 8) | clamped
+
+
+def _optimized(prompt, name, original, values, triangles, textured, pbr_constants=(None, None)):
     resolution = str(values.get("resolution") or "2048")
     resolution = int(resolution if resolution in RESOLUTIONS else "2048")
+    baking = _bool(values, "bake", True)
+    default_crease = 180.0 if baking else 35.0
+    crease_angle = _number(values, "crease_angle", default_crease, 0.0, 180.0)
     mesh = original
     if name == "decimate":
         # Image-to-3D meshes arrive unwelded and with small holes: mend them first.
@@ -175,8 +185,12 @@ def _optimized(prompt, name, original, values, triangles, textured):
                 drop_small_components=0.01,
                 precluster_max_verts=20_000_000,
             )
-        percent = _number(values, "percent", 25, 1, 99)
-        target = max(int((triangles or 0) * percent / 100), 4) if triangles else 0
+        explicit_target = int(_number(values, "target_triangles", 0, 0, 50_000_000, int))
+        if explicit_target > 0:
+            target = max(min(explicit_target, triangles) if triangles else explicit_target, 4)
+        else:
+            percent = _number(values, "percent", 25, 1, 99)
+            target = max(int((triangles or 0) * percent / 100), 4) if triangles else 0
         if not target:
             raise ValueError("The mesh's triangle count could not be read.")
         mesh = _node(
@@ -198,8 +212,8 @@ def _optimized(prompt, name, original, values, triangles, textured):
         padding=padding,
         weld_distance=0.0002,
     )
-    if not _bool(values, "bake", True):
-        return _saved(prompt, low)
+    if not baking:
+        return _saved(prompt, low, crease_angle=crease_angle)
     # Cameras all around the original (eight around it, one above, one below).
     cameras = _node(
         prompt,
@@ -249,12 +263,37 @@ def _optimized(prompt, name, original, values, triangles, textured):
             mask=[f"views_{key}", 1],
         )
 
+    const_metal, const_rough = pbr_constants if pbr_constants else (None, None)
     if textured == "pbr":
         base = bake("color")
-        # Its metallic and roughness maps travel the same way.
-        _node(prompt, "maps", "MeshTextureToImage", mesh=original)
-        metallic = bake("metallic", ["maps", 1], detail)
-        roughness = bake("roughness", ["maps", 2], detail)
+        # Bake metallic/roughness across views only when the channel actually varies;
+        # constant channels (common on stylized/anime models) become a tiny flat image.
+        if const_metal is None or const_rough is None:
+            _node(prompt, "maps", "MeshTextureToImage", mesh=original)
+        if const_metal is not None:
+            metallic = _node(
+                prompt,
+                "metallic",
+                "EmptyImage",
+                width=64,
+                height=64,
+                batch_size=1,
+                color=_gray_hex(const_metal),
+            )
+        else:
+            metallic = bake("metallic", ["maps", 1], detail)
+        if const_rough is not None:
+            roughness = _node(
+                prompt,
+                "roughness",
+                "EmptyImage",
+                width=64,
+                height=64,
+                batch_size=1,
+                color=_gray_hex(const_rough),
+            )
+        else:
+            roughness = bake("roughness", ["maps", 2], detail)
     else:
         if textured in ("texture", "vertex"):
             base = bake("color")
@@ -314,7 +353,7 @@ def _optimized(prompt, name, original, values, triangles, textured):
         occlusion=occlusion,
         normal_map=normal_map,
     )
-    return _saved(prompt, textured_mesh)
+    return _saved(prompt, textured_mesh, crease_angle=crease_angle)
 
 
 def _render(prompt, original, values):
@@ -362,12 +401,66 @@ def _render(prompt, original, values):
     return prompt, ["save"]
 
 
-def _saved(prompt, mesh):
-    """The mesh with smooth normals (edges past 35 degrees kept hard) saved as a GLB:
-    without normals, viewers shade every face flat."""
-    smooth = _node(prompt, "normals", "MeshSmoothNormals", mesh=mesh, crease_angle=35.0)
+def _saved(prompt, mesh, *, crease_angle=35.0):
+    """The mesh with smooth normals saved as a GLB: without normals, viewers shade every
+    face flat. Baked organic meshes default to 180° so normal maps match the smooth basis."""
+    smooth = _node(
+        prompt, "normals", "MeshSmoothNormals", mesh=mesh, crease_angle=float(crease_angle)
+    )
     _node(prompt, "save", "SaveGLB", filename_prefix="rf-mesh", mesh=smooth)
     return prompt, ["save"]
+
+
+def pbr_channel_constants(path, *, tolerance=4) -> tuple[int | None, int | None]:
+    """Return ``(metallic, roughness)`` as 0..255 ints when the GLB's ORM texture has a
+    constant blue (metallic) or green (roughness) channel, else ``None`` for that channel."""
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    path = Path(path)
+    if path.suffix.lower() != ".glb":
+        return None, None
+    try:
+        read = _read_glb(path.read_bytes())
+        if read is None:
+            return None, None
+        document, binary = read
+        images = document.get("images") or []
+        textures = document.get("textures") or []
+        views = document.get("bufferViews") or []
+        mr_sources = {
+            textures[tex["index"]]["source"]
+            for material in document.get("materials") or []
+            if (tex := (material.get("pbrMetallicRoughness") or {}).get("metallicRoughnessTexture"))
+            and tex.get("index") is not None
+            and tex["index"] < len(textures)
+            and "source" in textures[tex["index"]]
+        }
+        if len(mr_sources) != 1:
+            return None, None
+        img_meta = images[mr_sources.pop()]
+        if "bufferView" not in img_meta:
+            return None, None
+        bv = views[img_meta["bufferView"]]
+        start = int(bv.get("byteOffset", 0))
+        raw = binary[start : start + int(bv["byteLength"])]
+        with Image.open(io.BytesIO(raw)) as im:
+            arr = np.asarray(im.convert("RGB"), dtype=np.uint8)
+        if arr.size == 0:
+            return None, None
+        rough = arr[:, :, 1]
+        metal = arr[:, :, 2]
+        const_metal = (
+            round(float(metal.mean())) if int(metal.max()) - int(metal.min()) <= tolerance else None
+        )
+        const_rough = (
+            round(float(rough.mean())) if int(rough.max()) - int(rough.min()) <= tolerance else None
+        )
+        return const_metal, const_rough
+    except Exception:
+        return None, None
 
 
 def colours(path) -> str | None:
@@ -492,6 +585,126 @@ def clay_material(path):
         changed = True
     if changed:
         _write_glb(path, document, binary)
+
+
+def _is_closed_primitive(positions, indices) -> bool:
+    """Whether every edge on the welded vertex set is shared by at least two triangles."""
+    import numpy as np
+
+    if len(positions) == 0 or len(indices) == 0:
+        return False
+    quant = np.round(positions.astype(np.float64) * 1e5).astype(np.int64)
+    _, inv = np.unique(quant, axis=0, return_inverse=True)
+    tris = inv[indices.reshape(-1, 3)]
+    edges = np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]], axis=0)
+    edges.sort(axis=1)
+    _, counts = np.unique(edges, axis=0, return_counts=True)
+    return bool((counts == 1).sum() == 0)
+
+
+def finalize_game_glb(
+    path, *, ground_pivot=True, target_height=0.0, single_sided_if_closed=True
+) -> None:
+    """Prepare a GLB for Blender and game engines:
+    - Optionally move the origin to bottom-center (feet on Y=0 in glTF / Z=0 in Blender).
+    - Optionally scale uniformly to ``target_height`` metres.
+    - Disable ``doubleSided`` on closed watertight meshes so backface culling works.
+    - Strip internal ComfyUI node-graph JSON from ``asset.extras``."""
+    import numpy as np
+
+    path = Path(path)
+    read = _read_glb(path.read_bytes())
+    if read is None:
+        return
+    document, binary = read
+    accessors = document.get("accessors") or []
+    views = document.get("bufferViews") or []
+    meshes = document.get("meshes") or []
+    if not meshes or not accessors or not views:
+        return
+
+    buf = bytearray(binary)
+    changed = False
+
+    # Collect all POSITION accessors across primitives to compute shared bounds.
+    pos_entries = []
+    all_closed = True
+    comp_map = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32}
+    for mesh in meshes:
+        for prim in mesh.get("primitives") or []:
+            attrs = prim.get("attributes") or {}
+            if "POSITION" not in attrs:
+                continue
+            acc_idx = attrs["POSITION"]
+            acc = accessors[acc_idx]
+            if acc.get("componentType") != 5126 or acc.get("type") != "VEC3":
+                continue
+            bv = views[acc["bufferView"]]
+            if bv.get("byteStride"):
+                continue
+            offset = int(bv.get("byteOffset", 0)) + int(acc.get("byteOffset", 0))
+            count = int(acc["count"])
+            pos = np.frombuffer(buf, dtype=np.float32, count=count * 3, offset=offset).reshape(
+                count, 3
+            )
+            pos_entries.append((acc, offset, count, pos.copy()))
+            if single_sided_if_closed and "indices" in prim:
+                idx_acc = accessors[prim["indices"]]
+                idx_dtype = comp_map.get(idx_acc.get("componentType"))
+                if idx_dtype is not None:
+                    idx_bv = views[idx_acc["bufferView"]]
+                    idx_off = int(idx_bv.get("byteOffset", 0)) + int(idx_acc.get("byteOffset", 0))
+                    idx = np.frombuffer(
+                        buf, dtype=idx_dtype, count=int(idx_acc["count"]), offset=idx_off
+                    )
+                    if not _is_closed_primitive(pos, idx):
+                        all_closed = False
+                else:
+                    all_closed = False
+            elif single_sided_if_closed:
+                all_closed = False
+
+    if pos_entries and (ground_pivot or target_height > 0.0):
+        all_pos = np.concatenate([entry[3] for entry in pos_entries], axis=0)
+        mins = all_pos.min(axis=0).astype(np.float64)
+        maxs = all_pos.max(axis=0).astype(np.float64)
+        height = float(maxs[1] - mins[1])
+        scale = (float(target_height) / height) if (target_height > 0.0 and height > 1e-6) else 1.0
+        center_x = float((mins[0] + maxs[0]) * 0.5)
+        center_z = float((mins[2] + maxs[2]) * 0.5)
+        min_y = float(mins[1])
+        for acc, offset, _count, pos in pos_entries:
+            updated = pos.astype(np.float64)
+            if ground_pivot:
+                updated[:, 0] -= center_x
+                updated[:, 1] -= min_y
+                updated[:, 2] -= center_z
+            if scale != 1.0:
+                updated *= scale
+            out = updated.astype(np.float32)
+            raw_bytes = out.tobytes()
+            buf[offset : offset + len(raw_bytes)] = raw_bytes
+            acc["min"] = [float(v) for v in out.min(axis=0)]
+            acc["max"] = [float(v) for v in out.max(axis=0)]
+        changed = True
+
+    if single_sided_if_closed and pos_entries and all_closed:
+        for material in document.get("materials") or []:
+            if material.get("doubleSided") is True:
+                material["doubleSided"] = False
+                changed = True
+
+    asset = document.get("asset")
+    if isinstance(asset, dict):
+        extras = asset.get("extras")
+        if isinstance(extras, dict) and "prompt" in extras:
+            extras.pop("prompt", None)
+            if not extras:
+                asset.pop("extras", None)
+            changed = True
+
+    if changed:
+        _write_glb(path, document, bytes(buf))
 
 
 def _stitch(paths):
@@ -682,6 +895,8 @@ class pipeline:
             path = mesh_face.run(source, values, gen_data, run_graph)
             return [media_files.MediaResult(path, "3d", media_files.mesh_info(path))]
         triangles = mesh_triangles(source) if name == "decimate" else None
+        textured = colours(source)
+        constants = pbr_channel_constants(source) if textured == "pbr" else (None, None)
         staged_request = {"media_model_path": str(source)}
         with comfy_templates.staged_sources(staged_request) as staged:
             prompt, outputs = graph(
@@ -689,7 +904,8 @@ class pipeline:
                 staged[comfy_templates.MEDIA_MODEL_KEY],
                 values,
                 triangles,
-                textured=colours(source),
+                textured=textured,
+                pbr_constants=constants,
             )
             files = workflow_runner.run(prompt, outputs, progress=progress, check_cancelled=stopped)
         if not files:
@@ -701,6 +917,11 @@ class pipeline:
             # New UVs without a bake: ComfyUI's copy of the old texture no longer fits.
             strip_textures(path)
         clay_material(path)
+        finalize_game_glb(
+            path,
+            ground_pivot=_bool(values, "ground_pivot", name == "decimate"),
+            target_height=_number(values, "height_m", 0.0, 0.0, 100.0),
+        )
         return [media_files.MediaResult(path, "3d", media_files.mesh_info(path))]
 
     def _sculta(self, name, source, values, gen_data):

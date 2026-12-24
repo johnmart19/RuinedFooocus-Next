@@ -4793,5 +4793,13 @@
   "desktop.music_model": "음악 모델",
   "desktop.no_speech_models_installed": "설치된 음성 모델 없음",
   "desktop.no_music_models_installed": "설치된 음악 모델 없음",
-  "desktop.every_speech_model_with_its_size_and_vram_to_download": "크기와 VRAM이 표시된 모든 음성 모델 다운로드"
+  "desktop.every_speech_model_with_its_size_and_vram_to_download": "크기와 VRAM이 표시된 모든 음성 모델 다운로드",
+  "image_processing.target_triangles_0_use": "목표 삼각형 수 (0 = % 사용)",
+  "image_processing.exact_triangle_budget_for_games_or_blender_e_g_15_000_for_game_low_poly_30_000_for_characters_60_000_for_hero_assets_0_uses_keep_triangles": "게임 또는 Blender용 정확한 삼각형 예산(예: 로우폴리 15,000, 캐릭터 30,000, 히어로 에셋 60,000). 0은 삼각형 유지(%)를 사용합니다.",
+  "image_processing.place_origin_at_feet_ground_on_floor": "원점을 발밑에 배치 (바닥에 맞춤)",
+  "image_processing.moves_the_origin_to_the_bottom_centre_so_the_model_stands_on_the_floor_in_blender_unity_unreal_and_godot": "원점을 하단 중앙으로 이동하여 Blender, Unity, Unreal, Godot에서 바닥 위에 서도록 합니다.",
+  "image_processing.target_height_metres": "목표 높이 (미터)",
+  "image_processing.scales_the_model_to_this_height_in_metres_for_blender_and_game_engines_e_g_1_65_for_a_character_0_keeps_the_current_size": "Blender 및 게임 엔진에 맞게 모델을 이 높이(m)로 스케일합니다(예: 캐릭터 1.65). 0은 현재 크기를 유지합니다.",
+  "image_processing.smooth_shading_angle_degrees": "스무스 셰이딩 각도 (도)",
+  "image_processing.180_keeps_organic_models_smooth_so_baked_normal_maps_shade_without_creases_lower_values_35_60_keep_sharp_mechanical_edges": "180은 유기적 모델을 부드럽게 유지해 베이크된 노멀 맵에 각진 이음새가 생기지 않게 하며, 낮은 값(35–60)은 날카로운 모서리를 유지합니다."
 }
