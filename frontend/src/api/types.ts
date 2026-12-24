@@ -181,6 +181,8 @@ export interface ModelConfigPayload {
   /** The ControlNet family (SDXL, Flux, QwenImage...) catalogue ControlNets must match. */
   control_family?: string | null;
   is_layered?: boolean;
+  /** The model can make pictures whose edges meet. */
+  seamless?: boolean;
   supports_yaml_recipe?: boolean;
   family_flags?: {
     is_sdxl?: boolean;

@@ -720,6 +720,33 @@ export const ImageInspector: React.FC<{
               </label>
             </SizeFields>
 
+            {caps.supportsSeamless && (
+              <label className="block space-y-1.5">
+                <span className="rf-label block">{t("Repeating pattern")}</span>
+                <RfSelect
+                  size="sm"
+                  ariaLabel={t("Repeating pattern")}
+                  value={draft.hiresEnabled ? "" : draft.seamless}
+                  disabled={draft.hiresEnabled}
+                  onChange={(value) => onUpdateDraft({ seamless: value as typeof draft.seamless })}
+                  options={[
+                    { value: "", label: t("Off") },
+                    { value: "both", label: t("All sides") },
+                    { value: "x", label: t("Left and right") },
+                    { value: "y", label: t("Top and bottom") },
+                  ]}
+                  className="w-full"
+                />
+                {(draft.hiresEnabled || draft.seamless) && (
+                  <span className="rf-hint block">
+                    {draft.hiresEnabled
+                      ? t("Not together with Hires Fix.")
+                      : t("The edges fit together, for textures and wallpapers.")}
+                  </span>
+                )}
+              </label>
+            )}
+
             <div className="grid grid-cols-2 gap-3">
               <div className="min-w-0 space-y-1.5">
                 <span className="rf-label block">{t("Number of images")}</span>

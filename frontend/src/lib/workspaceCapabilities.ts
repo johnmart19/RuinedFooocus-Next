@@ -76,6 +76,8 @@ export interface WorkspaceDraft {
   hiresEnabled: boolean;
   /** Draw each face again at full size and blend it back. */
   faceDetail: boolean;
+  /** The edges that meet, for a picture that repeats. */
+  seamless: "" | "both" | "x" | "y";
   hiresScale: number;
   hiresUpscaler: string;
   hiresSteps: number;
@@ -186,6 +188,7 @@ export interface DerivedCapabilities {
   supportsScheduledLora: boolean;
   supportsUpscale: boolean;
   supportsHires: boolean;
+  supportsSeamless: boolean;
   supportsControlNet: boolean;
   supportsReferenceAdapter: boolean;
   supportsGuidance: boolean;
@@ -231,6 +234,7 @@ export function createDefaultDraft(defaults?: Record<string, unknown> | null): W
     upscaleFactor: "any",
     hiresEnabled: false,
     faceDetail: false,
+    seamless: "",
     hiresScale: 1.5,
     hiresUpscaler: "Latent",
     hiresSteps: 20,
@@ -884,6 +888,7 @@ export function deriveCapabilities(
     supportsUpscale: isImage,
     supportsHires:
       isImage && !activeConfig?.pixel_space && (activeConfig?.hires_upscalers?.length ?? 0) > 0,
+    supportsSeamless: isImage && Boolean(activeConfig?.seamless),
     supportsControlNet: isImage,
     supportsReferenceAdapter:
       isImage &&

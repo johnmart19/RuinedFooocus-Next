@@ -3591,5 +3591,10 @@
   "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus jest otwarty dla Twojej sieci. Najpierw to wyłącz i uruchom ponownie.",
   "{name} goes to the Recycle Bin, where you can restore it.": "{name} trafi do Kosza, skąd możesz przywrócić plik.",
   "Files: {count}. They go to the Recycle Bin, where you can restore them.": "Pliki: {count}. Trafią do Kosza, skąd możesz je przywrócić.",
-  "The drive of this file has no Recycle Bin.": "Dysk tego pliku nie ma Kosza."
+  "The drive of this file has no Recycle Bin.": "Dysk tego pliku nie ma Kosza.",
+  "Repeating pattern": "Powtarzalny wzór",
+  "All sides": "Wszystkie strony",
+  "Not together with Hires Fix.": "Nie razem z Hires Fix.",
+  "The edges fit together, for textures and wallpapers.": "Krawędzie pasują do siebie, do tekstur i tapet.",
+  "This model cannot make repeating patterns.": "Ten model nie potrafi tworzyć powtarzalnych wzorów."
 }

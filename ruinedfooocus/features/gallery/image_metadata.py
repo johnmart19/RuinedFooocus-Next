@@ -125,6 +125,7 @@ RENDER_FIELDS = frozenset(
         "hires_denoise",
         "hires_seed",
         "face_detail",
+        "seamless",
         "generation_width",
         "generation_height",
         "size_plan",

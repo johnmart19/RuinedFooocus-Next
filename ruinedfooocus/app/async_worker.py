@@ -1305,6 +1305,8 @@ def _process(gen_data):
                     prompt[key] = deepcopy(gen_data[key])
             if gen_data.get("face_detail"):
                 prompt["face_detail"] = True
+            if gen_data.get("seamless"):
+                prompt["seamless"] = gen_data["seamless"]
             if gen_data.get("hires_enabled"):
                 from ruinedfooocus.features.generation.hires_fix import HIRES_FIELDS
 

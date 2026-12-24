@@ -3591,5 +3591,10 @@
   "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus está abierto a tu red. Desactívalo primero y reinicia.",
   "{name} goes to the Recycle Bin, where you can restore it.": "{name} va a la papelera de reciclaje, donde puedes restaurarlo.",
   "Files: {count}. They go to the Recycle Bin, where you can restore them.": "Archivos: {count}. Van a la papelera de reciclaje, donde puedes restaurarlos.",
-  "The drive of this file has no Recycle Bin.": "La unidad de este archivo no tiene papelera de reciclaje."
+  "The drive of this file has no Recycle Bin.": "La unidad de este archivo no tiene papelera de reciclaje.",
+  "Repeating pattern": "Patrón repetido",
+  "All sides": "Todos los lados",
+  "Not together with Hires Fix.": "No junto con Hires Fix.",
+  "The edges fit together, for textures and wallpapers.": "Los bordes encajan entre sí, para texturas y fondos.",
+  "This model cannot make repeating patterns.": "Este modelo no puede crear patrones repetidos."
 }

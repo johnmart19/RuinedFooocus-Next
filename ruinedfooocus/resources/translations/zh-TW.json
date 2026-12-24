@@ -3591,5 +3591,10 @@
   "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus 已對您的網路開放。請先關閉該功能並重新啟動。",
   "{name} goes to the Recycle Bin, where you can restore it.": "{name} 會移到資源回收筒，您可以從那裡還原。",
   "Files: {count}. They go to the Recycle Bin, where you can restore them.": "檔案：{count}。它們會移到資源回收筒，您可以從那裡還原。",
-  "The drive of this file has no Recycle Bin.": "此檔案所在的磁碟機沒有資源回收筒。"
+  "The drive of this file has no Recycle Bin.": "此檔案所在的磁碟機沒有資源回收筒。",
+  "Repeating pattern": "重複圖案",
+  "All sides": "所有邊",
+  "Not together with Hires Fix.": "不能與 Hires Fix 同時使用。",
+  "The edges fit together, for textures and wallpapers.": "邊緣可以相接，適合材質和桌布。",
+  "This model cannot make repeating patterns.": "此模型無法製作重複圖案。"
 }

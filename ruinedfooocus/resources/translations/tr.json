@@ -3591,5 +3591,10 @@
   "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus ağınıza açık. Önce bunu kapatın ve yeniden başlatın.",
   "{name} goes to the Recycle Bin, where you can restore it.": "{name} Geri Dönüşüm Kutusu’na gider; oradan geri yükleyebilirsiniz.",
   "Files: {count}. They go to the Recycle Bin, where you can restore them.": "Dosyalar: {count}. Geri Dönüşüm Kutusu’na giderler; oradan geri yükleyebilirsiniz.",
-  "The drive of this file has no Recycle Bin.": "Bu dosyanın sürücüsünde Geri Dönüşüm Kutusu yok."
+  "The drive of this file has no Recycle Bin.": "Bu dosyanın sürücüsünde Geri Dönüşüm Kutusu yok.",
+  "Repeating pattern": "Tekrarlayan desen",
+  "All sides": "Tüm kenarlar",
+  "Not together with Hires Fix.": "Hires Fix ile birlikte kullanılamaz.",
+  "The edges fit together, for textures and wallpapers.": "Kenarlar birbirine uyar; dokular ve duvar kâğıtları için.",
+  "This model cannot make repeating patterns.": "Bu model tekrarlayan desen oluşturamaz."
 }

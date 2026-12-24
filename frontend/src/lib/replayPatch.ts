@@ -103,6 +103,10 @@ export function replayPatch(
   }
   if (typeof replay.hires_enabled === "boolean") patch.hiresEnabled = replay.hires_enabled;
   if (typeof replay.face_detail === "boolean") patch.faceDetail = replay.face_detail;
+  if (typeof replay.base_model_name === "string" || replay.seamless)
+    patch.seamless = ["both", "x", "y"].includes(String(replay.seamless))
+      ? (replay.seamless as WorkspaceDraft["seamless"])
+      : "";
   if (typeof replay.hires_scale === "number") patch.hiresScale = replay.hires_scale;
   if (typeof replay.hires_upscaler === "string") patch.hiresUpscaler = replay.hires_upscaler;
   if (typeof replay.hires_steps === "number") patch.hiresSteps = replay.hires_steps;

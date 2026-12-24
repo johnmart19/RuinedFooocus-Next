@@ -14,6 +14,8 @@ GRAPH_EDIT_NODES = frozenset(
         "RFFaceDetail",
         "RFMatchSides",
         "RFSaveImage",
+        "SeamlessTiling",
+        "SeamlessTilingVAE",
         "RFKeepDetail",
         "RFKeepFigure",
         "ImageScaleToTotalPixels",

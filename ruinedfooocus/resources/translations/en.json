@@ -3591,5 +3591,10 @@
   "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus is open to your network. Turn that off first and restart.",
   "{name} goes to the Recycle Bin, where you can restore it.": "{name} goes to the Recycle Bin, where you can restore it.",
   "Files: {count}. They go to the Recycle Bin, where you can restore them.": "Files: {count}. They go to the Recycle Bin, where you can restore them.",
-  "The drive of this file has no Recycle Bin.": "The drive of this file has no Recycle Bin."
+  "The drive of this file has no Recycle Bin.": "The drive of this file has no Recycle Bin.",
+  "Repeating pattern": "Repeating pattern",
+  "All sides": "All sides",
+  "Not together with Hires Fix.": "Not together with Hires Fix.",
+  "The edges fit together, for textures and wallpapers.": "The edges fit together, for textures and wallpapers.",
+  "This model cannot make repeating patterns.": "This model cannot make repeating patterns."
 }

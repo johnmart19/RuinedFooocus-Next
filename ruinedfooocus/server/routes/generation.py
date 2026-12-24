@@ -298,6 +298,7 @@ def _model_config_payload(
         native_control_recipes,
         reference_adapters,
     )
+    from ruinedfooocus.features.generation import comfy_templates
     from ruinedfooocus.features.image_editing.depth_control import DEPTH_CHOICES, DEPTH_DEFAULTS
     from ruinedfooocus.features.image_editing.guidance_fields import (
         fields_for as guidance_field_list,
@@ -435,6 +436,7 @@ def _model_config_payload(
         "pixel_space": pixel_space,
         "is_sdxl": is_sdxl,
         "is_layered": layered,
+        "seamless": comfy_templates.native_class(checkpoint) in comfy_templates.SEAMLESS_CLASSES,
         "supports_yaml_recipe": family in yaml_recipes.FAMILIES,
         "family_flags": {
             "is_sdxl": is_sdxl,
@@ -1170,6 +1172,7 @@ def job_settings(payload: GenerationJobRequest):
         "cn_selection": payload.cn_selection or "None",
         "hires_enabled": payload.hires_enabled,
         "face_detail": payload.face_detail,
+        comfy_templates.SEAMLESS_KEY: None if payload.hires_enabled else payload.seamless,
     }
     if payload.hires_enabled:
         if payload.hires_scale is not None:

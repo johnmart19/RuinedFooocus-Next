@@ -3591,5 +3591,10 @@
   "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus staat open voor je netwerk. Zet dat eerst uit en start opnieuw.",
   "{name} goes to the Recycle Bin, where you can restore it.": "{name} gaat naar de prullenbak, waar je het kunt terugzetten.",
   "Files: {count}. They go to the Recycle Bin, where you can restore them.": "Bestanden: {count}. Ze gaan naar de prullenbak, waar je ze kunt terugzetten.",
-  "The drive of this file has no Recycle Bin.": "Het station van dit bestand heeft geen prullenbak."
+  "The drive of this file has no Recycle Bin.": "Het station van dit bestand heeft geen prullenbak.",
+  "Repeating pattern": "Herhalend patroon",
+  "All sides": "Alle zijden",
+  "Not together with Hires Fix.": "Niet samen met Hires Fix.",
+  "The edges fit together, for textures and wallpapers.": "De randen sluiten op elkaar aan, voor texturen en achtergronden.",
+  "This model cannot make repeating patterns.": "Dit model kan geen herhalende patronen maken."
 }

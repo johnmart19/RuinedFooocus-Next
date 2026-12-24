@@ -3591,5 +3591,10 @@
   "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus est ouvert à votre réseau. Désactivez d'abord cet accès et redémarrez.",
   "{name} goes to the Recycle Bin, where you can restore it.": "{name} va dans la corbeille, où vous pouvez le restaurer.",
   "Files: {count}. They go to the Recycle Bin, where you can restore them.": "Fichiers : {count}. Ils vont dans la corbeille, où vous pouvez les restaurer.",
-  "The drive of this file has no Recycle Bin.": "Le lecteur de ce fichier n'a pas de corbeille."
+  "The drive of this file has no Recycle Bin.": "Le lecteur de ce fichier n'a pas de corbeille.",
+  "Repeating pattern": "Motif répétitif",
+  "All sides": "Tous les côtés",
+  "Not together with Hires Fix.": "Pas avec Hires Fix.",
+  "The edges fit together, for textures and wallpapers.": "Les bords se raccordent, pour des textures et des fonds d'écran.",
+  "This model cannot make repeating patterns.": "Ce modèle ne peut pas créer de motifs répétitifs."
 }

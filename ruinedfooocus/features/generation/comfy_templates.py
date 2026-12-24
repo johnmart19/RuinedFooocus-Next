@@ -1858,6 +1858,47 @@ def _use_face_detail(prompt, data, model_class=None):
     prompt.update(nodes)
 
 
+SEAMLESS_KEY = "seamless"
+# Which edges meet: {choice: (left and right, top and bottom)}.
+SEAMLESS = {"both": (True, True), "x": (True, False), "y": (False, True)}
+# ComfyUI's model classes whose attention can wrap around the edges (nodes_seamless.py).
+SEAMLESS_CLASSES = frozenset(
+    {
+        *("Flux", "FluxSchnell", "Flux2", "Flux3", "Krea2", "QwenImage", "QwenImage21"),
+        *("ZImage", "Ideogram4", "Ideogram46", "MOSSImage", "MiniMaxH3Image"),
+    }
+)
+
+
+def _use_seamless(prompt, choice, model_class):
+    """Let the picture's edges meet, for textures and wallpapers: the model and the VAE both
+    work as if the picture went on at its other side. Faces drawn again stay out of it: they
+    are pictures of their own."""
+    if model_class not in SEAMLESS_CLASSES:
+        raise ValueError("This model cannot make repeating patterns.")
+    tile_x, tile_y = SEAMLESS[choice]
+    kinds = (
+        ("model", "SeamlessTiling", ("KSampler", "KSamplerAdvanced", "SamplerCustom")),
+        ("model", "SeamlessTiling", ("BasicGuider", "CFGGuider", "DualCFGGuider")),
+        ("vae", "SeamlessTilingVAE", ("VAEDecode", "VAEDecodeTiled", "VAEEncode")),
+    )
+    nodes = {}
+    for name, wrapper, classes in kinds:
+        for key, node in prompt.items():
+            link = node["inputs"].get(name)
+            if node["class_type"] not in classes or key.startswith("rf:face"):
+                continue
+            if not isinstance(link, list):
+                continue
+            wrapped = f"rf:seamless-{name}:{link[0]}:{link[1]}"
+            nodes[wrapped] = {
+                "class_type": wrapper,
+                "inputs": {name: link, "tile_x": tile_x, "tile_y": tile_y},
+            }
+            node["inputs"][name] = [wrapped, 0]
+    prompt.update(nodes)
+
+
 def _use_automatic_upscale(prompt, selection):
     """Upscale every saved result after decoding: AMD FSR or an upscale model."""
     from ruinedfooocus.features.generation import automatic_upscale
@@ -6038,6 +6079,8 @@ def compose(template_id, model_path, data, loras=(), components=None):
         and (data.get("automatic_upscale_target") != "Input image only")
     ):
         _use_automatic_upscale(prompt, data["automatic_upscale"])
+    if not media and data.get(SEAMLESS_KEY):
+        _use_seamless(prompt, data[SEAMLESS_KEY], native_class)
     _use_small_writer_pictures(prompt)
     _use_prompt_schedule(prompt, data.get("steps"))
     # Previews of intermediate images (a Canny map, a depth map) are not results.

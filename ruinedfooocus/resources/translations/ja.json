@@ -3591,5 +3591,10 @@
   "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus はネットワークに公開されています。先にそれをオフにして再起動してください。",
   "{name} goes to the Recycle Bin, where you can restore it.": "{name} はごみ箱に移動します。ごみ箱から元に戻せます。",
   "Files: {count}. They go to the Recycle Bin, where you can restore them.": "ファイル: {count}。ごみ箱に移動します。ごみ箱から元に戻せます。",
-  "The drive of this file has no Recycle Bin.": "このファイルのドライブにはごみ箱がありません。"
+  "The drive of this file has no Recycle Bin.": "このファイルのドライブにはごみ箱がありません。",
+  "Repeating pattern": "繰り返しパターン",
+  "All sides": "すべての辺",
+  "Not together with Hires Fix.": "Hires Fix とは併用できません。",
+  "The edges fit together, for textures and wallpapers.": "端がつながるので、テクスチャや壁紙に使えます。",
+  "This model cannot make repeating patterns.": "このモデルは繰り返しパターンを作れません。"
 }

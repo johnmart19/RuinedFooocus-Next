@@ -3591,5 +3591,10 @@
   "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus открыт для вашей сети. Сначала отключите это и перезапустите.",
   "{name} goes to the Recycle Bin, where you can restore it.": "{name} попадёт в корзину, откуда файл можно восстановить.",
   "Files: {count}. They go to the Recycle Bin, where you can restore them.": "Файлов: {count}. Они попадут в корзину, откуда их можно восстановить.",
-  "The drive of this file has no Recycle Bin.": "На диске этого файла нет корзины."
+  "The drive of this file has no Recycle Bin.": "На диске этого файла нет корзины.",
+  "Repeating pattern": "Повторяющийся узор",
+  "All sides": "Все стороны",
+  "Not together with Hires Fix.": "Не вместе с Hires Fix.",
+  "The edges fit together, for textures and wallpapers.": "Края сходятся: для текстур и обоев.",
+  "This model cannot make repeating patterns.": "Эта модель не умеет создавать повторяющиеся узоры."
 }

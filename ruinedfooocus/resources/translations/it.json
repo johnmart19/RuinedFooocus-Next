@@ -3591,5 +3591,10 @@
   "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus è aperto alla tua rete. Disattiva prima questa opzione e riavvia.",
   "{name} goes to the Recycle Bin, where you can restore it.": "{name} va nel cestino, da dove puoi ripristinarlo.",
   "Files: {count}. They go to the Recycle Bin, where you can restore them.": "File: {count}. Vanno nel cestino, da dove puoi ripristinarli.",
-  "The drive of this file has no Recycle Bin.": "L'unità di questo file non ha un cestino."
+  "The drive of this file has no Recycle Bin.": "L'unità di questo file non ha un cestino.",
+  "Repeating pattern": "Motivo ripetuto",
+  "All sides": "Tutti i lati",
+  "Not together with Hires Fix.": "Non insieme a Hires Fix.",
+  "The edges fit together, for textures and wallpapers.": "I bordi combaciano, per texture e sfondi.",
+  "This model cannot make repeating patterns.": "Questo modello non può creare motivi ripetuti."
 }

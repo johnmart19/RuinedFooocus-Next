@@ -172,6 +172,9 @@ class GenerationJobRequest(BaseModel):
     hires_denoise: float | None = None
     hires_seed: int | None = None
     face_detail: bool = False  # draw each face again at full size
+    # The edges that meet, so that the picture repeats. Not together with Hires Fix, whose
+    # second pass works in tiles.
+    seamless: Literal["both", "x", "y"] | None = None
 
     # ControlNet / Guidance / Reference Adapter / Layout / Hypernetwork / Refiner / Layered
     controlnet: dict[str, Any] | None = None

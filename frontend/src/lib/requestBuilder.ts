@@ -244,6 +244,7 @@ export function buildGenerationPayload(
         : undefined,
     hires_enabled: caps.supportsHires && draft.hiresEnabled,
     face_detail: caps.supportsHires && draft.faceDetail,
+    seamless: (caps.supportsSeamless && !draft.hiresEnabled && draft.seamless) || undefined,
     guidance,
     reference_images: draft.referenceImages.map((r) => r.path),
     img2img_image: draft.img2imgPath || undefined,
