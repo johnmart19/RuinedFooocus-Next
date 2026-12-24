@@ -232,6 +232,7 @@ def get_bootstrap(request: Request):
                 "value": PREFIX + (entry["package_id"] if entry["task"] == "tts" else entry["id"]),
                 "kind": "audio",
                 "languages": entry.get("languages") or [],
+                "task": entry["task"],  # Speech, or music and sound effects.
             }
             for entry in audiocpp_models.installed_models(
                 audiocpp_models.CREATE_TASKS, include_partial=not shared.models.offline

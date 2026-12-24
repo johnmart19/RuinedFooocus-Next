@@ -23,6 +23,7 @@ import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { IconButton } from "@/components/ui/IconButton";
 import { apiFetch } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
+import { modelName } from "@/lib/mediaGoals";
 import { familyLabel } from "@/lib/familyLabel";
 import { languageSummary } from "@/lib/languages";
 import {
@@ -117,18 +118,19 @@ export const MediaInspector: React.FC<{
   const task = activeConfig?.audiocpp?.task;
   const speaks = caps.isAudioCpp && task !== "music" && task !== "sfx";
 
-  const modelLabel = caps.isAudioCpp
-    ? t("Audio.cpp model")
+  const speech = caps.workspace === "audio" && caps.audioEngine === "audiocpp";
+  const modelLabel = speech
+    ? t("Speech model")
     : caps.workspace === "audio"
-      ? t("ComfyUI audio model")
+      ? t("Music model")
       : caps.workspace === "3d"
         ? t("3D model")
         : t("Video model");
 
-  const emptyModelsLabel = caps.isAudioCpp
-    ? t("No Audio.cpp models installed")
+  const emptyModelsLabel = speech
+    ? t("No speech models installed")
     : caps.workspace === "audio"
-      ? t("No ComfyUI audio models installed")
+      ? t("No music models installed")
       : caps.workspace === "3d"
         ? t("No 3D models installed")
         : t("No video models installed");
@@ -149,11 +151,11 @@ export const MediaInspector: React.FC<{
               type="button"
               // Audio.cpp models have their own list on the Models page.
               onClick={() =>
-                openModels(caps.workspace, true, caps.isAudioCpp ? "AudioCpp" : undefined)
+                openModels(caps.workspace, true, speech ? "AudioCpp" : undefined)
               }
               title={
-                caps.isAudioCpp
-                  ? t("Every Audio.cpp model, with its size and VRAM, to download")
+                speech
+                  ? t("Every speech model, with its size and VRAM, to download")
                   : t("Every model ComfyUI offers for this, with its size, to download")
               }
               className="flex min-h-6 shrink-0 cursor-pointer items-center gap-1 text-xs text-[var(--rf-accent-text)] hover:underline"
@@ -179,7 +181,7 @@ export const MediaInspector: React.FC<{
                   );
                   return {
                     value: m.value,
-                    label: [m.label, languageSummary(m.languages, locale, t).short, ...needs]
+                    label: [modelName(m.label), languageSummary(m.languages, locale, t).short, ...needs]
                       .filter(Boolean)
                       .join(" · "),
                   };

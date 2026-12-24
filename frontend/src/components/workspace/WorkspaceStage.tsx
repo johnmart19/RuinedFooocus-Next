@@ -143,7 +143,7 @@ export const WorkspaceStage: React.FC<{
             usedPrompt={activeJob?.prompt?.trim() || ""}
             took={activeJob?.status === "completed" ? jobDuration(activeJob) : null}
             draftPrompt={draft.prompt.trim()}
-            editLabel={caps.isImage ? t("Edit") : t("Process")}
+            editLabel={t("Edit")}
             onEdit={isGuest ? undefined : () => onOpenProcess(activeItem.path)}
             onExpand={
               (!activeItem.kind || activeItem.kind === "image") && resolvedStageUrl

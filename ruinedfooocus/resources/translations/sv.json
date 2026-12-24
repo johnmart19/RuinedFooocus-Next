@@ -4786,5 +4786,12 @@
   "desktop.make_a_new_video_like_this": "Gör en ny video som den här",
   "desktop.get_depth_pose_or_a_cut_out": "Få djup, pose eller urklipp",
   "desktop.paint_a_new_texture": "Måla en ny textur",
-  "desktop.spoken_text": "Talad text"
+  "desktop.spoken_text": "Talad text",
+  "desktop.speech": "Tal",
+  "desktop.music_sound": "Musik och ljud",
+  "desktop.speech_model": "Talmodell",
+  "desktop.music_model": "Musikmodell",
+  "desktop.no_speech_models_installed": "Inga talmodeller installerade",
+  "desktop.no_music_models_installed": "Inga musikmodeller installerade",
+  "desktop.every_speech_model_with_its_size_and_vram_to_download": "Alla talmodeller med storlek och VRAM att ladda ner"
 }

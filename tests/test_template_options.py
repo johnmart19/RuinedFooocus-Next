@@ -264,6 +264,18 @@ class AdvancedOptionTests(unittest.TestCase):
         self.assertFalse(names["14.lyrics"]["advanced"])
         self.assertTrue(names["14.lyrics_strength"]["advanced"])
 
+    def test_a_music_models_description_is_the_prompt(self):
+        for widget in ("caption", "style"):
+            prompt = {
+                "1": {"class_type": "MusicTextEncode", "inputs": {widget: "", "lyrics": ""}},
+                "2": {"class_type": "ImageCaption", "inputs": {widget: ""}},
+            }
+            with self.subTest(widget):
+                music = Control(widget, "1", widget, "", kind="STRING")
+                other = Control("other", "2", widget, "", kind="STRING")
+                found = ct.roles(Workflow(prompt, [other, music], ["1"]))
+                self.assertIs(found["positive"], music)
+
     def test_detector_batches_are_limited_unless_the_user_sets_them(self):
         prompt = {
             "1": {"class_type": "EmptyLatentImage", "inputs": {"batch_size": 8, "width": 64}},

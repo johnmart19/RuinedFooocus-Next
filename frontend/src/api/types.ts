@@ -49,6 +49,8 @@ export interface ChoiceOption {
   ways?: string[][];
   /** audio.cpp models: language codes, or "auto" for any language. */
   languages?: string[];
+  /** audio.cpp models: what it makes ("tts", "music", "sfx"...). */
+  task?: string;
 }
 
 export interface BootstrapPayload {

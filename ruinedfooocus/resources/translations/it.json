@@ -4786,5 +4786,12 @@
   "desktop.make_a_new_video_like_this": "Crea un nuovo video come questo",
   "desktop.get_depth_pose_or_a_cut_out": "Ottieni profondità, posa o ritaglio",
   "desktop.paint_a_new_texture": "Dipingi una nuova texture",
-  "desktop.spoken_text": "Testo parlato"
+  "desktop.spoken_text": "Testo parlato",
+  "desktop.speech": "Voce",
+  "desktop.music_sound": "Musica e suoni",
+  "desktop.speech_model": "Modello vocale",
+  "desktop.music_model": "Modello musicale",
+  "desktop.no_speech_models_installed": "Nessun modello vocale installato",
+  "desktop.no_music_models_installed": "Nessun modello musicale installato",
+  "desktop.every_speech_model_with_its_size_and_vram_to_download": "Tutti i modelli vocali, con dimensione e VRAM, da scaricare"
 }

@@ -4786,5 +4786,12 @@
   "desktop.make_a_new_video_like_this": "이와 비슷한 새 영상 만들기",
   "desktop.get_depth_pose_or_a_cut_out": "깊이, 포즈 또는 오려내기",
   "desktop.paint_a_new_texture": "새 텍스처 그리기",
-  "desktop.spoken_text": "말한 내용"
+  "desktop.spoken_text": "말한 내용",
+  "desktop.speech": "음성",
+  "desktop.music_sound": "음악과 소리",
+  "desktop.speech_model": "음성 모델",
+  "desktop.music_model": "음악 모델",
+  "desktop.no_speech_models_installed": "설치된 음성 모델 없음",
+  "desktop.no_music_models_installed": "설치된 음악 모델 없음",
+  "desktop.every_speech_model_with_its_size_and_vram_to_download": "크기와 VRAM이 표시된 모든 음성 모델 다운로드"
 }

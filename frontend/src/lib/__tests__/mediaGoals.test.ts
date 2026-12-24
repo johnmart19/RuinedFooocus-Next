@@ -67,4 +67,5 @@ test("each 3D tool is a goal of its own", () => {
 
 test("names leave out the engine and the file format", () => {
   assert.equal(modelName("Whisper large-v3 GGUF Q8_0 · audio.cpp"), "Whisper large-v3 Q8_0");
+  assert.equal(modelName("Kokoro 82M Q8_0 GGUF (audio.cpp)"), "Kokoro 82M Q8_0");
 });

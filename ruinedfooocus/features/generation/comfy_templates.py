@@ -3270,7 +3270,11 @@ def roles(flow, *, linked_sampling=True):
             role = "seed"
         elif widget in ("width", "height", "steps", "cfg", "sampler_name", "scheduler", "denoise"):
             role = widget
-        elif widget == "tags" and "audio" in str(kind).lower():
+        elif (widget == "tags" and "audio" in str(kind).lower()) or (
+            # Music models name their description so, beside the lyrics (MiniMax Music 3,
+            # YuE2): it is the prompt, the lyrics stay an option.
+            widget in ("caption", "style") and "lyrics" in flow.prompt[control.node]["inputs"]
+        ):
             role = polarity(control.node) or "positive"
         elif widget == "length" and _latent(flow.prompt[control.node]):
             role = "length"

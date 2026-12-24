@@ -47,26 +47,21 @@ export const WorkspaceHeader: React.FC<{
               <div
                 className="rf-segmented"
                 role="group"
-                aria-label={t("Audio engine")}
+                aria-label={t("What to make")}
                 onKeyDown={onSegmentedKeyDown}
               >
                 {(
                   [
-                    ["comfyui", "ComfyUI Audio", undefined],
-                    [
-                      "audiocpp",
-                      "Audio.cpp",
-                      "Runs audio models ComfyUI does not: text to speech and more.",
-                    ],
+                    ["audiocpp", "Speech"],
+                    ["comfyui", "Music & sound"],
                   ] as const
-                ).map(([engine, label, hint]) => (
+                ).map(([engine, label]) => (
                   <button
                     key={engine}
                     type="button"
                     aria-pressed={audioEngine === engine}
                     data-active={audioEngine === engine ? "true" : "false"}
                     onClick={() => onAudioEngineChange(engine)}
-                    title={hint && t(hint)}
                     className="rf-segmented-btn"
                   >
                     {t(label)}

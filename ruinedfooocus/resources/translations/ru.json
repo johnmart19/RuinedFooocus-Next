@@ -4786,5 +4786,12 @@
   "desktop.make_a_new_video_like_this": "Сделать новое видео по этому",
   "desktop.get_depth_pose_or_a_cut_out": "Получить глубину, позу или вырезку",
   "desktop.paint_a_new_texture": "Нарисовать новую текстуру",
-  "desktop.spoken_text": "Произнесённый текст"
+  "desktop.spoken_text": "Произнесённый текст",
+  "desktop.speech": "Речь",
+  "desktop.music_sound": "Музыка и звуки",
+  "desktop.speech_model": "Модель речи",
+  "desktop.music_model": "Модель музыки",
+  "desktop.no_speech_models_installed": "Модели речи не установлены",
+  "desktop.no_music_models_installed": "Модели музыки не установлены",
+  "desktop.every_speech_model_with_its_size_and_vram_to_download": "Все модели речи с размером и VRAM для загрузки"
 }

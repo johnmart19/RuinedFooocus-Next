@@ -4786,5 +4786,12 @@
   "desktop.make_a_new_video_like_this": "Buna benzer yeni video yap",
   "desktop.get_depth_pose_or_a_cut_out": "Derinlik, poz veya kesit al",
   "desktop.paint_a_new_texture": "Yeni bir doku boya",
-  "desktop.spoken_text": "Söylenen metin"
+  "desktop.spoken_text": "Söylenen metin",
+  "desktop.speech": "Konuşma",
+  "desktop.music_sound": "Müzik ve ses",
+  "desktop.speech_model": "Konuşma modeli",
+  "desktop.music_model": "Müzik modeli",
+  "desktop.no_speech_models_installed": "Yüklü konuşma modeli yok",
+  "desktop.no_music_models_installed": "Yüklü müzik modeli yok",
+  "desktop.every_speech_model_with_its_size_and_vram_to_download": "Boyut ve VRAM bilgisiyle indirilebilir tüm konuşma modelleri"
 }

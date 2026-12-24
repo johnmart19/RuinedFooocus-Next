@@ -105,4 +105,4 @@ export function mediaGoals(rows: GoalRow[], kind: string): MediaGoal[] {
 
 /** A model's name without its engine and file format. */
 export const modelName = (title: string): string =>
-  title.replace(/ · (audio\.cpp|Sculta)$/, "").replace(/ GGUF\b/, "");
+  title.replace(/ (· (audio\.cpp|Sculta)|\(audio\.cpp\))$/, "").replace(/ GGUF\b/, "");

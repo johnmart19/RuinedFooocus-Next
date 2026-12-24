@@ -19,7 +19,7 @@ PLACES = {
     "Images": {"Generate", "Edit & Inpaint", "Main", "Models", "From image", "Prompt tools"},
     "Video": {"Generate", "Edit"},
     "3D": {"Generate", "Edit"},
-    "Audio": {"Generate", "Edit", "ComfyUI Audio", "Audio"},
+    "Audio": {"Generate", "Edit", "Speech", "Music & sound"},
     "Settings": {
         "Appearance & Language",
         "Profiles & Storage",

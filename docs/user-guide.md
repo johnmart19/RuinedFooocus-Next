@@ -9,9 +9,9 @@ Each workspace pairs a **Generate** tab with its dedicated processing/editing ta
 - **Images**: **Generate** makes new images from a prompt, a picture or both, while **Edit & Inpaint** opens the interactive mask/painting/upscale/utility Editor (`EditorPage`).
 - **Video**: **Generate** configures ComfyUI video models (frames/FPS sliders with duration readout, start image, input video/audio dropzones, spatial size, sampling), while **Edit** opens multi-workflow video tools (`Depth Anything 3`, interpolation, inpainting, outpainting, pose, character replacement, ASR).
 - **3D**: **Generate** configures 3D generators such as TripoSplat (surfacing a centered input dropzone with inline validation when an image is required), while **Edit** handles 3D mesh texturing workflows (`UltraTex`) with interactive 3D viewport previews.
-- **Audio**: A top engine switcher cleanly separates **ComfyUI Audio** (ACE-Step music/SFX creation and editing/cover workflows) from **Audio.cpp** (Kokoro 82M TTS, Fish Audio Drama 3, music/SFX, cloning with reference-voice upload, separation stems, and ASR speech recognition).
+- **Audio**: **Generate** asks what to make: **Speech** (Kokoro 82M, Fish Audio Drama 3 and other audio.cpp voices) or **Music & sound** (ComfyUI's music models such as ACE-Step and MiniMax Music 3, and audio.cpp's music and sound-effect models). **Edit** works on a recording: transcribe, find speakers, separate, convert the voice, cover a song and more.
 
-Draft prompts, model picks, media inputs, and settings are kept independently for **Images**, **Video**, **3D**, **ComfyUI Audio**, and **Audio.cpp** so switching workspaces or Audio engines never overwrites another workspace's work. The middle of the page shows the live preview and the result; the **Prompt** box and the **Generate** button are below it, with a note of what is still missing. Before the first result it says what to write, offers prompts to click under **Try an example**, and asks for the picture, video or audio the model works from; after that these files are in the settings on the right. Gallery's **Reuse setup** and **Open in Editor** buttons send the result to the matching workspace and engine. Reuse setup replaces the workspace's workflow and model settings with the result's own, so settings you changed since then do not carry over into a result made on defaults.
+Draft prompts, model picks, media inputs, and settings are kept independently for **Images**, **Video**, **3D**, **Speech**, and **Music & sound** so switching between them never overwrites another workspace's work. The middle of the page shows the live preview and the result; the **Prompt** box and the **Generate** button are below it, with a note of what is still missing. Before the first result it says what to write, offers prompts to click under **Try an example**, and asks for the picture, video or audio the model works from; after that these files are in the settings on the right. Gallery's **Reuse setup** and **Open in Editor** buttons send the result to the matching workspace and engine. Reuse setup replaces the workspace's workflow and model settings with the result's own, so settings you changed since then do not carry over into a result made on defaults.
 
 ## What is stored, and where
 
@@ -525,7 +525,7 @@ While online, starting an audio.cpp job downloads any missing files from its
 selected package or selected dependency before generation. It reuses files
 already installed. In Offline mode, install those files before running the job.
 
-- **Audio → Audio.cpp:** text to speech, voice design, music and sound
+- **Audio → Generate:** text to speech, voice design, music and sound
   effects. Type the text, set the model's options and Generate. Speech models that
   support it **Play while generating** (on by default): you hear the speech as it
   is made, Stop ends it at once, and the full clip is saved when it finishes.

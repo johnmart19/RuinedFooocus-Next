@@ -111,15 +111,19 @@ export function StageStart({
           ? t("No 3D models installed")
           : workspace === "images"
             ? t("No image models installed")
-            : caps.isAudioCpp
-              ? t("No Audio.cpp models installed")
-              : t("No ComfyUI audio models installed");
+            : caps.audioEngine === "audiocpp"
+              ? t("No speech models installed")
+              : t("No music models installed");
     return (
       <EmptyState icon={icon} title={title}>
         {!isGuest && (
           <button
             type="button"
-            onClick={() => openModels(workspace, true, caps.isAudioCpp ? "AudioCpp" : undefined)}
+            onClick={() => openModels(
+                workspace,
+                true,
+                workspace === "audio" && caps.audioEngine === "audiocpp" ? "AudioCpp" : undefined,
+              )}
             className="rf-btn-primary inline-flex min-h-10 cursor-pointer items-center gap-2 px-4 text-sm"
           >
             <Download className="h-4 w-4" />

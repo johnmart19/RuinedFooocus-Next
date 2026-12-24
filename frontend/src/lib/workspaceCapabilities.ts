@@ -24,6 +24,8 @@ import {
 } from "../components/create/scheduledLoraState.ts";
 
 export type WorkspaceId = "images" | "video" | "3d" | "audio";
+/** The two halves of Audio, each with its own draft. "audiocpp" is Speech (only audio.cpp
+ * speaks); "comfyui" is Music & sound: ComfyUI's models and audio.cpp's musical ones. */
 export type AudioEngine = "comfyui" | "audiocpp";
 export type WorkspaceTask = "generate" | "process";
 
@@ -285,12 +287,19 @@ export function createDefaultDraft(defaults?: Record<string, unknown> | null): W
   };
 }
 
+/** An audio.cpp model that makes music or sound effects, not speech. */
+const makesMusic = (model: Pick<ChoiceOption, "value" | "task">) =>
+  model.value.startsWith("audiocpp:") &&
+  (["music", "sfx"].includes(model.task ?? "") || /@(music|sfx)$/.test(model.value));
+
 export function classifyCheckpoint(
   checkpoint: string,
   bootstrap?: Pick<BootstrapPayload, "checkpoints"> | null,
 ): { workspace: WorkspaceId; audioEngine?: AudioEngine } {
   if (checkpoint.startsWith("audiocpp:")) {
-    return { workspace: "audio", audioEngine: "audiocpp" };
+    const listed = bootstrap?.checkpoints?.find((c) => c.value === checkpoint);
+    const music = makesMusic(listed ?? { value: checkpoint });
+    return { workspace: "audio", audioEngine: music ? "comfyui" : "audiocpp" };
   }
   const entry = bootstrap?.checkpoints?.find((c) => c.value === checkpoint);
   if (entry?.kind === "video") return { workspace: "video" };
@@ -347,8 +356,8 @@ export function filterCheckpointsForWorkspace(
   if (workspace === "3d") return list.filter((c) => c.kind === "3d");
   if (workspace === "audio") {
     return audioEngine === "audiocpp"
-      ? list.filter((c) => c.value.startsWith("audiocpp:"))
-      : list.filter((c) => c.kind === "audio" && !c.value.startsWith("audiocpp:"));
+      ? list.filter((c) => c.value.startsWith("audiocpp:") && !makesMusic(c))
+      : list.filter((c) => c.kind === "audio" && (makesMusic(c) || !c.value.startsWith("audiocpp:")));
   }
   return list.filter((c) => !c.value.startsWith("audiocpp:") && (!c.kind || c.kind === "image"));
 }

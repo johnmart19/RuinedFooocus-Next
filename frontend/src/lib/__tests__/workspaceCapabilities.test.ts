@@ -174,6 +174,21 @@ describe("workspace classification and filtering", () => {
     });
   });
 
+  it("keeps audio.cpp's musical models with the music, its voices under Speech", () => {
+    const list = [
+      { value: "ace.safetensors", label: "ACE", kind: "audio" },
+      { value: "audiocpp:kokoro", label: "Kokoro", kind: "audio", task: "tts" },
+      { value: "audiocpp:stable_audio@music", label: "Stable Audio", kind: "audio", task: "music" },
+      { value: "audiocpp:woosh@sfx", label: "Woosh", kind: "audio" },
+    ];
+    const shown = (part: "comfyui" | "audiocpp") =>
+      filterCheckpointsForWorkspace(list, "audio", part).map((c) => c.label);
+    assert.deepEqual(shown("audiocpp"), ["Kokoro"]);
+    assert.deepEqual(shown("comfyui"), ["ACE", "Stable Audio", "Woosh"]);
+    const music = classifyCheckpoint("audiocpp:stable_audio@music", { checkpoints: list });
+    assert.equal(music.audioEngine, "comfyui");
+  });
+
   it("isolates ComfyUI Audio from Audio.cpp checkpoints", () => {
     const comfyAudio = filterCheckpointsForWorkspace(checkpoints, "audio", "comfyui");
     assert.deepEqual(
