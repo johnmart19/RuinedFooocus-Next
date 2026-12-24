@@ -1,4 +1,4 @@
-import React, { useEffect, useEffectEvent, useRef, useState } from "react";
+import React, { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   ArrowDown,
   AudioLines,
@@ -272,9 +272,15 @@ export const ChatPage: React.FC = () => {
 
   // The open conversation, kept in the browser and restored after a reload.
   const [chatId, setChatId] = useState(() => currentChatId() || newChatId());
-  const [messages, setMessages] = useState<ChatMsg[]>(
+  const [messages, showMessages] = useState<ChatMsg[]>(
     () => loadChats<ChatMsg>().find((chat) => chat.id === currentChatId())?.messages ?? [],
   );
+  // The newest messages, also while another page is shown: React runs no effects here then.
+  const messagesRef = useRef(messages);
+  const setMessages = useCallback((change: ChatMsg[] | ((current: ChatMsg[]) => ChatMsg[])) => {
+    messagesRef.current = typeof change === "function" ? change(messagesRef.current) : change;
+    showMessages(messagesRef.current);
+  }, []);
   // What the last turn used of the model's context (kept with the chat).
   const [contextUsage, setContextUsage] = useState<ContextUsage | null>(
     () =>
@@ -316,22 +322,24 @@ export const ChatPage: React.FC = () => {
       setMessages((current) => forgetEarlierJobs(current, restoredCount.current));
     }
     savedRun.current = serverRun;
-  }, [serverRun]);
+  }, [serverRun, setMessages]);
+  const keepChat = (messages: ChatMsg[]) => {
+    saveChat<ChatMsg>({
+      id: chatId,
+      // A chat keeps its first title, unless its first message was edited.
+      title:
+        (!retitle.current && loadChats<ChatMsg>().find((chat) => chat.id === chatId)?.title) ||
+        chatTitle(messages),
+      updated: Date.now(),
+      run: serverRun,
+      messages,
+      usage: contextUsage,
+    } as SavedChat<ChatMsg>);
+    retitle.current = false;
+  };
+  const keepShownChat = useEffectEvent(() => keepChat(messages));
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      saveChat<ChatMsg>({
-        id: chatId,
-        // A chat keeps its first title, unless its first message was edited.
-        title:
-          (!retitle.current && loadChats<ChatMsg>().find((chat) => chat.id === chatId)?.title) ||
-          chatTitle(messages),
-        updated: Date.now(),
-        run: serverRun,
-        messages,
-        usage: contextUsage,
-      } as SavedChat<ChatMsg>);
-      retitle.current = false;
-    }, 600);
+    const timer = window.setTimeout(() => keepShownChat(), 600);
     return () => window.clearTimeout(timer);
   }, [chatId, messages, serverRun, contextUsage]);
   const [input, setInput] = useState("");
@@ -800,7 +808,9 @@ export const ChatPage: React.FC = () => {
         // Compact while the chat is idle, so the next message starts with room.
         window.setTimeout(() => void compactRef.current?.(messagesRef.current), 0);
       }
-      if (voiceStatus?.tts && (readAloud || voiceModeRef.current)) {
+      if (useAppStore.getState().activeTab !== "chat") {
+        // Nobody is at the chat: it neither reads aloud nor listens.
+      } else if (voiceStatus?.tts && (readAloud || voiceModeRef.current)) {
         void speakReply(accumulated);
       } else if (voiceModeRef.current) {
         void startListening();
@@ -825,6 +835,8 @@ export const ChatPage: React.FC = () => {
       if (useAppStore.getState().activeTab !== "chat") pushToast("error", reason);
       return "";
     } finally {
+      // Answered while another page is shown: saved here, or closing RF now would lose it.
+      if (useAppStore.getState().activeTab !== "chat") keepChat(messagesRef.current);
       setStreaming(false);
     }
   };
@@ -962,13 +974,18 @@ export const ChatPage: React.FC = () => {
     if (recordingRef.current) return;
     stopSpeaking();
     try {
-      recordingRef.current = await startRecording({
+      const started = await startRecording({
         onLevel: setMicLevel,
         // Voice mode sends after a pause; the microphone button waits for a click.
         silenceMs: voiceModeRef.current ? 1300 : undefined,
         onSilence: () => void finishListening(),
         maxMs: 120000,
       });
+      if (useAppStore.getState().activeTab !== "chat") {
+        started.cancel(); // Left while the browser asked for the microphone.
+        return;
+      }
+      recordingRef.current = started;
       setRecording(true);
     } catch (error) {
       voiceModeRef.current = false;
@@ -1029,25 +1046,29 @@ export const ChatPage: React.FC = () => {
     const next = !voiceModeRef.current;
     voiceModeRef.current = next;
     setVoiceMode(next);
-    if (next) {
-      void startListening();
-    } else {
-      recordingRef.current?.cancel();
-      recordingRef.current = null;
-      setRecording(false);
-      setMicLevel(0);
-      stopSpeaking();
-    }
+    if (next) void startListening();
+    else hush();
   };
+  const hush = () => {
+    recordingRef.current?.cancel();
+    recordingRef.current = null;
+    setRecording(false);
+    setMicLevel(0);
+    stopSpeaking();
+  };
+  // Leaving Chat switches the microphone and the voice off: nothing on another page would
+  // show that they are on, or stop them.
+  const leave = useEffectEvent(() => {
+    voiceModeRef.current = false;
+    setVoiceMode(false);
+    hush();
+  });
+  useEffect(() => () => leave(), []);
 
   // After a video or 3D job Chat started finishes, the chat model looks at a
   // picture of it (three frames, four views) and says whether it fits; on a FIX it
   // may make it again. At most MEDIA_REVIEWS per message the user sent.
   const MEDIA_REVIEWS = 2;
-  const messagesRef = useRef(messages);
-  useEffect(() => {
-    messagesRef.current = messages;
-  }, [messages]);
   const mediaReviewsRef = useRef(0);
   // Jobs in a restored chat were reviewed when they finished: never again.
   const [restoredJobs] = useState(() => new Set<number>(chatJobIds(messages)));
@@ -1217,7 +1238,7 @@ export const ChatPage: React.FC = () => {
 
   const handleSend = async (spoken?: string) => {
     const text = (spoken ?? input).trim();
-    if (!text || streaming) return;
+    if (!text || streaming || compacting) return;
     stopSpeaking();
     mediaReviewsRef.current = 0;
     const imgs = [...attachedImages];
@@ -1399,7 +1420,7 @@ export const ChatPage: React.FC = () => {
         <div className="ml-auto flex items-center gap-1.5">
           <button
             type="button"
-            disabled={streaming}
+            disabled={streaming || compacting}
             onClick={startNewChat}
             aria-label={t("New chat")}
             title={t("New chat")}
@@ -1410,7 +1431,7 @@ export const ChatPage: React.FC = () => {
           </button>
           <RecentChats<ChatMsg>
             currentId={chatId}
-            disabled={streaming}
+            disabled={streaming || compacting}
             onOpen={openChat}
             onDeletedCurrent={startNewChat}
           />

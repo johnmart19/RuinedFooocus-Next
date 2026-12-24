@@ -1,6 +1,14 @@
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { createPortal } from "react-dom";
-import { createContext, isValidElement, useContext, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  isValidElement,
+  memo,
+  useContext,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import rehypeRaw from "rehype-raw";
@@ -125,12 +133,16 @@ const REHYPE = [rehypeRaw, rehypeSanitize, [rehypeHighlight, { detect: false }]]
   Parameters<typeof Markdown>[0]["rehypePlugins"]
 >;
 
+/** Only a changed text is read again: each streamed word would else render every reply of a
+ * long chat. The Editor handoff does the same thing whichever render made it. */
+const sameText = (before: { text: string }, after: { text: string }) => before.text === after.text;
+
 /**
  * A chat reply as Markdown: GitHub tables, lists, code and the inline HTML models
  * emit (`<br>` in table cells). Raw HTML is sanitised, so a reply cannot run script
  * or load arbitrary URLs. Images point at RF's media route and keep "Open in Editor".
  */
-export function ChatMarkdown({
+export const ChatMarkdown = memo(function ChatMarkdown({
   text,
   onOpenEditor,
 }: {
@@ -159,4 +171,4 @@ export function ChatMarkdown({
       </ReplyImages.Provider>
     </div>
   );
-}
+}, sameText);

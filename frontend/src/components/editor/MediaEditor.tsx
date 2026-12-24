@@ -23,6 +23,7 @@ import {
   Video,
   X,
 } from "lucide-react";
+import { create } from "zustand";
 
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import { backendWs } from "@/api/ws";
@@ -53,6 +54,7 @@ import { optionId, shownOptions } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { cancelJob } from "@/lib/stopJob";
 import { useFileDrop } from "@/hooks/useFileDrop";
+import { DownloadLink } from "@/components/media/DownloadLink";
 import { useResultActions } from "@/hooks/useResultActions";
 import { ScultaRuntimePanel } from "@/components/settings/ScultaRuntimePanel";
 import { cancelSculta, isScultaTemplate, runSculta } from "@/lib/sculta";
@@ -154,14 +156,15 @@ function MediaView({
       <div className="rf-input rounded-lg p-3 flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
         <FileMusic className="w-4 h-4 shrink-0" />
         <span className="truncate flex-1">{item.filename}</span>
-        <a
-          href={mediaUrl(item.url)}
-          download={item.filename}
-          title="MIDI"
+        <DownloadLink
+          url={item.url}
+          filename={item.filename}
+          path={item.path}
+          label="MIDI"
           className="rf-btn-secondary p-1.5 rounded shrink-0"
         >
           <Download className="w-3.5 h-3.5" />
-        </a>
+        </DownloadLink>
       </div>
     );
   }
@@ -180,6 +183,14 @@ function MediaView({
     />
   );
 }
+
+/** The last run of each place this editor is shown in. */
+interface MediaJob {
+  job: JobRecord | null;
+  row: MediaWorkflowSummary | null;
+}
+const NO_JOB: MediaJob = { job: null, row: null };
+const useMediaJobs = create<Record<string, MediaJob>>(() => ({}));
 
 /** Processes a video, audio clip, or 3D model using backend-defined workflows. */
 export function MediaEditor({
@@ -211,10 +222,14 @@ export function MediaEditor({
     url: string;
     filename: string;
   } | null>(null);
-  const [job, setJob] = useState<JobRecord | null>(null);
-  // The workflow the shown job ran, so its result keeps its own title after the
-  // selection changes.
-  const [jobRow, setJobRow] = useState<MediaWorkflowSummary | null>(null);
+  // Kept outside the page: a run goes on while another tab, or Create, is shown. The row is
+  // the workflow it ran, so its result keeps its own title after the selection changes.
+  const place = kind ?? "editor";
+  const { job, row: jobRow } = useMediaJobs((s) => s[place]) ?? NO_JOB;
+  const setJob = (next: JobRecord) =>
+    useMediaJobs.setState((s) => ({ [place]: { ...(s[place] ?? NO_JOB), job: next } }));
+  const setJobRow = (next: MediaWorkflowSummary) =>
+    useMediaJobs.setState((s) => ({ [place]: { ...(s[place] ?? NO_JOB), row: next } }));
   const [streamAudio, setStreamAudio] = useState(true);
 
   const [galleryOpen, setGalleryOpen] = useState(false);
@@ -713,10 +728,15 @@ export function MediaEditor({
                   buttonClassName={QUIET}
                   iconClassName="w-3.5 h-3.5"
                 />
-                <a href={mediaUrl(item.url)} download={item.filename} className={QUIET}>
+                <DownloadLink
+                  url={item.url}
+                  filename={item.filename}
+                  path={item.path}
+                  className={QUIET}
+                >
                   <Download className="w-3.5 h-3.5" />
                   {t("Download")}
-                </a>
+                </DownloadLink>
                 {(item.kind === "video" || item.kind === "audio") && (
                   <ConvertSave file={item} actions={actions} />
                 )}

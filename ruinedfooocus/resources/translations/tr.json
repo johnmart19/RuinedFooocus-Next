@@ -3751,5 +3751,8 @@
   "Best of 2": "2 denemenin en iyisi",
   "Best of 3": "3 denemenin en iyisi",
   "Best of 5": "5 denemenin en iyisi",
-  "This model is not on Hugging Face, or it is private.": "Bu model Hugging Face'te yok ya da gizli."
+  "This model is not on Hugging Face, or it is private.": "Bu model Hugging Face'te yok ya da gizli.",
+  "No RuinedFooocus answers at this address.": "Bu adreste yanıt veren bir RuinedFooocus yok.",
+  "RuinedFooocus stopped unexpectedly. Restart it to go on.": "RuinedFooocus beklenmedik şekilde durdu. Devam etmek için yeniden başlatın.",
+  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus ağınıza açık. Önce bunu kapatın ve yeniden başlatın."
 }

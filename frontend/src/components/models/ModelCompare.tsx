@@ -100,7 +100,7 @@ export const ModelCompare: React.FC<{
       const message = err instanceof Error ? err.message : t("Failed");
       if (message) pushToast("error", message);
     } finally {
-      if (open.current) setRunning("");
+      setRunning("");
     }
   };
 

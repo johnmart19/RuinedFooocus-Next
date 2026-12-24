@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Image as ImageIcon,
   Video,
@@ -35,7 +35,6 @@ import { useImageDrop } from "@/hooks/useImageDrop";
 import { jobPlaceOf } from "@/lib/jobPlace";
 import { isActive } from "@/lib/jobs";
 import { startupPhase } from "@/lib/startupPhase";
-import { ChangelogDialog } from "@/components/ui/ChangelogDialog";
 import { BackendConsole } from "@/components/BackendConsole";
 import { MemoryMeter } from "@/components/MemoryMeter";
 import { DownloadsPopover } from "@/components/DownloadsPopover";
@@ -120,6 +119,11 @@ function NavItem({
     </button>
   );
 }
+
+// The whole version history is read only by those who open it.
+const ChangelogDialog = lazy(() =>
+  import("@/components/ui/ChangelogDialog").then((file) => ({ default: file.ChangelogDialog })),
+);
 
 export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { t } = useI18n();
@@ -612,7 +616,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                       : t("Starting RuinedFooocus backend...")}
                   </h2>
                   <p className="text-xs text-[var(--rf-text-muted)]">
-                    {backend.error || t(startupPhase(backend.logs))}
+                    {backend.error ? t(backend.error) : t(startupPhase(backend.logs))}
                   </p>
                 </div>
               </div>
@@ -860,10 +864,12 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
       </main>
       <AskDialog />
       {changelogOpen && (
-        <ChangelogDialog
-          version={bootstrap?.health?.version}
-          onClose={() => setChangelogOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <ChangelogDialog
+            version={bootstrap?.health?.version}
+            onClose={() => setChangelogOpen(false)}
+          />
+        </Suspense>
       )}
     </div>
   );

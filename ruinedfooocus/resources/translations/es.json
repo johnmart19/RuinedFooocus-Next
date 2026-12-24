@@ -3751,5 +3751,8 @@
   "Best of 2": "El mejor de 2",
   "Best of 3": "El mejor de 3",
   "Best of 5": "El mejor de 5",
-  "This model is not on Hugging Face, or it is private.": "Este modelo no está en Hugging Face o es privado."
+  "This model is not on Hugging Face, or it is private.": "Este modelo no está en Hugging Face o es privado.",
+  "No RuinedFooocus answers at this address.": "Ningún RuinedFooocus responde en esta dirección.",
+  "RuinedFooocus stopped unexpectedly. Restart it to go on.": "RuinedFooocus se detuvo de forma inesperada. Reinícialo para continuar.",
+  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus está abierto a tu red. Desactívalo primero y reinicia."
 }

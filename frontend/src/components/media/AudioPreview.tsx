@@ -3,6 +3,7 @@ import { Download, Music, Pause, Play, ZoomIn } from "lucide-react";
 import type WaveSurfer from "wavesurfer.js";
 
 import { mediaUrl } from "@/api/client";
+import { DownloadLink } from "@/components/media/DownloadLink";
 import { MediaMissing } from "@/components/media/MediaImage";
 import { useI18n } from "@/i18n/useI18n";
 import { SEEK_MEDIA, seekFor } from "@/lib/seekMedia";
@@ -161,14 +162,14 @@ export function AudioPreview({
           />
         </label>
         {!bare && (
-          <a
-            href={resolved}
-            download={filename}
+          <DownloadLink
+            url={url}
+            filename={filename || "audio"}
             className="rf-btn-secondary inline-flex min-h-8 items-center gap-1.5 px-2.5"
           >
             <Download className="w-3.5 h-3.5" />
             <span>{t("Download")}</span>
-          </a>
+          </DownloadLink>
         )}
       </div>
     </div>

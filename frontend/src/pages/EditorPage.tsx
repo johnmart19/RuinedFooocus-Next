@@ -71,6 +71,7 @@ import {
 import { TOOL_CHOICES, historyLine, namedChoices } from "@/lib/editorTools";
 import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
 import { downloadLabel } from "@/lib/toolDownloads";
+import { DownloadLink } from "@/components/media/DownloadLink";
 import { useI18n } from "@/i18n/useI18n";
 import { editorModels, hasImageModel } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
@@ -401,6 +402,10 @@ export const EditorPage: React.FC = () => {
 
   // Kept from the first picture on, so an unfinished start does not empty it.
   const openId = snapshot?.session_id;
+  const openIdRef = useRef(openId);
+  useEffect(() => {
+    openIdRef.current = openId;
+  }, [openId]);
   useEffect(() => {
     if (!openId) return;
     saveEditorDraft({
@@ -993,6 +998,11 @@ export const EditorPage: React.FC = () => {
           options: exampleSent ? { ...options, reference_images: [exampleSent.path] } : options,
         }),
       });
+      if (openIdRef.current !== res.snapshot.session_id) {
+        // Another picture was opened meanwhile: this result belongs to the one before it.
+        announce("success");
+        return;
+      }
       const kept = res.snapshot.current_url === snapshot.current_url;
       setBeside((kept && !res.notice && res.images?.[0]) || null);
       setSnapshot(res.snapshot);
@@ -1340,15 +1350,14 @@ export const EditorPage: React.FC = () => {
       />
       <div className="ml-auto flex flex-wrap items-center gap-1">
         <MoreMenu actions={moreActions} />
-        <a
-          href={mediaUrl(snapshot.current_url)}
-          download="ruinedfooocus-edit.png"
-          aria-label={t("Download")}
-          title={t("Download")}
+        <DownloadLink
+          url={snapshot.current_url}
+          filename="ruinedfooocus-edit.png"
+          label={t("Download")}
           className="rf-btn-ghost grid h-8 w-8 place-items-center"
         >
           <Download className="h-4 w-4" />
-        </a>
+        </DownloadLink>
         <button
           type="button"
           disabled={locked}

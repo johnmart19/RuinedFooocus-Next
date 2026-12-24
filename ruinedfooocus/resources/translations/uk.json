@@ -3751,5 +3751,8 @@
   "Best of 2": "Найкращий із 2",
   "Best of 3": "Найкращий із 3",
   "Best of 5": "Найкращий із 5",
-  "This model is not on Hugging Face, or it is private.": "Цієї моделі немає на Hugging Face, або вона приватна."
+  "This model is not on Hugging Face, or it is private.": "Цієї моделі немає на Hugging Face, або вона приватна.",
+  "No RuinedFooocus answers at this address.": "За цією адресою RuinedFooocus не відповідає.",
+  "RuinedFooocus stopped unexpectedly. Restart it to go on.": "RuinedFooocus несподівано зупинився. Перезапустіть його, щоб продовжити.",
+  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus відкритий для вашої мережі. Спершу вимкніть це й перезапустіть."
 }

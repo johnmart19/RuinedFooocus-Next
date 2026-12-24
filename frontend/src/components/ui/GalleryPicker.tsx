@@ -28,12 +28,24 @@ export function GalleryPickerDialog({
   const locale = useAppStore((s) => s.locale);
   const [items, setItems] = useState<GalleryItem[] | null>(null);
   const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let alive = true;
-    apiFetch<{ items: GalleryItem[] }>(`/api/v1/gallery?page_size=48&kind=${sourceKind(kind)}`)
-      .then((res) => alive && setItems(res.items || []))
+    apiFetch<{ items: GalleryItem[]; pages?: number }>(
+      `/api/v1/gallery?page_size=48&page=${page}&kind=${sourceKind(kind)}`,
+    )
+      .then((res) => {
+        if (!alive) return;
+        // A file made meanwhile moves the others: none is shown twice.
+        setItems((shown) => {
+          const known = new Set(shown?.map((item) => item.path));
+          return [...(shown ?? []), ...(res.items || []).filter((item) => !known.has(item.path))];
+        });
+        setPages(res.pages ?? 1);
+      })
       .catch((err: unknown) => {
         if (!alive) return;
         setItems([]);
@@ -42,7 +54,7 @@ export function GalleryPickerDialog({
     return () => {
       alive = false;
     };
-  }, [kind]);
+  }, [kind, page]);
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== "Escape") return;
@@ -117,6 +129,15 @@ export function GalleryPickerDialog({
                   </button>
                 );
               })}
+              {page < pages && (
+                <button
+                  type="button"
+                  onClick={() => setPage(page + 1)}
+                  className="rf-btn-secondary col-span-full min-h-9 cursor-pointer"
+                >
+                  {t("More")}
+                </button>
+              )}
             </div>
           )}
         </div>

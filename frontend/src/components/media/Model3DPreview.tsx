@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Box, Download, Grid3x3, Paintbrush, RotateCcw, Sun } from "lucide-react";
 
 import { apiFetch, mediaUrl } from "@/api/client";
+import { DownloadLink } from "@/components/media/DownloadLink";
 import { RfSelect } from "@/components/RfSelect";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
@@ -256,14 +257,15 @@ export function Model3DPreview({
               <span>{t("Try again")}</span>
             </button>
           )}
-          <a
-            href={resolved}
-            download={filename}
+          <DownloadLink
+            url={url}
+            filename={filename || "model.glb"}
+            path={path}
             className="rf-btn-secondary min-h-8 px-3 text-xs inline-flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" />
             <span>{t("Download")}</span>
-          </a>
+          </DownloadLink>
         </div>
       </div>
     );
@@ -471,14 +473,15 @@ export function Model3DPreview({
             <RotateCcw className="w-3 h-3" />
             <span>{t("Reset view")}</span>
           </button>
-          <a
-            href={resolved}
-            download={filename}
+          <DownloadLink
+            url={url}
+            filename={filename || "model.glb"}
+            path={path}
             className="rf-btn-secondary min-h-8 px-2.5 text-xs inline-flex items-center gap-1.5"
           >
             <Download className="w-3 h-3" />
             <span>{t("Download")}</span>
-          </a>
+          </DownloadLink>
         </div>
       </div>
     </div>

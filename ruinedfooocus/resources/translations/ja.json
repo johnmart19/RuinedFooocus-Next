@@ -3751,5 +3751,8 @@
   "Best of 2": "2回から最良",
   "Best of 3": "3回から最良",
   "Best of 5": "5回から最良",
-  "This model is not on Hugging Face, or it is private.": "このモデルは Hugging Face にないか、非公開です。"
+  "This model is not on Hugging Face, or it is private.": "このモデルは Hugging Face にないか、非公開です。",
+  "No RuinedFooocus answers at this address.": "このアドレスで応答する RuinedFooocus はありません。",
+  "RuinedFooocus stopped unexpectedly. Restart it to go on.": "RuinedFooocus が予期せず停止しました。続けるには再起動してください。",
+  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus はネットワークに公開されています。先にそれをオフにして再起動してください。"
 }

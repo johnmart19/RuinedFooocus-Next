@@ -50,7 +50,7 @@ export async function saveResult(file: ResultFile, bridge: ActionBridge): Promis
   }
   const target = await bridge.saveDialog(name);
   if (!target) return "cancelled";
-  if (bridge.remoteBackend) {
+  if (bridge.remoteBackend || !file.path) {
     const bytes = await bridge.fetchBytes(file.url);
     await bridge.invoke("save_result_bytes", bytes, {
       headers: { "x-rf-path": encodeURIComponent(target) },

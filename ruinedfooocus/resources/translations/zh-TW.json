@@ -3751,5 +3751,8 @@
   "Best of 2": "2 次中取最佳",
   "Best of 3": "3 次中取最佳",
   "Best of 5": "5 次中取最佳",
-  "This model is not on Hugging Face, or it is private.": "該模型不在 Hugging Face 上，或為私人模型。"
+  "This model is not on Hugging Face, or it is private.": "該模型不在 Hugging Face 上，或為私人模型。",
+  "No RuinedFooocus answers at this address.": "此位址沒有 RuinedFooocus 回應。",
+  "RuinedFooocus stopped unexpectedly. Restart it to go on.": "RuinedFooocus 意外停止。請重新啟動以繼續。",
+  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus 已對您的網路開放。請先關閉該功能並重新啟動。"
 }
