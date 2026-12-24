@@ -30,6 +30,47 @@ def catalogue_label(metadata):
     return label if isinstance(label, str) and label.strip() else None
 
 
+# How a file stores its numbers, which says nothing about what it draws.
+_FORMAT_WORD = re.compile(
+    r"^(?:int[48]|fp(?:8|16|32)(?:mixed)?|bf16(?:mix)?|convrot|scaled|e4m3fn|pruned|gptq|rco|dit)$",
+    re.I,
+)
+_NAMES = {
+    "pixal3d": "Pixal3D",
+    "hunyuan3d": "Hunyuan3D",
+    "trellis": "TRELLIS",
+    "omnigen2": "OmniGen2",
+    "minimax": "MiniMax",
+    "moss": "MOSS",
+    "h3": "H3",
+    "sft": "SFT",
+    "mv": "multi-view",
+    "multiview": "multi-view",
+}
+
+
+def file_label(name, *, formats=False):
+    """A file's name as words: "boogu_image_edit_int8_convrot" is "Boogu Image Edit".
+    ``formats`` keeps how it is stored, to tell two versions of one model apart."""
+    stem = re.sub(r"(?:[ _.-]+[a-f0-9]{8,64})$", "", Path(name).stem, flags=re.I)
+    words = stem.replace("_", " ").split()
+    if re.search("[A-Z]", re.sub(r"\dB(?![A-Za-z])", "", stem)):  # Written with care.
+        kept = [word for word in words if formats or not _FORMAT_WORD.match(word)]
+        return " ".join(kept or words) or Path(name).stem
+    words = [part for word in words for part in word.split("-")]
+    kept = [word for word in words if formats or not _FORMAT_WORD.match(word)] or words
+    return (
+        " ".join(
+            word
+            if _FORMAT_WORD.match(word)
+            else _NAMES.get(word)
+            or (word[:1].upper() + word[1:] if re.match(r"[a-z]{3,}", word) else word)
+            for word in kept
+        )
+        or Path(name).stem
+    )
+
+
 def model_label(name, metadata=None):
     metadata = metadata or {}
     model = metadata.get("model")
@@ -45,8 +86,7 @@ def model_label(name, metadata=None):
         or metadata.get("hf_repo_id")
     )
     if not isinstance(title, str) or not title.strip():
-        stem = re.sub(r"(?:[ _.-]+[a-f0-9]{8,64})$", "", Path(name).stem, flags=re.I)
-        return " ".join(stem.replace("_", " ").split()) or Path(name).stem
+        return file_label(name)
     title = " ".join(title.strip(" ✨★☆⭐").split())
     # Publisher titles often list every merge ancestor after the primary name.
     short = re.sub(r"\s+trained$", "", title.split(" + ", 1)[0], flags=re.IGNORECASE)
@@ -70,6 +110,10 @@ def checkpoint_records(names, metadata=None, query=""):
         records.append(
             {"name": name, "label": model_label(name, info), "family": info.get("baseModel")}
         )
+    counts = Counter(record["label"] for record in records)
+    for record in records:
+        if counts[record["label"]] > 1 and record["label"] == file_label(record["name"]):
+            record["label"] = file_label(record["name"], formats=True)
     counts = Counter(record["label"] for record in records)
     seen = Counter()
     for record in records:

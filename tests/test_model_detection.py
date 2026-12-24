@@ -233,5 +233,20 @@ class NameTests(unittest.TestCase):
         self.assertTrue(is_prompt_embedding(words))
 
 
+class FileLabelTests(unittest.TestCase):
+    def test_a_file_name_reads_like_a_name(self):
+        from ruinedfooocus.features.models.selection import checkpoint_records, file_label
+
+        for name, label in (
+            ("pixal3d_int8_convrot.safetensors", "Pixal3D"),
+            ("boogu_image_edit_int8_convrot.safetensors", "Boogu Image Edit"),
+            ("wan2.2_ti2v_5B_fp16.safetensors", "Wan2.2 ti2v 5B"),
+            ("WAI-Illustrious-17.safetensors", "WAI-Illustrious-17"),
+        ):
+            self.assertEqual(file_label(name), label)
+        both = checkpoint_records(["omnigen2_fp16.safetensors", "omnigen2_int8.safetensors"])
+        self.assertEqual([row["label"] for row in both], ["OmniGen2 fp16", "OmniGen2 int8"])
+
+
 if __name__ == "__main__":
     unittest.main()
