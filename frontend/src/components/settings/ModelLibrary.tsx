@@ -780,7 +780,7 @@ export const ModelLibrary: React.FC = () => {
                                     base: item.family || undefined,
                                   })
                                 }
-                                className="mr-3 text-[var(--rf-accent-text)] hover:underline cursor-pointer"
+                                className="mr-3 min-h-6 text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                               >
                                 {source === "Tasks"
                                   ? t("Find a compatible model (Hugging Face)")
