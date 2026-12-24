@@ -14,6 +14,7 @@ GRAPH_EDIT_NODES = frozenset(
         "RFFaceDetail",
         "RFMatchSides",
         "RFKeepDetail",
+        "RFKeepFigure",
         "ImageScaleToTotalPixels",
         "RFPlacedLoras",
         "LoraLoaderModelOnly",

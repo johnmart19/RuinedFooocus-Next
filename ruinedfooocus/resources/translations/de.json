@@ -4827,5 +4827,14 @@
   "Studio lighting preset": "Studiobeleuchtungs-Preset",
   "Clay surface view. Click for wireframe view.": "Ton-Ansicht. Für Drahtgitteransicht klicken.",
   "Wireframe topology view. Click to show textures as painted.": "Drahtgitter-Topologie. Klicken, um Texturen wie gemalt anzuzeigen.",
-  "Wireframe": "Drahtgitter"
+  "Wireframe": "Drahtgitter",
+  "Prepare drawings": "Zeichnungen vorbereiten",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "Aus einer Zeichnung mit Konturen wird zuerst ein Bild einer Figur in gleicher Pose und gleichen Farben: Ein 3D-Modell hält die Linien sonst für Falten. Benötigt FLUX.2 Klein und etwa eine Minute. Fotos und Renderbilder werden unverändert verwendet.",
+  "Match the picture's colours": "Farben des Bildes übernehmen",
+  "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Bemalt das fertige Modell mit den Farben des Bildes: die Vorderseite genau, Seiten und Rückseite passend dazu. Etwa eine Minute.",
+  "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Bemalt das Modell mit den Farben des Bildes, aus dem es entstanden ist: die Vorderseite genau, Seiten und Rückseite passend dazu.",
+  "Looking at the picture": "Bild wird betrachtet",
+  "Turning the drawing into a figurine": "Aus der Zeichnung wird eine Figur",
+  "Matching the picture's colours": "Farben des Bildes werden übernommen",
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "Das Bild zeigt dieses Modell nicht von vorn, daher lassen sich seine Farben nicht übertragen. Wähle das Bild, aus dem das Modell entstanden ist."
 }

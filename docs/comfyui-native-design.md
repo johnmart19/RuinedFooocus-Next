@@ -330,8 +330,20 @@ The Editor's 3D mesh tools (`features/image_processing/mesh_tools.py` lists them
   Sculta can do (shape only, clay render, within its limits), else the error. Without
   a GPU, Sculta for such requests and ComfyUI on the CPU for the rest. A stopped job
   never falls back. The sidecar's `image_engine` records which engine ran.
-- **`mesh:rig`** (`features/generation/mesh_rig.py`) runs on the CPU in under a
-  second: grounds the character at `Y = 0` and scales to `height_m` (default
+- **Around a 3D generation from one picture** (`features/generation/mesh_picture.py`, options
+  `rf.mesh_prepare` and `rf.mesh_colours`): the template's own background remover cuts out the
+  figure; `ink_share` tells a drawing (0.09 and more) from a render or photo (up to 0.05), limit
+  `INK`; FLUX.2 Klein redraws a drawing as a figurine and `in_colours_of` gives it the drawing's
+  colours on an even square ground. Afterwards `mesh_paint.py` finds the camera by comparing
+  outlines, bakes the picture onto the texture (`BakeTextureFromViews`) and learns from the
+  overlap how to correct the sides and back. A failed step is logged (`[3D] ...`) and left out;
+  the model is always kept. `mesh:paint` runs the second half alone.
+- **Loose pieces** (`backends/comfy/mesh_nodes.py`, `RFKeepFigure`): Pixal3D sometimes fills
+  points at the edge of its cube with nothing in the picture there. Pieces that are apart from
+  the figure and lie outside its outline are removed before the fine shape is made. `use_seed`
+  gives every sampler of a 3D workflow the job's seed.
+- **`mesh:rig`** (`features/generation/mesh_rig.py`) runs on the CPU (10 s for
+  700,000 triangles, 40 s for 2 million): grounds the character at `Y = 0` and scales to `height_m` (default
   `1.65 m`), detects 19 humanoid joints (`Hips`, `Spine`, `Chest`, `Neck`, `Head`,
   and mirrored `Shoulder`/`UpperArm`/`LowerArm`/`Hand`/`UpperLeg`/`LowerLeg`/`Foot`)
   adapting to T-pose, A-pose or standing silhouettes, computes UV-seam-consistent

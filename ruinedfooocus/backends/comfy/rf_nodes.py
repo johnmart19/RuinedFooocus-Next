@@ -5,7 +5,7 @@ through ``comfy.model_management``), so a template graph treats it like any
 built-in node. Registration happens once, after ComfyUI's built-in nodes.
 """
 
-from ruinedfooocus.backends.comfy import placed_loras
+from ruinedfooocus.backends.comfy import mesh_nodes, placed_loras
 
 FSR_VERSIONS = ("fsr4", "fsr3", "fsr2", "fsr1")
 
@@ -914,6 +914,7 @@ NODE_CLASS_MAPPINGS = {
     "RFVideoDecode": RFVideoDecode,
     "RFMatchSides": RFMatchSides,
     "RFKeepDetail": RFKeepDetail,
+    "RFKeepFigure": mesh_nodes.RFKeepFigure,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     "RFPlacedLoras": "LoRAs in their own part of the picture (RuinedFooocus)",
@@ -925,6 +926,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "RFTiledModel": "Large pictures in tiles (RuinedFooocus)",
     "RFFaceDetail": "Refine faces (RuinedFooocus)",
     "RFKeepDetail": "Edit with the original's detail (RuinedFooocus)",
+    "RFKeepFigure": "3D shape without pieces outside the picture (RuinedFooocus)",
     "RFMatchSides": "Outpainted sides in the picture's tone (RuinedFooocus)",
 }
 

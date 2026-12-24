@@ -4827,5 +4827,14 @@
   "Studio lighting preset": "Predefinição de iluminação de estúdio",
   "Clay surface view. Click for wireframe view.": "Visão de argila. Clique para visão em arame.",
   "Wireframe topology view. Click to show textures as painted.": "Topologia em arame. Clique para mostrar texturas como pintadas.",
-  "Wireframe": "Arame"
+  "Wireframe": "Arame",
+  "Prepare drawings": "Preparar desenhos",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "Um desenho com contornos vira primeiro a imagem de uma estatueta, na mesma pose e com as mesmas cores: um modelo 3D toma as linhas por rugas. Requer o FLUX.2 Klein e cerca de um minuto. Fotos e renders são usados como estão.",
+  "Match the picture's colours": "Igualar as cores da imagem",
+  "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Pinta o modelo pronto com as cores da imagem: a frente exatamente, as laterais e as costas combinando. Cerca de um minuto.",
+  "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Pinta o modelo com as cores da imagem de que ele foi feito: a frente exatamente, as laterais e as costas combinando.",
+  "Looking at the picture": "Observando a imagem",
+  "Turning the drawing into a figurine": "Transformando o desenho em estatueta",
+  "Matching the picture's colours": "Igualando as cores da imagem",
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "A imagem não mostra este modelo de frente, então suas cores não podem ser aplicadas. Escolha a imagem de que o modelo foi feito."
 }

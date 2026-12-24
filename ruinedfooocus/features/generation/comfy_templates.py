@@ -3636,13 +3636,19 @@ def options(template_id):
             _box_extent(_acronyms(_short_labels(_known_conditions(_gate(flow, result)))))
         )
     )
-    return [dict(MESH_QUALITY_OPTION), *result] if _makes_detailed_mesh(flow) else result
+    if not _makes_detailed_mesh(flow):
+        return result
+    from ruinedfooocus.features.generation import mesh_picture
+
+    around = mesh_picture.OPTIONS if mesh_picture.applies(template_id) else ()
+    return [dict(option) for option in (MESH_QUALITY_OPTION, *around)] + result
 
 
 # The workflows compute a fine shape, then rebuild it at 768 with 20 rounds of smoothing:
 # hair, lace and buckles melt. These levels keep what was computed. The values belong to
 # (node class, input); the texture size is an input the template author promoted.
-MESH_QUALITY = "rf.mesh_quality"
+MESH_OWN = "rf.mesh_"  # RF's own 3D options: not inputs of a node.
+MESH_QUALITY = MESH_OWN + "quality"
 _FINE = {
     ("RemeshMesh", "resolution"): 1536,
     ("RemeshMesh", "smooth_iters"): 6,
@@ -3694,7 +3700,7 @@ def mesh_quality_values(template_id, level, card_bytes=None):
     prompt = workflow(template_id).prompt
     found = {}
     for option in options(template_id):
-        if option["name"] == MESH_QUALITY:
+        if option["name"].startswith(MESH_OWN):
             continue
         kind = (prompt.get(str(_option_node(option))) or {}).get("class_type")
         own = option["name"].split(".", 1)[1] if option.get("node_input") else option["widget"]
@@ -3707,14 +3713,18 @@ def mesh_quality_values(template_id, level, card_bytes=None):
 
 
 def _with_mesh_quality(template_id, chosen):
-    """``chosen`` with the values of its 3D quality level; those set by hand win."""
-    if MESH_QUALITY not in chosen:
-        return chosen
+    """``chosen`` with the values of its 3D quality level; those set by hand win. The level
+    shown as the default is used when none was chosen."""
+    rest = {name: value for name, value in chosen.items() if not name.startswith(MESH_OWN)}
+    level = chosen.get(MESH_QUALITY)
+    if level is None and _makes_detailed_mesh(workflow(template_id)):
+        level = MESH_QUALITY_OPTION["default"]
+    if level is None:
+        return rest
     from ruinedfooocus.app import resource_monitor
 
     card = (resource_monitor.sample().get("vram") or {}).get("total")
-    rest = {name: value for name, value in chosen.items() if name != MESH_QUALITY}
-    return {**mesh_quality_values(template_id, chosen[MESH_QUALITY], card), **rest}
+    return {**mesh_quality_values(template_id, level, card), **rest}
 
 
 # What a template option does, for the many the template author gave no tooltip.
@@ -5253,6 +5263,13 @@ def compose(template_id, model_path, data, loras=(), components=None):
         loras = _use_places(prompt, model.node, loras, data["lora_places"], place_texts)
     if loras:
         add_loras(prompt, model.node, loras)
+    if template_kind(template_id) == "3d":
+        from ruinedfooocus.backends.comfy import mesh_nodes
+
+        mesh_nodes.keep_figure(prompt)
+        seed = int(data.get("seed") if data.get("seed") is not None else -1)
+        if seed >= 0:
+            mesh_nodes.use_seed(prompt, seed)
     return prompt, outputs
 
 
@@ -6565,7 +6582,20 @@ class pipeline:
             # The worker's request, not select's copy: staging, binding and the saved
             # settings all read it.
             gen_data[MEDIA_KEY] = kind
-        with staged_sources(gen_data) as data:
+        if kind == "3d":
+            from ruinedfooocus.features.generation import mesh_picture
+
+            return mesh_picture.around(
+                self.template_id,
+                gen_data,
+                callback,
+                lambda picture: self._make(gen_data, callback, picture),
+            )
+        return self._make(gen_data, callback)
+
+    def _make(self, gen_data, callback, picture=None):
+        """Runs the template; ``picture`` stands in for the source, which the result names."""
+        with staged_sources({**gen_data, "input_image": picture} if picture else gen_data) as data:
             prompt, outputs = build(
                 self.template_id, self.model_path, data, self.loras, self.components
             )

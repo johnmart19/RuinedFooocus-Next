@@ -4827,5 +4827,14 @@
   "Studio lighting preset": "Пресет студийного освещения",
   "Clay surface view. Click for wireframe view.": "Режим глины. Нажмите для каркасной сетки.",
   "Wireframe topology view. Click to show textures as painted.": "Каркасная топология. Нажмите, чтобы показать текстуры как нарисованные.",
-  "Wireframe": "Сетка"
+  "Wireframe": "Сетка",
+  "Prepare drawings": "Подготовка рисунков",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "Рисунок с контурами сначала превращается в изображение фигурки в той же позе и тех же цветах: 3D-модель принимает линии за складки. Нужны FLUX.2 Klein и около минуты. Фото и рендеры используются как есть.",
+  "Match the picture's colours": "Цвета как на картинке",
+  "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Раскрашивает готовую модель цветами картинки: спереди точно, бока и спину в тон. Около минуты.",
+  "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Раскрашивает модель цветами картинки, из которой она сделана: спереди точно, бока и спину в тон.",
+  "Looking at the picture": "Изучение картинки",
+  "Turning the drawing into a figurine": "Превращение рисунка в фигурку",
+  "Matching the picture's colours": "Подбор цветов по картинке",
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "На картинке эта модель показана не спереди, поэтому её цвета нельзя перенести. Выберите картинку, из которой сделана модель."
 }

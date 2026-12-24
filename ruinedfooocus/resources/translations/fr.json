@@ -4827,5 +4827,14 @@
   "Studio lighting preset": "Préréglage d'éclairage studio",
   "Clay surface view. Click for wireframe view.": "Vue argile. Cliquez pour la vue filaire.",
   "Wireframe topology view. Click to show textures as painted.": "Topologie filaire. Cliquez pour afficher les textures telles que peintes.",
-  "Wireframe": "Filaire"
+  "Wireframe": "Filaire",
+  "Prepare drawings": "Préparer les dessins",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "Un dessin avec des contours devient d'abord l'image d'une figurine, dans la même pose et les mêmes couleurs : un modèle 3D prend les traits pour des plis. Nécessite FLUX.2 Klein et environ une minute. Les photos et les rendus sont utilisés tels quels.",
+  "Match the picture's colours": "Reprendre les couleurs de l'image",
+  "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Peint le modèle terminé avec les couleurs de l'image : l'avant à l'identique, les côtés et le dos assortis. Environ une minute.",
+  "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Peint le modèle avec les couleurs de l'image dont il est issu : l'avant à l'identique, les côtés et le dos assortis.",
+  "Looking at the picture": "Examen de l'image",
+  "Turning the drawing into a figurine": "Transformation du dessin en figurine",
+  "Matching the picture's colours": "Reprise des couleurs de l'image",
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "L'image ne montre pas ce modèle de face, ses couleurs ne peuvent donc pas y être appliquées. Choisissez l'image dont le modèle est issu."
 }

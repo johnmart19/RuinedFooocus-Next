@@ -4827,5 +4827,14 @@
   "Studio lighting preset": "Studio lighting preset",
   "Clay surface view. Click for wireframe view.": "Clay surface view. Click for wireframe view.",
   "Wireframe topology view. Click to show textures as painted.": "Wireframe topology view. Click to show textures as painted.",
-  "Wireframe": "Wireframe"
+  "Wireframe": "Wireframe",
+  "Prepare drawings": "Prepare drawings",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.",
+  "Match the picture's colours": "Match the picture's colours",
+  "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.",
+  "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.",
+  "Looking at the picture": "Looking at the picture",
+  "Turning the drawing into a figurine": "Turning the drawing into a figurine",
+  "Matching the picture's colours": "Matching the picture's colours",
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from."
 }

@@ -72,7 +72,14 @@ A panel shows only what the selected model uses. Sections that can be folded sho
 
 **A 3D character from one picture with all sides:** let an image model draw the same person four times in a row (front, side in profile, back, other side) on a plain background, at 1792×896 or larger. The style **Character from all sides** writes that part of the prompt for you (Krea 2 and Ideogram draw it best). Hires Fix with **Refine faces** keeps the small faces sharp. Give that picture to the **Pixal3D** or **Hunyuan3D multi-view** workflow in **3D**: RF finds the figures, tells front, side and back apart, mirrors a missing side and hands them over. It says so when a side is missing. Crop areas you set yourself are kept. Arms held away from the body (an A-pose or T-pose) give the cleanest shape.
 
-**3D quality** (Pixal3D and similar workflows): **High** and **Best** keep fine details such as hair, eyes and buckles, with 2 or 3 million triangles and an 8K texture. They take 6 to 7 minutes on a 24 GB card and make files of about 150 MB; cards under 15 GB get a smaller shape grid. **Standard** is the workflow as published. Values you set yourself under it are kept.
+**3D quality** (Pixal3D and similar workflows): **High** and **Best** keep fine details such as hair, eyes and buckles, with 2 or 3 million triangles and an 8K texture. They take 6 to 7 minutes on a 24 GB card and make files of about 150 MB; cards under 15 GB get a smaller shape grid. **Standard** is the workflow as published. Values you set yourself under it are kept. Generating again gives another model; the same seed gives the same one.
+
+**A 3D model from one drawing or photo** (Pixal3D, TRELLIS.2) takes two more steps, each about a minute and both on by default:
+
+- **Prepare drawings**: a 3D model takes ink outlines for wrinkles and ridges. RF recognises a picture with outlines and first turns it into a picture of a figurine, in the same pose and colours. This needs an installed FLUX.2 Klein; without it the drawing is used as it is. Photos and renders are never changed.
+- **Match the picture's colours**: paints the finished model with the picture's own colours, the front exactly and the sides and back to match. It is left out when the model's outline does not fit the picture.
+
+One large figure on a plain background works best: the larger the face, the better it comes out.
 
 **Which model?** In **Images → Generate**, under **Image model**, the buttons **Banner, poster**, **Photo**, **Anime** and **Quick** pick a fitting
 installed model. Without one, the button shows what it would download, how large that is, the free space and the
@@ -439,8 +446,8 @@ In **3D → Edit**, open a result and pick a mesh tool under
   how far surfaces sit from the camera. ComfyUI renders views up to 512 pixels
   at twice their final width and height to reduce jagged edges.
 
-The workflow list follows the source format. GLB, OBJ and STL support all five
-mesh tools. Self-contained glTF also supports unwrap and render. Gaussian
+The workflow list follows the source format. GLB, OBJ and STL support all
+optimizing and render tools. Self-contained glTF also supports unwrap and render. Gaussian
 splats can be viewed but have no triangle mesh to optimize.
 
 Turn off **Keep the look** for shape only. Without a GPU these jobs run on ComfyUI
@@ -448,15 +455,23 @@ on the processor (baking then takes minutes); shape-only jobs and clay renders u
 Sculta there when compatible. Rebuilding a surface, baking textures and renders
 above 2048 pixels require ComfyUI even when the GPU runs out of memory.
 
+For characters (GLB files):
+
+- **Match the picture's colours**: paints a model with the colours of the picture it was made
+  from, for models made without this step. Choose that picture beside the model.
+- **Redraw the face**: sharpens a character's eyes and mouth. An image model you choose redraws
+  the head from the front, and the result is painted onto the texture; the shape and the other
+  maps stay. Describe the face and style in the prompt ("anime girl, violet eyes"). 0.35 only
+  sharpens, 0.5 also mends broken eyes. The character must look forward.
+- **Auto-rig humanoid**: adds a skeleton of 19 bones for Blender, Godot, Unity or Unreal, in 10
+  to 40 seconds. Arms must be away from the body (an A-pose or T-pose): arms that touch the
+  clothes pull them along when they move.
+
 [Sculta](https://github.com/wrong-nebula/sculta) (GPL-3.0-or-later), a small CPU mesh
 engine, also provides:
 
 - **Inspect · Sculta**: triangles, vertices, size, volume, surface area, separate
   pieces, open and non-manifold edges, and whether the mesh is a watertight solid.
-- **Redraw the face**: sharpens a character's eyes and mouth. An image model you choose redraws
-  the head from the front, and the result is painted onto the texture; the shape and the other
-  maps stay. Describe the face and style in the prompt ("anime girl, violet eyes"). 0.35 only
-  sharpens, 0.5 also mends broken eyes. The character must look forward; GLB files only.
 - **Export as STEP or 3MF · Sculta**: STEP for CAD programs, 3MF for 3D-printing
   slicers, or STL, OBJ and GLB, in millimetres, centimetres, metres or inches.
   **Longest side** scales the model to that length (100 mm by default; 0 keeps the

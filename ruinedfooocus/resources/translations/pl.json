@@ -4827,5 +4827,14 @@
   "Studio lighting preset": "Ustawienie oświetlenia studyjnego",
   "Clay surface view. Click for wireframe view.": "Widok gliny. Kliknij, aby włączyć siatkę.",
   "Wireframe topology view. Click to show textures as painted.": "Topologia siatki. Kliknij, aby pokazać tekstury jak namalowane.",
-  "Wireframe": "Siatka"
+  "Wireframe": "Siatka",
+  "Prepare drawings": "Przygotuj rysunki",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "Rysunek z konturami staje się najpierw obrazem figurki w tej samej pozie i kolorach: model 3D bierze linie za zmarszczki. Wymaga FLUX.2 Klein i około minuty. Zdjęcia i rendery są używane bez zmian.",
+  "Match the picture's colours": "Dopasuj kolory do obrazu",
+  "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Maluje gotowy model kolorami obrazu: przód dokładnie, boki i tył w dopasowanych barwach. Około minuty.",
+  "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Maluje model kolorami obrazu, z którego powstał: przód dokładnie, boki i tył w dopasowanych barwach.",
+  "Looking at the picture": "Oglądanie obrazu",
+  "Turning the drawing into a figurine": "Zamiana rysunku w figurkę",
+  "Matching the picture's colours": "Dopasowywanie kolorów do obrazu",
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "Obraz nie pokazuje tego modelu od przodu, więc nie można nałożyć jego kolorów. Wybierz obraz, z którego powstał model."
 }

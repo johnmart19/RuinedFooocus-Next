@@ -4827,5 +4827,14 @@
   "Studio lighting preset": "Studioverlichting voorinstelling",
   "Clay surface view. Click for wireframe view.": "Kleiweergave. Klik voor draadmodel.",
   "Wireframe topology view. Click to show textures as painted.": "Draadmodeltopologie. Klik om texturen zoals geschilderd te tonen.",
-  "Wireframe": "Draadmodel"
+  "Wireframe": "Draadmodel",
+  "Prepare drawings": "Tekeningen voorbereiden",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "Een tekening met contouren wordt eerst een afbeelding van een beeldje, in dezelfde houding en kleuren: een 3D-model ziet de lijnen aan voor plooien. Vereist FLUX.2 Klein en ongeveer een minuut. Foto's en renders worden ongewijzigd gebruikt.",
+  "Match the picture's colours": "Kleuren van de afbeelding overnemen",
+  "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Beschildert het voltooide model met de kleuren van de afbeelding: de voorkant precies, de zijkanten en achterkant passend erbij. Ongeveer een minuut.",
+  "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Beschildert het model met de kleuren van de afbeelding waarvan het is gemaakt: de voorkant precies, de zijkanten en achterkant passend erbij.",
+  "Looking at the picture": "Afbeelding bekijken",
+  "Turning the drawing into a figurine": "Tekening omzetten in een beeldje",
+  "Matching the picture's colours": "Kleuren van de afbeelding overnemen",
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "De afbeelding toont dit model niet van voren, dus de kleuren kunnen er niet op worden gelegd. Kies de afbeelding waarvan het model is gemaakt."
 }

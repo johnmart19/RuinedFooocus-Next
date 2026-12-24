@@ -4827,5 +4827,14 @@
   "Studio lighting preset": "Preset illuminazione da studio",
   "Clay surface view. Click for wireframe view.": "Vista argilla. Fai clic per la vista wireframe.",
   "Wireframe topology view. Click to show textures as painted.": "Topologia wireframe. Fai clic per mostrare le texture così come dipinte.",
-  "Wireframe": "Wireframe"
+  "Wireframe": "Wireframe",
+  "Prepare drawings": "Prepara i disegni",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "Un disegno con contorni diventa prima l'immagine di una statuina, nella stessa posa e con gli stessi colori: un modello 3D scambia le linee per pieghe. Richiede FLUX.2 Klein e circa un minuto. Foto e rendering vengono usati così come sono.",
+  "Match the picture's colours": "Riprendi i colori dell'immagine",
+  "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Dipinge il modello finito con i colori dell'immagine: il davanti esattamente, i lati e il retro in tinta. Circa un minuto.",
+  "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Dipinge il modello con i colori dell'immagine da cui è stato creato: il davanti esattamente, i lati e il retro in tinta.",
+  "Looking at the picture": "Esame dell'immagine",
+  "Turning the drawing into a figurine": "Trasformazione del disegno in statuina",
+  "Matching the picture's colours": "Ripresa dei colori dell'immagine",
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "L'immagine non mostra questo modello di fronte, quindi i suoi colori non possono essere applicati. Scegli l'immagine da cui è stato creato il modello."
 }

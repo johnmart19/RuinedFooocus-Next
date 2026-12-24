@@ -4827,5 +4827,14 @@
   "Studio lighting preset": "Studiobelysningsprofil",
   "Clay surface view. Click for wireframe view.": "Leryta. Klicka för trådnätsvy.",
   "Wireframe topology view. Click to show textures as painted.": "Trådnätstopologi. Klicka för att visa texturer som målade.",
-  "Wireframe": "Trådnät"
+  "Wireframe": "Trådnät",
+  "Prepare drawings": "Förbered teckningar",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "En teckning med konturer blir först en bild av en figur i samma pose och färger: en 3D-modell tar linjerna för veck. Kräver FLUX.2 Klein och ungefär en minut. Foton och renderingar används som de är.",
+  "Match the picture's colours": "Matcha bildens färger",
+  "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Målar den färdiga modellen med bildens färger: framsidan exakt, sidorna och baksidan så att de passar. Ungefär en minut.",
+  "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Målar modellen med färgerna i bilden den gjordes av: framsidan exakt, sidorna och baksidan så att de passar.",
+  "Looking at the picture": "Tittar på bilden",
+  "Turning the drawing into a figurine": "Gör teckningen till en figur",
+  "Matching the picture's colours": "Matchar bildens färger",
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "Bilden visar inte den här modellen framifrån, så färgerna kan inte läggas på den. Välj bilden som modellen gjordes av."
 }

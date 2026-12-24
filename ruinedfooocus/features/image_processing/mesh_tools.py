@@ -238,6 +238,19 @@ def _rows(locale):
             ],
         ),
         (
+            gpu.PREFIX + "paint",
+            localize("Match the picture's colours", locale),
+            localize(
+                "Paints the model with the colours of the picture it was made from: the front "
+                "exactly, the sides and back to match.",
+                locale,
+            )
+            + " "
+            + on_gpu,
+            "3d",
+            [],
+        ),
+        (
             gpu.PREFIX + "rig",
             localize("Auto-rig humanoid (add skeleton)", locale),
             localize(
@@ -411,7 +424,7 @@ def editor_rows(locale=None) -> list[dict]:
                 description=description,
                 tasks=[task],
                 makes=makes,
-                images=0,
+                images=1 if template == gpu.PREFIX + "paint" else 0,
                 videos=0,
                 audios=0,
                 models=1,

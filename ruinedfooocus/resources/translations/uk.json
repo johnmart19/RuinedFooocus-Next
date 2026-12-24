@@ -4827,5 +4827,14 @@
   "Studio lighting preset": "Пресет студійного освітлення",
   "Clay surface view. Click for wireframe view.": "Вигляд глини. Натисніть для каркасної сітки.",
   "Wireframe topology view. Click to show textures as painted.": "Каркасна топологія. Натисніть, щоб показати текстури як намальовані.",
-  "Wireframe": "Сітка"
+  "Wireframe": "Сітка",
+  "Prepare drawings": "Підготовка малюнків",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "Малюнок із контурами спершу стає зображенням фігурки в тій самій позі й кольорах: 3D-модель сприймає лінії як складки. Потрібні FLUX.2 Klein і близько хвилини. Фото й рендери використовуються як є.",
+  "Match the picture's colours": "Кольори як на зображенні",
+  "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Розфарбовує готову модель кольорами зображення: спереду точно, боки й спину в тон. Близько хвилини.",
+  "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Розфарбовує модель кольорами зображення, з якого її зроблено: спереду точно, боки й спину в тон.",
+  "Looking at the picture": "Вивчення зображення",
+  "Turning the drawing into a figurine": "Перетворення малюнка на фігурку",
+  "Matching the picture's colours": "Добір кольорів за зображенням",
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "На зображенні цю модель показано не спереду, тому її кольори не можна перенести. Виберіть зображення, з якого зроблено модель."
 }

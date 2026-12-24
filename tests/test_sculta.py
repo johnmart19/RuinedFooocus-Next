@@ -419,6 +419,8 @@ class EditorRowTests(unittest.TestCase):
                 "mesh:decimate",
                 "mesh:unwrap",
                 "mesh:face",
+                "mesh:paint",
+                "mesh:rig",
                 "mesh:render",
                 "sculta:inspect",
                 "sculta:export",
@@ -444,7 +446,14 @@ class EditorRowTests(unittest.TestCase):
             rows = mesh_tools.editor_rows()
         self.assertEqual(
             [row["template"] for row in rows],
-            ["mesh:decimate", "mesh:unwrap", "mesh:face", "mesh:render"],
+            [
+                "mesh:decimate",
+                "mesh:unwrap",
+                "mesh:face",
+                "mesh:paint",
+                "mesh:rig",
+                "mesh:render",
+            ],
         )
 
 

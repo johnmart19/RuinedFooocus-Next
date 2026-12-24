@@ -4827,5 +4827,14 @@
   "Studio lighting preset": "影棚光照預設",
   "Clay surface view. Click for wireframe view.": "白模檢視。點擊切換為線框檢視。",
   "Wireframe topology view. Click to show textures as painted.": "線框拓撲檢視。點擊依繪製原樣顯示貼圖。",
-  "Wireframe": "線框"
+  "Wireframe": "線框",
+  "Prepare drawings": "預先處理插畫",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "帶輪廓線的插畫會先變成姿勢和顏色相同的公仔圖片，因為 3D 模型會把線條當成皺褶。需要 FLUX.2 Klein，約一分鐘。照片和算圖會直接使用。",
+  "Match the picture's colours": "符合圖片顏色",
+  "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "用圖片的顏色為完成的模型上色：正面完全一致，側面和背面與之協調。約一分鐘。",
+  "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "用產生此模型的圖片顏色為模型上色：正面完全一致，側面和背面與之協調。",
+  "Looking at the picture": "正在查看圖片",
+  "Turning the drawing into a figurine": "正在把插畫變成公仔",
+  "Matching the picture's colours": "正在符合圖片顏色",
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "這張圖片不是此模型的正面，因此無法套用其顏色。請選擇產生此模型的圖片。"
 }

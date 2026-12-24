@@ -17,7 +17,7 @@ ENGINE_KEY = "mesh_tool_engine"
 NOTE_KEY = "mesh_tool_note"
 PREFIX = "mesh:"
 GROUP = "mesh_tools"
-TOOLS = ("decimate", "unwrap", "render", "face", "rig")
+TOOLS = ("decimate", "unwrap", "render", "face", "paint", "rig")
 # Render views as cameras around the mesh: (yaw, pitch) from the front.
 VIEWS = {
     "front": (0.0, 0.0),
@@ -35,7 +35,7 @@ MESH_SUFFIXES = (".glb", ".obj", ".stl", ".gltf")
 
 
 def source_suffixes(name):
-    if name in ("face", "rig"):
+    if name in ("face", "paint", "rig"):
         return (".glb",)
     return (".glb", ".obj", ".stl") if name == "decimate" else MESH_SUFFIXES
 
@@ -567,10 +567,35 @@ def strip_textures(path):
     _write_glb(path, document, bytes(packed))
 
 
-def clay_material(path):
-    """Give an untextured GLB a light, non-metallic material. ComfyUI's Save GLB writes
-    a fully metallic dark grey that viewers without an environment map show almost
-    black. Textured materials are left as they are."""
+def plain_material(path):
+    """The colour, metalness and roughness every material of an untextured GLB shares, or
+    None. ComfyUI's mesh nodes merge the materials and drop a colour that is no texture."""
+    path = Path(path)
+    read = _read_glb(path.read_bytes()) if path.suffix.lower() == ".glb" else None
+    looks = []
+    for material in (read[0].get("materials") or []) if read else []:
+        pbr = material.get("pbrMetallicRoughness") or {}
+        if "baseColorTexture" in pbr or "baseColorFactor" not in pbr:
+            return None
+        looks.append(
+            {
+                "baseColorFactor": [float(part) for part in pbr["baseColorFactor"]],
+                "metallicFactor": float(pbr.get("metallicFactor", 1.0)),
+                "roughnessFactor": float(pbr.get("roughnessFactor", 1.0)),
+            }
+        )
+    return looks[0] if looks and all(look == looks[0] for look in looks) else None
+
+
+def clay_material(path, look=None):
+    """Give an untextured GLB its own plain colour back (``look``), else a light,
+    non-metallic material. ComfyUI's Save GLB writes a fully metallic dark grey that viewers
+    without an environment map show almost black. Textured materials are left as they are."""
+    look = look or {
+        "baseColorFactor": [0.8, 0.8, 0.8, 1.0],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.6,
+    }
     path = Path(path)
     read = _read_glb(path.read_bytes())
     if read is None:
@@ -581,7 +606,7 @@ def clay_material(path):
         pbr = material.setdefault("pbrMetallicRoughness", {})
         if "baseColorTexture" in pbr:
             continue
-        pbr.update(baseColorFactor=[0.8, 0.8, 0.8, 1.0], metallicFactor=0.0, roughnessFactor=0.6)
+        pbr.update(look)
         changed = True
     if changed:
         _write_glb(path, document, binary)
@@ -889,8 +914,8 @@ class pipeline:
                 except Exception:  # RF's callback raises to stop; the hook sees it.
                     pass
 
-        if name == "face":
-            from ruinedfooocus.features.generation import mesh_face
+        if name in ("face", "paint"):
+            from ruinedfooocus.features.generation import mesh_face, mesh_paint
 
             def run_graph(prompt, outputs):
                 files = workflow_runner.run(
@@ -900,7 +925,10 @@ class pipeline:
                     raise RuntimeError("ComfyUI wrote no result.")
                 return files
 
-            path = mesh_face.run(source, values, gen_data, run_graph)
+            if name == "paint":
+                path = mesh_paint.run(source, gen_data.get("media_image_path"), run_graph)
+            else:
+                path = mesh_face.run(source, values, gen_data, run_graph)
             return [media_files.MediaResult(path, "3d", media_files.mesh_info(path))]
         triangles = mesh_triangles(source) if name == "decimate" else None
         textured = colours(source)
@@ -924,7 +952,7 @@ class pipeline:
         if name == "unwrap" and not _bool(values, "bake", True):
             # New UVs without a bake: ComfyUI's copy of the old texture no longer fits.
             strip_textures(path)
-        clay_material(path)
+        clay_material(path, None if textured else plain_material(source))
         finalize_game_glb(
             path,
             ground_pivot=_bool(values, "ground_pivot", name == "decimate"),

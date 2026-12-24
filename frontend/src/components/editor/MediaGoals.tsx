@@ -13,6 +13,7 @@ import {
   Move,
   Music,
   PersonStanding,
+  Palette,
   RefreshCw,
   Scan,
   Share2,
@@ -48,6 +49,8 @@ const ICONS: Record<string, typeof Wrench> = {
   maps: Scan,
   texture: Wand2,
   "mesh:face": RefreshCw,
+  "mesh:paint": Palette,
+  "mesh:rig": PersonStanding,
   "sculta:inspect": Info,
   "sculta:export": Share2,
 };

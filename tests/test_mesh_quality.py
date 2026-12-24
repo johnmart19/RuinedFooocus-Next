@@ -64,6 +64,15 @@ class MeshQualityTests(unittest.TestCase):
             },
         )
 
+    def test_the_level_shown_as_the_default_is_used(self):
+        self.assertEqual(
+            self.chosen({}), self.chosen({ct.MESH_QUALITY: ct.MESH_QUALITY_OPTION["default"]})
+        )
+        self.assertTrue(self.chosen({}))
+
+    def test_rfs_own_switches_reach_no_node(self):
+        self.assertNotIn("rf.mesh_prepare", self.chosen({"rf.mesh_prepare": False}))
+
     def test_a_smaller_card_keeps_the_usual_shape_size(self):
         self.assertNotIn("94.target_resolution", self.chosen({ct.MESH_QUALITY: "Best"}, 12))
 
@@ -71,7 +80,9 @@ class MeshQualityTests(unittest.TestCase):
         found = self.chosen({ct.MESH_QUALITY: "High", "241.smooth_iters": 0})
         self.assertEqual((found["241.smooth_iters"], found["241.resolution"]), (0, 1536))
         self.assertEqual(self.chosen({ct.MESH_QUALITY: "Standard"}), {})
-        self.assertEqual(self.chosen({"241.resolution": 512}), {"241.resolution": 512})
+        self.assertEqual(self.chosen({"241.resolution": 512})["241.resolution"], 512)
+        standard = {ct.MESH_QUALITY: "Standard", "241.resolution": 512}
+        self.assertEqual(self.chosen(standard), {"241.resolution": 512})
 
     def test_only_detailed_mesh_workflows_offer_it(self):
         flow = SimpleNamespace(prompt={"1": {"class_type": "RemeshMesh", "inputs": {}}})

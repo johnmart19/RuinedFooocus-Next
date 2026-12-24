@@ -191,6 +191,23 @@ class ClayMaterialTests(unittest.TestCase):
         self.assertEqual(clay["pbrMetallicRoughness"]["baseColorFactor"], [0.8, 0.8, 0.8, 1.0])
         self.assertEqual(kept, textured)
 
+    def test_a_plain_colour_comes_back(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        path = Path(folder.name) / "m.glb"
+        red = {"pbrMetallicRoughness": {"baseColorFactor": [0.9, 0.1, 0.1, 1.0]}}
+        path.write_bytes(self.glb([red, red]))
+        look = mt.plain_material(path)
+        self.assertEqual(look["baseColorFactor"], [0.9, 0.1, 0.1, 1.0])
+        path.write_bytes(self.glb([{}]))
+        mt.clay_material(path, look)
+        self.assertEqual(
+            self.read(path.read_bytes())["materials"][0], {"pbrMetallicRoughness": look}
+        )
+        blue = {"pbrMetallicRoughness": {"baseColorFactor": [0.1, 0.1, 0.9, 1.0]}}
+        path.write_bytes(self.glb([red, blue]))  # Merged into one: neither is right.
+        self.assertIsNone(mt.plain_material(path))
+
 
 class StripTexturesTests(unittest.TestCase):
     def test_images_and_their_bytes_go_and_geometry_stays(self):

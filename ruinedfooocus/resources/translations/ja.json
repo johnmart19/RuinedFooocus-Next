@@ -4827,5 +4827,14 @@
   "Studio lighting preset": "スタジオ照明プリセット",
   "Clay surface view. Click for wireframe view.": "クレイ表示。クリックでワイヤーフレームに切替。",
   "Wireframe topology view. Click to show textures as painted.": "ワイヤーフレーム表示。クリックでペイント通りのテクスチャを表示。",
-  "Wireframe": "ワイヤーフレーム"
+  "Wireframe": "ワイヤーフレーム",
+  "Prepare drawings": "イラストを下準備",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "輪郭線のあるイラストを、まず同じポーズと色のフィギュア画像に変換します。3Dモデルは線をしわと見なすためです。FLUX.2 Klein が必要で、約1分かかります。写真やレンダー画像はそのまま使います。",
+  "Match the picture's colours": "画像の色に合わせる",
+  "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "完成したモデルを画像の色で塗ります。正面はそのまま、側面と背面は合わせた色になります。約1分かかります。",
+  "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "モデルの元になった画像の色でモデルを塗ります。正面はそのまま、側面と背面は合わせた色になります。",
+  "Looking at the picture": "画像を確認中",
+  "Turning the drawing into a figurine": "イラストをフィギュアに変換中",
+  "Matching the picture's colours": "画像の色に合わせています",
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "この画像はこのモデルの正面を写していないため、色を重ねられません。モデルの元になった画像を選んでください。"
 }

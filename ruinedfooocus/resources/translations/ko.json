@@ -4827,5 +4827,14 @@
   "Studio lighting preset": "스튜디오 조명 프리셋",
   "Clay surface view. Click for wireframe view.": "클레이 보기. 클릭하여 와이어프레임으로 전환합니다.",
   "Wireframe topology view. Click to show textures as painted.": "와이어프레임 토폴로지 보기. 클릭하여 그려진 텍스처를 표시합니다.",
-  "Wireframe": "와이어프레임"
+  "Wireframe": "와이어프레임",
+  "Prepare drawings": "그림 준비하기",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "윤곽선이 있는 그림을 먼저 같은 자세와 색의 피규어 이미지로 바꿉니다. 3D 모델은 선을 주름으로 받아들이기 때문입니다. FLUX.2 Klein이 필요하며 약 1분 걸립니다. 사진과 렌더 이미지는 그대로 사용합니다.",
+  "Match the picture's colours": "이미지 색상에 맞추기",
+  "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "완성된 모델을 이미지의 색으로 칠합니다. 앞면은 그대로, 옆면과 뒷면은 어울리게 칠합니다. 약 1분 걸립니다.",
+  "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "모델을 만든 이미지의 색으로 모델을 칠합니다. 앞면은 그대로, 옆면과 뒷면은 어울리게 칠합니다.",
+  "Looking at the picture": "이미지 살펴보는 중",
+  "Turning the drawing into a figurine": "그림을 피규어로 바꾸는 중",
+  "Matching the picture's colours": "이미지 색상에 맞추는 중",
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "이 이미지는 이 모델의 앞모습이 아니어서 색을 입힐 수 없습니다. 모델을 만든 이미지를 선택하세요."
 }

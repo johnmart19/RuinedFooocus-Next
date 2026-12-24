@@ -4827,5 +4827,14 @@
   "Studio lighting preset": "Stüdyo aydınlatma ön ayarı",
   "Clay surface view. Click for wireframe view.": "Kil görünümü. Tel kafes görünümü için tıklayın.",
   "Wireframe topology view. Click to show textures as painted.": "Tel kafes topolojisi. Dokuları boyandığı gibi göstermek için tıklayın.",
-  "Wireframe": "Tel kafes"
+  "Wireframe": "Tel kafes",
+  "Prepare drawings": "Çizimleri hazırla",
+  "A drawing with outlines first becomes a picture of a figurine, in the same pose and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and about a minute. Photos and renders are used as they are.": "Dış çizgileri olan bir çizim önce aynı poz ve renklerde bir figür görseline dönüşür: 3B model çizgileri kırışıklık sanır. FLUX.2 Klein ve yaklaşık bir dakika gerekir. Fotoğraflar ve render görselleri olduğu gibi kullanılır.",
+  "Match the picture's colours": "Görselin renklerini eşleştir",
+  "Paints the finished model with the picture's own colours: the front exactly, the sides and back to match. About a minute.": "Biten modeli görselin renkleriyle boyar: ön yüz birebir, yanlar ve arka uyumlu. Yaklaşık bir dakika sürer.",
+  "Paints the model with the colours of the picture it was made from: the front exactly, the sides and back to match.": "Modeli, yapıldığı görselin renkleriyle boyar: ön yüz birebir, yanlar ve arka uyumlu.",
+  "Looking at the picture": "Görsel inceleniyor",
+  "Turning the drawing into a figurine": "Çizim figüre dönüştürülüyor",
+  "Matching the picture's colours": "Görselin renkleri eşleştiriliyor",
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "Görsel bu modeli önden göstermiyor, bu yüzden renkleri uygulanamıyor. Modelin yapıldığı görseli seçin."
 }

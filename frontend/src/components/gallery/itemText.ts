@@ -7,6 +7,8 @@ const TOOLS: Record<string, string> = {
   upscale: "Upscale",
   "face-landmarks": "Face landmarks",
   "mesh:face": "Redraw the face",
+  "mesh:paint": "Match the picture's colours",
+  "mesh:rig": "Auto-rig humanoid (add skeleton)",
   "mesh:unwrap": "Unwrap UVs",
   "mesh:render": "Render studio preview",
   "mesh:decimate": "Optimize (decimate and bake)",
