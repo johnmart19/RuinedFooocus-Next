@@ -131,14 +131,12 @@ def _row_source(key, is_custom, details, model_options, family_default, safe_url
 def without_cfg(performance_settings, checkpoint):
     """True when the checkpoint's ComfyUI workflow samples without CFG (BasicGuider)."""
     try:
-        from ruinedfooocus.features.generation.comfy_templates import template_for, workflow
+        from ruinedfooocus.features.generation.comfy_templates import _run_facts, template_for
 
         template = template_for(checkpoint) if checkpoint else None
         if template is None:
             return False
-        return any(
-            node.get("class_type") == "BasicGuider" for node in workflow(template).prompt.values()
-        )
+        return bool((_run_facts(template) or {}).get("without_cfg"))
     except Exception:
         return False
 

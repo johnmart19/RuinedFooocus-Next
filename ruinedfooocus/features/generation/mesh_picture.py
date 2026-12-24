@@ -310,13 +310,10 @@ def applies(template):
     from ruinedfooocus.features.generation import comfy_templates
 
     try:
-        flow = comfy_templates.workflow(template)
+        detailed = comfy_templates._shape(template)["detailed"]
     except Exception:
         return False
-    return (
-        comfy_templates._makes_detailed_mesh(flow)
-        and len(comfy_templates.image_loaders(template)) == 1
-    )
+    return detailed and len(comfy_templates.image_loaders(template)) == 1
 
 
 def wanted(chosen, name):

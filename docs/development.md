@@ -324,8 +324,12 @@ Areas to guard during startup work:
 - **Package checks.** `requirements_still_met` reads the package list again only when a
   requirements file or an installed package changed.
 
-"Ready" is not "usable": also time `GET /api/v1/bootstrap`, the page's first request.
-On an RX 7900 XTX: ready after 7.4 s and usable after 8.7 s (offline start, warm disk).
+"Ready" is not "usable", and neither is a page that shows: Generate waits for
+`GET /api/v1/generation/model-config`, which comes after `GET /api/v1/bootstrap`. Time all
+three. On an RX 7900 XTX beside a running game (offline start, warm disk): ready after 8 s,
+page after 9 s, Generate after 9 to 11 s; before the remembered answers, Generate took 22 s.
+After a change there, compare every answer of a start with and without
+`cache/startup-answers.json`: they must be equal.
 
 To see where a launch spends its time, sample the main thread rather than trace
 it: a tracing profiler multiplies the cost of import-heavy code and points at

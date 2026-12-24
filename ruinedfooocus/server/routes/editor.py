@@ -272,9 +272,9 @@ def get_editor_workflows(checkpoint: str = ""):
 
     def row(template, title, tags, installed, source, missing=(), model=None, own=None):
         try:
-            found = comfy_templates.roles(comfy_templates.workflow(template))
+            found = (comfy_templates._run_facts(template) or {}).get("roles", ())
         except Exception:  # Not convertible here: the run reports why.
-            found = {}
+            found = ()
         download_bytes, vram_bytes = (
             (0, None) if installed else _template_costs(template, sizes, unsized, own=own)
         )

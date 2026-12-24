@@ -45,6 +45,38 @@ class KeptAnswersTests(unittest.TestCase):
                 self.restart()
         self.assertEqual(convert.call_count, first)
 
+    def test_options_are_kept_unless_they_name_this_pcs_processors(self):
+        plain = [{"name": "device", "choices": ["auto", "gpu", "cpu"]}]
+        cards = [{"name": "device", "choices": ["cpu", "gpu:0"]}]
+        for name, found, reads in (("plain", plain, 1), ("cards", cards, 3)):
+            with patch.object(ct, "_options", return_value=found) as read:
+                for _ in range(2):
+                    self.assertEqual(ct.options(f"rf_test_{name}"), found)
+                    self.restart()
+            # Live: once to see that they may not be kept, then at every call.
+            self.assertEqual(read.call_count, reads)
+
+    def test_changing_the_options_handed_out_does_not_change_the_kept_ones(self):
+        with patch.object(ct, "_options", return_value=[{"name": "a", "default": 1}]):
+            ct.options("rf_test_copy")[0]["default"] = 2
+            self.assertEqual(ct.options("rf_test_copy")[0]["default"], 1)
+
+    def test_what_create_waits_for_does_not_convert_the_workflow_again(self):
+        flow = wt.Workflow(
+            prompt={"1": {"class_type": "BasicGuider", "inputs": {}}}, controls=[], outputs=[]
+        )
+        asked = (ct._run_facts, ct._workflow_size, ct._mask_inputs, ct._shape)
+        with (
+            patch.object(ct, "workflow", return_value=flow) as convert,
+            patch.object(ct, "sampling_used", return_value={"steps": 4}),
+        ):
+            first = [ask("rf_test_facts") for ask in asked]
+            converted = convert.call_count
+            self.restart()
+            self.assertEqual([ask("rf_test_facts") for ask in asked], first)
+        self.assertEqual(convert.call_count, converted)
+        self.assertEqual(first[0], {"roles": [], "sampling": {"steps": 4}, "without_cfg": True})
+
     def test_a_missing_comfyui_is_asked_again(self):
         with patch.object(ct, "workflow", side_effect=ImportError("nodes")) as convert:
             for _ in range(2):

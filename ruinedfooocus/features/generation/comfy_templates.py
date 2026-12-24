@@ -2388,10 +2388,11 @@ def class_samples_without_cfg(model_class) -> bool:
         if "Text to Image" not in ((index.get(template_id) or {}).get("tags") or []):
             continue
         try:
-            prompt = workflow(template_id).prompt
+            facts = _run_facts(template_id)
         except Exception:  # Not runnable here; try the class's next template.
             continue
-        return any(node["class_type"] == "BasicGuider" for node in prompt.values())
+        if facts:
+            return facts["without_cfg"]
     return False
 
 
@@ -2467,13 +2468,13 @@ def class_has_clip(model_class) -> bool:
 
 
 def _loaded_supported_model(model_class):
-    """ComfyUI's own supported_models class of this name, when ComfyUI is importable."""
+    """ComfyUI's own supported_models class of this name; ImportError without ComfyUI."""
     sm = sys.modules.get("comfy.supported_models")
     if sm is None:
         try:
             import comfy.supported_models as sm
-        except Exception:
-            return None
+        except Exception as error:
+            raise ImportError("ComfyUI's models are not loaded") from error
     target = str(model_class)
     for cls in getattr(sm, "models", ()) or ():
         if getattr(cls, "__name__", None) == target:
@@ -2482,6 +2483,14 @@ def _loaded_supported_model(model_class):
 
 
 def class_is_pixel_space(model_class) -> bool:
+    try:
+        return _is_pixel_space(str(model_class or ""))
+    except ImportError:  # No ComfyUI: may be different once it is there.
+        return False
+
+
+@remembered("pixel space")
+def _is_pixel_space(model_class):
     for _tid, doc in _class_template_docs(model_class):
         for node in _doc_nodes(doc):
             if (
@@ -2500,6 +2509,14 @@ def class_is_pixel_space(model_class) -> bool:
 
 
 def class_shift_node(model_class) -> str | None:
+    try:
+        return _shift_node(str(model_class or ""))
+    except ImportError:
+        return None
+
+
+@remembered("shift node")
+def _shift_node(model_class):
     nodes = class_node_types(model_class)
     if "ModelSamplingAuraFlow" in nodes:
         return "ModelSamplingAuraFlow"
@@ -3337,8 +3354,18 @@ def template_size(model_name, picked=""):
         if template == basic_template() and native_class(model_name) != BASIC_GRAPH_CLASS:
             # The plain graph's canvas belongs to its own class; keep the model's sizes.
             return None
-        flow = workflow(template)
+        found = _workflow_size(template)
     except Exception:  # No template data or ComfyUI not initialised: use RF's own sizes.
+        return None
+    return (template, tuple(found[0]), found[1]) if found else None
+
+
+@remembered("size")
+def _workflow_size(template):
+    """[(width, height), size step] of a workflow's own canvas, or None."""
+    try:
+        flow = workflow(template)
+    except wt.TemplateError:
         return None
     defaults = {control.name: control.default for control in flow.controls}
     candidates = [(defaults.get("width"), defaults.get("height"))]
@@ -3370,7 +3397,7 @@ def template_size(model_name, picked=""):
                 continue
     for size in candidates:
         if all(type(value) is int and 256 <= value <= 4096 for value in size):
-            return template, size, step
+            return [list(size), step]
     return None
 
 
@@ -3837,9 +3864,30 @@ def template_roles(model, picked=""):
     """
     try:
         template = picked or template_for(model)
-        return frozenset(roles(workflow(template))) if template else None
+        facts = _run_facts(template) if template else None
+        return frozenset(facts["roles"]) if facts else None
     except Exception:  # No template data or ComfyUI not initialised: native controls.
         return None
+
+
+@remembered("run facts")
+def _run_facts(template_id):
+    """The inputs a workflow takes and what it samples with; None for one that cannot run."""
+    try:
+        flow = workflow(template_id)
+    except wt.TemplateError:
+        return None
+    try:
+        # A switch's default branch decides linked values (a Turbo/Lightning toggle that
+        # picks steps and CFG), as ComfyUI runs the template.
+        sampling = sampling_used(wt.prune(flow.prompt, flow.outputs))
+    except wt.TemplateError:
+        sampling = {}
+    return {
+        "roles": sorted(roles(flow)),
+        "sampling": sampling,
+        "without_cfg": any(n["class_type"] == "BasicGuider" for n in flow.prompt.values()),
+    }
 
 
 def distilled_sampling(model, template_id) -> dict:
@@ -3938,10 +3986,7 @@ def template_sampling(model, picked=""):
         template = picked or template_for(model)
         if not template:
             return {}
-        flow = workflow(template)
-        # A switch's default branch decides linked values (a Turbo/Lightning toggle that
-        # picks steps and CFG), as ComfyUI runs the template.
-        found = sampling_used(wt.prune(flow.prompt, flow.outputs))
+        found = dict((_run_facts(template) or {}).get("sampling") or {})
         if not model:
             return found
         # Only settings the workflow has: no CFG for one that samples without guidance.
@@ -4138,9 +4183,31 @@ def options(template_id):
     range or choices for that widget.
     """
     try:
-        flow = workflow(template_id)
+        kept = _kept_options(template_id)
+        return copy.deepcopy(kept) if kept is not None else _options(template_id)
     except Exception:  # No template data or ComfyUI not initialised: no options.
         return []
+
+
+@remembered("options")
+def _kept_options(template_id):
+    """``options``, or None where a choice names this PC's processors: those are read live.
+
+    Create waits for them before Generate can be clicked; the nodes take 7 seconds more."""
+    try:
+        found = _options(template_id)
+    except wt.TemplateError:
+        return []
+    for option in found:
+        choices = [str(choice) for choice in option.get("choices") or []]
+        # A plain "gpu" is the node's own word; a PC's list names each card ("gpu:0").
+        if "gpu" not in choices and any(re.match(r"(cpu|gpu|cuda|xpu)\b", c) for c in choices):
+            return None
+    return found
+
+
+def _options(template_id):
+    flow = workflow(template_id)
     mapped = {control.name for control in roles(flow).values()}
     # A value that only matters on one side of a switch (turbo vs normal steps) is
     # labelled with the promoted switch and the state it applies to.
@@ -7635,8 +7702,16 @@ def mask_inputs(template_id):
     node, ("loader", True) when it uses the mask its source LoadImage takes from
     transparency. Empty when it takes no mask."""
     try:
-        flow = workflow(template_id)
+        return dict(_mask_inputs(template_id))
     except Exception:
+        return {}
+
+
+@remembered("mask inputs")
+def _mask_inputs(template_id):
+    try:
+        flow = workflow(template_id)
+    except wt.TemplateError:
         return {}
     painters = [key for key, node in flow.prompt.items() if node["class_type"] == "Painter"]
     loaders = image_loaders(template_id)
