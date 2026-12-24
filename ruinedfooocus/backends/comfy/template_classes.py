@@ -331,13 +331,21 @@ def class_for_file(name: str) -> str | None:
 
 
 def template_for_file(name: str) -> str | None:
-    """The template that ships a model file (official before RF's own), by file name."""
+    """The template that ships a model file, by file name: official before RF's own, then
+    the most used (MiniMax H3's video model also draws pictures in one workflow)."""
+    from ruinedfooocus.features.generation.comfy_templates import template_index
+
     wanted = Path(str(name)).name.lower()
     found = sorted(
         template for template, row in load().items() if str(row.get("file") or "").lower() == wanted
     )
     official = [template for template in found if not template.startswith("rf_")]
-    return next(iter(official or found), None)
+    index = template_index() if len(found) > 1 else {}
+    return min(
+        official or found,
+        key=lambda template: (-int((index.get(template) or {}).get("usage") or 0), template),
+        default=None,
+    )
 
 
 def known_classes() -> frozenset[str]:

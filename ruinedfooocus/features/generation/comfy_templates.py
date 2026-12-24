@@ -555,9 +555,20 @@ def media_template_for(model, with_image, with_video=False, with_audio=False):
     """The model's most used media template matching the requested input media."""
     from ruinedfooocus.backends.comfy import template_classes
 
+    task = _VIDEO_TASK.search(Path(str(model)).name)
+    task = task[0].lower() if task else ""
+    if (task == "t2v" and (with_image or with_video)) or (task == "i2v" and not with_image):
+        return None  # One class covers both, but the weights do only what their name says.
     default = template_for(model)
     model_class = native_class(model)
     candidates = []
+
+    def brings_another(template_id):
+        # A picture given to a text-only model ran the workflow of its picture model, and
+        # downloaded that one (16 GB for Hunyuan Video) without a word.
+        own = own_model(template_id, model) if template_id != default else None
+        return bool(own) and _resolve(own) is None
+
     for template_id in template_classes.templates_for(model_class) if model_class else (default,):
         found = media_inputs(template_id)
         if found is None:
@@ -567,7 +578,8 @@ def media_template_for(model, with_image, with_video=False, with_audio=False):
         has_audios = bool(specs["audios"]) if specs else False
         if has_videos != bool(with_video) or has_audios != bool(with_audio):
             continue
-        if (found[1] == 1 or found[2]) if with_image else found[1] == 0:
+        fits = (found[1] == 1 or found[2]) if with_image else found[1] == 0
+        if fits and not brings_another(template_id):
             candidates.append(template_id)
     if default in candidates:
         return default
@@ -3300,6 +3312,35 @@ def _linked_size(flow, consumers, node, widget):
     return None
 
 
+def _size_sources(prompt, link, depth=0):
+    """The selectors and number boxes a size over a link is worked out from."""
+    source = prompt.get(str(link[0])) or {}
+    kind = str(source.get("class_type"))
+    if kind == "ResolutionSelector":
+        return {str(link[0])}
+    value = source.get("inputs", {}).get("value")
+    if kind.startswith("PrimitiveInt") and not isinstance(value, list):
+        return {str(link[0])}
+    if depth > 6 or not (kind.startswith("PrimitiveInt") or kind == "ComfyMathExpression"):
+        return set()
+    links = [item for item in source["inputs"].values() if isinstance(item, list)]
+    return set().union(*(_size_sources(prompt, item, depth + 1) for item in links))
+
+
+def _shared_size(flow, consumers, nodes):
+    """The one control behind the size of several canvases (a second pass that enlarges, the
+    next stretch of a video), or None when they do not share it."""
+    links = {spot: flow.prompt[spot[0]]["inputs"][spot[1]] for spot in nodes}
+    if not all(isinstance(link, list) for link in links.values()):
+        return None
+    sources = {spot: _size_sources(flow.prompt, link) for spot, link in links.items()}
+    shared = set.intersection(*sources.values()) if sources else set()
+    for (key, widget), found in sources.items():
+        if len(shared) == 1 and found == shared:
+            return _linked_size(flow, consumers, key, widget)
+    return None
+
+
 def _selected_size(prompt, link):
     """The width (slot 0) or height (slot 1) a ResolutionSelector gives, else None."""
     node = prompt.get(str(link[0])) or {}
@@ -3507,6 +3548,10 @@ def roles(flow, *, linked_sampling=True):
                 or not isinstance(node["inputs"][widget], list)
             )
         ]
+        if len(nodes) > 1 and role in ("width", "height"):
+            bound = _shared_size(flow, consumers, nodes)
+            if bound is not None:
+                found[role] = bound
         if len(nodes) == 1:
             key, widget = nodes[0]
             if role in ("width", "height") and isinstance(flow.prompt[key]["inputs"][widget], list):
@@ -5235,6 +5280,52 @@ def _installed(folder, name):
         return False
 
 
+# Parts of an encoder's file name that say how it is stored, not which encoder it is.
+_ENCODER_FORMAT = re.compile(
+    r"^(?:(?:nv)?fp\d+\w*|bf16|int\d+|e\dm\d\w*|w\d+a\d+|q\d+|convrot|awq|gptq|scaled|mixed)$"
+)
+
+
+def _encoder_name(name):
+    stem = Path(str(name).replace("\\", "/")).name.lower().removesuffix(".safetensors")
+    return tuple(part for part in re.split(r"[_.\-]+", stem) if not _ENCODER_FORMAT.match(part))
+
+
+def same_encoder(wanted, names):
+    """The installed files that hold the encoder ``wanted`` in another precision."""
+    return [
+        name
+        for name in names
+        if str(name).endswith(".safetensors") and _encoder_name(name) == _encoder_name(wanted)
+    ]
+
+
+def _use_installed_encoder(prompt):
+    """A text encoder that is not installed, but is in another precision, is not downloaded
+    again: MiniMax H3's in int8 stands in for the 16 GB nvfp4 file of the video workflow."""
+    try:
+        import folder_paths
+
+        names = folder_paths.get_filename_list("text_encoders")
+    except (ImportError, KeyError, AttributeError):
+        return
+
+    def size(name):
+        return Path(folder_paths.get_full_path("text_encoders", name)).stat().st_size
+
+    for node in prompt.values():
+        if node["class_type"] not in _CLIP_LOADER_TYPES:
+            continue
+        for widget, wanted in list(node["inputs"].items()):
+            if not widget.startswith("clip_name") or not str(wanted).endswith(".safetensors"):
+                continue
+            if wanted in names:
+                continue
+            same = same_encoder(wanted, names)
+            if same:
+                node["inputs"][widget] = min(same, key=size) if len(same) > 1 else same[0]
+
+
 def _use_checkpoint(prompt, model_key, checkpoint, components):
     """Load the model with CheckpointLoaderSimple; embedded parts come from it."""
     prompt[model_key] = {
@@ -5244,8 +5335,9 @@ def _use_checkpoint(prompt, model_key, checkpoint, components):
     for category, (embedded, _) in components.items():
         if not embedded:
             continue
-        loader, _, _, slot = COMPONENT_LOADERS[category]
-        replaced = {key for key, node in prompt.items() if node["class_type"] == loader}
+        slot = COMPONENT_LOADERS[category][3]
+        loaders = _component_loader_classes(category)  # FLUX.1 loads two encoders at once.
+        replaced = {key for key, node in prompt.items() if node["class_type"] in loaders}
         for node in prompt.values():
             for name, value in node["inputs"].items():
                 if isinstance(value, list) and len(value) == 2 and str(value[0]) in replaced:
@@ -5485,6 +5577,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
     _unwrap_mesh_without_uvs(prompt, data)
     # A model picked from the list runs this builder too: cut its subject out.
     _cut_out_3d_subject(prompt)
+    _use_installed_encoder(prompt)
     # RF's chosen external text encoder / VAE replace the template defaults.
     for category, (embedded, path) in components.items():
         loader, widget, component_folder, _ = COMPONENT_LOADERS[category]

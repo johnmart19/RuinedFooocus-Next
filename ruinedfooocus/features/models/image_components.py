@@ -305,6 +305,13 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
                 if embedded
                 else next((root / filename for root in roots if (root / filename).is_file()), None)
             )
+            if category == "clip" and not embedded and found is None:
+                # The run uses the same encoder in another precision; so does this list.
+                files = {p.name: p for root in roots if root.is_dir() for p in root.iterdir()}
+                same = comfy_templates.same_encoder(filename, files)
+                if same:
+                    found = min((files[name] for name in same), key=lambda p: p.stat().st_size)
+                    filename = found.name
             download_available = bool(
                 not found and not embedded and not format_error and item.get("repository")
             )

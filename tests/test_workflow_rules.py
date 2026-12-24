@@ -49,6 +49,26 @@ class SizeTests(unittest.TestCase):
         for key in ("2", "3"):
             self.assertEqual(prompt[key]["inputs"], {"width": 800, "height": 600})
 
+    def test_a_second_pass_follows_the_size_of_the_first(self):
+        prompt = {
+            "1": node("ResolutionSelector"),
+            "2": node("MiniMaxH3ImageToVideo", width=["1", 0], height=["1", 1], length=48),
+            "3": node("PrimitiveFloat", value=1.5),
+            "4": node("ComfyMathExpression", expression="a*b", a=["1", 0], b=["3", 0]),
+            "5": node("MiniMaxH3ImageToVideo", width=["4", 1], height=["4", 1], length=48),
+        }
+        with patch.object(ct, "_selected_size", side_effect=lambda _p, link: (864, 480)[link[1]]):
+            width = roles(prompt)["width"]
+        self.assertEqual((width.default, width.also), (864, (("4", "a"),)))
+
+    def test_canvases_of_their_own_are_left_alone(self):
+        canvas = {
+            key: node("WanVaceToVideo", width=[source, 0], height=480, length=81)
+            for key, source in (("3", "1"), ("4", "2"))
+        }
+        numbers = {key: node("PrimitiveInt", value=512) for key in ("1", "2")}
+        self.assertNotIn("width", roles({**numbers, **canvas}))
+
     def test_a_video_measured_from_its_picture_offers_no_size(self):
         found = roles(
             {
@@ -157,6 +177,49 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(ct._noise_expert(graph, "remix_t2v_LOW.safetensors").node, "2")
         self.assertEqual(ct._noise_expert(graph, "remix_t2v_high.safetensors").node, "1")
         self.assertIsNone(ct._noise_expert(graph, "remix.safetensors"))
+
+    def test_an_encoder_in_another_precision_is_the_same_encoder(self):
+        self.assertEqual(
+            ct._encoder_name("qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"),
+            ct._encoder_name("video\\qwen3vl_32b_minimax_h3_int8_convrot.safetensors"),
+        )
+        for other in ("qwen_3_8b_fp8mixed", "qwen_2_4b_fp8", "qwen_3_4b_uncensored_fp8"):
+            self.assertNotEqual(ct._encoder_name("qwen_3_4b.safetensors"), ct._encoder_name(other))
+
+    def test_a_file_in_several_workflows_goes_to_the_most_used(self):
+        rows = {name: {"file": "h3.safetensors"} for name in ("image_h3", "video_h3")}
+        usage = {"image_h3": {"usage": 5}, "video_h3": {"usage": 90}}
+        with (
+            patch.object(template_classes, "load", return_value=rows),
+            patch.object(ct, "template_index", return_value=usage),
+        ):
+            self.assertEqual(template_classes.template_for_file("h3.safetensors"), "video_h3")
+
+    def test_a_full_checkpoint_brings_both_flux_encoders(self):
+        prompt = {
+            "1": node("UNETLoader", unet_name="flux1-schnell.safetensors"),
+            "2": node("DualCLIPLoader", clip_name1="clip_l", clip_name2="t5xxl"),
+            "3": node("CLIPTextEncodeFlux", clip=["2", 0]),
+        }
+        ct._use_checkpoint(prompt, "1", "flux1-schnell-fp8.safetensors", {"clip": (True, None)})
+        self.assertEqual(prompt["3"]["inputs"]["clip"], ["1", 1])
+
+    def test_a_text_only_video_file_takes_no_picture_and_the_other_way_round(self):
+        for name, ways in (("x_t2v_14B", (False, True)), ("x_i2v_14B", (True, False))):
+            with (
+                patch.object(ct, "template_for", return_value="shipped"),
+                patch.object(ct, "native_class", return_value=None),
+                patch.object(ct, "media_inputs", return_value=(None, 0, True)),
+                patch.object(ct, "media_loader_specs", return_value={"videos": 0, "audios": 0}),
+            ):
+                found = [bool(ct.media_template_for(f"{name}.safetensors", way)) for way in ways]
+            self.assertEqual(found, [True, False], name)
+
+    def test_the_same_encoder_in_another_precision_counts_but_not_another_size(self):
+        names = ["qwen3vl_32b_minimax_h3_int8_convrot.safetensors", "qwen3vl_4b_bf16.safetensors"]
+        wanted = "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"
+        self.assertEqual(ct.same_encoder(wanted, names), names[:1])
+        self.assertEqual(ct.same_encoder("qwen3vl_8b_fp8_scaled.safetensors", names), [])
 
     def test_a_helper_model_is_not_the_workflows_model(self):
         def loader(name):
