@@ -350,13 +350,19 @@ export const GalleryPage: React.FC = () => {
     }
   };
 
+  // For good only where the question said so: a drive without a Recycle Bin.
+  const deleteItem = (item: GalleryItem) =>
+    apiFetch(
+      `/api/v1/gallery/item?path=${encodeURIComponent(item.path)}&permanent=${!item.recycles}`,
+      { method: "DELETE" },
+    );
   const handleDelete = async (item: GalleryItem) => {
-    const question = t("Delete {name}? This cannot be undone.", { name: item.filename });
+    const question = item.recycles
+      ? t("{name} goes to the Recycle Bin, where you can restore it.", { name: item.filename })
+      : t("Delete {name}? This cannot be undone.", { name: item.filename });
     if (!(await confirmAction(t("Delete file"), question, t("Delete")))) return;
     try {
-      await apiFetch(`/api/v1/gallery/item?path=${encodeURIComponent(item.path)}`, {
-        method: "DELETE",
-      });
+      await deleteItem(item);
       setSelection((current) => (current?.item.path === item.path ? null : current));
       await reloadCurrentPage();
       pushToast("success", t("Deleted {name}", { name: item.filename }));
@@ -377,7 +383,11 @@ export const GalleryPage: React.FC = () => {
     const answer = await ask({
       title: t("Delete the selected files?"),
       items: files.map((item) => ({ name: item.filename })),
-      text: t("Files: {count}. This cannot be undone.", { count: files.length }),
+      text: files.every((item) => item.recycles)
+        ? t("Files: {count}. They go to the Recycle Bin, where you can restore them.", {
+            count: files.length,
+          })
+        : t("Files: {count}. This cannot be undone.", { count: files.length }),
       actions: [{ value: "yes", label: t("Delete"), tone: "danger" }],
     });
     if (answer !== "yes") return;
@@ -385,9 +395,7 @@ export const GalleryPage: React.FC = () => {
     const failed: Array<{ name: string; reason: string }> = [];
     for (const item of files) {
       try {
-        await apiFetch(`/api/v1/gallery/item?path=${encodeURIComponent(item.path)}`, {
-          method: "DELETE",
-        });
+        await deleteItem(item);
       } catch (err) {
         failed.push({
           name: item.filename,

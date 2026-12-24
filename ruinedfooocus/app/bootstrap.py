@@ -1,5 +1,6 @@
 import os
 import sys
+import threading
 import version
 import warnings
 import re
@@ -595,6 +596,19 @@ if skip_install:
         )
 
 prepare_environment(skip_install)
+
+
+def _load_web_server():
+    """The web server's modules, read while PyTorch loads: neither needs the other, and
+    both take most of the start. A problem is reported where they are really used."""
+    try:
+        import fastapi  # noqa: F401
+        import uvicorn  # noqa: F401
+    except Exception:
+        pass
+
+
+threading.Thread(target=_load_web_server, name="rf-load-server", daemon=True).start()
 if not skip_install:
     from ruinedfooocus.packaging import native_sources
 

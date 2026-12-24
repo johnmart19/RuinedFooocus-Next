@@ -620,6 +620,7 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
     import uuid
 
     from ruinedfooocus.features.chat import media_tools
+    from ruinedfooocus.integrations import openai_api
     from ruinedfooocus.server.routes import generation
 
     tool = args.get("tool")
@@ -695,8 +696,12 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
     out = []
     for item in job.get("images") or []:
         path = Path(item.get("path") or "")
-        # Its name in RF's outputs, not a path on this computer.
-        out.append({"type": "text", "text": f"Result: {path.name} (saved in RuinedFooocus)"})
+        # Its name in RF's outputs, not a path on this computer; the link lasts a day.
+        text = f"Result: {path.name} (saved in RuinedFooocus)"
+        if openai_api.publish_result is not None and path.is_file():
+            token = openai_api.publish_result(path)
+            text += f"\nDownload: {request.url.replace(path='/v1/images/' + token, query='')}"
+        out.append({"type": "text", "text": text})
         if path.suffix.lower() in (".wav", ".mp3", ".flac") and path.is_file():
             mime = {".wav": "audio/wav", ".mp3": "audio/mpeg", ".flac": "audio/flac"}[
                 path.suffix.lower()

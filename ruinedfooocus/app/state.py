@@ -1,4 +1,4 @@
-from ruinedfooocus.core.translation_manager import TranslationManager
+from ruinedfooocus.core.translation_manager import catalogue
 from ruinedfooocus.core.settings import SettingsManager
 from ruinedfooocus.features.generation.defaults import STARTUP_DEFAULTS
 from ruinedfooocus.features.models.performance import PerformanceSettings
@@ -10,7 +10,7 @@ import os
 
 server_app = None
 
-translation_manager = TranslationManager()
+translation_manager = catalogue()
 translation_manager.set_language(args.language)
 translate = translation_manager.translate
 

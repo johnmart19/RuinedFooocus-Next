@@ -189,6 +189,8 @@ class WeVisOneRequest(BaseModel):
 
 
 MAX_IMAGE_PROMPT_CHARS = 131072
+# Makes a link to a result file: {path} -> token under /v1/images/. Set with the API.
+publish_result = None
 MAX_IMAGE_UPLOAD_BYTES = 21000000
 MAX_INLINE_IMAGE_CHARS = 28000000
 MAX_EDIT_BODY_BYTES = 2 * MAX_IMAGE_UPLOAD_BYTES + MAX_INLINE_IMAGE_CHARS + 1024**2
@@ -1350,6 +1352,10 @@ def create_apps(backend, key=None):
             assets[token] = (path, now)
         return token
 
+    # MCP's media tools give the same links to videos, 3D models and sound.
+    global publish_result
+    publish_result = publish_asset
+
     editor_owner = (
         "api",
         "image-tools",
@@ -2159,7 +2165,11 @@ def create_apps(backend, key=None):
             filename=entry[0].name
             if entry[0].suffix.lower() in (".latent", ".safetensors")
             else None,
-            media_type={".exr": "image/x-exr", ".avif": "image/avif"}.get(
+            media_type={
+                ".exr": "image/x-exr",
+                ".avif": "image/avif",
+                ".glb": "model/gltf-binary",
+            }.get(
                 entry[0].suffix.lower(),
                 mimetypes.guess_type(entry[0].name)[0] or "application/octet-stream",
             ),

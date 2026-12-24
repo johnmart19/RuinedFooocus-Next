@@ -3751,5 +3751,8 @@
   "This model is not on Hugging Face, or it is private.": "This model is not on Hugging Face, or it is private.",
   "No RuinedFooocus answers at this address.": "No RuinedFooocus answers at this address.",
   "RuinedFooocus stopped unexpectedly. Restart it to go on.": "RuinedFooocus stopped unexpectedly. Restart it to go on.",
-  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus is open to your network. Turn that off first and restart."
+  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus is open to your network. Turn that off first and restart.",
+  "{name} goes to the Recycle Bin, where you can restore it.": "{name} goes to the Recycle Bin, where you can restore it.",
+  "Files: {count}. They go to the Recycle Bin, where you can restore them.": "Files: {count}. They go to the Recycle Bin, where you can restore them.",
+  "The drive of this file has no Recycle Bin.": "The drive of this file has no Recycle Bin."
 }

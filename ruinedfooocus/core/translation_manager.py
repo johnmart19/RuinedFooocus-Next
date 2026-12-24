@@ -65,14 +65,24 @@ def validate_catalogue(data, english=None):
 
 class TranslationManager:
     def __init__(self, root=None, legacy_root=None):
-        self.root = Path(root) if root is not None else resource_path("translations")
+        # RF's own files are checked before each release (tools/check_translations.py):
+        # doing it again at every start took longer than reading them.
+        packaged = root is None
+        self.root = resource_path("translations") if packaged else Path(root)
+
+        def read(name, english=None):
+            path = self.root / name
+            if packaged:
+                return json.loads(path.read_bytes())
+            return validate_catalogue(read_json(path), english)
+
         self.language = "en"
         self.errors = []
         self.translations = {"en": {}}
         self.aliases = {}
         self.manifest = {"locales": {"en": {"name": "English", "review": "source"}}}
         try:
-            self.translations["en"] = validate_catalogue(read_json(self.root / "en.json"))
+            self.translations["en"] = read("en.json")
         except (OSError, ValueError, TypeError) as error:
             self.errors.append(f"en: {error}")
         try:
@@ -96,7 +106,7 @@ class TranslationManager:
             self.errors.append(str(error))
             self.manifest = {"locales": {"en": {"name": "English", "review": "source"}}}
         try:
-            aliases = validate_catalogue(read_json(self.root / "legacy-keys.json"))
+            aliases = read("legacy-keys.json")
             if any(key not in self.translations["en"] for key in aliases.values()):
                 raise ValueError("Legacy aliases must refer to English message IDs")
             self.aliases = aliases
@@ -106,9 +116,7 @@ class TranslationManager:
             if locale == "en":
                 continue
             try:
-                self.translations[locale] = validate_catalogue(
-                    read_json(self.root / f"{locale}.json"), self.translations["en"]
-                )
+                self.translations[locale] = read(f"{locale}.json", self.translations["en"])
             except (OSError, ValueError, TypeError) as error:
                 self.errors.append(f"{locale}: {error}")
         # Existing custom legacy catalogues are read-only; no packaged duplicate.

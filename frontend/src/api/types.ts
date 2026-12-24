@@ -473,6 +473,8 @@ export interface GalleryItem {
   prompt: string;
   model: string;
   seed?: number;
+  /** Deleting moves it to the Recycle Bin; its drive has one. */
+  recycles?: boolean;
   /** "image", "video", "audio" or "3d". */
   kind?: string;
   /** A video's or audio clip's length in seconds. */

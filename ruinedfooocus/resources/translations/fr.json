@@ -3751,5 +3751,8 @@
   "This model is not on Hugging Face, or it is private.": "Ce modèle n'est pas sur Hugging Face, ou il est privé.",
   "No RuinedFooocus answers at this address.": "Aucun RuinedFooocus ne répond à cette adresse.",
   "RuinedFooocus stopped unexpectedly. Restart it to go on.": "RuinedFooocus s'est arrêté de façon inattendue. Redémarrez-le pour continuer.",
-  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus est ouvert à votre réseau. Désactivez d'abord cet accès et redémarrez."
+  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus est ouvert à votre réseau. Désactivez d'abord cet accès et redémarrez.",
+  "{name} goes to the Recycle Bin, where you can restore it.": "{name} va dans la corbeille, où vous pouvez le restaurer.",
+  "Files: {count}. They go to the Recycle Bin, where you can restore them.": "Fichiers : {count}. Ils vont dans la corbeille, où vous pouvez les restaurer.",
+  "The drive of this file has no Recycle Bin.": "Le lecteur de ce fichier n'a pas de corbeille."
 }

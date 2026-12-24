@@ -77,6 +77,7 @@ their needs.
 reads files from the caller's disk, and never substitutes another image: a model
 that needs a picture refuses a call without one. A picture sent to a video, 3D or
 audio tool is deleted after the job.
+Each result comes with its name and a download link that works for a day.
 
 **Token budget:** `list_models` returns about 900 tokens and
 `generation_settings` about 450 (both grow with the installed models). The full

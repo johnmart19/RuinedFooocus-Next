@@ -3751,5 +3751,8 @@
   "This model is not on Hugging Face, or it is private.": "Dit model staat niet op Hugging Face of is privé.",
   "No RuinedFooocus answers at this address.": "Er antwoordt geen RuinedFooocus op dit adres.",
   "RuinedFooocus stopped unexpectedly. Restart it to go on.": "RuinedFooocus is onverwacht gestopt. Start het opnieuw om verder te gaan.",
-  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus staat open voor je netwerk. Zet dat eerst uit en start opnieuw."
+  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus staat open voor je netwerk. Zet dat eerst uit en start opnieuw.",
+  "{name} goes to the Recycle Bin, where you can restore it.": "{name} gaat naar de prullenbak, waar je het kunt terugzetten.",
+  "Files: {count}. They go to the Recycle Bin, where you can restore them.": "Bestanden: {count}. Ze gaan naar de prullenbak, waar je ze kunt terugzetten.",
+  "The drive of this file has no Recycle Bin.": "Het station van dit bestand heeft geen prullenbak."
 }

@@ -3751,5 +3751,8 @@
   "This model is not on Hugging Face, or it is private.": "Цієї моделі немає на Hugging Face, або вона приватна.",
   "No RuinedFooocus answers at this address.": "За цією адресою RuinedFooocus не відповідає.",
   "RuinedFooocus stopped unexpectedly. Restart it to go on.": "RuinedFooocus несподівано зупинився. Перезапустіть його, щоб продовжити.",
-  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus відкритий для вашої мережі. Спершу вимкніть це й перезапустіть."
+  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus відкритий для вашої мережі. Спершу вимкніть це й перезапустіть.",
+  "{name} goes to the Recycle Bin, where you can restore it.": "{name} потрапить до кошика, звідки файл можна відновити.",
+  "Files: {count}. They go to the Recycle Bin, where you can restore them.": "Файлів: {count}. Вони потраплять до кошика, звідки їх можна відновити.",
+  "The drive of this file has no Recycle Bin.": "На диску цього файлу немає кошика."
 }

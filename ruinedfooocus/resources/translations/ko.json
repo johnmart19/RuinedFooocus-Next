@@ -3751,5 +3751,8 @@
   "This model is not on Hugging Face, or it is private.": "이 모델은 Hugging Face에 없거나 비공개입니다.",
   "No RuinedFooocus answers at this address.": "이 주소에서 응답하는 RuinedFooocus가 없습니다.",
   "RuinedFooocus stopped unexpectedly. Restart it to go on.": "RuinedFooocus가 예기치 않게 중지되었습니다. 계속하려면 다시 시작하세요.",
-  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus가 네트워크에 열려 있습니다. 먼저 이를 끄고 다시 시작하세요."
+  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus가 네트워크에 열려 있습니다. 먼저 이를 끄고 다시 시작하세요.",
+  "{name} goes to the Recycle Bin, where you can restore it.": "{name}은(는) 휴지통으로 이동하며 거기서 복원할 수 있습니다.",
+  "Files: {count}. They go to the Recycle Bin, where you can restore them.": "파일: {count}. 휴지통으로 이동하며 거기서 복원할 수 있습니다.",
+  "The drive of this file has no Recycle Bin.": "이 파일의 드라이브에는 휴지통이 없습니다."
 }

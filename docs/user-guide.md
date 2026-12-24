@@ -900,7 +900,9 @@ Select a result to see its prompt and settings, and use:
 - **Open in Editor**: opens the original file in the Editor. A video, audio or 3D file opens with the tools for its kind.
 - **Make 3D** and **Animate** for a picture, **Texture** for a 3D model, **Audio → Edit** for a video's sound.
 - **Save a copy**, **Save as...** (video and audio) and **Show in folder** (desktop app).
-- **Delete**: asks first, then removes the file.
+- **Delete**: asks first, then moves the file to the Recycle Bin (the trash on Linux), where
+  you can restore it. On a network or USB drive, which has none, it says that the file is
+  gone for good.
 
 **Select** marks several files on the page for one action: click a file to check or uncheck it, Shift+click to check
 everything from the last one to it, or press Ctrl+A for the whole page. **Save a copy** puts them into a folder you choose

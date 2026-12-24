@@ -53,6 +53,7 @@ def list_gallery(
         matches,
         search_rows,
     )
+    from ruinedfooocus.core.recycle_bin import can_recycle
     from ruinedfooocus.features.gallery.imagebrowser import saved_parameters
     from ruinedfooocus.integrations.media_paths import media_file_url
 
@@ -148,6 +149,7 @@ def list_gallery(
                 "seed": seed_val,
                 "kind": suffix_kind(fullpath),
                 "duration": meta.get("duration"),
+                "recycles": can_recycle(fullpath),
             }
         )
 
@@ -219,7 +221,11 @@ def get_gallery_item(path: str = Query(...)):
 
 
 @router.delete("/item", dependencies=[Depends(require_owner_mode)])
-def delete_gallery_item(path: str = Query(...)):
+def delete_gallery_item(
+    path: str = Query(...),
+    permanent: bool = Query(False, description="Delete for good, not to the Recycle Bin"),
+):
+    from ruinedfooocus.core import recycle_bin
     from ruinedfooocus.features.gallery.index_store import index_connection
 
     browser = _get_browser()
@@ -231,15 +237,18 @@ def delete_gallery_item(path: str = Query(...)):
     if not any(target.is_relative_to(root) for root in gallery_folder_paths()):
         raise HTTPException(403, "Only images inside output or archive folders can be deleted.")
 
+    if not permanent and not recycle_bin.can_recycle(target):
+        raise HTTPException(409, "The drive of this file has no Recycle Bin.")
+    remove = Path.unlink if permanent else recycle_bin.recycle
     try:
-        target.unlink(missing_ok=True)
+        remove(target)
     except OSError as error:  # Windows keeps a file that another program has open.
         raise HTTPException(409, f"Could not delete it: {error.strerror or error}") from error
     try:
-        sidecar(target).unlink(missing_ok=True)  # A video's saved settings go with it.
-    except OSError:  # The file is gone; its settings file may stay.
+        remove(sidecar(target))  # A video's saved settings go with it.
+    except OSError:  # It has none, or it may stay: the file itself is gone.
         pass
     with index_connection(browser) as conn:
         conn.execute("DELETE FROM images WHERE fullpath = ?", (str(target),))
         conn.commit()
-    return {"deleted": str(target)}
+    return {"deleted": str(target), "recycled": not permanent}

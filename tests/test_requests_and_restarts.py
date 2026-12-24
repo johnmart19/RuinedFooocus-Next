@@ -83,6 +83,35 @@ class ForgottenMediaJobTests(unittest.TestCase):
             worker.interrupt_processing.assert_called_once()
             self.assertEqual(generation._JOBS[991]["status"], "cancelled")
 
+    def test_a_result_can_be_downloaded(self):
+        from starlette.datastructures import URL
+
+        from ruinedfooocus.features.chat import media_tools
+        from ruinedfooocus.integrations import openai_api
+        from ruinedfooocus.server import access
+        from ruinedfooocus.server.routes import generation
+
+        with tempfile.TemporaryDirectory() as folder:
+            video = Path(folder) / "clip.mp4"
+            video.write_bytes(b"x")
+            request = SimpleNamespace(
+                client=None,
+                is_disconnected=AsyncMock(return_value=False),
+                url=URL("http://127.0.0.1:7860/mcp?x=1"),
+            )
+            done = {"status": "completed", "images": [{"path": str(video)}]}
+            with (
+                patch.object(media_tools, "start", return_value=992),
+                patch.dict(generation._JOBS, {992: done}),
+                patch.object(openai_api, "publish_result", return_value="TOKEN") as publish,
+            ):
+                tool = next(iter(media_tools.MEDIA_TOOLS))
+                (answer,) = asyncio.run(access._generate_media(request, {"tool": tool}))
+        publish.assert_called_once_with(video)
+        self.assertIn("clip.mp4", answer["text"])
+        self.assertIn("http://127.0.0.1:7860/v1/images/TOKEN", answer["text"])
+        self.assertNotIn(folder, answer["text"])
+
 
 if __name__ == "__main__":
     unittest.main()

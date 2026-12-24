@@ -3751,5 +3751,8 @@
   "This model is not on Hugging Face, or it is private.": "该模型不在 Hugging Face 上，或为私有模型。",
   "No RuinedFooocus answers at this address.": "此地址没有 RuinedFooocus 响应。",
   "RuinedFooocus stopped unexpectedly. Restart it to go on.": "RuinedFooocus 意外停止。请重新启动以继续。",
-  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus 已对您的网络开放。请先关闭该功能并重新启动。"
+  "RuinedFooocus is open to your network. Turn that off first and restart.": "RuinedFooocus 已对您的网络开放。请先关闭该功能并重新启动。",
+  "{name} goes to the Recycle Bin, where you can restore it.": "{name} 将移到回收站，您可以在那里还原。",
+  "Files: {count}. They go to the Recycle Bin, where you can restore them.": "文件：{count}。它们将移到回收站，您可以在那里还原。",
+  "The drive of this file has no Recycle Bin.": "此文件所在的驱动器没有回收站。"
 }
