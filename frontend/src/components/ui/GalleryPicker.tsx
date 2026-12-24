@@ -6,6 +6,7 @@ import { TilePicture } from "@/components/gallery/GalleryTile";
 import { itemTitle, madeText } from "@/components/gallery/itemText";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { useI18n } from "@/i18n/useI18n";
 import type { GalleryKind } from "@/lib/handoff";
 import { useAppStore } from "@/stores/useAppStore";
@@ -13,10 +14,13 @@ import { useAppStore } from "@/stores/useAppStore";
 /** Pick a file of one kind from the Gallery. */
 export function GalleryPickerDialog({
   kind,
+  title: heading,
   onPick,
   onClose,
 }: {
   kind: GalleryKind;
+  /** Instead of "Choose from Gallery". */
+  title?: string;
   onPick: (item: GalleryItem) => void;
   onClose: () => void;
 }) {
@@ -46,16 +50,12 @@ export function GalleryPickerDialog({
     event.stopPropagation();
     onClose();
   });
+  useDialogFocus(dialogRef);
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    dialogRef.current?.focus({ preventScroll: true });
     // Capture: the picker answers Escape before the page below it.
     const listener = (event: KeyboardEvent) => onKey(event);
     window.addEventListener("keydown", listener, true);
-    return () => {
-      window.removeEventListener("keydown", listener, true);
-      opener?.focus?.({ preventScroll: true });
-    };
+    return () => window.removeEventListener("keydown", listener, true);
   }, []);
 
   return (
@@ -67,13 +67,13 @@ export function GalleryPickerDialog({
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label={t("Choose from Gallery")}
+        aria-label={heading ?? t("Choose from Gallery")}
         tabIndex={-1}
         className="rf-elevated flex max-h-[80vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--rf-border)] py-2 pr-2 pl-4">
-          <h2 className="rf-heading">{t("Choose from Gallery")}</h2>
+          <h2 className="rf-heading">{heading ?? t("Choose from Gallery")}</h2>
           <IconButton icon={X} label={t("Close (Esc)")} onClick={onClose} />
         </div>
         <div className="flex-1 overflow-y-auto p-4">

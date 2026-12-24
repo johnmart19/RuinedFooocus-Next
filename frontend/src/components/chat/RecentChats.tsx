@@ -3,6 +3,8 @@ import { History, Trash2 } from "lucide-react";
 import { ChatPopover } from "@/components/chat/ChatPopover";
 import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
+import { dateTime } from "@/lib/dateTime";
+import { useAppStore } from "@/stores/useAppStore";
 import { deleteChat, loadChats, type SavedChat } from "@/lib/chatHistory";
 
 /** The saved conversations: open one, or delete it. */
@@ -18,6 +20,7 @@ export function RecentChats<M>({
   onDeletedCurrent: () => void;
 }) {
   const { t } = useI18n();
+  const locale = useAppStore((s) => s.locale);
   const [chats, setChats] = useState<SavedChat<M>[]>([]);
   return (
     <ChatPopover
@@ -58,7 +61,7 @@ export function RecentChats<M>({
                 <span className="block truncate text-[0.8125rem]">
                   {chat.title || t("New chat")}
                 </span>
-                <span className="rf-hint block">{new Date(chat.updated).toLocaleString()}</span>
+                <span className="rf-hint block">{dateTime(new Date(chat.updated), locale)}</span>
               </button>
               <IconButton
                 icon={Trash2}

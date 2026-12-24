@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useI18n } from "@/i18n/useI18n";
 import { ask, confirmAction } from "@/lib/ask";
 import { formatSize } from "@/lib/formatSize";
+import { dateTime } from "@/lib/dateTime";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface MissingPart {
@@ -116,7 +117,7 @@ const KIND_LABELS: Record<string, string> = {
   chat: "Chat model",
   drafter: "Drafter",
   projector: "Vision projector",
-  audio_cpp: "Audio.cpp model",
+  audio_cpp: "audio.cpp model",
   background_removal: "Background removal",
   audio_encoders: "Audio encoder",
   frame_interpolation: "Frame interpolation",
@@ -159,10 +160,7 @@ const batchTime = (batch: string, locale: string) => {
   const part = /^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(batch);
   if (!part) return batch;
   const [, year, month, day, hour, minute] = part.map(Number);
-  return new Date(year, month - 1, day, hour, minute).toLocaleString(locale, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+  return dateTime(new Date(year, month - 1, day, hour, minute), locale);
 };
 
 /** A backend reason in the UI language, as a sentence. */
@@ -460,7 +458,7 @@ export const ModelLibrary: React.FC = () => {
                 t("{count} files · {size} · scanned {time}", {
                   count: summary?.files ?? 0,
                   size: formatSize(summary?.bytes ?? 0),
-                  time: new Date(data.result.scanned * 1000).toLocaleString(),
+                  time: dateTime(new Date(data.result.scanned * 1000), locale),
                 })}
             </p>
             {running ? (
@@ -605,15 +603,18 @@ export const ModelLibrary: React.FC = () => {
                       type="button"
                       aria-expanded={expanded}
                       onClick={() => setOpen((s) => ({ ...s, [item.path]: !expanded }))}
-                      className="flex-1 min-w-0 min-h-6 flex items-center gap-2 text-left cursor-pointer"
+                      className="flex min-h-6 min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-2 text-left sm:flex-nowrap"
                     >
-                      {expanded ? (
-                        <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-                      ) : (
-                        <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-                      )}
-                      <span className="truncate font-medium" title={item.path}>
-                        {item.label}
+                      {/* On a phone the name has a line of its own. */}
+                      <span className="flex min-w-0 basis-full items-center gap-2 sm:basis-auto">
+                        {expanded ? (
+                          <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        <span className="truncate font-medium" title={item.path}>
+                          {item.label}
+                        </span>
                       </span>
                       <span className="shrink-0 text-[var(--rf-text-dim)]">
                         {t(KIND_LABELS[item.kind] || item.kind)}
@@ -677,7 +678,7 @@ export const ModelLibrary: React.FC = () => {
                             {item.imported.from}
                             {/* Imports from before the journal existed have no exact time. */}
                             {item.imported.time && !item.imported.reconstructed
-                              ? ` · ${new Date(item.imported.time * 1000).toLocaleString()}`
+                              ? ` · ${dateTime(new Date(item.imported.time * 1000), locale)}`
                               : ""}
                           </dd>
                         </>

@@ -3,9 +3,7 @@ import {
   Download,
   FolderTree,
   HardDrive,
-  LayoutGrid,
   Link2,
-  List,
   PackageOpen,
   RefreshCw,
   Search,
@@ -28,7 +26,9 @@ import { RfSelect } from "@/components/RfSelect";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { ViewToggle } from "@/components/ui/ViewToggle";
 import { useI18n } from "@/i18n/useI18n";
+import { onSegmentedKeyDown } from "@/lib/segmented";
 import { familyLabel } from "@/lib/familyLabel";
 import { hasWords } from "@/lib/hasWords";
 import { kindChoices } from "@/lib/modelKinds";
@@ -66,7 +66,7 @@ const MEDIA_SOURCES: Record<ModelMedia, DownloadTabSource[]> = {
   "3d": ["Tasks"],
   audio: ["Tasks", "AudioCpp"],
   // Discover finds chat models like LM Studio (curated, newest, trending, search).
-  chat: ["Discover", "Catalogue"],
+  chat: ["Catalogue", "Discover"],
 };
 
 const SOURCE_LABELS: Partial<Record<DownloadTabSource, string>> = {
@@ -531,13 +531,19 @@ export const ModelsPage: React.FC = () => {
       </PageHeader>
 
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--rf-border)] px-4">
-        <div role="tablist" aria-label={t("Model media")} className="flex flex-wrap gap-1">
+        <div
+          role="tablist"
+          aria-label={t("Model media")}
+          onKeyDown={onSegmentedKeyDown}
+          className="flex flex-wrap gap-1"
+        >
           {MEDIA_TABS.map((tab) => (
             <button
               key={tab.value}
               type="button"
               role="tab"
               aria-selected={media === tab.value}
+              tabIndex={media === tab.value ? 0 : -1}
               onClick={() => chooseMedia(tab.value)}
               className={`-mb-px min-h-10 cursor-pointer border-b-2 px-3 text-[0.8125rem] font-medium ${
                 media === tab.value
@@ -577,26 +583,7 @@ export const ModelsPage: React.FC = () => {
                 className="min-w-[8.75rem]"
               />
             )}
-            <div role="group" aria-label={t("View")} className="flex">
-              {(
-                [
-                  ["cards", "Cards", LayoutGrid],
-                  ["compact", "Compact", List],
-                ] as const
-              ).map(([value, label, Icon]) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setViewMode(value)}
-                  aria-pressed={resourceView === value}
-                  aria-label={t(label)}
-                  title={t(label)}
-                  className="rf-btn-ghost grid h-8 w-8 cursor-pointer place-items-center"
-                >
-                  <Icon className="h-4 w-4" />
-                </button>
-              ))}
-            </div>
+            <ViewToggle value={resourceView} onChange={setViewMode} />
           </div>
         ) : (
           MEDIA_SOURCES[media].length > 1 && (
@@ -621,7 +608,7 @@ export const ModelsPage: React.FC = () => {
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div className="min-w-0 flex-1 space-y-4 overflow-y-auto p-4">
           {subTab === "download" && downloadSource === "Civitai" && currentPopular && (
             <CivitaiFilters
@@ -744,6 +731,7 @@ export const ModelsPage: React.FC = () => {
                 partsByBase={partsByBase}
                 artworkTick={artworkTick}
                 busy={loading}
+                onRetry={refreshCurrent}
               />
             )
           )}

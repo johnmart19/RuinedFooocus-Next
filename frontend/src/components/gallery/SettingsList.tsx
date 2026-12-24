@@ -1,3 +1,4 @@
+import { toolName } from "@/components/gallery/itemText";
 import { useI18n } from "@/i18n/useI18n";
 import { modelName } from "@/lib/modelName";
 
@@ -35,7 +36,11 @@ export function SettingsList({ meta }: { meta: Meta }) {
   const add = (label: string, value: unknown, unit = "") => {
     if (present(value)) rows.push([label, `${String(value)}${unit}`]);
   };
-  add(t("Model"), modelName(get("Model", "base_model_name")));
+  const model = get("Model", "base_model_name");
+  // A tool's result carries the tool's id; the model it used is among its options.
+  const tool = toolName(model);
+  if (tool) add(t("Tool"), t(tool));
+  else add(t("Model"), modelName(model));
   add(t("Seed"), get("seed", "Seed"));
   const width = get("width", "Width");
   const height = get("height", "Height");

@@ -25,10 +25,10 @@ preset, size, number of images, seed, styles, LoRAs, automatic negative prompt a
 
 | Tab                   | Controls                                                                                                                                                                                                                            |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Processor**         | **Detected GPUs & Accelerators**, **Use CPU for everything**, **Supported on this PC**                                                                                                                                              |
+| **Processor**         | **Detected GPUs & accelerators**, **Use CPU for everything**, **Supported on this PC**                                                                                                                                              |
 | **Images**            | When idle models are freed, **Preload image model**, live preview, memory, precision and speed                                                                                                                                      |
-| **Chat**              | **Local Chat Runtime (llama.cpp)** with the context window, **Reasoning defaults**, **Review rounds**, **Faster answers (speculative decoding)**, **Advanced llama.cpp options**, **Documents and RAG**, **Chat model diagnostics** |
-| **Updates and tools** | **Native Component Updates**, **Sculta mesh tools**, **Raw hardware diagnostics**                                                                                                                                                   |
+| **Chat**              | **Local chat runtime (llama.cpp)** with the context window, **Reasoning defaults**, **Review rounds**, **Faster answers (speculative decoding)**, **Advanced llama.cpp options**, **Documents and RAG**, **Chat model diagnostics** |
+| **Updates and tools** | **Native component updates**, **Sculta mesh tools**, **Raw hardware diagnostics**                                                                                                                                                   |
 
 Model files are under **Models → Installed** and new ones under **Models → Download**.
 
@@ -53,7 +53,7 @@ choice you just made reads **After a restart**. **Show unsupported options for o
 | Chat & prompt LLM  | llama.cpp: CPU, Vulkan, CUDA, ROCm (AMD), SYCL (Intel); xllamacpp: CPU, Vulkan, CUDA 12.8, CUDA 13.2, ROCm 7.2 (Linux and WSL) | **Install and use**    |
 | Background removal | GPU or CPU                                                                                                                     |                        |
 
-**Native Component Updates** (Hardware & Runtime → Updates and tools) chooses which versions of ComfyUI,
+**Native component updates** (Hardware & Runtime → Updates and tools) chooses which versions of ComfyUI,
 ComfyUI-GGUF and llama.cpp RF runs: **Tested versions**, **Latest stable releases**
 (default) or **Latest from GitHub**. Updates apply at the next online start; a version
 that fails RF's checks is rolled back automatically. `--native-channel` overrides the
@@ -64,7 +64,7 @@ virtual display adapter.
 
 ## Settings profiles
 
-A profile is a complete set of settings and folders. **Profiles & Storage → Settings Profiles** lists them:
+A profile is a complete set of settings and folders. **Profiles & Storage → Settings profiles** lists them:
 
 - **Switch to it now** changes to that profile; the one you use is marked **In use**.
 - **Use on next launch** starts RF with that profile the next time; it is then marked **Starts next time**. An explicit
@@ -72,7 +72,7 @@ A profile is a complete set of settings and folders. **Profiles & Storage → Se
 - Type a **New profile name** and click **Create** to make a copy of the current settings and folders.
 - The bin button deletes a profile, after asking. The default profile and the one in use cannot be deleted.
 
-**Connections & Keys → Default server port** sets the port for the next start; `--port` takes priority.
+**API & Security → Port** sets the port for the next start; `--port` takes priority.
 
 The writable root defaults to the clone directory. `RF_DATA_DIR` selects another
 root; the default profile is `settings/settings.json`, named profiles are
@@ -87,7 +87,7 @@ the current profile's `settings.json`, separately for each model family.
 **Use model recommended size**; tick it to follow the model again.
 
 The [model folder guide](model-folders.md) lists the folders and what belongs in them.
-**Profiles & Storage → Model & Output Folders** shows each folder and changes it; see
+**Profiles & Storage → Model & output folders** shows each folder and changes it; see
 [Choosing folders](paths.md).
 
 Settings and paths are saved as a recoverable pair: an undo journal is written
@@ -122,7 +122,7 @@ restart and for Chat and background removal on their next load, while keeping yo
 individual component backend selections intact so turning it off restores them.
 Switching to a different GPU PyTorch build (`cuda` or `rocm`) only installs on an
 online restart after clicking **Install on restart**. Native **Auto** follows
-the pinned ComfyUI policy. **Detected GPUs & Accelerators** shows the PyTorch build in use, and
+the pinned ComfyUI policy. **Detected GPUs & accelerators** shows the PyTorch build in use, and
 **Raw hardware diagnostics** (Updates and tools) holds the remaining details.
 Active runtime information distinguishes requested
 profile values, CLI overrides and initialized state. Effective CPU operation
@@ -170,8 +170,8 @@ See [assistants and reasoning](chat-assistants.md) for exact support limits.
 ## Backend connection
 
 **Connections & Keys → Use RuinedFooocus on another PC (backend URL, token)** connects the app to an RF backend on
-another PC: enter its **Backend URL** and **Session / API Token** and click **Connect**. **Open Console Logs**, under
-**Backend Console**, shows what the backend prints.
+another PC: enter its **Backend URL** and **Session / API Token** and click **Connect**. **Open console logs**, under
+**Backend console**, shows what the backend prints.
 
 The local API and MCP are under [API & Security](#api--security), which lists their addresses with copy buttons. The
 API's reference is at `/api/docs` and its schema at `/api/openapi.json`; [API, MCP and Chat tools](api-and-mcp.md)
@@ -179,7 +179,7 @@ has examples.
 
 ## Cache storage
 
-**Settings → Maintenance → Cache Storage & Actions** lists what can be cleared, with its size; empty
+**Settings → Maintenance → Cache storage & actions** lists what can be cleared, with its size; empty
 categories are named below the list. **Refresh cache sizes** reads the sizes again.
 
 **Clear** beside a line resets, for example, the model hash records, the Gallery index,
@@ -188,7 +188,7 @@ clearing the Gallery index, use **Refresh** in Gallery; images
 and their saved settings remain in their files. Index files can keep their disk
 space until SQLite reuses it. Clearing the start-up verification does not install packages.
 
-**Use with care** holds two actions with larger effects. **Clean temporary caches** (**Delete uploads**) deletes the files you
+**Use with care** holds two actions with larger effects. **Delete uploaded files** deletes the files you
 uploaded, also those attached to chats, and the Gallery thumbnails; it asks first. **Reinstall PyTorch on next online
 launch** downloads PyTorch again at the next start.
 
@@ -229,7 +229,7 @@ models, outputs and profiles are retained.
 
 ## Offline and access
 
-**Connections & Keys → Startup & Server Defaults** holds three start-up choices:
+**Connections & Keys → Startup** holds three start-up choices:
 
 - **Start in offline mode**: no network at start-up, like `--offline`.
 - **Skip startup dependency checks**: no package installation, like

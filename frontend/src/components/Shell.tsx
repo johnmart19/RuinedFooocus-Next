@@ -453,7 +453,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
             </button>
           )}
 
-          {(activeDownloadCount > 0 || Object.keys(downloads).length > 0 || downloadsOpen) && (
+          {(activeDownloadCount > 0 || Object.keys(downloads).length > 0) && (
             <button
               data-downloads-trigger
               type="button"

@@ -7,6 +7,7 @@ import { SwitchRow } from "@/components/chat/ChatPopover";
 import { Field } from "@/components/ui/Field";
 import { useI18n } from "@/i18n/useI18n";
 import { confirmAction } from "@/lib/ask";
+import { dateTime } from "@/lib/dateTime";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface Memory {
@@ -44,6 +45,7 @@ export function MemoryPanel({
 }) {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
+  const locale = useAppStore((s) => s.locale);
   const [open, setOpen] = useState(false);
   const [memories, setMemories] = useState<Memory[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
@@ -122,7 +124,7 @@ export function MemoryPanel({
   const note = memories.find((row) => row.id === selected) || null;
   const showingNote = Boolean(note || editing);
   const savedAt = (row: Memory) =>
-    row.modified ? new Date(row.modified * 1000).toLocaleString() : row.created || "";
+    row.modified ? dateTime(new Date(row.modified * 1000), locale) : row.created || "";
   const loading = (category: string) =>
     always.includes(category) ? t("always loaded") : t("when needed");
 

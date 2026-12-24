@@ -14,6 +14,7 @@ import {
   WrapText,
   X,
 } from "lucide-react";
+import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
 import {
   CONSOLE_SOURCES,
@@ -333,7 +334,7 @@ export const BackendConsole: React.FC<{
 
   return (
     <section
-      aria-label={t("Backend Console")}
+      aria-label={t("Backend console")}
       style={
         floating
           ? { left: placed.x, top: placed.y, width: placed.w, height: placed.h }
@@ -341,7 +342,7 @@ export const BackendConsole: React.FC<{
       }
       className={
         floating
-          ? "fixed z-50 rf-elevated rounded-md border border-[var(--rf-border-strong)] shadow-2xl flex flex-col overflow-hidden"
+          ? "fixed z-50 rf-elevated rounded-xl border border-[var(--rf-border-strong)] shadow-2xl flex flex-col overflow-hidden"
           : "relative shrink-0 rf-elevated border-t border-[var(--rf-border-strong)] flex flex-col"
       }
     >
@@ -362,7 +363,7 @@ export const BackendConsole: React.FC<{
       >
         <div className="flex items-center gap-2 text-xs font-semibold min-w-0">
           <Terminal className="w-3.5 h-3.5 text-[var(--rf-accent-text)] shrink-0" />
-          <span>{t("Backend Console")}</span>
+          <span>{t("Backend console")}</span>
           {url && <span className="text-[var(--rf-text-dim)] font-normal truncate">{url}</span>}
           <span className="px-1.5 py-0.5 rounded bg-[var(--rf-bg-input)] border border-[var(--rf-border)] text-xs font-normal text-[var(--rf-text-dim)] tabular-nums">
             {entries.length}
@@ -376,11 +377,8 @@ export const BackendConsole: React.FC<{
               aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen((open) => !open)}
               title={t("Choose what the console shows")}
-              className={`px-2 py-1 rounded text-xs flex items-center gap-1 border cursor-pointer ${
-                sources.size < CONSOLE_SOURCES.length || showLevel !== "all"
-                  ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)]"
-                  : "rf-btn-secondary"
-              }`}
+              data-active={sources.size < CONSOLE_SOURCES.length || showLevel !== "all"}
+              className="rf-btn-ghost flex min-h-8 cursor-pointer items-center gap-1.5 px-2.5 text-xs"
             >
               <Filter className="w-3 h-3" />
               <span>{t("Filters")}</span>
@@ -460,14 +458,14 @@ export const BackendConsole: React.FC<{
               </div>
             )}
           </div>
-          <div className="flex items-center rounded border border-[var(--rf-border)] overflow-hidden">
+          <div className="flex items-center">
             <button
               type="button"
               onClick={() => stepFont(-1)}
               disabled={fontSize === FONT_SIZES[0]}
               title={t("Smaller text")}
               aria-label={t("Smaller text")}
-              className="px-1.5 py-0.5 text-xs hover:bg-[var(--rf-bg-hover)] cursor-pointer disabled:opacity-40"
+              className="rf-btn-ghost min-h-8 min-w-8 cursor-pointer text-xs"
             >
               A−
             </button>
@@ -478,7 +476,7 @@ export const BackendConsole: React.FC<{
               disabled={fontSize === FONT_SIZES[FONT_SIZES.length - 1]}
               title={t("Larger text")}
               aria-label={t("Larger text")}
-              className="px-1.5 py-0.5 text-xs hover:bg-[var(--rf-bg-hover)] cursor-pointer disabled:opacity-40"
+              className="rf-btn-ghost min-h-8 min-w-8 cursor-pointer text-xs"
             >
               A+
             </button>
@@ -488,11 +486,7 @@ export const BackendConsole: React.FC<{
             onClick={() => setWrap((v) => !v)}
             aria-pressed={wrap}
             title={t("Wrap long lines")}
-            className={`px-2 py-1 rounded text-xs flex items-center gap-1 border cursor-pointer ${
-              wrap
-                ? "bg-[var(--rf-accent-soft)] border-[var(--rf-accent)] text-[var(--rf-accent-text)]"
-                : "rf-btn-secondary"
-            }`}
+            className="rf-btn-ghost flex min-h-8 cursor-pointer items-center gap-1.5 px-2.5 text-xs"
           >
             <WrapText className="w-3 h-3" />
             <span>{t("Wrap")}</span>
@@ -502,7 +496,7 @@ export const BackendConsole: React.FC<{
             disabled={entries.length === 0}
             onClick={() => void handleCopy()}
             title={t("Copy")}
-            className="rf-btn-secondary px-2 py-1 text-xs flex items-center gap-1 cursor-pointer disabled:opacity-40"
+            className="rf-btn-ghost flex min-h-8 cursor-pointer items-center gap-1.5 px-2.5 text-xs"
           >
             {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
             <span>{t("Copy")}</span>
@@ -512,57 +506,34 @@ export const BackendConsole: React.FC<{
             disabled={entries.length === 0}
             onClick={onClear}
             title={t("Clear")}
-            className="rf-btn-secondary px-2 py-1 text-xs flex items-center gap-1 cursor-pointer disabled:opacity-40"
+            className="rf-btn-ghost flex min-h-8 cursor-pointer items-center gap-1.5 px-2.5 text-xs"
           >
             <Trash2 className="w-3 h-3" />
             <span>{t("Clear")}</span>
           </button>
-          <button
-            type="button"
+          <IconButton
+            icon={floating ? PanelBottom : PictureInPicture2}
+            label={floating ? t("Dock below the page") : t("Detach as a floating window")}
             onClick={() => setMode(!floating)}
-            title={floating ? t("Dock below the page") : t("Detach as a floating window")}
-            aria-label={floating ? t("Dock below the page") : t("Detach as a floating window")}
-            className="p-1.5 rounded rf-btn-secondary cursor-pointer"
-          >
-            {floating ? (
-              <PanelBottom className="w-3.5 h-3.5" />
-            ) : (
-              <PictureInPicture2 className="w-3.5 h-3.5" />
-            )}
-          </button>
-          <button
-            type="button"
-            hidden={floating}
-            onClick={() => setExpanded((v) => !v)}
-            title={expanded ? t("Restore height") : t("Expand height")}
-            aria-label={expanded ? t("Restore height") : t("Expand height")}
-            className="p-1.5 rounded rf-btn-secondary cursor-pointer"
-          >
-            {expanded ? (
-              <Minimize2 className="w-3.5 h-3.5" />
-            ) : (
-              <Maximize2 className="w-3.5 h-3.5" />
-            )}
-          </button>
+          />
+          {!floating && (
+            <IconButton
+              icon={expanded ? Minimize2 : Maximize2}
+              label={expanded ? t("Restore height") : t("Expand height")}
+              onClick={() => setExpanded((v) => !v)}
+            />
+          )}
           {isTauriApp && (
             <button
               type="button"
               onClick={onRestart}
-              className="rf-btn-secondary px-2 py-1 text-xs flex items-center gap-1 cursor-pointer"
+              className="rf-btn-secondary flex min-h-8 cursor-pointer items-center gap-1.5 px-2.5 text-xs"
             >
               <RefreshCw className="w-3 h-3" />
               <span>{t("Restart")}</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("Close")}
-            title={t("Close")}
-            className="p-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <IconButton icon={X} label={t("Close")} onClick={onClose} />
         </div>
       </div>
 

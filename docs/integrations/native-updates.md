@@ -1,7 +1,7 @@
 # Native Component Updates
 
 RF updates ComfyUI, ComfyUI-GGUF and Chat's llama.cpp at startup according to one
-channel. The setting is **Settings → Hardware & Runtime → Native Component Updates**;
+channel. The setting is **Settings → Hardware & Runtime → Native component updates**;
 `--native-channel` or the `RF_NATIVE_CHANNEL` environment variable override it for one
 start.
 

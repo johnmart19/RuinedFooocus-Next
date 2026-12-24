@@ -128,7 +128,8 @@ not (`ruinedfooocus/backends/audiocpp/`):
 - **Runtime:** **Models → Download → Audio → audio.cpp → Install** downloads audio.cpp's latest
   official release for the PC (Vulkan build for AMD and Intel GPUs, found in the
   PCI scan even when PyTorch runs on the CPU, CUDA build with its CUDA runtime
-  for NVIDIA: CUDA 13.3 from driver 580, CUDA 12.4 before it; otherwise CPU),
+  for NVIDIA: CUDA 13.3 from driver 580, CUDA 12.4 before it; on Linux audio.cpp has no CUDA build, so NVIDIA
+  GPUs run the Vulkan one; otherwise CPU),
   checks each archive against
   GitHub's SHA-256 digest, and unpacks it under `repositories/audio.cpp/<tag>/`.
   **Update** installs a newer release the same way. On AMD the release's ROCm
@@ -222,7 +223,7 @@ not (`ruinedfooocus/backends/audiocpp/`):
   before queuing.
 - **Adapters** (`models.adapter_slots`): each spec slot (`lora`, YuE2
   `ar_lora`/`nar_lora`, VibeVoice's session slot) is a picker plus strength, with
-  the spec's limits, listing `models/audio_cpp/loras/<family>/` (image LoRAs never
+  the spec's limits, listing `models/audio/audio_cpp/loras/<family>/` (image LoRAs never
   reach audio.cpp). Most families take weight files (`.safetensors`, `.pt`,
   `.pth`, `.bin`, `.ckpt`). Fish Drama 3 takes tower adapters: a folder with
   `adapter.json` (format `drama3-tower-qkv-o-v1`, rank 1–64, alpha in (0, 256],
@@ -248,6 +249,12 @@ not (`ruinedfooocus/backends/audiocpp/`):
   `job.audio` and plays gaplessly (`frontend/src/lib/streamPlayer.ts`) while the
   full clip is saved at the end. Stop closes the stream; the server stops within
   an event or two and the job ends cancelled.
+- **Language:** a model that finds the spoken language keeps **Auto**
+  (`LANGUAGE_FINDERS`); one that needs it named starts with the page's language and
+  sends it. Families without a language option show one only when they read the
+  request's language field (`LANGUAGE_READERS`).
+- **Verified:** `audiocpp-verification.json` names the GPU maker, builds and families
+  RF ran; elsewhere Models says they are expected to work, not tested.
 - **Results:** `/v1/audio/speech` for `tts`, `/v1/tasks/run` for the rest. Words,
   segments and speaker turns become timed text in the panel and job `details`
   (rows with a time range and a speaker chip); classification scores read

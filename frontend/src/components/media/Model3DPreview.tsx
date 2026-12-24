@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Box, Camera, Download, Grid3x3, Paintbrush, RotateCcw, Sun } from "lucide-react";
+import { Box, Download, Grid3x3, Paintbrush, RotateCcw, Sun } from "lucide-react";
 
 import { apiFetch, mediaUrl } from "@/api/client";
+import { RfSelect } from "@/components/RfSelect";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
 import { pathFromMediaUrl } from "@/lib/handoff";
@@ -96,6 +97,7 @@ export function Model3DPreview({
   const { t } = useI18n();
   const actions = useResultActions();
   const pushToast = useAppStore((s) => s.pushToast);
+  const locale = useAppStore((s) => s.locale);
   const [exporting, setExporting] = useState(false);
   const [rendering, setRendering] = useState(false);
   const filePath = path || pathFromMediaUrl(url);
@@ -220,10 +222,10 @@ export function Model3DPreview({
   const failed = current !== null && current.count === null;
   const countLabel = (count: Count) =>
     count.unit === "triangles"
-      ? t("{count} triangles", { count: count.value.toLocaleString() })
+      ? t("{count} triangles", { count: count.value.toLocaleString(locale) })
       : count.unit === "splats"
-        ? t("{count} splats", { count: count.value.toLocaleString() })
-        : t("{count} points", { count: count.value.toLocaleString() });
+        ? t("{count} splats", { count: count.value.toLocaleString(locale) })
+        : t("{count} points", { count: count.value.toLocaleString(locale) });
 
   if (!viewable || failed) {
     return (
@@ -324,13 +326,15 @@ export function Model3DPreview({
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
           {(serverList.length > 0 || (current?.count && current.count.unit !== "splats")) && (
-            <select
+            <RfSelect
+              size="sm"
               value=""
               disabled={exporting}
-              aria-label={t("Export as another format")}
-              title={t("Export as another format")}
-              onChange={async (e) => {
-                const [where, format] = e.target.value.split(":");
+              ariaLabel={t("Export as another format")}
+              placeholder={exporting ? t("Exporting...") : t("Export as...")}
+              menuWidth={280}
+              onChange={async (choice) => {
+                const [where, format] = choice.split(":");
                 if (!format) return;
                 setExporting(true);
                 try {
@@ -355,89 +359,73 @@ export function Model3DPreview({
                   setExporting(false);
                 }
               }}
-              className="rf-input h-7 pl-2 pr-6 text-xs cursor-pointer max-w-[14rem]"
-            >
-              <option value="">{exporting ? t("Exporting...") : t("Export as...")}</option>
-              {serverList.length > 0 && (
-                <optgroup label={t("For Blender, Unity and other 3D apps")}>
-                  {serverList.map((item) => (
-                    <option
-                      key={item.format}
-                      value={`server:${item.format}`}
-                      title={item.apps.join(", ")}
-                    >
-                      {`${item.label} · ${item.apps.slice(0, 3).join(", ")}`}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {current?.count &&
-                current.count.unit !== "splats" &&
-                EXPORT_FORMATS.filter(
-                  (format) => format !== ext && !serverList.some((item) => item.format === format),
-                ).map((format) => (
-                  <option key={format} value={`client:${format}`}>
-                    {format.toUpperCase()}
-                  </option>
-                ))}
-            </select>
+              options={[
+                ...serverList.map((item) => ({
+                  value: `server:${item.format}`,
+                  label: `${item.label} · ${item.apps.slice(0, 3).join(", ")}`,
+                  group: "For Blender, Unity and other 3D apps",
+                })),
+                ...(current?.count && current.count.unit !== "splats"
+                  ? EXPORT_FORMATS.filter(
+                      (format) =>
+                        format !== ext && !serverList.some((item) => item.format === format),
+                    ).map((format) => ({
+                      value: `client:${format}`,
+                      label: format.toUpperCase(),
+                      group: serverList.length ? "Other formats" : undefined,
+                    }))
+                  : []),
+              ]}
+            />
           )}
           {current?.count?.unit === "triangles" && (
-            <div className="inline-flex items-center gap-1">
-              <Camera className="w-3 h-3 text-[var(--rf-text-dim)]" aria-hidden />
-              <select
-                value=""
-                disabled={rendering}
-                aria-label={t("Render studio PNG")}
-                title={t("Render the current camera view as a high-resolution studio PNG")}
-                onChange={async (e) => {
-                  const preset = RENDER_PRESETS.find((p) => p.id === e.target.value);
-                  if (!preset || !viewerRef.current) return;
-                  setRendering(true);
-                  try {
-                    const bytes = await viewerRef.current.renderPng(preset.options);
-                    const base = (filename || "model").replace(/\.[^.]+$/, "");
-                    await actions.saveBytes(bytes, `${base}_${preset.id}.png`);
-                  } catch (err) {
-                    pushToast(
-                      "error",
-                      t("Could not render PNG: {reason}", {
-                        reason: err instanceof Error ? err.message : String(err),
-                      }),
-                    );
-                  } finally {
-                    setRendering(false);
-                  }
-                }}
-                className="rf-input h-7 pl-2 pr-6 text-xs cursor-pointer max-w-[12.5rem]"
-              >
-                <option value="">{rendering ? t("Rendering...") : t("Render PNG...")}</option>
-                {RENDER_PRESETS.map((preset) => (
-                  <option key={preset.id} value={preset.id}>
-                    {renderPresetLabel(preset.id)}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <RfSelect
+              size="sm"
+              value=""
+              disabled={rendering}
+              ariaLabel={t("Render the current camera view as a high-resolution studio PNG")}
+              placeholder={rendering ? t("Rendering...") : t("Render PNG...")}
+              menuWidth={220}
+              onChange={async (choice) => {
+                const preset = RENDER_PRESETS.find((p) => p.id === choice);
+                if (!preset || !viewerRef.current) return;
+                setRendering(true);
+                try {
+                  const bytes = await viewerRef.current.renderPng(preset.options);
+                  const base = (filename || "model").replace(/\.[^.]+$/, "");
+                  await actions.saveBytes(bytes, `${base}_${preset.id}.png`);
+                } catch (err) {
+                  pushToast(
+                    "error",
+                    t("Could not render PNG: {reason}", {
+                      reason: err instanceof Error ? err.message : String(err),
+                    }),
+                  );
+                } finally {
+                  setRendering(false);
+                }
+              }}
+              options={RENDER_PRESETS.map((preset) => ({
+                value: preset.id,
+                label: renderPresetLabel(preset.id),
+              }))}
+            />
           )}
           {current?.count?.unit === "triangles" && (shading === "lit" || shading === "clay") && (
-            <select
+            <RfSelect
+              size="sm"
               value={lightPreset}
-              aria-label={t("Studio lighting preset")}
-              title={t("Studio lighting preset")}
-              onChange={(e) => {
-                const next = e.target.value as LightPreset;
+              ariaLabel={t("Studio lighting preset")}
+              onChange={(choice) => {
+                const next = choice as LightPreset;
                 setLightPreset(next);
                 viewerRef.current?.setLightPreset(next);
               }}
-              className="rf-input h-7 pl-2 pr-6 text-xs cursor-pointer max-w-[9.5rem]"
-            >
-              {LIGHT_PRESETS.map((preset) => (
-                <option key={preset} value={preset}>
-                  {lightPresetLabel(preset)}
-                </option>
-              ))}
-            </select>
+              options={LIGHT_PRESETS.map((preset) => ({
+                value: preset,
+                label: lightPresetLabel(preset),
+              }))}
+            />
           )}
           {current?.count?.unit === "triangles" && (
             <button
@@ -453,7 +441,7 @@ export function Model3DPreview({
                       ? t("Clay surface view. Click for wireframe view.")
                       : t("Wireframe topology view. Click to show textures as painted.")
               }
-              className="rf-btn-secondary min-h-7 px-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              className="rf-btn-secondary min-h-8 px-2.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
               {shading === "painted" ? (
                 <Paintbrush className="w-3 h-3" />
@@ -478,7 +466,7 @@ export function Model3DPreview({
           <button
             type="button"
             onClick={() => viewerRef.current?.reset()}
-            className="rf-btn-secondary min-h-7 px-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            className="rf-btn-secondary min-h-8 px-2.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
             <span>{t("Reset view")}</span>
@@ -486,7 +474,7 @@ export function Model3DPreview({
           <a
             href={resolved}
             download={filename}
-            className="rf-btn-secondary min-h-7 px-2 text-xs inline-flex items-center gap-1.5"
+            className="rf-btn-secondary min-h-8 px-2.5 text-xs inline-flex items-center gap-1.5"
           >
             <Download className="w-3 h-3" />
             <span>{t("Download")}</span>

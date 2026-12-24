@@ -130,7 +130,7 @@ export function ProfileSettings({
   return (
     <>
       <SettingGroup
-        title={t("Settings Profiles")}
+        title={t("Settings profiles")}
         description={t(
           "A profile is its own set of settings and folders, for example one for work and one for trying things.",
         )}
@@ -210,7 +210,7 @@ export function ProfileSettings({
       {paths && (
         <>
           <SettingGroup
-            title={t("Model & Output Folders")}
+            title={t("Model & output folders")}
             description={
               <span className="[overflow-wrap:anywhere]">
                 {paths.data_root && t("Active data root: {path}", { path: paths.data_root })}
@@ -244,8 +244,8 @@ export function ProfileSettings({
           )}
 
           <SettingGroup
-            title={t("Archive Gallery Folders")}
-            description={t("Additional output directories scanned in Archive views.")}
+            title={t("Archive folders")}
+            description={t("More folders whose results the Gallery shows.")}
           >
             {archive.map((folder) => (
               <div key={folder} className="flex items-center gap-2 py-2">

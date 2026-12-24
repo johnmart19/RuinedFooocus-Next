@@ -121,7 +121,7 @@ export function ConnectionSettings({
       )}
 
       {settings && (
-        <SettingGroup title={t("Startup & Server Defaults")} applies="start">
+        <SettingGroup title={t("Startup")} applies="start">
           <SettingToggle
             label={t("Start in offline mode")}
             hint={t("No updates and no downloads until you go online again.")}
@@ -145,31 +145,18 @@ export function ConnectionSettings({
             checked={Boolean(vals.startup_skip_dependency_install)}
             onChange={(next) => void update({ startup_skip_dependency_install: next })}
           />
-          <SettingRow
-            label={t("Default server port")}
-            hint={t("The number after the colon in RF's address. Change it if it is taken.")}
-            field="startup_port"
-          >
-            <NumberField
-              label={t("Default server port")}
-              min={1}
-              max={65535}
-              value={Number(vals.startup_port ?? 7860)}
-              onCommit={(value) => void update({ startup_port: value })}
-            />
-          </SettingRow>
         </SettingGroup>
       )}
 
       <SettingGroup>
-        <SettingRow label={t("Backend Console")} fit field="console">
+        <SettingRow label={t("Backend console")} fit field="console">
           <button
             type="button"
             onClick={() => setConsoleOpen(true)}
             className="rf-btn-secondary flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[13px]"
           >
             <Terminal className="h-4 w-4" />
-            {t("Open Console Logs")}
+            {t("Open console logs")}
           </button>
         </SettingRow>
       </SettingGroup>

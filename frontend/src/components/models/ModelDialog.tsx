@@ -1,6 +1,7 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { IconButton } from "@/components/ui/IconButton";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { useI18n } from "@/i18n/useI18n";
 
 /** A dialog of the Models page: Escape or a click outside closes it, focus stays
@@ -21,11 +22,7 @@ export function ModelDialog({
   const { t } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    (ref.current?.querySelector<HTMLElement>("[data-autofocus]") ?? ref.current)?.focus();
-    return () => opener?.focus?.({ preventScroll: true });
-  }, []);
+  useDialogFocus(ref);
 
   return (
     <div
@@ -45,18 +42,7 @@ export function ModelDialog({
             event.preventDefault();
             event.stopPropagation();
             onClose();
-            return;
           }
-          if (event.key !== "Tab") return;
-          const stops = [
-            ...event.currentTarget.querySelectorAll<HTMLElement>(
-              "button:not(:disabled), input:not(:disabled), a[href]",
-            ),
-          ];
-          const edge = event.shiftKey ? stops[0] : stops.at(-1);
-          if (document.activeElement !== edge && document.activeElement !== ref.current) return;
-          event.preventDefault();
-          (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
         }}
         className={`rf-elevated flex max-h-[85vh] w-full flex-col overflow-hidden rounded-2xl outline-none ${
           wide ? "max-w-3xl" : "max-w-lg"

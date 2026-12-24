@@ -8,7 +8,6 @@ import {
   FolderOpen,
   ImagePlus,
   Loader2,
-  Music,
   Play,
   Plus,
   Redo2,
@@ -44,6 +43,7 @@ import { MoreMenu, type MenuAction } from "@/components/editor/MoreMenu";
 import { MediaEditor, type MediaKind, type MediaSource } from "@/components/editor/MediaEditor";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { GalleryPickerDialog } from "@/components/ui/GalleryPicker";
 import { IconButton } from "@/components/ui/IconButton";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import type { EditorCapabilities, EditorSnapshot, GalleryItem } from "@/api/types";
@@ -391,8 +391,6 @@ export const EditorPage: React.FC = () => {
   const [galleryPickerTarget, setGalleryPickerTarget] = useState<null | "source" | "grid-add">(
     null,
   );
-  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
-  const [galleryLoading, setGalleryLoading] = useState(false);
 
   const [busy, setBusy] = useState(false);
   /** A picture is being opened. */
@@ -638,28 +636,6 @@ export const EditorPage: React.FC = () => {
     // oxlint-disable-next-line react/set-state-in-effect -- false positive: openSession only sets state after its await
     openInitialSession(pendingEditorPath, Boolean(bootstrap));
   }, [pendingEditorPath, bootstrap]);
-
-  useEffect(() => {
-    if (!galleryPickerTarget) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setGalleryPickerTarget(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [galleryPickerTarget]);
-
-  const openGalleryPicker = async (target: "source" | "grid-add") => {
-    setGalleryPickerTarget(target);
-    setGalleryLoading(true);
-    try {
-      // A new source may be any kind; grid cells are images.
-      const kind = target === "source" ? "" : "&kind=image";
-      const res = await apiFetch<{ items: GalleryItem[] }>(`/api/v1/gallery?page_size=48${kind}`);
-      setGalleryItems(res.items || []);
-    } catch {
-      setGalleryItems([]);
-    } finally {
-      setGalleryLoading(false);
-    }
-  };
 
   const workflowMask = action === "template" && Boolean(workflowChoice?.usesMask);
   const canAdjustMasked = action === "adjust-image" && utilityType !== "image-curves";
@@ -1335,7 +1311,7 @@ export const EditorPage: React.FC = () => {
       <button
         type="button"
         title={t("Choose from Gallery")}
-        onClick={() => void openGalleryPicker("source")}
+        onClick={() => setGalleryPickerTarget("source")}
         className={quiet}
       >
         <FolderOpen className="h-3.5 w-3.5" />
@@ -1386,87 +1362,21 @@ export const EditorPage: React.FC = () => {
     </div>
   );
 
-  const galleryTitle =
-    galleryPickerTarget === "grid-add"
-      ? t("Add image from Gallery to grid")
-      : t("Choose from Gallery");
   const galleryPicker = galleryPickerTarget && (
-    <div
-      className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
-      onClick={() => setGalleryPickerTarget(null)}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={galleryTitle}
-        className="rf-elevated rounded-2xl max-w-3xl w-full max-h-[80vh] flex flex-col overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="px-4 py-2 border-b border-[var(--rf-border)] flex items-center justify-between">
-          <h2 className="rf-heading">{galleryTitle}</h2>
-          <IconButton
-            icon={X}
-            label={t("Close")}
-            autoFocus
-            onClick={() => setGalleryPickerTarget(null)}
-          />
-        </div>
-        <div className="p-4 overflow-y-auto flex-1">
-          {galleryLoading ? (
-            <div className="py-12 flex items-center justify-center text-xs text-[var(--rf-text-dim)] gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>{t("Loading Gallery...")}</span>
-            </div>
-          ) : galleryItems.length === 0 ? (
-            <div className="py-12 text-center text-xs text-[var(--rf-text-dim)]">
-              {t("No matching files found in Gallery.")}
-            </div>
-          ) : (
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
-              {galleryItems.map((item) => (
-                <button
-                  key={item.path}
-                  onClick={async () => {
-                    const target = galleryPickerTarget;
-                    setGalleryPickerTarget(null);
-                    if (target === "grid-add") {
-                      setGridImages((prev) => [
-                        ...prev,
-                        {
-                          path: item.path,
-                          url: mediaUrl(item.thumbnail_url || item.image_url),
-                        },
-                      ]);
-                    } else {
-                      await openSession("gallery", item.path);
-                    }
-                  }}
-                  className="aspect-square rounded-lg overflow-hidden border border-[var(--rf-border)] hover:border-[var(--rf-accent)] cursor-pointer bg-[var(--rf-bg-input)]"
-                  title={item.filename}
-                >
-                  {item.kind === "audio" || item.kind === "3d" ? (
-                    <div className="w-full h-full flex flex-col items-center justify-center gap-1 text-xs text-[var(--rf-text-muted)]">
-                      {item.kind === "audio" ? (
-                        <Music className="w-6 h-6 text-[var(--rf-accent-text)]" />
-                      ) : (
-                        <Box className="w-6 h-6 text-[var(--rf-accent-text)]" />
-                      )}
-                      <span className="uppercase">{item.filename.split(".").pop()}</span>
-                    </div>
-                  ) : (
-                    <img
-                      src={mediaUrl(item.thumbnail_url || item.image_url)}
-                      alt={item.filename}
-                      className="w-full h-full object-cover"
-                    />
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <GalleryPickerDialog
+      kind="image"
+      title={galleryPickerTarget === "grid-add" ? t("Add image from Gallery to grid") : undefined}
+      onClose={() => setGalleryPickerTarget(null)}
+      onPick={(item) => {
+        setGalleryPickerTarget(null);
+        if (galleryPickerTarget === "grid-add")
+          setGridImages((prev) => [
+            ...prev,
+            { path: item.path, url: mediaUrl(item.thumbnail_url || item.image_url) },
+          ]);
+        else void openSession("gallery", item.path);
+      }}
+    />
   );
 
   if (mediaSource) {
@@ -1582,7 +1492,7 @@ export const EditorPage: React.FC = () => {
                 </UploadButton>
                 <button
                   type="button"
-                  onClick={() => void openGalleryPicker("source")}
+                  onClick={() => setGalleryPickerTarget("source")}
                   className="rf-btn-secondary flex h-10 cursor-pointer items-center gap-2 px-4 text-sm"
                 >
                   <FolderOpen className="h-4 w-4" />
@@ -1612,7 +1522,7 @@ export const EditorPage: React.FC = () => {
       </div>
 
       {/* Right Edit Panel */}
-      <aside className="rf-elevated w-full min-h-0 space-y-4 border-t p-4 lg:h-auto lg:w-80 xl:w-[24.375rem] lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0 lg:pb-0">
+      <aside className="rf-elevated mx-3 mb-3 min-h-0 space-y-4 rounded-xl p-4 md:mx-4 md:mb-4 lg:my-4 lg:mr-4 lg:ml-0 lg:w-80 lg:shrink-0 lg:overflow-y-auto lg:pb-0 xl:w-[24.375rem]">
         {wf?.active && (
           <GuidedProgress
             state={wf}
@@ -2446,7 +2356,7 @@ export const EditorPage: React.FC = () => {
                 <div className="flex gap-1">
                   <button
                     type="button"
-                    onClick={() => void openGalleryPicker("grid-add")}
+                    onClick={() => setGalleryPickerTarget("grid-add")}
                     className={quiet}
                   >
                     <Plus className="h-3.5 w-3.5" />

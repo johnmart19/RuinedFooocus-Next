@@ -54,7 +54,7 @@ them: assistants, wildcard lists and saved PNG settings.
 The right inspector of **Images → Generate** has four tabs:
 
 - **Main**: what you set most often comes first: **Image model**, **Size**, **Number of images**, **Seed** and **Model options** (the model's own switches, such as Turbo mode). Below are sections to open when you need them; closed, several show what is set: **Styles**, **Upscale**, **More detail and faces (Hires Fix)**, **Advanced model options**, **Sampling**, **Workflow**, **Expert settings** (CFG guidance, PAG, sampling shift, resize mode, FreeU, differential diffusion, tiled VAE), **Saved settings (PNG)** and **Output format & defaults** with **Save current defaults**. **Qwen Layered** appears for layered models.
-- **Models**: installed **Models**, **LoRAs** (with **Only LoRAs that fit this model** and **Scheduled LoRA**), **Embeddings** and **Components** (the model's text encoders and VAE, **Download missing**, and for SDXL a local YAML recipe, **SDXL Refiner** and **Hypernetwork**). Lists show as **Cards** or **Compact**.
+- **Models**: installed **Models**, **LoRAs** (with **Only LoRAs that fit this model** and **Scheduled LoRA**), **Embeddings** and **Components** (the model's text encoders and VAE, **Download missing**, and for SDXL a local YAML recipe, **SDXL Refiner** and **Hypernetwork**). The two buttons beside the search show the list as **Cards** or **Compact**.
 - **From image**: **Reference images**, **Image to image & ControlNet**, **Reference adapter** and **GLIGEN Grounded Layout**.
 - **Prompt tools**: **One Button Prompt**, **Prompt variations**, **Qwen Image 2.1 prompt enhancement**, **Rewrite with chat model**, **Image to prompt** and **Wildcards**.
 
@@ -77,7 +77,7 @@ A panel shows only what the selected model uses. Sections that can be folded sho
 **A 3D model from one drawing or photo** (Pixal3D, TRELLIS.2) takes two more steps, each about a minute and both on by default:
 
 - **Prepare drawings**: a 3D model takes ink outlines for wrinkles and ridges. RF recognises a picture with outlines and first turns it into a picture of a figurine, in the same pose and colours. This needs an installed FLUX.2 Klein; without it the drawing is used as it is. Photos and renders are never changed.
-- **Match the picture's colours**: paints the finished model with the picture's own colours, the front exactly and the sides and back to match. It is left out when the model's outline does not fit the picture.
+- **Match the picture's colors**: paints the finished model with the picture's own colours, the front exactly and the sides and back to match. It is left out when the model's outline does not fit the picture.
 
 One large figure on a plain background works best: the larger the face, the better it comes out.
 
@@ -423,12 +423,12 @@ shading, so lighting them again turns small bumps, such as a face, into dark blo
 **Lit** (the same button) lights the file's own materials instead, which suits models with
 clean shapes and their own PBR maps. The choice is remembered.
 
-### Mesh tools: optimize, unwrap, render, inspect, STEP/3MF
+### Mesh tools: smaller files, texture layout, pictures, inspect, STEP/3MF
 
 In **3D → Edit**, open a result and pick a mesh tool under
 **What do you want to do?** The first three run as jobs on ComfyUI's own mesh nodes, on the GPU:
 
-- **Optimize (decimate and bake)**: a lighter, clean mesh that keeps the model's
+- **Make the file smaller**: a lighter, clean mesh that keeps the model's
   look. It welds the mesh, fills small holes, keeps the chosen share of triangles
   (25% by default), lays out new UVs, and bakes the original onto them: its colours,
   metal and roughness (when it has them), its surface detail as a normal map and its
@@ -438,9 +438,9 @@ In **3D → Edit**, open a result and pick a mesh tool under
   142,000-triangle model takes about 1½ minutes, a 700,000-triangle one about 2. **Rebuild as one closed surface** first rebuilds a broken mesh
   (holes, overlapping or inside-out parts) as one watertight solid, as 3D printing
   needs; thin parts may thicken. The GPU path has no triangle limit.
-- **Unwrap UVs**: a new UV layout with the model's look baked onto it, to paint or
+- **New texture layout (UV)**: a new UV layout with the model's look baked onto it, to paint or
   texture it again.
-- **Render studio preview** produces a single view or four views (front, right,
+- **Make a picture of it** produces a single view or four views (front, right,
   back, left) up to 4096 pixels. Choose **Texture** to see colours, **Clay** to
   inspect shape, **Surface normals** to check orientation or **Depth map** to see
   how far surfaces sit from the camera. ComfyUI renders views up to 512 pixels
@@ -457,13 +457,13 @@ above 2048 pixels require ComfyUI even when the GPU runs out of memory.
 
 For characters (GLB files):
 
-- **Match the picture's colours**: paints a model with the colours of the picture it was made
+- **Match the picture's colors**: paints a model with the colours of the picture it was made
   from, for models made without this step. Choose that picture beside the model.
 - **Redraw the face**: sharpens a character's eyes and mouth. An image model you choose redraws
   the head from the front, and the result is painted onto the texture; the shape and the other
   maps stay. Describe the face and style in the prompt ("anime girl, violet eyes"). 0.35 only
   sharpens, 0.5 also mends broken eyes. The character must look forward.
-- **Auto-rig humanoid**: adds a skeleton of 19 bones for Blender, Godot, Unity or Unreal, in 10
+- **Add a skeleton**: adds a skeleton of 19 bones for Blender, Godot, Unity or Unreal, in 10
   to 40 seconds. Arms must be away from the body (an A-pose or T-pose): arms that touch the
   clothes pull them along when they move.
 
@@ -557,7 +557,7 @@ already installed. In Offline mode, install those files before running the job.
 - **Several speakers:** dialogue models read speaker-tagged text, and the prompt
   box shows each model's format. **Speaker voices** takes a voice per speaker, in
   the order the text tags them: an uploaded recording, or **a preset voice** (one
-  of Kokoro's 54 voices, such as "George · British English, male"; Kokoro 82M must
+  of Kokoro's 54 voices, 49 with the Q8_0 package, which has no Japanese, such as "George · British English, male"; Kokoro 82M must
   be installed, and each preset is recorded once and kept). Add up to the model's
   limit (four; Fish Drama 3 sixteen). Give every speaker a voice: without one,
   VibeVoice may repeat lines and the Fish models speak every line in one voice.
@@ -586,7 +586,7 @@ already installed. In Offline mode, install those files before running the job.
   save a file the model writes (a voice state, a speaker embedding) next to the
   result; data a model returns (speaker probabilities) is saved the same way.
 - **Adapters:** put a family's audio.cpp adapters in
-  `models/audio_cpp/loras/<family>/` (Fish Drama 3: one folder per adapter with
+  `models/audio/audio_cpp/loras/<family>/` (Fish Drama 3: one folder per adapter with
   its `adapter.json` and `adapter.safetensors`); pick one and its strength under
   **Adapter** (None runs the base model). Strength and rank limits appear once an
   adapter is chosen. Where the installed audio.cpp supports it, **Switch adapters
@@ -637,7 +637,7 @@ example **Decoding and saving the video...**.
   Blender and export FBX there. Models compressed with Draco or meshopt are exported
   as GLB only. Gaussian splats have no mesh and keep their own format.
   For CAD (STEP) and 3D printing (3MF), use Sculta's export (see
-  [Mesh tools](#mesh-tools-optimize-unwrap-render-inspect-step3mf)).
+  [Mesh tools](#mesh-tools-smaller-files-texture-layout-pictures-inspect-step3mf)).
 
 - **Gallery** has tabs for **All**, **Images**, **Videos**, **3D** and **Music &
   audio**. Double-click a result to see it across the page, with the others in a
@@ -816,7 +816,7 @@ your own file in models/images/gligen or models/images/hypernetworks and it is l
   - **Img2Img** redraws it. A low **Denoise** (0.35) keeps the picture, 0.8 mostly follows the prompt.
   - **Native image edit** follows an instruction, with models that can edit (Qwen Image, Mage Flow, Fibo 2,
     HiDream O1, MOSS with an edit format, Flux Kontext).
-  - **ControlNet / T2I adapter** uses the image as a guide as it is; **Canny**, **Depth**, **Sketch** and **Recolour**
+  - **ControlNet / T2I adapter** uses the image as a guide as it is; **Canny**, **Depth**, **Sketch** and **Recolor**
     make the guide from it. **Strength**, **Start** and **Stop** set how strongly and in which part of the steps it
     works. Choose the file under **ControlNet model**; **Auto** covers the standard SDXL presets, other
     model families need one chosen. ControlNets that do not fit the model are not listed.

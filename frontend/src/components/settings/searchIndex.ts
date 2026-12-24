@@ -32,9 +32,9 @@ export const SEARCH_ITEMS: SearchItem[] = [
   row("appearance", "locale", "Language", "locale translation localization"),
   row("appearance", "font_scale", "Text scale", "font size zoom"),
   row("appearance", "show_mature", "Show mature content", "nsfw adult blur previews hidden"),
-  row("profiles", "profiles", "Settings Profiles", "next launch create delete switch"),
+  row("profiles", "profiles", "Settings profiles", "next launch create delete switch"),
   row("profiles", "models_auto_sort", "Sort models into media folders automatically", "sorting"),
-  row("profiles", "archive_folders", "Archive Gallery Folders", "archive pictures outputs"),
+  row("profiles", "archive_folders", "Archive folders", "archive pictures outputs"),
   row("profiles", "meta_comment", "Metadata comment", "text details"),
   ...Object.entries(FOLDER_LABELS).map(([field, label]) =>
     row("profiles", field, label, "folder path model output"),
@@ -105,7 +105,7 @@ export const SEARCH_ITEMS: SearchItem[] = [
   row(
     "hardware",
     "native_update_channel",
-    "Native Component Updates",
+    "Native component updates",
     "comfyui llama.cpp versions channel pinned stable latest",
     "tools",
   ),
@@ -128,8 +128,8 @@ export const SEARCH_ITEMS: SearchItem[] = [
     "Skip startup dependency checks",
     "packages install",
   ),
-  row("connections", "startup_port", "Default server port", "address"),
-  row("connections", "console", "Backend Console", "logs output"),
+  row("security", "startup_port", "Port", "address server default"),
+  row("connections", "console", "Backend console", "logs output"),
   row("connections", "backend_url", "Backend URL", "remote connection token api another pc"),
   row("security", "startup_api", "OpenAI-compatible API", "v1 server"),
   row("security", "startup_mcp", "MCP server", "claude tools assistant"),
@@ -148,8 +148,8 @@ export const SEARCH_ITEMS: SearchItem[] = [
     "models files duplicates missing parts cleanup quarantine restore imported autodetect",
   ),
   row("maintenance", "unload_models", "Unload all models", "free memory vram"),
-  row("maintenance", undefined, "Cache Storage & Actions", "clean storage disk space thumbnails"),
-  row("maintenance", "clean_uploads", "Clean temporary caches", "uploads thumbnails delete"),
+  row("maintenance", undefined, "Cache storage & actions", "clean storage disk space thumbnails"),
+  row("maintenance", "clean_uploads", "Delete uploaded files", "uploads thumbnails delete"),
   row("maintenance", "reinstall_torch", "Reinstall PyTorch on next online launch", "torch repair"),
 ];
 

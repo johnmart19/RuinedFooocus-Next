@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { kindChoices, kindLabel } from "../modelKinds.ts";
+import { fileTitle, kindChoices, kindLabel } from "../modelKinds.ts";
 
 const of = (...kinds: string[]) => kinds.map((kind) => ({ kind }));
 
@@ -22,4 +22,10 @@ test("audio.cpp's models have a type of their own, and an unknown type is not hi
 test("every type has a name on its card", () => {
   for (const kind of ["frame_interpolation", "chat_vision", "chat_speed", "tools"])
     assert.notEqual(kindLabel(kind, "chat"), kind);
+});
+
+test("a file's name keeps the underscores of its quantization", () => {
+  assert.equal(fileTitle("gemma-4-26B-UD-Q4_K_XL.gguf", "chat"), "gemma-4-26B-UD-Q4_K_XL");
+  assert.equal(fileTitle("Kokoro 82M Q8_0 GGUF", "audio_cpp"), "Kokoro 82M Q8_0 GGUF");
+  assert.equal(fileTitle("wan2.2_vae.safetensors", "vae"), "wan2.2 vae");
 });

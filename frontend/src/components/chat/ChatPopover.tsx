@@ -65,7 +65,7 @@ export function ChatPopover({
         ref={button}
         type="button"
         disabled={disabled}
-        aria-label={text ? `${label}: ${text}` : label}
+        aria-label={text && text !== label ? `${label}: ${text}` : label}
         aria-haspopup={role}
         aria-expanded={open}
         data-active={open}
@@ -175,8 +175,10 @@ export function SwitchRow({
       onClick={onChange}
       className="flex w-full cursor-pointer items-start justify-between gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-[var(--rf-bg-hover)] disabled:cursor-not-allowed disabled:hover:bg-transparent"
     >
-      <span className={`min-w-0 ${disabled ? "opacity-60" : ""}`}>
-        <span className="block text-[0.8125rem] font-medium">{label}</span>
+      <span className="min-w-0">
+        <span className={`block text-[0.8125rem] font-medium ${disabled ? "opacity-60" : ""}`}>
+          {label}
+        </span>
         {hint && <span className="rf-hint block">{hint}</span>}
       </span>
       <span className={`mt-0.5 flex ${disabled ? "opacity-50" : ""}`}>

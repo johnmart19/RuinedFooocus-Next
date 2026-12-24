@@ -17,6 +17,7 @@ import { SettingsList } from "@/components/gallery/SettingsList";
 import { ConvertSave } from "@/components/media/ConvertSave";
 import { HandoffActions } from "@/components/media/HandoffActions";
 import { IconButton } from "@/components/ui/IconButton";
+import { SIDE_PANEL } from "@/components/ui/sidePanel";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
 import { toolResult } from "@/lib/editorTools";
@@ -62,7 +63,8 @@ export function GalleryDetails({
   return (
     <aside
       aria-label={t("Details")}
-      className="w-80 shrink-0 space-y-4 overflow-y-auto border-l border-[var(--rf-border)] bg-[var(--rf-bg-elevated)] p-4 xl:w-96"
+      // The large view needs a narrow window for itself.
+      className={`space-y-4 overflow-y-auto p-4 lg:w-80 xl:w-96 ${focused ? "max-lg:hidden" : ""} ${SIDE_PANEL}`}
     >
       <div className="flex items-center gap-1">
         <h2 className="rf-heading min-w-0 flex-1 truncate">{t("Details")}</h2>

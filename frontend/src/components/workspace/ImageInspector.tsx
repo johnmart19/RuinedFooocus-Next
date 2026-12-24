@@ -35,6 +35,7 @@ import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { IconButton } from "@/components/ui/IconButton";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
+import { ViewToggle } from "@/components/ui/ViewToggle";
 import { ChosenLoras, STARTING_STRENGTH } from "@/components/workspace/ChosenLoras";
 import { splitExpert } from "@/components/workspace/expertOptions";
 import { SavedSizeRow } from "@/components/workspace/SavedSizeRow";
@@ -800,22 +801,11 @@ export const ImageInspector: React.FC<{
                       value={styleSearch}
                       onChange={(e) => setStyleSearch(e.target.value)}
                       placeholder={t("Search styles...")}
+                      aria-label={t("Search styles...")}
                       className="rf-input w-full h-8 pl-8 pr-2.5 text-[0.8125rem]"
                     />
                   </div>
-                  <div className="rf-segmented shrink-0">
-                    {(["cards", "compact"] as const).map((mode) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        onClick={() => setStyleViewMode(mode)}
-                        data-active={styleViewMode === mode ? "true" : "false"}
-                        className="rf-segmented-btn"
-                      >
-                        {t(mode === "cards" ? "Cards" : "Compact")}
-                      </button>
-                    ))}
-                  </div>
+                  <ViewToggle value={styleViewMode} onChange={setStyleViewMode} />
                 </div>
                 {draft.selectedStyles.length > 0 && (
                   <button
@@ -953,8 +943,8 @@ export const ImageInspector: React.FC<{
                   />
                 </div>
                 {draft.upscaler !== "Off" && Boolean(draft.img2imgPath) && (
-                  <div className="space-y-1">
-                    <label className="rf-label block">{t("Upscale target")}</label>
+                  <label className="block space-y-1">
+                    <span className="rf-label block">{t("Upscale target")}</span>
                     <RfSelect
                       size="sm"
                       value={draft.upscaleTarget}
@@ -965,7 +955,7 @@ export const ImageInspector: React.FC<{
                       ]}
                       className="w-full"
                     />
-                  </div>
+                  </label>
                 )}
               </CollapsibleSection>
 
@@ -1050,8 +1040,8 @@ export const ImageInspector: React.FC<{
                         defaultValue={20}
                         onChange={(hiresSteps) => onUpdateDraft({ hiresSteps })}
                       />
-                      <div className="space-y-1">
-                        <label className="rf-label block">{t("Upscaler")}</label>
+                      <label className="block space-y-1">
+                        <span className="rf-label block">{t("Upscaler")}</span>
                         <RfSelect
                           size="sm"
                           value={draft.hiresUpscaler}
@@ -1061,7 +1051,7 @@ export const ImageInspector: React.FC<{
                           options={hiresChoices.map(upscalerOption)}
                           className="w-full"
                         />
-                      </div>
+                      </label>
                       <GuidanceFields
                         fields={guidanceFieldList}
                         group="hires"
@@ -1145,8 +1135,8 @@ export const ImageInspector: React.FC<{
               >
                 {caps.supportsUsesCfg && cfgModes.length > 1 && (
                   <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="rf-label mb-1.5 block">{t("CFG guidance")}</label>
+                    <label className="block">
+                      <span className="rf-label mb-1.5 block">{t("CFG guidance")}</span>
                       <RfSelect
                         size="sm"
                         value={draft.cfgGuidanceMode}
@@ -1154,9 +1144,9 @@ export const ImageInspector: React.FC<{
                         options={cfgModes}
                         className="w-full"
                       />
-                    </div>
-                    <div>
-                      <label className="rf-label mb-1.5 block">{t("PAG scale")}</label>
+                    </label>
+                    <label className="block">
+                      <span className="rf-label mb-1.5 block">{t("PAG scale")}</span>
                       <input
                         type="number"
                         placeholder={t("Off")}
@@ -1165,14 +1155,14 @@ export const ImageInspector: React.FC<{
                         onChange={(e) => onUpdateDraft({ pagScale: e.target.value })}
                         className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
                       />
-                    </div>
+                    </label>
                   </div>
                 )}
 
                 <div className="grid grid-cols-2 gap-2">
                   {caps.supportsSamplingShift && (
-                    <div>
-                      <label className="rf-label mb-1.5 block">{t("Sampling shift")}</label>
+                    <label className="block">
+                      <span className="rf-label mb-1.5 block">{t("Sampling shift")}</span>
                       <input
                         type="number"
                         placeholder={t("Auto")}
@@ -1181,10 +1171,10 @@ export const ImageInspector: React.FC<{
                         onChange={(e) => onUpdateDraft({ samplingShift: e.target.value })}
                         className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
                       />
-                    </div>
+                    </label>
                   )}
-                  <div className={caps.supportsSamplingShift ? "" : "col-span-2"}>
-                    <label className="rf-label mb-1.5 block">{t("Resize mode")}</label>
+                  <label className={`block ${caps.supportsSamplingShift ? "" : "col-span-2"}`}>
+                    <span className="rf-label mb-1.5 block">{t("Resize mode")}</span>
                     <RfSelect
                       size="sm"
                       value={draft.imageResizeMode}
@@ -1196,7 +1186,7 @@ export const ImageInspector: React.FC<{
                       ]}
                       className="w-full"
                     />
-                  </div>
+                  </label>
                 </div>
 
                 <div className="flex flex-wrap gap-3 text-xs">
@@ -1223,7 +1213,7 @@ export const ImageInspector: React.FC<{
                         checked={draft.vaeTiled}
                         onChange={(e) => onUpdateDraft({ vaeTiled: e.target.checked })}
                       />
-                      <span>Tiled VAE</span>
+                      <span>{t("Tiled VAE")}</span>
                     </label>
                   )}
                 </div>
@@ -1291,8 +1281,8 @@ export const ImageInspector: React.FC<{
                   </label>
                 )}
 
-                <div>
-                  <label className="rf-label mb-1.5 block">{t("Output format")}</label>
+                <label className="block">
+                  <span className="rf-label mb-1.5 block">{t("Output format")}</span>
                   <RfSelect
                     size="sm"
                     value={draft.outputFormat}
@@ -1309,12 +1299,12 @@ export const ImageInspector: React.FC<{
                     }))}
                     className="w-full"
                   />
-                </div>
+                </label>
 
                 {outputFormatOptions && (
                   <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="rf-label mb-1.5 block">{t("Bit depth")}</label>
+                    <label className="block">
+                      <span className="rf-label mb-1.5 block">{t("Bit depth")}</span>
                       <RfSelect
                         size="sm"
                         value={draft.outputBitDepth || outputFormatOptions.bit_depths[0]}
@@ -1322,10 +1312,10 @@ export const ImageInspector: React.FC<{
                         options={outputFormatOptions.bit_depths}
                         className="w-full"
                       />
-                    </div>
+                    </label>
                     {outputFormatOptions.color_spaces.length > 1 && (
-                      <div>
-                        <label className="rf-label mb-1.5 block">{t("Colour space")}</label>
+                      <label className="block">
+                        <span className="rf-label mb-1.5 block">{t("Color space")}</span>
                         <RfSelect
                           size="sm"
                           value={draft.outputColorSpace || outputFormatOptions.color_spaces[0]}
@@ -1333,7 +1323,7 @@ export const ImageInspector: React.FC<{
                           options={outputFormatOptions.color_spaces}
                           className="w-full"
                         />
-                      </div>
+                      </label>
                     )}
                   </div>
                 )}
@@ -1405,25 +1395,7 @@ export const ImageInspector: React.FC<{
                     className="rf-input h-8 w-full pl-8 pr-2.5 text-[0.8125rem]"
                   />
                 </div>
-                <div className="rf-segmented shrink-0">
-                  {(
-                    [
-                      ["cards", t("Cards")],
-                      ["compact", t("Compact")],
-                    ] as const
-                  ).map(([mode, label]) => (
-                    <button
-                      key={mode}
-                      type="button"
-                      onClick={() => setViewMode(mode)}
-                      aria-pressed={resourceView === mode}
-                      data-active={resourceView === mode ? "true" : "false"}
-                      className="rf-segmented-btn"
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+                <ViewToggle value={resourceView} onChange={setViewMode} />
               </div>
             )}
             {modelsSubTab === "loras" && (
@@ -1775,7 +1747,9 @@ export const ImageInspector: React.FC<{
                               { value: "positive", label: t("Positive") },
                               { value: "negative", label: t("Negative") },
                             ]}
-                            className="flex-1 min-w-[5.5rem]"
+                            // On a card it takes the whole width, or its choice was cut off.
+                            ariaLabel={t("Embedding target")}
+                            className={cardView ? "w-full" : "min-w-[5.5rem] flex-1"}
                           />
                           <button
                             type="button"
@@ -1952,8 +1926,8 @@ export const ImageInspector: React.FC<{
                       onDownloaded={(refinerModel) => onUpdateDraft({ refinerModel })}
                     />
                   </div>
-                  <div>
-                    <label className="rf-label mb-1.5 block">{t("Switch at")}</label>
+                  <label className="block">
+                    <span className="rf-label mb-1.5 block">{t("Switch at")}</span>
                     <input
                       type="number"
                       min={0.1}
@@ -1963,7 +1937,7 @@ export const ImageInspector: React.FC<{
                       onChange={(e) => onUpdateDraft({ refinerSwitch: Number(e.target.value) })}
                       className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
                     />
-                  </div>
+                  </label>
                 </div>
               </CollapsibleSection>
             )}
@@ -2097,8 +2071,8 @@ export const ImageInspector: React.FC<{
               />
 
               <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="rf-label mb-1.5 block">{t("Tool preset")}</label>
+                <label className="block">
+                  <span className="rf-label mb-1.5 block">{t("Tool preset")}</span>
                   <RfSelect
                     size="sm"
                     value={draft.cnSelection}
@@ -2114,9 +2088,9 @@ export const ImageInspector: React.FC<{
                     ]}
                     className="w-full"
                   />
-                </div>
-                <div>
-                  <label className="rf-label mb-1.5 block">{t("Control recipe")}</label>
+                </label>
+                <label className="block">
+                  <span className="rf-label mb-1.5 block">{t("Control recipe")}</span>
                   <RfSelect
                     size="sm"
                     value={draft.controlRecipe}
@@ -2132,7 +2106,7 @@ export const ImageInspector: React.FC<{
                     ]}
                     className="w-full"
                   />
-                </div>
+                </label>
               </div>
 
               {((activeConfig?.controlnet_models || []).length > 0 ||

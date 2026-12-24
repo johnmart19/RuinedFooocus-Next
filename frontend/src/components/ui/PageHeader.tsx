@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useAppStore } from "@/stores/useAppStore";
 
 /** The top of a page: what it is, one line about it, its actions, then its toolbar. */
 export function PageHeader({
@@ -14,6 +15,7 @@ export function PageHeader({
   actions?: ReactNode;
   children?: ReactNode;
 }) {
+  const locale = useAppStore((s) => s.locale);
   return (
     <header className="space-y-3 border-b border-[var(--rf-border)] px-4 py-3">
       <div
@@ -26,7 +28,7 @@ export function PageHeader({
             {title}
             {count !== undefined && (
               <span className="ml-2 text-sm font-normal text-[var(--rf-text-dim)]">
-                {count.toLocaleString()}
+                {count.toLocaleString(locale)}
               </span>
             )}
           </h1>

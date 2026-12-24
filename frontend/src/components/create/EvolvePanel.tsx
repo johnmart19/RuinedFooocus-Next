@@ -48,8 +48,8 @@ export function EvolvePanel({
 
   return (
     <CollapsibleSection title={t("Prompt variations")}>
-      <div>
-        <label className="rf-label mb-1.5 block">{t("Variation method")}</label>
+      <label className="block">
+        <span className="rf-label mb-1.5 block">{t("Variation method")}</span>
         <RfSelect
           value={method}
           onChange={setMethod}
@@ -57,7 +57,7 @@ export function EvolvePanel({
           size="sm"
           className="w-full"
         />
-      </div>
+      </label>
       <SliderNumberField
         label={t("Variation strength %")}
         value={strength}

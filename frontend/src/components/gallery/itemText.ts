@@ -8,10 +8,10 @@ const TOOLS: Record<string, string> = {
   "face-landmarks": "Face landmarks",
   "mesh:face": "Redraw the face",
   "mesh:paint": "Match the picture's colours",
-  "mesh:rig": "Auto-rig humanoid (add skeleton)",
-  "mesh:unwrap": "Unwrap UVs",
-  "mesh:render": "Render studio preview",
-  "mesh:decimate": "Optimize (decimate and bake)",
+  "mesh:rig": "Add a skeleton",
+  "mesh:unwrap": "New texture layout (UV)",
+  "mesh:render": "Make a picture of it",
+  "mesh:decimate": "Make the file smaller",
 };
 
 /** The tool that made a result ("Remove background"), or "" when a model did. */

@@ -153,7 +153,7 @@ export function HardwareSettings({
     const repos = hardware?.native_sources?.repos ?? [];
     return (
       <>
-        <SettingGroup title={t("Native Component Updates")} applies="start">
+        <SettingGroup title={t("Native component updates")} applies="start">
           <SettingRow
             label={t("Versions of ComfyUI and llama.cpp")}
             hint={t(
@@ -216,7 +216,7 @@ export function HardwareSettings({
   return (
     <>
       <SettingGroup
-        title={t("Detected GPUs & Accelerators")}
+        title={t("Detected GPUs & accelerators")}
         description={system || undefined}
         action={refreshButton(
           t("Refresh hardware"),

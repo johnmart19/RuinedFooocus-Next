@@ -29,6 +29,7 @@ const GOALS: Record<string, Array<{ id: string; label: string; audioCpp?: true }
     { id: "talk", label: "Make a picture talk or sing" },
     { id: "dance", label: "Make someone dance to it" },
     { id: "timing", label: "Time a text to the recording", audioCpp: true },
+    { id: "speech", label: "Find where someone speaks" },
     { id: "other", label: "Other tools" },
   ],
   video: [
@@ -43,6 +44,7 @@ const GOALS: Record<string, Array<{ id: string; label: string; audioCpp?: true }
     { id: "maps", label: "Get depth, pose or a cut-out" },
     { id: "listen", label: "Write down what is said" },
     { id: "who", label: "Find who speaks and when" },
+    { id: "speech", label: "Find where someone speaks" },
     { id: "other", label: "Other tools" },
   ],
 };
@@ -64,10 +66,11 @@ function mainGoal(row: GoalRow, kind: string): string {
   if (does("Speech Recognition")) return "listen";
   if (does("Transcript Alignment")) return "timing";
   if (does("Speaker Diarization")) return "who";
+  if (does("Voice Activity")) return "speech";
   if (kind === "audio") {
     if (row.makes === "video") return /danc/i.test(row.title) ? "dance" : "talk";
     if (does("Audio to MIDI")) return "midi";
-    if (does("Audio Separation", "Audio Enhancement")) return "clean";
+    if (does("Audio Separation", "Audio Enhancement", "Extract a Sound")) return "clean";
     if (does("Voice Conversion", "Singing Voice Conversion", "Voice Cloning")) return "voice";
     if (does("Audio Editing", "Music Cover")) return "song";
     return "other";

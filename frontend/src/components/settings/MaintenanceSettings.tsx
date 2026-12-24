@@ -34,6 +34,7 @@ export function MaintenanceSettings({
 }) {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
+  const locale = useAppStore((s) => s.locale);
   const fail = (err: unknown) =>
     pushToast("error", err instanceof Error ? err.message : t("Failed"));
 
@@ -87,7 +88,7 @@ export function MaintenanceSettings({
   const cleanUploads = async () => {
     if (
       !(await confirmAction(
-        t("Delete uploads"),
+        t("Delete uploaded files"),
         t(
           "Delete all files you uploaded to RuinedFooocus? Chats and unfinished work that use them can no longer open them. Your results, models and settings stay.",
         ),
@@ -143,7 +144,7 @@ export function MaintenanceSettings({
       </SettingGroup>
 
       <SettingGroup
-        title={t("Cache Storage & Actions")}
+        title={t("Cache storage & actions")}
         description={t(
           "Files RF can make or download again. Clearing them never touches your results, models or settings.",
         )}
@@ -175,7 +176,7 @@ export function MaintenanceSettings({
                 <div className="rf-hint tabular-nums">
                   {item.files === 1
                     ? t("1 file")
-                    : t("{count} files", { count: item.files.toLocaleString() })}
+                    : t("{count} files", { count: item.files.toLocaleString(locale) })}
                 </div>
               </div>
               <button
@@ -212,7 +213,7 @@ export function MaintenanceSettings({
       <SettingGroup title={t("Use with care")}>
         <SettingRow
           fit
-          label={t("Clean temporary caches")}
+          label={t("Delete uploaded files")}
           hint={t(
             "Deletes the files you uploaded, also those attached to chats, and the Gallery thumbnails. Your results, models and settings stay.",
           )}
@@ -225,7 +226,7 @@ export function MaintenanceSettings({
             className={`rf-btn-danger flex items-center gap-1.5 ${BUTTON}`}
           >
             <Trash2 className="h-4 w-4" />
-            {t("Delete uploads")}
+            {t("Delete")}
           </button>
         </SettingRow>
         <SettingRow

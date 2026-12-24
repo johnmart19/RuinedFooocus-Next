@@ -3,6 +3,7 @@ import { apiFetch } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { formatSize } from "@/lib/formatSize";
+import { PART_LABELS } from "@/lib/modelKinds";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface Candidate {
@@ -12,6 +13,7 @@ interface Candidate {
 
 interface ComponentRow {
   key: string;
+  category?: string;
   filename?: string;
   label?: string;
   status?: string;
@@ -27,6 +29,8 @@ interface ComponentsPayload {
   inventory?: { rows?: ComponentRow[] };
   candidates?: Record<string, Candidate[]>;
 }
+
+const partName = (row: ComponentRow) => row.label || PART_LABELS[row.category || ""] || row.key;
 
 /**
  * The selected image model's VAE and text encoders: what each slot uses, its size when
@@ -82,8 +86,9 @@ export const ComponentSlots: React.FC<{ checkpoint: string; onChanged: () => voi
         return (
           <div key={row.key} className="space-y-1 text-xs">
             <div className="flex justify-between gap-2">
-              <span className="truncate" title={row.filename || row.key}>
-                {row.label || row.filename || row.key}
+              <span className="min-w-0">
+                <span className="rf-label block">{t(partName(row))}</span>
+                {row.filename && <span className="rf-hint block break-all">{row.filename}</span>}
               </span>
               <span className="text-[var(--rf-text-muted)] shrink-0">
                 {t(String(row.status || ""))}
@@ -93,6 +98,7 @@ export const ComponentSlots: React.FC<{ checkpoint: string; onChanged: () => voi
             {!row.locked && options.length > 0 && (
               <RfSelect
                 size="sm"
+                ariaLabel={t(partName(row))}
                 value={data.choices?.[row.key] || ""}
                 onChange={(value) => save(row.key, value || null)}
                 options={[

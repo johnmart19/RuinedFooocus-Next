@@ -40,32 +40,28 @@ const ObpOptionsForm: React.FC<{
     overrides[field] ?? presetValues[presetKey] ?? fallback;
 
   const selects: Array<[string, string, string, string[]]> = [
-    ["subject_type", "subject", "Subject Types", options.subjects],
-    ["subtype_object", "chosensubjectsubtypeobject", "Type of object", options.subtypes_object],
+    ["subject_type", "subject", "Subject type", options.subjects],
+    ["subtype_object", "chosensubjectsubtypeobject", "Object type", options.subtypes_object],
     [
       "subtype_humanoid",
       "chosensubjectsubtypehumanoid",
-      "Type of humanoids",
+      "Character type",
       options.subtypes_humanoid,
     ],
-    ["subtype_concept", "chosensubjectsubtypeconcept", "Type of concept", options.subtypes_concept],
-    ["gender", "chosengender", "gender", options.genders],
+    ["subtype_concept", "chosensubjectsubtypeconcept", "Concept type", options.subtypes_concept],
+    ["gender", "chosengender", "Gender", options.genders],
     ["artist", "artist", "Artists", options.artists],
-    ["image_type", "imagetype", "type of image", options.image_types],
+    ["image_type", "imagetype", "Image type", options.image_types],
     ["prompt_enhance", "-", "Prompt enhancement", options.prompt_enhancements],
   ];
 
   const texts: Array<[string, string, string]> = [
-    ["given_subject", "givensubject", "Overwrite subject: "],
-    ["given_outfit", "givenoutfit", "Overwrite outfit: "],
-    ["given_type_of_image", "giventypeofimage", "Overwrite type of image: "],
-    ["prefix", "prefixprompt", "Place this in front of generated prompt (prefix)"],
-    ["suffix", "suffixprompt", "Place this at back of generated prompt (suffix)"],
-    [
-      "antistring",
-      "antistring",
-      "Filter out following properties (comma seperated). Example film grain, purple, cat ",
-    ],
+    ["given_subject", "givensubject", "Always this subject"],
+    ["given_outfit", "givenoutfit", "Always this outfit"],
+    ["given_type_of_image", "giventypeofimage", "Always this image type"],
+    ["prefix", "prefixprompt", "Text before the prompt"],
+    ["suffix", "suffixprompt", "Text after the prompt"],
+    ["antistring", "antistring", "Leave out (separate with commas)"],
   ];
 
   return (
@@ -93,7 +89,7 @@ const ObpOptionsForm: React.FC<{
         </label>
       ))}
       <label className="block space-y-1">
-        <span className="rf-label">{t("One in X chance to use special image type mode")}</span>
+        <span className="rf-label">{t("Special image types: one in how many")}</span>
         <input
           type="number"
           min={1}
@@ -111,17 +107,22 @@ const ObpOptionsForm: React.FC<{
         />
         <span>{t("Smart subject")}</span>
       </label>
-      {texts.map(([field, key, label]) => (
-        <label key={field} className="block space-y-1">
-          <span className="rf-label">{t(label)}</span>
-          <input
-            type="text"
-            value={String(current(field, key, ""))}
-            onChange={(e) => onChange(field, e.target.value)}
-            className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
-          />
-        </label>
-      ))}
+      <CollapsibleSection
+        title={t("Your own words")}
+        badgeCount={texts.filter(([field]) => overrides[field]).length}
+      >
+        {texts.map(([field, key, label]) => (
+          <label key={field} className="block space-y-1">
+            <span className="rf-label">{t(label)}</span>
+            <input
+              type="text"
+              value={String(current(field, key, ""))}
+              onChange={(e) => onChange(field, e.target.value)}
+              className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
+            />
+          </label>
+        ))}
+      </CollapsibleSection>
     </div>
   );
 };
@@ -238,6 +239,7 @@ export const ImagePromptToolsPanel: React.FC<{
           value={obpSubject}
           onChange={(e) => setObpSubject(e.target.value)}
           placeholder={t("Optional subject (e.g. cyberpunk fox)")}
+          aria-label={t("Subject")}
           className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
         />
         <SliderNumberField
@@ -432,7 +434,11 @@ export const ImagePromptToolsPanel: React.FC<{
         visionModelInstalled={visionModelInstalled}
       />
 
-      <CollapsibleSection title={t("Wildcards")} badgeCount={wildcards.length} defaultOpen={false}>
+      <CollapsibleSection
+        title={t("Wildcards")}
+        subtitle={String(wildcards.length)}
+        defaultOpen={false}
+      >
         {wildcards.length ? (
           <div className="space-y-2.5 text-xs">
             <p className="rf-hint">

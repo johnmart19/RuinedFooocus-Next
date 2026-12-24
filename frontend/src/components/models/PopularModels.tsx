@@ -21,6 +21,8 @@ export interface PopularPayload {
   items: Array<Record<string, unknown>>;
 }
 
+const OFFLINE_LIST = "You are offline: this is the list from last time.";
+
 /** Models of a website's list, as cards: what each is, its size, how liked it is. */
 export function PopularModels({
   payload,
@@ -29,6 +31,7 @@ export function PopularModels({
   partsByBase,
   artworkTick,
   busy,
+  onRetry,
 }: {
   payload: PopularPayload;
   media: string;
@@ -38,9 +41,14 @@ export function PopularModels({
   artworkTick: number;
   /** A newer list is on its way. */
   busy: boolean;
+  /** Load the list again, once online. */
+  onRetry: () => void;
 }) {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
+  const locale = useAppStore((s) => s.locale);
+  const offline = useAppStore((s) => Boolean(s.bootstrap?.health?.offline));
+  const toggleOffline = useAppStore((s) => s.toggleOffline);
 
   const download = async (entry: Record<string, unknown>, name: string) => {
     try {
@@ -59,7 +67,23 @@ export function PopularModels({
 
   return (
     <div className="space-y-3" aria-busy={busy}>
-      {payload.status && <p className="rf-hint">{payload.status}</p>}
+      {payload.status && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="rf-hint">{offline ? t(OFFLINE_LIST) : payload.status}</p>
+          {offline && (
+            <button
+              type="button"
+              onClick={async () => {
+                await toggleOffline();
+                onRetry();
+              }}
+              className="rf-btn-secondary min-h-8 cursor-pointer px-3 text-xs"
+            >
+              {t("Go online")}
+            </button>
+          )}
+        </div>
+      )}
       <div className={`${MODEL_GRID} ${busy ? "opacity-60" : ""}`}>
         {payload.items
           // Paid models stay hidden unless the Paid switch is on.
@@ -108,7 +132,9 @@ export function PopularModels({
                         .join(" + ")}
                     </div>
                     {downloads > 0 && (
-                      <div>{t("{count} downloads", { count: downloads.toLocaleString() })}</div>
+                      <div>
+                        {t("{count} downloads", { count: downloads.toLocaleString(locale) })}
+                      </div>
                     )}
                   </>
                 }

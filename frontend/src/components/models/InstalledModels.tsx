@@ -1,7 +1,7 @@
 import { mediaUrl } from "@/api/client";
 import type { InstalledModelItem } from "@/api/types";
 import { MODEL_GRID, ModelCard } from "@/components/models/ModelCard";
-import { kindLabel } from "@/lib/modelKinds";
+import { fileTitle, kindLabel } from "@/lib/modelKinds";
 import { ModelPlaceholder } from "@/components/models/ModelPlaceholder";
 import { useI18n } from "@/i18n/useI18n";
 import { familyLabel } from "@/lib/familyLabel";
@@ -34,9 +34,7 @@ export function InstalledModels({
         const label =
           (familyLabel(item.family) || t(kindLabel(item.kind, media))) +
           (item.edit_only ? ` · ${t("Edit")}` : "");
-        const title = item.display_name
-          .replace(/\.(gguf|safetensors|ckpt|pt|pth|onnx|bin)$/i, "")
-          .replace(/_/g, " ");
+        const title = fileTitle(item.display_name, item.kind);
         const size = formatSize(item.size_bytes);
         // The type is worth a word when the badge already names the family.
         const type =

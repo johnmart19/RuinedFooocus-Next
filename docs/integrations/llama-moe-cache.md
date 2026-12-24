@@ -78,7 +78,7 @@ has evidence; no startup-only claim or hidden tuning workload supplies it.
 The load evidence contract describes placement provenance.
 
 The Settings controls live in
-[`SettingsPage.tsx`](../../frontend/src/pages/SettingsPage.tsx) (**Hardware & Runtime → Local Chat Runtime**)
+[`SettingsPage.tsx`](../../frontend/src/pages/SettingsPage.tsx) (**Hardware & Runtime → Local chat runtime**)
 and read active status via [`chat.py`](../../ruinedfooocus/server/routes/chat.py) (`GET /api/v1/chat/models`).
 A checkbox preserves `llama_moe_cache_cpu_share_enabled` and a numeric field stores
 `llama_moe_cache_cpu_share` (`0–1`), saving via `PUT /api/v1/settings` without loading a model or probing devices.

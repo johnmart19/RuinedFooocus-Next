@@ -74,6 +74,7 @@ export const ChatDiscover: React.FC<{ query: string; refreshTick?: number }> = (
 }) => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
+  const locale = useAppStore((s) => s.locale);
   const [feed, setFeed] = useState("curated");
   // Chat models talk (and may also see); vision models are made to read pictures.
   const [kind, setKind] = useState<"chat" | "vision">("chat");
@@ -234,7 +235,7 @@ export const ChatDiscover: React.FC<{ query: string; refreshTick?: number }> = (
                   <>
                     <div>{[item.parameters, item.architecture].filter(Boolean).join(" · ")}</div>
                     <div>
-                      {t("{count} downloads", { count: item.downloads.toLocaleString() })} ·{" "}
+                      {t("{count} downloads", { count: item.downloads.toLocaleString(locale) })} ·{" "}
                       {item.updated}
                     </div>
                     {item.license && <div className="truncate">{item.license}</div>}

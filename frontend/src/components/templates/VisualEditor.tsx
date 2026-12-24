@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Plus, RotateCcw, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
+import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
+import { onSegmentedKeyDown } from "@/lib/segmented";
 import {
   addCurvePoint,
   boxProblems,
@@ -325,13 +327,19 @@ function Split({
           </div>
         ) : short ? (
           <div className="h-full flex flex-col">
-            <div role="tablist" aria-label={t("View")} className="flex gap-1 px-4 pt-3">
+            <div
+              role="tablist"
+              aria-label={t("View")}
+              onKeyDown={onSegmentedKeyDown}
+              className="flex gap-1 px-4 pt-3"
+            >
               {(["canvas", "properties"] as const).map((name) => (
                 <button
                   key={name}
                   type="button"
                   role="tab"
                   aria-selected={pane === name}
+                  tabIndex={pane === name ? 0 : -1}
                   onClick={() => setPane(name)}
                   className={`min-h-8 px-3 rounded-md border text-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)] ${
                     pane === name
@@ -770,18 +778,18 @@ function LayoutBody({
                 }
               />
               <div className="flex items-center gap-2">
-                <label className="text-xs text-[var(--rf-text-dim)]" htmlFor="rf-box-holds">
-                  {t("Holds")}
-                </label>
-                <select
-                  id="rf-box-holds"
+                <span className="text-xs text-[var(--rf-text-dim)]">{t("Holds")}</span>
+                <RfSelect
+                  size="sm"
+                  ariaLabel={t("Holds")}
                   value={box.metadata?.type || "obj"}
-                  onChange={(e) => meta({ type: e.target.value })}
-                  className="rf-input min-h-8 px-2.5 py-1 text-[0.8125rem]"
-                >
-                  <option value="obj">{t("Object")}</option>
-                  <option value="text">{t("Text")}</option>
-                </select>
+                  onChange={(type) => meta({ type })}
+                  options={[
+                    { value: "obj", label: "Object" },
+                    { value: "text", label: "Text" },
+                  ]}
+                  className="min-w-28"
+                />
                 <span className="flex-1" />
                 <IconButton
                   danger
@@ -869,13 +877,19 @@ function CurvesBody({
       }
       side={
         <>
-          <div role="tablist" aria-label={t("Channel")} className="flex flex-wrap gap-1">
+          <div
+            role="tablist"
+            aria-label={t("Channel")}
+            onKeyDown={onSegmentedKeyDown}
+            className="flex flex-wrap gap-1"
+          >
             {group.options.map((o, i) => (
               <button
                 key={o.name}
                 type="button"
                 role="tab"
                 aria-selected={o === option}
+                tabIndex={o === option ? 0 : -1}
                 onClick={() => setSelected(i)}
                 className={`min-h-8 px-3 rounded-md border text-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)] ${
                   o === option

@@ -3,12 +3,13 @@ import { Download, Loader2, Play, ShieldCheck, X } from "lucide-react";
 import { apiFetch } from "@/api/client";
 import type { InstalledModelItem } from "@/api/types";
 import { ModelCompare } from "@/components/models/ModelCompare";
-import { kindLabel } from "@/lib/modelKinds";
+import { kindLabel, PART_LABELS } from "@/lib/modelKinds";
 import { useCloseOnEscape } from "@/components/models/useCloseOnEscape";
 import { RfSelect } from "@/components/RfSelect";
 import { Badge } from "@/components/ui/Badge";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { IconButton } from "@/components/ui/IconButton";
+import { SIDE_PANEL } from "@/components/ui/sidePanel";
 import { useI18n } from "@/i18n/useI18n";
 import { familyLabel } from "@/lib/familyLabel";
 import { formatSize } from "@/lib/formatSize";
@@ -198,7 +199,7 @@ export function ModelDetails({
   return (
     <aside
       aria-label={model.display_name}
-      className="w-80 shrink-0 space-y-4 overflow-y-auto border-l border-[var(--rf-border)] bg-[var(--rf-bg-elevated)] p-4 text-xs xl:w-96"
+      className={`space-y-4 overflow-y-auto p-4 text-xs lg:w-80 xl:w-96 ${SIDE_PANEL}`}
     >
       <div className="flex items-start gap-2">
         <h2 className="rf-heading min-w-0 flex-1 pt-1.5 [overflow-wrap:anywhere]">
@@ -384,12 +385,3 @@ export function ModelDetails({
     </aside>
   );
 }
-
-/** What a model's part is, by its folder. */
-const PART_LABELS: Record<string, string> = {
-  clip: "Text encoder",
-  text_encoders: "Text encoder",
-  vae: "VAE",
-  clip_vision: "CLIP vision",
-  audio_encoders: "Audio encoder",
-};

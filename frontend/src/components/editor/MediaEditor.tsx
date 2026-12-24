@@ -19,7 +19,6 @@ import {
   Square,
   Upload,
   Video,
-  Wand2,
   X,
 } from "lucide-react";
 
@@ -39,6 +38,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { GalleryPickerDialog } from "@/components/ui/GalleryPicker";
 import { JobProgressBar } from "@/components/ui/JobProgressBar";
+import { splitExpert } from "@/components/workspace/expertOptions";
 import { useI18n } from "@/i18n/useI18n";
 import {
   acceptsMediaSource,
@@ -497,8 +497,8 @@ export function MediaEditor({
   // Controls that apply now (an adapter's strength shows once an adapter is chosen).
   const read = row ? editorReader(row, values, optionGroup) : () => undefined;
   const shown = row ? shownOptions(row.options, read) : [];
-  const primaryOpts = shown.filter((o) => !o.advanced);
-  const advancedOpts = shown.filter((o) => o.advanced);
+  const { common: primaryOpts, expert } = splitExpert(shown.filter((o) => !o.advanced));
+  const advancedOpts = [...expert, ...shown.filter((o) => o.advanced)];
   // Leave room for progress and results as soon as a job is submitted.
   const expandMesh = source?.kind === "3d" && !job;
 
@@ -919,7 +919,7 @@ export function MediaEditor({
               onClick={() => void run()}
               className="rf-btn-primary h-10 w-full text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
-              {row?.prompt ? <Wand2 className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+              <Play className="h-4 w-4 fill-current" />
               {t("Run")}
             </button>
           )}

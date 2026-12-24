@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { readableInfo } from "../optionInfo.ts";
+import { plainText, readableInfo } from "../optionInfo.ts";
 
 describe("readable option descriptions", () => {
   it("leaves out command-line references and precedence rules", () => {
@@ -13,6 +13,12 @@ describe("readable option descriptions", () => {
     );
     assert.equal(language.short, "Must match the first voice in a blend.");
     assert.ok(language.full?.includes("precedence"));
+  });
+
+  it("says a developer's words in plain ones", () => {
+    assert.equal(plainText("Built-in voice ID."), "Who speaks.");
+    assert.equal(plainText("Create Video: codec"), "Video codec");
+    assert.equal(plainText("Diffusion steps."), "Diffusion steps.");
   });
 
   it("drops limits and defaults the control already shows", () => {
@@ -58,6 +64,9 @@ describe("ComfyUI settings grouped by node", () => {
       readableInfo(text).short,
       "A budget for games (e.g. 15,000 for a small prop. More is slower).",
     );
-    assert.equal(readableInfo("Use a short one, e.g. ten words. Then go.").short, "Use a short one, e.g. ten words.");
+    assert.equal(
+      readableInfo("Use a short one, e.g. ten words. Then go.").short,
+      "Use a short one, e.g. ten words.",
+    );
   });
 });

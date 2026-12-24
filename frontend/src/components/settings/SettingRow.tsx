@@ -165,11 +165,15 @@ export function SettingToggle({
   return (
     <label
       data-rf-field={field}
-      className={`flex items-center justify-between gap-6 py-3 ${disabled ? "opacity-70" : "cursor-pointer"}`}
+      className={`flex items-center justify-between gap-6 py-3 ${disabled ? "" : "cursor-pointer"}`}
     >
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-2">
-          <span id={id} className="rf-label !text-[var(--rf-text)]">
+          {/* The hint keeps its full contrast: it says why the switch is off limits. */}
+          <span
+            id={id}
+            className={`rf-label !text-[var(--rf-text)] ${disabled ? "opacity-70" : ""}`}
+          >
             {label}
           </span>
           {applies && <AppliesBadge when={applies} />}
@@ -184,7 +188,7 @@ export function SettingToggle({
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
-        className="relative !h-5 !w-9 shrink-0 cursor-pointer appearance-none rounded-full border border-[var(--rf-edge)] bg-[var(--rf-bg-input)] transition-colors before:absolute before:left-0.5 before:top-1/2 before:h-3.5 before:w-3.5 before:-translate-y-1/2 before:rounded-full before:bg-[var(--rf-text-muted)] before:transition-transform before:content-[''] checked:border-[var(--rf-accent-fill)] checked:bg-[var(--rf-accent-fill)] checked:before:translate-x-4 checked:before:bg-[var(--rf-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rf-accent)] disabled:cursor-not-allowed"
+        className="relative !h-5 !w-9 shrink-0 cursor-pointer appearance-none rounded-full border border-[var(--rf-edge)] bg-[var(--rf-bg-input)] transition-colors before:absolute before:left-0.5 before:top-1/2 before:h-3.5 before:w-3.5 before:-translate-y-1/2 before:rounded-full before:bg-[var(--rf-text-muted)] before:transition-transform before:content-[''] checked:border-[var(--rf-accent-fill)] checked:bg-[var(--rf-accent-fill)] checked:before:translate-x-4 checked:before:bg-[var(--rf-on-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--rf-accent)] disabled:cursor-not-allowed disabled:opacity-60"
       />
     </label>
   );

@@ -146,12 +146,12 @@ On an RX 7900 XTX (ROCm, Windows) with an isolated settings profile:
   attachments are cited by their file names; vision questions work with built-in GGUF
   vision projectors or fallback Vision LLMs / Florence-2 / BLIP / tagger captioners,
   plus Latest generated / Gallery image attachment, **Image** generation, and
-  Create prompt proposals; Settings **Local Chat Runtime** exposes **Refresh chat runtime**,
+  Create prompt proposals; Settings **Local chat runtime** exposes **Refresh chat runtime**,
   **Reasoning defaults** (synced to Chat), **Chat model diagnostics**, and **Documents and
   RAG** settings.
 - **Desktop shell:** starts its own backend, restarts, stops on close; MSI and NSIS
   builds (`npx tauri build`), and Windows portable ZIP (`tools/build_windows_portable.py`,
-  bundling `RuinedFooocus.exe` when built); no CSP violations. Backend Console (`lib.rs`,
+  bundling `RuinedFooocus.exe` when built); no CSP violations. Backend console (`lib.rs`,
   `consoleLogs.ts`, `BackendConsole.tsx`) splits `\r`/ANSI cursor-up frames, updates `tqdm`
   and `hf_xet` progress bars in place, highlights error/warn/progress rows, and offers
   Wrap, Copy, Clear, Height expand, and sticky Latest controls (`cargo test` 5/5 passing,

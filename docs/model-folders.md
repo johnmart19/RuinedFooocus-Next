@@ -279,7 +279,7 @@ never a link. Files kept in Autodetect show why they stay.
 
 ## Profiles and priority
 
-**Settings → Profiles & Storage → Model & Output Folders** changes the folders; see
+**Settings → Profiles & Storage → Model & output folders** changes the folders; see
 [Choosing folders](paths.md). A blank `path_diffusion_models` list
 disables those additional browser roots.
 

@@ -80,7 +80,7 @@ export function ComputeSettings({
 
   return (
     <>
-      <SettingGroup title={t("ComfyUI Compute & Memory Settings")}>
+      <SettingGroup title={t("ComfyUI compute & memory settings")}>
         <SettingRow
           label={idle}
           hint={t(

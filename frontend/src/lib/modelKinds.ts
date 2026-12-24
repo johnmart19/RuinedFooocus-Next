@@ -13,7 +13,7 @@ const KIND_LABELS: Record<string, string> = {
   audio_encoders: "Audio encoder",
   llm: "Chat model",
   chat: "Chat model",
-  audio_cpp: "Audio.cpp model",
+  audio_cpp: "audio.cpp model",
   frame_interpolation: "Frame interpolation",
   chat_vision: "Vision part",
   chat_speed: "Speed-up part",
@@ -25,6 +25,22 @@ const MODEL_LABELS: Record<string, string> = {
   video: "Video model",
   "3d": "3D model",
   audio: "Audio model",
+};
+
+/** What a model's part is, by its folder. */
+export const PART_LABELS: Record<string, string> = {
+  clip: "Text encoder",
+  text_encoders: "Text encoder",
+  vae: "VAE",
+  clip_vision: "CLIP vision",
+  audio_encoders: "Audio encoder",
+};
+
+/** An installed file's name to read: no ending, and spaces for underscores, except where
+ * they belong to a quantization ("Q4_K_M") or a version ("V-4_7"). */
+export const fileTitle = (name: string, kind: string): string => {
+  const title = name.replace(/\.(gguf|safetensors|ckpt|pt|pth|onnx|bin)$/i, "");
+  return /^(llm|chat|audio_cpp)/.test(kind) ? title : title.replace(/_/g, " ");
 };
 
 /** What an installed file is ("LoRA", "Video model"), by its kind and its tab. */

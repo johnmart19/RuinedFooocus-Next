@@ -41,8 +41,8 @@ export function GuidanceFields({
           );
         }
         return (
-          <div key={field.key} title={field.hint ? t(field.hint) : undefined}>
-            <label className={labelClass}>{t(field.label)}</label>
+          <label className="block" key={field.key} title={field.hint ? t(field.hint) : undefined}>
+            <span className={labelClass}>{t(field.label)}</span>
             {field.kind === "choice" ? (
               <RfSelect
                 size="sm"
@@ -72,7 +72,7 @@ export function GuidanceFields({
                 className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
               />
             )}
-          </div>
+          </label>
         );
       })}
     </div>

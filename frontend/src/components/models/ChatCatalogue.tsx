@@ -1,15 +1,21 @@
 import { useState } from "react";
-import { Download } from "lucide-react";
+import { Check, Download, Play } from "lucide-react";
 import { apiFetch } from "@/api/client";
 import type { CatalogueModelItem } from "@/api/types";
 import { MODEL_GRID, ModelCard } from "@/components/models/ModelCard";
 import { RfSelect } from "@/components/RfSelect";
+import { Badge } from "@/components/ui/Badge";
 import { useI18n } from "@/i18n/useI18n";
 import { formatSize } from "@/lib/formatSize";
 import { useAppStore } from "@/stores/useAppStore";
 
 /** A vision model's second file; it downloads with the model, so it stands last. */
 const isProjector = (group: CatalogueModelItem[]) => /^mmproj/i.test(group[0].name);
+
+const fileName = (path: string) => path.split(/[\\/]/).pop() || path;
+
+const BUTTON =
+  "rf-btn-secondary flex min-h-8 w-full cursor-pointer items-center justify-center gap-1.5 text-xs";
 
 /** RF's own list of chat models: one card per model, its quantizations in a menu. */
 export function ChatCatalogue({ items }: { items: CatalogueModelItem[] }) {
@@ -54,6 +60,14 @@ export function ChatCatalogue({ items }: { items: CatalogueModelItem[] }) {
             preview={entry.preview_url}
             title={name}
             label={isProjector(group) ? t("Vision projector") : undefined}
+            badges={
+              entry.installed && (
+                <Badge tone="success">
+                  <Check aria-hidden className="h-3 w-3" />
+                  {t("Installed")}
+                </Badge>
+              )
+            }
             // With several versions, the menu says it.
             facts={
               group.length > 1
@@ -80,15 +94,23 @@ export function ChatCatalogue({ items }: { items: CatalogueModelItem[] }) {
                 className="w-full"
               />
             )}
-            <button
-              type="button"
-              disabled={entry.installed}
-              onClick={() => void download(entry)}
-              className="rf-btn-secondary flex min-h-8 w-full cursor-pointer items-center justify-center gap-1.5 text-xs"
-            >
-              {!entry.installed && <Download className="h-3.5 w-3.5" />}
-              <span>{entry.installed ? t("Installed") : t("Download")}</span>
-            </button>
+            {!entry.installed ? (
+              <button type="button" onClick={() => void download(entry)} className={BUTTON}>
+                <Download className="h-3.5 w-3.5" />
+                {t("Download")}
+              </button>
+            ) : (
+              !isProjector(group) && (
+                <button
+                  type="button"
+                  onClick={() => useAppStore.getState().chatWith(fileName(entry.filename))}
+                  className={BUTTON}
+                >
+                  <Play className="h-3.5 w-3.5" />
+                  {t("Use this model")}
+                </button>
+              )
+            )}
           </ModelCard>
         );
       })}

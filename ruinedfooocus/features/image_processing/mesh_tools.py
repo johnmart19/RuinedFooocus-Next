@@ -92,7 +92,7 @@ def _rows(locale):
     return [
         (
             gpu.PREFIX + "decimate",
-            localize("Optimize (decimate and bake)", locale),
+            localize("Make the file smaller", locale),
             localize(
                 "Makes a lighter, clean mesh that keeps the model's look: mends holes, "
                 "reduces the triangles, lays out new UVs and bakes the original's colours, "
@@ -189,7 +189,7 @@ def _rows(locale):
         ),
         (
             gpu.PREFIX + "unwrap",
-            localize("Unwrap UVs", locale),
+            localize("New texture layout (UV)", locale),
             localize(
                 "Makes a new UV layout and bakes the model's look onto it, so it can be "
                 "painted or textured again.",
@@ -252,7 +252,7 @@ def _rows(locale):
         ),
         (
             gpu.PREFIX + "rig",
-            localize("Auto-rig humanoid (add skeleton)", locale),
+            localize("Add a skeleton", locale),
             localize(
                 "Adds a 19-bone humanoid skeleton and smooth skin weights so the character "
                 "imports into Blender, Godot, Unity or Unreal ready to pose and animate. "
@@ -305,7 +305,7 @@ def _rows(locale):
         ),
         (
             gpu.PREFIX + "render",
-            localize("Render studio preview", locale),
+            localize("Make a picture of it", locale),
             localize("Renders a studio picture of the mesh as a PNG.", locale) + " " + on_gpu,
             "image",
             [

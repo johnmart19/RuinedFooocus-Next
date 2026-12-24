@@ -266,7 +266,12 @@ export function SecurityPanel(props: {
           )}
           onChange={(v) => void props.updateSettingValues({ startup_listen: v ? "0.0.0.0" : "" })}
         />
-        <SettingRow label={t("Port")} fit>
+        <SettingRow
+          label={t("Port")}
+          hint={t("The number after the colon in RF's address. Change it if it is taken.")}
+          field="startup_port"
+          fit
+        >
           <NumberField
             label={t("Port")}
             min={1}

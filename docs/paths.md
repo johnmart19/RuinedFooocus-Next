@@ -1,6 +1,6 @@
 # Choosing folders
 
-Open **Settings → Profiles & Storage → Model & Output Folders**. Each row shows a folder RuinedFooocus uses:
+Open **Settings → Profiles & Storage → Model & output folders**. Each row shows a folder RuinedFooocus uses:
 outputs, checkpoints, diffusion models, LoRAs, Chat models and the inbox. **More folders (VAE, text encoders, ControlNet,
 upscalers, cache)** opens the rest.
 
@@ -11,7 +11,7 @@ Restart RF so that every running part uses the new folder. Changing a folder doe
 **Several folders for one type.** Checkpoints, LoRAs, embeddings and some other types can use several folders: **+** adds
 one, the arrow moves one up and **x** stops using it (its files stay). All are searched; new files go into the first.
 
-**Archive Gallery Folders** are extra folders Gallery shows. **Browse** adds one from the folder window, or type a path
+**Archive folders** are extra folders Gallery shows. **Browse** adds one from the folder window, or type a path
 and click **Add**; the bin button removes it from the list and keeps its files.
 
 **Sort models into media folders automatically** moves model files into Images, Video, Audio and 3D folders. See

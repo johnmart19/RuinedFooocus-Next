@@ -138,8 +138,8 @@ export function ControlOptions({
       )}
       {type === "depth" && (
         <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className={labelClass}>{t("Depth guide")}</label>
+          <label className="block">
+            <span className={labelClass}>{t("Depth guide")}</span>
             <RfSelect
               size="sm"
               value={value.depth_preprocess}
@@ -150,11 +150,11 @@ export function ControlOptions({
               ]}
               className="w-full"
             />
-          </div>
+          </label>
           {value.depth_preprocess === "auto" && (
             <>
-              <div>
-                <label className={labelClass}>{t("Depth model")}</label>
+              <label className="block">
+                <span className={labelClass}>{t("Depth model")}</span>
                 <RfSelect
                   size="sm"
                   value={value.depth_model}
@@ -164,9 +164,9 @@ export function ControlOptions({
                   )}
                   className="w-full"
                 />
-              </div>
-              <div>
-                <label className={labelClass}>{t("Depth resolution")}</label>
+              </label>
+              <label className="block">
+                <span className={labelClass}>{t("Depth resolution")}</span>
                 <input
                   type="number"
                   min={depth?.resolution.minimum ?? 140}
@@ -176,7 +176,7 @@ export function ControlOptions({
                   onChange={(e) => set("depth_resolution", Number(e.target.value))}
                   className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
                 />
-              </div>
+              </label>
             </>
           )}
           {value.depth_preprocess === "auto" && value.depth_model === "lotus" && (
@@ -197,8 +197,8 @@ export function ControlOptions({
                   }}
                 />
               </div>
-              <div>
-                <label className={labelClass}>{t("Lotus VAE")}</label>
+              <label className="block">
+                <span className={labelClass}>{t("Lotus VAE")}</span>
                 <RfSelect
                   size="sm"
                   value={value.depth_lotus_vae}
@@ -209,14 +209,14 @@ export function ControlOptions({
                   ]}
                   className="w-full"
                 />
-              </div>
+              </label>
             </>
           )}
         </div>
       )}
       {recipe === "union" && (
-        <div>
-          <label className={labelClass}>{t("Union control type")}</label>
+        <label className="block">
+          <span className={labelClass}>{t("Union control type")}</span>
           <RfSelect
             size="sm"
             value={value.union_type}
@@ -227,7 +227,7 @@ export function ControlOptions({
             }))}
             className="w-full"
           />
-        </div>
+        </label>
       )}
       {recipe === "alimama-inpaint" && (
         <div className="space-y-2">
@@ -237,8 +237,8 @@ export function ControlOptions({
             </div>
           )}
           <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className={labelClass}>{t("AliMama source")}</label>
+            <label className="block">
+              <span className={labelClass}>{t("AliMama source")}</span>
               <RfSelect
                 size="sm"
                 value={value.inpaint_mode}
@@ -249,9 +249,9 @@ export function ControlOptions({
                 ]}
                 className="w-full"
               />
-            </div>
-            <div>
-              <label className={labelClass}>{t("Source denoise")}</label>
+            </label>
+            <label className="block">
+              <span className={labelClass}>{t("Source denoise")}</span>
               <input
                 type="number"
                 min={0.05}
@@ -261,7 +261,7 @@ export function ControlOptions({
                 onChange={(e) => set("inpaint_denoise", Number(e.target.value))}
                 className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
               />
-            </div>
+            </label>
           </div>
           <ImagePick
             label={t("AliMama source image")}

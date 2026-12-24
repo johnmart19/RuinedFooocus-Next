@@ -1,9 +1,10 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Download, Pause, Play, RotateCcw, Square, X } from "lucide-react";
 import type { DownloadItem } from "@/api/types";
 import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
+import { placePopover } from "@/lib/placePopover";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface DownloadsPopoverProps {
@@ -38,6 +39,26 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
   const clearFinishedDownloads = useAppStore((s) => s.clearFinishedDownloads);
 
   const panelRef = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
+
+  // It opens at the button that was clicked: the sidebar's or the Models page's.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const triggers = [...document.querySelectorAll("[data-downloads-trigger]")].filter((el) =>
+      el.checkVisibility(),
+    );
+    const button = triggers.find((el) => el === document.activeElement) ?? triggers[0];
+    const put = () => {
+      const width = panelRef.current?.offsetWidth ?? 0;
+      const box = button?.isConnected
+        ? button.getBoundingClientRect()
+        : { left: 0, top: 0, right: 0, bottom: 40 };
+      setPlace(placePopover(box, width, { width: window.innerWidth, height: window.innerHeight }));
+    };
+    put();
+    window.addEventListener("resize", put);
+    return () => window.removeEventListener("resize", put);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -70,7 +91,8 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
       ref={panelRef}
       role="dialog"
       aria-label={t("Downloads")}
-      className="fixed left-3 md:left-[4.5rem] xl:left-[13.5rem] top-[max(3rem,env(safe-area-inset-top))] z-[70] max-h-[calc(100dvh-4rem)] w-96 max-w-[calc(100vw-2rem)] md:max-w-[calc(100vw-5.5rem)] rf-panel rounded-xl border border-[var(--rf-border-strong)] shadow-2xl flex flex-col overflow-hidden"
+      style={place}
+      className="fixed z-[70] w-96 max-w-[calc(100vw-1rem)] rf-panel rounded-xl border border-[var(--rf-border-strong)] shadow-2xl flex flex-col overflow-hidden"
     >
       <div className="px-3.5 py-2.5 border-b border-[var(--rf-border)] bg-[var(--rf-bg-elevated)] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-semibold">

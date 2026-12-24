@@ -159,7 +159,7 @@ too. Then send a message; the model loads by itself.
 
 Source updates are off by default. To update on every start, turn on
 **Automatically update RuinedFooocus** under Settings → Connections & Keys →
-Startup & Server Defaults; otherwise run `git pull` yourself.
+Startup; otherwise run `git pull` yourself.
 
 ## Hardware
 

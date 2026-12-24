@@ -1,5 +1,13 @@
 import { hasWords } from "@/lib/hasWords";
-import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
@@ -20,6 +28,10 @@ export interface RfSelectProps {
   placeholder?: string;
   searchable?: boolean;
   ariaLabel?: string;
+  /** For a <label htmlFor>. */
+  id?: string;
+  /** The list is at least this wide, for a short button with long choices. */
+  menuWidth?: number;
   size?: "sm" | "md";
 }
 
@@ -40,6 +52,8 @@ export const RfSelect: React.FC<RfSelectProps> = ({
   placeholder,
   searchable,
   ariaLabel,
+  id,
+  menuWidth = 160,
   size = "md",
 }) => {
   const { t } = useI18n();
@@ -95,7 +109,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
     [normalized, value],
   );
 
-  const updatePosition = () => {
+  const updatePosition = useEffectEvent(() => {
     const el = triggerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -103,12 +117,12 @@ export const RfSelect: React.FC<RfSelectProps> = ({
     const spaceAbove = rect.top - 12;
     const openUp = spaceBelow < 220 && spaceAbove > spaceBelow;
     const maxHeight = Math.max(140, Math.min(288, openUp ? spaceAbove : spaceBelow));
-    const width = Math.max(rect.width, 160);
+    const width = Math.min(Math.max(rect.width, menuWidth), window.innerWidth - 16);
     const maxLeft = Math.max(8, window.innerWidth - width - 8);
     const left = Math.min(rect.left, maxLeft);
     const top = openUp ? rect.top - 4 : rect.bottom + 4;
     setPos({ top, left, width, maxHeight, openUp });
-  };
+  });
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -314,6 +328,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
     <>
       <button
         ref={triggerRef}
+        id={id}
         type="button"
         role="combobox"
         aria-expanded={open}

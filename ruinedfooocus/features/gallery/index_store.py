@@ -80,6 +80,16 @@ KIND_ROWS = {
 }
 
 
+def folder_rows(folders):
+    """The condition (and its parameters) for files inside these folders. The index is shared:
+    another profile, or an output folder since changed, leaves rows this one must not show."""
+    prefixes = {canonical_path_key(folder).rstrip("\\/") + os.sep for folder in folders}
+    return (
+        "(" + (" OR ".join("instr(identity, ?) = 1" for _ in prefixes) or "0") + ")",
+        sorted(prefixes),
+    )
+
+
 def _values(data, found):
     """Every text and number inside this metadata, also in JSON kept as text; no names of
     fields, which would find every picture."""
@@ -542,10 +552,14 @@ def incremental_scan(
                     if progress is not None and (count == 1 or count % 32 == 0):
                         progress(count, parsed, reused)
             check_cancelled(cancelled)
+            # Rows of folders outside this scan belong to another profile: they stay, unseen.
+            inside, prefixes = folder_rows(roots.values())
             removed = (
                 rejected_rows
                 + connection.execute(
-                    "DELETE FROM images WHERE identity IS NULL OR identity NOT IN (SELECT identity FROM rf_seen)"
+                    "DELETE FROM images WHERE identity IS NULL OR "
+                    f"({inside} AND identity NOT IN (SELECT identity FROM rf_seen))",
+                    prefixes,
                 ).rowcount
             )
             connection.execute(

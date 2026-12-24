@@ -83,6 +83,9 @@ interface AppState {
     source?: string,
     filter?: { category?: string; base?: string; template?: string },
   ) => void;
+  /** The chat model Chat should pick, a new object for each request. */
+  chatModelRequest: { model: string } | null;
+  chatWith: (model: string) => void;
   modelsDownload: boolean;
   /** The download source to open with modelsMedia (Audio.cpp for its engine). */
   modelsSource: string | null;
@@ -256,6 +259,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   modelsDownload: false,
   modelsSource: null,
   modelsFilter: null,
+  chatModelRequest: null,
+  chatWith: (model) => set({ activeTab: "chat", chatModelRequest: { model } }),
   openModels: (media, download = true, source, filter) =>
     set({
       activeTab: "models",

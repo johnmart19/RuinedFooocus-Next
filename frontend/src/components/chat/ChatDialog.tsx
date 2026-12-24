@@ -1,8 +1,9 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { IconButton } from "@/components/ui/IconButton";
 import { useDismiss } from "@/components/chat/useDismiss";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { useI18n } from "@/i18n/useI18n";
 
 /** A window over the page: title and Close on top, the content, then its buttons. */
@@ -29,11 +30,7 @@ export function ChatDialog({
   useDismiss(true, box, (byKey) => {
     if (byKey || !keepOnOutsideClick) onClose();
   });
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    if (!box.current?.contains(opener)) box.current?.focus();
-    return () => opener?.focus?.();
-  }, []);
+  useDialogFocus(box);
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">

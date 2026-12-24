@@ -19,6 +19,22 @@ describe("a model's language menu", () => {
     assert.equal(languageValue(sense, undefined), "auto");
   });
 
+  it("names a default that is not in the list instead of promising Auto", () => {
+    for (const own of ["en-us", "en_us"]) {
+      const voice = { default: own, suggestions: ["fr", "ja"] };
+      assert.deepEqual(
+        languageChoices(voice, "Auto", (code) => code),
+        [
+          { value: "", label: "en-us" },
+          { value: "fr", label: "fr" },
+          { value: "ja", label: "ja" },
+        ],
+      );
+    }
+    const none = languageChoices({ suggestions: ["fr"] }, "Auto", (code) => code);
+    assert.equal(none[0].label, "Auto");
+  });
+
   it("sends nothing for Auto where the model has no word for it", () => {
     const voice = { default: "en", suggestions: ["en", "ja"] };
     assert.deepEqual(values(voice), ["", "en", "ja"]);

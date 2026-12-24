@@ -61,7 +61,8 @@ export function languageSummary(
 /**
  * A model's languages for a menu. "Auto" stands for the model's own word for it ("auto",
  * or nothing sent) and is left out where the model needs the language named: Whisper
- * without one turned a Russian recording into two English words.
+ * without one turned a Russian recording into two English words. A default the list lacks
+ * ("en_us") is no Auto either: the menu names the language the model then speaks.
  */
 export function languageChoices(
   option: { default?: unknown; suggestions?: string[]; finds_language?: boolean },
@@ -71,7 +72,13 @@ export function languageChoices(
   const codes = (option.suggestions ?? []).filter((code) => code !== "auto");
   const named = codes.map((code) => ({ value: code, label: label(code) }));
   if (option.finds_language === false) return named;
-  return [{ value: option.default === "auto" ? "auto" : "", label: auto }, ...named];
+  if (option.default === "auto") return [{ value: "auto", label: auto }, ...named];
+  const own = typeof option.default === "string" ? option.default.replaceAll("_", "-") : "";
+  const listed = codes.some(
+    (code) => code.replaceAll("_", "-").toLowerCase() === own.toLowerCase(),
+  );
+  const first = LANGUAGE_CODE.test(own) && !listed ? label(own) : auto;
+  return [{ value: "", label: first }, ...named];
 }
 
 /** The menu's current value: what was chosen, else what the model starts with. */

@@ -11,7 +11,7 @@ import { useI18n } from "@/i18n/useI18n";
 import { LANGUAGE_OPTIONS, languageChoices, languageLabel, languageValue } from "@/lib/languages";
 import { useAppStore } from "@/stores/useAppStore";
 import { optionProblem } from "@/lib/workspaceCapabilities";
-import { readableInfo } from "@/lib/optionInfo";
+import { plainText, readableInfo } from "@/lib/optionInfo";
 
 /** One option of a ComfyUI template (a widget the template or a model node exposes). */
 export interface TemplateOptionLike {
@@ -152,7 +152,8 @@ function choiceWords(option: string, choice: string): string {
 }
 
 /** "Node: setting" with the node dimmed; each part in the user's language. */
-function formatLabel(label: string, t: (text: string) => string) {
+function formatLabel(name: string, t: (text: string) => string) {
+  const label = plainText(name);
   const colonIdx = label.indexOf(": ");
   if (colonIdx > 0 && colonIdx < label.length - 2) {
     return (
@@ -181,27 +182,38 @@ export function TemplateOptionField({
   const { t } = useI18n();
   const locale = useAppStore((s) => s.locale);
   const listId = useId();
+  const fieldId = useId();
   const problem = optionProblem(option, value);
   const isLanguage = LANGUAGE_OPTIONS.has(option.name);
   const choiceLabel = (choice: string) =>
-    option.choice_labels?.[choice] ??
+    (option.choice_labels?.[choice] && t(option.choice_labels[choice])) ||
     (isLanguage ? languageLabel(choice, locale) : choiceWords(option.name, choice));
   // One readable line; the spec's full wording (command-line notes, rules the
   // control already enforces) stays in the tooltip.
   // RF's own descriptions (OPTION_HELP) are translated; a template author's
   // tooltip has no catalogue entry and stays as written.
-  const described = readableInfo(option.info ? t(option.info) : option.info);
+  const original = readableInfo(option.info ? t(option.info) : option.info);
+  const plain = plainText(original.short);
+  const described =
+    plain === original.short
+      ? original
+      : { short: t(plain), full: original.full ?? original.short };
+  const more = described.full && (
+    <span title={described.full}>
+      <Info
+        className="inline w-3 h-3 ml-1 -mt-px opacity-70 cursor-help"
+        aria-label={described.full}
+      />
+    </span>
+  );
+  // Without a line of its own the note stands at the name.
+  const atName = described.short ? null : more;
   const info = (
     <>
-      {described.short || described.full ? (
-        <div className="rf-hint" title={described.full}>
+      {described.short ? (
+        <div className="rf-hint">
           {described.short}
-          {described.full && (
-            <Info
-              className="inline w-3 h-3 ml-1 -mt-px opacity-70 cursor-help"
-              aria-label={described.full}
-            />
-          )}
+          {more}
         </div>
       ) : null}
       {problem ? (
@@ -222,7 +234,10 @@ export function TemplateOptionField({
           className="mt-0.5"
         />
         <div>
-          <div>{formatLabel(option.label, t)}</div>
+          <div>
+            {formatLabel(option.label, t)}
+            {atName}
+          </div>
           {info}
         </div>
       </label>
@@ -230,9 +245,10 @@ export function TemplateOptionField({
   }
 
   const label = (
-    <label className="rf-label block">
+    <label htmlFor={fieldId} className="rf-label block">
       {formatLabel(option.label, t)}
       {option.required && <span className="text-[var(--rf-accent-text)]"> *</span>}
+      {atName}
     </label>
   );
 
@@ -443,6 +459,7 @@ export function TemplateOptionField({
         {label}
         <div className="flex items-center gap-2">
           <input
+            id={fieldId}
             type="color"
             value={hex}
             aria-label={t(option.label)}
@@ -461,6 +478,7 @@ export function TemplateOptionField({
       <div className="space-y-1.5 text-xs">
         {label}
         <RfSelect
+          id={fieldId}
           size="sm"
           value={String(value ?? "")}
           // No default (the engine decides): "Auto" sends nothing, like numbers.
@@ -492,6 +510,7 @@ export function TemplateOptionField({
       <div className="space-y-1.5 text-xs">
         {label}
         <input
+          id={fieldId}
           type="number"
           placeholder={t("Auto")}
           min={option.min ?? undefined}
@@ -511,7 +530,7 @@ export function TemplateOptionField({
     return (
       <div className="space-y-1.5 text-xs">
         <SliderNumberField
-          label={t(option.label)}
+          label={t(plainText(option.label))}
           value={Number.isFinite(numVal) ? numVal : 0}
           min={option.min}
           max={option.max}
@@ -531,6 +550,7 @@ export function TemplateOptionField({
       {isLanguage && option.suggestions?.length && !option.multiline ? (
         // The model's own languages by name; Auto lets the model decide.
         <RfSelect
+          id={fieldId}
           size="sm"
           value={languageValue(option, value)}
           onChange={(next) => onChange(next === "" ? undefined : next)}
@@ -539,6 +559,7 @@ export function TemplateOptionField({
         />
       ) : option.multiline ? (
         <textarea
+          id={fieldId}
           // Lyrics get room for verses and section tags.
           rows={/lyrics/i.test(option.name) ? 10 : 4}
           value={String(value ?? "")}
@@ -548,6 +569,7 @@ export function TemplateOptionField({
       ) : (
         <>
           <input
+            id={fieldId}
             type="text"
             value={String(value ?? "")}
             list={option.suggestions?.length ? listId : undefined}

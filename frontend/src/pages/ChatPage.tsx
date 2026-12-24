@@ -164,6 +164,13 @@ export const ChatPage: React.FC = () => {
     setFollowedModel(activeName);
     setSelectedModel(activeName);
   }
+  // "Use in Chat" on the Models page, also while this page waits in the background.
+  const requested = useAppStore((s) => s.chatModelRequest);
+  const [taken, setTaken] = useState<typeof requested>(null);
+  if (requested && requested !== taken) {
+    setTaken(requested);
+    setSelectedModel(requested.model);
+  }
   const [activeProjector, setActiveProjector] = useState<string | null>(null);
   const [modelHasVision, setModelHasVision] = useState(false);
   const [visionReviewers, setVisionReviewers] = useState<VisionReviewerOption[]>([]);

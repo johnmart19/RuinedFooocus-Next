@@ -117,7 +117,7 @@ export function UrlDownloadDialog({ media, onClose }: { media: string; onClose: 
               { value: "clip", label: t("Text Encoders (CLIP)") },
               { value: "upscalers", label: t("Upscalers") },
               { value: "embeddings", label: t("Embeddings") },
-              { value: "llm", label: t("Chat Models (GGUF)") },
+              { value: "llm", label: t("Chat models (GGUF)") },
               { value: "vision", label: t("Vision Projectors (GGUF)") },
               { value: "workflows", label: t("Workflow files (JSON or ZIP)") },
             ]}

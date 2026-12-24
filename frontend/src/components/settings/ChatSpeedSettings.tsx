@@ -86,7 +86,7 @@ export function ChatSpeedSettings({
 
   return (
     <>
-      <SettingGroup title={t("Local Chat Runtime (llama.cpp)")} applies="chat" action={action}>
+      <SettingGroup title={t("Local chat runtime (llama.cpp)")} applies="chat" action={action}>
         {choice(
           "llm_n_ctx",
           t("Context window"),

@@ -21,6 +21,7 @@ import { RfSelect } from "@/components/RfSelect";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useI18n } from "@/i18n/useI18n";
+import { onSegmentedKeyDown } from "@/lib/segmented";
 import { confirmAction } from "@/lib/ask";
 import { selectionOnPage, type GallerySelection } from "@/lib/gallerySelection";
 import { latestOnly } from "@/lib/latest";
@@ -372,13 +373,19 @@ export const GalleryPage: React.FC = () => {
           </>
         }
       >
-        <div role="tablist" aria-label={t("Media")} className="rf-segmented">
+        <div
+          role="tablist"
+          aria-label={t("Media")}
+          onKeyDown={onSegmentedKeyDown}
+          className="rf-segmented"
+        >
           {KINDS.map(([value, label]) => (
             <button
               key={value || "all"}
               type="button"
               role="tab"
               aria-selected={kind === value}
+              tabIndex={kind === value ? 0 : -1}
               data-active={kind === value}
               onClick={() => {
                 setKind(value);
@@ -441,7 +448,7 @@ export const GalleryPage: React.FC = () => {
         </div>
       </PageHeader>
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
         <div
           ref={gridRef}
           onScroll={(e) => {

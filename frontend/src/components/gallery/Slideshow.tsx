@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
 import type { GalleryItem } from "@/api/types";
 import { ItemView } from "@/components/gallery/ItemView";
 import { itemTitle } from "@/components/gallery/itemText";
 import { RfSelect } from "@/components/RfSelect";
 import { IconButton } from "@/components/ui/IconButton";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -33,12 +34,7 @@ export function Slideshow({
   const dialogRef = useRef<HTMLDivElement>(null);
   const item = items[index];
 
-  // Focus moves into the slideshow, and back to what opened it.
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    dialogRef.current?.focus({ preventScroll: true });
-    return () => opener?.focus?.({ preventScroll: true });
-  }, []);
+  useDialogFocus(dialogRef);
 
   const title = itemTitle(item, t, locale);
   const plays = item.kind === "audio" || item.kind === "midi" || item.kind === "3d";

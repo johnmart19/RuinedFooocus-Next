@@ -629,7 +629,12 @@ def create_editor_session(payload: EditorSessionCreateRequest, request: Request)
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core import media_files
     from ruinedfooocus.features.gallery.editor_session import default_store
-    from ruinedfooocus.features.gallery.index_store import KIND_ROWS, index_connection
+    from ruinedfooocus.features.gallery.index_store import (
+        KIND_ROWS,
+        folder_rows,
+        index_connection,
+    )
+    from ruinedfooocus.server.routes.gallery import gallery_folder_paths
 
     owner = current_request_owner(request)
     source_path: Path | None = None
@@ -642,9 +647,12 @@ def create_editor_session(payload: EditorSessionCreateRequest, request: Request)
         else:
             browser = shared.shared_cache.get("browser")
             if browser is not None:
+                inside, prefixes = folder_rows(gallery_folder_paths())
                 with index_connection(browser) as conn:
                     row = conn.execute(
-                        f"SELECT fullpath FROM images WHERE {KIND_ROWS['image']} ORDER BY rowid DESC LIMIT 1"
+                        f"SELECT fullpath FROM images WHERE {KIND_ROWS['image']} AND {inside} "
+                        "ORDER BY rowid DESC LIMIT 1",
+                        prefixes,
                     ).fetchone()
                     if row and Path(row[0]).is_file():
                         source_path = Path(row[0]).resolve()

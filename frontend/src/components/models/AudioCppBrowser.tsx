@@ -128,6 +128,8 @@ const SUPPORT_HINTS: Record<SupportTab, string> = {
   experimental: "Runs, with limits noted on each model.",
   unsupported: "Cannot run on this computer; each model says why.",
 };
+// Models RF has not run on this kind of GPU, or that came with a newer audio.cpp.
+const UNTESTED_HINT = "Expected to work; not tested on this kind of GPU.";
 // Where a family runs here, fastest first: a native GPU build, then Vulkan, then CPU.
 const BACKEND_ORDER: [string[], string][] = [
   [["cuda", "rocm", "hip", "metal"], "GPU"],
@@ -175,6 +177,8 @@ interface AudioCppFamily {
   recommended: string | null;
   /** RF's verification: all functions work, some do, or it cannot run here. */
   support: SupportTab;
+  /** RF ran it on this kind of GPU, with this audio.cpp build. */
+  verified: boolean;
   /** Why (unsupported), what is limited (experimental), or a usage note. */
   support_note: string;
   /** The backend it runs on here: the installed build's, or cpu. */
@@ -629,6 +633,7 @@ export function AudioCppBrowser({
     const blocked = entry.support === "unsupported";
     const uses = usesOf(version ? [version] : entry.packages);
     const fits = version ? fitsGpu(version) : null;
+    const untested = entry.support === "supported" && !entry.verified;
     const showBackendWarning =
       entry.backends.length > 0 &&
       state.runtime &&
@@ -668,11 +673,12 @@ export function AudioCppBrowser({
           {entry.description}
         </p>
 
-        {(entry.support_note || entry.limitation || showBackendWarning) && (
+        {(entry.support_note || untested || entry.limitation || showBackendWarning) && (
           <div className="space-y-1">
             {entry.support_note && (
               <div className={supportNoteClass(entry.support)}>{t(entry.support_note)}</div>
             )}
+            {untested && <div className="text-[var(--rf-text-muted)]">{t(UNTESTED_HINT)}</div>}
             {entry.limitation && entry.limitation !== entry.support_note && (
               <div className="text-[var(--rf-danger)]">{t(entry.limitation)}</div>
             )}
@@ -922,7 +928,11 @@ export function AudioCppBrowser({
           </label>
         </div>
       </div>
-      <p className="rf-hint">{t(SUPPORT_HINTS[support])}</p>
+      <p className="rf-hint">
+        {support === "supported" && !inSupport.some((entry) => entry.verified)
+          ? t(UNTESTED_HINT)
+          : t(SUPPORT_HINTS[support])}
+      </p>
 
       <div className="flex min-w-0 flex-col-reverse lg:flex-row lg:items-start gap-4">
         <div className="min-w-0 flex-1">

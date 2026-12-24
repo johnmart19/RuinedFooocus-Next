@@ -40,7 +40,9 @@ import type {
 } from "@/components/settings/types";
 import { IconButton } from "@/components/ui/IconButton";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
+import { onSegmentedKeyDown } from "@/lib/segmented";
 import { revealField } from "@/lib/revealField";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -207,8 +209,8 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
-      <aside className="flex w-full shrink-0 gap-1 overflow-x-auto border-b border-[var(--rf-border)] bg-[var(--rf-bg-sidebar)] p-3 md:w-56 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r">
-        <div className="relative mb-2 hidden md:block">
+      <aside className="flex max-h-[60%] w-full shrink-0 flex-col gap-1 overflow-y-auto border-b border-[var(--rf-border)] bg-[var(--rf-bg-sidebar)] p-3 md:max-h-none md:w-56 md:border-b-0 md:border-r">
+        <div className="relative mb-1 shrink-0 md:mb-2">
           <Search className="pointer-events-none absolute left-2.5 top-2 h-4 w-4 text-[var(--rf-text-dim)]" />
           <input
             type="text"
@@ -250,24 +252,36 @@ export const SettingsPage: React.FC = () => {
             <p className="rf-hint px-3 py-1">{t("No matches")}</p>
           )
         ) : (
-          SECTIONS.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              aria-current={section === id ? "page" : undefined}
-              onClick={() => openSection(id)}
-              className={`flex min-h-9 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-[13px] font-medium transition-colors md:whitespace-normal ${
-                section === id
-                  ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
-                  : "text-[var(--rf-text-muted)] hover:bg-[var(--rf-bg-hover)] hover:text-[var(--rf-text)]"
-              }`}
-            >
-              <Icon
-                className={`h-4 w-4 shrink-0 ${section === id ? "text-[var(--rf-accent-text)]" : ""}`}
+          <>
+            {/* A phone has no room for the list: the same choice as a menu. */}
+            <div className="shrink-0 md:hidden">
+              <RfSelect
+                ariaLabel={t("Settings")}
+                value={section}
+                onChange={(id) => openSection(id as Section)}
+                options={SECTIONS.map(({ id, label }) => ({ value: id, label }))}
+                className="w-full"
               />
-              {t(label)}
-            </button>
-          ))
+            </div>
+            {SECTIONS.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                aria-current={section === id ? "page" : undefined}
+                onClick={() => openSection(id)}
+                className={`hidden min-h-9 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-[13px] font-medium transition-colors md:flex md:whitespace-normal ${
+                  section === id
+                    ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
+                    : "text-[var(--rf-text-muted)] hover:bg-[var(--rf-bg-hover)] hover:text-[var(--rf-text)]"
+                }`}
+              >
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${section === id ? "text-[var(--rf-accent-text)]" : ""}`}
+                />
+                {t(label)}
+              </button>
+            ))}
+          </>
         )}
       </aside>
 
@@ -285,13 +299,19 @@ export const SettingsPage: React.FC = () => {
           }
         >
           {section === "hardware" && (
-            <div className="rf-segmented" role="tablist" aria-label={t("Hardware & Runtime")}>
+            <div
+              className="rf-segmented"
+              role="tablist"
+              aria-label={t("Hardware & Runtime")}
+              onKeyDown={onSegmentedKeyDown}
+            >
               {HARDWARE_TABS.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   role="tab"
                   aria-selected={tab === item.id}
+                  tabIndex={tab === item.id ? 0 : -1}
                   data-active={tab === item.id}
                   onClick={() => setTab(item.id)}
                   className="rf-segmented-btn"

@@ -22,6 +22,19 @@ def _get_browser():
     return browser
 
 
+def gallery_folder_paths() -> list[Path]:
+    """The output folder and the archive folders: what this profile's Gallery shows."""
+    import ruinedfooocus.app.state as shared
+
+    return [
+        Path(folder).expanduser().resolve()
+        for folder in (
+            shared.path_manager.model_paths["temp_outputs_path"],
+            *shared.settings.default_settings.get("archive_folders", []),
+        )
+    ]
+
+
 @router.get("", dependencies=[Depends(require_owner_mode)])
 def list_gallery(
     q: str = Query("", description="Search query"),
@@ -32,22 +45,23 @@ def list_gallery(
     kind: str = Query("", description="image | video | audio | 3d; empty lists all"),
 ):
     import os
-    import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.gallery.index_store import (
         IMAGE_ROWS,
         KIND_ROWS,
+        folder_rows,
         index_connection,
         matches,
     )
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     browser = _get_browser()
-    outputs_root = str(Path(shared.path_manager.model_paths["temp_outputs_path"]).resolve())
+    folders = gallery_folder_paths()
     if browser.needs_initial_scan():
         browser.update_images()
 
-    clauses = [KIND_ROWS.get(kind, IMAGE_ROWS)]
-    params: list[object] = []
+    inside, prefixes = folder_rows(folders)
+    clauses = [KIND_ROWS.get(kind, IMAGE_ROWS), inside]
+    params: list[object] = [*prefixes]
     if q.strip():
         clauses.append("rf_matches(json, path, ?)")
         params.append("\n".join(q.casefold().split()))
@@ -70,9 +84,9 @@ def list_gallery(
             total == 0
             and not q.strip()
             and not folder.strip()
-            and not getattr(browser, "_rf_empty_checked", False)
+            and getattr(browser, "_rf_empty_checked", None) != folders
         ):
-            browser._rf_empty_checked = True
+            browser._rf_empty_checked = folders
             browser.update_images()
             total = conn.execute(
                 f"SELECT count(*) FROM images WHERE {where_sql}", params
@@ -147,7 +161,7 @@ def list_gallery(
         "page": safe_page,
         "pages": pages,
         "page_size": page_size,
-        "outputs_root": outputs_root,
+        "outputs_root": str(folders[0]),
     }
 
 
@@ -162,12 +176,7 @@ def refresh_gallery():
 
 @router.get("/folders", dependencies=[Depends(require_owner_mode)])
 def gallery_folders():
-    import ruinedfooocus.app.state as shared
-
-    outputs = Path(shared.path_manager.model_paths["temp_outputs_path"]).resolve()
-    archives = [
-        Path(p).resolve() for p in shared.settings.default_settings.get("archive_folders", [])
-    ]
+    outputs, *archives = gallery_folder_paths()
     folders = [{"label": "Outputs", "path": str(outputs)}]
     for idx, folder in enumerate(archives):
         folders.append({"label": folder.name or f"Archive {idx + 1}", "path": str(folder)})
@@ -210,7 +219,6 @@ def get_gallery_item(path: str = Query(...)):
 
 @router.delete("/item", dependencies=[Depends(require_owner_mode)])
 def delete_gallery_item(path: str = Query(...)):
-    import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.gallery.index_store import index_connection
 
     browser = _get_browser()
@@ -219,14 +227,7 @@ def delete_gallery_item(path: str = Query(...)):
     except OSError as error:
         raise HTTPException(404, "Image not found.") from error
 
-    allowed = [
-        Path(shared.path_manager.model_paths["temp_outputs_path"]).expanduser().resolve(),
-        *[
-            Path(p).expanduser().resolve()
-            for p in shared.settings.default_settings.get("archive_folders", [])
-        ],
-    ]
-    if not any(target.is_relative_to(root) for root in allowed):
+    if not any(target.is_relative_to(root) for root in gallery_folder_paths()):
         raise HTTPException(403, "Only images inside output or archive folders can be deleted.")
 
     target.unlink(missing_ok=True)

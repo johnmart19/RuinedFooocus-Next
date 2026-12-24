@@ -76,11 +76,7 @@ export function ProcessorChoice({
             </div>
             <ul className="space-y-0.5">
               {group.rows.map((row) => {
-                const details = [
-                  row.id.startsWith("xllama:") ? row.runtimeLabel : "",
-                  row.detail ? t(row.detail) : "",
-                  state(row),
-                ].filter(Boolean);
+                const details = [row.detail ? t(row.detail) : "", state(row)].filter(Boolean);
                 return (
                   <li
                     key={row.id}
@@ -94,7 +90,11 @@ export function ProcessorChoice({
                       {row.isMain && <Check className="h-4 w-4 text-[var(--rf-accent-text)]" />}
                     </span>
                     <span className="min-w-0 flex-1 basis-48" title={row.runtimeLabel}>
-                      <span className="block text-[13px] font-medium">{tParts(row.label)}</span>
+                      <span className="block text-[13px] font-medium">
+                        {tParts(row.label)}
+                        {/* Two runtimes offer CPU and Vulkan: the second is named. */}
+                        {row.id.startsWith("xllama:") ? ` (${row.runtimeLabel})` : ""}
+                      </span>
                       {details.length > 0 && (
                         <span className="rf-hint block">{details.join(" · ")}</span>
                       )}

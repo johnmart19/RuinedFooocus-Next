@@ -325,14 +325,19 @@ export function acceptsMediaSource(row: MediaWorkflowSummary, path: string): boo
   return row.source_extensions.some((suffix) => lower.endsWith(suffix));
 }
 
+const OPEN_FIRST: Record<string, string> = {
+  video: "Open a video first.",
+  audio: "Open a recording first.",
+  "3d": "Open a 3D model first.",
+};
+
 export function validateMediaWorkflow(
   row: MediaWorkflowSummary | null,
   inputs: MediaWorkflowInputs,
 ): string | null {
   if (!row) return "Select a workflow first.";
   if (!acceptsMediaSource(row, inputs.sourcePath)) return "Select a workflow first.";
-  if (!inputs.sourcePath)
-    return `Select a source ${inputs.sourceKind === "3d" ? "3D" : inputs.sourceKind} file first.`;
+  if (!inputs.sourcePath) return OPEN_FIRST[inputs.sourceKind] ?? "Select a workflow first.";
   if (row.images > 0 && !inputs.imagePath) return "Upload or select the required input image.";
   if (row.voice_ref && !inputs.voiceRefPath) return "Select a reference voice recording.";
   if (row.prompt_role === "transcript" && !inputs.prompt.trim())

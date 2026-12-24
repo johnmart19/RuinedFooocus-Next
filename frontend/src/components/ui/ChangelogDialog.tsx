@@ -3,6 +3,8 @@ import ReactMarkdown from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import { X } from "lucide-react";
+import { IconButton } from "@/components/ui/IconButton";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { apiFetch } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
 
@@ -10,7 +12,8 @@ import { useI18n } from "@/i18n/useI18n";
 export function ChangelogDialog({ version, onClose }: { version?: string; onClose: () => void }) {
   const { t } = useI18n();
   const [text, setText] = useState<string | null>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useDialogFocus(box);
 
   useEffect(() => {
     let cancelled = false;
@@ -23,8 +26,6 @@ export function ChangelogDialog({ version, onClose }: { version?: string; onClos
   }, []);
 
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    closeRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -32,10 +33,7 @@ export function ChangelogDialog({ version, onClose }: { version?: string; onClos
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      opener?.focus?.();
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
   return (
@@ -46,10 +44,12 @@ export function ChangelogDialog({ version, onClose }: { version?: string; onClos
       }}
     >
       <div
+        ref={box}
         role="dialog"
         aria-modal="true"
         aria-labelledby="rf-changelog-title"
-        className="rf-elevated rounded-xl border border-[var(--rf-border-strong)] shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col"
+        tabIndex={-1}
+        className="rf-elevated rounded-2xl outline-none border border-[var(--rf-border-strong)] shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col"
       >
         <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-[var(--rf-border)]">
           <h2 id="rf-changelog-title" className="text-sm font-semibold">
@@ -58,16 +58,7 @@ export function ChangelogDialog({ version, onClose }: { version?: string; onClos
               <span className="ml-2 font-normal text-[var(--rf-text-muted)]">v{version}</span>
             )}
           </h2>
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            aria-label={t("Close")}
-            title={t("Close")}
-            className="p-1.5 rounded-md text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-surface)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)]"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <IconButton icon={X} label={t("Close")} onClick={onClose} />
         </div>
         <div className="overflow-y-auto px-5 py-4 text-xs leading-relaxed rf-changelog">
           {text === null ? (

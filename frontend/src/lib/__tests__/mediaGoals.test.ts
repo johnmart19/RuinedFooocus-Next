@@ -20,18 +20,19 @@ test("a sound's workflows are found by what they do", () => {
   assert.equal(goal("YuE2", ["Music Cover"], "audio"), "song");
   assert.equal(goal("Wan Dancer: Music to Dance", ["Audio to Video"], "video"), "dance");
   assert.equal(goal("Wan2.2-S2V", ["Video", "Audio to Video"], "video"), "talk");
+  assert.equal(goal("SAM Audio", ["Extract a Sound"], "audio"), "clean");
   // Also tagged Voice Cloning, but it makes a talking video.
   assert.equal(goal("LTX ID LoRA", ["Lip Sync", "Video", "Voice Cloning"], "video"), "talk");
   assert.equal(goal("Something new", ["Unheard of"], "audio"), "other");
 });
 
-test("a transcript with speakers is offered for both, speech detection alone for neither", () => {
+test("a transcript with speakers is offered for both, speech detection has a goal of its own", () => {
   const speech = ["Speech Recognition"];
   assert.deepEqual(goalsOf(row("MOSS-Transcribe-Diarize", speech, "text"), "audio"), [
     "listen",
     "who",
   ]);
-  assert.deepEqual(goalsOf(row("FireRed VAD", ["Voice Activity"], "text"), "video"), ["other"]);
+  assert.deepEqual(goalsOf(row("FireRed VAD", ["Voice Activity"], "text"), "video"), ["speech"]);
 });
 
 test("a video's workflows are found by what they do", () => {
