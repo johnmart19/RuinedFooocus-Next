@@ -597,7 +597,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
 
           {/* Right Inspector */}
           {!noModels && (
-            <aside className="rf-elevated rounded-xl w-full lg:w-[22rem] xl:w-[25rem] 2xl:w-[27.5rem] lg:h-auto min-h-0 flex flex-col lg:shrink-0 border border-[var(--rf-border)]">
+            <aside className="rf-elevated rounded-xl w-full lg:w-[22rem] xl:w-[25rem] 2xl:w-[27.5rem] shrink-0 lg:min-h-0 flex flex-col border border-[var(--rf-border)]">
               {workspace === "images" ? (
                 <ImageInspector
                   bootstrap={bootstrap}
