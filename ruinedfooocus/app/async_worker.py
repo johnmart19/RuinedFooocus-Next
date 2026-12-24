@@ -1486,6 +1486,7 @@ def _process(gen_data):
                         prompt[key] = media.info[field]
                 for key in (
                     "media_image_path",
+                    "media_end_image_path",
                     "media_video_path",
                     "media_audio_path",
                     "media_model_path",

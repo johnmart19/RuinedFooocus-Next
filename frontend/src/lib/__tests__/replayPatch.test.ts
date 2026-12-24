@@ -6,6 +6,7 @@ import { replayPatch } from "../replayPatch.ts";
 import {
   createDefaultDraft,
   deriveCapabilities,
+  validateGeneration,
   type WorkspaceDraft,
 } from "../workspaceCapabilities.ts";
 
@@ -122,6 +123,16 @@ describe("a video's end image", () => {
     assert.equal("media_end_image" in send({ ...both, startImage: null }), false);
     for (const model of [video(false), video()])
       assert.equal("media_end_image" in send(both, model), false);
+  });
+
+  it("is asked for before Generate by a model that needs both", () => {
+    const model = video(true);
+    Object.assign(model.media as object, { needs_end_image: true });
+    const caps = deriveCapabilities(model, "video", "comfyui", CKPT);
+    const fields = (draft: WorkspaceDraft) =>
+      validateGeneration(draft, caps, model).map((issue) => issue.field);
+    assert.ok(fields({ ...both, endImage: null }).includes("endImage"));
+    assert.ok(!fields(both).includes("endImage"));
   });
 
   it("comes back with Reuse setup, and leaves with a result that had none", () => {

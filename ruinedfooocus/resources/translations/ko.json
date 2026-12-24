@@ -4994,5 +4994,8 @@
   "generation.end_image": "끝 이미지",
   "generation.the_clip_ends_on_this_picture": "클립이 이 이미지로 끝납니다.",
   "Edits take English instructions in AuK's wording. The Flash Q8_0 version only clones and edits: its text to speech reads out the voice description.": "편집에는 AuK 형식의 영어 지시문이 필요합니다. Flash Q8_0 버전은 목소리 복제와 편집만 합니다. 텍스트를 음성으로 바꾸면 목소리 설명까지 읽기 때문입니다.",
-  "Not tested here": "여기서 테스트 안 됨"
+  "Not tested here": "여기서 테스트 안 됨",
+  "This model or workflow cannot end a video on a chosen image. Remove the end image.": "이 모델이나 워크플로는 선택한 이미지로 영상을 끝낼 수 없습니다. 끝 이미지를 제거하세요.",
+  "Add a start image: a video cannot be made from its end image alone.": "시작 이미지를 추가하세요. 끝 이미지만으로는 영상을 만들 수 없습니다.",
+  "This model makes a video between two images: add an end image too.": "이 모델은 두 이미지 사이의 영상을 만듭니다. 끝 이미지도 추가하세요."
 }

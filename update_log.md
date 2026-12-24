@@ -10,6 +10,7 @@
 - **Settings** has one setting per row, says when a change takes effect, and finds settings by plain and technical names.
 - Edit pages show the tools that work now; those that need a model are under **More tools, with a download**. A page without a model shows how to get one.
 - Models can be deleted directly or set aside, and have plain names ("Pixal3D" instead of "pixal3d int8 convrot").
+- Select several Gallery items to save or delete them together.
 - Every search finds words in any order.
 - Text is larger, and all four themes reach the contrast of WCAG 2.2.
 
@@ -63,6 +64,7 @@
 
 **Video**
 
+- A video can go from a first to a last picture (**End image**), with Wan 2.2 14B, VACE, LTX and MiniMax H3.
 - Your own video, music and 3D models are used. Before, the workflow's stock file ran instead.
 - Generating again gives another result in every workflow, and two-stage LTX videos have the size you chose.
 - Wan 2.2 5B has a Turbo mode: a 2 second clip in about 45 seconds instead of 3.5 minutes on an RX 7900 XTX. Decoding is sized to the free video memory, so the desktop no longer freezes.
@@ -70,6 +72,7 @@
 **Chat**
 
 - Voice chat: speak to Chat, hear its replies, or talk hands-free, in every app language.
+- Change a message you sent: the pencil on it, then **Send again**.
 - Conversations survive a reload, with Recent chats. A context meter, automatic compaction and memory notes keep long chats working, also with small models and a 4K context.
 - Chat reviews the pictures, videos and 3D models it made and can make them again. It no longer shows another job's result as its own.
 - Faster: speed settings per graphics card, Auto context, drafter models, and tool turns that cost about half the tokens.

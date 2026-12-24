@@ -175,6 +175,8 @@ export interface DerivedCapabilities {
   audioDurationRange: MediaRange | null;
   supportsMediaImage: boolean;
   requiresMediaImage: boolean;
+  /** The model only makes a clip between two pictures. */
+  requiresEndImage: boolean;
   supportsEndImage: boolean;
   supportsMediaVideo: boolean;
   requiresMediaVideo: boolean;
@@ -870,6 +872,7 @@ export function deriveCapabilities(
           media?.from_image && !media?.from_prompt && !media?.from_video && !media?.from_audio,
         ),
     supportsEndImage: Boolean(media?.from_image) && media?.end_image === true,
+    requiresEndImage: Boolean(media?.from_image) && media?.needs_end_image === true,
     supportsMediaVideo: Boolean(media?.from_video),
     requiresMediaVideo: media?.needs
       ? media.needs.includes("video")
@@ -1315,6 +1318,12 @@ export function validateGeneration(
   }
   if (caps.requiresMediaImage && !draft.startImage) {
     issues.push({ field: "startImage", message: "Add an input image for this model." });
+  }
+  if (caps.requiresEndImage && draft.startImage && !draft.endImage) {
+    issues.push({
+      field: "endImage",
+      message: "This model makes a video between two images: add an end image too.",
+    });
   }
   if (caps.supportsLayered && !draft.layerSource) {
     issues.push({ field: "layerSource", message: "Add an image to split into layers." });

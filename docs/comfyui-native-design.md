@@ -607,9 +607,20 @@ way image models run through image templates.
   kind, and open in the Editor.
 - **Models → Download → Recommended:** ComfyUI's Video, Audio and 3D templates are listed and
   downloaded like image templates; **Use in Create** opens their Create mode.
+- **A video between two pictures:** `media_image` is its first picture and
+  `media_end_image` its last. Both together run the model's workflow for two pictures
+  (Wan 2.2 `flf2v`, MiniMax H3 `fl2va`, LTX, VACE); one picture runs as before.
+  `frame_loaders` reads from the graph which loader takes which: an input named
+  start/first or end/last, a guide at frame 0 or -1, or the first and last place in a
+  batch of frames. Reference and key frame workflows are not such a pair. In the model
+  settings, `media.end_image` says a model has one and `media.needs_end_image` that it
+  runs only with both. An end picture without a start picture, or for a model without
+  such a workflow, is refused with a 400. A workflow that would need another model file
+  that is not installed, or one made for another version (LTX 2.5 for an LTX 2.3 file),
+  does not count.
 - **API:** `POST /api/v1/generation/jobs` takes `video_length`, `video_frame_rate`,
-  `audio_duration`, `media_image`, `media_video`, `media_audio`, `media_model` and
-  `comfy_as_is`; each result has a `kind`. `origin` (`create` or `editor`) says
+  `audio_duration`, `media_image`, `media_end_image`, `media_video`, `media_audio`,
+  `media_model` and `comfy_as_is`; each result has a `kind`. `origin` (`create` or `editor`) says
   which page started a job; API clients leave it out and their jobs are recorded
   as `api`. Create shows, blocks Generate on and stops only its own jobs, per
   workspace and audio engine. Uploads stream to disk: 64 MiB for images

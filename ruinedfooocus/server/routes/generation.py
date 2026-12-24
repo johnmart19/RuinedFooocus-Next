@@ -967,6 +967,21 @@ def _check_audiocpp_job(model_ref, gen_data):
         raise HTTPException(400, " ".join(problems))
 
 
+def _check_end_picture(shared, payload, checkpoint):
+    """400 for a first and last picture the model or the chosen workflow cannot use."""
+    if not (payload.media_image or payload.media_end_image) or payload.comfy_as_is:
+        return
+    from ruinedfooocus.features.generation import comfy_templates
+
+    path = shared.models.get_file("checkpoints", checkpoint) if checkpoint else None
+    settings = comfy_templates.media_settings(path, payload.comfy_template) if path else None
+    problem = comfy_templates.end_image_problem(
+        settings, bool(payload.media_image), bool(payload.media_end_image)
+    )
+    if problem:
+        raise HTTPException(400, problem)
+
+
 def _video_canvas(shared, checkpoint, payload):
     """(width, height) a video model's own workflow uses, for a job that names no size;
     None for other models. The saved size is Create's image size: Chat's videos came out
@@ -1180,6 +1195,9 @@ def job_settings(payload: GenerationJobRequest):
         # The first frame of a video or 3D input image; not an image tool, so no ControlNet settings.
         gen_data["input_image"] = _load_pil(payload.media_image)
         gen_data["media_image_path"] = payload.media_image  # Saved, so Reuse restores it.
+    if payload.media_end_image:
+        gen_data[comfy_templates.END_IMAGE_KEY] = _load_pil(payload.media_end_image)
+        gen_data["media_end_image_path"] = payload.media_end_image
     if payload.media_video:
         from ruinedfooocus.server.routes.media import _resolve_allowed_file
 
@@ -1466,6 +1484,7 @@ def submit_job(payload: GenerationJobRequest, owner) -> dict:
 
     _ensure_ws_listener()
     gen_data = job_settings(payload)
+    _check_end_picture(shared, payload, gen_data["base_model_name"])
     checkpoint, width, height = gen_data["base_model_name"], gen_data["width"], gen_data["height"]
     from ruinedfooocus.features.generation import audiocpp_pipeline
 
@@ -1793,6 +1812,7 @@ def replay_image_metadata(payload: ReplayRequest):
             setup[key] = setup[f"requested_{key}"]
     for path_key, url_key in (
         ("media_image", "media_image_url"),
+        ("media_end_image", "media_end_image_url"),
         ("media_video", "media_video_url"),
         ("media_audio", "media_audio_url"),
         ("media_model", "media_model_url"),

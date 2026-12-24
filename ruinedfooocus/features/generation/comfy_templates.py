@@ -102,6 +102,7 @@ MODEL_3D_LOADERS = ("Load3D", "Load3DAdvanced")
 # Request keys: the kind of result the chosen template makes, and staged input media.
 MEDIA_KEY = "comfy_media"
 MEDIA_IMAGE_KEY = "_comfy_media_image"
+MEDIA_END_IMAGE_KEY = "_comfy_media_end_image"
 MEDIA_VIDEO_KEY = "_comfy_media_video"
 MEDIA_AUDIO_KEY = "_comfy_media_audio"
 MEDIA_MODEL_KEY = "_comfy_media_model"
@@ -152,6 +153,64 @@ def _input_loaders(template_id, with_image=False):
     )
 
 
+# The input a start or an end picture goes to, as ComfyUI's nodes name it.
+_FRAME_INPUT = re.compile(r"^(?:clip_vision_)?(start|first|end|last)(?:_(?:image|frame))?$")
+
+
+def _frame_side(prompt, loader):
+    """Whether a picture is the "first" or the "last" of a video, from where it goes: an
+    input that says so, a guide at frame 0 or -1 (LTX), or its place in the batch of
+    frames that a video starts and ends with (VACE). None when nothing says."""
+    seen, queue = {loader}, [loader]
+    while queue:
+        key = queue.pop(0)
+        for target, node in prompt.items():
+            for name, value in node["inputs"].items():
+                if not (isinstance(value, list) and str(value[0]) == key):
+                    continue
+                if found := _FRAME_INPUT.match(name):
+                    return "first" if found[1] in ("start", "first") else "last"
+                frame = node["inputs"].get("frame_idx")
+                if name == "image" and frame in (0, -1):
+                    return "first" if frame == 0 else "last"
+                if node["class_type"] == "BatchImagesNode":
+                    batch = [item for item in node["inputs"] if item.startswith("images.")]
+                    batch.sort(key=lambda item: int(re.sub(r"\D", "", item) or 0))
+                    if len(batch) > 1 and name in (batch[0], batch[-1]):
+                        return "first" if name == batch[0] else "last"
+                if target not in seen:
+                    seen.add(target)
+                    queue.append(target)
+    return None
+
+
+def _frame_pair(prompt):
+    """(first, last): the two picture loaders of a graph that makes a video between them,
+    or None for any other graph (references, one picture, six key frames)."""
+    loaders = [key for key, node in prompt.items() if node["class_type"] == "LoadImage"]
+    if len(loaders) != 2:
+        return None
+    sides = {_frame_side(prompt, key): key for key in loaders}
+    return (sides["first"], sides["last"]) if set(sides) == {"first", "last"} else None
+
+
+@cache
+def frame_loaders(template_id):
+    """``_frame_pair`` of a video template."""
+    try:
+        if template_kind(template_id) != "video":
+            return None
+        flow = workflow(template_id)
+        return _frame_pair(wt.prune(flow.prompt, result_outputs(flow.prompt, flow.outputs)))
+    except Exception:  # ComfyUI not loaded or a node missing: not runnable here.
+        return None
+
+
+def takes_end_image(template_id):
+    """Whether a workflow makes a video from its first and its last picture."""
+    return bool((media_loader_specs(template_id) or {}).get("end_image"))
+
+
 @remembered("media")
 def _media_loader_specs(template_id):
     try:
@@ -168,6 +227,9 @@ def _media_loader_specs(template_id):
     audios = loaders.count("LoadAudio")
     if images > 1 and takes_views(template_id):
         images = 1
+    end_image = images == 2 and frame_loaders(template_id) is not None
+    if end_image:
+        images = 1  # The start picture; the end picture is an input of its own.
     if images > 1 or videos > 1 or audios > 1:
         return None
     optional = False
@@ -180,6 +242,7 @@ def _media_loader_specs(template_id):
     return {
         "kind": kind,
         "images": images,
+        "end_image": end_image,
         "optional_image": optional,
         "videos": videos,
         "audios": audios,
@@ -190,7 +253,8 @@ def _media_loader_specs(template_id):
 def media_loader_specs(template_id):
     """Input requirements for a video, audio or 3D template Create can run, else None.
 
-    Supports at most one ``LoadImage`` (or optional bypassed ``LoadImage``),
+    Supports at most one ``LoadImage`` (or optional bypassed ``LoadImage``), or the first
+    and last picture of a video (``end_image``),
     at most one ``LoadVideo``, and at most one ``LoadAudio``. A 3D workflow that loads
     each side of a character takes one picture that shows them all (``_use_views``).
     """
@@ -233,8 +297,8 @@ def edit_inputs(template_id):
 
 @lru_cache(maxsize=1024)
 def runs_here(template_id):
-    """Whether a page of RF can run the workflow. Not one that needs two pictures for a
-    video or two recordings: its files would be downloaded for nothing."""
+    """Whether a page of RF can run the workflow. Not one that needs several references for
+    a video or two recordings: its files would be downloaded for nothing."""
     from ruinedfooocus.backends.comfy import template_classes
 
     if safe_template_kind(template_id) in (None, "image"):
@@ -300,14 +364,20 @@ def _rank_template_models(include):
             for node in nodes
             for model in node.get("properties", {}).get("models") or []
         }
-        rank = (len(files), -int(index[template_id].get("usage") or 0), template_id)
+        # A model starts with one picture; the end picture is an extra.
+        rank = (
+            takes_end_image(template_id),
+            len(files),
+            -int(index[template_id].get("usage") or 0),
+            template_id,
+        )
         for node in nodes:
             if node.get("type") in MODEL_LOADERS:
                 for model in node.get("properties", {}).get("models") or []:
                     name = model.get("name")
                     if name not in ranked or rank < ranked[name]:
                         ranked[name] = rank
-    return {name: rank[2] for name, rank in ranked.items()}
+    return {name: rank[-1] for name, rank in ranked.items()}
 
 
 @lru_cache(maxsize=1)
@@ -422,6 +492,15 @@ def _variant_words(name) -> set[str]:
     return {word for word in words if word not in _STORAGE_WORDS}
 
 
+_VERSION = re.compile(r"([a-z]+)[-_ ]?(\d+\.\d+)")
+
+
+def _other_version(name, other) -> bool:
+    """Whether two files name the same model in different versions (LTX 2.3 and 2.5)."""
+    mine, theirs = (dict(_VERSION.findall(Path(str(item)).name.lower())) for item in (name, other))
+    return any(theirs.get(family, version) != version for family, version in mine.items())
+
+
 def closest_variant(candidates, model_name):
     """The templates whose own model file is the same variant as ``model_name``.
 
@@ -440,7 +519,10 @@ def closest_variant(candidates, model_name):
     files = template_classes.load()
     scored = []
     for template_id in candidates:
-        theirs = _variant_words((files.get(template_id) or {}).get("file") or "")
+        own = (files.get(template_id) or {}).get("file") or ""
+        if _other_version(model_name, own):
+            continue
+        theirs = _variant_words(own)
         sizes = {word for word in theirs if _SIZE.match(word)}
         if my_sizes and sizes and not my_sizes & sizes:
             continue
@@ -506,6 +588,11 @@ def template_for(model):
     if kind and safe_template_kind(match) not in (None, kind):
         # A video model a picture workflow also uses (MiniMax H3) is a video model.
         match = _defaults(kind).get(path.name) or _media_defaults(kind).get(path.name) or match
+    # A file made to start from a picture (Hunyuan Video's i2v) shares its class with models
+    # that draw: it ran a text to image workflow.
+    video = _VIDEO_TASK.search(path.name)
+    if not match and video:
+        match = _media_defaults().get(path.name)
     if match:
         return match
     model_class = native_class(path)
@@ -513,11 +600,11 @@ def template_for(model):
         candidates = [
             template_id
             for template_id in template_classes.templates_for(model_class)
-            if text_to_image(template_id)
+            if text_to_image(template_id) and not video
         ] or [
             template_id
             for template_id in template_classes.templates_for(model_class)
-            if from_prompt(template_id)
+            if from_prompt(template_id) and not (video and text_to_image(template_id))
         ]
         if candidates:
             return _by_usage(closest_variant(candidates, path.name))
@@ -530,6 +617,8 @@ def template_for(model):
             for template_id in template_classes.templates_for(model_class)
             if media_inputs(template_id) is not None
         ]
+        plain = [item for item in media_candidates if not takes_end_image(item)]
+        media_candidates = plain or media_candidates
         if media_candidates:
             return _by_usage(closest_variant(media_candidates, path.name))
     if model_class and _relative(path, "checkpoints") is not None:
@@ -551,8 +640,9 @@ def model_kind(model):
         return "image"
 
 
-def media_template_for(model, with_image, with_video=False, with_audio=False):
-    """The model's most used media template matching the requested input media."""
+def media_template_for(model, with_image, with_video=False, with_audio=False, with_end=False):
+    """The model's most used media template matching the requested input media.
+    ``with_end``: the image is the first picture of the video and there is a last one."""
     from ruinedfooocus.backends.comfy import template_classes
 
     task = _VIDEO_TASK.search(Path(str(model)).name)
@@ -578,6 +668,12 @@ def media_template_for(model, with_image, with_video=False, with_audio=False):
         has_audios = bool(specs["audios"]) if specs else False
         if has_videos != bool(with_video) or has_audios != bool(with_audio):
             continue
+        if bool(specs and specs.get("end_image")) != bool(with_end):
+            continue
+        if with_end and _other_version(
+            model, (template_classes.load().get(template_id) or {}).get("file") or ""
+        ):
+            continue  # An extra input: better none than the workflow of another model.
         fits = (found[1] == 1 or found[2]) if with_image else found[1] == 0
         if fits and not brings_another(template_id):
             candidates.append(template_id)
@@ -605,6 +701,8 @@ def media_ways(model) -> list[list[str]]:
                             if used
                         ]
                     )
+    if ["image"] not in ways and media_template_for(model, True, with_end=True):
+        ways.append(["image"])  # Made for a first and a last picture only.
     return ways
 
 
@@ -672,8 +770,16 @@ def media_settings(model, picked=""):
     else:
         ways = media_ways(model)
     needs, accepts = _requirements(ways)
+    if picked:
+        end_image = needs_end = bool(specs.get("end_image"))
+    else:
+        end_image = bool(media_template_for(model, True, with_end=True))
+        needs_end = end_image and "image" in needs and not media_template_for(model, True)
     return {
         **fields,
+        # A second picture the video ends on; whether the model runs only with it.
+        "end_image": end_image,
+        "needs_end_image": needs_end,
         "from_image": "image" in accepts,
         "from_prompt": [] in ways,
         "from_video": "video" in accepts,
@@ -748,6 +854,21 @@ def _use_views(prompt, name, files):
             sample = str(node["inputs"].get("image"))
             side = next((view for view in files if f"_{view}_image" in sample), None)
             node["inputs"]["image"] = files[side] if side else name
+
+
+# The last picture of a video (an image), beside the first in ``input_image``.
+END_IMAGE_KEY = "end_image"
+
+
+def end_image_problem(settings, with_image, with_end):
+    """Why a job's first and last picture cannot run with these ``media_settings``."""
+    if with_end and not (settings or {}).get("end_image"):
+        return "This model or workflow cannot end a video on a chosen image. Remove the end image."
+    if with_end and not with_image:
+        return "Add a start image: a video cannot be made from its end image alone."
+    if with_image and not with_end and (settings or {}).get("needs_end_image"):
+        return "This model makes a video between two images: add an end image too."
+    return None
 
 
 def media_image(data):
@@ -2133,7 +2254,10 @@ def _class_workflows(model_class, kind="image"):
                 template_id,
                 entry.get("title") or template_id,
                 # One picture shows every side a multi-view 3D workflow loads.
-                1 if takes_views(template_id) else len(image_loaders(template_id)),
+                # An end picture is an input of its own.
+                1
+                if takes_views(template_id) or takes_end_image(template_id)
+                else len(image_loaders(template_id)),
             )
         )
     return tuple((template_id, title, images) for _, template_id, title, images in sorted(found))
@@ -5392,6 +5516,8 @@ def compose(template_id, model_path, data, loras=(), components=None):
             raise ValueError("RuinedFooocus cannot fill this workflow's inputs yet")
         if specs["images"] and not media_image_name:
             raise ValueError("this workflow starts from an image: add one")
+        if specs.get("end_image") and not data.get(MEDIA_END_IMAGE_KEY):
+            raise ValueError("this workflow ends on a second picture: add an end picture")
         if specs["videos"] and not media_video_name:
             raise ValueError("this workflow needs an input video: add one")
         if specs["audios"] and not media_audio_name:
@@ -5550,6 +5676,10 @@ def compose(template_id, model_path, data, loras=(), components=None):
         _use_less_memory(prompt)
     if data.get(VIEWS_KEY):
         _use_views(prompt, media_image_name, data[VIEWS_KEY])
+    elif media_image_name and data.get(MEDIA_END_IMAGE_KEY) and frame_loaders(template_id):
+        first, last = frame_loaders(template_id)
+        prompt[first]["inputs"]["image"] = media_image_name
+        prompt[last]["inputs"]["image"] = data[MEDIA_END_IMAGE_KEY]
     elif media_image_name:
         for node in prompt.values():
             if node["class_type"] == "LoadImage":
@@ -6235,8 +6365,18 @@ def _candidate(data, values=None):
         with_image = media_image(data) is not None
         with_video = bool(data.get("media_video_path"))
         with_audio = bool(data.get("media_audio_path"))
-        template = chosen_workflow(data, model_path) or media_template_for(
-            model_path, with_image, with_video=with_video, with_audio=with_audio
+        with_end = data.get(END_IMAGE_KEY) is not None
+        chosen = chosen_workflow(data, model_path)
+        if problem := end_image_problem(
+            media_settings(model_path, chosen or ""), with_image, with_end
+        ):
+            return problem
+        template = chosen or media_template_for(
+            model_path,
+            with_image,
+            with_video=with_video,
+            with_audio=with_audio,
+            with_end=with_end,
         )
         if template and data.get(WORKFLOW_KEY):
             settings = media_settings(model_path, template)
@@ -6770,6 +6910,12 @@ def staged_sources(data):
                 image.convert("RGB").save(dest)
                 temp_files.append(dest)
                 staged[MEDIA_IMAGE_KEY] = name
+            if data.get(END_IMAGE_KEY) is not None:
+                name = f"rf-media-{uuid.uuid4().hex}.png"
+                dest = folder / name
+                data[END_IMAGE_KEY].convert("RGB").save(dest)
+                temp_files.append(dest)
+                staged[MEDIA_END_IMAGE_KEY] = name
             if video_path:
                 src = Path(video_path)
                 name = f"rf-media-{uuid.uuid4().hex}{src.suffix or '.mp4'}"

@@ -68,7 +68,12 @@ export function MediaInputs({
                 accept="image/*"
                 field="endImage"
                 pickFromGallery
-                hint={`${t("Optional.")} ${t("The clip ends on this picture.")}`}
+                required={caps.requiresEndImage}
+                hint={
+                  caps.requiresEndImage
+                    ? t("The clip ends on this picture.")
+                    : `${t("Optional.")} ${t("The clip ends on this picture.")}`
+                }
                 value={draft.endImage ?? null}
                 onChange={(endImage) => onUpdateDraft({ endImage })}
               />

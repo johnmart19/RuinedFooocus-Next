@@ -4994,5 +4994,8 @@
   "generation.end_image": "Obraz końcowy",
   "generation.the_clip_ends_on_this_picture": "Klip kończy się tym obrazem.",
   "Edits take English instructions in AuK's wording. The Flash Q8_0 version only clones and edits: its text to speech reads out the voice description.": "Edycja wymaga poleceń po angielsku w sformułowaniach AuK. Wersja Flash Q8_0 tylko klonuje i edytuje: przy zamianie tekstu na mowę czyta też opis głosu.",
-  "Not tested here": "Nie testowano tutaj"
+  "Not tested here": "Nie testowano tutaj",
+  "This model or workflow cannot end a video on a chosen image. Remove the end image.": "Ten model lub workflow nie może zakończyć filmu na wybranym obrazie. Usuń obraz końcowy.",
+  "Add a start image: a video cannot be made from its end image alone.": "Dodaj obraz początkowy: z samego obrazu końcowego nie da się zrobić filmu.",
+  "This model makes a video between two images: add an end image too.": "Ten model tworzy film między dwoma obrazami: dodaj też obraz końcowy."
 }

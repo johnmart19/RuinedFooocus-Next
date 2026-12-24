@@ -147,6 +147,7 @@ class GenerationJobRequest(BaseModel):
     # Pages show and stop only their own jobs.
     origin: str | None = Field(default=None, pattern=r"^(create|editor|chat)$")
     media_image: str | None = None
+    media_end_image: str | None = None  # The last picture of a video that starts from media_image.
     media_video: str | None = None
     media_audio: str | None = None
     media_voice: str | None = None

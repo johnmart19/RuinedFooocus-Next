@@ -576,6 +576,7 @@ class AudioAnd3DTests(unittest.TestCase):
                         {
                             "kind": "video",
                             "images": 0,
+                            "end_image": False,
                             "optional_image": False,
                             "videos": 1,
                             "audios": 1,

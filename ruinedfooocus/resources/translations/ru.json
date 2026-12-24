@@ -4994,5 +4994,8 @@
   "generation.end_image": "Конечное изображение",
   "generation.the_clip_ends_on_this_picture": "Клип заканчивается этим изображением.",
   "Edits take English instructions in AuK's wording. The Flash Q8_0 version only clones and edits: its text to speech reads out the voice description.": "Для правок нужны английские указания в формулировках AuK. Версия Flash Q8_0 только клонирует и редактирует: при озвучивании текста она читает и описание голоса.",
-  "Not tested here": "Здесь не проверено"
+  "Not tested here": "Здесь не проверено",
+  "This model or workflow cannot end a video on a chosen image. Remove the end image.": "Эта модель или рабочий процесс не может закончить видео выбранным изображением. Уберите конечное изображение.",
+  "Add a start image: a video cannot be made from its end image alone.": "Добавьте начальное изображение: из одного конечного видео не создать.",
+  "This model makes a video between two images: add an end image too.": "Эта модель создаёт видео между двумя изображениями: добавьте и конечное."
 }

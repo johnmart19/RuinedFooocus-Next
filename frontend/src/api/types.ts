@@ -318,6 +318,8 @@ export interface MediaSettings {
   from_audio?: boolean;
   /** A video model that also takes the clip's last picture (with a start image). */
   end_image?: boolean;
+  /** It runs only with both, a start and an end image. */
+  needs_end_image?: boolean;
   /** Input media ("image", "video", "audio") every runnable template loads. */
   needs?: string[];
   /** Input media at least one runnable template loads. */

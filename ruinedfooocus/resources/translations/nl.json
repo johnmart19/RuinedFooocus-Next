@@ -4994,5 +4994,8 @@
   "generation.end_image": "Eindafbeelding",
   "generation.the_clip_ends_on_this_picture": "De clip eindigt met deze afbeelding.",
   "Edits take English instructions in AuK's wording. The Flash Q8_0 version only clones and edits: its text to speech reads out the voice description.": "Bewerkingen vragen Engelse instructies in de formulering van AuK. De Flash Q8_0-versie kan alleen klonen en bewerken: bij tekst naar spraak leest ze ook de stembeschrijving voor.",
-  "Not tested here": "Hier niet getest"
+  "Not tested here": "Hier niet getest",
+  "This model or workflow cannot end a video on a chosen image. Remove the end image.": "Dit model of deze workflow kan een video niet op een gekozen afbeelding laten eindigen. Verwijder de eindafbeelding.",
+  "Add a start image: a video cannot be made from its end image alone.": "Voeg een startafbeelding toe: met alleen een eindafbeelding kan geen video worden gemaakt.",
+  "This model makes a video between two images: add an end image too.": "Dit model maakt een video tussen twee afbeeldingen: voeg ook een eindafbeelding toe."
 }
