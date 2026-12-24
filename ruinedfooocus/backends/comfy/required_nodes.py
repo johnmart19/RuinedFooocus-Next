@@ -123,6 +123,8 @@ GRAPH_EDIT_NODES = frozenset(
         "GetImageSize",
         "GrowMask",
         "ImageToMask",
+        "MaskComposite",
+        "ThresholdMask",
         "InvertMask",
         "MaskToImage",
         "ImageBlur",

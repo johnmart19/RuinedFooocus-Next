@@ -30,7 +30,10 @@ class MeshFaceTests(unittest.TestCase):
         }
         prompt, outputs = mesh_face.redraw_graph("a.glb", (0.1, 0, 0.4), "mask.png", drawing, ["4"])
         self.assertEqual(prompt["2"]["inputs"]["pixels"], ["face:head", 0])
-        bake = prompt["face:bake"]["inputs"]
+        bake = prompt["face:colour"]["inputs"]
+        paint = prompt["face:paint"]["inputs"]
+        self.assertEqual(paint["destination"], ["face:old", 0])
+        self.assertEqual(prompt["face:area"]["inputs"]["images"], ["face:mask_file", 0])
         self.assertEqual(bake["images"], ["3", 0])
         self.assertEqual(bake["camera_info"], prompt["face:head"]["inputs"]["camera_info"])
         self.assertNotIn("1", prompt)

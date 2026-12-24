@@ -11,6 +11,7 @@ from pathlib import Path
 DISTANCE = 2.0  # In mesh units: 1 is the model's bounding-sphere diameter.
 VIEW = 1024
 HEAD = 2.3  # The view's height in face heights.
+BAND_SIZE, BAND = 2048, 5  # The band's width in pixels at that texture size.
 
 
 class NoFace(ValueError):
@@ -114,7 +115,17 @@ def face_mask(box, view, size):
     return mask.filter(ImageFilter.GaussianBlur(VIEW / 40))
 
 
-def redraw_graph(model_file, view, mask_file, drawing, drawing_outputs):
+def _scaled(image, size):
+    return {
+        "image": image,
+        "upscale_method": "bilinear",
+        "width": size,
+        "height": size,
+        "crop": "disabled",
+    }
+
+
+def redraw_graph(model_file, view, mask_file, drawing, drawing_outputs, size=8192):
     """``drawing``: an image-to-image graph whose source picture is replaced by the head's
     view; its result is painted onto the model's texture, which is saved as a picture."""
     prompt = dict(drawing)
@@ -137,25 +148,66 @@ def redraw_graph(model_file, view, mask_file, drawing, drawing_outputs):
     for key in drawing_outputs:
         prompt.pop(key, None)
     prompt["face:mask_file"] = {"class_type": "LoadImage", "inputs": {"image": mask_file}}
-    prompt["face:mask"] = {
-        "class_type": "ImageToMask",
-        "inputs": {"image": ["face:mask_file", 0], "channel": "red"},
-    }
-    prompt["face:bake"] = {
-        "class_type": "BakeTextureFromViews",
+    # Baked with a mask, spots the camera sees at a grazing angle (eyelids, nostrils) keep
+    # the old texture: its smeared lines stayed as dark streaks. So the new view and the
+    # face's area are both grown over what is not seen, then the one is laid on by the other.
+    for name, picture in (("colour", drawn), ("area", ["face:mask_file", 0])):
+        prompt[f"face:{name}"] = {
+            "class_type": "BakeTextureFromViews",
+            "inputs": {
+                "mesh": mesh,
+                "images": picture,
+                "camera_info": camera,
+                "resolution": 0,
+                "blend_exponent": 4.0,
+                "fill_unseen": True,
+            },
+        }
+    # Only a narrow band around what the camera saw: grown further, the face's colours
+    # reach the back of the head. Widened at a small size, which is quick.
+    steps = (
+        ("seen", "ThresholdMask", {"mask": ["face:colour", 1], "value": 0.02}),
+        ("seen_image", "MaskToImage", {"mask": ["face:seen", 0]}),
+        ("seen_small", "ImageScale", _scaled(["face:seen_image", 0], BAND_SIZE)),
+        ("small", "ImageToMask", {"image": ["face:seen_small", 0], "channel": "red"}),
+        (
+            "wider",
+            "GrowMask",
+            {"mask": ["face:small", 0], "expand": BAND, "tapered_corners": True},
+        ),
+        ("wider_image", "MaskToImage", {"mask": ["face:wider", 0]}),
+        ("wider_full", "ImageScale", _scaled(["face:wider_image", 0], size)),
+        ("near", "ImageToMask", {"image": ["face:wider_full", 0], "channel": "red"}),
+        ("where", "ImageToMask", {"image": ["face:area", 0], "channel": "red"}),
+        (
+            "mask",
+            "MaskComposite",
+            {
+                "destination": ["face:where", 0],
+                "source": ["face:near", 0],
+                "x": 0,
+                "y": 0,
+                "operation": "multiply",
+            },
+        ),
+    )
+    for name, kind, inputs in steps:
+        prompt[f"face:{name}"] = {"class_type": kind, "inputs": inputs}
+    prompt["face:old"] = {"class_type": "MeshTextureToImage", "inputs": {"mesh": mesh}}
+    prompt["face:paint"] = {
+        "class_type": "ImageCompositeMasked",
         "inputs": {
-            "mesh": mesh,
-            "images": drawn,
-            "camera_info": camera,
-            "resolution": 0,
-            "blend_exponent": 4.0,
-            "fill_unseen": False,
+            "destination": ["face:old", 0],
+            "source": ["face:colour", 0],
+            "x": 0,
+            "y": 0,
+            "resize_source": False,
             "mask": ["face:mask", 0],
         },
     }
     prompt["face:save"] = {
         "class_type": "SaveImage",
-        "inputs": {"images": ["face:bake", 0], "filename_prefix": "rf-face"},
+        "inputs": {"images": ["face:paint", 0], "filename_prefix": "rf-face"},
     }
     return prompt, ["face:save"]
 
@@ -194,6 +246,20 @@ def with_texture(source, texture, target):
     image["mimeType"] = "image/png"
     document["buffers"][0]["byteLength"] = len(packed)
     _write_glb(Path(target), document, bytes(packed))
+
+
+def texture_size(source):
+    """The colour picture's side in pixels."""
+    import io
+
+    from PIL import Image
+
+    from ruinedfooocus.features.generation.mesh_tools_pipeline import _read_glb
+
+    document, binary = _read_glb(Path(source).read_bytes())
+    view = document["bufferViews"][_texture_view(document)[1]]
+    start = view.get("byteOffset", 0)
+    return max(Image.open(io.BytesIO(binary[start : start + view["byteLength"]])).size)
 
 
 def has_texture(source):
@@ -269,7 +335,10 @@ def run(source, values, gen_data, run_graph):
                 },
             }
             drawing, outputs = comfy_templates.build(template, path, data)
-            textures = run_graph(*redraw_graph(model_file, view, mask_file, drawing, outputs))
+            graph = redraw_graph(
+                model_file, view, mask_file, drawing, outputs, texture_size(source)
+            )
+            textures = run_graph(*graph)
         finally:
             (folder / mask_file).unlink(missing_ok=True)
     texture = Path(textures[0])
