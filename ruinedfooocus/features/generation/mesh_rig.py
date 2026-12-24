@@ -44,6 +44,9 @@ BONE_HIERARCHY: tuple[tuple[str, str | None], ...] = (
     ("Foot.R", "LowerLeg.R"),
 )
 
+ARM_BONES = ("UpperArm", "LowerArm", "Hand")
+ARM_RADIUS = 0.035  # Of the height: a sleeve's half width.
+
 BONE_INDEX = {name: i for i, (name, _) in enumerate(BONE_HIERARCHY)}
 
 
@@ -272,7 +275,13 @@ def detect_humanoid_skeleton(
                 hand_tail = tip_pos
                 # Measure actual elbow centerline at midpoint of signed_x.
                 mid_x = 0.5 * (shoulder_x + float(abs(hand_head[0] - cx)))
-                mid_band = arm_pts[np.abs(signed_x - mid_x) <= 0.045 * height]
+                # Near the line from shoulder to hand: a wide skirt below the arm took the elbow.
+                along = (mid_x - shoulder_x) / max(abs(hand_head[0] - cx) - shoulder_x, 1e-6)
+                line_y = ua_head[1] + along * (hand_head[1] - ua_head[1])
+                mid_band = arm_pts[
+                    (np.abs(signed_x - mid_x) <= 0.045 * height)
+                    & (np.abs(arm_pts[:, 1] - line_y) <= 0.08 * height)
+                ]
                 if len(mid_band) >= 8:
                     la_head = np.array(
                         [
@@ -295,13 +304,18 @@ def detect_humanoid_skeleton(
                 )
                 continue
 
-        # Standing fallback: arms hanging close to sides.
-        la_head = np.array(
-            [cx + side * (shoulder_x * 1.15), min_y + 0.62 * height, center_z(0.58, 0.66)]
-        )
-        hand_head = np.array(
-            [cx + side * (shoulder_x * 1.18), min_y + 0.49 * height, center_z(0.45, 0.53)]
-        )
+        # Standing fallback: arms hanging close to sides, so they are the outermost part.
+        def beside(level: float, usual: float, side: float = side) -> np.ndarray:
+            band = pos[np.abs(yn - level) <= 0.03]
+            out = (band[:, 0] - cx) * side
+            edge = float(np.percentile(out, 98)) if len(band) >= 8 else 0.0
+            x = float(np.clip(edge - 0.025 * height, usual, 0.2 * height))
+            near = band[np.abs(out - x) <= 0.03 * height]
+            z = _median_or(near[:, 2], center_z(level - 0.04, level + 0.04))
+            return np.array([cx + side * x, min_y + level * height, z])
+
+        la_head = beside(0.62, shoulder_x * 1.15)
+        hand_head = beside(0.49, shoulder_x * 1.18)
         arm_drop_angles.append(80.0)
         arm_data[suffix] = (sh_start, ua_head, la_head, hand_head, 0.07 * height)
 
@@ -479,6 +493,10 @@ def compute_skin_weights(
                 # Use the tight inner 35% of vertices closest to the bone as seeds so
                 # boundary vertices near joints get smooth geodesic transitions.
                 thresh = float(np.percentile(d_euc[owned, b], 35))
+                if BONE_HIERARCHY[b][0].startswith(ARM_BONES):
+                    # What merely hangs beside an arm (a skirt, long hair) is not the arm.
+                    closest = float(d_euc[owned, b].min())
+                    thresh = min(thresh, max(ARM_RADIUS * skeleton.height, closest))
                 seeds = owned[d_euc[owned, b] <= max(thresh, 1e-4)]
                 if len(seeds) > 0:
                     owned = seeds

@@ -161,6 +161,29 @@ class MeshRigTests(unittest.TestCase):
             ).reshape(-1, 4)
             np.testing.assert_array_equal(j_arr[:8], j_arr[-8:])
 
+    def test_a_wide_skirt_is_not_taken_for_the_arms(self):
+        def cloud(low, high, count):
+            return np.random.default_rng(3).uniform(low, high, (count, 3))
+
+        def limb(start, end, count=600):
+            along = np.linspace(0, 1, count)[:, None]
+            middle = np.array(start) + along * (np.array(end) - np.array(start))
+            return middle + cloud((-0.03,) * 3, (0.03,) * 3, count)
+
+        parts = [
+            cloud((-0.12, 0.9, -0.08), (0.12, 1.35, 0.08), 1500),
+            cloud((-0.09, 1.38, -0.09), (0.09, 1.65, 0.09), 800),
+            cloud((-0.32, 0.72, -0.2), (0.32, 0.9, 0.2), 6000),  # The skirt.
+        ]
+        for side in (1, -1):
+            parts.append(limb((side * 0.17, 1.33, 0), (side * 0.42, 0.93, 0)))
+            parts.append(limb((side * 0.08, 0.72, 0), (side * 0.08, 0.0, 0)))
+        spec = mesh_rig.detect_humanoid_skeleton(np.concatenate(parts))
+        for suffix in ("L", "R"):
+            elbow = spec.heads[mesh_rig.BONE_INDEX[f"LowerArm.{suffix}"]][1]
+            hand = spec.heads[mesh_rig.BONE_INDEX[f"Hand.{suffix}"]][1]
+            self.assertGreater(elbow, hand + 0.04)
+
     def test_mesh_tools_registers_rig_action(self):
         from ruinedfooocus.features.image_processing import mesh_tools
 
