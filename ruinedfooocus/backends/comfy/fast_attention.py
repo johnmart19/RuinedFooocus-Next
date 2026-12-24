@@ -5,8 +5,6 @@ other helpers too. RF gives it to the diffusion models it was compared on (FAMIL
 one by one, so everything else keeps PyTorch's attention.
 """
 
-import logging
-
 # One call on an RX 7900 XTX handles about 1.6e13 products a second, twice what PyTorch's
 # attention does: a part of this size takes it about 12 ms (comfy_compat.ATTENTION_PART).
 PART = 2.0e11
@@ -81,7 +79,7 @@ def install() -> bool:
         options = patcher.model_options.setdefault("transformer_options", {})
         if "optimized_attention_override" not in options and _wanted(patcher):
             patcher.set_model_optimized_attention(int8)
-            logging.info("Faster INT8 attention for this model.")
+            print("Attention for this model: INT8 (faster)", flush=True)
         return patcher
 
     load_model = comfy.sd.load_diffusion_model_state_dict
