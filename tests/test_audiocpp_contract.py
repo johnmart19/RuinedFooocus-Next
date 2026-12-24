@@ -845,7 +845,12 @@ class AudioCppContractTests(unittest.TestCase):
         package = _package(
             "chatterbox_turbo_f16", "Chatterbox-Turbo-GGUF", "chatterbox-turbo-f16.gguf"
         )
-        spec = {"family": "chatterbox_turbo", "package_defaults": HF, "packages": [package]}
+        spec = {
+            "family": "chatterbox_turbo",
+            "tasks": ["tts"],
+            "package_defaults": HF,
+            "packages": [package],
+        }
         with patch.object(runtime, "specs", return_value=[spec]):
             self.assertFalse(models.catalogue()[0]["packages"][0]["available"])
             self.published = set(package["files"])

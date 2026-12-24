@@ -509,13 +509,13 @@ Ordered by value. Each item names where to start.
    run against audio.cpp `main` (171 families) passes. Simulated installs are not
    live runs. Still to run live, smallest first:
 
-   | What                   | Smallest model                        | Download     | Needs                                                                                   | Passes when                                                                                 |
-   | ---------------------- | ------------------------------------- | ------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-   | Fixed adapter          | Qwen3-ASR 0.6B (installed)            | adapter only | an audio.cpp LoRA for it                                                                | transcript changes with the adapter, None restores the base result, strength change reloads |
-   | Drama 3 switching      | Drama3-small IQ3_XXS (installed)      | adapter only | audio.cpp release newer than v0.9.8-mr3-acemusic (main 0dfe49b has it), a tower adapter | A, B, A, None in one session with no reload; the digest in each request                     |
-   | Music from a score     | SoulX-Singer SVS Q8_0                 | 1.1 GB       | reference and target metadata JSON                                                      | singing follows the score                                                                   |
-   | Other Talking Video    | LatentSync Q8_0                       | several GB   | FFmpeg on PATH                                                                          | MP4 with lip-synced frames and the driving audio                                            |
-   | Streaming design/clone | Irodori v4 Small, Drama 3 (installed) | none         | —                                                                                       | chunks play before completion; Stop cancels                                                 |
+   | What                   | Smallest model                        | Download     | Needs                                         | Passes when                                                                                 |
+   | ---------------------- | ------------------------------------- | ------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------- |
+   | Fixed adapter          | Qwen3-ASR 0.6B (installed)            | adapter only | an audio.cpp LoRA for it                      | transcript changes with the adapter, None restores the base result, strength change reloads |
+   | Drama 3 switching      | Drama3-small IQ3_XXS (installed)      | adapter only | audio.cpp v0.9.9 (installed), a tower adapter | A, B, A, None in one session with no reload; the digest in each request                     |
+   | Music from a score     | SoulX-Singer SVS Q8_0                 | 1.1 GB       | reference and target metadata JSON            | singing follows the score                                                                   |
+   | Other Talking Video    | LatentSync Q8_0                       | several GB   | FFmpeg on PATH                                | MP4 with lip-synced frames and the driving audio                                            |
+   | Streaming design/clone | Irodori v4 Small, Drama 3 (installed) | none         | —                                             | chunks play before completion; Stop cancels                                                 |
 
    Fish Drama 3 per-request adapters run against audio.cpp main's spec in tests
    (fixtures); the installed release declares no adapter slot for Drama 3, so the

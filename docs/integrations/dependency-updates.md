@@ -103,7 +103,7 @@ a GPU validation run. Check the upstream release before raising a pin:
 | ComfyUI packages           | `repositories/ComfyUI/requirements.txt` (frontend, templates, kitchen, aimdo)           | move with the ComfyUI revision; never pin them in `pip/modules.txt`                            |
 | llama.cpp native builds    | `VERSION` in `ruinedfooocus/backends/llama/llama_installer.py`                          | `ggml-org/llama.cpp` numbered `bNNNNN` builds; stable channel uses the latest `vX.Y.Z` release |
 | xllamacpp                  | `XLLAMACPP_VERSION`/`XLLAMACPP_LLAMA_TAG` in `ruinedfooocus/packaging/gpu_installer.py` | `xorbitsai/xllamacpp` releases (`vYYYY.MM.<llama build>`)                                      |
-| audio.cpp, Sculta          | not pinned: `RELEASE_API` follows the latest GitHub release                             | `0xShug0/audio.cpp`, `wrong-nebula/sculta`                                                     |
+| audio.cpp, Sculta          | not pinned: `RELEASE_API` follows the latest release (audio.cpp checked with v0.9.9)    | `0xShug0/audio.cpp`, `wrong-nebula/sculta`                                                     |
 | PyTorch ROCm/CUDA/XPU      | `ruinedfooocus/packaging/runtime_bundles.py`                                            | the vendor wheel index named in each bundle                                                    |
 
 The update channels in [native-updates.md](native-updates.md) can move ComfyUI,

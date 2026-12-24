@@ -1,8 +1,11 @@
 """The small tables that fit audio.cpp's specs to its models: which find the language,
 which read it, what each task can use, and what RF verified. Stand-in specs, no weights."""
 
+import array
+import base64
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -272,6 +275,78 @@ class TaskRuleTests(RuleTestCase):
         self.assertEqual(labels, ["Voice Conversation", "Audio Enhancement"])
 
 
+class SpeakerAndBeatTests(RuleTestCase):
+    def test_two_recordings_are_compared_by_their_voices(self):
+        limits = models.SAME_VOICE["wespeaker"]
+        same = server.same_voice([1.0, 0.0], [0.9, 0.436], limits)
+        self.assertEqual(same, "Probably the same voice. Similarity: 90%.")
+        self.assertIn("different", server.same_voice([1.0, 0.0], [-0.1, 0.99], limits))
+        self.assertIn("Not certain", server.same_voice([1.0, 0.0], [0.5, 0.866], limits))
+        payload = base64.b64encode(array.array("f", [0.6, 0.8]).tobytes()).decode()
+        result = {"artifacts": [{"kind": "speaker_embedding", "payload": payload}]}
+        self.assertAlmostEqual(server.voice_embedding(result)[1], 0.8, places=5)
+        with self.assertRaisesRegex(RuntimeError, "too short"):
+            server.voice_embedding({"artifacts": []})
+        self.specs = [_spec("wespeaker", ["speaker"])]
+        settings = models.model_settings("wespeaker_q8_0@speaker")
+        self.assertEqual((settings["route"], settings["needs_voice_ref"]), ("spk", True))
+
+    def test_only_the_start_of_a_long_recording_is_compared(self):
+        with tempfile.TemporaryDirectory() as folder:
+            clip = Path(folder) / "clip.wav"
+            with wave.open(str(clip), "wb") as out:
+                out.setnchannels(1)
+                out.setsampwidth(2)
+                out.setframerate(100)
+                out.writeframes(b"\0\0" * 500)
+            self.assertIsNone(server.first_seconds(clip, 5, Path(folder)))
+            with wave.open(str(server.first_seconds(clip, 2, Path(folder)))) as short:
+                self.assertEqual(short.getnframes(), 200)
+
+    def test_beats_are_read_as_a_tempo_and_bars(self):
+        self.specs = [_spec("beat_this", ["midi"])]
+        self.assertEqual(
+            models.package_tasks(self.specs[0], self.specs[0]["packages"][0]), ["beats"]
+        )
+        output = {
+            "schema": "beat_this.beats.v1",
+            "data": {"beats": [0.5, 1.0, 1.5, 2.0], "downbeats": [0.5, 1.5]},
+        }
+        self.assertEqual(
+            server.readable(None, {"output": output}),
+            "Tempo: about 120 BPM. A line per bar, in seconds:\n0.50  1.00\n1.50  2.00",
+        )
+
+    def test_a_family_rf_has_no_use_for_is_not_listed(self):
+        self.specs = [_spec("new", ["unknown_task"]), _spec("sidon", ["s2s"])]
+        with (
+            patch.object(runtime, "installed", return_value={"backend": "vulkan"}),
+            patch.object(runtime, "rocm_possible", return_value=False),
+        ):
+            self.assertEqual([row["family"] for row in models.catalogue()], ["sidon"])
+
+    def test_each_file_of_a_package_downloads_into_its_own_folder(self):
+        spec = _spec("voices", ["tts"])
+        spec["packages"][0]["files"] = ["model.gguf", "voice.safetensors"]
+        self.specs = [spec]
+
+        def transfer(url, staging, _progress, _event):
+            # As the real transfer: other finished files in its folder are stale.
+            for stale in Path(staging).glob("*.complete"):
+                stale.unlink()
+            path = Path(staging) / f"{url.rsplit('/', 1)[1]}.complete"
+            path.write_bytes(b"data")
+            return str(path)
+
+        with (
+            patch.object(models, "missing_files", return_value=[]),
+            patch("ruinedfooocus.core.hub_download._transfer_hub_file", side_effect=transfer),
+        ):
+            models.install("voices_q8_0")
+        self.assertTrue(models.is_installed(spec["packages"][0]))
+        self.addCleanup(models._DOWNLOADS.pop, "voices_q8_0", None)
+
+
 class VerifiedTests(unittest.TestCase):
     def test_only_the_recorded_gpu_builds_and_families_are_verified(self):
         record = {"gpu_vendor": "amd", "backends": ["vulkan"], "families": ["fam", "vibeasr"]}
@@ -306,6 +381,30 @@ class VerifiedTests(unittest.TestCase):
         ):
             runtime.install_rocm()
         self.assertEqual(asked, [f"{runtime.RELEASES_API}/tags/v1"])
+
+
+class EmptyFolderTests(unittest.TestCase):
+    def test_only_empty_folders_inside_the_models_folder_go(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        from ruinedfooocus.backends.audiocpp import models
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "audio_cpp"
+            (root / "Kokoro" / "voices").mkdir(parents=True)
+            (root / "Whisper").mkdir()
+            (root / "Whisper" / "model.gguf").write_bytes(b"x")
+            outside = Path(folder) / "other"
+            outside.mkdir()
+            with patch.object(models, "models_root", return_value=root):
+                models._drop_empty(root / "Kokoro" / "voices")
+                models._drop_empty(root / "Whisper")
+                models._drop_empty(outside)
+                models._drop_empty(root)
+            self.assertEqual([item.name for item in root.iterdir()], ["Whisper"])
+            self.assertTrue(outside.is_dir())
 
 
 if __name__ == "__main__":

@@ -4915,5 +4915,8 @@
   "Cleaner structure": "더 깔끔한 구조",
   "Line width": "선 두께",
   "Change a picture": "이미지 바꾸기",
-  "Motion path (JSON)": "움직임 경로(JSON)"
+  "Motion path (JSON)": "움직임 경로(JSON)",
+  "Compare Voices": "목소리 비교",
+  "Beat Tracking": "박자 찾기",
+  "audio.cpp's Vulkan backend lacks an operation this model needs (CONCAT).": "audio.cpp의 Vulkan 백엔드에는 이 모델에 필요한 연산(CONCAT)이 없습니다."
 }

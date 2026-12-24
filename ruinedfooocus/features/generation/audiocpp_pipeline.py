@@ -571,6 +571,25 @@ class pipeline:
             if options:
                 request["options"] = options
 
+            if task == "speaker":
+                voices = []
+                try:
+                    for clip in (request["audio"], request["voice_ref"]):
+                        short = server.first_seconds(Path(clip), models.SPEAKER_SECONDS, cache)
+                        if short:
+                            temp_wavs.append(short)
+                        one = {"audio": str((short or Path(clip)).resolve())}
+                        voices.append(
+                            server.voice_embedding(infer(server.run_task, server_id, one, stopped))
+                        )
+                except InterruptedError:
+                    worker.check_interrupt(gen_data)  # reports the job as cancelled
+                    raise
+                limits = models.SAME_VOICE[settings["family_id"]]
+                report(server.same_voice(*voices, limits))
+                if callback is not None:
+                    callback(1, 0, 0, 1, None)
+                return []
             if streaming:
                 try:
                     result = infer(server.stream_task, server_id, request, play, stopped)

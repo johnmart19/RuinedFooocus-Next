@@ -4915,5 +4915,8 @@
   "Cleaner structure": "Structure plus nette",
   "Line width": "Épaisseur du trait",
   "Change a picture": "Modifier une image",
-  "Motion path (JSON)": "Trajectoire (JSON)"
+  "Motion path (JSON)": "Trajectoire (JSON)",
+  "Compare Voices": "Comparer des voix",
+  "Beat Tracking": "Repérer le tempo",
+  "audio.cpp's Vulkan backend lacks an operation this model needs (CONCAT).": "Il manque au backend Vulkan d’audio.cpp une opération dont ce modèle a besoin (CONCAT)."
 }

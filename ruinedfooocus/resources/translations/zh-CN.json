@@ -4915,5 +4915,8 @@
   "Cleaner structure": "更清晰的结构",
   "Line width": "线条粗细",
   "Change a picture": "修改图片",
-  "Motion path (JSON)": "运动路径 (JSON)"
+  "Motion path (JSON)": "运动路径 (JSON)",
+  "Compare Voices": "比较声音",
+  "Beat Tracking": "检测节拍",
+  "audio.cpp's Vulkan backend lacks an operation this model needs (CONCAT).": "audio.cpp 的 Vulkan 后端缺少此模型需要的运算（CONCAT）。"
 }

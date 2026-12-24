@@ -4915,5 +4915,8 @@
   "Cleaner structure": "Estrutura mais limpa",
   "Line width": "Espessura da linha",
   "Change a picture": "Alterar uma imagem",
-  "Motion path (JSON)": "Trajetória (JSON)"
+  "Motion path (JSON)": "Trajetória (JSON)",
+  "Compare Voices": "Comparar vozes",
+  "Beat Tracking": "Detectar as batidas",
+  "audio.cpp's Vulkan backend lacks an operation this model needs (CONCAT).": "Falta ao backend Vulkan do audio.cpp uma operação de que este modelo precisa (CONCAT)."
 }

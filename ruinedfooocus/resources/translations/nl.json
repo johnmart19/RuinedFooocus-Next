@@ -4915,5 +4915,8 @@
   "Cleaner structure": "Schonere structuur",
   "Line width": "Lijndikte",
   "Change a picture": "Een afbeelding wijzigen",
-  "Motion path (JSON)": "Bewegingspad (JSON)"
+  "Motion path (JSON)": "Bewegingspad (JSON)",
+  "Compare Voices": "Stemmen vergelijken",
+  "Beat Tracking": "Maat herkennen",
+  "audio.cpp's Vulkan backend lacks an operation this model needs (CONCAT).": "De Vulkan-backend van audio.cpp mist een bewerking die dit model nodig heeft (CONCAT)."
 }

@@ -381,6 +381,9 @@ def install(cancelled=lambda: False) -> dict:
                 and not current.is_relative_to(old)
             ):
                 shutil.rmtree(old, ignore_errors=True)
+                # A new release has its own ROCm build: the old one would stay unused.
+                if previous["tag"] and previous["tag"] != tag:
+                    shutil.rmtree(runtime_root / previous["tag"], ignore_errors=True)
         _set(phase="ready", message=f"audio.cpp {tag} ({kind}) is installed")
         return info
     except Exception as error:

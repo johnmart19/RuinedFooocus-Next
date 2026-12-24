@@ -4915,5 +4915,8 @@
   "Cleaner structure": "Daha temiz yapı",
   "Line width": "Çizgi kalınlığı",
   "Change a picture": "Bir görseli değiştir",
-  "Motion path (JSON)": "Hareket yolu (JSON)"
+  "Motion path (JSON)": "Hareket yolu (JSON)",
+  "Compare Voices": "Sesleri karşılaştır",
+  "Beat Tracking": "Ritmi bul",
+  "audio.cpp's Vulkan backend lacks an operation this model needs (CONCAT).": "audio.cpp Vulkan arka ucunda bu modelin gerektirdiği bir işlem (CONCAT) yok."
 }

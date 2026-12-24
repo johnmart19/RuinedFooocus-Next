@@ -50,6 +50,14 @@
     "drama-3-backbone-8bit-experts-Q3_K_S.gguf": 20325204480,
     "drama-3-backbone-8bit-experts-Q4_K_S.gguf": 24603394560
   },
+  "Jmica/Fish-Realtime1-Mini-ATD-GGUF-audiocpp@c8734a973803d59375794bd113e454630ebb3bb6": {
+    "Fish-Realtime1-Mini-ATD-Q8_0.gguf": 6383142208
+  },
+  "Jmica/Fish-Realtime1-Mini-Thinker-GGUF-audiocpp@fcc70a8b1c21afdcd8c33b59fc40ed4428602a7d": {
+    "Fish-Realtime1-Mini-Thinker-Q8_0-experts-Q3_K.gguf": 18282043616,
+    "Fish-Realtime1-Mini-Thinker-Q8_0-experts-Q4_K.gguf": 22560233696,
+    "Fish-Realtime1-Mini-Thinker-Q8_0.gguf": 38666361056
+  },
   "Jmica/Haru-GGUF-audiocpp@579922bb7e8135b6343edf9c66fc33747d59e7da": {
     "Haru-122B-A10B-Preview-IQ2_S-IQ4_XS.gguf": 54562057888,
     "Haru-4B-Q8_0.gguf": 6621879968
@@ -109,6 +117,14 @@
     "special_tokens_map.json": 74,
     "tokenizer_config.json": 1047,
     "vocab.json": 286
+  },
+  "Nairod785/Confucius4-R2T2-0.6B-GGUF@f6a9611f9a59e50ae5909b2997b165d850f9d83b": {
+    "r2t2-0.6b-iq4_xs.gguf": 560789408,
+    "r2t2-0.6b-q6_k.gguf": 680541600
+  },
+  "Nairod785/Confucius4-R2T2-1.7B-GGUF@66d1eb220580db18986630c44c45b934ff05d1e6": {
+    "r2t2-1.7b-q3_k_m.gguf": 1194350400,
+    "r2t2-1.7b-q4_k_m.gguf": 1318213440
   },
   "Nairod785/Confucius4-R2T2-Q4_K_M-GGUF@b1ea19256fb77a8d8ab7b091dc75378e15952605": {
     "r2t2-q4_k_m.gguf": 1186939968
@@ -225,6 +241,9 @@
     "gguf/tr/tr-f32.gguf": 6273312,
     "gguf/vi/config.json": 2661,
     "gguf/vi/vi-f32.gguf": 6282752
+  },
+  "amx-community/GigaAM-v4-GGUF@main": {
+    "gigaam-vad-f32.gguf": 5387648
   },
   "amx-community/GigaEdge-TTS-GGUF@77a0cda3c61825fd146e2903a2590476188381ff": {
     "gigaedge-tts-f16.gguf": 207949472,
@@ -389,6 +408,8 @@
     "vibevoice-asr-streaming-7b-q8_0.gguf": 9858232896
   },
   "audio-cpp/Yue2-3B-GGUF@main": {
+    "rs-ftw-4.6b-v2/yue2-rs-ftw-4.6b-v2-bf16.gguf": 9542748384,
+    "rs-ftw-4.6b-v2/yue2-rs-ftw-4.6b-v2-q8_0.gguf": 5601741024,
     "rs-ftw-4.6b/yue2-rs-ftw-4.6b-bf16.gguf": 9542747872,
     "rs-ftw-4.6b/yue2-rs-ftw-4.6b-q8_0.gguf": 5601740512,
     "sidecars/yue2-generation-config.json": 466,
@@ -442,7 +463,15 @@
     "CrisperWhisper2.0-GGUF/crisperwhisper-2-large-q8_0.gguf": 1716306528,
     "DBS-GGUF/dbs-bsrnn-dnr-f32.gguf": 18912928,
     "DBS-GGUF/dbs-tiger-dnr-f32.gguf": 4150052,
+    "DeFormer-GGUF/deformer-m-bf16.gguf": 317385632,
+    "DeFormer-GGUF/deformer-m-f16.gguf": 317386336,
+    "DeFormer-GGUF/deformer-m-f32.gguf": 610025568,
+    "DeFormer-GGUF/deformer-s-bf16.gguf": 98230112,
+    "DeFormer-GGUF/deformer-s-f16.gguf": 98230816,
+    "DeFormer-GGUF/deformer-s-f32.gguf": 184104000,
     "Dettato-GGUF/dettato-f16.gguf": 75177344,
+    "DialogueSidon2-GGUF/dialogue-sidon2-f16.gguf": 799487328,
+    "DialogueSidon2-GGUF/dialogue-sidon2-q8_0.gguf": 625021280,
     "DotTTS-Edit-GGUF/dots-tts-edit-bf16.gguf": 4788786240,
     "DotTTS-Edit-GGUF/dots-tts-edit-q8_0.gguf": 2962805408,
     "DotTTS-MF-GGUF/dots-tts-mf-bf16.gguf": 4791358304,
@@ -470,16 +499,66 @@
     "GigaAM-ASR-GGUF/gigaam-v3-e2e-ctc-f16.gguf": 442520704,
     "GigaAM-ASR-GGUF/gigaam-v3-e2e-rnnt-f16.gguf": 449056064,
     "GigaAM-ASR-GGUF/gigaam-v3-rnnt-f16.gguf": 446260224,
+    "Gradium-Phonon-GGUF/40m-ar/LICENSE": 19347,
+    "Gradium-Phonon-GGUF/40m-ar/README.md": 2178,
+    "Gradium-Phonon-GGUF/40m-ar/UPSTREAM.md": 9895,
+    "Gradium-Phonon-GGUF/40m-ar/default-voice.safetensors": 256136,
+    "Gradium-Phonon-GGUF/40m-ar/phonon-40m-ar-q8_0.gguf": 95286848,
+    "Gradium-Phonon-GGUF/40m-fi/LICENSE": 19347,
+    "Gradium-Phonon-GGUF/40m-fi/README.md": 2144,
+    "Gradium-Phonon-GGUF/40m-fi/UPSTREAM.md": 9845,
+    "Gradium-Phonon-GGUF/40m-fi/default-voice.safetensors": 256136,
+    "Gradium-Phonon-GGUF/40m-fi/phonon-40m-fi-q8_0.gguf": 95280224,
     "Gradium-Phonon-GGUF/40m-fr/LICENSE": 19347,
     "Gradium-Phonon-GGUF/40m-fr/README.md": 2153,
     "Gradium-Phonon-GGUF/40m-fr/UPSTREAM.md": 12124,
     "Gradium-Phonon-GGUF/40m-fr/default-voice.safetensors": 256136,
     "Gradium-Phonon-GGUF/40m-fr/phonon-40m-fr-q8_0.gguf": 95278976,
+    "Gradium-Phonon-GGUF/40m-hi/LICENSE": 19347,
+    "Gradium-Phonon-GGUF/40m-hi/README.md": 2215,
+    "Gradium-Phonon-GGUF/40m-hi/UPSTREAM.md": 9988,
+    "Gradium-Phonon-GGUF/40m-hi/default-voice.safetensors": 256136,
+    "Gradium-Phonon-GGUF/40m-hi/phonon-40m-hi-q8_0.gguf": 95296640,
+    "Gradium-Phonon-GGUF/40m-it/LICENSE": 19347,
+    "Gradium-Phonon-GGUF/40m-it/README.md": 2151,
+    "Gradium-Phonon-GGUF/40m-it/UPSTREAM.md": 9832,
+    "Gradium-Phonon-GGUF/40m-it/default-voice.safetensors": 256136,
+    "Gradium-Phonon-GGUF/40m-it/phonon-40m-it-q8_0.gguf": 95279456,
+    "Gradium-Phonon-GGUF/40m-ja/LICENSE": 19347,
+    "Gradium-Phonon-GGUF/40m-ja/README.md": 2171,
+    "Gradium-Phonon-GGUF/40m-ja/UPSTREAM.md": 10068,
+    "Gradium-Phonon-GGUF/40m-ja/default-voice.safetensors": 256136,
+    "Gradium-Phonon-GGUF/40m-ja/phonon-40m-ja-q8_0.gguf": 95274656,
+    "Gradium-Phonon-GGUF/40m-ko/LICENSE": 19347,
+    "Gradium-Phonon-GGUF/40m-ko/README.md": 2167,
+    "Gradium-Phonon-GGUF/40m-ko/UPSTREAM.md": 9894,
+    "Gradium-Phonon-GGUF/40m-ko/default-voice.safetensors": 256136,
+    "Gradium-Phonon-GGUF/40m-ko/phonon-40m-ko-q8_0.gguf": 95277472,
     "Gradium-Phonon-GGUF/40m-multilingual/LICENSE": 19347,
     "Gradium-Phonon-GGUF/40m-multilingual/README.md": 2256,
     "Gradium-Phonon-GGUF/40m-multilingual/UPSTREAM.md": 10785,
     "Gradium-Phonon-GGUF/40m-multilingual/default-voice.safetensors": 256136,
     "Gradium-Phonon-GGUF/40m-multilingual/phonon-40m-multilingual-q8_0.gguf": 95272800,
+    "Gradium-Phonon-GGUF/40m-nl/LICENSE": 19347,
+    "Gradium-Phonon-GGUF/40m-nl/README.md": 2147,
+    "Gradium-Phonon-GGUF/40m-nl/UPSTREAM.md": 9830,
+    "Gradium-Phonon-GGUF/40m-nl/default-voice.safetensors": 256136,
+    "Gradium-Phonon-GGUF/40m-nl/phonon-40m-nl-q8_0.gguf": 95278688,
+    "Gradium-Phonon-GGUF/40m-no/LICENSE": 19347,
+    "Gradium-Phonon-GGUF/40m-no/README.md": 2150,
+    "Gradium-Phonon-GGUF/40m-no/UPSTREAM.md": 9843,
+    "Gradium-Phonon-GGUF/40m-no/default-voice.safetensors": 256136,
+    "Gradium-Phonon-GGUF/40m-no/phonon-40m-no-q8_0.gguf": 95279072,
+    "Gradium-Phonon-GGUF/40m-pl/LICENSE": 19347,
+    "Gradium-Phonon-GGUF/40m-pl/README.md": 2147,
+    "Gradium-Phonon-GGUF/40m-pl/UPSTREAM.md": 9859,
+    "Gradium-Phonon-GGUF/40m-pl/default-voice.safetensors": 256136,
+    "Gradium-Phonon-GGUF/40m-pl/phonon-40m-pl-q8_0.gguf": 95280064,
+    "Gradium-Phonon-GGUF/40m-sv/LICENSE": 19347,
+    "Gradium-Phonon-GGUF/40m-sv/README.md": 2149,
+    "Gradium-Phonon-GGUF/40m-sv/UPSTREAM.md": 9834,
+    "Gradium-Phonon-GGUF/40m-sv/default-voice.safetensors": 256136,
+    "Gradium-Phonon-GGUF/40m-sv/phonon-40m-sv-q8_0.gguf": 95279232,
     "Granite-Speech-5.0-2B-GGUF/granite-speech-5.0-2b-q8_0.gguf": 3296803168,
     "Granite-Speech-5.0-470M-TurboCTC-GGUF/granite-speech-5.0-470m-turboctc-q8_0.gguf": 504717376,
     "HTDemucs-6stems-GGUF/htdemucs-6stems-f16.gguf": 54919200,
@@ -512,6 +591,10 @@
     "Irodori-TTS-v4-Small-GGUF/irodori-tts-v4.1-anime-q8_0.gguf": 1112550112,
     "Irodori-TTS-v4-Small-GGUF/irodori-tts-v4.1-small-mf-f16.gguf": 1768191712,
     "Irodori-TTS-v4-Small-GGUF/irodori-tts-v4.1-small-mf-q8_0.gguf": 1368276320,
+    "Irodori-TTS-v5-Small-GGUF/irodori-tts-v5-small-f16.gguf": 2595707104,
+    "Irodori-TTS-v5-Small-GGUF/irodori-tts-v5-small-mf-f16.gguf": 2610115136,
+    "Irodori-TTS-v5-Small-GGUF/irodori-tts-v5-small-mf-q8_0.gguf": 1925535552,
+    "Irodori-TTS-v5-Small-GGUF/irodori-tts-v5-small-q8_0.gguf": 1917885920,
     "KittenTTS-GGUF/kitten-tts-2-mini-f32.gguf": 388796544,
     "KittenTTS-GGUF/kitten-tts-mini-0.8-orig.gguf": 302167648,
     "KittenTTS2-GGUF/kitten-tts2-20261021-q4_0.gguf": 2638763488,
@@ -602,6 +685,8 @@
     "OpenWakeWord-GGUF/open-wake-word-alexa-f32.gguf": 2260928,
     "Orukeet-GGUF/orukeet-f16.gguf": 1255558720,
     "Orukeet-GGUF/orukeet-q8_0.gguf": 915908144,
+    "Overtone-GGUF/overtone-base-f16.gguf": 61591904,
+    "Overtone-GGUF/overtone-small-f16.gguf": 37418976,
     "Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-f16.gguf": 1255386048,
     "Parakeet-TDT-0.6B-v3-GGUF/parakeet-tdt-0.6b-v3-q8_0.gguf": 915735472,
     "PersonaPlex-GGUF/personaplex-7b-v1-q4_k.gguf": 7860681248,
@@ -658,6 +743,7 @@
     "Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-bf16.gguf": 4179100352,
     "Qwen3-TTS-12Hz-1.7B-VoiceDesign-GGUF/qwen3-tts-12hz-1.7b-voicedesign-q8_0.gguf": 2817000064,
     "RVC-GGUF/rvc-f16.gguf": 1260187648,
+    "ReDimNet2-Plus-LMFT-GGUF/redimnet2-plus-lmft-f32.gguf": 50469632,
     "Samsone-GGUF/samsone-134m-bf16.gguf": 271918656,
     "Samsone-GGUF/samsone-134m-q8_0.gguf": 165231936,
     "Samsone-GGUF/samsone-356m-bf16.gguf": 716459104,
@@ -706,6 +792,7 @@
     "Voxtral-Mini-4B-Realtime-2602-GGUF/voxtral-mini-4b-realtime-2602-bf16.gguf": 8874407424,
     "Voxtral-Mini-4B-Realtime-2602-GGUF/voxtral-mini-4b-realtime-2602-q4_k.gguf": 3097667072,
     "Voxtral-Mini-4B-Realtime-2602-GGUF/voxtral-mini-4b-realtime-2602-q8_0.gguf": 5104571904,
+    "WeSpeaker-ResNet34-LM-GGUF/wespeaker-resnet34-lm-f32.gguf": 26530432,
     "Whistle-GGUF/whistle-f32.gguf": 220833184,
     "YingMusic-Singer-Plus-GGUF/yingmusic-singer-plus-f16.gguf": 1869101408,
     "YingMusic-Singer-Plus-GGUF/yingmusic-singer-plus-q8_0.gguf": 1566263648,
@@ -757,6 +844,9 @@
     "kitten-tts2-q8-v2-multilingual.gguf": 3282201248,
     "native/LICENSE": 1067,
     "speaker/LICENSE": 1061
+  },
+  "estebanstifli/Chotu-TTS-v0.3-GGUF@4bac501eaae9134ea196d81b868121ca2e665a93": {
+    "chotu-tts-v0.3-f32.gguf": 3691648
   },
   "estebanstifli/audio.cpp-gguf@main": {
     "Qwen3-TTS-12Hz-0.6B-CustomVoice-GGUF/qwen3-tts-12hz-0.6b-customvoice-bf16.gguf": 2157329440,
@@ -953,6 +1043,12 @@
     "model.safetensors": 176237308,
     "tokenizer.json": 1676069
   },
+  "mrfakename/overtone@main": {
+    "overtone-base.json": 217,
+    "overtone-base.safetensors": 61580836,
+    "overtone-small.json": 166,
+    "overtone-small.safetensors": 37409328
+  },
   "n4ze3m/tiny-voca@main": {
     "gguf/tiny-voca-orig.gguf": 23568000
   },
@@ -1020,6 +1116,10 @@
     "speaker_encoder.safetensors": 10784100,
     "tokenizer.model": 370821,
     "vocoder.safetensors": 54348240
+  },
+  "shiwano/beat-this-gguf@main": {
+    "beat_this-final0.gguf": 81028832,
+    "beat_this-small0.gguf": 8421920
   },
   "stabilityai/stable-audio-3-medium@main": {
     "model.safetensors": 9222116660,

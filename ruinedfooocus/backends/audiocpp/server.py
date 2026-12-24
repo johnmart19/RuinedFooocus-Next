@@ -978,6 +978,44 @@ def details(result: dict, sample_rate: int | None = None) -> dict:
     return out
 
 
+def voice_embedding(result: dict) -> list[float]:
+    """The voice's fingerprint in a speaker encoder's result (float32, length 1)."""
+    import array
+
+    for artifact in result.get("artifacts") or []:
+        if artifact.get("kind") == "speaker_embedding" and artifact.get("payload"):
+            return array.array("f", _decode_b64_bytes(artifact["payload"])).tolist()
+    raise RuntimeError("audio.cpp returned no voice to compare: the recording may be too short.")
+
+
+def same_voice(first: list[float], second: list[float], limits) -> str:
+    """Whether two fingerprints of one encoder are the same voice, from their cosine
+    similarity: ``limits`` are (different below, same from)."""
+    score = sum(a * b for a, b in zip(first, second, strict=True))
+    different, same = limits
+    answer = (
+        "Probably the same voice."
+        if score >= same
+        else "Probably different voices."
+        if score < different
+        else "Not certain: the voices are similar."
+    )
+    return f"{answer} Similarity: {max(0.0, score) * 100:.0f}%."
+
+
+def first_seconds(path: Path, seconds: int, cache_dir: Path) -> Path | None:
+    """A copy of a WAV's first ``seconds``, or None when it is not longer."""
+    with wave.open(str(path), "rb") as clip:
+        frames = clip.getframerate() * seconds
+        if clip.getnframes() <= frames:
+            return None
+        target = Path(cache_dir) / f"input-{uuid.uuid4().hex}.wav"
+        with wave.open(str(target), "wb") as out:
+            out.setparams(clip.getparams())
+            out.writeframes(clip.readframes(frames))
+    return target
+
+
 def readable(text: str | None, found: dict) -> str:
     """Plain text for the result panel: the text, then timed segments or turns."""
 
@@ -1016,6 +1054,21 @@ def readable(text: str | None, found: dict) -> str:
     return _structured("\n".join(lines).strip())
 
 
+def _beats(beats: list, downbeats: list) -> str:
+    """The tempo and the beats' times in seconds, a line per bar."""
+    if len(beats) < 2:
+        return ""
+    gaps = sorted(b - a for a, b in zip(beats, beats[1:], strict=False))
+    lines = [f"Tempo: about {60 / gaps[len(gaps) // 2]:.0f} BPM. A line per bar, in seconds:"]
+    bar: list[str] = []
+    for beat in beats:
+        if bar and any(abs(beat - first) < 0.02 for first in downbeats):
+            lines.append("  ".join(bar))
+            bar = []
+        bar.append(f"{beat:.2f}")
+    return "\n".join([*lines, "  ".join(bar)])
+
+
 def _structured(text: str) -> str:
     """Model-specific JSON results (classification scores, turn detection) as
     sentences; anything else is returned as it is."""
@@ -1026,6 +1079,8 @@ def _structured(text: str) -> str:
     data = parsed.get("data") if isinstance(parsed, dict) else None
     if not isinstance(data, dict):
         return text
+    if isinstance(data.get("beats"), list):
+        return _beats(data["beats"], data.get("downbeats") or [])
     scores = data.get("scores")
     if isinstance(scores, list) and scores and all(isinstance(s, dict) for s in scores):
         ranked = sorted(scores, key=lambda s: -float(s.get("score") or 0))[:10]

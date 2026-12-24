@@ -94,8 +94,22 @@ TASKS = {
     "turn": dict(
         label="Turn Detection", route="turn", place="editor", source="audio", output="text"
     ),
+    # A speaker encoder gives one voice's fingerprint; RF runs it on two recordings and
+    # says whether they match (pipeline).
+    "speaker": dict(
+        label="Compare Voices",
+        route="spk",
+        place="editor",
+        source="audio",
+        voice_ref=True,
+        output="text",
+    ),
     "midi": dict(
         label="Audio to MIDI", route="midi", place="editor", source="audio", output="midi"
+    ),
+    # The family below declares it as "midi" but returns the times of the beats.
+    "beats": dict(
+        label="Beat Tracking", route="midi", place="editor", source="audio", output="text"
     ),
     # A face animated by speech: the families below declare it as "sfx" (audio.cpp's
     # gen route), but it takes driving audio plus a portrait and returns video.
@@ -146,7 +160,14 @@ def task_label(family: str, task: str) -> str:
 
 # Speech analysis tasks read 16 kHz mono (as do the VAD models they chunk with).
 ANALYSIS_RATE = 16000
-ANALYSIS_TASKS = frozenset({"asr", "align", "diar", "vad", "classify", "wake_word", "turn"})
+ANALYSIS_TASKS = frozenset(
+    {"asr", "align", "diar", "vad", "classify", "wake_word", "turn", "speaker"}
+)
+# Speaker encoders take up to 30 s of a recording.
+SPEAKER_SECONDS = 30
+# (different below, same from) in cosine similarity: two recordings of one voice gave 0.68
+# or more (synthetic and LibriSpeech speakers), two different voices 0.44 or less.
+SAME_VOICE = {"redimnet": (0.45, 0.6), "wespeaker": (0.45, 0.6)}
 # The tasks whose Editor source is a video's sound as well as an audio clip.
 VIDEO_SOURCE_TASKS = frozenset({"asr", "diar", "vad", "classify"})
 
@@ -405,7 +426,7 @@ BROKEN_PACKAGES = {
 SESSION_MODELS = {"codec_model_path": ("miocodec",)}
 # Input sample rates a family accepts, where audio.cpp refuses others (UniverSR
 # upsamples from 8, 12, 16 or 24 kHz).
-INPUT_RATES = {"universr": 16000}
+INPUT_RATES = {"universr": 16000, "beat_this": 22050}
 
 
 def _marked(table, spec, package_id) -> bool:
@@ -489,6 +510,7 @@ HIDDEN_OPTIONS = {
     ("muscriptor", "midi"): frozenset({"output_format"}),
     ("rosvot", "midi"): frozenset({"output_format"}),
     ("dettato", "midi"): frozenset({"output_format"}),
+    ("beat_this", "beats"): frozenset({"output_format"}),
     # The language these generate; their speech recognition does not read it.
     ("firered_audio", "asr"): frozenset({"language"}),
     ("ming3_audio", "asr"): frozenset({"language"}),
@@ -966,6 +988,8 @@ def rf_task(spec, task: str) -> str:
     """RF's name for a spec task: a video family's "sfx" is a talking video."""
     if task == "sfx" and spec.get("family") in VIDEO_OUTPUT_FAMILIES:
         return "talking"
+    if task == "midi" and spec.get("family") == "beat_this":
+        return "beats"
     return task
 
 
@@ -978,8 +1002,9 @@ def rf_task(spec, task: str) -> str:
 # (RX 7900 XTX: AuK speaks instead of noise; Ditto, SoulX FlashHead and LiveAvatar
 # have IM2COL_3D and their buffers there; SheetSage2 runs on the GPU in 16 s instead
 # of 2.5 minutes on the CPU). LatentSync stays on Vulkan, which is faster for it.
-ROCM_FAMILIES = {"auk", "ditto", "soulx_flashhead", "liveavatar", "sheetsage2"}
-CPU_ON_BACKEND = {("sheetsage2", "vulkan"), ("vibeasr", "*")}
+ROCM_FAMILIES = {"auk", "deformer", "ditto", "soulx_flashhead", "liveavatar", "sheetsage2"}
+# Chotu: "currently supports the CPU backend only".
+CPU_ON_BACKEND = {("sheetsage2", "vulkan"), ("vibeasr", "*"), ("chotu_tts", "*")}
 # Families a GPU backend lacks an operation for, with the reason shown: SoulX
 # FlashHead's LTX video VAE uses IM2COL_3D, which audio.cpp's Vulkan backend has
 # not got (on the CPU a five-second clip takes over ten minutes).
@@ -1013,6 +1038,8 @@ BACKEND_LIMITS = {
     # included; AuK has no CPU path.
     ("auk", "vulkan"): "audio.cpp's Vulkan backend returns only noise for AuK "
     "(v0.9.8-mr3); it runs with audio.cpp's CUDA build.",
+    ("deformer", "vulkan"): "audio.cpp's Vulkan backend lacks an operation this model "
+    "needs (CONCAT).",
     ("ditto", "vulkan"): "audio.cpp's Vulkan backend lacks an operation this model's "
     "renderer needs (IM2COL_3D); it runs with audio.cpp's CUDA build.",
     ("liveavatar", "vulkan"): "This package's NVFP4 weights and video VAE need audio.cpp's "
@@ -1646,6 +1673,8 @@ def catalogue(category: str | None = None) -> list[dict]:
         packages = []
         for package in spec_packages:
             tasks = package_tasks(spec, package)
+            if not tasks and not is_component(spec, package):
+                continue  # A task RF does not run: nothing to offer.
             pkg_sizes = sizes_by_id[package["id"]]
             packages.append(
                 dict(
@@ -2723,7 +2752,11 @@ def install(package_id: str, cancelled=None, *, on_progress=None) -> Path:
                 if on_progress:
                     on_progress(download_status(package_id))
                 url = f"https://huggingface.co/{source['repo']}/resolve/{revision}/{name}"
-                path = _transfer_hub_file(url, staging, progress, event)
+                # A folder per file: a transfer clears finished files of others from its
+                # own (Gradium Phonon's voice deleted its weights before both moved).
+                own = staging / str(index)
+                own.mkdir()
+                path = _transfer_hub_file(url, own, progress, event)
                 fetched.append((Path(path), target))
             with _LOCK:
                 _DOWNLOADS[package_id]["done"] = index + 1
@@ -2760,15 +2793,23 @@ def install(package_id: str, cancelled=None, *, on_progress=None) -> Path:
         shutil.rmtree(staging, ignore_errors=True)
 
 
+def _drop_empty(folder):
+    """Remove an empty folder of the audio.cpp models, and those it leaves empty; never
+    the models folder itself or one outside it."""
+    root = Path(models_root()).resolve()
+    folder = Path(folder).resolve()
+    while root in folder.parents and folder.is_dir() and not any(folder.iterdir()):
+        folder.rmdir()
+        folder = folder.parent
+
+
 def _take_back(moved, directory):
     """Remove files this install moved into place, and folders it left empty."""
     with _FILES_LOCK:
         for target in moved:
             target.unlink(missing_ok=True)
             folder = target.parent
-            while folder != directory.parent and folder.is_dir() and not any(folder.iterdir()):
-                folder.rmdir()
-                folder = folder.parent
+            _drop_empty(folder)
 
 
 def _files_in_use(except_id: str) -> set[Path]:
@@ -2790,12 +2831,9 @@ def remove(package_id: str):
         raise RuntimeError("This package is downloading; cancel the download first.")
     with _FILES_LOCK:
         shared = _files_in_use(package["id"])
-        directory = package_directory(package)
         for path in package_files(package):
             if path.resolve() not in shared:
                 path.unlink(missing_ok=True)
         # Drop folders the package left empty.
         for folder in sorted({path.parent for path in package_files(package)}, reverse=True):
-            while folder != directory.parent and folder.is_dir() and not any(folder.iterdir()):
-                folder.rmdir()
-                folder = folder.parent
+            _drop_empty(folder)
