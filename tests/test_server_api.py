@@ -514,6 +514,26 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         )
         self.assertEqual(reset.status_code, 200)
 
+        # One change here does not take over what was set for another model.
+        import ruinedfooocus.app.state as state
+
+        custom = state.performance_settings.CUSTOM_PERFORMANCE
+        other = {"performance": custom, "performance_model": "other.safetensors"}
+        with patch.dict(state.settings.default_settings, {**other, "custom_steps": 77}):
+            answer = self.client.put(
+                "/api/v1/generation/model-overrides",
+                json={
+                    "checkpoint": "",
+                    "action": "edit",
+                    "field": "sampler_name",
+                    "value": alt_sampler,
+                    "performance": custom,
+                },
+                headers=self.headers,
+            )
+            self.assertEqual(answer.status_code, 200)
+            self.assertNotEqual(state.settings.default_settings["custom_steps"], 77)
+
         # A sampling edit returns the selected workflow's options, not Automatic's.
         with patch(
             "ruinedfooocus.features.generation.template_options.build_model_template_payload",

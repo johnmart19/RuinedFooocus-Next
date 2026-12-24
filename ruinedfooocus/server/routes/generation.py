@@ -623,7 +623,14 @@ def update_model_overrides(payload: ModelOverrideRequest):
         for row in rows
         if row.get("key") in SAMPLING_FIELDS and row.get("value") not in (None, "")
     }
-    if perf != shared.performance_settings.CUSTOM_PERFORMANCE:
+    custom = shared.performance_settings.CUSTOM_PERFORMANCE
+    own = shared.performance_settings.saved_for(
+        shared.settings.default_settings, payload.checkpoint
+    )
+    if perf != custom or own != custom:
+        # Another model's own settings are no start either: one change for FLUX.2 Klein
+        # saved Anima's 30 steps and CFG 4 for it, and burnt every edit.
+        perf = shared.performance_settings.MODEL_PERFORMANCE
         current_values = {**current_values, **defaults}
 
     if payload.action == "reset_all":
