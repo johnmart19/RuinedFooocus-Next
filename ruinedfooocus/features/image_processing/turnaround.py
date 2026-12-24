@@ -39,18 +39,35 @@ def figure_mask(image, tolerance=26):
     return far & (np.abs(pixels - np.median(border, axis=0)).max(axis=2) > tolerance / 2)
 
 
+def _filter_figures(found):
+    """Drop tiny fragments (detached hands, sleeves, shadows) that are too short or thin
+    to be a full standing figure."""
+    if not found:
+        return []
+    tallest = max(figure.height for figure in found)
+    return [
+        figure
+        for figure in found
+        if figure.height >= tallest * 0.78 and figure.width >= figure.height * 0.10
+    ]
+
+
 def find_figures(mask):
     """The standing figures in a mask, left to right: empty columns separate them. Only the
     upper part counts for that, where no shadow on the floor joins two of them."""
+    from scipy import ndimage
+
     height, width = mask.shape
-    filled = mask[: round(height * 0.55)].sum(axis=0) > height * 0.01
+    # Fill white clothing inside dark outlines so white-on-white sleeves are not sliced.
+    solid = ndimage.binary_fill_holes(ndimage.binary_dilation(mask, iterations=1))
+    filled = solid[: round(height * 0.55)].sum(axis=0) > height * 0.01
     edges = np.flatnonzero(np.diff(np.concatenate([[0], filled.astype(np.int8), [0]])))
     found = []
     for left, right in edges.reshape(-1, 2):
-        rows = np.flatnonzero(mask[:, left:right].sum(axis=1) > 1)
+        rows = np.flatnonzero(solid[:, left:right].sum(axis=1) > 1)
         if len(rows) and rows[-1] - rows[0] > height * 0.4 and right - left > width * 0.02:
             found.append(Figure(int(left), int(rows[0]), int(right), int(rows[-1] + 1)))
-    return found
+    return _filter_figures(found)
 
 
 def find_shapes(mask):
@@ -59,15 +76,19 @@ def find_shapes(mask):
     from scipy import ndimage
 
     height, width = mask.shape
-    # Close the thin gaps a light line or highlight leaves inside a figure.
-    labels, _count = ndimage.label(ndimage.binary_dilation(mask, iterations=2))
+    # Close the thin gaps a light line or highlight leaves inside a figure, and fill
+    # white clothing interiors so outstretched arms stay connected to the torso.
+    solid = ndimage.binary_fill_holes(ndimage.binary_dilation(mask, iterations=2))
+    labels, _count = ndimage.label(solid)
     found, kept = [], np.zeros_like(labels)
     for index, box in enumerate(ndimage.find_objects(labels), 1):
         rows, columns = box
         if rows.stop - rows.start > height * 0.4 and columns.stop - columns.start > width * 0.02:
             found.append(Figure(columns.start, rows.start, columns.stop, rows.stop))
             kept[labels == index] = len(found)
-    order = sorted(range(len(found)), key=lambda i: found[i].left + found[i].right)
+    kept_set = set(_filter_figures(found))
+    valid_indices = [i for i, f in enumerate(found) if f in kept_set]
+    order = sorted(valid_indices, key=lambda i: found[i].left + found[i].right)
     ranks = np.zeros(len(found) + 1, labels.dtype)
     for rank, index in enumerate(order, 1):
         ranks[index + 1] = rank
@@ -130,8 +151,11 @@ def split_views(image, shows_face=_shows_face):
     image = image.convert("RGB")
     mask = figure_mask(image)
     figures, labels = find_figures(mask), None
-    if len(figures) < 3:
-        figures, labels = find_shapes(mask)
+    shapes, shape_labels = find_shapes(mask)
+    if len(figures) < 3 or len(shapes) < len(figures):
+        # Connected shapes win when column slicing either merged overlapping arms or
+        # chopped a single character (e.g. white T-pose sleeves) into fragments.
+        figures, labels = shapes, shape_labels
     if len(figures) < 3:
         raise ValueError(
             f"Found {len(figures)} figure(s). The picture needs the character from the front, "

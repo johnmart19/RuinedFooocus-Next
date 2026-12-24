@@ -80,6 +80,27 @@ class SplitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "same side every time"):
             turnaround.split_views(sheet(("front", "front", "front", "front")))
 
+    def test_white_tpose_sleeves_are_not_sliced_into_fake_side_views(self):
+        # Two white-outlined T-pose figures on a white background must report 2 figures
+        # (refused cleanly), never slice the outstretched sleeves into bogus narrow views.
+        image = Image.new("RGB", (900, 600), (255, 255, 255))
+        draw = ImageDraw.Draw(image)
+        for cx in (225, 675):
+            # Outlined white torso + legs
+            draw.rectangle(
+                (cx - 45, 130, cx + 45, 520), fill=(255, 255, 255), outline=(20, 20, 20), width=3
+            )
+            # Outlined white T-pose sleeves stretching wide
+            draw.rectangle(
+                (cx - 170, 150, cx + 170, 195), fill=(255, 255, 255), outline=(20, 20, 20), width=3
+            )
+            # Head
+            draw.ellipse(
+                (cx - 30, 60, cx + 30, 130), fill=(240, 210, 190), outline=(20, 20, 20), width=3
+            )
+        with self.assertRaisesRegex(ValueError, "Found 2 figure"):
+            turnaround.split_views(image, lambda *_: None)
+
     def test_the_sheet_has_four_equal_cells(self):
         views = turnaround.split_views(sheet(("front", "side", "back")), lambda *_: None)
         self.assertEqual(turnaround.compose_sheet(views, 256).size, (1024, 256))
