@@ -406,7 +406,7 @@ def editor_rows(locale=None) -> list[dict]:
     """Rows for the Editor's 3D workflow list. The GPU tools are always offered (they
     need no install); the Sculta-only tools offer Sculta's install when missing."""
     from ruinedfooocus.backends.sculta import runner, runtime
-    from ruinedfooocus.features.generation import mesh_tools_pipeline as gpu
+    from ruinedfooocus.features.generation import mesh_face, mesh_tools_pipeline as gpu
     from ruinedfooocus.features.generation.template_options import with_targets
 
     sculta = runtime.installed() is not None
@@ -416,6 +416,8 @@ def editor_rows(locale=None) -> list[dict]:
         only_sculta = template.startswith(SCULTA_PREFIX)
         if only_sculta and runtime.asset_name() is None:
             continue
+        if template == gpu.PREFIX + "face" and not mesh_face.image_models():
+            continue  # An image model redraws it.
         installed = sculta or not only_sculta
         rows.append(
             dict(

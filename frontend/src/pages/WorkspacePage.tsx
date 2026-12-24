@@ -355,6 +355,8 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     };
   }, [workspace, startPicture, followSize, videoSizes, ownSize]);
 
+  // Nothing to write or set before there is a model: the page shows how to get one.
+  const noModels = Boolean(bootstrap) && availableModels.length === 0;
   const caps = useMemo(
     () => deriveCapabilities(activeConfig, workspace, audioEngine, draft.checkpoint),
     [activeConfig, workspace, audioEngine, draft.checkpoint],
@@ -541,87 +543,91 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
               onSelectResult={setSelectedResultIdx}
               onUpdateDraft={(patch) => updateDraft(workspace, patch)}
               onOpenProcess={(path) => openInEditor(path)}
-              noModels={Boolean(bootstrap) && availableModels.length === 0}
+              noModels={noModels}
             />
 
-            <PromptDock
-              caps={caps}
-              onStopRandomPrompt={
-                caps.isImage && draft.randomPrompt
-                  ? () => updateDraft(workspace, { randomPrompt: null })
-                  : undefined
-              }
-              audioTask={activeConfig?.audiocpp?.task}
-              dialogueExample={activeConfig?.audiocpp?.dialogue_example}
-              promptHint={activeConfig?.audiocpp?.prompt_hint}
-              prompt={draft.prompt}
-              negativePrompt={draft.negativePrompt}
-              onUndoPrompt={
-                promptUndo.before === null
-                  ? undefined
-                  : () => updateDraft(workspace, promptUndo.before as PromptPair)
-              }
-              onPromptChange={(prompt) => {
-                promptUndo.typed({ prompt });
-                updateDraft(workspace, { prompt });
-              }}
-              onNegativePromptChange={(negativePrompt) => {
-                promptUndo.typed({ negativePrompt });
-                updateDraft(workspace, { negativePrompt });
-              }}
-              validationIssues={validationIssues}
-              isRunning={isRunning}
-              submitting={submitting}
-              configProblem={
-                configError
-                  ? { message: configError, onRetry: () => setConfigRefresh((n) => n + 1) }
-                  : null
-              }
-              configLoading={configLoading}
-              onGenerate={() => void handleGenerate()}
-              onStop={() => void handleStop()}
-              isPaused={activeJob?.status === "paused"}
-              onPauseToggle={
-                activeJob?.status === "running" || activeJob?.status === "paused"
-                  ? () => void handlePauseToggle()
-                  : undefined
-              }
-            />
+            {!noModels && (
+              <PromptDock
+                caps={caps}
+                onStopRandomPrompt={
+                  caps.isImage && draft.randomPrompt
+                    ? () => updateDraft(workspace, { randomPrompt: null })
+                    : undefined
+                }
+                audioTask={activeConfig?.audiocpp?.task}
+                dialogueExample={activeConfig?.audiocpp?.dialogue_example}
+                promptHint={activeConfig?.audiocpp?.prompt_hint}
+                prompt={draft.prompt}
+                negativePrompt={draft.negativePrompt}
+                onUndoPrompt={
+                  promptUndo.before === null
+                    ? undefined
+                    : () => updateDraft(workspace, promptUndo.before as PromptPair)
+                }
+                onPromptChange={(prompt) => {
+                  promptUndo.typed({ prompt });
+                  updateDraft(workspace, { prompt });
+                }}
+                onNegativePromptChange={(negativePrompt) => {
+                  promptUndo.typed({ negativePrompt });
+                  updateDraft(workspace, { negativePrompt });
+                }}
+                validationIssues={validationIssues}
+                isRunning={isRunning}
+                submitting={submitting}
+                configProblem={
+                  configError
+                    ? { message: configError, onRetry: () => setConfigRefresh((n) => n + 1) }
+                    : null
+                }
+                configLoading={configLoading}
+                onGenerate={() => void handleGenerate()}
+                onStop={() => void handleStop()}
+                isPaused={activeJob?.status === "paused"}
+                onPauseToggle={
+                  activeJob?.status === "running" || activeJob?.status === "paused"
+                    ? () => void handlePauseToggle()
+                    : undefined
+                }
+              />
+            )}
           </div>
 
           {/* Right Inspector */}
-          <aside className="rf-elevated rounded-xl w-full lg:w-[22rem] xl:w-[25rem] 2xl:w-[27.5rem] lg:h-auto min-h-0 flex flex-col lg:shrink-0 border border-[var(--rf-border)]">
-            {workspace === "images" ? (
-              <ImageInspector
-                bootstrap={bootstrap}
-                config={activeConfig}
-                caps={caps}
-                draft={draft}
-                lastSeed={lastSeed}
-                onUpdateDraft={(patch) => updateDraft("images", patch)}
-                onSelectCheckpoint={handleSelectCheckpoint}
-                onConfigUpdated={handleConfigUpdated}
-                onResetSection={(section) => resetSection("images", section)}
-                onRetryRoute={() => setRouteRetry((n) => n + 1)}
-                shownImage={(results[selectedResultIdx] || results[0])?.path}
-              />
-            ) : (
-              <MediaInspector
-                bootstrap={bootstrap}
-                config={activeConfig}
-                caps={caps}
-                draft={draft}
-                lastSeed={lastSeed !== null && Number.isFinite(lastSeed) ? lastSeed : null}
-                onUpdateDraft={(patch) => updateDraft(workspace, patch)}
-                onSelectCheckpoint={handleSelectCheckpoint}
-                onConfigUpdated={handleConfigUpdated}
-                onResetSection={(section) => resetSection(workspace, section)}
-                onRetryRoute={() => setRouteRetry((n) => n + 1)}
-                loading={configLoading && !configError}
-                shownOnStage={shownOnStage}
-              />
-            )}
-          </aside>
+          {!noModels && (
+            <aside className="rf-elevated rounded-xl w-full lg:w-[22rem] xl:w-[25rem] 2xl:w-[27.5rem] lg:h-auto min-h-0 flex flex-col lg:shrink-0 border border-[var(--rf-border)]">
+              {workspace === "images" ? (
+                <ImageInspector
+                  bootstrap={bootstrap}
+                  config={activeConfig}
+                  caps={caps}
+                  draft={draft}
+                  lastSeed={lastSeed}
+                  onUpdateDraft={(patch) => updateDraft("images", patch)}
+                  onSelectCheckpoint={handleSelectCheckpoint}
+                  onConfigUpdated={handleConfigUpdated}
+                  onResetSection={(section) => resetSection("images", section)}
+                  onRetryRoute={() => setRouteRetry((n) => n + 1)}
+                  shownImage={(results[selectedResultIdx] || results[0])?.path}
+                />
+              ) : (
+                <MediaInspector
+                  bootstrap={bootstrap}
+                  config={activeConfig}
+                  caps={caps}
+                  draft={draft}
+                  lastSeed={lastSeed !== null && Number.isFinite(lastSeed) ? lastSeed : null}
+                  onUpdateDraft={(patch) => updateDraft(workspace, patch)}
+                  onSelectCheckpoint={handleSelectCheckpoint}
+                  onConfigUpdated={handleConfigUpdated}
+                  onResetSection={(section) => resetSection(workspace, section)}
+                  onRetryRoute={() => setRouteRetry((n) => n + 1)}
+                  loading={configLoading && !configError}
+                  shownOnStage={shownOnStage}
+                />
+              )}
+            </aside>
+          )}
         </div>
       )}
     </div>

@@ -264,9 +264,7 @@ export const ImageInspector: React.FC<{
     const cost = bootstrap?.upscaler_downloads?.[name];
     return {
       value: name,
-      label: cost
-        ? downloadLabel({ label: name, bytes: cost.bytes}, t)
-        : name,
+      label: cost ? downloadLabel({ label: name, bytes: cost.bytes }, t) : name,
     };
   };
   const cfgModes = activeConfig?.family_flags?.cfg_guidance_modes || ["Off"];
@@ -554,7 +552,7 @@ export const ImageInspector: React.FC<{
                     className="flex min-h-6 shrink-0 cursor-pointer items-center gap-1 text-xs text-[var(--rf-accent-text)] hover:underline"
                   >
                     <Boxes className="h-3 w-3" />
-                    {models.length === 0 ? t("Browse models") : t("More models")}
+                    {models.length === 0 ? t("Find a model") : t("More models")}
                   </button>
                 )}
               </div>
@@ -648,6 +646,9 @@ export const ImageInspector: React.FC<{
                       ? t("Needs about {size} of GPU memory.", {
                           size: formatSize(activeConfig.first_use.vram_bytes),
                         })
+                      : "",
+                    bootstrap?.health?.offline
+                      ? t("You are offline: go online below the menu first.")
                       : "",
                   ]
                     .filter(Boolean)
@@ -1561,7 +1562,9 @@ export const ImageInspector: React.FC<{
                     }
                     className="min-h-6 text-xs text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                   >
-                    {t("More LoRAs for {model} on Civitai", { model: familyLabel(activeConfig.family) })}
+                    {t("More LoRAs for {model} on Civitai", {
+                      model: familyLabel(activeConfig.family),
+                    })}
                   </button>
                 )}
                 <div className={resourceGrid}>
@@ -1697,7 +1700,7 @@ export const ImageInspector: React.FC<{
                         }
                         className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
                       >
-                        {t("Browse models")}
+                        {t("Find a model")}
                       </button>
                     </div>
                   )}

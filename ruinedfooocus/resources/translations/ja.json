@@ -4836,5 +4836,11 @@
   "Looking at the picture": "画像を確認中",
   "Turning the drawing into a figurine": "イラストをフィギュアに変換中",
   "Matching the picture's colours": "画像の色に合わせています",
-  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "この画像はこのモデルの正面を写していないため、色を重ねられません。モデルの元になった画像を選んでください。"
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "この画像はこのモデルの正面を写していないため、色を重ねられません。モデルの元になった画像を選んでください。",
+  "More tools, with a download": "その他のツール（ダウンロードが必要）",
+  "These need a download first. Choose one to see which.": "先にダウンロードが必要です。選ぶと必要なものが表示されます。",
+  "This needs an image model. FLUX.2 Klein is a good one for changing pictures.": "画像モデルが必要です。画像の変更には FLUX.2 Klein がおすすめです。",
+  "You are offline: go online below the menu first.": "オフラインです。先にメニューの下でオンラインにしてください。",
+  "Need a download first": "先にダウンロードが必要",
+  "With a model of its own, Chat can also make:": "専用のモデルがあれば、チャットで次のものも作れます:"
 }

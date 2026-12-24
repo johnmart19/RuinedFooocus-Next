@@ -4836,5 +4836,11 @@
   "Looking at the picture": "Görsel inceleniyor",
   "Turning the drawing into a figurine": "Çizim figüre dönüştürülüyor",
   "Matching the picture's colours": "Görselin renkleri eşleştiriliyor",
-  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "Görsel bu modeli önden göstermiyor, bu yüzden renkleri uygulanamıyor. Modelin yapıldığı görseli seçin."
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "Görsel bu modeli önden göstermiyor, bu yüzden renkleri uygulanamıyor. Modelin yapıldığı görseli seçin.",
+  "More tools, with a download": "Daha fazla araç (indirme gerekir)",
+  "These need a download first. Choose one to see which.": "Bunlar önce bir indirme gerektirir. Hangisi olduğunu görmek için birini seçin.",
+  "This needs an image model. FLUX.2 Klein is a good one for changing pictures.": "Bunun için bir görsel modeli gerekir. FLUX.2 Klein görselleri değiştirmek için iyidir.",
+  "You are offline: go online below the menu first.": "Çevrimdışısınız: önce menünün altından çevrimiçi olun.",
+  "Need a download first": "Önce indirme gerekir",
+  "With a model of its own, Chat can also make:": "Kendi modeliyle sohbet şunları da oluşturabilir:"
 }

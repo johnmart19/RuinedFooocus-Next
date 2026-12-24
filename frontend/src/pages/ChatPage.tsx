@@ -1258,7 +1258,6 @@ export const ChatPage: React.FC = () => {
         ? t("Making it now...")
         : "";
   const noModel = modelsLoaded && models.length === 0;
-  const missingMakes = bootstrap ? makes.filter((media) => installedFor(media) === 0) : [];
   const toggleReadAloud = () => {
     const next = !readAloud;
     setReadAloud(next);
@@ -1510,27 +1509,9 @@ export const ChatPage: React.FC = () => {
             )}
           </div>
 
-          <div className="shrink-0 px-4 pb-4 pt-1">
+          {/* Without a model there is nobody to write to. */}
+          <div className={`shrink-0 px-4 pb-4 pt-1 ${noModel ? "hidden" : ""}`}>
             <div className="mx-auto max-w-3xl space-y-2">
-              {missingMakes.map((media) => (
-                <p key={media} className="rf-hint">
-                  {t("Chat may make {kind}, but no model for it is installed yet.", {
-                    kind: t(
-                      { image: "Image", video: "Video", "3d": "3D", audio: "Audio" }[media] ??
-                        media,
-                    ),
-                  })}{" "}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      useAppStore.getState().openModels(media === "image" ? "images" : media, true)
-                    }
-                    className="cursor-pointer text-[var(--rf-accent-text)] hover:underline"
-                  >
-                    {t("Browse models")}
-                  </button>
-                </p>
-              ))}
               {(voiceMode || speaking) && (
                 <div
                   role="status"

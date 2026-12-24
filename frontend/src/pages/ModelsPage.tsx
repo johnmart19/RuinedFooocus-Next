@@ -125,8 +125,7 @@ export const ModelsPage: React.FC = () => {
       ...item.trigger_words,
     ),
   );
-  const shownModels =
-    shownKind === "all" ? found : found.filter((item) => item.kind === shownKind);
+  const shownModels = shownKind === "all" ? found : found.filter((item) => item.kind === shownKind);
   const [catalogue, setCatalogue] = useState<CatalogueModelItem[]>([]);
   const [popular, setPopular] = useState<PopularPayload | null>(null);
   const [popularCategory, setPopularCategory] = useState("");

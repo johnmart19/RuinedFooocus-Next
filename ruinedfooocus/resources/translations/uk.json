@@ -4836,5 +4836,11 @@
   "Looking at the picture": "Вивчення зображення",
   "Turning the drawing into a figurine": "Перетворення малюнка на фігурку",
   "Matching the picture's colours": "Добір кольорів за зображенням",
-  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "На зображенні цю модель показано не спереду, тому її кольори не можна перенести. Виберіть зображення, з якого зроблено модель."
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "На зображенні цю модель показано не спереду, тому її кольори не можна перенести. Виберіть зображення, з якого зроблено модель.",
+  "More tools, with a download": "Більше інструментів, із завантаженням",
+  "These need a download first. Choose one to see which.": "Для них спершу потрібне завантаження. Виберіть один, щоб побачити яке.",
+  "This needs an image model. FLUX.2 Klein is a good one for changing pictures.": "Потрібна модель зображень. FLUX.2 Klein добре підходить для зміни зображень.",
+  "You are offline: go online below the menu first.": "Ви не в мережі: спершу увімкніть мережу під меню.",
+  "Need a download first": "Спершу потрібне завантаження",
+  "With a model of its own, Chat can also make:": "З окремою моделлю чат може також створювати:"
 }

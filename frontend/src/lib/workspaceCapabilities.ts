@@ -318,13 +318,21 @@ export function needsOwnMedia(c: ChoiceOption): boolean {
     : Boolean(c.needs?.includes(c.kind));
 }
 
+/** Whether an image model is on the disk, not only the default one Generate would fetch. */
+export const hasImageModel = (checkpoints: ChoiceOption[] | undefined): boolean =>
+  filterCheckpointsForWorkspace(checkpoints, "images", "comfyui").some(
+    (c) => c.installed !== false,
+  );
+
 /** The Edit page's model list: edit models first, under their own heading. Making a new
  * background needs a model that draws from text, so it leaves them out. */
 export function editorModels(
   checkpoints: ChoiceOption[] | undefined,
   withEditOnly = true,
 ): Array<{ value: string; label: string; group?: string }> {
-  const all = filterCheckpointsForWorkspace(checkpoints, "images", "comfyui");
+  const all = filterCheckpointsForWorkspace(checkpoints, "images", "comfyui").filter(
+    (c) => c.installed !== false,
+  );
   const others = all.filter((c) => !c.edit_only);
   const editing = withEditOnly ? all.filter((c) => c.edit_only) : [];
   const row = (group: string) => (c: ChoiceOption) => ({
@@ -357,7 +365,9 @@ export function filterCheckpointsForWorkspace(
   if (workspace === "audio") {
     return audioEngine === "audiocpp"
       ? list.filter((c) => c.value.startsWith("audiocpp:") && !makesMusic(c))
-      : list.filter((c) => c.kind === "audio" && (makesMusic(c) || !c.value.startsWith("audiocpp:")));
+      : list.filter(
+          (c) => c.kind === "audio" && (makesMusic(c) || !c.value.startsWith("audiocpp:")),
+        );
   }
   return list.filter((c) => !c.value.startsWith("audiocpp:") && (!c.kind || c.kind === "image"));
 }

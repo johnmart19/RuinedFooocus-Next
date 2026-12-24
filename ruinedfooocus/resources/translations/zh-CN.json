@@ -4836,5 +4836,11 @@
   "Looking at the picture": "正在查看图片",
   "Turning the drawing into a figurine": "正在把插画变成手办",
   "Matching the picture's colours": "正在匹配图片颜色",
-  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "这张图片不是该模型的正面，因此无法套用其颜色。请选择生成该模型的图片。"
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "这张图片不是该模型的正面，因此无法套用其颜色。请选择生成该模型的图片。",
+  "More tools, with a download": "更多工具（需要下载）",
+  "These need a download first. Choose one to see which.": "这些工具需要先下载。选择一个即可查看所需内容。",
+  "This needs an image model. FLUX.2 Klein is a good one for changing pictures.": "这需要图像模型。FLUX.2 Klein 很适合修改图片。",
+  "You are offline: go online below the menu first.": "当前处于离线状态：请先在菜单下方切换为在线。",
+  "Need a download first": "需要先下载",
+  "With a model of its own, Chat can also make:": "有了专用模型，聊天还可以制作："
 }

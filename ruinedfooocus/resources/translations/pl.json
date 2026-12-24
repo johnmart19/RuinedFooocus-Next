@@ -4836,5 +4836,11 @@
   "Looking at the picture": "Oglądanie obrazu",
   "Turning the drawing into a figurine": "Zamiana rysunku w figurkę",
   "Matching the picture's colours": "Dopasowywanie kolorów do obrazu",
-  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "Obraz nie pokazuje tego modelu od przodu, więc nie można nałożyć jego kolorów. Wybierz obraz, z którego powstał model."
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "Obraz nie pokazuje tego modelu od przodu, więc nie można nałożyć jego kolorów. Wybierz obraz, z którego powstał model.",
+  "More tools, with a download": "Więcej narzędzi, z pobieraniem",
+  "These need a download first. Choose one to see which.": "Te wymagają najpierw pobrania. Wybierz jedno, aby zobaczyć jakiego.",
+  "This needs an image model. FLUX.2 Klein is a good one for changing pictures.": "Potrzebny jest model obrazów. FLUX.2 Klein dobrze nadaje się do zmieniania obrazów.",
+  "You are offline: go online below the menu first.": "Jesteś offline: najpierw przejdź w tryb online pod menu.",
+  "Need a download first": "Najpierw wymagają pobrania",
+  "With a model of its own, Chat can also make:": "Z własnym modelem czat może też tworzyć:"
 }

@@ -357,7 +357,7 @@ export const ImagePromptToolsPanel: React.FC<{
 
       {/* Chat Model Prompt Rewrite */}
       <CollapsibleSection title={t("Rewrite with chat model")}>
-        {chatModelsInstalled === 0 && (
+        {chatModelsInstalled === 0 ? (
           <p className="rf-hint">
             {t("This needs a local chat model, and none is installed yet.")}{" "}
             <button
@@ -365,45 +365,48 @@ export const ImagePromptToolsPanel: React.FC<{
               onClick={() => useAppStore.getState().openModels("chat", true)}
               className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
             >
-              {t("Browse models")}
+              {t("Find a model")}
             </button>
           </p>
+        ) : (
+          <>
+            {rewritePresets.length > 0 && (
+              <RfSelect
+                size="sm"
+                value={rewritePreset}
+                onChange={(val) => setRewritePreset(val)}
+                options={rewritePresets.map((rp) => ({ value: rp.name, label: rp.name }))}
+                className="w-full"
+              />
+            )}
+            <button
+              type="button"
+              disabled={busy || !prompt.trim()}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  const res = await apiFetch<{ prompt: string }>("/api/v1/prompting/rewrite", {
+                    method: "POST",
+                    body: JSON.stringify({
+                      prompt,
+                      preset: rewritePreset,
+                      model_type: config?.family || "",
+                    }),
+                  });
+                  setRewritePreview(res.prompt);
+                } catch (err) {
+                  pushToast("error", err instanceof Error ? err.message : t("Rewrite failed"));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <Wand2 className="w-3.5 h-3.5" />
+              {t("Preview rewrite")}
+            </button>
+          </>
         )}
-        {rewritePresets.length > 0 && (
-          <RfSelect
-            size="sm"
-            value={rewritePreset}
-            onChange={(val) => setRewritePreset(val)}
-            options={rewritePresets.map((rp) => ({ value: rp.name, label: rp.name }))}
-            className="w-full"
-          />
-        )}
-        <button
-          type="button"
-          disabled={busy || !prompt.trim()}
-          onClick={async () => {
-            setBusy(true);
-            try {
-              const res = await apiFetch<{ prompt: string }>("/api/v1/prompting/rewrite", {
-                method: "POST",
-                body: JSON.stringify({
-                  prompt,
-                  preset: rewritePreset,
-                  model_type: config?.family || "",
-                }),
-              });
-              setRewritePreview(res.prompt);
-            } catch (err) {
-              pushToast("error", err instanceof Error ? err.message : t("Rewrite failed"));
-            } finally {
-              setBusy(false);
-            }
-          }}
-          className="rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-        >
-          <Wand2 className="w-3.5 h-3.5" />
-          {t("Preview rewrite")}
-        </button>
         {rewritePreview && (
           <div className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-2 text-xs space-y-1.5">
             <div>{rewritePreview}</div>

@@ -119,15 +119,17 @@ export function StageStart({
         {!isGuest && (
           <button
             type="button"
-            onClick={() => openModels(
+            onClick={() =>
+              openModels(
                 workspace,
                 true,
                 workspace === "audio" && caps.audioEngine === "audiocpp" ? "AudioCpp" : undefined,
-              )}
+              )
+            }
             className="rf-btn-primary inline-flex min-h-10 cursor-pointer items-center gap-2 px-4 text-sm"
           >
             <Download className="h-4 w-4" />
-            {t("Browse models")}
+            {t("Find a model")}
           </button>
         )}
       </EmptyState>

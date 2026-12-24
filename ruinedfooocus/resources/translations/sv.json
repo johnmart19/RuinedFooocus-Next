@@ -4836,5 +4836,11 @@
   "Looking at the picture": "Tittar på bilden",
   "Turning the drawing into a figurine": "Gör teckningen till en figur",
   "Matching the picture's colours": "Matchar bildens färger",
-  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "Bilden visar inte den här modellen framifrån, så färgerna kan inte läggas på den. Välj bilden som modellen gjordes av."
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "Bilden visar inte den här modellen framifrån, så färgerna kan inte läggas på den. Välj bilden som modellen gjordes av.",
+  "More tools, with a download": "Fler verktyg, med nedladdning",
+  "These need a download first. Choose one to see which.": "De här behöver laddas ner först. Välj ett för att se vad.",
+  "This needs an image model. FLUX.2 Klein is a good one for changing pictures.": "Det här kräver en bildmodell. FLUX.2 Klein är bra för att ändra bilder.",
+  "You are offline: go online below the menu first.": "Du är offline: gå online under menyn först.",
+  "Need a download first": "Behöver laddas ner först",
+  "With a model of its own, Chat can also make:": "Med en egen modell kan chatten också skapa:"
 }

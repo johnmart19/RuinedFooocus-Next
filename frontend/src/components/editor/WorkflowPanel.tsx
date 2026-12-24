@@ -159,10 +159,7 @@ export function WorkflowPanel({
     const name = `${item.source === "model" ? t("Model") : t("Tool")}: ${t(item.title)}`;
     return item.installed
       ? name
-      : downloadLabel(
-          { label: name, bytes: item.download_bytes ?? null},
-          t,
-        );
+      : downloadLabel({ label: name, bytes: item.download_bytes ?? null }, t);
   };
 
   return (

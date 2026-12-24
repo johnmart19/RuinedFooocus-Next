@@ -35,6 +35,8 @@ export interface ChoiceOption {
   value: string;
   /** Image models: what the model makes ("image" or "video"). */
   kind?: string;
+  /** Models: false for the default one that a first Generate downloads. */
+  installed?: boolean;
   /** Image models: only changes a given picture (Qwen Image Edit), so it is an Edit model. */
   edit_only?: boolean;
   /** Video, audio and 3D models: whether the model can start from a prompt. */

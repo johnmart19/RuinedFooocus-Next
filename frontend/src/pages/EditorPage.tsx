@@ -72,7 +72,7 @@ import { TOOL_CHOICES, historyLine, namedChoices } from "@/lib/editorTools";
 import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
 import { downloadLabel } from "@/lib/toolDownloads";
 import { useI18n } from "@/i18n/useI18n";
-import { editorModels, filterCheckpointsForWorkspace } from "@/lib/workspaceCapabilities";
+import { editorModels, hasImageModel } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { editOutcome } from "@/lib/editOutcome";
 import { readEditorDraft, saveEditorDraft } from "@/lib/editorDraft";
@@ -451,7 +451,10 @@ export const EditorPage: React.FC = () => {
       .then((caps) => {
         setCapabilities(caps);
         if (caps.upscalers?.length) {
-          const valid = caps.upscalers.find((u) => u !== "Off") || caps.upscalers[0];
+          const valid =
+            caps.installed_upscalers?.find((u) => u !== "Off") ||
+            caps.upscalers.find((u) => u !== "Off") ||
+            caps.upscalers[0];
           setUpscaler(valid);
         }
         if (caps.rembg_models?.length) setRembgModel(caps.rembg_models[0]);
@@ -533,6 +536,11 @@ export const EditorPage: React.FC = () => {
     setCheckpointFrom(bootstrap);
     if (!checkpoint && bootstrap.selected_checkpoint) {
       setCheckpoint(bootstrap.selected_checkpoint);
+    }
+    if (!checkpointFrom && kept.task === undefined && !hasImageModel(bootstrap.checkpoints)) {
+      // The first task needs an image model: start on one that works without.
+      setTaskId("enlarge");
+      setAction("upscale");
     }
   }
 
@@ -1226,9 +1234,21 @@ export const EditorPage: React.FC = () => {
     action === "outpaint" ||
     action === "generate-background";
   const noEditModel = Boolean(task?.model && capabilities && !suggested?.quick);
-  const noModel =
-    Boolean(bootstrap) &&
-    filterCheckpointsForWorkspace(bootstrap!.checkpoints, "images", "comfyui").length === 0;
+  const noModel = Boolean(bootstrap) && !hasImageModel(bootstrap!.checkpoints);
+  /** Whether nothing installed can run this tool; false while that is not known yet. */
+  const toolNeedsDownload = (tool: EditorAction): boolean => {
+    if (["edit", "inpaint", "outpaint", "generate-background"].includes(tool)) return noModel;
+    const models = {
+      rembg: capabilities?.rembg_models,
+      segment: capabilities?.segment_models,
+      detect: capabilities?.vision_models,
+      "wevisone-detect": capabilities?.wevisone_models,
+      "wevisone-matte": capabilities?.wevisone_models,
+      "restore-seedvr2": capabilities?.seedvr2_models,
+    }[tool as string];
+    return Boolean(capabilities) && models !== undefined && models.length === 0;
+  };
+  const lacksModel = usesModel && noModel;
   const strengthHint = t("Lower keeps more of the picture, higher changes more.");
   const effectLow = (effect: string) =>
     capabilities?.shader_effects.find((e) => e.value === effect)?.min ?? -1;
@@ -1603,7 +1623,12 @@ export const EditorPage: React.FC = () => {
         )}
 
         {task ? (
-          <EditTasks task={task} onPick={pickTask} />
+          <EditTasks
+            task={task}
+            // Not known yet counts as there: the buttons must not jump about.
+            needsDownload={(item) => toolNeedsDownload(item.action)}
+            onPick={pickTask}
+          />
         ) : (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-x-2">
@@ -1631,7 +1656,12 @@ export const EditorPage: React.FC = () => {
                   ...(action === "generate-background"
                     ? [{ value: action, label: "Generate a background", group: "AI Edit" }]
                     : []),
-                  ...TOOLS,
+                  // What works now comes first; the rest says that it downloads.
+                  ...TOOLS.filter((tool) => !toolNeedsDownload(tool.value)),
+                  ...TOOLS.filter((tool) => toolNeedsDownload(tool.value)).map((tool) => ({
+                    ...tool,
+                    group: "Need a download first",
+                  })),
                 ]}
                 className="w-full"
               />
@@ -1642,11 +1672,11 @@ export const EditorPage: React.FC = () => {
           <p className="rf-hint">{t("The first time it downloads its model, 444 MB.")}</p>
         )}
 
-        {task?.action === "inpaint" && (
+        {task?.action === "inpaint" && !lacksModel && (
           <ToolStep n={1} title={t("Paint over it in the picture")} done={Boolean(maskData)} />
         )}
 
-        {task?.id === "extend" && (
+        {task?.id === "extend" && !lacksModel && (
           <ToolStep n={1} title={t("Where should the space go?")} done={spaceSides.length > 0}>
             <div className="grid grid-cols-4 gap-1.5">
               {(
@@ -1692,7 +1722,7 @@ export const EditorPage: React.FC = () => {
           </ToolStep>
         )}
 
-        {task?.say && (
+        {task?.say && !lacksModel && (
           <ToolStep
             n={task.action === "inpaint" || task.id === "extend" ? 2 : undefined}
             title={t(task.say)}
@@ -1702,7 +1732,12 @@ export const EditorPage: React.FC = () => {
           </ToolStep>
         )}
 
-        {usesModel && (
+        {lacksModel && (
+          <p className="rf-hint">
+            {t("This needs an image model. FLUX.2 Klein is a good one for changing pictures.")}
+          </p>
+        )}
+        {usesModel && !lacksModel && (
           <div className="space-y-1.5">
             <span className="rf-label block">{t("Image model")}</span>
             {task && suggested?.quick && suggested.best && suggested.quick !== suggested.best && (
@@ -1735,13 +1770,13 @@ export const EditorPage: React.FC = () => {
                 )}
               </p>
             )}
-            {(noEditModel || noModel) && (
+            {noEditModel && (
               <button
                 type="button"
-                onClick={() => useAppStore.getState().openModels("images")}
+                onClick={() => useAppStore.getState().openModels("images", true)}
                 className="rf-btn-secondary h-8 cursor-pointer px-2.5 text-xs"
               >
-                {t("Browse models")}
+                {t("Find a model")}
               </button>
             )}
           </div>
@@ -1817,9 +1852,9 @@ export const EditorPage: React.FC = () => {
             <ToolCheck
               label={t("Change only what I describe")}
               hint={t(
-'Asks the model to keep the rest. To be sure, use "{tool}": nothing outside the painted area changes.',
-{ tool: t("Change the painted part") },
-)}
+                'Asks the model to keep the rest. To be sure, use "{tool}": nothing outside the painted area changes.',
+                { tool: t("Change the painted part") },
+              )}
               checked={keepRest}
               onChange={setKeepRest}
             />
@@ -2866,6 +2901,15 @@ export const EditorPage: React.FC = () => {
             <p className="rf-hint">
               {t("Draw on the picture, then press Apply painting above it.")}
             </p>
+          ) : lacksModel ? (
+            <button
+              type="button"
+              onClick={() => useAppStore.getState().openModels("images", true)}
+              className="rf-btn-primary flex h-10 w-full cursor-pointer items-center justify-center gap-2 text-sm"
+            >
+              <Download className="h-4 w-4" />
+              {t("Find a model")}
+            </button>
           ) : (
             <>
               {(snapshot ? problem : !opening) && !busy && (

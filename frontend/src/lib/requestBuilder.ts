@@ -331,7 +331,8 @@ export function validateMediaWorkflow(
 ): string | null {
   if (!row) return "Select a workflow first.";
   if (!acceptsMediaSource(row, inputs.sourcePath)) return "Select a workflow first.";
-  if (!inputs.sourcePath) return `Select a source ${inputs.sourceKind === "3d" ? "3D" : inputs.sourceKind} file first.`;
+  if (!inputs.sourcePath)
+    return `Select a source ${inputs.sourceKind === "3d" ? "3D" : inputs.sourceKind} file first.`;
   if (row.images > 0 && !inputs.imagePath) return "Upload or select the required input image.";
   if (row.voice_ref && !inputs.voiceRefPath) return "Select a reference voice recording.";
   if (row.prompt_role === "transcript" && !inputs.prompt.trim())

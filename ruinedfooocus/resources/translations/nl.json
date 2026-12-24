@@ -4836,5 +4836,11 @@
   "Looking at the picture": "Afbeelding bekijken",
   "Turning the drawing into a figurine": "Tekening omzetten in een beeldje",
   "Matching the picture's colours": "Kleuren van de afbeelding overnemen",
-  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "De afbeelding toont dit model niet van voren, dus de kleuren kunnen er niet op worden gelegd. Kies de afbeelding waarvan het model is gemaakt."
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "De afbeelding toont dit model niet van voren, dus de kleuren kunnen er niet op worden gelegd. Kies de afbeelding waarvan het model is gemaakt.",
+  "More tools, with a download": "Meer hulpmiddelen, met download",
+  "These need a download first. Choose one to see which.": "Deze hebben eerst een download nodig. Kies er een om te zien welke.",
+  "This needs an image model. FLUX.2 Klein is a good one for changing pictures.": "Hiervoor is een afbeeldingsmodel nodig. FLUX.2 Klein is geschikt om afbeeldingen te wijzigen.",
+  "You are offline: go online below the menu first.": "Je bent offline: ga eerst online onder het menu.",
+  "Need a download first": "Eerst downloaden",
+  "With a model of its own, Chat can also make:": "Met een eigen model kan de chat ook maken:"
 }

@@ -2,7 +2,6 @@ import {
   AudioLines,
   Captions,
   Clapperboard,
-  Download,
   Eraser,
   Expand,
   FileMusic,
@@ -24,7 +23,7 @@ import {
   Waves,
   Wrench,
 } from "lucide-react";
-import { ToolToggle } from "@/components/editor/ToolField";
+import { ReadyTools } from "@/components/editor/ReadyTools";
 import { useI18n } from "@/i18n/useI18n";
 import type { MediaGoal } from "@/lib/mediaGoals";
 
@@ -67,28 +66,15 @@ export function MediaGoals({
 }) {
   const { t } = useI18n();
   return (
-    <div className="grid grid-cols-2 gap-1.5">
-      {goals.map((goal) => {
-        const Icon = ICONS[goal.id] ?? Wrench;
-        return (
-          <ToolToggle
-            key={goal.id}
-            pressed={goal.id === chosen}
-            title={goal.missing ? t("Needs a model") : undefined}
-            onClick={() => onPick(goal.id)}
-            className="flex min-h-10 items-center gap-2 text-left"
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            <span className="min-w-0 flex-1">{t(goal.label)}</span>
-            {goal.missing && (
-              <Download
-                aria-label={t("Needs a model")}
-                className="h-3.5 w-3.5 shrink-0 text-[var(--rf-text-dim)]"
-              />
-            )}
-          </ToolToggle>
-        );
-      })}
-    </div>
+    <ReadyTools
+      tools={goals.map(({ id, label, missing }) => ({
+        id,
+        label: t(label),
+        icon: ICONS[id] ?? Wrench,
+        missing,
+      }))}
+      chosen={chosen}
+      onPick={onPick}
+    />
   );
 }

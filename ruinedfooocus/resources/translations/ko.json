@@ -4836,5 +4836,11 @@
   "Looking at the picture": "이미지 살펴보는 중",
   "Turning the drawing into a figurine": "그림을 피규어로 바꾸는 중",
   "Matching the picture's colours": "이미지 색상에 맞추는 중",
-  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "이 이미지는 이 모델의 앞모습이 아니어서 색을 입힐 수 없습니다. 모델을 만든 이미지를 선택하세요."
+  "The picture does not show this model from the front, so its colours cannot be laid on it. Choose the picture the model was made from.": "이 이미지는 이 모델의 앞모습이 아니어서 색을 입힐 수 없습니다. 모델을 만든 이미지를 선택하세요.",
+  "More tools, with a download": "더 많은 도구(다운로드 필요)",
+  "These need a download first. Choose one to see which.": "먼저 다운로드가 필요합니다. 하나를 선택하면 무엇이 필요한지 보여 줍니다.",
+  "This needs an image model. FLUX.2 Klein is a good one for changing pictures.": "이미지 모델이 필요합니다. 이미지를 바꾸는 데는 FLUX.2 Klein이 좋습니다.",
+  "You are offline: go online below the menu first.": "오프라인 상태입니다. 먼저 메뉴 아래에서 온라인으로 전환하세요.",
+  "Need a download first": "먼저 다운로드 필요",
+  "With a model of its own, Chat can also make:": "전용 모델이 있으면 채팅에서 다음도 만들 수 있습니다:"
 }

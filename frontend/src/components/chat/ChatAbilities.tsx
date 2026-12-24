@@ -39,7 +39,9 @@ export function ChatAbilities({
     ["3d", t("3D"), t("Let Chat make 3D models when requested")],
     ["audio", t("Audio"), t("Let Chat make speech, music or sounds when requested")],
   ];
-  const on = media.filter(([kind]) => makes.includes(kind)).map(([, name]) => name);
+  const on = media
+    .filter(([kind]) => makes.includes(kind) && installed(kind))
+    .map(([, name]) => name);
 
   return (
     <ChatPopover
@@ -53,40 +55,48 @@ export function ChatAbilities({
       {() => (
         <>
           <h2 className="rf-heading px-2.5 pb-1 pt-1.5">{t("What Chat may do")}</h2>
-          {media.map(([kind, name, hint]) => (
-            <div key={kind}>
-              <SwitchRow
-                label={name}
-                hint={hint}
-                checked={makes.includes(kind)}
-                onChange={() => onToggleMedia(kind)}
-              />
-              {!installed(kind) && (
-                <p className="rf-hint -mt-1 px-2.5 pb-1.5">
-                  {t("No model for this is installed yet.")}{" "}
+          {media
+            .filter(([kind]) => installed(kind))
+            .map(([kind, name, hint]) => (
+              <div key={kind}>
+                <SwitchRow
+                  label={name}
+                  hint={hint}
+                  checked={makes.includes(kind)}
+                  onChange={() => onToggleMedia(kind)}
+                />
+                {kind === "image" && makes.includes("image") && (
+                  <div className="ml-4 border-l border-[var(--rf-border)] pl-1">
+                    <SwitchRow
+                      label={t("Draft only")}
+                      hint={t(
+                        "Write the image prompt for the Images page without making the picture",
+                      )}
+                      checked={imageDraft}
+                      onChange={onToggleDraft}
+                    />
+                  </div>
+                )}
+              </div>
+            ))}
+          {media.some(([kind]) => !installed(kind)) && (
+            <p className="rf-hint px-2.5 pb-1.5 pt-1">
+              {t("With a model of its own, Chat can also make:")}{" "}
+              {media
+                .filter(([kind]) => !installed(kind))
+                .map(([kind, name]) => (
                   <button
+                    key={kind}
                     type="button"
+                    title={t("Find a model")}
                     onClick={() => openModels(kind === "image" ? "images" : kind, true)}
-                    className="cursor-pointer text-[var(--rf-accent-text)] hover:underline"
+                    className="mr-2 cursor-pointer text-[var(--rf-accent-text)] hover:underline"
                   >
-                    {t("Browse models")}
+                    {name}
                   </button>
-                </p>
-              )}
-              {kind === "image" && makes.includes("image") && (
-                <div className="ml-4 border-l border-[var(--rf-border)] pl-1">
-                  <SwitchRow
-                    label={t("Draft only")}
-                    hint={t(
-                      "Write the image prompt for the Images page without making the picture",
-                    )}
-                    checked={imageDraft}
-                    onChange={onToggleDraft}
-                  />
-                </div>
-              )}
-            </div>
-          ))}
+                ))}
+            </p>
+          )}
           <hr className="mx-2.5 my-1.5 border-[var(--rf-border)]" />
           <SwitchRow
             label={t("Vision")}

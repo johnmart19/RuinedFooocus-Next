@@ -357,10 +357,7 @@ export const ModelLibrary: React.FC = () => {
       setSelected({});
       await afterChange();
     } catch (error) {
-      pushToast(
-        "error",
-        error instanceof Error ? error.message : t("Could not remove the files."),
-      );
+      pushToast("error", error instanceof Error ? error.message : t("Could not remove the files."));
     } finally {
       setBusy(false);
     }
@@ -385,7 +382,10 @@ export const ModelLibrary: React.FC = () => {
     const files = batches.flatMap((batch) => batch.files);
     const size = formatSize(files.reduce((sum, file) => sum + file.bytes, 0));
     const how = await ask({
-      title: files.length === 1 ? t("Delete 1 file?") : t("Delete {count} files?", { count: files.length }),
+      title:
+        files.length === 1
+          ? t("Delete 1 file?")
+          : t("Delete {count} files?", { count: files.length }),
       text: t("Delete now frees {size} at once and cannot be undone.", { size }),
       items: files.map((file) => ({ name: nameOf(file.from), detail: formatSize(file.bytes) })),
       actions: [{ value: "delete", label: t("Delete now"), tone: "danger" }],
@@ -404,10 +404,7 @@ export const ModelLibrary: React.FC = () => {
       }
       if (deleted.length) said(deleted);
     } catch (error) {
-      pushToast(
-        "error",
-        error instanceof Error ? error.message : t("Could not remove the files."),
-      );
+      pushToast("error", error instanceof Error ? error.message : t("Could not remove the files."));
     } finally {
       setBusy(false);
       await load();

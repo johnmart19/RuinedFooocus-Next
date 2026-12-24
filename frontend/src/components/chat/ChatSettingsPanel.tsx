@@ -93,6 +93,7 @@ export function ModelSettings({
   const drafters = model?.drafters ?? [];
   const drafterName = (value: string) => (value === "Built-in" ? t("Built-in MTP") : value);
   const [tuned, depth] = drafter.split("@");
+  if (!name) return <p className="rf-hint">{t("No chat model is installed yet")}</p>;
   return (
     <>
       <div className="space-y-1">

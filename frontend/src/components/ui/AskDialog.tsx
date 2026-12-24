@@ -64,9 +64,7 @@ function Box({
                 <span className="min-w-0 break-all font-medium">{item.name}</span>
                 <span className="rf-hint shrink-0 tabular-nums">{item.detail}</span>
               </div>
-              {item.problem && (
-                <p className="text-xs text-[var(--rf-danger)]">{item.problem}</p>
-              )}
+              {item.problem && <p className="text-xs text-[var(--rf-danger)]">{item.problem}</p>}
               {item.note && <p className="rf-hint">{item.note}</p>}
             </li>
           ))}

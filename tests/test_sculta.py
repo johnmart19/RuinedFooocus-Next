@@ -410,6 +410,19 @@ class ExecuteTests(unittest.TestCase):
 
 
 class EditorRowTests(unittest.TestCase):
+    def setUp(self):
+        from ruinedfooocus.features.generation import mesh_face
+
+        patcher = patch.object(mesh_face, "image_models", return_value=["anima.safetensors"])
+        self.image_models = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_the_face_tool_needs_an_image_model(self):
+        self.image_models.return_value = []
+        rows = [row["template"] for row in mesh_tools.editor_rows()]
+        self.assertNotIn("mesh:face", rows)
+        self.assertIn("mesh:paint", rows)
+
     def test_gpu_tools_need_no_install_and_sculta_tools_offer_it(self):
         with patch.object(runtime, "installed", return_value=None):
             rows = mesh_tools.editor_rows()

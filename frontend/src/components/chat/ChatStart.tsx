@@ -43,7 +43,7 @@ export function ChatStart({
           onClick={() => openModels("chat", true)}
           className="rf-btn-primary h-10 cursor-pointer px-4 text-sm"
         >
-          {t("Browse models")}
+          {t("Find a model")}
         </button>
       </EmptyState>
     );

@@ -249,7 +249,10 @@ export function MediaEditor({
     if (!allWorkflows) return null;
     return allWorkflows.filter((w) => acceptsMediaSource(w, source?.path ?? ""));
   }, [allWorkflows, source?.path]);
-  const goals = useMemo(() => mediaGoals(workflows ?? [], effectiveKind), [workflows, effectiveKind]);
+  const goals = useMemo(
+    () => mediaGoals(workflows ?? [], effectiveKind),
+    [workflows, effectiveKind],
+  );
 
   const { activeGoal, matching, activeTemplate } = useMemo(() => {
     const rows = workflows ?? [];
@@ -257,7 +260,9 @@ export function MediaEditor({
     const wanted = source?.intent === "texture" ? textureWorkflow(rows) : undefined;
     const first = wanted ?? firstMediaWorkflow(rows, effectiveKind);
     const chosen = goals.some((item) => item.id === goal) ? goal : "";
-    const shown = chosen || (first ? goalOf(first, effectiveKind) : (goals[0]?.id ?? ""));
+    // Nothing works yet: none is chosen for the user.
+    const shown =
+      chosen || (first && (first.installed || wanted) ? goalOf(first, effectiveKind) : "");
     // Installed ones come first: the server sorts them so.
     const fitting = rows.filter((item) => goalsOf(item, effectiveKind).includes(shown));
     const picked =
@@ -745,7 +750,7 @@ export function MediaEditor({
                 {t(row.description)}
               </p>
             )}
-            {missing && (
+            {row && missing && (
               <p className="rf-hint">
                 {t("Not installed yet. The Models page shows its size and what it needs.")}
               </p>
@@ -835,7 +840,9 @@ export function MediaEditor({
           />
         )}
 
-        {!missing && row.streams && <PlayWhileGenerating checked={streamAudio} onChange={setStreamAudio} />}
+        {!missing && row.streams && (
+          <PlayWhileGenerating checked={streamAudio} onChange={setStreamAudio} />
+        )}
 
         {!missing && primaryOpts.length > 0 && (
           <div className="space-y-2.5">
@@ -876,7 +883,9 @@ export function MediaEditor({
 
         {/* Always in reach, however long the settings are. */}
         <div className="-mx-4 space-y-2 border-t border-[var(--rf-border)] bg-[var(--rf-bg-elevated)] px-4 py-3 lg:sticky lg:bottom-0 lg:z-10">
-          {!missing && validationError && !running && <p className="rf-hint">{t(validationError)}</p>}
+          {!missing && validationError && !running && (
+            <p className="rf-hint">{t(validationError)}</p>
+          )}
           {running ? (
             <button
               type="button"

@@ -156,7 +156,7 @@ export const ImageToPromptPanel: React.FC<{
           />
         </label>
       )}
-      {usesVision && visionModelInstalled === false && (
+      {engine === "vlm" && visionModelInstalled === false && (
         <p className="rf-hint">
           {t("This needs a local vision chat model, and none is installed yet.")}{" "}
           <button
@@ -164,11 +164,11 @@ export const ImageToPromptPanel: React.FC<{
             onClick={() => useAppStore.getState().openModels("chat", true)}
             className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
           >
-            {t("Browse models")}
+            {t("Find a model")}
           </button>
         </p>
       )}
-      {usesVision && (
+      {usesVision && visionModelInstalled !== false && (
         <label className="block space-y-1">
           <span className="rf-label">{t("Vision detail")}</span>
           <RfSelect

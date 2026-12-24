@@ -185,13 +185,13 @@ def get_bootstrap(request: Request):
 
     try:
         ckpt_choices = [
-            {"label": label, "value": value}
+            {"label": label, "value": value, "installed": value in checkpoints}
             for label, value in checkpoint_choices(
                 checkpoints, selected=selected_ckpt, metadata=meta_lookup, locale=locale
             )
         ]
     except Exception:
-        ckpt_choices = [{"label": name, "value": name} for name in checkpoints]
+        ckpt_choices = [{"label": name, "value": name, "installed": True} for name in checkpoints]
     try:
         # What each model makes (image or video), for Create's Image/Video switch,
         # and whether a video, audio or 3D model starts from a prompt, so a workspace

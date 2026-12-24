@@ -108,7 +108,7 @@ Point at a control to read its hint.
   its workflow loads (text encoder, VAE...) as soon as the model file is in; a vision
   chat model brings its projector; an audio.cpp model brings its parts. Parts already
   installed are skipped, and a part already downloading is not fetched twice. Choose the
-  model in Images yourself once it is there; **Browse models** there opens this page.
+  model in Images yourself once it is there; **Find a model** there opens this page.
   See [model folders and acquisition](model-folders.md).
 - A model is supported when ComfyUI recognises its file and ships an official image workflow
   template for that kind of model, for example SDXL (including Pony, Illustrious and NoobAI),

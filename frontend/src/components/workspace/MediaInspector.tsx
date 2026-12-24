@@ -150,9 +150,7 @@ export const MediaInspector: React.FC<{
             <button
               type="button"
               // Audio.cpp models have their own list on the Models page.
-              onClick={() =>
-                openModels(caps.workspace, true, speech ? "AudioCpp" : undefined)
-              }
+              onClick={() => openModels(caps.workspace, true, speech ? "AudioCpp" : undefined)}
               title={
                 speech
                   ? t("Every speech model, with its size and VRAM, to download")
@@ -161,7 +159,7 @@ export const MediaInspector: React.FC<{
               className="flex min-h-6 shrink-0 cursor-pointer items-center gap-1 text-xs text-[var(--rf-accent-text)] hover:underline"
             >
               <Boxes className="w-3 h-3" />
-              {models.length === 0 ? t("Browse models") : t("More models")}
+              {models.length === 0 ? t("Find a model") : t("More models")}
             </button>
           )}
         </div>
@@ -181,7 +179,11 @@ export const MediaInspector: React.FC<{
                   );
                   return {
                     value: m.value,
-                    label: [modelName(m.label), languageSummary(m.languages, locale, t).short, ...needs]
+                    label: [
+                      modelName(m.label),
+                      languageSummary(m.languages, locale, t).short,
+                      ...needs,
+                    ]
                       .filter(Boolean)
                       .join(" · "),
                   };
