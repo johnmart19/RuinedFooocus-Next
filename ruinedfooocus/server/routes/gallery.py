@@ -42,7 +42,7 @@ def list_gallery(
     sort: str = Query("newest", description="newest | oldest | name"),
     page: int = Query(1, ge=1),
     page_size: int = Query(48, ge=1, le=100),
-    kind: str = Query("", description="image | video | audio | 3d; empty lists all"),
+    kind: str = Query("", description="image | video | audio | recording | 3d; empty lists all"),
 ):
     import os
     from ruinedfooocus.features.gallery.index_store import (
@@ -56,8 +56,13 @@ def list_gallery(
 
     browser = _get_browser()
     folders = gallery_folder_paths()
-    if browser.needs_initial_scan():
+    # Once per set of folders, and again when that scan failed (another RF wrote the index).
+    unchecked = getattr(browser, "_rf_checked_folders", None) != folders
+    scanned = unchecked and browser.needs_scan(folders)
+    if scanned:
         browser.update_images()
+        if not browser.scan_failed:
+            browser._rf_checked_folders = folders
 
     inside, prefixes = folder_rows(folders)
     clauses = [KIND_ROWS.get(kind, IMAGE_ROWS), inside]
@@ -80,14 +85,10 @@ def list_gallery(
     with index_connection(browser) as conn:
         conn.create_function("rf_matches", 3, matches, deterministic=True)
         total = conn.execute(f"SELECT count(*) FROM images WHERE {where_sql}", params).fetchone()[0]
-        if (
-            total == 0
-            and not q.strip()
-            and not folder.strip()
-            and getattr(browser, "_rf_empty_checked", None) != folders
-        ):
-            browser._rf_empty_checked = folders
+        if total == 0 and not q.strip() and not folder.strip() and unchecked and not scanned:
             browser.update_images()
+            if not browser.scan_failed:
+                browser._rf_checked_folders = folders
             total = conn.execute(
                 f"SELECT count(*) FROM images WHERE {where_sql}", params
             ).fetchone()[0]

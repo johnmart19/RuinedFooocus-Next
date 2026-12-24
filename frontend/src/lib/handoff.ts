@@ -138,11 +138,14 @@ export async function soundtrackToAudio(video: HandoffFile) {
 
 export type GalleryKind = "image" | "video" | "audio" | "3d";
 
+/** The Gallery's name for files of a kind to work on: "audio" there has MIDI notes too. */
+export const sourceKind = (kind: GalleryKind): string => (kind === "audio" ? "recording" : kind);
+
 /** The newest Gallery file of a kind (an image, not a mesh, for a picture input). */
 export async function latestGalleryItem(kind: GalleryKind): Promise<GalleryItem | null> {
   try {
     const res = await apiFetch<{ items: GalleryItem[] }>(
-      `/api/v1/gallery?page_size=1&kind=${kind}`,
+      `/api/v1/gallery?page_size=1&kind=${sourceKind(kind)}`,
     );
     return res.items?.[0] ?? null;
   } catch {

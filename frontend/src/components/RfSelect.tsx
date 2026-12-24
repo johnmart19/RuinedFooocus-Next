@@ -265,6 +265,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
                       setHighlightIdx(0);
                     }}
                     placeholder={t("Filter...")}
+                    aria-label={t("Filter...")}
                     className="rf-input w-full pl-7 pr-2 py-1 text-xs"
                   />
                 </div>

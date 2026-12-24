@@ -6,6 +6,8 @@ export function useDismiss(
   open: boolean,
   box: RefObject<HTMLElement | null>,
   onClose: (byKey: boolean) => void,
+  /** The buttons that open it: they close it themselves. */
+  buttons = "",
 ) {
   const close = useEffectEvent(onClose);
   useEffect(() => {
@@ -14,6 +16,7 @@ export function useDismiss(
       const target = event.target as Element;
       // A dropdown's list lies in the page body, outside the box it belongs to.
       if (box.current?.contains(target) || target.closest?.('[role="listbox"]')) return;
+      if (buttons && target.closest?.(buttons)) return;
       close(false);
     };
     const onKey = (event: KeyboardEvent) => {
@@ -23,6 +26,10 @@ export function useDismiss(
       event.preventDefault();
       event.stopPropagation();
       close(true);
+      if (buttons)
+        [...document.querySelectorAll<HTMLElement>(buttons)]
+          .find((button) => button.checkVisibility())
+          ?.focus();
     };
     document.addEventListener("pointerdown", onPointer);
     document.addEventListener("keydown", onKey, true);
@@ -30,5 +37,5 @@ export function useDismiss(
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey, true);
     };
-  }, [open, box]);
+  }, [open, box, buttons]);
 }

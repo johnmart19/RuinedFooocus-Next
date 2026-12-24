@@ -51,7 +51,7 @@ export function OptionGroups<T extends Grouped>({
           section.title ? (
             <div key={`${section.title}-${index}`} className="space-y-2.5 pt-1">
               <div className="border-b border-[var(--rf-border)] pb-1 rf-heading">
-                {section.title}
+                {t(section.title)}
               </div>
               {section.items.map(show)}
             </div>

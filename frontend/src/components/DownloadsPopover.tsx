@@ -1,8 +1,9 @@
-import React, { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import React, { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Download, Pause, Play, RotateCcw, Square, X } from "lucide-react";
 import type { DownloadItem } from "@/api/types";
 import { IconButton } from "@/components/ui/IconButton";
+import { useDismiss } from "@/hooks/useDismiss";
 import { useI18n } from "@/i18n/useI18n";
 import { placePopover } from "@/lib/placePopover";
 import { useAppStore } from "@/stores/useAppStore";
@@ -60,24 +61,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
     return () => window.removeEventListener("resize", put);
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onMouseDown = (event: MouseEvent) => {
-      const target = event.target as Node | null;
-      if (panelRef.current?.contains(target)) return;
-      if (target instanceof Element && target.closest("[data-downloads-trigger]")) return;
-      onClose();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("mousedown", onMouseDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("mousedown", onMouseDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, onClose]);
+  useDismiss(open, panelRef, onClose, "[data-downloads-trigger]");
 
   if (!open) return null;
 

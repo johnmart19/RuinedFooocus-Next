@@ -155,7 +155,7 @@ export function ProfileSettings({
                   <button
                     type="button"
                     onClick={() => void startNext(name)}
-                    className="rf-btn-ghost h-8 cursor-pointer px-3 text-[13px]"
+                    className="rf-btn-ghost h-8 cursor-pointer px-3 text-[0.8125rem]"
                   >
                     {t("Use on next launch")}
                   </button>
@@ -164,7 +164,7 @@ export function ProfileSettings({
                   <button
                     type="button"
                     onClick={() => void switchTo(name)}
-                    className="rf-btn-secondary h-8 cursor-pointer px-3 text-[13px]"
+                    className="rf-btn-secondary h-8 cursor-pointer px-3 text-[0.8125rem]"
                   >
                     {t("Switch to it now")}
                   </button>
@@ -194,12 +194,12 @@ export function ProfileSettings({
             placeholder={t("New profile name")}
             aria-label={t("New profile name")}
             data-rf-field="profiles"
-            className="rf-input h-8 w-64 max-w-full px-2.5 text-[13px]"
+            className="rf-input h-8 w-64 max-w-full px-2.5 text-[0.8125rem]"
           />
           <button
             type="submit"
             disabled={!newName.trim()}
-            className="rf-btn-secondary h-8 cursor-pointer px-3 text-[13px]"
+            className="rf-btn-secondary h-8 cursor-pointer px-3 text-[0.8125rem]"
           >
             {t("Create")}
           </button>
@@ -249,7 +249,7 @@ export function ProfileSettings({
           >
             {archive.map((folder) => (
               <div key={folder} className="flex items-center gap-2 py-2">
-                <span className="min-w-0 flex-1 text-[13px] [overflow-wrap:anywhere]">
+                <span className="min-w-0 flex-1 text-[0.8125rem] [overflow-wrap:anywhere]">
                   {folder}
                 </span>
                 <IconButton
@@ -275,12 +275,12 @@ export function ProfileSettings({
                 placeholder={"D:\\Pictures\\AI-Archive"}
                 aria-label={t("Archive folders")}
                 data-rf-field="archive_folders"
-                className="rf-input h-8 min-w-0 flex-1 basis-60 px-2.5 text-[13px]"
+                className="rf-input h-8 min-w-0 flex-1 basis-60 px-2.5 text-[0.8125rem]"
               />
               <button
                 type="button"
                 onClick={async () => void addArchive((await pickFolder()) || "")}
-                className="rf-btn-secondary flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[13px]"
+                className="rf-btn-secondary flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[0.8125rem]"
               >
                 <FolderOpen className="h-4 w-4" />
                 {t("Browse")}
@@ -288,7 +288,7 @@ export function ProfileSettings({
               <button
                 type="submit"
                 disabled={!newArchive.trim()}
-                className="rf-btn-secondary flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[13px]"
+                className="rf-btn-secondary flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[0.8125rem]"
               >
                 <Plus className="h-4 w-4" />
                 {t("Add")}
@@ -315,7 +315,7 @@ export function ProfileSettings({
                 if (event.target.value !== String(vals.meta_comment ?? ""))
                   void update({ meta_comment: event.target.value });
               }}
-              className="rf-input w-full px-2.5 py-1.5 text-[13px]"
+              className="rf-input w-full px-2.5 py-1.5 text-[0.8125rem]"
             />
           </SettingRow>
         </SettingGroup>

@@ -87,7 +87,7 @@ export function HardwareSettings({
       type="button"
       disabled={busy}
       onClick={onClick}
-      className="rf-btn-ghost flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[13px]"
+      className="rf-btn-ghost flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[0.8125rem]"
     >
       <RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />
       {label}
@@ -181,7 +181,7 @@ export function HardwareSettings({
           </SettingRow>
           {repos.map((repo) => (
             <SettingRow key={repo.name} label={repo.name} fit>
-              <span className="text-[13px] text-[var(--rf-text-muted)]">
+              <span className="text-[0.8125rem] text-[var(--rf-text-muted)]">
                 {repo.current ? (
                   <>
                     {repo.label}{" "}
@@ -232,7 +232,9 @@ export function HardwareSettings({
             <div key={`${gpu.pci_id || ""}-${index}`} className="flex items-center gap-3 py-3">
               <Cpu className="h-5 w-5 shrink-0 text-[var(--rf-text-muted)]" />
               <div className="min-w-0">
-                <div className="text-[13px] font-medium [overflow-wrap:anywhere]">{gpu.name}</div>
+                <div className="text-[0.8125rem] font-medium [overflow-wrap:anywhere]">
+                  {gpu.name}
+                </div>
                 <div className="rf-hint">
                   {gpu.vendor_label || gpu.vendor?.toUpperCase() || "GPU"}
                   {gpu.integrated ? ` · ${t("Integrated, shared memory")}` : ""}

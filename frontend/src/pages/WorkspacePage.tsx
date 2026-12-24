@@ -35,7 +35,7 @@ import { queueWrite } from "@/lib/pendingWrites";
 import { configReady, settledDraft } from "@/lib/settledDraft";
 import { replayPatch } from "@/lib/replayPatch";
 import { fetchRoute, routeRequestKey } from "@/lib/routePreview";
-import { isActive, latestJob } from "@/lib/jobs";
+import { isActive, pageJob } from "@/lib/jobs";
 import { jobPlace, placeKey } from "@/lib/jobPlace";
 
 export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace }) => {
@@ -382,7 +382,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
   // Editor's, another engine's and API clients' jobs neither show here nor block
   // Generate, and Stop never reaches them.
   const activeJob = useMemo(
-    () => latestJob(jobs, (job) => jobPlace(job, bootstrap) === placeKey(workspace, audioEngine)),
+    () => pageJob(jobs, (job) => jobPlace(job, bootstrap) === placeKey(workspace, audioEngine)),
     [jobs, bootstrap, workspace, audioEngine],
   );
   const isRunning = isActive(activeJob);

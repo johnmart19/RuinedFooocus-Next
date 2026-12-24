@@ -8,12 +8,13 @@ import type { WorkspaceDraft } from "@/lib/workspaceCapabilities";
 
 const CUSTOM = "Custom...";
 
-/** The shapes in the order shown: sizeShape's word, a short name, and the icon's size in px. */
+/** The shapes in the order shown: sizeShape's word, a short name (its own text, for "Portrait"
+ * is also a kind of picture and translates otherwise), and the icon's size in px. */
 const SHAPES = [
   ["Square", "Square", 14, 14],
-  ["Portrait", "Portrait", 11, 15],
+  ["Portrait", "Portrait format", 11, 15],
   ["Tall, for phones", "Tall", 9, 16],
-  ["Landscape", "Landscape", 15, 11],
+  ["Landscape", "Landscape format", 15, 11],
   ["Wide, for banners", "Wide", 18, 10],
 ] as const;
 

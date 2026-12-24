@@ -127,13 +127,15 @@ export const SettingsPage: React.FC = () => {
   // screen got nothing the first time. The loader reads current state, so call it
   // through an Effect Event instead of making it a dependency.
   const loginRequired = useAppStore((s) => s.loginRequired);
+  // A guest has no settings: the page is on its way out when it was the last one open.
+  const mayLoad = useAppStore((s) => Boolean(s.bootstrap) && !s.bootstrap?.health?.guest);
   const loadOnMount = useEffectEvent(() => {
     void loadAll();
   });
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- false positive: loadAll only sets state after its await
-    if (!loginRequired) loadOnMount();
-  }, [loginRequired]);
+    if (!loginRequired && mayLoad) loadOnMount();
+  }, [loginRequired, mayLoad]);
 
   const update = async (patch: Record<string, unknown>) => {
     try {
@@ -222,7 +224,7 @@ export const SettingsPage: React.FC = () => {
             }}
             placeholder={t("Search settings...")}
             aria-label={t("Search settings...")}
-            className="rf-input h-8 w-full pl-8 pr-8 text-[13px]"
+            className="rf-input h-8 w-full pl-8 pr-8 text-[0.8125rem]"
           />
           {query && (
             <IconButton
@@ -242,7 +244,7 @@ export const SettingsPage: React.FC = () => {
                 onClick={() => openResult(item)}
                 className="w-full cursor-pointer rounded-lg px-3 py-1.5 text-left hover:bg-[var(--rf-bg-hover)]"
               >
-                <span className="block text-[13px]">{t(item.label)}</span>
+                <span className="block text-[0.8125rem]">{t(item.label)}</span>
                 <span className="rf-hint block">
                   {t(SECTIONS.find((entry) => entry.id === item.section)!.label)}
                 </span>
@@ -269,7 +271,7 @@ export const SettingsPage: React.FC = () => {
                 type="button"
                 aria-current={section === id ? "page" : undefined}
                 onClick={() => openSection(id)}
-                className={`hidden min-h-9 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-[13px] font-medium transition-colors md:flex md:whitespace-normal ${
+                className={`hidden min-h-9 cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-[0.8125rem] font-medium transition-colors md:flex md:whitespace-normal ${
                   section === id
                     ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
                     : "text-[var(--rf-text-muted)] hover:bg-[var(--rf-bg-hover)] hover:text-[var(--rf-text)]"
@@ -387,14 +389,14 @@ export const SettingsPage: React.FC = () => {
             className="flex flex-wrap items-center gap-3 border-t border-[var(--rf-border)] bg-[var(--rf-bg-panel)] px-4 py-2.5"
           >
             <RotateCw className="h-4 w-4 shrink-0 text-[var(--rf-warning)]" />
-            <span className="min-w-0 flex-1 text-[13px]">
+            <span className="min-w-0 flex-1 text-[0.8125rem]">
               {t("Saved. Some changes start to work after a restart.")}
             </span>
             {isTauri() ? (
               <button
                 type="button"
                 onClick={() => void restart()}
-                className="rf-btn-secondary h-8 cursor-pointer px-3 text-[13px]"
+                className="rf-btn-secondary h-8 cursor-pointer px-3 text-[0.8125rem]"
               >
                 {t("Restart backend")}
               </button>

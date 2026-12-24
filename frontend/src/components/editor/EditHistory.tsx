@@ -37,10 +37,7 @@ export function EditHistory({
               disabled={disabled}
               title={here ? name : t("Go to {name}", { name })}
               onClick={() => onGo(i)}
-              // Undone results are paler: they are ahead of the picture shown.
-              className={`group w-32 cursor-pointer space-y-1 text-left disabled:cursor-default ${
-                i > current ? "opacity-60 hover:opacity-100" : ""
-              }`}
+              className="group w-32 cursor-pointer space-y-1 text-left disabled:cursor-default"
             >
               <span
                 className={`block h-14 overflow-hidden rounded-lg border-2 bg-[var(--rf-bg-input)] ${
@@ -50,7 +47,14 @@ export function EditHistory({
                 }`}
               >
                 {step.url && (
-                  <img src={mediaUrl(step.url)} alt="" className="h-full w-full object-cover" />
+                  <img
+                    src={mediaUrl(step.url)}
+                    alt=""
+                    // Undone results are paler: they are ahead of the picture shown.
+                    className={`h-full w-full object-cover ${
+                      i > current ? "opacity-50 group-hover:opacity-100" : ""
+                    }`}
+                  />
                 )}
               </span>
               <span

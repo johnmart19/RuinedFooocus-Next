@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { useI18n } from "@/i18n/useI18n";
-import type { GalleryKind } from "@/lib/handoff";
+import { sourceKind, type GalleryKind } from "@/lib/handoff";
 import { useAppStore } from "@/stores/useAppStore";
 
 /** Pick a file of one kind from the Gallery. */
@@ -32,7 +32,7 @@ export function GalleryPickerDialog({
 
   useEffect(() => {
     let alive = true;
-    apiFetch<{ items: GalleryItem[] }>(`/api/v1/gallery?page_size=48&kind=${kind}`)
+    apiFetch<{ items: GalleryItem[] }>(`/api/v1/gallery?page_size=48&kind=${sourceKind(kind)}`)
       .then((res) => alive && setItems(res.items || []))
       .catch((err: unknown) => {
         if (!alive) return;

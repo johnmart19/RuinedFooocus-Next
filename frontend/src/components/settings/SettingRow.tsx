@@ -248,7 +248,7 @@ export function NumberField({
         onKeyDown={(event) => {
           if (event.key === "Enter") commit();
         }}
-        className="rf-input h-8 w-full min-w-0 px-2.5 text-[13px]"
+        className="rf-input h-8 w-full min-w-0 px-2.5 text-[0.8125rem]"
       />
       {unit && <span className="rf-hint shrink-0">{unit}</span>}
     </div>
@@ -286,7 +286,7 @@ export function TextField({
       onKeyDown={(event) => {
         if (event.key === "Enter") commit();
       }}
-      className={`rf-input h-8 w-full px-2.5 text-[13px] ${mono ? "font-mono" : ""}`}
+      className={`rf-input h-8 w-full px-2.5 text-[0.8125rem] ${mono ? "font-mono" : ""}`}
     />
   );
 }

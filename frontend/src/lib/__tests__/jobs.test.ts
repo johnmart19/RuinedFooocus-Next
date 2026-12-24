@@ -5,6 +5,7 @@ import {
   applyJobEvent,
   headlineJob,
   latestJob,
+  pageJob,
   queueOrder,
   refreshJob,
   type JobMap,
@@ -29,6 +30,26 @@ describe("jobs by id", () => {
     assert.deepEqual(
       queueOrder(jobs).map((job) => job.job_id),
       [1, 3],
+    );
+  });
+
+  it("a page shows its running job before the one that waits, and keeps a result after a stop", () => {
+    const mine = (job: { checkpoint: string }) => job.checkpoint === "a";
+    let jobs = queued(queued(queued({}, 1, "a", 1), 2, "a", 2), 3, "b", 3);
+    jobs = applyJobEvent(jobs, "job.progress", { job_id: 1, progress: 0.5 }, 4);
+    assert.equal(pageJob(jobs, mine)?.job_id, 1);
+    jobs = applyJobEvent(jobs, "job.paused", { job_id: 1 }, 5);
+    assert.equal(pageJob(jobs, mine)?.job_id, 1);
+    assert.equal(headlineJob(jobs)?.job_id, 1);
+    jobs = applyJobEvent(jobs, "job.completed", { job_id: 1, images: [{ path: "a.png" }] }, 6);
+    assert.equal(pageJob(jobs, mine)?.job_id, 2);
+    jobs = applyJobEvent(jobs, "job.cancelled", { job_id: 2 }, 7);
+    assert.equal(pageJob(jobs, mine)?.job_id, 1);
+    jobs = applyJobEvent(queued(jobs, 4, "a", 8), "job.failed", { job_id: 4, error: "x" }, 9);
+    assert.equal(pageJob(jobs, mine)?.job_id, 4);
+    assert.equal(
+      pageJob(jobs, (job) => job.checkpoint === "c"),
+      null,
     );
   });
 

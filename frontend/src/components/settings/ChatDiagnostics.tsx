@@ -31,7 +31,7 @@ export function ChatDiagnostics({ data }: { data: ChatDiagnosticsPayload | null 
     ) : null;
   return (
     <>
-      <dl className="grid gap-x-4 gap-y-1.5 py-2 text-[13px] sm:grid-cols-[12rem_minmax(0,1fr)]">
+      <dl className="grid gap-x-4 gap-y-1.5 py-2 text-[0.8125rem] sm:grid-cols-[12rem_minmax(0,1fr)]">
         {facts.map(([name, value]) => (
           <div key={name} className="contents">
             <dt className="text-[var(--rf-text-muted)]">{name}</dt>

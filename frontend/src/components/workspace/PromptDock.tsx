@@ -266,7 +266,11 @@ export const PromptDock: React.FC<{
             caps.supportsPrompt ? "justify-end" : ""
           }`}
         >
-          {isRunning ? <span className="text-[var(--rf-text-dim)]">{t("Esc stops")}</span> : status}
+          {isRunning ? (
+            <span className="hidden text-[var(--rf-text-dim)] sm:inline">{t("Esc stops")}</span>
+          ) : (
+            status
+          )}
         </div>
         {isRunning ? (
           <>

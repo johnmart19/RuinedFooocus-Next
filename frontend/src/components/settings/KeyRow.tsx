@@ -84,12 +84,12 @@ export function KeyRow({
           value={key}
           onChange={(event) => setKey(event.target.value)}
           placeholder={placeholder}
-          className="rf-input h-8 min-w-0 flex-1 px-2.5 text-[13px]"
+          className="rf-input h-8 min-w-0 flex-1 px-2.5 text-[0.8125rem]"
         />
         <button
           type="submit"
           disabled={!key.trim()}
-          className="rf-btn-secondary h-8 cursor-pointer px-3 text-[13px]"
+          className="rf-btn-secondary h-8 cursor-pointer px-3 text-[0.8125rem]"
         >
           {t("Save")}
         </button>
@@ -97,7 +97,7 @@ export function KeyRow({
           <button
             type="button"
             onClick={() => void save("")}
-            className="rf-btn-ghost h-8 cursor-pointer px-3 text-[13px]"
+            className="rf-btn-ghost h-8 cursor-pointer px-3 text-[0.8125rem]"
           >
             {t("Remove")}
           </button>

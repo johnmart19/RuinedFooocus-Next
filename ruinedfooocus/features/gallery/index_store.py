@@ -76,6 +76,8 @@ KIND_ROWS = {
     "video": _suffix_filter(suffixes=media_files.VIDEO_SUFFIXES),
     # MIDI lists with audio: both come from audio models.
     "audio": _suffix_filter(suffixes=media_files.AUDIO_SUFFIXES | media_files.MIDI_SUFFIXES),
+    # What a tool can listen to: no notes.
+    "recording": _suffix_filter(suffixes=media_files.AUDIO_SUFFIXES),
     "3d": _suffix_filter(suffixes=media_files.MODEL_3D_SUFFIXES),
 }
 

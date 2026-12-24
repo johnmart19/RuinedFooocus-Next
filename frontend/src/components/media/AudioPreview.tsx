@@ -128,7 +128,7 @@ export function AudioPreview({
           <track kind="captions" />
         </audio>
       )}
-      <div className="flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--rf-text-muted)]">
         <button
           type="button"
           disabled={!ready}
@@ -139,7 +139,7 @@ export function AudioPreview({
         >
           {current?.playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
         </button>
-        <span className="font-mono tabular-nums">
+        <span className="font-mono whitespace-nowrap tabular-nums">
           {clock(current?.time ?? 0)} / {clock(current?.duration ?? 0)}
         </span>
         <label className="flex items-center gap-1.5 ml-auto" title={t("Zoom")}>

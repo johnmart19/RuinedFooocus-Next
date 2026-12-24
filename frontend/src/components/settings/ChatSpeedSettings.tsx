@@ -245,7 +245,7 @@ export function ChatSpeedSettings({
             )}
             field="llm_spec_profiles"
           >
-            <table className="text-[13px]">
+            <table className="text-[0.8125rem]">
               <thead>
                 <tr className="text-left text-xs text-[var(--rf-text-dim)]">
                   <th className="pr-6 font-normal">{t("GPU")}</th>

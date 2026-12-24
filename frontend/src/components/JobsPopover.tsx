@@ -1,9 +1,10 @@
-import React, { useEffect, useRef } from "react";
+import React, { useRef } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Loader2, Sparkles, Square, X } from "lucide-react";
 import { mediaUrl } from "@/api/client";
 import type { GenerationJob } from "@/api/types";
 import { IconButton } from "@/components/ui/IconButton";
+import { useDismiss } from "@/hooks/useDismiss";
 import { useI18n } from "@/i18n/useI18n";
 import { queueOrder } from "@/lib/jobs";
 import { cancelJob } from "@/lib/stopJob";
@@ -24,24 +25,7 @@ export const JobsPopover: React.FC<{
   const pushToast = useAppStore((s) => s.pushToast);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onMouseDown = (event: MouseEvent) => {
-      const target = event.target as Node | null;
-      if (panelRef.current?.contains(target)) return;
-      if (target instanceof Element && target.closest("[data-jobs-trigger]")) return;
-      onClose();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("mousedown", onMouseDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("mousedown", onMouseDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, onClose]);
+  useDismiss(open, panelRef, onClose, "[data-jobs-trigger]");
 
   if (!open) return null;
   const queue = queueOrder(jobs);
@@ -98,7 +82,7 @@ export const JobsPopover: React.FC<{
               )}
               <div className="text-xs text-[var(--rf-text-muted)]">
                 {[
-                  running && job.status_text,
+                  running && t(job.status_text),
                   job.width > 0 && job.height > 0 && `${job.width} × ${job.height}`,
                   job.origin === "api" && t("Started by another program"),
                 ]

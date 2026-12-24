@@ -105,13 +105,13 @@ function useAgo() {
   };
 }
 
-const FIELD = "rf-input h-8 px-2.5 text-[13px]";
-const BUTTON = "h-8 cursor-pointer px-3 text-[13px]";
+const FIELD = "rf-input h-8 px-2.5 text-[0.8125rem]";
+const BUTTON = "h-8 cursor-pointer px-3 text-[0.8125rem]";
 
 /** Something to act on before this works. */
 function Warning({ children }: { children: ReactNode }) {
   return (
-    <div className="my-2 flex items-start gap-2 rounded-lg border border-[var(--rf-warning)] px-3 py-2 text-[13px]">
+    <div className="my-2 flex items-start gap-2 rounded-lg border border-[var(--rf-warning)] px-3 py-2 text-[0.8125rem]">
       <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rf-warning)]" />
       <span>{children}</span>
     </div>
@@ -289,7 +289,7 @@ export function SecurityPanel(props: {
               if (running?.api) rows.push([t("API"), `${base}/v1`]);
               if (running?.mcp) rows.push([t("MCP"), `${base}/mcp`]);
               return rows.map(([label, url]) => (
-                <div key={url} className="flex items-center gap-2 text-[13px]">
+                <div key={url} className="flex items-center gap-2 text-[0.8125rem]">
                   <span className="w-20 shrink-0 text-[var(--rf-text-muted)]">{label}</span>
                   <span className="select-text truncate font-mono text-xs">{url}</span>
                   <IconButton icon={Copy} label={t("Copy")} onClick={() => void copy(url)} />
@@ -313,7 +313,7 @@ export function SecurityPanel(props: {
               </Warning>
             )}
             {restartNeeded && (
-              <div className="my-2 flex flex-wrap items-center gap-3 rounded-lg bg-[var(--rf-accent-soft)] px-3 py-2 text-[13px]">
+              <div className="my-2 flex flex-wrap items-center gap-3 rounded-lg bg-[var(--rf-accent-soft)] px-3 py-2 text-[0.8125rem]">
                 <span className="flex-1">{t("Changes here apply after a restart.")}</span>
                 {isTauri() ? (
                   <button
@@ -371,7 +371,7 @@ export function SecurityPanel(props: {
         {state.accounts.map((a) => (
           <div key={a.username}>
             <Item>
-              <span className="text-[13px] font-medium">{a.username}</span>
+              <span className="text-[0.8125rem] font-medium">{a.username}</span>
               <Badge>{a.role === "owner" ? t("Owner") : t("Guest")}</Badge>
               {a.blocked && <Badge tone="danger">{t("Blocked")}</Badge>}
               <span className="rf-hint flex-1 basis-40">
@@ -504,7 +504,7 @@ export function SecurityPanel(props: {
       >
         {freshKey && (
           <div className="my-2 space-y-1 rounded-lg bg-[var(--rf-accent-soft)] px-3 py-2">
-            <div className="text-[13px] font-medium">
+            <div className="text-[0.8125rem] font-medium">
               {t("Copy this key now. It won't be shown again.")}
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -531,7 +531,7 @@ export function SecurityPanel(props: {
         )}
         {state.api_keys.map((k) => (
           <Item key={k.id}>
-            <span className="text-[13px] font-medium">{k.name}</span>
+            <span className="text-[0.8125rem] font-medium">{k.name}</span>
             <span className="font-mono text-xs text-[var(--rf-text-dim)]">{k.hint}</span>
             <span className="rf-hint flex-1 basis-48">
               {t("Last used")}: {ago(k.last_used)}
@@ -603,7 +603,7 @@ export function SecurityPanel(props: {
           {(state.live ?? []).map((c, i) => (
             <Item key={`${c.ip}|${c.who}|${i}`}>
               <Badge tone="success">{t(KIND_LABEL[c.kind])}</Badge>
-              <span className="text-[13px] font-medium">
+              <span className="text-[0.8125rem] font-medium">
                 {c.kind === "account" ? c.who : t(c.who)}
               </span>
               <span className="font-mono text-xs">{c.ip || "-"}</span>
@@ -618,7 +618,7 @@ export function SecurityPanel(props: {
           {state.connections.map((c) => (
             <Item key={`${c.ip}|${c.who}|${c.kind}`}>
               <Badge>{t(KIND_LABEL[c.kind])}</Badge>
-              <span className="text-[13px] font-medium">
+              <span className="text-[0.8125rem] font-medium">
                 {c.kind === "account" ? c.who : t(c.who)}
               </span>
               <span className="font-mono text-xs">{c.ip || "-"}</span>
@@ -647,7 +647,7 @@ export function SecurityPanel(props: {
             <h3 className="rf-label">{t("Signed-in browsers")}</h3>
             {state.sessions.map((s) => (
               <Item key={s.id}>
-                <span className="text-[13px] font-medium">{s.user}</span>
+                <span className="text-[0.8125rem] font-medium">{s.user}</span>
                 <span className="font-mono text-xs">{s.ip || "-"}</span>
                 <span className="rf-hint flex-1 truncate" title={s.agent}>
                   {t("Signed in")} {ago(s.created)} · {t("last seen")} {ago(s.last_seen)}
@@ -672,7 +672,7 @@ export function SecurityPanel(props: {
         ) : (
           state.blocked_ips.map((ip) => (
             <Item key={ip}>
-              <span className="flex-1 font-mono text-[13px]">{ip}</span>
+              <span className="flex-1 font-mono text-[0.8125rem]">{ip}</span>
               <IconButton
                 icon={X}
                 label={t("Unblock")}

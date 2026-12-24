@@ -153,7 +153,7 @@ export function ConnectionSettings({
           <button
             type="button"
             onClick={() => setConsoleOpen(true)}
-            className="rf-btn-secondary flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[13px]"
+            className="rf-btn-secondary flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[0.8125rem]"
           >
             <Terminal className="h-4 w-4" />
             {t("Open console logs")}
@@ -178,7 +178,7 @@ export function ConnectionSettings({
               aria-label={t("Backend URL")}
               value={url}
               onChange={(event) => setUrl(event.target.value)}
-              className="rf-input h-8 w-full px-2.5 text-[13px]"
+              className="rf-input h-8 w-full px-2.5 text-[0.8125rem]"
             />
           </SettingRow>
           <SettingRow label={t("Session / API Token")}>
@@ -188,14 +188,14 @@ export function ConnectionSettings({
               aria-label={t("Session / API Token")}
               value={token}
               onChange={(event) => setToken(event.target.value)}
-              className="rf-input h-8 w-full px-2.5 text-[13px]"
+              className="rf-input h-8 w-full px-2.5 text-[0.8125rem]"
             />
           </SettingRow>
           <div className="flex justify-end pb-2">
             <button
               type="submit"
               disabled={!url.trim()}
-              className="rf-btn-primary flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[13px]"
+              className="rf-btn-primary flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[0.8125rem]"
             >
               <Plug className="h-4 w-4" />
               {t("Connect")}

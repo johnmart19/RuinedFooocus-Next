@@ -41,7 +41,7 @@ export function ScultaRuntimePanel({
       type="button"
       disabled={installing || !state}
       onClick={() => void install()}
-      className={`${compact && !state?.runtime ? "rf-btn-primary" : "rf-btn-secondary"} inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[13px]`}
+      className={`${compact && !state?.runtime ? "rf-btn-primary" : "rf-btn-secondary"} inline-flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[0.8125rem]`}
     >
       {installing ? (
         <Loader2 className="w-3.5 h-3.5 animate-spin" />

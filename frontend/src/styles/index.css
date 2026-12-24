@@ -91,7 +91,7 @@ html[data-theme="soft"] {
   --rf-accent-soft: rgba(56, 189, 248, 0.14);
   --rf-success: #34d399;
   --rf-warning: #fbbf24;
-  --rf-danger: #f87171;
+  --rf-danger: #fca5a5;
   --rf-surface: var(--rf-bg-hover);
   --rf-accent-fill: #38bdf8;
   --rf-accent-fill-hover: #7dd3fc;

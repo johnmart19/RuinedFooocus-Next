@@ -16,7 +16,7 @@ export interface CacheCategoryItem {
   reason: string;
 }
 
-const BUTTON = "h-8 cursor-pointer px-3 text-[13px]";
+const BUTTON = "h-8 cursor-pointer px-3 text-[0.8125rem]";
 
 /** Settings > Maintenance. */
 export function MaintenanceSettings({
@@ -172,7 +172,9 @@ export function MaintenanceSettings({
           <SettingRow key={item.id} fit label={t(item.label)} hint={t(item.reason)}>
             <div className="flex items-center gap-4">
               <div className="text-right">
-                <div className="text-[13px] font-medium tabular-nums">{formatSize(item.bytes)}</div>
+                <div className="text-[0.8125rem] font-medium tabular-nums">
+                  {formatSize(item.bytes)}
+                </div>
                 <div className="rf-hint tabular-nums">
                   {item.files === 1
                     ? t("1 file")

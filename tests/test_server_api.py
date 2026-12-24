@@ -206,6 +206,30 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.assertEqual(fetched.status_code, 200)
         self.assertTrue(fetched.content.startswith(b"\x89PNG"))
 
+    def _gallery_finds_folders_the_shared_index_never_saw(self):
+        import ruinedfooocus.app.state as shared
+        from ruinedfooocus.features.gallery import index_store
+        from ruinedfooocus.server.routes.gallery import _get_browser
+
+        output = Path(shared.path_manager.model_paths["temp_outputs_path"]) / "2026-01-01"
+        output.mkdir(parents=True, exist_ok=True)
+        Image.new("RGB", (8, 8)).save(output / "older.png")
+        self.addCleanup((output / "older.png").unlink)
+        browser = _get_browser()
+        browser._rf_checked_folders = None
+        with index_store.index_connection(browser) as connection:  # Another profile scanned last.
+            connection.execute("DELETE FROM images")
+            connection.execute("UPDATE library_snapshot SET revision=5, roots='[\"x:/other\"]'")
+            connection.commit()
+
+        def names():
+            items = self.client.get("/api/v1/gallery", headers=self.headers).json()["items"]
+            return [item["filename"] for item in items]
+
+        with patch.object(index_store, "incremental_scan", side_effect=OSError("locked")):
+            self.assertEqual(names(), [])
+        self.assertIn("older.png", names())
+
     def test_prompting_models_gallery_and_editor_session(self):
         styles = self.client.get("/api/v1/prompting/styles", headers=self.headers)
         self.assertEqual(styles.status_code, 200)
@@ -230,6 +254,8 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         gallery = self.client.get("/api/v1/gallery", headers=self.headers)
         self.assertEqual(gallery.status_code, 200)
         self.assertIn("items", gallery.json())
+
+        self._gallery_finds_folders_the_shared_index_never_saw()
 
         # 3D models upload (streamed to disk) for the Editor's media workflows; empty
         # files and unknown suffixes are refused.

@@ -186,6 +186,7 @@ class ImageBrowser:
         from ruinedfooocus.core.cache_contract import configured_cache_root
 
         self.path_manager = path_manager
+        self.scan_failed = False
         self.base_path = Path(self.path_manager.model_paths["temp_outputs_path"])
         self._database_path = configured_cache_root(self.path_manager) / "images.db"
         connect_database(self._database_path).close()
@@ -193,14 +194,18 @@ class ImageBrowser:
             100, max(1, int(settings.default_settings.get("images_per_page", 100)))
         )
 
-    def needs_initial_scan(self):
+    def needs_scan(self, folders):
+        """Whether the last scan of the shared index left out one of these folders: another
+        profile made it, or the output folder has changed since."""
+        from ruinedfooocus.core.cache_contract import canonical_path_key
         from ruinedfooocus.features.gallery.index_store import index_connection
 
         with index_connection(self) as connection:
-            revision = connection.execute(
-                "SELECT revision FROM library_snapshot WHERE id=1"
-            ).fetchone()[0]
-        return revision == 0
+            revision, roots = connection.execute(
+                "SELECT revision, roots FROM library_snapshot WHERE id=1"
+            ).fetchone()
+        scanned = set(json.loads(roots))
+        return revision == 0 or any(canonical_path_key(folder) not in scanned for folder in folders)
 
     def add_image(self, full_path, rel_path, metadata, commit=False):
         """Record a newly saved image as a scan would, so it sorts by its time now."""
@@ -272,6 +277,8 @@ class ImageBrowser:
                         raise
                     raise MediaMetadataError(f"{type(error).__name__}: {error}") from error
 
+            self.scan_failed = False
+
             with index_connection(self) as connection:
                 result = incremental_scan(
                     connection,
@@ -308,4 +315,5 @@ class ImageBrowser:
         except Exception as error:
             from ruinedfooocus.core.translation_manager import localize
 
+            self.scan_failed = True
             return localize("Error updating folder: {error}", locale, error=error)

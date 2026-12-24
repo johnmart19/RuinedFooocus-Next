@@ -1558,7 +1558,10 @@ export const EditorPage: React.FC = () => {
               <span className="rf-label block">{t("Image action")}</span>
               <RfSelect
                 value={action}
-                onChange={(val) => setAction(val as EditorAction)}
+                onChange={(val) => {
+                  setAction(val as EditorAction);
+                  setNotice(""); // It was about the tool before.
+                }}
                 ariaLabel={t("Image action")}
                 searchable
                 options={[
@@ -1616,7 +1619,7 @@ export const EditorPage: React.FC = () => {
               {(
                 [
                   ["little", "A little"],
-                  ["more", "More"],
+                  ["more", "Medium amount"], // Shown as "More", which is also a menu's name.
                   ["lot", "A lot"],
                 ] as const
               ).map(([amount, label]) => (

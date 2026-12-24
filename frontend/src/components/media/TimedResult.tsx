@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 import { useI18n } from "@/i18n/useI18n";
+import { languageLabel } from "@/lib/languages";
+import { useAppStore } from "@/stores/useAppStore";
 
 interface Timed {
   start?: number;
@@ -48,6 +50,7 @@ export function TimedResult({
   onSeek?: (seconds: number) => void;
 }) {
   const { t } = useI18n();
+  const locale = useAppStore((s) => s.locale);
   const rows =
     (details?.speaker_turns?.length && details.speaker_turns) ||
     (details?.segments?.length && details.segments) ||
@@ -70,7 +73,7 @@ export function TimedResult({
       )}
       {details?.language && (
         <div className="text-xs text-[var(--rf-text-dim)]">
-          {t("Language")}: {details.language}
+          {t("Language")}: {languageLabel(details.language, locale)}
         </div>
       )}
       <ol
@@ -89,7 +92,7 @@ export function TimedResult({
                   type="button"
                   onClick={() => onSeek(Number(row.start))}
                   title={t("Play from here")}
-                  className="font-mono text-xs text-[var(--rf-accent-text)] hover:underline shrink-0 tabular-nums cursor-pointer"
+                  className="min-h-6 shrink-0 cursor-pointer font-mono text-xs text-[var(--rf-accent-text)] tabular-nums hover:underline"
                 >
                   {stamp(row.start)}–{stamp(row.end)}
                 </button>

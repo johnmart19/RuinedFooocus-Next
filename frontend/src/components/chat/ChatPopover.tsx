@@ -6,7 +6,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { useDismiss } from "@/components/chat/useDismiss";
+import { useDismiss } from "@/hooks/useDismiss";
 
 /** A button that opens a small panel or a menu below (or above) itself. */
 export function ChatPopover({

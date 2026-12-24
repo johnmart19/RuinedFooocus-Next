@@ -603,7 +603,7 @@ function CropsBody({
           <RegionList
             items={group.options.map((o, i) => ({
               name: names[i],
-              label: t(o.label),
+              label: t("Crop {n}", { n: i + 1 }),
               changed: draft[o.name] !== undefined,
               problem: problems[i].length > 0,
             }))}

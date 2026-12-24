@@ -57,7 +57,7 @@ export function ProcessorChoice({
       )}
     >
       {matrix.cpuForced && (
-        <p className="my-2 rounded-lg border border-[var(--rf-accent)] bg-[var(--rf-accent-soft)] px-3 py-2 text-[13px]">
+        <p className="my-2 rounded-lg border border-[var(--rf-accent)] bg-[var(--rf-accent-soft)] px-3 py-2 text-[0.8125rem]">
           {t("Use CPU for everything is enabled — individual GPU selections are paused.")}
         </p>
       )}
@@ -90,7 +90,7 @@ export function ProcessorChoice({
                       {row.isMain && <Check className="h-4 w-4 text-[var(--rf-accent-text)]" />}
                     </span>
                     <span className="min-w-0 flex-1 basis-48" title={row.runtimeLabel}>
-                      <span className="block text-[13px] font-medium">
+                      <span className="block text-[0.8125rem] font-medium">
                         {tParts(row.label)}
                         {/* Two runtimes offer CPU and Vulkan: the second is named. */}
                         {row.id.startsWith("xllama:") ? ` (${row.runtimeLabel})` : ""}
@@ -114,7 +114,7 @@ export function ProcessorChoice({
                         type="button"
                         disabled={busy}
                         onClick={() => onInstall(row.id)}
-                        className="rf-btn-secondary h-8 cursor-pointer px-3 text-[13px]"
+                        className="rf-btn-secondary h-8 cursor-pointer px-3 text-[0.8125rem]"
                       >
                         {row.id.startsWith("image:")
                           ? t(row.installLabel || "Install on restart")
@@ -125,7 +125,7 @@ export function ProcessorChoice({
                         type="button"
                         disabled={busy}
                         onClick={() => onSelect(row.id)}
-                        className="rf-btn-secondary h-8 cursor-pointer px-3 text-[13px]"
+                        className="rf-btn-secondary h-8 cursor-pointer px-3 text-[0.8125rem]"
                       >
                         {t("Use this one")}
                       </button>

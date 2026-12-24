@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { isTauri } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
-import { isActive, latestJob } from "@/lib/jobs";
+import { queueOrder } from "@/lib/jobs";
 import { windowProgress } from "@/lib/windowProgress";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -9,7 +9,7 @@ import { useAppStore } from "@/stores/useAppStore";
 export function useWindowProgress() {
   const { t } = useI18n();
   const jobs = useAppStore((s) => s.jobs);
-  const job = useMemo(() => latestJob(jobs, isActive), [jobs]);
+  const job = useMemo(() => queueOrder(jobs)[0] ?? null, [jobs]);
   const state = windowProgress(job, { paused: t("Paused"), queued: t("Queued") });
   const { status, progress, title } = state;
 

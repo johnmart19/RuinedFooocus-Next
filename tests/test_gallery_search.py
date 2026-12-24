@@ -77,6 +77,14 @@ class GalleryFolderTests(unittest.TestCase):
         self.assertEqual(self.shown("mine", "theirs"), ["mine", "theirs"])
         self.assertEqual(self.shown(), [])
 
+    def test_a_recording_is_no_midi_file(self):
+        for name in ("song.wav", "notes.mid"):
+            (self.root / "mine" / name).write_bytes(b"x")
+        self.scan("mine")
+        for kind, count in (("audio", 2), ("recording", 1)):
+            rows = self.connection.execute(f"SELECT path FROM images WHERE {KIND_ROWS[kind]}")
+            self.assertEqual(len(rows.fetchall()), count)
+
     def test_a_refresh_leaves_another_profiles_rows_and_drops_its_own_deleted_files(self):
         self.scan("theirs")
         self.scan("mine")

@@ -102,7 +102,7 @@ const STATUSES: Array<[string, string, Tone]> = [
   ["downloading", "Still downloading", "neutral"],
   ["not_model", "Not a model", "neutral"],
 ];
-const BUTTON = "h-8 cursor-pointer px-3 text-[13px]";
+const BUTTON = "h-8 cursor-pointer px-3 text-[0.8125rem]";
 const KIND_LABELS: Record<string, string> = {
   checkpoints: "Model",
   loras: "LoRA",
@@ -426,7 +426,7 @@ export const ModelLibrary: React.FC = () => {
   const summary = data?.result?.summary;
   const scanState = data?.scan;
   return (
-    <div className="space-y-4 text-[13px]">
+    <div className="space-y-4 text-[0.8125rem]">
       {!data?.result && !running && data && (
         <EmptyState
           icon={Library}
@@ -544,7 +544,7 @@ export const ModelLibrary: React.FC = () => {
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t("Search by name, family or folder...")}
                 aria-label={t("Search the library")}
-                className="rf-input h-8 w-full pl-8 pr-2 text-[13px]"
+                className="rf-input h-8 w-full pl-8 pr-2 text-[0.8125rem]"
               />
             </div>
             {removable.length > 0 && (

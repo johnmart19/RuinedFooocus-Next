@@ -152,19 +152,29 @@ export function latestJob(
   return Object.values(jobs).sort(newestFirst).find(accept) || null;
 }
 
-/** What the app-wide indicator follows: the running job, then the newest that waits,
+/** What the app-wide indicator follows: the running job, then the next that waits,
  * otherwise the newest job. */
 export function headlineJob(jobs: JobMap): GenerationJob | null {
+  return queueOrder(jobs)[0] || latestJob(jobs);
+}
+
+/** The job a page shows: what works or waits for it, else its newest result. A stopped job
+ * made nothing, so the result before it stays. */
+export function pageJob(
+  jobs: JobMap,
+  accept: (job: GenerationJob) => boolean,
+): GenerationJob | null {
   return (
-    latestJob(jobs, (job) => job.status === "running") ||
-    latestJob(jobs, isActive) ||
-    latestJob(jobs)
+    queueOrder(jobs).find(accept) ||
+    latestJob(jobs, (job) => job.status !== "cancelled" && accept(job)) ||
+    latestJob(jobs, accept)
   );
 }
 
 /** Jobs that run or wait, in the order they are done. */
 export function queueOrder(jobs: JobMap): GenerationJob[] {
-  const rank = (job: GenerationJob) => (job.status === "running" ? 0 : 1);
+  const rank = (job: GenerationJob) =>
+    job.status === "running" ? 0 : job.status === "paused" ? 1 : 2;
   return Object.values(jobs)
     .filter(isActive)
     .sort((a, b) => rank(a) - rank(b) || a.job_id - b.job_id);

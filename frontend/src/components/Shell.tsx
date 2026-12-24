@@ -33,6 +33,7 @@ import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { useAppStore } from "@/stores/useAppStore";
 import { useImageDrop } from "@/hooks/useImageDrop";
 import { jobPlaceOf } from "@/lib/jobPlace";
+import { isActive } from "@/lib/jobs";
 import { startupPhase } from "@/lib/startupPhase";
 import { ChangelogDialog } from "@/components/ui/ChangelogDialog";
 import { BackendConsole } from "@/components/BackendConsole";
@@ -61,6 +62,9 @@ const TOOLS_NAV_ITEMS: NavItem[] = [
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
+/** The sidebar's word for the job it follows. */
+const JOB_WORDS: Record<string, string> = { queued: "Queued", paused: "Paused" };
+
 const NAV_MIN = 168;
 
 const NAV_MAX = 320;
@@ -81,8 +85,14 @@ function NavItem({
   /** Said by a pulsing dot while this page works in the background. */
   working?: string;
 }) {
+  // On a phone with large text the bar scrolls: the open page stays in sight.
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (active) button.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active]);
   return (
     <button
+      ref={button}
       title={label}
       aria-label={label}
       aria-current={active ? "page" : undefined}
@@ -395,7 +405,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 
         {/* On a phone the footer is hidden: its two panels open from here. */}
         <div className="flex md:hidden items-center gap-1 shrink-0">
-          {activeJob && (activeJob.status === "running" || activeJob.status === "queued") && (
+          {activeJob && isActive(activeJob) && (
             <button
               data-jobs-trigger
               type="button"
@@ -426,7 +436,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 
         {/* Status Footer */}
         <div className="hidden md:flex flex-col gap-2 pt-3 border-t border-[var(--rf-border)]">
-          {activeJob && (activeJob.status === "running" || activeJob.status === "queued") && (
+          {activeJob && isActive(activeJob) && (
             <button
               data-jobs-trigger
               type="button"
@@ -438,7 +448,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
             >
               <div className="flex items-center justify-between text-xs mb-1">
                 <span className="hidden nav-wide:inline font-medium truncate">
-                  {t("Generating")}
+                  {t(JOB_WORDS[activeJob.status] ?? "Generating")}
                 </span>
                 <span className="text-[var(--rf-accent-text)] mx-auto nav-wide:mx-0">
                   {activeJob.progress != null ? `${Math.round(activeJob.progress * 100)}%` : "..."}

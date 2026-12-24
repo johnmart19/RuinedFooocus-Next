@@ -235,7 +235,7 @@ export const WorkspaceStage: React.FC<{
                 <span className="font-medium truncate" role="status">
                   {activeJob.status === "paused"
                     ? t("Paused")
-                    : splitPace(activeJob.status_text || "").label || t("Generating...")}
+                    : t(splitPace(activeJob.status_text || "").label || "Generating...")}
                 </span>
                 <span className="flex shrink-0 items-center gap-3 tabular-nums">
                   {splitPace(activeJob.status_text || "").pace && (
@@ -372,9 +372,10 @@ function ResultBar({
           ? Box
           : ImageIcon;
   return (
-    <div className="flex items-center gap-2 px-3 py-1.5 border-b border-[var(--rf-border)] min-w-0">
+    // The name keeps room to be read: the buttons go below it when both do not fit.
+    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--rf-border)] px-3 py-1.5">
       <Icon className="h-4 w-4 shrink-0 text-[var(--rf-text-dim)]" aria-hidden />
-      <div className="min-w-0 flex-1 leading-tight">
+      <div className="min-w-44 flex-1 leading-tight">
         <div className="truncate text-[0.8125rem] font-medium" title={name}>
           {name}
           {took && (
@@ -401,7 +402,7 @@ function ResultBar({
           {t("Use this prompt")}
         </button>
       )}
-      <div className="flex items-center gap-0.5 shrink-0">
+      <div className="flex flex-wrap items-center gap-0.5">
         {onEdit && (
           <button
             type="button"

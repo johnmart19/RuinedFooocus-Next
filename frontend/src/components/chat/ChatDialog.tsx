@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { IconButton } from "@/components/ui/IconButton";
-import { useDismiss } from "@/components/chat/useDismiss";
+import { useDismiss } from "@/hooks/useDismiss";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { useI18n } from "@/i18n/useI18n";
 

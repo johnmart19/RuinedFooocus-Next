@@ -131,7 +131,7 @@ export function AppearanceSettings({
                 }`}
               >
                 <ThemeSample colors={colors[item.id] ?? {}} />
-                <span className="flex items-center justify-between gap-2 px-1 text-[13px] font-medium">
+                <span className="flex items-center justify-between gap-2 px-1 text-[0.8125rem] font-medium">
                   {t(item.name)}
                   {selected && <Check className="h-4 w-4 text-[var(--rf-accent-text)]" />}
                 </span>
@@ -172,7 +172,7 @@ export function AppearanceSettings({
               onBlur={saveScale}
               className="w-full min-w-0"
             />
-            <span className="w-11 shrink-0 text-right text-[13px] tabular-nums">
+            <span className="w-11 shrink-0 text-right text-[0.8125rem] tabular-nums">
               {Math.round(scale * 100)}%
             </span>
           </div>
