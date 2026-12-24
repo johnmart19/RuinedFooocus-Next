@@ -43,6 +43,15 @@ class EditTemplateChoiceTests(unittest.TestCase):
                 c.edit_template_for("my_flux2_finetune.safetensors"), "image_flux2_dev_edit"
             )
 
+    def test_a_workflow_is_read_once_for_a_file(self):
+        from ruinedfooocus.features.generation import comfy_templates as c
+
+        read = {"nodes": [{"widgets_values": ["Read-Once.safetensors"]}]}
+        with patch.object(c, "template_document", return_value=read) as document:
+            for _ in range(3):
+                self.assertTrue(c._names_file("read_once", "read-once.safetensors"))
+        self.assertEqual(document.call_count, 1)
+
     def test_one_picture_does_not_get_a_workflow_for_two(self):
         # MiniMax H3's plain edit takes one picture, its character swap two.
         from ruinedfooocus.backends.comfy import template_classes

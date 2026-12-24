@@ -805,6 +805,26 @@ def fallback_note(name, source, error) -> str:
     return note
 
 
+def _raise_if_stopped(gen_data):
+    """End a stopped job as stopped, not as failed."""
+    import ruinedfooocus.app.async_worker as worker
+
+    worker.check_interrupt(gen_data)
+
+
+def _stop_check(gen_data):
+    """Whether the job was stopped, for code that asks instead of being interrupted."""
+
+    def stopped():
+        try:
+            _raise_if_stopped(gen_data)
+        except BaseException:  # ComfyUI's interrupt is no Exception.
+            return True
+        return False
+
+    return stopped
+
+
 class pipeline:
     pipeline_type = ["mesh_tools"]
     model_hash = ""
@@ -898,14 +918,16 @@ class pipeline:
         from ruinedfooocus.core import media_files
         from ruinedfooocus.features.generation import comfy_templates
 
-        import ruinedfooocus.app.async_worker as worker
+        stopped = _stop_check(gen_data)
 
-        def stopped():
+        def run(prompt, outputs):
             try:
-                worker.check_interrupt(gen_data)
-            except Exception:
-                return True
-            return False
+                return workflow_runner.run(
+                    prompt, outputs, progress=progress, check_cancelled=stopped
+                )
+            except workflow_runner.WorkflowError:
+                _raise_if_stopped(gen_data)
+                raise
 
         def progress(value, total, preview=None, text=False):
             if callback is not None and not text:
@@ -918,9 +940,7 @@ class pipeline:
             from ruinedfooocus.features.generation import mesh_face, mesh_paint, mesh_picture
 
             def run_graph(prompt, outputs):
-                files = workflow_runner.run(
-                    prompt, outputs, progress=progress, check_cancelled=stopped
-                )
+                files = run(prompt, outputs)
                 if not files:
                     raise RuntimeError("ComfyUI wrote no result.")
                 return files
@@ -945,7 +965,7 @@ class pipeline:
                 textured=textured,
                 pbr_constants=constants,
             )
-            files = workflow_runner.run(prompt, outputs, progress=progress, check_cancelled=stopped)
+            files = run(prompt, outputs)
         if not files:
             raise RuntimeError("ComfyUI wrote no result.")
         if name == "render":
@@ -969,15 +989,6 @@ class pipeline:
         from ruinedfooocus.backends.sculta import runner
         from ruinedfooocus.core import media_files
 
-        import ruinedfooocus.app.async_worker as worker
-
-        def stopped():
-            try:
-                worker.check_interrupt(gen_data)
-            except Exception:
-                return True
-            return False
-
         folder = Path(tempfile.gettempdir()) / "rf-mesh-tools"
         folder.mkdir(parents=True, exist_ok=True)
         try:
@@ -987,9 +998,10 @@ class pipeline:
                 _sculta_options(name, values),
                 run_id=f"job-{gen_data.get('task_id', uuid.uuid4().hex)}",
                 target_for=lambda suffix: folder / f"{uuid.uuid4().hex}{suffix}",
-                cancelled=stopped,
+                cancelled=_stop_check(gen_data),
             )
         except runner.ScultaError as error:
+            _raise_if_stopped(gen_data)
             raise ValueError(str(error)) from error
         path = result.files[0]
         if name == "render":

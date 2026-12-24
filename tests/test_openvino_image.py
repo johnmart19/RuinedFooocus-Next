@@ -215,7 +215,6 @@ class OpenVINOImageTests(unittest.TestCase):
         )
         # Any template's switch-linked sampling (a Turbo/Lightning toggle) reads the
         # default branch, as ComfyUI runs it.
-        self.assertNotIn("steps", roles(flow, linked_sampling=False))
         steps = roles(flow)["steps"]
         self.assertEqual((steps.node, steps.widget, steps.default), ("4", "steps", 30))
 

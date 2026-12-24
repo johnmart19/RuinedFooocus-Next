@@ -1,11 +1,15 @@
 """Pictures beyond a model's size are refined in overlapping, blended tiles."""
 
+from pathlib import Path
+import sys
 from types import SimpleNamespace
 import unittest
 
 import torch
 
-from ruinedfooocus.backends.comfy.rf_nodes import RFTiledModel, tile_starts
+from ruinedfooocus.backends.comfy.rf_nodes import RFTiledModel, guides_cut, tile_starts
+
+COMFY = Path(__file__).parents[1] / "repositories" / "ComfyUI"
 
 
 class Model:
@@ -61,6 +65,93 @@ class TiledRefineTests(unittest.TestCase):
         for size, conditions in seen:
             self.assertEqual(conditions["concat"][-2:], size)
             self.assertEqual(conditions["text"], (1, 77, 64))
+
+
+class GuideTests(unittest.TestCase):
+    """A tile sees its own part of a control image."""
+
+    def tiles(self, height, width, control):
+        model = Model()
+        RFTiledModel().patch(model, 1152, 128, 1.0)
+        seen = []
+
+        def apply_model(latent, _timestep, control):
+            # As ComfyUI's models do: each output is taken out of its list.
+            seen.append((latent, {name: values.pop() for name, values in control.items()}))
+            return latent
+
+        rows = torch.arange(height).float()[:, None].expand(height, width)
+        columns = torch.arange(width).float().expand(height, width)
+        latent = torch.stack([rows, columns])[None]
+        given = {name: [make(latent)] for name, make in control.items()}
+        model.wrapper(
+            apply_model,
+            {"input": latent, "timestep": torch.zeros(1), "c": {"control": given}},
+        )
+        self.assertTrue(all(len(values) == 1 for values in given.values()))
+        self.assertGreater(len(seen), 3)
+        return seen
+
+    def test_every_size_of_a_unets_control_is_cut_like_the_tile(self):
+        def smaller(factor):
+            return lambda latent: latent[..., ::factor, ::factor].clone()
+
+        sizes = {"output": 1, "input": 2, "middle": 4, "deep": 8}
+        for shape in ((256, 256), (304, 216), (250, 334)):
+            control = {name: smaller(factor) for name, factor in sizes.items()}
+            for latent, got in self.tiles(*shape, control):
+                for name, factor in sizes.items():
+                    wanted = latent[..., ::factor, ::factor]
+                    self.assertEqual(got[name].shape, wanted.shape)
+                    # At most half of that output's own pixel beside the exact place.
+                    self.assertLessEqual(float((got[name] - wanted).abs().max()), factor / 2)
+
+    def test_a_transformers_row_of_tokens_is_cut_too(self):
+        def tokens(latent):
+            return latent[..., ::2, ::2].flatten(2).transpose(1, 2).clone()
+
+        for latent, got in self.tiles(256, 320, {"input": tokens}):
+            self.assertTrue(torch.equal(got["input"], tokens(latent)))
+
+    @unittest.skipUnless(COMFY.is_dir(), "ComfyUI is not installed")
+    def test_animas_control_patch_sees_the_part_that_is_drawn(self):
+        if str(COMFY) not in sys.path:
+            sys.path.insert(0, str(COMFY))
+            self.addCleanup(sys.path.remove, str(COMFY))
+        import comfy.cli_args
+
+        comfy.cli_args.args.cpu = True
+        from comfy.ldm.anima.lllite import AnimaLLLitePatch
+
+        seen = []
+        net = SimpleNamespace(
+            cond_in_channels=4,
+            inpaint_masked_input=False,
+            encode_conditioning=lambda image: seen.append(image) or image,
+        )
+        # A guide with another shape than the picture: ComfyUI fits it centered.
+        across = torch.linspace(0, 1, 1600).expand(1024, 1600)
+        down = torch.linspace(0, 1, 1024)[:, None].expand(1024, 1600)
+        image = torch.stack([across, down, across], -1)[None]
+        mask = (across > 0.5).float()[None]
+        patch = AnimaLLLitePatch(SimpleNamespace(model=net), image, mask, 1.0, 1.0, 0.0)
+
+        def look(high, wide):
+            patch({"x": torch.zeros(1, 16, 1, high, wide),
+                   "transformer_options": {"model_patch_data": {}}})  # fmt: skip
+            return seen.pop()
+
+        options = {"patches": {"post_input": [patch]}}
+        whole = look(128, 128)
+        for top, left in ((0, 0), (64, 64), (32, 16)):
+            box = left / 128, top / 128, (left + 64) / 128, (top + 64) / 128
+            with guides_cut(options, box, 1.0):
+                part = look(64, 64)
+            area = whole[..., top * 8 : top * 8 + 512, left * 8 : left * 8 + 512]
+            self.assertLess(float((part - area)[:, :3].abs().max()), 0.02)
+            self.assertLess(float((part - area)[:, 3].abs().mean()), 0.02)
+        self.assertIs(patch.image, image)
+        self.assertIs(patch.mask, mask)
 
 
 class SpeedTests(unittest.TestCase):

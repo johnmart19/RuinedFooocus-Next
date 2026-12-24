@@ -225,7 +225,7 @@ class AdvancedOptionTests(unittest.TestCase):
         with patch.object(
             ct.wt, "widget_schema", side_effect=lambda cls, widget: schemas.get(widget, ("", {}))
         ):
-            advanced = ct._advanced_options(Workflow(prompt, [], ["2"]), set())
+            advanced = ct._advanced_options(Workflow(prompt, [], ["2"]))
         self.assertEqual([option["name"] for option in advanced], ["2.blur", "2.shade_match"])
         self.assertTrue(all(option["advanced"] for option in advanced))
         self.assertEqual(advanced[0]["max"], 64)
@@ -258,7 +258,7 @@ class AdvancedOptionTests(unittest.TestCase):
             ct.wt, "widget_schema", side_effect=lambda cls, widget: schemas.get(widget, ("", {}))
         ):
             tags = Control("tags", "14", "tags", "rock", kind="STRING")
-            options = ct._advanced_options(Workflow(prompt, [tags], ["58"]), set())
+            options = ct._advanced_options(Workflow(prompt, [tags], ["58"]))
         names = {option["name"]: option for option in options}
         self.assertEqual(set(names), {"14.lyrics", "14.lyrics_strength"})
         self.assertFalse(names["14.lyrics"]["advanced"])

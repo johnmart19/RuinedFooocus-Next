@@ -117,12 +117,12 @@ def accelerated_prompt(prompt, *, general=True):
         return None
     graph = deepcopy(prompt)
     next_id = max((int(key) for key in prompt if key.isdecimal()), default=0) + 1
-    handled, loaders = set(), set()
+    handled, loaders = set(), {}
     for (source, output), users in sources.items():
         found = static_source(source, prompt) if output == 0 else None
         if found:
             loader, inputs, sampling = found
-            loaders.add(loader)
+            loaders[loader] = str(next_id)
             graph[str(next_id)] = {"class_type": STATIC_NODE, "inputs": inputs}
             previous = str(next_id)
             handled.add(previous)
@@ -166,9 +166,19 @@ def _uses(graph, node_id, output):
     )
 
 
+def _only_for_text(graph, node_id):
+    """Whether nothing samples with the model of a LoraLoader."""
+    return graph[node_id]["class_type"] == "LoraLoader" and all(
+        _only_for_text(graph, user)
+        for user, node in graph.items()
+        if [node_id, 0] in node.get("inputs", {}).values()
+    )
+
+
 def _drop_checkpoint_models(graph, loaders):
     """A checkpoint whose MODEL now only feeds nodes nothing runs loads just its text
-    encoder and VAE: the CPU never holds a second copy of the denoiser."""
+    encoder and VAE: the CPU never holds a second copy of the denoiser. ``loaders``:
+    {loader: the saved denoiser that replaces it}."""
     used = True
     while used:  # ComfyUI only runs nodes an output needs; drop orphaned model nodes
         used = False
@@ -177,7 +187,14 @@ def _drop_checkpoint_models(graph, loaders):
             if model_node and not _uses(graph, node_id, 0):
                 del graph[node_id]
                 used = True
-    for loader in loaders:
+    for loader, saved in loaders.items():
+        for node_id, lora in graph.items():
+            # A LoRA that is still there for its text encoder half needs some model: the
+            # mapped one costs nothing, and its patched copy is never run.
+            if lora.get("inputs", {}).get("model") == [loader, 0] and _only_for_text(
+                graph, node_id
+            ):
+                lora["inputs"]["model"] = [saved, 0]
         node = graph.get(loader, {})
         if node.get("class_type") == "CheckpointLoaderSimple" and not _uses(graph, loader, 0):
             node["class_type"] = CHECKPOINT_NODE

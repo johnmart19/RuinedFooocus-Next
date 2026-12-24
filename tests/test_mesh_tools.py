@@ -383,6 +383,17 @@ class EngineChoiceTests(unittest.TestCase):
             self.run_with(gpu=True, sculta=True)
         self.assertEqual([call[0] for call in self.calls], ["comfy"])
 
+    def test_stop_is_seen_although_comfyuis_interrupt_is_no_exception(self):
+        class Interrupted(BaseException):
+            pass
+
+        def check(_gen_data):
+            raise Interrupted
+
+        self.assertFalse(mt._stop_check({})())
+        self.worker.check_interrupt = check
+        self.assertTrue(mt._stop_check({})())
+
     def test_without_gpu_or_sculta_comfyui_runs_on_the_cpu(self):
         data = dict(self.gen_data)
         with (

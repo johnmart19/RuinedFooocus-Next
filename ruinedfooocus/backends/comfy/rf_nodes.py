@@ -5,6 +5,9 @@ through ``comfy.model_management``), so a template graph treats it like any
 built-in node. Registration happens once, after ComfyUI's built-in nodes.
 """
 
+from contextlib import contextmanager
+import sys
+
 from ruinedfooocus.backends.comfy import mesh_nodes, placed_loras
 
 FSR_VERSIONS = ("fsr4", "fsr3", "fsr2", "fsr1")
@@ -230,6 +233,74 @@ def _ramp(size, first, last, overlap):
     return weight
 
 
+def _tile_of(value, height, width, top, left, high, wide):
+    """The part of one ControlNet output that belongs to a tile of a ``height`` x ``width``
+    latent. UNets take it at 1/1 to 1/8 of the size, transformers as a row of tokens of two
+    latent pixels each. One that is made otherwise stays whole."""
+    import torch
+
+    def part(size, start, length, factor):
+        count, whole = -(-length // factor), -(-size // factor)
+        first = min(round(start / factor), whole - count)
+        return slice(first, first + count)
+
+    if not torch.is_tensor(value) or value.ndim < 3:
+        return value
+    if value.ndim == 3:
+        rows, columns = -(-height // 2), -(-width // 2)
+        if value.shape[1] != rows * columns:
+            return value
+        area = part(height, top, high, 2), part(width, left, wide, 2)
+        return value.unflatten(1, (rows, columns))[:, area[0], area[1]].flatten(1, 2)
+    rows, columns = value.shape[-2:]
+    factor = max(1, round(height / rows))
+    if (rows, columns) != (-(-height // factor), -(-width // factor)):
+        return value
+    return value[..., part(height, top, high, factor), part(width, left, wide, factor)]
+
+
+def _tile_control(control, *area):
+    """A ControlNet's outputs for one tile, in lists of their own: the model empties them."""
+    return {
+        name: [_tile_of(value, *area) for value in values] if isinstance(values, list) else values
+        for name, values in control.items()
+    }
+
+
+@contextmanager
+def guides_cut(options, box, aspect):
+    """While a part of the picture is drawn, Anima's control and inpaint patches look at that
+    part of their guide only. They fit the whole guide to whatever is drawn: each tile or face
+    got a miniature of all of it. ``box``: (left, top, right, bottom) as shares of the picture;
+    ``aspect``: its width by its height."""
+    kind = getattr(sys.modules.get("comfy.ldm.anima.lllite"), "AnimaLLLitePatch", None)
+    patches = [
+        patch
+        for group in (options.get("patches") or {}).values()
+        for patch in group
+        if kind is not None and isinstance(patch, kind)
+    ]
+    whole = [(patch, patch.image, patch.mask) for patch in patches]
+
+    def cut(guide):  # (batch, height, width[, channels]), fitted centered as the patch does.
+        if guide is None:
+            return None
+        height, width = guide.shape[1:3]
+        shown_wide, shown_high = min(width, height * aspect), min(height, width / aspect)
+        x, y = (width - shown_wide) / 2, (height - shown_high) / 2
+        left, right = (round(x + share * shown_wide) for share in (box[0], box[2]))
+        top, bottom = (round(y + share * shown_high) for share in (box[1], box[3]))
+        return guide[:, top : max(bottom, top + 1), left : max(right, left + 1)]
+
+    try:
+        for patch, image, mask in whole:
+            patch.image, patch.mask = cut(image), cut(mask)
+        yield
+    finally:
+        for patch, image, mask in whole:
+            patch.image, patch.mask = image, mask
+
+
 class RFTiledModel:
     """Sample a picture larger than the model can draw in one go in overlapping tiles.
 
@@ -275,11 +346,14 @@ class RFTiledModel:
             result = torch.zeros_like(latent)
             total = torch.zeros((height, width), device=latent.device, dtype=latent.dtype)
             tops, lefts = tile_starts(height, size, over), tile_starts(width, size, over)
+            control = args["c"].get("control")
+            # Patches are two latent pixels wide, a ControlNet's smallest output eight: tiles
+            # start on whole ones.
+            step = 8 if control else 2
             for top in tops:
-                # Patches are two latent pixels wide: tiles start on whole ones.
-                top = top // 2 * 2 if top != tops[-1] else top
+                top = top // step * step if top != tops[-1] else top
                 for left in lefts:
-                    left = left // 2 * 2 if left != lefts[-1] else left
+                    left = left // step * step if left != lefts[-1] else left
                     area = (..., slice(top, top + size), slice(left, left + size))
                     # Anything as large as the picture (a control image, a mask) goes along.
                     conditions = {
@@ -288,7 +362,17 @@ class RFTiledModel:
                         else value
                         for key, value in args["c"].items()
                     }
-                    with placed_loras.view(left / width, min(left + size, width) / width):
+                    bottom, right = min(top + size, height), min(left + size, width)
+                    if control:
+                        conditions["control"] = _tile_control(
+                            control, height, width, top, left, bottom - top, right - left
+                        )
+                    box = left / width, top / height, right / width, bottom / height
+                    options = args["c"].get("transformer_options") or {}
+                    with (
+                        placed_loras.view(left / width, right / width),
+                        guides_cut(options, box, width / height),
+                    ):
                         piece = run(apply_model, {**args, "input": latent[area], "c": conditions})
                     high, wide = piece.shape[-2:]
                     weight = _ramp(high, top == 0, top + high >= height, min(over, high // 2))
@@ -363,8 +447,13 @@ class RFFaceDetail:
                 if right - left > self.LARGE:
                     continue  # Drawn with enough pixels already; again would only change it.
                 part = image[index : index + 1, top:bottom, left:right, :3]
-                width = image.shape[2]
-                with placed_loras.view(left / width, right / width):
+                height, width = image.shape[1:3]
+                box = left / width, top / height, right / width, bottom / height
+                options = model.model_options.get("transformer_options") or {}
+                with (
+                    placed_loras.view(left / width, right / width),
+                    guides_cut(options, box, width / height),
+                ):
                     drawn = self.draw(
                         part, model, positive, negative, vae, seed + number, steps, cfg, **sampling
                     )

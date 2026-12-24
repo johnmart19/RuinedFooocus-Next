@@ -14,6 +14,7 @@ from dataclasses import replace
 from functools import lru_cache, cache
 import copy
 import json
+import logging
 import time
 import re
 import sys
@@ -1789,6 +1790,25 @@ FACE_KEY = "face_detail"
 FACE_WORDS = ", close-up of the face, detailed eyes, finely detailed irises, clean lines"
 
 
+# Nodes that tie a prompt to the whole picture: a control image, a masked source.
+PICTURE_CONDITIONS = (
+    "ControlNetApplyAdvanced",
+    "ControlNetInpaintingAliMamaApply",
+    "InpaintModelConditioning",
+)
+
+
+def _without_picture(prompt, link):
+    """The conditioning before such nodes. On a face alone they would squeeze the whole
+    picture's pose or edges into it."""
+    while isinstance(link, list) and link[1] in (0, 1):
+        node = prompt.get(str(link[0])) or {}
+        if node.get("class_type") not in PICTURE_CONDITIONS:
+            break
+        link = node["inputs"].get(("positive", "negative")[link[1]])
+    return link
+
+
 def _use_face_detail(prompt, data, model_class=None):
     """Draw the faces of the decoded result again, one by one (rf_nodes.RFFaceDetail)."""
     decodes = [k for k, n in prompt.items() if n["class_type"] in ("VAEDecode", "VAEDecodeTiled")]
@@ -1803,11 +1823,11 @@ def _use_face_detail(prompt, data, model_class=None):
     guider = prompt.get(str((source.get("guider") or [None])[0]))
     if guider is not None:
         source = guider["inputs"]
-    positive = source.get("positive") or source.get("conditioning")
+    positive = _without_picture(prompt, source.get("positive") or source.get("conditioning"))
     if not isinstance(source.get("model"), list) or not isinstance(positive, list):
         raise ValueError("the template's sampler has no prompt to refine faces with")
     nodes = {}
-    negative = source.get("negative") or positive
+    negative = _without_picture(prompt, source.get("negative")) or positive
     encoder = prompt.get(str(positive[0])) or {"inputs": {}}
     if isinstance(encoder["inputs"].get("text"), str):
         nodes["rf:face-prompt"] = json.loads(json.dumps(encoder))
@@ -1889,10 +1909,9 @@ def _use_automatic_upscale(prompt, selection):
 
 
 CONTROL_KEY = "_comfy_control"
+# The Image tools a ControlNet graph handles: the model's own control template, else the
+# generic graph (depth through ComfyUI's Depth Anything 3 nodes).
 CONTROL_KINDS = ("canny", "sketch", "recolour", "control", "depth")
-# The tools the generic ControlNet graph handles (depth through ComfyUI's Depth
-# Anything 3 nodes) when the model has no control template of its own.
-GENERIC_CONTROL_KINDS = ("canny", "sketch", "recolour", "control", "depth")
 CONDITIONED = ("KSampler", "KSamplerAdvanced", "SamplerCustom", "CFGGuider", "DualCFGGuider")
 
 
@@ -3118,6 +3137,16 @@ def edit_sources(data):
     return [image for image in images if isinstance(image, Image.Image)]
 
 
+@lru_cache(maxsize=4096)
+def _names_file(template_id, wanted):
+    """Whether a workflow names a file (in lower case) anywhere. One edit asks several times,
+    and reading all of a class's workflows takes up to 40 ms."""
+    try:
+        return wanted in json.dumps(template_document(template_id)).lower()
+    except (OSError, ValueError):
+        return False
+
+
 def edit_template_for(model, count=1):
     """The model's official edit template, by ComfyUI class, for ``count`` images.
 
@@ -3136,13 +3165,6 @@ def edit_template_for(model, count=1):
     # Dev and Klein that need different text encoders, and the class alone picked
     # Dev's for a Klein model (its 17 GB encoder downloaded for nothing).
     wanted = Path(path).name.lower()
-
-    def names_file(template_id):
-        try:
-            return wanted in json.dumps(template_document(template_id)).lower()
-        except (OSError, ValueError):
-            return False
-
     for tag in ("Image Edit", "Style Reference"):
         candidates = []
         for template_id in template_classes.templates_for(model_class):
@@ -3150,7 +3172,7 @@ def edit_template_for(model, count=1):
             if tag not in (entry.get("tags") or []):
                 continue
             loaders = len(image_loaders(template_id))
-            own = names_file(template_id)
+            own = _names_file(template_id, wanted)
             # The file's own template may take more images than given (Klein KV's
             # takes two references): the spare inputs repeat the last image.
             if 1 <= loaders and (loaders <= count or own):
@@ -3643,7 +3665,7 @@ def _use_seed(prompt, seed, chosen=()):
                     node["inputs"][widget] = seed
 
 
-def roles(flow, *, linked_sampling=True):
+def roles(flow):
     """{role: control} for the controls RF fills in."""
     consumers = {}
     for key, node in flow.prompt.items():
@@ -3772,7 +3794,7 @@ def roles(flow, *, linked_sampling=True):
         "model": (tuple(MODEL_LOADERS), ("unet_name", "ckpt_name")),
     }
     running = wt.prune(flow.prompt, flow.outputs)
-    linked_defaults = sampling_used(running) if linked_sampling else {}
+    linked_defaults = sampling_used(running)
     for role, (classes, widgets) in unpromoted.items():
         if role in found:
             continue
@@ -3962,13 +3984,16 @@ EARLY_PART = 0.3
 
 def few_step_mode(template_id, chosen=None) -> bool:
     """Whether a workflow's Turbo or Lightning switch is on: it brings its own steps."""
-    chosen = chosen or {}
     try:
+        found = options(template_id)
+        # By name or label, as ``_chosen_options`` applies them.
+        values = {}
+        values.update(_chosen_options(template_id, chosen or {}, values))
         return any(
             option["kind"] == "BOOLEAN"
             and FEW_STEPS.search(str(option["label"]))
-            and bool(chosen.get(option["name"], option["default"]))
-            for option in options(template_id)
+            and bool(values.get(option["name"], option["default"]))
+            for option in found
         )
     except Exception:
         return False
@@ -4195,10 +4220,17 @@ def _control_label(control):
     return label[:1].upper() + label[1:].lower() if label else label
 
 
-@remembered("option names")
 def option_names(template_id):
     """What a list of workflows shows of ``options``: their names, not their choices, which
     include the installed files."""
+    try:
+        return _option_names(template_id)
+    except wt.MissingNode:
+        return []
+
+
+@remembered("option names")
+def _option_names(template_id):
     try:
         workflow(template_id)
     except wt.TemplateError:
@@ -4303,7 +4335,7 @@ def _options(template_id):
     # Inputs RF fills together with one of its own fields (Qwen Image 2.1's prompt writer
     # takes the image's seed): a value set here would be overwritten.
     filled = {f"{node}.{widget}" for role in roles(flow).values() for node, widget in role.also}
-    result += [option for option in _advanced_options(flow, mapped) if option["name"] not in filled]
+    result += [option for option in _advanced_options(flow) if option["name"] not in filled]
     result = _described(
         _number_repeats(
             _box_extent(_acronyms(_short_labels(_known_conditions(_gate(flow, result)))))
@@ -4823,7 +4855,7 @@ def _switch_label(flow, key):
     return None, None
 
 
-def _advanced_options(flow, mapped):
+def _advanced_options(flow):
     """Settings of the template's model-specific nodes, as advanced options."""
     classes = _node_mappings()[0]
     promoted = {(control.node, control.widget): control.name for control in flow.controls}
@@ -5198,9 +5230,14 @@ def option_value(option, value):
     kind = option["kind"]
     try:
         if kind == "BOOLEAN":
+            if isinstance(value, str):  # API clients may send words.
+                return value.strip().lower() not in ("", "0", "false", "no", "off")
             return bool(value)
         if kind in ("INT", "FLOAT"):
-            number = int(value) if kind == "INT" else float(value)
+            if kind == "FLOAT":
+                number = float(value)
+            else:  # "12.0" is a whole number too; a seed is too large to go through a float.
+                number = int(float(value)) if "." in str(value) else int(value)
             low, high = option.get("min"), option.get("max")
             if low is not None:
                 number = max(low, number)
@@ -5219,7 +5256,7 @@ def option_value(option, value):
                 (c for c in option.get("choices", ()) if str(c) == str(value)), option["default"]
             )
         return str(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return option["default"]
 
 
@@ -5252,11 +5289,13 @@ _TEXT_ENCODER_LORA_PREFIXES = ("lora_te", "text_encoder", "lora_te1_", "lora_te2
 
 
 def _clip_source(prompt):
-    """The one CLIP link the graph's text encoders read, else None."""
+    """The one CLIP link the graph's text encoders read, else None. The SDXL refiner has an
+    encoder of its own, which no LoRA of the main model fits."""
     sources = {
         tuple(node["inputs"]["clip"])
-        for node in prompt.values()
-        if node.get("class_type", "").startswith("CLIPTextEncode")
+        for key, node in prompt.items()
+        if not key.startswith("rf:refiner")
+        and node.get("class_type", "").startswith("CLIPTextEncode")
         and isinstance(node.get("inputs", {}).get("clip"), list)
     }
     return list(sources.pop()) if len(sources) == 1 else None
@@ -5758,9 +5797,14 @@ def compose(template_id, model_path, data, loras=(), components=None):
     # Krea 2, Flux 2/3, Ideogram, ...) gets the words without the weight syntax.
     native_class = (template_classes.load().get(template_id) or {}).get("class")
     literal_text = text_weights.honours_weights(native_class) is False
-    own_values = own_sampling(
-        model_path, template_id, (data.get(OPTIONS_KEY) or {}).get(template_id)
-    )
+    chosen = data.get(OPTIONS_KEY) or {}
+    if any(isinstance(value, dict) for value in chosen.values()):
+        # Choices are kept per template, so each mode applies its own.
+        chosen = chosen.get(template_id) or {}
+    chosen = {**legacy_options(data), **chosen}
+    if data.get(FAST_OPTIONS_KEY):
+        chosen = {**fast_options(template_id, chosen), **chosen}
+    own_values = own_sampling(model_path, template_id, chosen)
     for role, key in (
         ("positive", "positive_prompt"),
         ("negative", "negative_prompt"),
@@ -5827,13 +5871,6 @@ def compose(template_id, model_path, data, loras=(), components=None):
     ):
         # A picture-only workflow (Marigold depth, normals) runs on its picture alone.
         raise ValueError("the template has no prompt input")
-    chosen = data.get(OPTIONS_KEY) or {}
-    if any(isinstance(value, dict) for value in chosen.values()):
-        # Choices are kept per template, so each mode applies its own.
-        chosen = chosen.get(template_id) or {}
-    chosen = {**legacy_options(data), **chosen}
-    if data.get(FAST_OPTIONS_KEY):
-        chosen = {**fast_options(template_id, chosen), **chosen}
     advanced = _chosen_options(template_id, _with_mesh_quality(template_id, chosen), values)
     prompt = json.loads(json.dumps(flow.prompt))
     _limit_node_batches(prompt, advanced)
@@ -5977,7 +6014,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
         back = data[LIMITED_EDIT_KEY]
         _restore_unpainted(prompt, nodes, None, None, back, back.get("extended"))
         prompt.update(nodes)
-    few_steps = few_step_mode(template_id, (data.get(OPTIONS_KEY) or {}).get(template_id))
+    few_steps = few_step_mode(template_id, chosen)
     if not media:
         _settle_sampling(prompt)
     if not media and data.get("hires_enabled", _settings().get("hires_enabled")):
@@ -6250,7 +6287,7 @@ def _use_lcm_noise(prompt, data, values):
     """LCM's noise settings through ComfyUI's SamplerLCM."""
     from ruinedfooocus.features.generation.image_sampling import lcm_options
 
-    options = lcm_options(values, _family(data))
+    options = lcm_options(values)
     if options == {"s_noise": 1.0, "s_noise_end": 1.0, "noise_clip_std": 0.0}:
         return
     for key, node in list(prompt.items()):
@@ -6348,7 +6385,7 @@ def _alimama(data):
     return captured if getattr(captured, "recipe", None) == "alimama-inpaint" else None
 
 
-def _staged_alimama(data, captured, stage):
+def _staged_alimama(data, stage):
     """AliMama's own source (and mask) at whole latents, plus its ControlNet file."""
     from PIL import Image
 
@@ -6618,8 +6655,6 @@ def _candidate(data, values=None):
         template = (
             control_template_for(model_path, kind) if model_path and named != "union" else None
         )
-        if template is None and kind not in GENERIC_CONTROL_KINDS:
-            return f"no official ComfyUI {kind} template for {family or 'this model'}"
         if template is None:
             template = template_for(model_path) if model_path else None
     else:
@@ -6627,6 +6662,19 @@ def _candidate(data, values=None):
     if template is None:
         return f"no ComfyUI template for {family or 'this model'}"
     return template, model_path, _components(plan)
+
+
+def _with_media_names(template_id, data):
+    """``data`` with a name for each input file the workflow loads. They are written only when
+    the job runs; without a name the graph, and with it its missing models, stays unknown."""
+    specs = media_loader_specs(template_id) or {}
+    needed = {
+        MEDIA_IMAGE_KEY: specs.get("images") or media_image(data) is not None,
+        MEDIA_END_IMAGE_KEY: specs.get("end_image"),
+        MEDIA_VIDEO_KEY: specs.get("videos"),
+        MEDIA_AUDIO_KEY: specs.get("audios"),
+    }
+    return {**{key: "rf-input" for key, wanted in needed.items() if wanted}, **data}
 
 
 def missing_downloads(data, values=None, manager=None):
@@ -6655,7 +6703,8 @@ def missing_downloads(data, values=None, manager=None):
             files = catalogue.required_files(template) or []
             if not files:
                 return []
-            prompt, _ = compose(template, model_path, data, components=components)
+            named = _with_media_names(template, data)
+            prompt, _ = compose(template, model_path, named, components=components)
         used = {
             value
             for node in prompt.values()
@@ -6671,7 +6720,8 @@ def missing_downloads(data, values=None, manager=None):
             for item in files
             if item["name"] in used and catalogue.installed_file(item, manager) is None
         ]
-    except Exception:  # The native route decides what it needs; never block a job here.
+    except Exception as error:  # Never block a job here: building its graph says what is wrong.
+        logging.info("The workflow's missing files are unknown: %s", error)
         return []
 
 
@@ -6811,7 +6861,7 @@ def select(data, values):
     else:
         data.pop(MEDIA_KEY, None)
     try:
-        with staged_sources(data) as staged:
+        with staged_sources(data, check=True) as staged:
             build(template, model_path, staged, components=components)
     except (wt.TemplateError, KeyError) as error:
         import traceback
@@ -6828,14 +6878,12 @@ def _staged_control(data, control, stage):
     from ruinedfooocus.features.image_editing.canny_utils import sanitize_canny_thresholds
 
     kind = control["type"]
-    model = None
-    if kind in GENERIC_CONTROL_KINDS:
-        # A model's own control template brings its own control weights.
-        try:
-            with controlnet.model_asset(kind, data) as filename:
-                model = _relative(str(filename), "controlnet") if filename else None
-        except ValueError:
-            model = None
+    # A model's own control template brings its own control weights.
+    try:
+        with controlnet.model_asset(kind, data) as filename:
+            model = _relative(str(filename), "controlnet") if filename else None
+    except ValueError:
+        model = None
     depth = depth_error = None
     if kind == "depth":
         # A model's own depth template estimates depth itself and needs none of this.
@@ -7038,11 +7086,51 @@ def _use_reference_adapter(prompt, adapter):
     prompt.update(nodes)
 
 
-@contextmanager
-def staged_sources(data):
-    """Write an edit's images into ComfyUI's input folder for its LoadImage nodes."""
+def stage_image(image, folder, prefix="rf-edit", *, check=False):
+    """Write a picture into ComfyUI's input folder; returns its path. It is named by its
+    content, so the next picture of a batch finds everything made from it (its latent, what
+    the text encoder saw) in ComfyUI's cache. ``check``: an empty file, for validation only."""
+    import hashlib
     import uuid
 
+    if check:
+        path = Path(folder) / f"{prefix}-check-{uuid.uuid4().hex}.png"
+        path.touch()
+        return path
+    content = hashlib.blake2b(image.tobytes(), digest_size=16)
+    content.update(f"{image.mode} {image.size}".encode())
+    path = Path(folder) / f"{prefix}-{content.hexdigest()}.png"
+    image.save(path, compress_level=1)  # Read once and deleted: writing fast matters.
+    return path
+
+
+def stage_file(source, folder, suffix, *, check=False):
+    """The same for a video, recording or 3D model: a second name of the file where the drive
+    allows it, else a copy."""
+    import hashlib
+    import os
+    import shutil
+
+    source = Path(source)
+    stat = source.stat()
+    known = f"{source.resolve()} {stat.st_size} {stat.st_mtime_ns} {check}"
+    name = hashlib.blake2b(known.encode(), digest_size=16).hexdigest()
+    path = Path(folder) / f"rf-media-{name}{source.suffix or suffix}"
+    path.unlink(missing_ok=True)
+    if check:
+        path.touch()
+        return path
+    try:
+        os.link(source, path)
+    except OSError:
+        shutil.copy2(source, path)
+    return path
+
+
+@contextmanager
+def staged_sources(data, *, check=False):
+    """Write an edit's images into ComfyUI's input folder for its LoadImage nodes. ``check``:
+    only so that ComfyUI finds the files when it validates the graph."""
     from ruinedfooocus.features.image_editing import reference_adapters
 
     if str(data.get(MEDIA_KEY) or "image") != "image" or any(
@@ -7052,8 +7140,6 @@ def staged_sources(data):
 
         # Media templates (and tool workflows run on a video, audio clip or 3D model)
         # can take an optional/required image, video, audio and/or 3D model input.
-        import shutil
-
         image = media_image(data)
         video_path = data.get("media_video_path")
         audio_path = data.get("media_audio_path")
@@ -7082,46 +7168,35 @@ def staged_sources(data):
                 image = turnaround.compose_sheet(views)
                 staged[VIEWS_KEY] = {}
                 for index, view in enumerate(turnaround.VIEWS):
-                    dest = folder / f"rf-media-{uuid.uuid4().hex}.png"
                     cell = turnaround.CELL
-                    image.crop((cell * index, 0, cell * (index + 1), cell)).save(dest)
+                    side = image.crop((cell * index, 0, cell * (index + 1), cell))
+                    dest = stage_image(side, folder, "rf-media", check=check)
                     temp_files.append(dest)
                     staged[VIEWS_KEY][view] = dest.name
             if image is not None:
-                name = f"rf-media-{uuid.uuid4().hex}.png"
-                dest = folder / name
-                image.convert("RGB").save(dest)
+                dest = stage_image(image.convert("RGB"), folder, "rf-media", check=check)
                 temp_files.append(dest)
-                staged[MEDIA_IMAGE_KEY] = name
+                staged[MEDIA_IMAGE_KEY] = dest.name
             if data.get(END_IMAGE_KEY) is not None:
-                name = f"rf-media-{uuid.uuid4().hex}.png"
-                dest = folder / name
-                data[END_IMAGE_KEY].convert("RGB").save(dest)
+                last = data[END_IMAGE_KEY].convert("RGB")
+                dest = stage_image(last, folder, "rf-media", check=check)
                 temp_files.append(dest)
-                staged[MEDIA_END_IMAGE_KEY] = name
+                staged[MEDIA_END_IMAGE_KEY] = dest.name
             if video_path:
-                src = Path(video_path)
-                name = f"rf-media-{uuid.uuid4().hex}{src.suffix or '.mp4'}"
-                dest = folder / name
-                shutil.copy2(src, dest)
+                dest = stage_file(video_path, folder, ".mp4", check=check)
                 temp_files.append(dest)
-                staged[MEDIA_VIDEO_KEY] = name
+                staged[MEDIA_VIDEO_KEY] = dest.name
             if audio_path:
-                src = Path(audio_path)
-                name = f"rf-media-{uuid.uuid4().hex}{src.suffix or '.wav'}"
-                dest = folder / name
-                shutil.copy2(src, dest)
+                dest = stage_file(audio_path, folder, ".wav", check=check)
                 temp_files.append(dest)
-                staged[MEDIA_AUDIO_KEY] = name
+                staged[MEDIA_AUDIO_KEY] = dest.name
             if model_path:
                 # Load3D lists files under ComfyUI's input/3d folder by relative path.
-                src = Path(model_path)
                 (folder / "3d").mkdir(exist_ok=True)
-                name = f"3d/rf-media-{uuid.uuid4().hex}{src.suffix or '.glb'}"
-                dest = folder / name
-                shutil.copy2(src, dest)
+                # Always the file itself: the graph depends on what the mesh holds.
+                dest = stage_file(model_path, folder / "3d", ".glb")
                 temp_files.append(dest)
-                staged[MEDIA_MODEL_KEY] = name
+                staged[MEDIA_MODEL_KEY] = f"3d/{dest.name}"
             yield staged
         finally:
             for temp in temp_files:
@@ -7140,22 +7215,20 @@ def staged_sources(data):
         reads = mask_inputs(explicit) if mask is not None else {}
         try:
             for index, image in enumerate(edit_sources(data)[: len(image_loaders(explicit))]):
-                names.append(f"rf-edit-{uuid.uuid4().hex}.png")
                 if index == 0 and reads.get("loader"):
                     # ComfyUI's LoadImage masks where the image is transparent.
                     from PIL import ImageOps
 
                     image = image.convert("RGBA")
                     image.putalpha(ImageOps.invert(mask.resize(image.size)))
-                image.save(folder / names[-1])
+                names.append(stage_image(image, folder, check=check).name)
             if reads.get("painter"):
                 # The Painter node's mask is the transparency of an image file.
                 from PIL import Image
 
                 painter = Image.new("RGBA", mask.size, (255, 255, 255, 0))
                 painter.putalpha(mask)
-                names.append(f"rf-mask-{uuid.uuid4().hex}.png")
-                painter.save(folder / names[-1])
+                names.append(stage_image(painter, folder, "rf-mask", check=check).name)
                 extra[MASK_FILE_KEY] = names[-1]
             yield {**data, EDIT_KEY: list(names[: len(edit_sources(data))]), **extra}
         finally:
@@ -7185,10 +7258,8 @@ def staged_sources(data):
     names = []
 
     def stage(image):
-        name = f"rf-edit-{uuid.uuid4().hex}.png"
-        image.save(folder / name)
-        names.append(name)
-        return name
+        names.append(stage_image(image, folder, check=check).name)
+        return names[-1]
 
     try:
         if adapter is not None:
@@ -7196,7 +7267,7 @@ def staged_sources(data):
         if layer_plan is not None and layer_plan.source() is not None:
             data = {**data, LAYERED_KEY: stage(layer_plan.source())}
         if alimama is not None:
-            staged = _staged_alimama(data, alimama, stage)
+            staged = _staged_alimama(data, stage)
             width, height = staged["size"]
             yield {**data, ALIMAMA_KEY: staged, "width": width, "height": height}
             return
@@ -7308,6 +7379,19 @@ def sampling_used(prompt):
     return found
 
 
+# {setting: (what the request asked for, what the last picture ran with)}
+ASKED_KEY = "_asked_sampling"
+
+
+def _ask_again(gen_data):
+    """The worker makes every picture of a batch from one request, which names what the last
+    picture ran with: the next one starts from what the user asked for. A value somebody else
+    changed since stays."""
+    for key, (asked, ran) in (gen_data.pop(ASKED_KEY, None) or {}).items():
+        if gen_data.get(key) == ran:
+            gen_data[key] = asked
+
+
 # The language model that writes Ideogram's caption now and then ends it early. Its node
 # asks for another seed, which only this node needs: the picture keeps its own.
 MAGIC_PROMPT_FAILED = "magic prompt returned no valid JSON"
@@ -7363,15 +7447,19 @@ class pipeline:
         and ``views`` for the sides found in it."""
         from ruinedfooocus.features.generation import mesh_picture
 
+        _ask_again(gen_data)
         given = {"input_image": picture, mesh_picture.VIEWS: views} if picture else {}
         with staged_sources({**gen_data, **given} if given else gen_data) as data:
             prompt, outputs = build(
                 self.template_id, self.model_path, data, self.loras, self.components
             )
-            # Saved settings name what the workflow ran, so Reuse reproduces it.
-            used = sampling_used(prompt)
+            # Saved settings name what the workflow ran, so Reuse reproduces it. The passes
+            # RF adds (Hires Fix, the refiner, a depth map) have settings of their own.
+            used = sampling_used({k: n for k, n in prompt.items() if not k.startswith("rf:")})
             # A value the workflow does not have was not used; keep RF's default out.
-            gen_data.update({key: used.get(key) for key in SAMPLING_SOURCES} | used)
+            used = {key: used.get(key) for key in SAMPLING_SOURCES} | used
+            gen_data[ASKED_KEY] = {key: (gen_data.get(key), value) for key, value in used.items()}
+            gen_data.update(used)
             return self._run(gen_data, callback, prompt, outputs)
 
     def _run(self, gen_data, callback, prompt, outputs):
@@ -7414,7 +7502,9 @@ class pipeline:
                 pace.step(value, total or steps, shared=game_watch.running() is not None)
 
         retries = 1  # A run that slipped into system RAM is started again once.
-        for attempt in range(1, MAGIC_PROMPT_TRIES + 1):
+        attempt = 0
+        while True:
+            attempt += 1
             try:
                 files = workflow_runner.run(
                     prompt,
@@ -7433,6 +7523,7 @@ class pipeline:
                     raise stopped[0] from None
                 if pace.slipped and retries:
                     retries, pace.slipped = 0, False
+                    attempt -= 1  # It says nothing about the magic prompt.
                     print("The card ran out of room and slowed down: starting again.", flush=True)
                     _use_less_memory(prompt)
                     workflow_runner.release()

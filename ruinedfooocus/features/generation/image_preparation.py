@@ -1111,7 +1111,7 @@ def capture_image_assets(
         if checkpoint is not None:
             require_image_checkpoint(checkpoint, family)
 
-        result = capture_layered(result, manager, models, family=family)
+        result = capture_layered(result, models, family=family)
         controls = result["controlnet"]
         kind = str(controls.get("type", "")).lower()
     auxiliary_assets = []
@@ -1138,11 +1138,10 @@ def capture_image_assets(
     from ruinedfooocus.features.image_editing import native_control_recipes
 
     result = native_control_recipes.capture(result, manager, models, controls)
-    patch_assets = ()
     from ruinedfooocus.features.image_editing import lora_hooks
 
     result, hook_assets = lora_hooks.capture_assets(result, manager, models, controls)
-    artifacts = [*patch_assets, *hook_assets, *auxiliary_assets]
+    artifacts = [*hook_assets, *auxiliary_assets]
     primary = result.get("_prepared_primary_asset")
     if isinstance(primary, ImageArtifact) and models is not None:
         checkpoint = models.get_file("checkpoints", result.get("base_model_name"))

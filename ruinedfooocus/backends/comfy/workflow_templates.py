@@ -35,6 +35,11 @@ class TemplateError(ValueError):
     """The template uses a construct the converter does not support."""
 
 
+class MissingNode(ValueError):
+    """A node of the template is not registered. Not a ``TemplateError``, which is true of
+    the workflow for good and kept between starts: a repaired package brings the node back."""
+
+
 @dataclass(frozen=True)
 class Control:
     """One user-facing template input: which node widget it sets, and its default."""
@@ -622,7 +627,7 @@ class Converter:
             return
         node_class = self.classes.get(node["type"])
         if node_class is None:
-            raise TemplateError(f"node {node['type']} is not available in this ComfyUI")
+            raise MissingNode(f"node {node['type']} is not available in this ComfyUI")
         self.prompt[key] = None  # cycle guard
         raw = node.get("widgets_values")
         inputs = {}

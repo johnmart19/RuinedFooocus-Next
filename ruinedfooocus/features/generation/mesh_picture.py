@@ -166,15 +166,13 @@ def editor():
 
 
 def _staged(image):
-    import uuid
-
     import folder_paths
+
+    from ruinedfooocus.features.generation.comfy_templates import stage_image
 
     folder = Path(folder_paths.get_input_directory())
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"rf-3d-{uuid.uuid4().hex}.png"
-    image.save(path)
-    return path
+    return stage_image(image, folder, "rf-3d")
 
 
 def _picture(run_graph, prompt, outputs):
@@ -345,7 +343,7 @@ def around(template, gen_data, callback, make):
     def stopped():
         try:
             worker.check_interrupt(gen_data)
-        except Exception:
+        except BaseException:  # ComfyUI's interrupt is no Exception.
             return True
         return False
 

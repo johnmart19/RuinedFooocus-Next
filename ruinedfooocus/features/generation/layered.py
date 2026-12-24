@@ -88,7 +88,7 @@ class LayeredPlan:
         return result
 
 
-def capture(data, manager, models, *, family=None):
+def capture(data, models, *, family=None):
     result = dict(data)
     previous = result.pop(KEY, None)
     if family is not None and family != "QwenImage":

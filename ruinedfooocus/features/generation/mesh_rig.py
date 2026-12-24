@@ -144,9 +144,7 @@ def _median_or(values: np.ndarray, default: float) -> float:
     return float(np.median(values)) if len(values) > 0 else float(default)
 
 
-def detect_humanoid_skeleton(
-    positions: np.ndarray, triangles: np.ndarray | None = None
-) -> SkeletonSpec:
+def detect_humanoid_skeleton(positions: np.ndarray) -> SkeletonSpec:
     """Detect 19 humanoid bone heads/tails from a grounded Y-up character mesh."""
     pos = positions.astype(np.float64)
     mins = pos.min(axis=0)
@@ -584,7 +582,7 @@ def rig_glb(
     )
     doc, binary = mt._read_glb(target.read_bytes())
     positions, triangles, spans = _extract_mesh_geometry(doc, binary)
-    skeleton = detect_humanoid_skeleton(positions, triangles)
+    skeleton = detect_humanoid_skeleton(positions)
     joints, weights = compute_skin_weights(
         positions, triangles, skeleton, smooth_iterations=smooth_weights
     )
