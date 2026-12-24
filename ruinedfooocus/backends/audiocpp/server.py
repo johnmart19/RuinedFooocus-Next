@@ -814,6 +814,14 @@ def ensure_running(
     if not entries:
         raise RuntimeError("Install an audio.cpp model in Models → Audio first.")
     chosen = backend or backend_for(model_ref)
+    if model_ref:
+        # A big model comes from RAM then, however audio.cpp reads its file.
+        from ruinedfooocus.backends.comfy import file_ahead
+
+        wanted, _ = resolve_server_id(model_ref)
+        for path in {entry["path"] for entry in entries if entry["id"] == wanted}:
+            if Path(path).is_file():
+                file_ahead.start(path)
     if chosen == "hip":
         # audio.cpp's ROCm build, installed beside the Vulkan one when first needed.
         server = runtime.rocm_server() or runtime.install_rocm()

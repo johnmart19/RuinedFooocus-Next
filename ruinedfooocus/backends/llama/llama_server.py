@@ -277,13 +277,20 @@ def _print_usage(timings):
     )
 
 
+LOOKUP_TABLE_IN_RAM = "per_layer_token_embd=CPU"  # draft_models.lookup_table_arguments
+
+
 def _read_ahead(model):
     """Fill the system's file cache with the model while the engine starts."""
     from ruinedfooocus.backends.comfy import file_ahead
     from ruinedfooocus.features.chat import gguf_split
+    from ruinedfooocus.features.chat.draft_models import lookup_table_arguments
 
     model = Path(model)
-    for part in gguf_split.part_names(model.name):
+    parts = gguf_split.part_names(model.name)
+    if len(parts) > 1 and lookup_table_arguments(model):
+        parts = parts[:1]  # The lookup table's part is read row by row.
+    for part in parts:
         file_ahead.start(model.parent / part)
 
 
@@ -516,7 +523,9 @@ class Server:
                 and identity.get("manifest_verified")
                 and "LLAMA_ARG_LOAD_MODE" not in environment
                 and not moe_share["arguments"]
-                and self._whole_on_card(model, settings, extra, free)
+                and self._whole_on_card(
+                    model, settings, extra, free, lazy_table=identity.get("tag") == VERSION
+                )
             ):
                 # Read into its buffers instead of mapped: gpt-oss 20B loads in 5.5 s
                 # instead of 11.5 (RX 7900 XTX) and leaves no 11 GB of it in RAM.
@@ -760,11 +769,17 @@ class Server:
             print(f"Chat: could not check free VRAM ({type(error).__name__}: {error})")
             return None
 
-    def _whole_on_card(self, model, settings, extra, free) -> bool:
+    def _whole_on_card(self, model, settings, extra, free, lazy_table=False) -> bool:
         """Whether every weight goes to the card. A part that stays in RAM is better left
         to the mapped file, which the system can drop and read again."""
         from ruinedfooocus.backends.llama.context_fit import gpu_weight_bytes
 
+        extra = list(extra)
+        for at, item in enumerate(extra[:-1]):
+            # Qwen4's lookup table: this build reads its rows from the file either way.
+            if item == "-ot" and extra[at + 1] == LOOKUP_TABLE_IN_RAM and lazy_table:
+                del extra[at : at + 2]
+                break
         placing = ("-ngl", "--n-gpu-layers", "--gpu-layers", "-ot", "--override-tensor")
         placing += ("-ncmoe", "--n-cpu-moe", "-cmoe", "--cpu-moe", "--moe-cache")
         loading = ("--mmap", "--no-mmap", "--load-mode", "-lm", "--mlock")
