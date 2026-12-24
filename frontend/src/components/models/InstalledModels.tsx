@@ -34,7 +34,9 @@ export function InstalledModels({
         const label =
           (familyLabel(item.family) || t(kindLabel(item.kind, media))) +
           (item.edit_only ? ` · ${t("Edit")}` : "");
-        const title = item.display_name.replace(/\.gguf$/i, "");
+        const title = item.display_name
+          .replace(/\.(gguf|safetensors|ckpt|pt|pth|onnx|bin)$/i, "")
+          .replace(/_/g, " ");
         const size = formatSize(item.size_bytes);
         // The type is worth a word when the badge already names the family.
         const type =

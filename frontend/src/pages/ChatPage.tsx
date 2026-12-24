@@ -618,6 +618,8 @@ export const ChatPage: React.FC = () => {
     }
   };
 
+  const stoppedRef = useRef(false);
+
   const streamCompletion = async (
     historyForApi: ChatMsg[],
     imgs: string[],
@@ -1031,7 +1033,6 @@ export const ChatPage: React.FC = () => {
     messagesRef.current = messages;
   }, [messages]);
   const mediaReviewsRef = useRef(0);
-  const stoppedRef = useRef(false);
   // Jobs in a restored chat were reviewed when they finished: never again.
   const [restoredJobs] = useState(() => new Set<number>(chatJobIds(messages)));
   const reviewedJobsRef = useRef(restoredJobs);
