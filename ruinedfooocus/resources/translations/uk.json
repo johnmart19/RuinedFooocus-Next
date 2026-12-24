@@ -3351,10 +3351,10 @@
   "handoff.make_3d": "Зробити 3D",
   "handoff.animate_title": "Створити відео, що починається з цього зображення (Відео → Генерація)",
   "handoff.animate": "Анімувати",
-  "handoff.texture_title": "Нанести текстури на цю 3D-модель (3D → Обробка)",
+  "handoff.texture_title": "Нанести текстури на цю 3D-модель (3D → Редагувати)",
   "handoff.extract_soundtrack_failed": "Не вдалося витягти звукову доріжку: {reason}",
-  "handoff.extract_soundtrack_title": "Витягти звукову доріжку цього відео й відкрити її в Аудіо → Обробка",
-  "handoff.audio_process": "Аудіо → Обробка",
+  "handoff.extract_soundtrack_title": "Витягти звукову доріжку цього відео й відкрити її в Аудіо → Редагувати",
+  "handoff.audio_process": "Редагувати звук",
   "model3d.export_failed": "Не вдалося експортувати як {format}: {reason}",
   "model3d.export_for_apps": "Для Blender, Unity та інших 3D-програм",
   "media_drop.latest_image_title": "Використати найновіше зображення з Галереї",
@@ -4785,5 +4785,6 @@
   "desktop.move_a_picture_like_this": "Оживити картинку цим рухом",
   "desktop.make_a_new_video_like_this": "Зробити нове відео за цим",
   "desktop.get_depth_pose_or_a_cut_out": "Отримати глибину, позу чи вирізку",
-  "desktop.paint_a_new_texture": "Намалювати нову текстуру"
+  "desktop.paint_a_new_texture": "Намалювати нову текстуру",
+  "desktop.spoken_text": "Вимовлений текст"
 }

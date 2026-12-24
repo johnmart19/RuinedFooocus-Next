@@ -3351,10 +3351,10 @@
   "handoff.make_3d": "Сделать 3D",
   "handoff.animate_title": "Создать видео, начинающееся с этого изображения (Видео → Генерация)",
   "handoff.animate": "Анимировать",
-  "handoff.texture_title": "Нанести текстуры на эту 3D-модель (3D → Обработка)",
+  "handoff.texture_title": "Нанести текстуры на эту 3D-модель (3D → Редактировать)",
   "handoff.extract_soundtrack_failed": "Не удалось извлечь звуковую дорожку: {reason}",
-  "handoff.extract_soundtrack_title": "Извлечь звуковую дорожку этого видео и открыть её в Аудио → Обработка",
-  "handoff.audio_process": "Аудио → Обработка",
+  "handoff.extract_soundtrack_title": "Извлечь звуковую дорожку этого видео и открыть её в Аудио → Редактировать",
+  "handoff.audio_process": "Изменить звук",
   "model3d.export_failed": "Не удалось экспортировать в {format}: {reason}",
   "model3d.export_for_apps": "Для Blender, Unity и других 3D-программ",
   "media_drop.latest_image_title": "Использовать последнее изображение из Галереи",
@@ -4785,5 +4785,6 @@
   "desktop.move_a_picture_like_this": "Оживить картинку этим движением",
   "desktop.make_a_new_video_like_this": "Сделать новое видео по этому",
   "desktop.get_depth_pose_or_a_cut_out": "Получить глубину, позу или вырезку",
-  "desktop.paint_a_new_texture": "Нарисовать новую текстуру"
+  "desktop.paint_a_new_texture": "Нарисовать новую текстуру",
+  "desktop.spoken_text": "Произнесённый текст"
 }

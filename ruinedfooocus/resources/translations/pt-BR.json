@@ -3351,10 +3351,10 @@
   "handoff.make_3d": "Criar 3D",
   "handoff.animate_title": "Criar um vídeo que começa com esta imagem (Vídeo → Gerar)",
   "handoff.animate": "Animar",
-  "handoff.texture_title": "Pintar texturas neste modelo 3D (3D → Processar)",
+  "handoff.texture_title": "Pintar texturas neste modelo 3D (3D → Editar)",
   "handoff.extract_soundtrack_failed": "Não foi possível extrair a trilha sonora: {reason}",
-  "handoff.extract_soundtrack_title": "Extrair a trilha sonora deste vídeo e abri-la em Áudio → Processar",
-  "handoff.audio_process": "Áudio → Processar",
+  "handoff.extract_soundtrack_title": "Extrair a trilha sonora deste vídeo e abri-la em Áudio → Editar",
+  "handoff.audio_process": "Editar o som",
   "model3d.export_failed": "Não foi possível exportar como {format}: {reason}",
   "model3d.export_for_apps": "Para Blender, Unity e outros apps 3D",
   "media_drop.latest_image_title": "Usar a imagem mais recente da Galeria",
@@ -4785,5 +4785,6 @@
   "desktop.move_a_picture_like_this": "Mover uma imagem assim",
   "desktop.make_a_new_video_like_this": "Fazer um vídeo novo como este",
   "desktop.get_depth_pose_or_a_cut_out": "Obter profundidade, pose ou recorte",
-  "desktop.paint_a_new_texture": "Pintar uma nova textura"
+  "desktop.paint_a_new_texture": "Pintar uma nova textura",
+  "desktop.spoken_text": "Texto falado"
 }

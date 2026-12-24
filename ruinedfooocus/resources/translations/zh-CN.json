@@ -3351,10 +3351,10 @@
   "handoff.make_3d": "生成 3D",
   "handoff.animate_title": "制作以这张图片开头的视频（视频 → 生成）",
   "handoff.animate": "动画化",
-  "handoff.texture_title": "为这个 3D 模型绘制纹理（3D → 处理）",
+  "handoff.texture_title": "为这个 3D 模型绘制纹理（3D → 编辑）",
   "handoff.extract_soundtrack_failed": "无法提取音轨：{reason}",
-  "handoff.extract_soundtrack_title": "提取此视频的音轨并在 音频 → 处理 中打开",
-  "handoff.audio_process": "音频 → 处理",
+  "handoff.extract_soundtrack_title": "提取此视频的音轨并在 音频 → 编辑 中打开",
+  "handoff.audio_process": "编辑声音",
   "model3d.export_failed": "无法导出为 {format}：{reason}",
   "model3d.export_for_apps": "用于 Blender、Unity 等 3D 应用",
   "media_drop.latest_image_title": "使用图库中最新的图片",
@@ -4785,5 +4785,6 @@
   "desktop.move_a_picture_like_this": "让图片这样动",
   "desktop.make_a_new_video_like_this": "制作类似的新视频",
   "desktop.get_depth_pose_or_a_cut_out": "获取深度、姿势或抠图",
-  "desktop.paint_a_new_texture": "绘制新纹理"
+  "desktop.paint_a_new_texture": "绘制新纹理",
+  "desktop.spoken_text": "所说的文字"
 }

@@ -3354,7 +3354,7 @@
   "handoff.texture_title": "Texturen auf dieses 3D-Modell malen (3D → Bearbeiten)",
   "handoff.extract_soundtrack_failed": "Die Tonspur konnte nicht extrahiert werden: {reason}",
   "handoff.extract_soundtrack_title": "Die Tonspur dieses Videos extrahieren und in Audio → Bearbeiten öffnen",
-  "handoff.audio_process": "Audio → Bearbeiten",
+  "handoff.audio_process": "Ton bearbeiten",
   "model3d.export_failed": "Export als {format} nicht möglich: {reason}",
   "model3d.export_for_apps": "Für Blender, Unity und andere 3D-Programme",
   "media_drop.latest_image_title": "Das neueste Bild aus der Galerie verwenden",
@@ -4785,5 +4785,6 @@
   "desktop.move_a_picture_like_this": "Ein Bild so bewegen",
   "desktop.make_a_new_video_like_this": "Ein neues Video wie dieses",
   "desktop.get_depth_pose_or_a_cut_out": "Tiefe, Pose oder Ausschnitt holen",
-  "desktop.paint_a_new_texture": "Neue Textur malen"
+  "desktop.paint_a_new_texture": "Neue Textur malen",
+  "desktop.spoken_text": "Gesprochener Text"
 }

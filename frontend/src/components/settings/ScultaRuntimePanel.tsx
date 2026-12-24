@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { useI18n } from "@/i18n/useI18n";
 import { useScultaRuntime } from "@/lib/sculta";
 
-/** Install or update Sculta, the mesh engine behind 3D → Process's mesh tools.
+/** Install or update Sculta, the mesh engine behind 3D → Edit's mesh tools.
  * ``compact`` is the Editor's prompt when a chosen tool needs it. */
 export function ScultaRuntimePanel({
   compact = false,

@@ -6,6 +6,7 @@ import {
   getTemplateOptionValue,
   activeReader,
   isFilled,
+  shownDefault,
   isOptionActive,
   shownOptions,
   OPTION_VALUES_MESSAGE,
@@ -59,8 +60,8 @@ function buildFilteredTemplateOptions(
     const isSet = opt.targets.some(
       (target) => templateValues[target.template]?.[target.key] !== undefined,
     );
-    if (!isSet) continue;
-    const val = getTemplateOptionValue(templateValues, opt);
+    const val = isSet ? getTemplateOptionValue(templateValues, opt) : shownDefault(opt);
+    if (val === undefined) continue;
     for (const target of opt.targets) {
       result[target.template] = {
         ...(result[target.template] || {}),
@@ -339,7 +340,7 @@ export function validateMediaWorkflow(
   const read = editorReader(row, inputs.values, group);
   const shown = shownOptions(row.options, read);
   for (const opt of shown) {
-    if (opt.required && !isFilled(inputs.values[optionId(opt, group)]))
+    if (opt.required && !isFilled(inputs.values[optionId(opt, group)] ?? shownDefault(opt)))
       return "Fill in the options marked *; this model needs them.";
   }
   if (shown.some((opt) => optionProblem(opt, inputs.values[optionId(opt, group)])))
@@ -384,7 +385,7 @@ export function buildMediaWorkflowPayload(
   const read = editorReader(row, inputs.values, group);
   for (const opt of row.options) {
     if (!isOptionActive(opt, read)) continue; // e.g. a strength with no adapter
-    const val = inputs.values[optionId(opt, group)];
+    const val = inputs.values[optionId(opt, group)] ?? shownDefault(opt);
     if (val === undefined) continue;
     const targets = opt.targets?.length ? opt.targets : [{ template: group, key: opt.name }];
     for (const target of targets) {

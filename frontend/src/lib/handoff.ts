@@ -123,8 +123,8 @@ export async function hasSoundtrack(path: string): Promise<boolean> {
   }
 }
 
-/** Extract a video's soundtrack (WAV, what Audio → Process reads without another
- * decode) and open it in Audio → Process. */
+/** Extract a video's soundtrack (WAV, what Audio → Edit reads without another
+ * decode) and open it in Audio → Edit. */
 export async function soundtrackToAudio(video: HandoffFile) {
   const out = await apiFetch<{ path: string; url: string; filename: string }>(
     "/api/v1/media/extract-audio",

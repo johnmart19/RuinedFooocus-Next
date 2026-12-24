@@ -3351,10 +3351,10 @@
   "handoff.make_3d": "3D化",
   "handoff.animate_title": "この画像から始まる動画を作成（動画 → 生成）",
   "handoff.animate": "アニメート",
-  "handoff.texture_title": "この3Dモデルにテクスチャを描く（3D → 処理）",
+  "handoff.texture_title": "この3Dモデルにテクスチャを描く（3D → 編集）",
   "handoff.extract_soundtrack_failed": "音声トラックを抽出できませんでした: {reason}",
-  "handoff.extract_soundtrack_title": "この動画の音声トラックを抽出して オーディオ → 処理 で開く",
-  "handoff.audio_process": "オーディオ → 処理",
+  "handoff.extract_soundtrack_title": "この動画の音声トラックを抽出して オーディオ → 編集 で開く",
+  "handoff.audio_process": "音を編集",
   "model3d.export_failed": "{format} としてエクスポートできませんでした: {reason}",
   "model3d.export_for_apps": "Blender、Unity などの3Dアプリ向け",
   "media_drop.latest_image_title": "ギャラリーの最新の画像を使う",
@@ -4785,5 +4785,6 @@
   "desktop.move_a_picture_like_this": "画像を同じように動かす",
   "desktop.make_a_new_video_like_this": "これに似た新しい動画を作る",
   "desktop.get_depth_pose_or_a_cut_out": "深度・ポーズ・切り抜きを得る",
-  "desktop.paint_a_new_texture": "新しいテクスチャを描く"
+  "desktop.paint_a_new_texture": "新しいテクスチャを描く",
+  "desktop.spoken_text": "話されている文章"
 }

@@ -3351,10 +3351,10 @@
   "handoff.make_3d": "生成 3D",
   "handoff.animate_title": "製作以這張圖片開頭的影片（影片 → 生成）",
   "handoff.animate": "動畫化",
-  "handoff.texture_title": "為這個 3D 模型繪製材質（3D → 處理）",
+  "handoff.texture_title": "為這個 3D 模型繪製材質（3D → 編輯）",
   "handoff.extract_soundtrack_failed": "無法擷取音軌：{reason}",
-  "handoff.extract_soundtrack_title": "擷取此影片的音軌並在 音訊 → 處理 中開啟",
-  "handoff.audio_process": "音訊 → 處理",
+  "handoff.extract_soundtrack_title": "擷取此影片的音軌並在 音訊 → 編輯 中開啟",
+  "handoff.audio_process": "編輯聲音",
   "model3d.export_failed": "無法匯出為 {format}：{reason}",
   "model3d.export_for_apps": "用於 Blender、Unity 等 3D 應用程式",
   "media_drop.latest_image_title": "使用圖庫中最新的圖片",
@@ -4785,5 +4785,6 @@
   "desktop.move_a_picture_like_this": "讓圖片這樣動",
   "desktop.make_a_new_video_like_this": "製作類似的新影片",
   "desktop.get_depth_pose_or_a_cut_out": "取得深度、姿勢或去背",
-  "desktop.paint_a_new_texture": "繪製新紋理"
+  "desktop.paint_a_new_texture": "繪製新紋理",
+  "desktop.spoken_text": "所說的文字"
 }

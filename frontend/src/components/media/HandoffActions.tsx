@@ -79,7 +79,7 @@ export function HandoffActions({
         type="button"
         onClick={() => textureMesh(file)}
         className={buttonClassName}
-        title={t("Paint textures on this 3D model (3D → Process)")}
+        title={t("Paint textures on this 3D model (3D → Edit)")}
       >
         <Paintbrush className={iconClassName} />
         <span>{t("Texture")}</span>
@@ -107,14 +107,14 @@ export function HandoffActions({
           }
         }}
         className={buttonClassName}
-        title={t("Extract this video's soundtrack and open it in Audio → Process")}
+        title={t("Extract this video's soundtrack and open it in Audio → Edit")}
       >
         {extracting ? (
           <Loader2 className={`${iconClassName} animate-spin`} />
         ) : (
           <AudioLines className={iconClassName} />
         )}
-        <span>{t("Audio → Process")}</span>
+        <span>{t("Edit the sound")}</span>
       </button>
     );
   }

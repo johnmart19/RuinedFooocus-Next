@@ -160,3 +160,26 @@ describe("Editor workflow payloads from real serialized rows", () => {
     );
   });
 });
+
+describe("A required option that shows a default", () => {
+  const option = { name: "language", label: "Language", required: true, targets: [] };
+  const align = (value: unknown) =>
+    ({
+      ...untargeted[0],
+      template: "audiocpp:aligner@align",
+      prompt: true,
+      voice_ref: false,
+      images: 0,
+      options: [{ ...option, default: value }],
+    }) as unknown as MediaWorkflowSummary;
+
+  it("counts as filled in and is sent", () => {
+    assert.equal(validateMediaWorkflow(align("en"), inputs({})), null);
+    const sent = buildMediaWorkflowPayload(align("en"), inputs({}));
+    assert.deepEqual(sent.comfy_template_options, { audiocpp: { language: "en" } });
+  });
+
+  it("is still asked for when it shows nothing", () => {
+    assert.match(String(validateMediaWorkflow(align(""), inputs({}))), /marked \*/);
+  });
+});

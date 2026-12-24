@@ -853,7 +853,11 @@ CPU_ON_BACKEND = {("sheetsage2", "vulkan"), ("vibeasr", "*")}
 # with a voice description in "instruct"; without one it reads the text as its full
 # upstream instruction and returns noise (audio.cpp's AuK docs).
 AUK_VOICE = "A clear, natural voice speaking at a calm, even pace."
-REQUEST_DEFAULTS = {("auk", "tts"): {"instruct": AUK_VOICE}}
+REQUEST_DEFAULTS = {
+    ("auk", "tts"): {"instruct": AUK_VOICE},
+    # Timing a text is what the times are for; the family leaves them out by default.
+    ("crisperwhisper", "align"): {"return_timestamps": True},
+}
 # The upstream instruction a task's text goes into, for families that read the text
 # as their full instruction: AuK's zero-shot cloning (the AuK cookbook, section 1.1).
 # With a voice description instead, AuK repeats the reference clip's words.

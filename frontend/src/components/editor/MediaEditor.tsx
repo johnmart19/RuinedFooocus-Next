@@ -758,7 +758,16 @@ export function MediaEditor({
 
         {!missing && row.prompt && (
           <>
-            <ToolField label={t("Prompt")} stacked>
+            <ToolField
+              label={
+                row.prompt_role === "transcript"
+                  ? t("Spoken text")
+                  : row.template.endsWith("@clone")
+                    ? t("Text")
+                    : t("Prompt")
+              }
+              stacked
+            >
               <textarea
                 rows={3}
                 value={prompt}

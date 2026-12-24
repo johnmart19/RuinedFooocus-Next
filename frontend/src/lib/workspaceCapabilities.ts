@@ -479,6 +479,11 @@ export function isFilled(value: unknown): boolean {
   return true;
 }
 
+/** The value a required control shows before anyone touches it. It counts as filled in and
+ * is sent: the model refuses the job without it, and the user already sees it chosen. */
+export const shownDefault = (opt: { required?: boolean; default?: unknown }): unknown =>
+  opt.required && isFilled(opt.default) ? opt.default : undefined;
+
 export interface OptionProblem {
   message: string;
   vars?: Record<string, string | number>;
@@ -1315,7 +1320,7 @@ export function validateGeneration(
       !isFilled(
         opt.targets
           .map((target) => draft.templateValues[target.template]?.[target.key])
-          .find((value) => value !== undefined),
+          .find((value) => value !== undefined) ?? shownDefault(opt),
       ),
   );
   if (missing) {

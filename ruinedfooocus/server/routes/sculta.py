@@ -1,4 +1,4 @@
-"""Sculta: install its runtime and run its mesh tools on a 3D result (3D → Process)."""
+"""Sculta: install its runtime and run its mesh tools on a 3D result (3D → Edit)."""
 
 import json
 import uuid
