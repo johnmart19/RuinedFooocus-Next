@@ -668,14 +668,25 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
         for path in attached:
             Path(path).unlink(missing_ok=True)
         raise RuntimeError(str(error)) from error
-    for _ in range(3600):
-        with generation._JOBS_LOCK:
-            job = dict(generation._JOBS.get(job_id) or {})
-        if job.get("status") in ("completed", "failed", "cancelled"):
-            break
-        await asyncio.sleep(1)
-    else:
-        raise RuntimeError(f"Job {job_id} is still running.")
+    done = False
+    try:
+        for _ in range(3600):
+            with generation._JOBS_LOCK:
+                job = dict(generation._JOBS.get(job_id) or {})
+            done = job.get("status") in ("completed", "failed", "cancelled")
+            if done:
+                break
+            if await request.is_disconnected():
+                raise RuntimeError("The program that asked for this has gone.")
+            await asyncio.sleep(1)
+        else:
+            raise RuntimeError(f"Job {job_id} took longer than an hour.")
+    finally:
+        if not done:  # Nobody waits for the result any more: free the graphics card.
+            from ruinedfooocus.app import async_worker as worker
+
+            worker.interrupt_processing(job_id, owner=owner)
+            generation._mark_cancelled(job_id, owner)
     if job.get("status") != "completed":
         raise RuntimeError(f"Job {job_id} {job.get('status')}: {job.get('error') or ''}")
     for path in attached:

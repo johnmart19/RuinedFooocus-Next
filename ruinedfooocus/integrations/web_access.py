@@ -128,6 +128,41 @@ def foreign_page(connection) -> bool:
     )
 
 
+# The largest file the page may upload is 2 GiB (a video); the rest is the form around it.
+MAX_BODY_BYTES = 2 * 1024**3 + 16 * 1024**2
+
+
+class BodyLimit:
+    """Stops a request that is larger than anything RF accepts while it arrives. A route
+    only sees its file once all of it is on the disk."""
+
+    def __init__(self, app, limit=MAX_BODY_BYTES):
+        self.app = app
+        self.limit = limit
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        from starlette.exceptions import HTTPException
+        from starlette.responses import JSONResponse
+
+        too_large = f"A request may hold {self.limit // 1024**2:,} MiB."
+        length = dict(scope["headers"]).get(b"content-length", b"")
+        if length.isdigit() and int(length) > self.limit:
+            return await JSONResponse({"detail": too_large}, status_code=413)(scope, receive, send)
+        taken = 0
+
+        async def counted():
+            nonlocal taken
+            message = await receive()
+            taken += len(message.get("body", b""))
+            if taken > self.limit:
+                raise HTTPException(413, too_large)
+            return message
+
+        return await self.app(scope, counted, send)
+
+
 def ui_login_required(connection):
     """A desktop token still protects non-local requests and cross-origin browser calls."""
     state = connection.app.state

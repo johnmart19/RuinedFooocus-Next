@@ -152,7 +152,7 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
     guest = bool(getattr(cfg, "guest", False))
     configure_auth(app, auth=auth_cfg, session_token=session_token, guest=guest)
 
-    from ruinedfooocus.integrations.web_access import OWN_ORIGINS, PrivateResponses
+    from ruinedfooocus.integrations.web_access import OWN_ORIGINS, BodyLimit, PrivateResponses
 
     app.add_middleware(
         CORSMiddleware,
@@ -162,6 +162,7 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
         allow_headers=["*"],
     )
 
+    app.add_middleware(BodyLimit)
     app.add_middleware(PrivateResponses, guest=guest)
 
     from ruinedfooocus.server import access
@@ -265,6 +266,20 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
     return app
 
 
+def _open_browser(url):
+    """Show the page. A PC without a browser (a server, Docker) goes on without."""
+
+    def open_page():
+        import webbrowser
+
+        try:
+            webbrowser.open(url)
+        except Exception as error:
+            logging.debug("No browser was opened: %s", error)
+
+    threading.Thread(target=open_page, name="rf-open-browser", daemon=True).start()
+
+
 def run_server(args=None):
     """Initialize services, bind the port, start uvicorn, and announce readiness."""
     import uvicorn
@@ -328,6 +343,11 @@ def run_server(args=None):
             await super().startup(sockets=sockets)
             if self.started:
                 print(f"RF_SERVER_READY {json.dumps(ready_payload)}", flush=True)
+                wanted = not (
+                    getattr(cfg, "backend_only", False) or getattr(cfg, "nobrowser", False)
+                )
+                if wanted and _resolve_frontend_dist(cfg) is not None:
+                    _open_browser(local_url)
 
     config = uvicorn.Config(
         app,

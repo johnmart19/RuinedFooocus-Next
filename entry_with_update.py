@@ -16,6 +16,19 @@ from ruinedfooocus.packaging.startup_options import (
     source_updates_enabled,
 )
 
+
+def start_again(*extra):
+    """Run this script in a fresh process, in place of this one."""
+    command = [sys.executable, *sys.argv, *extra]
+    if os.name != "nt":
+        os.execv(sys.executable, command)
+    # Windows has no exec: os.execv splits paths with spaces and returns to the console
+    # while the new process still runs, so Quit and Ctrl+C would miss it.
+    import subprocess
+
+    sys.exit(subprocess.call(command))
+
+
 root = Path(__file__).resolve().parent
 sys.path.append(str(root))
 os.chdir(root)
@@ -114,7 +127,7 @@ elif source_updates_enabled():
         print("Update succeeded!!")
         # Check the new dependency files in a fresh process, before updater
         # imports can hold native package DLLs open on Windows.
-        os.execv(sys.executable, [sys.executable, *sys.argv])
+        start_again()
 else:
     print("Automatic application source updates are off for this profile.", flush=True)
 print("Preparing application runtime...", flush=True)
@@ -133,4 +146,4 @@ except (SyntaxError, ImportError) as error:
     later = heal()
     if later is None:
         raise
-    os.execv(sys.executable, [sys.executable, *sys.argv, *(["--repair"] if later else [])])
+    start_again(*(["--repair"] if later else []))
