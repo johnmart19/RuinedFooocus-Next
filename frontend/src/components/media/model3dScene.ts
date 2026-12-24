@@ -30,6 +30,7 @@ import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
 import { PLYLoader } from "three/addons/loaders/PLYLoader.js";
 import { STLLoader } from "three/addons/loaders/STLLoader.js";
 import { ThreeMFLoader } from "three/addons/loaders/3MFLoader.js";
+import { fitDistance } from "@/lib/fitView";
 
 /** Splat formats Spark reads; a PLY is a splat when it carries Gaussian properties. */
 const SPLAT_FORMATS = new Set(["spz", "splat", "ksplat", "sog"]);
@@ -324,9 +325,10 @@ export async function mountViewer(
   const size = emptyBox ? new Vector3(1, 1, 1) : box.getSize(new Vector3());
   const center = emptyBox ? new Vector3() : box.getCenter(new Vector3());
   const rawMax = Math.max(size.x, size.y, size.z);
-  const maxSize = Number.isFinite(rawMax) && rawMax > 0 ? rawMax : 1;
-  const distance = (1.4 * maxSize) / (2 * halfAngle);
-  const home = center.clone().add(new Vector3(0.6, 0.4, 0.8).normalize().multiplyScalar(distance));
+  if (!(Number.isFinite(rawMax) && rawMax > 0)) size.set(1, 1, 1);
+  const from = new Vector3(0.6, 0.4, 0.8).normalize();
+  const distance = fitDistance(size.toArray(), from.toArray(), halfAngle);
+  const home = center.clone().add(from.multiplyScalar(distance));
   camera.near = distance / 100;
   camera.far = distance * 100;
   camera.updateProjectionMatrix();
