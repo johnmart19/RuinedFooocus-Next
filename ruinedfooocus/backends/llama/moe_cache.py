@@ -196,8 +196,7 @@ def moe_cache_cpu_share_capability(
     selected_share = requested_share if override is None else _number(override, _FLAG)
     if not 0 <= selected_share <= 1:
         raise ValueError(_FLAG + " must be between 0 and 1.")
-    native = settings.get("llm_runtime", "llama.cpp") == "llama.cpp"
-    supported = native and executable is not None and parser_capability(executable)
+    supported = executable is not None and parser_capability(executable)
     source = (
         "native_cli"
         if overrides
@@ -219,11 +218,6 @@ def moe_cache_cpu_share_capability(
         "extra_arguments": tuple(extra if supported else filtered),
         "reason": "Load a native runtime exposing this parser option; support has not been established for the selected runtime.",
     }
-    if not native:
-        return {
-            **state,
-            "reason": "No equivalent CPU-share setting is established for xllamacpp; the saved native preference is inactive.",
-        }
     if not supported:
         return state
     caches, _ = _options(extra, {"--moe-cache-mib"})

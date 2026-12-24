@@ -90,7 +90,7 @@ def chat_load_profile(artifact, values):
     flags = {
         token.partition("=")[0] for token in shlex.split(settings.get("llama_server_args", ""))
     }
-    custom_template = settings.get("llm_runtime", "llama.cpp") == "llama.cpp" and any(
+    custom_template = any(
         flag in ("--chat-template", "--chat-template-file", "--no-jinja") for flag in flags
     )
     if custom_template:
@@ -111,15 +111,6 @@ def chat_load_profile(artifact, values):
         batch=256,
         microbatch=128,
     )
-
-
-def configure_embedded_profile(params, profile):
-    """Apply the same verified load plan to the installed embedded binding."""
-    if profile.candidate:
-        params.n_batch = profile.batch
-        params.n_ubatch = profile.microbatch
-        if profile.template is not None:
-            params.chat_template = profile.template
 
 
 SAMPLERS = {
@@ -396,18 +387,15 @@ def least_thinking(capability):
 
 def _template_reasoning(result, values, template):
     """Reasoning controls read from an unprofiled model's own chat template."""
-    if values.get("llm_runtime", "llama.cpp") == "llama.cpp":
-        flags = {
-            token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))
+    flags = {token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))}
+    if any(
+        flag.startswith(("--chat-template", "--reasoning")) or flag in ("--no-jinja", "-rea")
+        for flag in flags
+    ):
+        return {
+            **result,
+            "reason": "Custom template or server reasoning arguments control this load.",
         }
-        if any(
-            flag.startswith(("--chat-template", "--reasoning")) or flag in ("--no-jinja", "-rea")
-            for flag in flags
-        ):
-            return {
-                **result,
-                "reason": "Custom template or server reasoning arguments control this load.",
-            }
     choices = template_reasoning_choices(template)
     if not choices:
         return {**result, "reason": "This model's chat template has no thinking control."}
@@ -445,24 +433,21 @@ def initialized_reasoning(
     if artifact is None or not artifact.get("artifact", {}).get("sha256"):
         # A model RF has no profile for: its own chat template decides.
         return _template_reasoning(result, values, template)
-    if values.get("llm_runtime", "llama.cpp") == "llama.cpp":
-        flags = {
-            token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))
+    flags = {token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))}
+    if any(
+        flag.startswith(("--chat-template", "--reasoning")) or flag in ("--no-jinja", "-rea")
+        for flag in flags
+    ):
+        return {
+            **result,
+            "reason": "Custom template or server reasoning arguments control this load. Remove them and reload to use these controls.",
         }
-        if any(
-            flag.startswith(("--chat-template", "--reasoning")) or flag in ("--no-jinja", "-rea")
-            for flag in flags
-        ):
-            return {
-                **result,
-                "reason": "Custom template or server reasoning arguments control this load. Remove them and reload to use these controls.",
-            }
     from ruinedfooocus.features.models.model_capabilities import (
         configured_runtime,
         task_eligibility,
     )
 
-    runtime = initialized_runtime or configured_runtime(values.get("llm_runtime", "llama.cpp"))
+    runtime = initialized_runtime or configured_runtime()
     decision = task_eligibility(artifact, runtime)
     if decision.status != "source_supported":
         return {
@@ -619,22 +604,19 @@ def initialized_image_tools(
         # A model RF has no profile for: its own chat template decides.
         return _template_image_tools(result, values, template, resources, vision)
     result["template_sha256"] = hashlib.sha256(template.encode("utf-8")).hexdigest()
-    if values.get("llm_runtime", "llama.cpp") == "llama.cpp":
-        flags = {
-            token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))
+    flags = {token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))}
+    if any(flag.startswith("--chat-template") or flag == "--no-jinja" for flag in flags):
+        return {
+            **result,
+            "reason": "The explicit native template controls this load; image tools are not bound to it.",
         }
-        if any(flag.startswith("--chat-template") or flag == "--no-jinja" for flag in flags):
-            return {
-                **result,
-                "reason": "The explicit native template controls this load; image tools are not bound to it.",
-            }
     from ruinedfooocus.features.models.model_capabilities import (
         configured_runtime,
         task_eligibility,
     )
     from jinja2 import TemplateError
 
-    runtime = initialized_runtime or configured_runtime(values.get("llm_runtime", "llama.cpp"))
+    runtime = initialized_runtime or configured_runtime()
     # Only a build known not to run this model blocks its tools: an unaudited (newer)
     # llama.cpp build still applies the model's template, which decides below. An
     # exact audited build used to be required, so every update took tools away.
@@ -692,15 +674,12 @@ def _template_image_tools(result, values, template, resources, vision):
     from jinja2 import TemplateError
 
     result = dict(result, template_sha256=hashlib.sha256(template.encode("utf-8")).hexdigest())
-    if values.get("llm_runtime", "llama.cpp") == "llama.cpp":
-        flags = {
-            token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))
+    flags = {token.partition("=")[0] for token in shlex.split(values.get("llama_server_args", ""))}
+    if any(flag.startswith("--chat-template") or flag == "--no-jinja" for flag in flags):
+        return {
+            **result,
+            "reason": "The explicit native template controls this load; image tools are not bound to it.",
         }
-        if any(flag.startswith("--chat-template") or flag == "--no-jinja" for flag in flags):
-            return {
-                **result,
-                "reason": "The explicit native template controls this load; image tools are not bound to it.",
-            }
     try:
         variables = _template_variables(template)
     except TemplateError:
@@ -804,11 +783,7 @@ class ProfiledChatClient:
         self.sampling_profile = self.profile or (
             verified_sampling_profile(self.sampling_source) if self.use_model_defaults else {}
         )
-        self.cli = (
-            cli_sampling(settings.get("llama_server_args", ""))
-            if settings.get("llm_runtime", "llama.cpp") == "llama.cpp"
-            else {}
-        )
+        self.cli = cli_sampling(settings.get("llama_server_args", ""))
         self.reasoning_capability = initialized_reasoning(
             artifact,
             settings,

@@ -11,9 +11,6 @@ from ipaddress import ip_address
 
 # Stable saved values per component; hardware filtering happens in hardware_inventory.
 IMAGE_BACKENDS = ("auto", "cuda", "rocm", "xpu", "openvino", "cpu")
-# xllamacpp 2026.12.13007 publishes Vulkan (Win x64/ARM64, Linux x64, macOS x64),
-# CUDA 12.8/13.2 (Win x64, Linux x64/ARM64), and ROCm 6.4/7.2 (Linux x64).
-XLLAMACPP_BACKENDS = ("Auto", "CPU", "Vulkan", "CUDA 12.8", "CUDA 13.2", "ROCm 6.4", "ROCm 7.2")
 RAG_EMBEDDING_DEVICES = ("Auto", "CPU")
 RAG_EMBEDDING_MODELS = (
     "sentence-transformers/all-MiniLM-L6-v2",
@@ -141,7 +138,6 @@ ENUM_FIELDS = {
     "reference_adapter": ("none", "style", "redux", "photomaker"),
     "clip_layer_source": ("request", "recipe"),
     "native_update_channel": ("pinned", "stable", "latest"),
-    "xllamacpp_backend": XLLAMACPP_BACKENDS,
     "llm_rewrite_reasoning": ("Low", "Medium", "High"),
     "llm_chat_reasoning_mode": ("Auto", "Off", "On"),
     "llm_chat_reasoning_effort": ("Auto", "Low", "Medium", "High"),

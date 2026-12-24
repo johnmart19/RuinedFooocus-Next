@@ -236,12 +236,7 @@ before launching the managed runtime. Choose **Auto** or **Vulkan** in Hardware
 CPU build: there it generates replies faster than Vulkan (see
 [Integrated GPUs](#integrated-gpus)). When no compatible GPU is available,
 Auto logs the reasons and uses CPU. If a runtime fails during execution, the error stays
-visible for diagnosis. The alternative XLlamacpp runtime is installed only when
-selected; choose its wheel (CPU, Vulkan, CUDA 12.8 / 13.2, or ROCm 7.2 on Linux/WSL)
-in the same list. No xllamacpp ROCm 10
-wheel exists, and the ROCm 7.2 wheel crashes in the same process as ROCm 10 PyTorch, so
-it is offered only without ROCm 10 PyTorch; with ROCm 10 use native llama.cpp, whose
-official ROCm 10.0 build runs on Windows, Linux and WSL. RF pins llama.cpp b13701;
+visible for diagnosis. The official ROCm 10.0 build runs on Windows, Linux and WSL. RF pins llama.cpp b13701;
 Linux ROCm uses b13468, the last build upstream published for Linux ROCm (Muse
 Glimmer 1.5 vision needs the newer build, so it is unavailable on Linux ROCm). On WSL the Vulkan builds need
 Mesa's Dozen (`dzn`) Vulkan driver to see the GPU. Automatic prefers Vulkan on
@@ -250,15 +245,9 @@ Windows/Linux independently of the installed PyTorch build: on an RX 7900 XTX
 ROCm 120.6, ROCm read prompts 10 % faster (3329 against 3031 tokens/s), and the ROCm
 build is a 445 MB download that also needs the ROCm runtime libraries. After an
 update, builds no backend selects any more are removed
-(`llama_update.prune_unused_builds`). Offline xllamacpp loads
-require a matching version, backend source, interpreter identity and intact recorded
-payload. Explicit CPU may reuse a tracked GPU wheel with every applicable offload
-disabled. Native llama.cpp binaries and SDKs use a separate cache and do not replace
+(`llama_update.prune_unused_builds`). Native llama.cpp binaries and SDKs use a separate cache and do not replace
 PyTorch. New native caches record publisher archive digests and extracted-file hashes. To
-use your own llama-server, set `LLAMA_SERVER` to its path. An initialized xllamacpp device query runs before model-server creation;
-a query failure stays visible, while an Auto result with no GPU explicitly disables all
-offload. Offline Auto can retain a verified cached CUDA/ROCm wheel when its real GPU is
-usable. This device check does not qualify a model workload. To switch PyTorch later,
+use your own llama-server, set `LLAMA_SERVER` to its path. To switch PyTorch later,
 click **Install on restart** beside another image backend in that list, or start with `TORCH_PLATFORM` set or with `--rocm10`,
 `--cuda-nightly` or `--cpu`. WSL host adapters appear as inventory information; their
 presence does not qualify a Linux guest runtime. Use a guest-specific recipe, matching

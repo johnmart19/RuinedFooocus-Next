@@ -33,9 +33,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:flux1_vae"
       },
       "companions": {
@@ -81,9 +78,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "generation:flux2_vae"
@@ -137,9 +131,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:sdxl_vae"
       },
       "companions": {
@@ -187,9 +178,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "generation:sd3_vae"
@@ -243,9 +231,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:lumina2_vae"
       },
       "companions": {
@@ -293,9 +278,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "generation:mage_flow_vae"
@@ -347,9 +329,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:wan21_vae"
       },
       "companions": {
@@ -397,9 +376,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "generation:qwen_image_vae"
@@ -451,9 +427,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:sd15_vae"
       },
       "companions": {
@@ -502,9 +475,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "comfy": {
           "status": "native_loader_source_supported",
           "pin": "fca60fe70e5b84c5c6b058263653d15cb3401e44"
@@ -550,9 +520,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "comfy": {

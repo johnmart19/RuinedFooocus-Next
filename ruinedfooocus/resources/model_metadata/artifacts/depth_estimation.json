@@ -33,9 +33,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:geometry_estimation_depth_anything_3_small_safetensors"
       },
       "companions": {
@@ -83,9 +80,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:geometry_estimation_depth_anything_3_base_safetensors"

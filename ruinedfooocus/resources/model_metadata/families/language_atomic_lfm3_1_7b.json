@@ -65,11 +65,6 @@
             "https://github.com/ggml-org/llama.cpp/pull/31252",
             "https://github.com/ggml-org/llama.cpp/blob/cd959bae99ff4bed22bef2604f45241c09bbb8c8/src/models/lfm3.cpp"
           ]
-        },
-        "xllamacpp": {
-          "runtime": "2026.12.13007",
-          "architecture_source_supported": false,
-          "status": "unsupported_architecture_absent"
         }
       },
       "acceptance_limits": {

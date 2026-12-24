@@ -33,9 +33,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:omnigen2_encoder"
       },
       "companions": {
@@ -78,9 +75,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:joyimage_encoder"
       },
       "companions": {
@@ -121,9 +115,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "generation:clip_g"
@@ -175,9 +166,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:clip_l"
       },
       "companions": {
@@ -227,9 +215,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:gemma2_base_lumina"
       },
       "companions": {
@@ -277,9 +262,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "generation:pixeldit_gemma2_elm"
@@ -332,9 +314,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:gemma3_4b_newbie"
       },
       "companions": {
@@ -380,9 +359,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "generation:qwen3vl4_generic"
@@ -432,9 +408,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "generation:qwen3vl4_krea"
@@ -488,9 +461,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:qwen3vl8_boogu_ideogram"
       },
       "companions": {
@@ -538,9 +508,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "generation:qwen35_moss"
@@ -592,9 +559,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:jina_newbie_text"
       },
       "companions": {
@@ -640,9 +604,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "generation:hidream_llama"
@@ -692,9 +653,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "generation:flux2_mistral_encoder"
@@ -748,9 +706,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:ernie_ministral"
       },
       "companions": {
@@ -798,9 +753,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "generation:anima_qwen06"
@@ -854,9 +806,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:qwen3_4b_generation"
       },
       "companions": {
@@ -905,9 +854,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "generation:qwen3_8b_generation"
@@ -960,9 +906,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:t5_v11_xxl"
       },
       "companions": {
@@ -1011,9 +954,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "comfy": {
           "status": "native_loader_source_supported",
           "pin": "fca60fe70e5b84c5c6b058263653d15cb3401e44"
@@ -1059,9 +999,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "comfy": {

@@ -32,13 +32,6 @@
           "status": "bounded_vulkan_execution_passed_semantic_quality_failed",
           "chat": "source_supported",
           "image": "not_available_in_selected_artifact"
-        },
-        "xllamacpp": {
-          "bundled_build": "b13007",
-          "package": "2026.12.13007",
-          "status": "bounded_vulkan_execution_passed_semantic_quality_failed",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact"
         }
       },
       "companions": {
@@ -78,13 +71,6 @@
       "runtime": {
         "native_llama_cpp": {
           "tested_source_build": "b12977",
-          "status": "bounded_vulkan_execution_passed_semantic_quality_failed",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact"
-        },
-        "xllamacpp": {
-          "bundled_build": "b13007",
-          "package": "2026.12.13007",
           "status": "bounded_vulkan_execution_passed_semantic_quality_failed",
           "chat": "source_supported",
           "image": "not_available_in_selected_artifact"
@@ -135,15 +121,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:lfm3_1_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:lfm3_1_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -248,16 +225,6 @@
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen35_9b_heretic_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen35_9b_heretic_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -344,15 +311,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:gpt_oss_20b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:gpt_oss_20b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -450,15 +408,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -556,15 +505,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -662,15 +602,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -768,15 +699,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -874,15 +796,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -980,15 +893,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -1086,15 +990,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -1192,15 +1087,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:deepseek_r1_distill_llama_8b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -1298,15 +1184,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:rogue_creative_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:rogue_creative_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -1404,15 +1281,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:rogue_creative_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:rogue_creative_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -1510,15 +1378,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:rogue_creative_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:rogue_creative_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -1616,15 +1475,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:rogue_creative_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:rogue_creative_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -1722,15 +1572,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:rogue_creative_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:rogue_creative_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -1828,15 +1669,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:rogue_creative_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:rogue_creative_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -1934,15 +1766,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:rogue_creative_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:rogue_creative_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -2040,15 +1863,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:rogue_creative_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:rogue_creative_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -2146,15 +1960,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:rogue_creative_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:rogue_creative_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -2252,15 +2057,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:rogue_creative_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:rogue_creative_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -2358,15 +2154,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -2462,15 +2249,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -2566,15 +2344,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -2670,15 +2439,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -2774,15 +2534,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -2878,15 +2629,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -2982,15 +2724,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -3086,15 +2819,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -3190,15 +2914,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -3294,15 +3009,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -3398,15 +3104,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -3502,15 +3199,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -3606,15 +3294,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -3710,15 +3389,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -3814,15 +3484,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -3918,15 +3579,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -4022,15 +3674,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -4126,15 +3769,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -4230,15 +3864,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -4334,15 +3959,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:chuanli_llama32_3b_uncensored.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -4438,15 +4054,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -4544,15 +4151,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -4650,15 +4248,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -4756,15 +4345,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -4862,15 +4442,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -4968,15 +4539,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -5074,15 +4636,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -5180,15 +4733,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -5286,15 +4830,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -5392,15 +4927,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -5498,15 +5024,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -5604,15 +5121,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -5710,15 +5218,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -5816,15 +5315,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -5922,15 +5412,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -6028,15 +5509,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -6134,15 +5606,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -6240,15 +5703,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -6346,15 +5800,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -6452,15 +5897,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -6558,15 +5994,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -6664,15 +6091,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -6770,15 +6188,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -6876,15 +6285,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:openthinker_7b_v1.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -6982,15 +6382,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:pokee_research_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:pokee_research_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -7086,15 +6477,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:pokee_research_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:pokee_research_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -7190,15 +6572,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:pokee_research_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:pokee_research_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -7294,15 +6667,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:pokee_research_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:pokee_research_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -7398,15 +6762,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:pokee_research_7b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:pokee_research_7b.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -7502,16 +6857,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -7610,16 +6955,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -7718,16 +7053,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -7826,16 +7151,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -7934,16 +7249,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -8042,16 +7347,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -8150,16 +7445,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -8258,16 +7543,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -8366,16 +7641,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -8474,16 +7739,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -8582,16 +7837,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -8690,16 +7935,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -8798,16 +8033,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -8906,16 +8131,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -9014,16 +8229,6 @@
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_7b_abliterated_v2.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -9122,15 +8327,6 @@
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:smolvlm_256m.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:smolvlm_256m.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -9268,16 +8464,6 @@
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:qwen25_vl_3b.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:qwen25_vl_3b.runtime_status.xllamacpp",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -9415,15 +8601,6 @@
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence",
           "source_evidence_ref": "language:gemma3_4b_it.runtime_status.native_llama_cpp"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence",
-          "source_evidence_ref": "language:gemma3_4b_it.runtime_status.xllamacpp"
         }
       },
       "companions": {
@@ -9557,14 +8734,6 @@
         "native_llama_cpp": {
           "status": "source_supported_not_device_benchmarked",
           "tested_source_build": "b12977",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
@@ -9734,15 +8903,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -9880,15 +9040,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -10026,15 +9177,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -10172,15 +9314,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -10315,14 +9448,6 @@
         "native_llama_cpp": {
           "status": "source_supported_not_device_benchmarked",
           "tested_source_build": "b12977",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
@@ -10463,14 +9588,6 @@
           "chat": "source_supported",
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence"
         }
       },
       "companions": {
@@ -10564,14 +9681,6 @@
         "native_llama_cpp": {
           "status": "source_supported_not_device_benchmarked",
           "tested_source_build": "b12977",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
@@ -10711,14 +9820,6 @@
           "chat": "source_supported",
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence"
         }
       },
       "companions": {
@@ -10812,14 +9913,6 @@
         "native_llama_cpp": {
           "status": "source_supported_not_device_benchmarked",
           "tested_source_build": "b12977",
-          "chat": "source_supported",
-          "image": "not_available_in_selected_artifact",
-          "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "not_available_in_selected_artifact",
           "tools": "see_profile_template_and_quality_evidence"
@@ -10919,15 +10012,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -11065,16 +10149,6 @@
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence",
           "image_quality": "experimental_retained_vision_not_finetune_evaluated"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score.",
-          "image_quality": "experimental_retained_vision_not_finetune_evaluated"
         }
       },
       "companions": {
@@ -11208,14 +10282,6 @@
         "native_llama_cpp": {
           "status": "source_supported_not_device_benchmarked",
           "tested_source_build": "b12977",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
@@ -11357,14 +10423,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence"
         }
       },
       "companions": {
@@ -11501,15 +10559,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -11643,14 +10692,6 @@
         "native_llama_cpp": {
           "status": "source_supported_not_device_benchmarked",
           "tested_source_build": "b12977",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
@@ -11790,14 +10831,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence"
         }
       },
       "companions": {
@@ -11934,15 +10967,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence",
-          "note": "Recent native Qwen3-Coder parsing fixes may be absent; source architecture support is not a tool reliability score."
         }
       },
       "companions": {
@@ -12076,14 +11100,6 @@
         "native_llama_cpp": {
           "status": "source_supported_not_device_benchmarked",
           "tested_source_build": "b12977",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
@@ -12223,14 +11239,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence"
         }
       },
       "companions": {
@@ -12364,14 +11372,6 @@
         "native_llama_cpp": {
           "status": "source_supported_not_device_benchmarked",
           "tested_source_build": "b12977",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
@@ -12512,14 +11512,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence"
         }
       },
       "companions": {
@@ -12657,14 +11649,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence"
         }
       },
       "companions": {
@@ -12799,14 +11783,6 @@
         "native_llama_cpp": {
           "status": "source_supported_not_device_benchmarked",
           "tested_source_build": "b12977",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
@@ -12975,14 +11951,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "package": "2026.12.13007",
-          "bundled_build": "b13007",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "tools": "see_profile_template_and_quality_evidence"
         }
       },
       "companions": {
@@ -13148,12 +12116,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "bundled_build": "b13007"
         }
       },
       "companions": {
@@ -13208,12 +12170,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "bundled_build": "b13007"
         }
       },
       "companions": {
@@ -13268,12 +12224,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "bundled_build": "b13007"
         }
       },
       "companions": {
@@ -13328,12 +12278,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "bundled_build": "b13007"
         }
       },
       "companions": {
@@ -13388,12 +12332,6 @@
           "chat": "source_supported",
           "image": "source_supported",
           "tools": "see_profile_template_and_quality_evidence"
-        },
-        "xllamacpp": {
-          "status": "source_supported_not_device_benchmarked",
-          "chat": "source_supported",
-          "image": "source_supported",
-          "bundled_build": "b13007"
         }
       },
       "companions": {

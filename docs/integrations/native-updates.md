@@ -11,8 +11,6 @@ start.
 | `stable` (default)            | newest `vX.Y.Z` tag           | newest `vYY-MM-DD` release tag | the numbered build at the commit of the latest stable GitHub release |
 | `latest` (Latest from GitHub) | head of the default branch    | head of the default branch     | the newest numbered build                                            |
 
-xllamacpp stays on its tested pin.
-
 ## What happens at startup
 
 Code: `ruinedfooocus/packaging/native_channels.py` (decisions) and

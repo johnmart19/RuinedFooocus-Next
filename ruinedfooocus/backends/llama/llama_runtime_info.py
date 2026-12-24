@@ -1,6 +1,5 @@
 """Inspect installed chat runtimes without downloading or loading models."""
 
-import json
 from os import scandir
 from ruinedfooocus.core.native_runtime_paths import native_runtime_root
 import os
@@ -82,17 +81,6 @@ def runtime_metadata():
         "**llama.cpp:** "
         + (", ".join(_build_label(binary) for binary in binaries) or "not installed")
     ]
-    try:
-        from ruinedfooocus.packaging.hardware_inventory import xllamacpp_installed
-
-        installed = xllamacpp_installed()
-        lines.append(
-            f"**xllamacpp:** {installed['version']}; recorded wheel backend: {installed['backend'] or 'unknown'}"
-            if installed
-            else "**xllamacpp:** not installed."
-        )
-    except (OSError, ValueError):
-        lines.append("**xllamacpp:** package identity unavailable.")
     if truncated:
         lines.append("Cached build listing limited to eight entries.")
     return "\n\n".join(lines)
@@ -163,35 +151,6 @@ def _inspect_runtime_info():
             )
         except (OSError, RuntimeError, subprocess.TimeoutExpired, ValueError, TypeError):
             sections.append(f"**{label}:** installed, but could not query this build's devices.")
-    try:
-        script = (
-            "import sys\n"
-            "if sys.platform == 'linux':\n"
-            "    import torch\n"
-            "import json, xllamacpp as x; from importlib.metadata import version; "
-            "print('RF_RUNTIME_INFO=' + json.dumps({'version':version('xllamacpp'), "
-            "'devices':[{'name':d['name'],'description':d['description']} for d in x.get_device_info()[:32]]}))"
-        )
-        output = _run([sys.executable, "-c", script])
-        line = next(line for line in output.splitlines() if line.startswith("RF_RUNTIME_INFO="))
-        info = json.loads(line.split("=", 1)[1])
-        devices = "\n".join(f"{d['name']}: {d['description']}" for d in info["devices"])
-        from ruinedfooocus.packaging.hardware_inventory import xllamacpp_installed
-
-        installed = xllamacpp_installed() or {}
-        backend = installed.get("backend") or "unknown"
-        sections.append(
-            f"**xllamacpp {info['version']} / recorded wheel backend: {backend}**\n```text\n{devices.replace('```', chr(39) * 3) or 'No devices reported'}\n```"
-        )
-    except (OSError, RuntimeError, subprocess.TimeoutExpired, StopIteration, ValueError, KeyError):
-        from importlib.metadata import PackageNotFoundError, version
-
-        try:
-            sections.append(
-                f"**xllamacpp {version('xllamacpp')}:** installed; device information unavailable."
-            )
-        except PackageNotFoundError:
-            sections.append("**xllamacpp:** not installed.")
     if truncated:
         sections.append("Cached build queries limited to eight entries.")
     return "\n\n".join(sections)

@@ -33,9 +33,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:4x_ultrasharp_pth"
       },
       "companions": {
@@ -81,9 +78,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:2x_futsuu_anime_pth"
@@ -133,9 +127,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:2x_aniscale_pth"
       },
       "companions": {
@@ -181,9 +172,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:2x_animesharpv4_fast_rcan_pu_safetensors"
@@ -233,9 +221,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:realesrgan_x2plus_pth"
       },
       "companions": {
@@ -281,9 +266,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:realesrgan_x4plus_pth"
@@ -333,9 +315,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:realesrgan_x4plus_anime_6b_pth"
       },
       "companions": {
@@ -381,9 +360,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:dat_4x_pth"
@@ -435,9 +411,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:dat_helaman_lsdir_4x_pth"
       },
       "companions": {
@@ -485,9 +458,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:dat_helaman_nomos_4x_pth"
@@ -539,9 +509,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:dat_helaman_ssdir_4x_pth"
       },
       "companions": {
@@ -589,9 +556,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:esrgan_bigface_v3_4x_pth"
@@ -643,9 +607,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:esrgan_box_4x_pth"
       },
       "companions": {
@@ -693,9 +654,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:esrgan_helaman_hfa2k_4x_pth"
@@ -747,9 +705,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:esrgan_helaman_lsdirplus_4x_pth"
       },
       "companions": {
@@ -797,9 +752,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:esrgan_hugepaint_8x_pth"
@@ -851,9 +803,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:esrgan_nmkd_siax_4x_pth"
       },
       "companions": {
@@ -901,9 +850,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:esrgan_nmkd_superscale_4x_pth"
@@ -955,9 +901,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:esrgan_nmkd_superscale_8x_pth"
       },
       "companions": {
@@ -1005,9 +948,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:esrgan_nmkd_yandereneoxl_4x_pth"
@@ -1059,9 +999,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:esrgan_remacri_4x_pth"
       },
       "companions": {
@@ -1109,9 +1046,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:esrgan_ultrasharp_4x_pth"
@@ -1163,9 +1097,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:esrgan_valar_4x_pth"
       },
       "companions": {
@@ -1213,9 +1144,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:hat_2x_pth"
@@ -1267,9 +1195,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:hat_3x_pth"
       },
       "companions": {
@@ -1317,9 +1242,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:hat_4x_pth"
@@ -1371,9 +1293,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:hat_helaman_lexica_4x_pth"
       },
       "companions": {
@@ -1421,9 +1340,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:hat_helaman_nomos8kl_4x_pth"
@@ -1475,9 +1391,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:hat_l_2x_pth"
       },
       "companions": {
@@ -1525,9 +1438,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:hat_l_3x_pth"
@@ -1579,9 +1489,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:hat_l_4x_pth"
       },
       "companions": {
@@ -1629,9 +1536,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:omnisr_helaman_hfa2k_2x_pth"
@@ -1683,9 +1587,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:rrdbnet_4x_pth"
       },
       "companions": {
@@ -1733,9 +1634,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:realhat_gan_4x_pth"
@@ -1787,9 +1685,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:realhat_sharper_4x_pth"
       },
       "companions": {
@@ -1837,9 +1732,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:srformer_light_4x_pth"
@@ -1891,9 +1783,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:srformer_nomos_4x_pth"
       },
       "companions": {
@@ -1941,9 +1830,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:swiftsr_2x_pth"
@@ -1995,9 +1881,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:swiftsr_4x_pth"
       },
       "companions": {
@@ -2045,9 +1928,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:swinir_helaman_lexica_2x_pth"

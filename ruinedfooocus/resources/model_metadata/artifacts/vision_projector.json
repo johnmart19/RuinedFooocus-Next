@@ -32,9 +32,6 @@
       "runtime": {
         "native_llama_cpp": {
           "status": "companion_only"
-        },
-        "xllamacpp": {
-          "status": "companion_only"
         }
       },
       "companions": {
@@ -83,9 +80,6 @@
       "runtime": {
         "native_llama_cpp": {
           "status": "companion_only"
-        },
-        "xllamacpp": {
-          "status": "companion_only"
         }
       },
       "companions": {
@@ -133,9 +127,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "companion_only"
-        },
-        "xllamacpp": {
           "status": "companion_only"
         }
       },
@@ -190,9 +181,6 @@
       "runtime": {
         "native_llama_cpp": {
           "status": "companion_only"
-        },
-        "xllamacpp": {
-          "status": "companion_only"
         }
       },
       "companions": {
@@ -241,9 +229,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "companion_only"
-        },
-        "xllamacpp": {
           "status": "companion_only"
         }
       },
@@ -294,9 +279,6 @@
       "runtime": {
         "native_llama_cpp": {
           "status": "companion_only"
-        },
-        "xllamacpp": {
-          "status": "companion_only"
         }
       },
       "companions": {
@@ -345,9 +327,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "companion_only"
-        },
-        "xllamacpp": {
           "status": "companion_only"
         }
       },
@@ -398,9 +377,6 @@
       "runtime": {
         "native_llama_cpp": {
           "status": "companion_only"
-        },
-        "xllamacpp": {
-          "status": "companion_only"
         }
       },
       "companions": {
@@ -448,9 +424,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "companion_only"
-        },
-        "xllamacpp": {
           "status": "companion_only"
         }
       },
@@ -500,9 +473,6 @@
       "runtime": {
         "native_llama_cpp": {
           "status": "companion_only"
-        },
-        "xllamacpp": {
-          "status": "companion_only"
         }
       },
       "companions": {
@@ -550,9 +520,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "companion_only"
-        },
-        "xllamacpp": {
           "status": "companion_only"
         }
       },
@@ -604,9 +571,6 @@
       "runtime": {
         "native_llama_cpp": {
           "status": "companion_only"
-        },
-        "xllamacpp": {
-          "status": "companion_only"
         }
       },
       "companions": {
@@ -654,9 +618,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "companion_only"
-        },
-        "xllamacpp": {
           "status": "companion_only"
         }
       },
@@ -706,9 +667,6 @@
       "runtime": {
         "native_llama_cpp": {
           "status": "companion_only"
-        },
-        "xllamacpp": {
-          "status": "companion_only"
         }
       },
       "companions": {
@@ -756,9 +714,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "companion_only"
-        },
-        "xllamacpp": {
           "status": "companion_only"
         }
       },
@@ -808,9 +763,6 @@
       "runtime": {
         "native_llama_cpp": {
           "status": "companion_only"
-        },
-        "xllamacpp": {
-          "status": "companion_only"
         }
       },
       "companions": {
@@ -858,9 +810,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "companion_only"
-        },
-        "xllamacpp": {
           "status": "companion_only"
         }
       },
@@ -910,9 +859,6 @@
       "runtime": {
         "native_llama_cpp": {
           "status": "companion_only"
-        },
-        "xllamacpp": {
-          "status": "companion_only"
         }
       },
       "companions": {
@@ -960,9 +906,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "companion_only"
-        },
-        "xllamacpp": {
           "status": "companion_only"
         }
       },
@@ -1013,9 +956,6 @@
       "runtime": {
         "native_llama_cpp": {
           "status": "companion_only"
-        },
-        "xllamacpp": {
-          "status": "companion_only"
         }
       },
       "companions": {
@@ -1064,9 +1004,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "companion_only"
-        },
-        "xllamacpp": {
           "status": "companion_only"
         }
       },
@@ -1117,9 +1054,6 @@
       "runtime": {
         "native_llama_cpp": {
           "status": "companion_only"
-        },
-        "xllamacpp": {
-          "status": "companion_only"
         }
       },
       "companions": {
@@ -1168,9 +1102,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "companion_only"
-        },
-        "xllamacpp": {
           "status": "companion_only"
         }
       },
@@ -1221,9 +1152,6 @@
       "runtime": {
         "native_llama_cpp": {
           "status": "companion_only"
-        },
-        "xllamacpp": {
-          "status": "companion_only"
         }
       },
       "companions": {
@@ -1271,9 +1199,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "companion_only"
-        },
-        "xllamacpp": {
           "status": "companion_only"
         }
       },

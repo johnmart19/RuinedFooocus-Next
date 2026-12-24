@@ -44,9 +44,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "comfy": {
           "status": "native_workflow_source_supported",
           "pin": "d17e3b67206f516a278a7b4b22bd312cdb0ec2ca"

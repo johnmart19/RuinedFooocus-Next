@@ -1,13 +1,13 @@
 """What each component can use on this PC, and what is installed for it.
 
-One row per component option: ComfyUI (PyTorch), llama.cpp and xllamacpp. Rows
+One row per component option: ComfyUI (PyTorch) and llama.cpp. Rows
 are built from the GPU scan, the operating system (Windows, WSL or Linux) and installed package metadata or saved install records.
 Nothing here imports PyTorch, loads a model or probes a device.
 """
 
 from ruinedfooocus.packaging import hardware_inventory as inventory
 
-COMPONENTS = ("ComfyUI (PyTorch)", "llama.cpp", "xllamacpp")
+COMPONENTS = ("ComfyUI (PyTorch)", "llama.cpp")
 
 # Vendor each option needs; None means any machine (CPU) and "gpu" any GPU vendor.
 IMAGE_VENDORS = {"cuda": "nvidia", "rocm": "amd", "xpu": "intel", "openvino": "intel", "cpu": None}
@@ -19,14 +19,6 @@ IMAGE_LABELS = {
     "cpu": "CPU",
 }
 LLAMA_VENDORS = {"CPU": None, "Vulkan": "gpu", "ROCm": "amd", "SYCL": "intel"}
-XLLAMA_VENDORS = {
-    "CPU": None,
-    "Vulkan": "gpu",
-    "CUDA 12.8": "nvidia",
-    "CUDA 13.2": "nvidia",
-    "ROCm 6.4": "amd",
-    "ROCm 7.2": "amd",
-}
 # WSL exposes the GPU to Vulkan only through Mesa's Dozen (dzn) driver.
 WSL_VULKAN_NOTE = "Needs Mesa's Dozen Vulkan driver in WSL"
 XPU_DEVICE_NOTE = "Needs a supported Intel Arc or Core Ultra GPU"
@@ -142,46 +134,4 @@ def llama_rows(gpus, system, os_name, machine):
             )
     if not official:
         rows.append(_row(COMPONENTS[1], "CPU", "Not available", "No official build for this CPU"))
-    return rows
-
-
-def xllama_rows(gpus, system, os_name, machine):
-    usable = set(inventory.xllamacpp_backend_choices(gpus, system, machine))
-    installed = inventory.xllamacpp_installed()
-    rows = []
-    for choice in inventory.XLLAMACPP_INDEXES:
-        vendor = XLLAMA_VENDORS[choice]
-        if choice in usable:
-            current = installed and installed.get("backend") == choice
-            rows.append(
-                _row(
-                    COMPONENTS[2],
-                    choice,
-                    "Installed" if current else "Available",
-                    installed["version"]
-                    if current
-                    else WSL_VULKAN_NOTE
-                    if choice == "Vulkan" and os_name == "WSL"
-                    else "",
-                )
-            )
-        elif (
-            choice.startswith("ROCm")
-            and os_name in ("Linux", "WSL")
-            and _vendor_ok(gpus, "amd")
-            and inventory.rocm10_torch()
-        ):
-            rows.append(
-                _row(COMPONENTS[2], choice, "Not available", "Conflicts with ROCm 10 PyTorch")
-            )
-        else:
-            needs = ("Linux", "WSL") if choice.startswith("ROCm") else None
-            rows.append(
-                _row(
-                    COMPONENTS[2],
-                    choice,
-                    "Not available",
-                    _unavailable_note(gpus, vendor, os_name, needs),
-                )
-            )
     return rows

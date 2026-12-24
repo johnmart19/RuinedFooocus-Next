@@ -10,7 +10,6 @@ from ruinedfooocus.features.chat.model_profiles import (
     embedded_reasoning_template,
     model_parameters,
     chat_load_profile,
-    configure_embedded_profile,
 )
 from ruinedfooocus.features.chat.llama_vision import (
     projector_path,
@@ -211,9 +210,7 @@ class pipeline:
             except OSError:
                 signatures.append((str(path), "missing"))
         keys = (
-            "llm_runtime",
             "llama_backend",
-            "xllamacpp_backend",
             "cpu_everywhere",
             "llama_server_args",
             "llama_moe_cache_cpu_share_enabled",
@@ -664,7 +661,7 @@ class pipeline:
         )
         requested_settings = deepcopy(load_settings)
         localfile = model or load_settings.get("llama_localfile") or DEFAULT_MODEL
-        runtime = configured_runtime(load_settings.get("llm_runtime", "llama.cpp"))
+        runtime = configured_runtime()
         if not Path(localfile).is_file():
             decision = task_eligibility(
                 catalogue_artifact(localfile, path_manager.DOWNLOADABLE_FILES), runtime
@@ -753,93 +750,40 @@ class pipeline:
             print(f"Loading {localfile}")
             from ruinedfooocus.app.arguments import args
 
-            if load_settings.get("llm_runtime", "llama.cpp") == "llama.cpp":
-                runtime_settings = load_settings.copy()
-                runtime_settings["llama_mmproj"] = str(projector) if projector else "None"
-                from ruinedfooocus.packaging.backend_preferences import effective_backends
+            runtime_settings = load_settings.copy()
+            runtime_settings["llama_mmproj"] = str(projector) if projector else "None"
+            from ruinedfooocus.packaging.backend_preferences import effective_backends
 
-                runtime_settings["llama_backend"] = effective_backends(load_settings)["llama"]
-                # llama.cpp probes its own devices; a CPU PyTorch wheel does not
-                # mean Vulkan is unavailable (notably in WSL setups).
-                gpu = (
-                    not force_cpu_for_auxiliary(args)
-                    and runtime_settings.get("llama_backend", "Auto") != "CPU"
-                )
+            runtime_settings["llama_backend"] = effective_backends(load_settings)["llama"]
+            # llama.cpp probes its own devices; a CPU PyTorch wheel does not
+            # mean Vulkan is unavailable (notably in WSL setups).
+            gpu = (
+                not force_cpu_for_auxiliary(args)
+                and runtime_settings.get("llama_backend", "Auto") != "CPU"
+            )
 
-                def native_progress(event):
-                    # Server readiness precedes profile/file validation below.
-                    if event["phase"] != "ready":
-                        runtime_load.emit(event)
+            def native_progress(event):
+                # Server readiness precedes profile/file validation below.
+                if event["phase"] != "ready":
+                    runtime_load.emit(event)
 
-                client = NativeServer(
-                    llm_path,
-                    runtime_settings,
-                    gpu=gpu,
-                    model_defaults=load_profile.native_defaults,
-                    load_id=runtime_load.load_id,
-                    progress_callback=native_progress,
-                    check_cancelled=runtime_load.check,
-                )
-                try:
-                    runtime_load.check()
-                except BaseException:
-                    client.close()
-                    raise
-                self.llm = client
-                self.runtime_label = self.llm.runtime_label
-                self.fallback_reason = self.llm.fallback_reason
-            else:
-                runtime_load.emit(phase="loading_model", runtime={"backend": "xllamacpp"})
-                import os
-                import platform
-                from ruinedfooocus.packaging.gpu_installer import (
-                    ensure_xllamacpp,
-                    installed_torch_constraints,
-                )
-                from ruinedfooocus.packaging.backend_preferences import effective_backends
-
-                xllama_backend = effective_backends(load_settings)["xllamacpp"]
-                cpu_offload = force_cpu_for_auxiliary(args) or xllama_backend == "CPU"
-                runtime_decision = ensure_xllamacpp(
-                    "cpu"
-                    if force_cpu_for_auxiliary(args)
-                    else os.environ.get("TORCH_PLATFORM", "vulkan"),
-                    platform.system(),
-                    installed_torch=installed_torch_constraints(),
-                    choice="CPU" if cpu_offload else xllama_backend,
-                )
-                import xllamacpp as xlc
-                from ruinedfooocus.backends.llama.runtime_policy import admit_xllamacpp_devices
-
-                self.runtime_label, cpu_offload, self.fallback_reason = admit_xllamacpp_devices(
-                    xlc, xllama_backend, cpu=cpu_offload
-                )
-                if not self.fallback_reason:
-                    self.fallback_reason = (runtime_decision or {}).get("fallback_reason", "")
-                if self.fallback_reason:
-                    from ruinedfooocus.core.device_fallback import warn_cpu_fallback
-
-                    warn_cpu_fallback("Chat (xllamacpp)", self.fallback_reason)
-
-                params = xlc.CommonParams()
-                params.prompt = ""
-                params.model.path = str(llm_path)
-                from ruinedfooocus.backends.llama.runtime_policy import configure_xllamacpp_params
-
-                configure_xllamacpp_params(
-                    params,
-                    load_settings,
-                    engine=xlc,
-                    cpu=cpu_offload,
-                    projector=projector,
-                    native_defaults=load_profile.native_defaults,
-                )
-                configure_embedded_profile(params, load_profile)
-
-                self.llm = xlc.Server(params)
+            client = NativeServer(
+                llm_path,
+                runtime_settings,
+                gpu=gpu,
+                model_defaults=load_profile.native_defaults,
+                load_id=runtime_load.load_id,
+                progress_callback=native_progress,
+                check_cancelled=runtime_load.check,
+            )
+            try:
                 runtime_load.check()
-                if params.n_gpu_layers == 0 and self.runtime_label != "CPU":
-                    self.runtime_label += "; CPU weights"
+            except BaseException:
+                client.close()
+                raise
+            self.llm = client
+            self.runtime_label = self.llm.runtime_label
+            self.fallback_reason = self.llm.fallback_reason
 
         client = self.llm
         from ruinedfooocus.backends.llama.moe_cache import (
@@ -853,7 +797,7 @@ class pipeline:
         try:
             from ruinedfooocus.features.models.model_capabilities import RuntimeIdentity
 
-            initialized_runtime = configured_runtime(load_settings.get("llm_runtime", "llama.cpp"))
+            initialized_runtime = configured_runtime()
             if isinstance(client, NativeServer):
                 identity = client.runtime_snapshot["runtime_identity"]
                 initialized_runtime = RuntimeIdentity(
@@ -894,7 +838,7 @@ class pipeline:
                 "Model or projector changed while loading; retry when files are stable."
             )
 
-        self.runtime_name = load_settings.get("llm_runtime", "llama.cpp")
+        self.runtime_name = "llama.cpp"
         self._image_tool_signatures = tuple(source_signatures + template_signatures)
         self.loaded_paths = tuple(signature[0] for signature in source_signatures)
         self.model_settings = self.current_model_settings(

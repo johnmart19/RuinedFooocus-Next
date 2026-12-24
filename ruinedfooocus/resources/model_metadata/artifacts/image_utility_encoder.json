@@ -38,9 +38,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "native_comfy": {
           "tag": "v0.45.0",
           "source_pin": "989d93d0d968e704c589ce0146bb18c77f6b50cc",

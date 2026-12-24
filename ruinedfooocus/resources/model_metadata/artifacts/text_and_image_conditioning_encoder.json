@@ -33,9 +33,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "generation:minimax_official_encoder"
       },
       "companions": {
@@ -85,9 +82,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "generation:qwen25_image"

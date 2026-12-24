@@ -47,11 +47,11 @@ loads a model or probes a device.
 **Use this one** chooses an option and **Install and use** installs it first. **In use** marks the current one; an image
 choice you just made reads **After a restart**. **Show unsupported options for other GPUs/OS** adds the rest of the list.
 
-| Group              | Choices (shown when the hardware supports them)                                                                                | Install                |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
-| Image generation   | CUDA (NVIDIA), ROCm (AMD), XPU (Intel), OpenVINO (Intel), CPU                                                                  | **Install on restart** |
-| Chat & prompt LLM  | llama.cpp: CPU, Vulkan, CUDA, ROCm (AMD), SYCL (Intel); xllamacpp: CPU, Vulkan, CUDA 12.8, CUDA 13.2, ROCm 7.2 (Linux and WSL) | **Install and use**    |
-| Background removal | GPU or CPU                                                                                                                     |                        |
+| Group              | Choices (shown when the hardware supports them)               | Install                |
+| ------------------ | ------------------------------------------------------------- | ---------------------- |
+| Image generation   | CUDA (NVIDIA), ROCm (AMD), XPU (Intel), OpenVINO (Intel), CPU | **Install on restart** |
+| Chat & prompt LLM  | llama.cpp: CPU, Vulkan, CUDA, ROCm (AMD), SYCL (Intel)        | **Install and use**    |
+| Background removal | GPU or CPU                                                    |                        |
 
 **Native component updates** (Hardware & Runtime → Updates and tools) chooses which versions of ComfyUI,
 ComfyUI-GGUF and llama.cpp RF runs: **Tested versions**, **Latest stable releases**
@@ -133,12 +133,8 @@ override means automatic only where the control says so.
 Native Chat **Auto** prefers usable cached vendor GPU builds, then Vulkan on
 Windows and Linux. Its choice is independent of the image PyTorch build. WSL needs a
 guest Vulkan driver. Explicit Chat CPU selection disables weight, KV, operation
-and projector offload even when a tracked GPU wheel is already cached. Changing
-an imported xllamacpp backend requires a restart. Offline loads validate the
-selected backend and interpreter identity; package presence alone is insufficient.
-When Auto finds no usable GPU it warns in the terminal and uses CPU. xllamacpp
-checks its actual devices before loading a model, and backend replacement after
-import requires a restart.
+and projector offload even when a GPU build is already cached.
+When Auto finds no usable GPU it warns in the terminal and uses CPU.
 
 Package installation resolves the pinned ComfyUI base, the matching Torch
 companions and RF additions together before replacing packages. An incompatible
@@ -156,8 +152,7 @@ enabled and works only with `--moe-cache-mib` in **Extra llama.cpp arguments**. 
 loads its model again. **Refresh chat runtime** reads the current state into **Chat model
 diagnostics** without loading a model. Explicit native
 arguments or environment values take precedence.
-The managed llama.cpp runtime supports this option. xllamacpp keeps the
-preference saved but inactive. See the
+The managed llama.cpp runtime supports this option. See the
 [MoE cache contract](integrations/llama-moe-cache.md) for supported conditions.
 
 ## Reasoning preferences

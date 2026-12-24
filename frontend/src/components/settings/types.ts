@@ -35,7 +35,6 @@ export interface SettingsPayload {
   locales: Array<{ code: string; name: string }>;
   compute_choices: Record<string, string[]>;
   compute_fields?: Record<string, { label: string; description: string }>;
-  xllamacpp_backends?: string[];
   rag_embedding_models?: string[];
   /** Whether each encoder is on disk, and what its first-use download takes. */
   rag_embedding_downloads?: Record<string, { installed: boolean; bytes: number | null }>;
@@ -72,9 +71,6 @@ export interface HardwarePayload {
     choices?: string[];
     installed?: string[];
     selected?: string;
-    xllamacpp_choices?: string[];
-    xllamacpp_installed?: { version?: string; backend?: string | null } | null;
-    xllamacpp_selected?: string;
   };
   torch_platform?: string;
   os_label?: string;
@@ -105,7 +101,6 @@ export interface ChatDiagnosticsPayload {
   runtime_snapshot?: Record<string, unknown> | null;
   moe_cache?: Record<string, unknown> | null;
   runtime_info?: string;
-  xllamacpp_backend?: string;
 }
 
 export type UpdateSettings = (patch: Record<string, unknown>) => Promise<void>;

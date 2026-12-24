@@ -13,7 +13,6 @@ import re
 import shutil
 import subprocess
 
-from ruinedfooocus.core.settings_schema import XLLAMACPP_BACKENDS
 
 VENDORS = {"10de": "nvidia", "1002": "amd", "8086": "intel"}
 VENDOR_LABELS = {"nvidia": "NVIDIA", "amd": "AMD", "intel": "Intel", "other": "Other"}
@@ -365,93 +364,6 @@ def llm_backend_choices(gpus, system=None, machine=None, *, decisions=None):
         else:
             result.append(choice)
     return result
-
-
-# xllamacpp publishes one wheel index per backend; ROCm wheels are Linux x86_64-only.
-XLLAMACPP_INDEXES = {
-    "CPU": None,
-    "Vulkan": "vulkan",
-    "CUDA 12.8": "cu128",
-    "CUDA 13.2": "cu132",
-    "ROCm 6.4": "rocm-6.4.1",
-    "ROCm 7.2": "rocm-7.2.4",
-}
-
-
-def rocm10_torch(version=None):
-    """True when the installed PyTorch is a ROCm 10 build (from metadata, no import)."""
-    if version is None:
-        try:
-            version = importlib.metadata.version("torch")
-        except importlib.metadata.PackageNotFoundError:
-            return False
-    return bool(re.search(r"\+rocm1\d", version))
-
-
-def xllamacpp_backend_choices(
-    gpus=(), system=None, machine=None, torch_version=None, *, decisions=None
-):
-    """xllamacpp wheel backends valid for this hardware (stable values).
-
-    The newest xllamacpp ROCm wheel is built for ROCm 7.2. Loaded beside ROCm 10
-    PyTorch in the same process it crashes, so it is offered only without ROCm 10
-    PyTorch; native llama.cpp has the ROCm 10 build.
-    """
-    if decisions is not None:
-        return ["Auto"] + list(
-            dict.fromkeys(
-                row["backend"]
-                for row in decisions
-                if row["operation"] == "xllamacpp" and row["eligible"]
-            )
-        )
-    system = system or platform.system()
-    arch = (machine or platform.machine()).lower()
-    x64 = arch in ("amd64", "x86_64")
-    arm64 = arch in ("arm64", "aarch64")
-    allowed = {"Auto", "CPU"}
-    # Vulkan wheels: Windows (x64, ARM64), Linux (x64), macOS (x64).
-    vulkan_os = (
-        (system == "Windows" and (x64 or arm64))
-        or (system == "Linux" and x64)
-        or (system == "Darwin" and x64)
-    )
-    if vulkan_os and gpus:
-        allowed.add("Vulkan")
-    # CUDA 12.8 / 13.2 wheels: Windows (x64) and Linux (x64, ARM64).
-    cuda_os = (system == "Windows" and x64) or (system == "Linux" and (x64 or arm64))
-    if cuda_os and has_vendor(gpus, "nvidia"):
-        allowed.update(("CUDA 12.8", "CUDA 13.2"))
-    # ROCm 6.4 / 7.2 wheels: Linux x64 only, incompatible in-process with ROCm 10 PyTorch.
-    if system == "Linux" and x64 and has_vendor(gpus, "amd") and not rocm10_torch(torch_version):
-        allowed.update(("ROCm 6.4", "ROCm 7.2"))
-    return [choice for choice in XLLAMACPP_BACKENDS if choice in allowed]
-
-
-def xllamacpp_installed():
-    """``{"version", "backend"}`` of the installed xllamacpp wheel, or None.
-
-    The backend comes from the index recorded at installation; an untracked install
-    reports ``None`` as its backend.
-    """
-    try:
-        version = importlib.metadata.version("xllamacpp")
-    except importlib.metadata.PackageNotFoundError:
-        return None
-    backend = None
-    try:
-        from ruinedfooocus.core.native_runtime_paths import native_runtime_root
-
-        marker = native_runtime_root("llama.cpp", "xllamacpp-backend.json")
-        index = json.loads(marker.read_text(encoding="utf-8")).get("index", "")
-        suffix = index.rstrip("/").rsplit("/", 1)[-1]
-        backend = next(
-            (name for name, value in XLLAMACPP_INDEXES.items() if value == suffix),
-            "CPU" if "pypi.org" in index else None,
-        )
-    except (OSError, ValueError, AttributeError):
-        pass
-    return {"version": version, "backend": backend}
 
 
 def llama_cached_servers(system=None, machine=None):

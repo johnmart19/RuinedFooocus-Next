@@ -11,7 +11,6 @@ from ruinedfooocus.core.preparation import PreparationRequest, preparation_servi
 
 
 RUNTIME_SETTING_KEYS = (
-    "llm_runtime",
     "llama_backend",
     "cpu_everywhere",
     "llama_server_args",

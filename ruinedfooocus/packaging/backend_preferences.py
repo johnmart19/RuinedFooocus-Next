@@ -53,7 +53,6 @@ def effective_backends(values):
         "forced_cpu": forced,
         "image": "cpu" if forced else saved_image_backend(values),
         "llama": "CPU" if forced else values.get("llama_backend", "Auto"),
-        "xllamacpp": "CPU" if forced else values.get("xllamacpp_backend", "Auto"),
     }
 
 

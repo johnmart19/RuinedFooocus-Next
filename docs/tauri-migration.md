@@ -49,7 +49,7 @@ Gradio-based app and is not developed here.
   [ComfyUI templates](integrations/comfy-templates.md#rfs-own-templates)).
   Families, sizes, sampling, tasks, model files and options all come from ComfyUI and
   update with it. See [ComfyUI-native design](comfyui-native-design.md).
-- **Chat:** llama.cpp (or xllamacpp) with GGUF models; replies render as Markdown.
+- **Chat:** llama.cpp with GGUF models; replies render as Markdown.
 - **Pins:** ComfyUI v0.50.0, `908b255d84823bcd8449ce149bdd1ef3706a6490`, and
   ComfyUI-GGUF `81f36548bb`, recorded in `ruinedfooocus/app/bootstrap.py`; the update
   channel in Settings can move them.

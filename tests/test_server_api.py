@@ -706,7 +706,6 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.assertIn("choices", llm)
         self.assertIn("installed", llm)
         self.assertIn("selected", llm)
-        self.assertIn("xllamacpp_choices", llm)
 
         paths_resp = self.client.get("/api/v1/settings/paths", headers=self.headers)
         self.assertEqual(paths_resp.status_code, 200)

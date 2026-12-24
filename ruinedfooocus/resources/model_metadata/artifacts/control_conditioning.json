@@ -32,9 +32,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "comfy": {
           "status": "native_loader_source_supported",
           "pin": "fca60fe70e5b84c5c6b058263653d15cb3401e44"
@@ -81,9 +78,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "comfy": {
@@ -135,9 +129,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:cn_canny"
       },
       "companions": {
@@ -185,9 +176,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:cn_depth"
@@ -239,9 +227,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:cn_recolour"
       },
       "companions": {
@@ -289,9 +274,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "loader_profile_id": "auxiliary:cn_sketch"

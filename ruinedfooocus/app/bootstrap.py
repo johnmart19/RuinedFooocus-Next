@@ -17,9 +17,6 @@ from ruinedfooocus.packaging.gpu_installer import (
     preserve_installed_cuda,
     installed_torch_constraints,
     torch_install_commands,
-    selected_llm_runtime,
-    saved_xllamacpp_backend,
-    ensure_xllamacpp,
 )
 from ruinedfooocus.backends.comfy.comfy_compat import (
     configure_device_environment,
@@ -419,19 +416,6 @@ def prepare_environment(skip_install=False):
                     "ROCm package plan installed; native validation failed. Restart/repair required."
                 )
             torchruntime.configure()
-
-        if selected_llm_runtime(args.settings) == "xllamacpp":
-            from ruinedfooocus.packaging.backend_preferences import force_cpu_for_auxiliary
-
-            ensure_xllamacpp(
-                torch_platform,
-                os_platform,
-                REINSTALL_ALL,
-                installed_torch,
-                choice="CPU"
-                if force_cpu_for_auxiliary(args)
-                else saved_xllamacpp_backend(args.settings),
-            )
 
     if not skip_install:
         from ruinedfooocus.packaging.linux_gpu_prerequisites import ensure_gpu_jit_toolchain

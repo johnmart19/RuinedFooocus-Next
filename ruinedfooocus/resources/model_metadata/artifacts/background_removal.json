@@ -32,9 +32,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "loader_profile_id": "auxiliary:background_removal_birefnet_safetensors"
       },
       "companions": {

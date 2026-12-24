@@ -41,12 +41,6 @@
           "tested_source_build": "b12977",
           "note": "Uses the inkling2_loop architecture, covered by the current source audit.",
           "image": "unknown"
-        },
-        "xllamacpp": {
-          "status": "unsupported_older_build",
-          "note": "Uses the inkling2_loop architecture, covered by the current source audit.",
-          "bundled_build": "b13007",
-          "image": "unknown"
         }
       },
       "source_urls": [

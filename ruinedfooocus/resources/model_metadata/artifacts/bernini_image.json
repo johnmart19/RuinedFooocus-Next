@@ -74,9 +74,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "comfy": {
           "status": "native_workflow_source_supported",
           "pin": "989d93d0d968e704c589ce0146bb18c77f6b50cc"
@@ -121,9 +118,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "comfy": {
@@ -171,9 +165,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "comfy": {
           "status": "native_workflow_source_supported",
           "pin": "989d93d0d968e704c589ce0146bb18c77f6b50cc"
@@ -219,9 +210,6 @@
         "native_llama_cpp": {
           "status": "not_applicable"
         },
-        "xllamacpp": {
-          "status": "not_applicable"
-        },
         "comfy": {
           "status": "native_workflow_source_supported",
           "pin": "989d93d0d968e704c589ce0146bb18c77f6b50cc"
@@ -265,9 +253,6 @@
       },
       "runtime": {
         "native_llama_cpp": {
-          "status": "not_applicable"
-        },
-        "xllamacpp": {
           "status": "not_applicable"
         },
         "comfy": {

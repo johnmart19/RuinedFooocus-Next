@@ -272,7 +272,7 @@ def get_chat_models():
         "vision_reviewers": _available_vision_reviewers(models_map, shared.path_manager),
         "moe_cache": moe,
         "runtime_info": runtime_info,
-        "xllamacpp_backend": shared.settings.default_settings.get("xllamacpp_backend", "Auto"),
+        "llama_backend": shared.settings.default_settings.get("llama_backend", "Auto"),
     }
 
 

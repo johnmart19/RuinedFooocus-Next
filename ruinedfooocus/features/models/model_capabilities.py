@@ -1,7 +1,6 @@
 """Source-qualified task eligibility; never probe devices to render a picker."""
 
 from dataclasses import dataclass
-from importlib.metadata import PackageNotFoundError, version
 import os
 from pathlib import Path
 from functools import lru_cache
@@ -13,7 +12,6 @@ from ruinedfooocus.features.models.model_registry import load_registry, Registry
 class RuntimeIdentity:
     name: str
     build: str | None
-    package: str | None = None
     origin: str = "unknown"
 
 
@@ -27,31 +25,13 @@ class Eligibility:
         return self.status != "unsupported"
 
 
-def configured_runtime(name):
-    """Describe configured source/package identity, not device execution support."""
-    if name == "llama.cpp":
-        if os.environ.get("LLAMA_SERVER"):
-            return RuntimeIdentity(name, None, origin="custom binary; build unverified")
-        from ruinedfooocus.backends.llama.llama_installer import VERSION
+def configured_runtime():
+    """Which llama.cpp build is configured, not whether a device runs it."""
+    if os.environ.get("LLAMA_SERVER"):
+        return RuntimeIdentity("llama.cpp", None, origin="custom binary; build unverified")
+    from ruinedfooocus.backends.llama.llama_installer import VERSION
 
-        return RuntimeIdentity(name, VERSION, origin="managed source pin; device unverified")
-    if name == "xllamacpp":
-        from ruinedfooocus.packaging.gpu_installer import XLLAMACPP_LLAMA_TAG, XLLAMACPP_VERSION
-
-        try:
-            package = version("xllamacpp")
-        except PackageNotFoundError:
-            return RuntimeIdentity(
-                name,
-                XLLAMACPP_LLAMA_TAG,
-                XLLAMACPP_VERSION,
-                "installer source pin; not installed",
-            )
-        build = XLLAMACPP_LLAMA_TAG if package == XLLAMACPP_VERSION else None
-        return RuntimeIdentity(
-            name, build, package, "installed package declaration; device unverified"
-        )
-    return RuntimeIdentity(name, None)
+    return RuntimeIdentity("llama.cpp", VERSION, origin="managed source pin; device unverified")
 
 
 def task_eligibility(artifact, runtime, task="text"):
@@ -66,9 +46,8 @@ def task_eligibility(artifact, runtime, task="text"):
         return Eligibility("unsupported", "This component is not a standalone Chat language model.")
     if task == "image" and not artifact["companions"]["image"]:
         return Eligibility("unsupported", "This artifact has no matching image-input projector.")
-    backend = {"llama.cpp": "native_llama_cpp", "xllamacpp": "xllamacpp"}.get(runtime.name)
-    support = artifact.get("runtime", {}).get(backend, {})
-    source_build = support.get("tested_source_build", support.get("bundled_build"))
+    support = artifact.get("runtime", {}).get("native_llama_cpp", {})
+    source_build = support.get("tested_source_build")
     # Metadata records support at the exact managed builds the source audit covers.
     if runtime.build is None or runtime.build != source_build:
         return Eligibility(

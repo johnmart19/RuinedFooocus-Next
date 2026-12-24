@@ -121,7 +121,7 @@ interface ChatModelsResponse {
   vision_reviewers?: VisionReviewerOption[];
   moe_cache?: Record<string, unknown>;
   runtime_info?: Record<string, unknown>;
-  xllamacpp_backend?: string;
+  llama_backend?: string;
 }
 
 /** Whether a reply holds words: until they come it is only the thinking sign. */
@@ -403,7 +403,7 @@ export const ChatPage: React.FC = () => {
       setModelHasVision(Boolean(res.model_has_vision));
       setVisionReviewers(res.vision_reviewers || []);
       setMoeCache(res.moe_cache || null);
-      if (res.xllamacpp_backend) setLlamaBackend(res.xllamacpp_backend);
+      if (res.llama_backend) setLlamaBackend(res.llama_backend);
       if (res.selected_projector) setSelectedProjector(res.selected_projector);
       if (res.drafter_choices) setDrafterChoices(res.drafter_choices);
       // The model last picked here, even if it was never loaded with the Load button.

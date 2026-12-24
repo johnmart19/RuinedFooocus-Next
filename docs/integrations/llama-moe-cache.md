@@ -59,9 +59,7 @@ Other native arguments retain their order and values.
 New and existing profiles without these keys acquire
 `llama_moe_cache_cpu_share_enabled: true` and
 `llama_moe_cache_cpu_share: 0.5` through existing defaults migration. Explicit
-saved false/zero values and unrelated preferences survive. There is no
-established equivalent for the current xllamacpp binding; its native preference
-remains saved and inactive rather than being mapped to an unrelated control.
+saved false/zero values and unrelated preferences survive.
 
 Implementation owners are
 [`moe_cache.py`](../../ruinedfooocus/backends/llama/moe_cache.py),

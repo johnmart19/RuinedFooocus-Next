@@ -354,9 +354,7 @@ def _build_support_matrix(
     eff = effective_backends(settings_values)
     cpu_forced = bool(eff.get("forced_cpu", False))
     image_choice = saved_image_backend(settings_values)
-    llm_runtime_choice = str(settings_values.get("llm_runtime") or "llama.cpp")
     llama_choice = str(settings_values.get("llama_backend") or "Auto")
-    xllama_choice = str(settings_values.get("xllamacpp_backend") or "Auto")
 
     image_choices = set(inventory.image_backend_choices(raw_adapters, system, runtimes, machine))
     installed_kind = runtimes.get("kind")
@@ -472,7 +470,7 @@ def _build_support_matrix(
             ),
             "status": "installed",
             "statusLabel": "Ready",
-            "isMain": llm_runtime_choice == "llama.cpp" and llama_choice == "Auto",
+            "isMain": llama_choice == "Auto",
             "canSetMain": True,
             "canInstall": False,
             "requiresGpu": False,
@@ -496,33 +494,7 @@ def _build_support_matrix(
                 "detail": row.get("note", ""),
                 "status": status_code,
                 "statusLabel": status_label,
-                "isMain": llm_runtime_choice == "llama.cpp" and llama_choice == option,
-                "canSetMain": status_code != "unavailable",
-                "canInstall": status_code == "available",
-                "installLabel": "Install",
-                "requiresGpu": option != "CPU",
-            }
-        )
-
-    try:
-        xllama_entries = matrix.xllama_rows(raw_adapters, system, os_name, machine)
-    except Exception:
-        xllama_entries = []
-    for row in xllama_entries:
-        status_code, status_label = _status_pair(row["status"])
-        if status_code == "unavailable" and not include_unavailable:
-            hidden_unsupported += 1
-            continue
-        option = row["option"]
-        chat_rows.append(
-            {
-                "id": f"xllama:{option}",
-                "label": option,
-                "runtimeLabel": "xllamacpp",
-                "detail": row.get("note", ""),
-                "status": status_code,
-                "statusLabel": status_label,
-                "isMain": llm_runtime_choice == "xllamacpp" and xllama_choice == option,
+                "isMain": llama_choice == option,
                 "canSetMain": status_code != "unavailable",
                 "canInstall": status_code == "available",
                 "installLabel": "Install",
@@ -531,10 +503,7 @@ def _build_support_matrix(
         )
 
     if cpu_forced:
-        chat_summary_name = f"{llm_runtime_choice} · CPU"
-    elif llm_runtime_choice == "xllamacpp":
-        chat_label = "Automatic (recommended)" if xllama_choice == "Auto" else xllama_choice
-        chat_summary_name = f"xllamacpp · {chat_label}"
+        chat_summary_name = "llama.cpp · CPU"
     else:
         chat_label = "Automatic (recommended)" if llama_choice == "Auto" else llama_choice
         chat_summary_name = f"llama.cpp · {chat_label}"
@@ -608,8 +577,6 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
         installed_runtimes,
         is_wsl,
         llm_backend_choices,
-        xllamacpp_backend_choices,
-        xllamacpp_installed,
     )
 
     try:
@@ -674,20 +641,10 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
         llm_choices = list(llm_backend_choices(raw_adapters))
     except Exception:
         llm_choices = ["Auto", "CPU"]
-    try:
-        xl_choices = list(
-            xllamacpp_backend_choices(raw_adapters, torch_version=runtimes.get("torch"))
-        )
-    except Exception:
-        xl_choices = ["Auto", "CPU"]
-
     llm_backends = {
         "choices": llm_choices,
         "installed": list((components.get("llm") or {}).get("installed") or []),
         "selected": shared.settings.default_settings.get("llama_backend", "Auto"),
-        "xllamacpp_choices": xl_choices,
-        "xllamacpp_installed": xllamacpp_installed(),
-        "xllamacpp_selected": shared.settings.default_settings.get("xllamacpp_backend", "Auto"),
     }
 
     from ruinedfooocus.core.paths import startup_marker
@@ -777,13 +734,8 @@ def select_hardware_target(
         shared.settings.default_settings["image_backend"] = option
         message = f"Saved image backend: {option}. Restart if switching GPU runtimes."
     elif kind == "llama":
-        shared.settings.default_settings["llm_runtime"] = "llama.cpp"
         shared.settings.default_settings["llama_backend"] = option
         message = f"Saved llama.cpp backend: {option}."
-    elif kind == "xllama":
-        shared.settings.default_settings["llm_runtime"] = "xllamacpp"
-        shared.settings.default_settings["xllamacpp_backend"] = option
-        message = f"Saved xllamacpp backend: {option}."
     elif kind == "rembg":
         if option not in ("auto", "cpu"):
             raise HTTPException(400, f"Unknown background removal backend: {option}")
@@ -841,24 +793,12 @@ def install_hardware_target(
         return data
 
     if kind == "llama":
-        shared.settings.default_settings["llm_runtime"] = "llama.cpp"
         shared.settings.default_settings["llama_backend"] = option
         shared.settings.save_settings()
         data = _hardware_payload(include_unavailable=include_unavailable)
         data["status"] = "selected"
         data["message"] = (
             f"Selected llama.cpp ({option}). It will download automatically when needed or on online startup."
-        )
-        return data
-
-    if kind == "xllama":
-        shared.settings.default_settings["llm_runtime"] = "xllamacpp"
-        shared.settings.default_settings["xllamacpp_backend"] = option
-        shared.settings.save_settings()
-        data = _hardware_payload(include_unavailable=include_unavailable)
-        data["status"] = "selected"
-        data["message"] = (
-            f"Selected xllamacpp ({option}). Install or restart online to provision the selected runtime."
         )
         return data
 

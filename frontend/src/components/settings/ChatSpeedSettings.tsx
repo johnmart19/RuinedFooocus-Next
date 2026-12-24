@@ -299,7 +299,6 @@ export function ChatSpeedSettings({
           "llm_flash_attn",
           "llama_moe_cache_cpu_share_enabled",
           "llama_moe_cache_cpu_share",
-          "xllamacpp_backend",
           "llama_server_args",
         ]}
       >
@@ -373,15 +372,6 @@ export function ChatSpeedSettings({
             />
           </SettingRow>
         )}
-        {/* An optional package; without it this choice changes nothing. */}
-        {hardware?.llm_backends?.xllamacpp_installed &&
-          choice(
-            "xllamacpp_backend",
-            t("xllamacpp backend"),
-            undefined,
-            hardware.llm_backends.xllamacpp_choices ||
-              settings.xllamacpp_backends || ["Auto", "CPU", "Vulkan"],
-          )}
         <SettingRow
           wide
           label={t("Extra llama.cpp arguments")}

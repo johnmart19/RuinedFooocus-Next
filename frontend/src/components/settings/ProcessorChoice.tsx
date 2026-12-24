@@ -92,8 +92,6 @@ export function ProcessorChoice({
                     <span className="min-w-0 flex-1 basis-48" title={row.runtimeLabel}>
                       <span className="block text-[0.8125rem] font-medium">
                         {tParts(row.label)}
-                        {/* Two runtimes offer CPU and Vulkan: the second is named. */}
-                        {row.id.startsWith("xllama:") ? ` (${row.runtimeLabel})` : ""}
                       </span>
                       {details.length > 0 && (
                         <span className="rf-hint block">{details.join(" · ")}</span>

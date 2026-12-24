@@ -74,7 +74,6 @@ def get_settings():
         ENUM_FIELDS,
         RAG_EMBEDDING_DEVICES,
         RAG_EMBEDDING_MODELS,
-        XLLAMACPP_BACKENDS,
     )
 
     return {
@@ -85,7 +84,6 @@ def get_settings():
         "locales": _available_locales(),
         "compute_choices": _compute_choices(COMPUTE_CHOICES),
         "compute_fields": _compute_fields(),
-        "xllamacpp_backends": list(XLLAMACPP_BACKENDS),
         "rag_embedding_models": list(RAG_EMBEDDING_MODELS),
         "rag_embedding_downloads": _rag_downloads(),
         "rag_embedding_devices": list(RAG_EMBEDDING_DEVICES),
