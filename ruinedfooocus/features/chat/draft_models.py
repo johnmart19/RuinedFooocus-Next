@@ -33,8 +33,6 @@ PREFIXES = tuple(f"{name}-" for name in (*SPEC_TYPES, "mtp"))
 # separate MTP heads, DFlash and EAGLE3: backends/llama/speculation.py.
 PREFERENCE = (MTP_SPEC, "draft-dflash", "draft-eagle3")
 DRAFT_TOKENS = 15  # The most a drafter is asked for (Muse's DFlash-2: block 16 - 1).
-# Built-in multi-token prediction: Unsloth measured 2 as fastest for Qwen4.
-MTP_TOKENS = 2
 # A quantization at the end of a GGUF name: Q4_K_M, UD-Q3_K_XL, IQ4_XS, Q8_0, BF16...
 _QUANT = re.compile(r"[-_.](?:UD-)?(?:I?Q\d(?:_[A-Z0-9]+)*|BF16|F16|F32|MXFP4(?:_MOE)?)$", re.I)
 _NAME_KEYS = {
@@ -211,21 +209,24 @@ def _model_numbers(path, *suffixes):
 
 @lru_cache(maxsize=512)
 def _cached_numbers(path, signature, suffixes):
+    try:
+        return tuple(tuple(item) for item in _numbers(path, signature, suffixes))
+    except (OSError, ValueError):
+        return ()
+
+
+@remembered("numbers")
+def _numbers(path, signature, suffixes):
     from ruinedfooocus.features.models.gguf_metadata import (
         read_scalar_numbers,
         read_scalar_strings,
     )
 
-    try:
-        architecture = read_scalar_strings(path, {"general.architecture"}).get(
-            "general.architecture"
-        )
-        if not architecture:
-            return ()
-        found = read_scalar_numbers(path, [f"{architecture}.{suffix}" for suffix in suffixes])
-    except (OSError, ValueError):
-        return ()
-    return tuple((key.removeprefix(f"{architecture}."), value) for key, value in found.items())
+    architecture = read_scalar_strings(path, {"general.architecture"}).get("general.architecture")
+    if not architecture:
+        return []
+    found = read_scalar_numbers(path, [f"{architecture}.{suffix}" for suffix in suffixes])
+    return [[key.removeprefix(f"{architecture}."), value] for key, value in found.items()]
 
 
 def built_in_mtp(model):

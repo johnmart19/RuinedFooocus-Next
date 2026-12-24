@@ -3,6 +3,7 @@
 import asyncio
 from contextlib import asynccontextmanager
 import json
+import logging
 import os
 import threading
 import time
@@ -51,6 +52,16 @@ def _resolve_frontend_dist(args) -> Path | None:
     if (default / "index.html").is_file():
         return default
     return None
+
+
+def _load_nodes() -> None:
+    """ComfyUI's nodes, which the first job needs, while the user looks at the page."""
+    try:
+        from ruinedfooocus.backends.comfy import workflow_runner
+
+        workflow_runner.ensure_builtin_nodes()
+    except Exception as error:  # The first job tries again and reports it.
+        logging.debug("ComfyUI's nodes were not loaded ahead: %s", error)
 
 
 def _stop_leftover_audio() -> None:
@@ -299,6 +310,7 @@ def run_server(args=None):
         # they start once it is up (or after a while, when no window opens).
         if system.first_page.wait(FIRST_PAGE_WAIT):
             time.sleep(2)
+        _load_nodes()
         if not shared.models.offline:
             shared.models.start_metadata_updates()
         shared.models.start_inbox_sorting()

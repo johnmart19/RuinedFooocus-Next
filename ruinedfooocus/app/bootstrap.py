@@ -52,6 +52,7 @@ from ruinedfooocus.packaging.launch_util import (
     run,
     python,
     repo_dir,
+    is_installed,
     requirements_met,
     script_path,
     dir_repos,
@@ -101,6 +102,20 @@ def require_comfy_checkout():
     return base_file
 
 
+def requirements_still_met(file):
+    """``requirements_met``, asked again only when the file or an installed package changed."""
+    import hashlib
+    from ruinedfooocus.core.dependency_cache import needed, record
+
+    stage = "requirements " + hashlib.sha256(Path(file).read_bytes()).hexdigest()[:16]
+    if not needed(script_path, stage):
+        return True
+    met = requirements_met(file)
+    if met:
+        record(script_path, stage)
+    return met
+
+
 def prepare_environment(skip_install=False):
     print(f"Python {sys.version}")
     print(f"RuinedFooocus version: {version.version}")
@@ -126,14 +141,24 @@ def prepare_environment(skip_install=False):
             script_path, "bootstrap", force=REINSTALL_ALL
         ):
             install_bootstrap(script_path, force=REINSTALL_ALL)
-        if maintenance_needed:
+        # Modules RF no longer uses: spandrel_extra_arches (ComfyUI's optional
+        # non-commercial upscale architectures, which call the deprecated
+        # torch.jit.script) and Gradio from the old UI, with hf-gradio, which
+        # needs gradio_client and so fails pip check once Gradio is gone.
+        old_modules = [
+            name
+            for name in (
+                "llama-cpp-python",
+                "spandrel_extra_arches",
+                "gradio",
+                "gradio_client",
+                "hf-gradio",
+            )
+            if maintenance_needed and is_installed(name)
+        ]
+        if old_modules:
             run(
-                # Modules RF no longer uses: spandrel_extra_arches (ComfyUI's optional
-                # non-commercial upscale architectures, which call the deprecated
-                # torch.jit.script) and Gradio from the old UI, with hf-gradio, which
-                # needs gradio_client and so fails pip check once Gradio is gone.
-                f'"{python}" -m pip uninstall --quiet -y llama-cpp-python spandrel_extra_arches '
-                "gradio gradio_client hf-gradio",
+                f'"{python}" -m pip uninstall --quiet -y {" ".join(old_modules)}',
                 "Check for old modules",
                 "Couldn't check old modules",
                 live=False,
@@ -247,8 +272,8 @@ def prepare_environment(skip_install=False):
             REINSTALL_ALL
             or REINSTALL_TORCH
             or not preserve
-            or not requirements_met(base_file)
-            or not requirements_met(modules_file)
+            or not requirements_still_met(base_file)
+            or not requirements_still_met(modules_file)
             or (args.openvino_image and not openvino_version())
             or (args.api and not requirements_met("requirements_api_versions.txt"))
         )
@@ -632,10 +657,12 @@ except Exception:
 
 # Initialize native memory services before UI model discovery imports backend modules.
 from ruinedfooocus.backends.comfy.comfy_compat import initialize_backend
+from ruinedfooocus.backends.comfy.compiler_later import compiler_later
 
 # The next steps print nothing for several seconds; say what is happening.
 print("Loading the image runtime...", flush=True)
-initialize_backend(args)
+with compiler_later():
+    initialize_backend(args)
 try:
     # Which attention ComfyUI chose for this GPU: PyTorch's (flash/memory-efficient
     # SDPA kernels where the GPU has them), split or sub-quadratic.

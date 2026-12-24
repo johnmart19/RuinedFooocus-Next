@@ -10,6 +10,8 @@ import math
 from pathlib import Path
 from types import SimpleNamespace
 
+from ruinedfooocus.core.remembered import remembered
+
 IMAGE_UTILITY_CLASSES = frozenset(
     ("LotusD", "RT_DETR_v4", "SAM3", "SAM31", "DepthAnything3", "SeedVR2")
 )
@@ -137,6 +139,12 @@ def _native_predicates(sources, native_classes=IMAGE_UTILITY_CLASSES):
 
 @lru_cache(maxsize=256)
 def _passive_native(path, signature, native_sources, native_classes):
+    return _known_native(list(signature), native_sources, sorted(native_classes))
+
+
+@remembered("native class")
+def _known_native(signature, native_sources, native_classes):
+    path = signature[0]
     from ruinedfooocus.features.models.model_identity import cached_safetensors_header
 
     if Path(path).suffix.lower() == ".gguf":
@@ -159,7 +167,7 @@ def _passive_native(path, signature, native_sources, native_classes):
         ):
             return None
         shapes[name] = SimpleNamespace(shape=tuple(shape), ndim=len(shape))
-    scope, configurations = _native_predicates(native_sources, native_classes)
+    scope, configurations = _native_predicates(native_sources, frozenset(native_classes))
     prefixes = dict.fromkeys((scope["unet_prefix_from_state_dict"](shapes), ""))
     for prefix in prefixes:
         try:

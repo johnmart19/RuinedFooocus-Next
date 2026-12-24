@@ -15,6 +15,7 @@ Node classes come from ``nodes.NODE_CLASS_MAPPINGS``; the caller initialises Com
 """
 
 from dataclasses import dataclass, field
+from functools import lru_cache
 import json
 from pathlib import Path
 
@@ -810,8 +811,14 @@ def templates_root():
         import comfyui_workflow_templates_json as package
     except ImportError:
         return None
-    root = Path(package.__file__).resolve().parent / "templates"
+    root = _package_templates(package.__file__)
     return root if root.is_dir() else None
+
+
+@lru_cache(maxsize=4)
+def _package_templates(file):
+    """Resolved once: describing the workflows asks for this folder 1,000 times."""
+    return Path(file).resolve().parent / "templates"
 
 
 # RF's own templates (ComfyUI workflow JSON with an official-format index.json) for

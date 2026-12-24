@@ -20,10 +20,23 @@ from ruinedfooocus.core.model_formats import (
 
 @remembered("base")
 def _known_base(*signature):
-    base = Models._detect_checkpoint_base(Path(signature[-1]))
-    if base is None:  # May change once the backend is installed: not kept.
+    path = Path(signature[-1])
+    base = Models._detect_checkpoint_base(path)
+    if base is None and not _finally_unknown(path):
         raise LookupError("unknown model")
     return base
+
+
+def _finally_unknown(path):
+    """ComfyUI looked at a readable header and knows no such model (an upscaler, a VAE).
+    Before ComfyUI is installed, or while the file cannot be read, that may change."""
+    from ruinedfooocus.features.models.model_architecture import native_detector_ready
+
+    return (
+        path.suffix.lower() != ".gguf"
+        and native_detector_ready()
+        and bool(Models.read_safetensors_header(path))
+    )
 
 
 class Models:

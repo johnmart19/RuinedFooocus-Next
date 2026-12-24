@@ -1084,7 +1084,7 @@ def unrouted(spec) -> str | None:
     reason = PLATFORM_LIMITS.get((family, platform.system()))
     if reason is None and family in ROCM_FAMILIES and runtime.rocm_possible():
         return None  # It runs on the ROCm build instead.
-    if reason is None:
+    if reason is None and any(limited == family for limited, _ in BACKEND_LIMITS):
         installed = runtime.installed() or {}
         reason = BACKEND_LIMITS.get((family, installed.get("backend")))
     return reason

@@ -12,6 +12,7 @@
 - Models can be deleted directly or set aside, and have plain names ("Pixal3D" instead of "pixal3d int8 convrot").
 - Select several Gallery items to save or delete them together.
 - Every search finds words in any order.
+- Starts about twice as fast: on an RX 7900 XTX the page is usable after 7 seconds instead of 15.
 - Text is larger, and all four themes reach the contrast of WCAG 2.2.
 
 **Beside a game (Windows)**

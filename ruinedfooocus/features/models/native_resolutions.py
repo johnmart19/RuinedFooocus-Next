@@ -4,6 +4,8 @@ from functools import lru_cache
 import logging
 import math
 
+from ruinedfooocus.core.remembered import remembered
+
 _STANDARD_RATIOS = (
     ("1:1", (1, 1)),
     ("2:3", (2, 3)),
@@ -77,6 +79,11 @@ def _fallback_aspect_presets(width, height, multiple):
 
 @lru_cache(maxsize=128)
 def _aspect_presets(width, height, multiple):
+    return tuple(tuple(size) for size in _node_presets(width, height, multiple))
+
+
+@remembered("aspect presets")
+def _node_presets(width, height, multiple):
     from comfy_extras.nodes_resolution import ASPECT_RATIOS, ResolutionSelector
 
     if multiple is None:
@@ -95,4 +102,4 @@ def _aspect_presets(width, height, multiple):
             size = tuple(ResolutionSelector.execute(ratio, smaller, multiple).result)
         if size not in sizes and all(256 <= value <= 4096 for value in size):
             sizes.append(size)
-    return tuple(sizes)
+    return sizes

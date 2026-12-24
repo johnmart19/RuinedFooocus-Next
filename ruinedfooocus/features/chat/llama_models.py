@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import threading
 from ruinedfooocus.app.state import path_manager, settings
+from ruinedfooocus.core.remembered import remembered
 from ruinedfooocus.features.chat import gguf_split
 from ruinedfooocus.features.chat.draft_models import is_drafter_name
 from ruinedfooocus.features.chat.gguf_metadata import is_projector
@@ -335,11 +336,18 @@ def _capability_tags(name, value, installed):
 def _local_capabilities(path):
     """Tools and reasoning from a local GGUF's embedded chat template (cached)."""
     try:
-        from ruinedfooocus.features.chat.model_discovery import template_capabilities
-        from ruinedfooocus.features.chat.model_profiles import _embedded_reasoning_template
         from ruinedfooocus.features.models.model_identity import file_signature
 
-        template = _embedded_reasoning_template(path, tuple(file_signature(Path(path))))
-        return template_capabilities(template)
+        return _template_capabilities(path, file_signature(Path(path)))
     except Exception:
         return {}
+
+
+@remembered("chat tools")
+def _template_capabilities(path, signature):
+    from ruinedfooocus.features.chat.model_discovery import template_capabilities
+    from ruinedfooocus.features.models.gguf_metadata import read_scalar_strings
+
+    # An unreadable file raises, so its answer is not kept.
+    found = read_scalar_strings(path, {"tokenizer.chat_template"}, max_string_bytes=1024 * 1024)
+    return template_capabilities(found.get("tokenizer.chat_template", ""))

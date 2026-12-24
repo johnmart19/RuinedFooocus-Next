@@ -6,6 +6,7 @@ image outputs are adapted to RF's callers; ComfyUI itself is not modified.
 """
 
 import asyncio
+import functools
 import logging
 from pathlib import Path
 import sys
@@ -109,11 +110,15 @@ class _Server:
         self.last_node_id = None
         self.last_prompt_id = None
         self.events = None
-        self.routes = _make_route_table()
         self.asset_manager = SimpleNamespace(enabled=False)
         # Nodes before which every loaded model is freed (see ``run``), and the prompt
         # they belong to.
         self.free_before = frozenset()
+
+    @functools.cached_property
+    def routes(self):
+        """Only ComfyUI's extensions add to it; made for them, since aiohttp loads slowly."""
+        return _make_route_table()
 
     @property
     def node_replace_manager(self):

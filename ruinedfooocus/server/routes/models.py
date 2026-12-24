@@ -1076,7 +1076,7 @@ def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Quer
         task,
         shared.path_manager,
         cache_dir,
-        options=comfy_templates.options,
+        options=comfy_templates.option_names,
         canvas=comfy_templates.template_canvas,
         kind=comfy_templates.safe_template_kind,
         media=media or None,

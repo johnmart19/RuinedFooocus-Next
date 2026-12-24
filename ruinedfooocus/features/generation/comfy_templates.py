@@ -132,9 +132,25 @@ def output_kinds(prompt, outputs) -> list:
 
 
 @cache
-@remembered("kind")
 def template_kind(template_id, with_image=False):
     """What the template makes: image, video, audio or 3d, read from its save node."""
+    kind, error = _kind_or_error(template_id, with_image)
+    if kind is None:
+        raise wt.TemplateError(error)
+    return kind
+
+
+@remembered("kind or error")
+def _kind_or_error(template_id, with_image):
+    """(kind, None) or (None, why): a workflow that writes only text is known for good.
+    Not kept, it loaded all of ComfyUI's nodes before the first page of every start."""
+    try:
+        return [_template_kind(template_id, with_image), None]
+    except wt.TemplateError as error:
+        return [None, str(error)]
+
+
+def _template_kind(template_id, with_image):
     flow = workflow(template_id, with_image)
     media = [
         kind
@@ -144,7 +160,22 @@ def template_kind(template_id, with_image=False):
     return media[0] if media else "image"
 
 
+@remembered("input loaders")
+def _loaders_or_error(template_id, with_image):
+    try:
+        return [_find_input_loaders(template_id, with_image), None]
+    except wt.TemplateError as error:
+        return [None, str(error)]
+
+
 def _input_loaders(template_id, with_image=False):
+    found, error = _loaders_or_error(template_id, with_image)
+    if found is None:
+        raise wt.TemplateError(error)
+    return list(found)
+
+
+def _find_input_loaders(template_id, with_image):
     """The user-input loaders (LoadImage, LoadVideo...) the template's run graph keeps."""
     flow = workflow(template_id, with_image)
     prompt = wt.prune(flow.prompt, result_outputs(flow.prompt, flow.outputs))
@@ -353,17 +384,10 @@ def _rank_template_models(include):
         if not include(template_id):
             continue
         try:
-            document = template_document(template_id)
+            loaded, listed = _listed_models(template_id)
         except (OSError, ValueError):
             continue
-        nodes = list(document.get("nodes", []))
-        for subgraph in document.get("definitions", {}).get("subgraphs", []):
-            nodes.extend(subgraph.get("nodes", []))
-        files = _loaded_files(template_id) or {
-            model.get("name")
-            for node in nodes
-            for model in node.get("properties", {}).get("models") or []
-        }
+        files = _loaded_files(template_id) or listed
         # A model starts with one picture; the end picture is an extra.
         rank = (
             takes_end_image(template_id),
@@ -371,13 +395,26 @@ def _rank_template_models(include):
             -int(index[template_id].get("usage") or 0),
             template_id,
         )
-        for node in nodes:
-            if node.get("type") in MODEL_LOADERS:
-                for model in node.get("properties", {}).get("models") or []:
-                    name = model.get("name")
-                    if name not in ranked or rank < ranked[name]:
-                        ranked[name] = rank
+        for name in loaded:
+            if name not in ranked or rank < ranked[name]:
+                ranked[name] = rank
     return {name: rank[-1] for name, rank in ranked.items()}
+
+
+@remembered("listed models")
+def _listed_models(template_id):
+    """The model files a template names: (those of its main loaders, all of them)."""
+    document = template_document(template_id)
+    nodes = list(document.get("nodes", []))
+    for subgraph in document.get("definitions", {}).get("subgraphs", []):
+        nodes.extend(subgraph.get("nodes", []))
+    loaded, listed = {}, {}
+    for node in nodes:
+        for model in node.get("properties", {}).get("models") or []:
+            listed[model.get("name")] = True
+            if node.get("type") in MODEL_LOADERS:
+                loaded[model.get("name")] = True
+    return [list(loaded), list(listed)]
 
 
 @lru_cache(maxsize=1)
@@ -396,6 +433,7 @@ def _file_kinds():
     return {name: kind for name, (_usage, kind) in best.items()}
 
 
+@remembered("main file")
 def _main_file(template_id):
     """The name of a workflow's main model file, or None."""
     from ruinedfooocus.backends.comfy.template_classes import model_file
@@ -718,6 +756,7 @@ def describe_ways(ways) -> str:
     return "; ".join(" + ".join(way) if way else "a prompt alone" for way in ways)
 
 
+@remembered("media fields")
 def media_fields(template):
     """Controls of the actual workflow, independent of the model's other routes."""
     flow = workflow(template)
@@ -790,8 +829,7 @@ def media_settings(model, picked=""):
         # A 3D model built from several sides fails on a picture that shows one.
         "needs_views": takes_views(picked or fields.get("template")),
         # 3D: coloured, detailed models (Pixal3D, TRELLIS.2) before bare shapes.
-        "detailed": fields.get("kind") == "3d"
-        and _makes_detailed_mesh(workflow(fields["template"])),
+        "detailed": fields.get("kind") == "3d" and _shape(fields["template"])["detailed"],
     }
 
 
@@ -799,9 +837,28 @@ def template_canvas(template_id):
     """(width, height, frames) of the template's latent canvas; frames is None for an
     image. None when the template has no single canvas or cannot be read."""
     try:
-        flow = workflow(template_id)
+        canvas = _shape(template_id)["canvas"]
     except Exception:
         return None
+    return tuple(canvas) if canvas else None
+
+
+@remembered("shape")
+def _shape(template_id):
+    """What the pages ask of a converted workflow; none of it needs ComfyUI's nodes again."""
+    try:
+        flow = workflow(template_id)
+    except wt.TemplateError:
+        return {"views": False, "detailed": False, "canvas": None}
+    classes = {node["class_type"] for node in flow.prompt.values()}
+    return {
+        "views": not classes.isdisjoint(MULTI_VIEW_NODES),
+        "detailed": _makes_detailed_mesh(flow),
+        "canvas": _single_canvas(flow),
+    }
+
+
+def _single_canvas(flow):
     sizes = set()
     for node in flow.prompt.values():
         if not _latent(node):
@@ -831,10 +888,9 @@ MULTI_VIEW_NODES = ("Pixal3DMultiViewConditioning", "Hunyuan3Dv2ConditioningMult
 def takes_views(template_id):
     """Whether a 3D workflow builds the model from several sides of one character."""
     try:
-        nodes = workflow(template_id).prompt.values()
+        return _shape(template_id)["views"]
     except Exception:
         return False
-    return any(node["class_type"] in MULTI_VIEW_NODES for node in nodes)
 
 
 def _use_views(prompt, name, files):
@@ -886,8 +942,16 @@ EDIT_KEY = "_comfy_edit_images"
 def image_loaders(template_id):
     """The template's active LoadImage nodes in graph order (source first)."""
     try:
-        flow = workflow(template_id)
+        return tuple(_image_loaders(template_id))
     except Exception:  # A template the converter cannot run has no usable inputs.
+        return ()
+
+
+@remembered("image loaders")
+def _image_loaders(template_id):
+    try:
+        flow = workflow(template_id)
+    except wt.TemplateError:
         return ()
 
     def order(key):
@@ -2240,7 +2304,6 @@ def _class_workflows(model_class, kind="image"):
     found = []
     for template_id in template_classes.templates_for(model_class):
         try:
-            workflow(template_id)
             if template_kind(template_id) != kind:
                 continue  # A video workflow is not offered for an image, nor back.
             if kind != "image" and media_inputs(template_id) is None:
@@ -4050,6 +4113,20 @@ def _control_label(control):
         label = re.sub(rf"\b{wrong}\b", right, label)
     label = PLAIN_LABELS.get(label.lower(), label)
     return label[:1].upper() + label[1:].lower() if label else label
+
+
+@remembered("option names")
+def option_names(template_id):
+    """What a list of workflows shows of ``options``: their names, not their choices, which
+    include the installed files."""
+    try:
+        workflow(template_id)
+    except wt.TemplateError:
+        return []
+    return [
+        {key: option.get(key) for key in ("name", "label", "kind")}
+        for option in options(template_id)
+    ]
 
 
 def options(template_id):

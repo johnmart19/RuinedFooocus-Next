@@ -7,6 +7,7 @@ import threading
 
 from PIL import Image
 
+from ruinedfooocus.core.remembered import remembered
 from ruinedfooocus.features.models.model_previews import (
     valid_preview,
     write_preview,
@@ -74,6 +75,7 @@ def _template_thumbnail(stem):
 
 
 @functools.lru_cache(maxsize=1)
+@remembered("templates by file")
 def _templates_by_model_file():
     """Map model file names to the official templates that load them (still images first)."""
     import importlib.util

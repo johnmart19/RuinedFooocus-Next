@@ -295,7 +295,7 @@ file aside and goes on with defaults, and answers from the internet with `answer
 On Windows with an RX 7900 XTX and a warm disk, native Python startup + FastAPI
 server readiness is separate from Tauri desktop shell initialization. Wait for
 `RF_SERVER_READY` when verifying headless `--backend-only` launches cleanly.
-Three areas to guard during startup work:
+Areas to guard during startup work:
 
 - **One SPA / backend startup.** Keep `create_server_app` fast and probe-free
   (`tools/check_cpu.py` imports and exercises `create_server_app` without loading
@@ -312,6 +312,20 @@ Three areas to guard during startup work:
   fails validation right after installation; a hidden GPU keeps the package-only
   check rather than requesting a repair. On an RX 7900 XTX with Torch
   `2.15.0+rocm10.2.0` the whole probe takes about six seconds.
+
+- **Remembered answers.** `core/remembered.py` keeps what only changes with RF, ComfyUI,
+  its templates or a model file in `cache/startup-answers.json`; any such change forgets
+  it, so the first start after an update takes longer. Use `@remembered` for a function of
+  plain values that the first page needs, and keep a final "no" as well: five workflows
+  that write only text were converted again at every start, which loaded all of ComfyUI's
+  nodes. The nodes the first job needs load in the background once the page is up.
+- **PyTorch's compiler.** `backends/comfy/compiler_later.py` answers the few uses of
+  `torch._dynamo` while ComfyUI loads; the real one loads when something compiles.
+- **Package checks.** `requirements_still_met` reads the package list again only when a
+  requirements file or an installed package changed.
+
+"Ready" is not "usable": also time `GET /api/v1/bootstrap`, the page's first request.
+On an RX 7900 XTX: ready after 7.4 s and usable after 8.7 s (offline start, warm disk).
 
 To see where a launch spends its time, sample the main thread rather than trace
 it: a tracing profiler multiplies the cost of import-heavy code and points at
