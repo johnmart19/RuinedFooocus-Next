@@ -3603,9 +3603,12 @@ def options(template_id):
                 continue
             branch.setdefault(key, f"{name} {state}")
     result = []
+    hidden_switches = _model_switch_nodes(flow.prompt)
     promoted_names = {(control.node, control.widget): control.name for control in flow.controls}
     for control in flow.controls:
         if control.name in mapped or control.kind not in OPTION_KINDS:
+            continue
+        if str(control.node) in hidden_switches:
             continue
         if control.kind == "COMBO" and (
             control.widget.endswith("_name")
@@ -3642,7 +3645,7 @@ def options(template_id):
 MESH_QUALITY = "rf.mesh_quality"
 _FINE = {
     ("RemeshMesh", "resolution"): 1536,
-    ("RemeshMesh", "smooth_iters"): 3,
+    ("RemeshMesh", "smooth_iters"): 6,
     ("UnwrapMesh", "resolution"): 4096,
     ("BakeNormalMapFromMesh", "resolution"): 4096,
     ("BakeAmbientOcclusion", "resolution"): 2048,
@@ -3654,6 +3657,7 @@ MESH_QUALITIES = {
         **_FINE,
         ("Trellis2UpsampleStage", "target_resolution"): 2048,
         ("RemeshMesh", "resolution"): 2048,
+        ("RemeshMesh", "smooth_iters"): 5,
         ("DecimateMesh", "target_face_count"): 3_000_000,
         "texture": 8192,
     },
@@ -3662,7 +3666,7 @@ MESH_QUALITY_OPTION = {
     "name": MESH_QUALITY,
     "label": "3D quality",
     "kind": "COMBO",
-    "default": "Standard",
+    "default": "High",
     "choices": list(MESH_QUALITIES),
     "info": (
         "High and Best keep fine details such as hair and buckles, with 2 or 3 million "
@@ -4236,6 +4240,35 @@ def _canvas(inputs):
     if isinstance(width, int) and isinstance(height, int) and width > 0 and height > 0:
         return {"canvas": {"width": width, "height": height}}
     return {}
+
+
+def _model_switch_nodes(prompt):
+    """Node IDs of PrimitiveBoolean controls that only switch between two model loaders
+    (handled automatically by _select_switched_model from the selected model)."""
+    hidden = set()
+    for node in prompt.values():
+        if node.get("class_type") != "ComfySwitchNode":
+            continue
+        inputs = node.get("inputs") or {}
+        on_true = inputs.get("on_true")
+        on_false = inputs.get("on_false")
+        true_src = prompt.get(str(on_true[0])) if isinstance(on_true, list) and on_true else None
+        false_src = (
+            prompt.get(str(on_false[0])) if isinstance(on_false, list) and on_false else None
+        )
+        if not (
+            true_src
+            and false_src
+            and true_src.get("class_type") in MODEL_LOADERS
+            and false_src.get("class_type") in MODEL_LOADERS
+        ):
+            continue
+        switch = inputs.get("switch")
+        if isinstance(switch, list) and switch:
+            src_key = str(switch[0])
+            if (prompt.get(src_key) or {}).get("class_type") == "PrimitiveBoolean":
+                hidden.add(src_key)
+    return hidden
 
 
 def _select_switched_model(prompt, model_node):

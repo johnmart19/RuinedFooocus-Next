@@ -55,7 +55,7 @@ class MeshQualityTests(unittest.TestCase):
             {
                 "94.target_resolution": 2048,
                 "241.resolution": 2048,
-                "241.smooth_iters": 3,
+                "241.smooth_iters": 5,
                 "186.target_face_count": 3_000_000,
                 "196.resolution": 4096,
                 "224.resolution": 4096,
