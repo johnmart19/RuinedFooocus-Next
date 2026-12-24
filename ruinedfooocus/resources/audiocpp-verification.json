@@ -10,7 +10,9 @@
       "chotu_tts",
       "deformer",
       "dialogue_sidon2",
+      "fish_atd",
       "gigaam_vad",
+      "irodori_tts_v5",
       "overtone",
       "redimnet",
       "wespeaker"
@@ -18,11 +20,13 @@
     "run_again": [
       "ace_step",
       "auk",
+      "bs_roformer",
       "confucius4_r2t2",
       "crisperwhisper",
       "ditto",
       "firered_vad",
       "gradium_phonon",
+      "htdemucs_6stems",
       "kokoro_tts",
       "moss_transcribe_diarize",
       "mossformer2",
@@ -76,6 +80,7 @@
     "firered_audio",
     "firered_vad",
     "fireredtts3",
+    "fish_atd",
     "fish_audio",
     "fish_drama3",
     "fluid_speech",
@@ -100,6 +105,7 @@
     "index_tts2",
     "inflect_v2",
     "irodori_tts",
+    "irodori_tts_v5",
     "kale_tts",
     "kitten_tts",
     "kitten_tts2",
@@ -228,7 +234,7 @@
     "liveavatar": "Runs on audio.cpp's ROCm build on AMD GPUs: about 4 minutes for 5 s of video.",
     "kugelaudio": "Speech only: audio.cpp's KugelAudio packages omit the reference encoder voice cloning needs.",
     "ming3_tts": "A built-in voice selects Ming's ip template; voice design takes a description instead.",
-    "auk": "Edits take English instructions in AuK's wording. Text to speech with the Flash Q8_0 version may first say a word of the voice description.",
+    "auk": "Edits take English instructions in AuK's wording. The Flash Q8_0 version only clones and edits: its text to speech reads out the voice description.",
     "latentsync": "Runs one frame at a time on Vulkan: about 5.5 minutes for 5 s of video.",
     "vibeasr": "Runs on the CPU only (its BitNet operations exist only there); converted once after download."
   }

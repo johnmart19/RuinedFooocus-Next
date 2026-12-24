@@ -3,6 +3,7 @@ which read it, what each task can use, and what RF verified. Stand-in specs, no 
 
 import array
 import base64
+import os
 import tempfile
 import unittest
 import wave
@@ -235,6 +236,15 @@ class TaskRuleTests(RuleTestCase):
             ]
         )
 
+    def test_auk_flash_q8_only_clones_and_edits(self):
+        tasks = ["tts", "clone", "edit"]
+        for package, expected in (
+            ("auk_flash_q8_0", ["clone", "edit"]),
+            ("auk_base_q8_0", tasks),
+        ):
+            spec = _spec("auk", tasks, package=package)
+            self.assertEqual(models.package_tasks(spec, spec["packages"][0]), expected)
+
     def test_auk_takes_a_voice_description_only_for_plain_speech(self):
         auk = _spec("auk", ["tts", "clone", "edit"], [{"name": "instruct", "type": "string"}])
         self.assertIn("instruct", self.options(auk, "tts"))
@@ -324,6 +334,29 @@ class SpeakerAndBeatTests(RuleTestCase):
             "Tempo: about 120 BPM. A line per bar, in seconds:\n0.50  1.00\n1.50  2.00",
         )
 
+    def test_turn_decisions_are_read_as_timed_lines(self):
+        speech = "background_user_speak"
+        chunks = [
+            {"decoded": f"<|{step}|>", "t_end_s": 0.32 * (index + 1)}
+            for index, step in enumerate(
+                ("background_user_silent", speech, speech, "user_turn_end")
+            )
+        ]
+        output = {"schema": "fish_atd.v1", "data": {"chunks": chunks}}
+        self.assertEqual(
+            server.readable(None, {"output": output}),
+            "[00:00.32–00:00.96] Speech\n[00:00.96–00:01.28] The turn ends",
+        )
+        silent = {"schema": "fish_atd.v1", "data": {"chunks": chunks[:1]}}
+        self.assertEqual(server.readable(None, {"output": silent}), "")
+
+    def test_a_model_that_answers_speech_is_not_speech_recognition(self):
+        self.specs = [_spec("fish_realtime", ["asr"])]
+        settings = models.model_settings("fish_realtime_q8_0@reply")
+        self.assertEqual((settings["route"], settings["task_label"]), ("asr", "Voice Conversation"))
+        package = self.specs[0]["packages"][0]
+        self.assertEqual(models.package_tasks(self.specs[0], package), ["reply"])
+
     def test_a_family_rf_has_no_use_for_is_not_listed(self):
         self.specs = [_spec("new", ["unknown_task"]), _spec("sidon", ["s2s"])]
         with (
@@ -352,6 +385,41 @@ class SpeakerAndBeatTests(RuleTestCase):
             models.install("voices_q8_0")
         self.assertTrue(models.is_installed(spec["packages"][0]))
         self.addCleanup(models._DOWNLOADS.pop, "voices_q8_0", None)
+
+
+class LeftoverServerTests(unittest.TestCase):
+    def test_a_server_of_another_running_rf_is_left_alone(self):
+        import psutil
+
+        real = psutil.Process
+        parent = real(os.getppid())
+        running = f"{parent.pid} {parent.create_time():.0f}"
+        for owner, stopped in (
+            (running, False),
+            (f"{parent.pid} 1", True),  # The id was used again by another program.
+            (server._owner(), True),
+            ("", True),  # Written before markers named their owner.
+        ):
+            stops = []
+            process = SimpleNamespace(
+                name=lambda: "audiocpp_server.exe",
+                terminate=lambda stops=stops: stops.append(True),
+                wait=lambda timeout: None,
+            )
+            with (
+                self.subTest(owner=owner),
+                tempfile.TemporaryDirectory() as folder,
+                patch.object(server, "_cache", return_value=Path(folder)),
+                patch.object(
+                    psutil,
+                    "Process",
+                    side_effect=lambda *a, p=process: p if a == (987654,) else real(*a),
+                ),
+            ):
+                marker = Path(folder) / "server.pid"
+                marker.write_text(f"987654 {owner}", encoding="utf-8")
+                server._stop_leftover()
+                self.assertEqual((bool(stops), marker.exists()), (stopped, not stopped))
 
 
 class VerifiedTests(unittest.TestCase):

@@ -107,6 +107,10 @@ TASKS = {
     "midi": dict(
         label="Audio to MIDI", route="midi", place="editor", source="audio", output="midi"
     ),
+    # Fish Realtime declares it as "asr", but it answers what is said, in text.
+    "reply": dict(
+        label="Voice Conversation", route="asr", place="editor", source="audio", output="text"
+    ),
     # The family below declares it as "midi" but returns the times of the beats.
     "beats": dict(
         label="Beat Tracking", route="midi", place="editor", source="audio", output="text"
@@ -161,7 +165,7 @@ def task_label(family: str, task: str) -> str:
 # Speech analysis tasks read 16 kHz mono (as do the VAD models they chunk with).
 ANALYSIS_RATE = 16000
 ANALYSIS_TASKS = frozenset(
-    {"asr", "align", "diar", "vad", "classify", "wake_word", "turn", "speaker"}
+    {"asr", "align", "diar", "vad", "classify", "wake_word", "turn", "speaker", "reply"}
 )
 # Speaker encoders take up to 30 s of a recording.
 SPEAKER_SECONDS = 30
@@ -192,6 +196,9 @@ VARIANT_TASKS = {
     # audio.cpp's KugelAudio packages (Q4_K and Q8_0 tested) "omit the reference
     # encoder" cloning needs: speech only.
     "kugelaudio": (("kugelaudio", ("tts",)),),
+    # AuK Flash's text to speech (run as Q8_0) reads out words of the voice description,
+    # whatever its wording; its cloning and editing are exact.
+    "auk": (("auk_flash_", ("clone", "edit")),),
     # 500M v3 has no caption weights: speech and cloning only (v4 and VoiceDesign design).
     "irodori_tts": (("_500m_", ("tts", "clone")),),
 }
@@ -506,6 +513,8 @@ HIDDEN_OPTIONS = {
     # recording's words: both take their instruction from the prompt.
     ("auk", "edit"): frozenset({"instruct"}),
     ("auk", "clone"): frozenset({"instruct"}),
+    # "Cannot be combined with reference audio."
+    ("irodori_tts_v5", "clone"): frozenset({"instruct"}),
     ("qwen3_tts", "clone"): frozenset({"voice_id", "instruct"}),
     ("qwen3_tts", "design"): _QWEN3_CLONING | {"voice_id"},
     ("qwen3_tts", "tts"): _QWEN3_CLONING,
@@ -994,6 +1003,8 @@ def rf_task(spec, task: str) -> str:
         return "talking"
     if task == "midi" and spec.get("family") == "beat_this":
         return "beats"
+    if task == "asr" and spec.get("family") == "fish_realtime":
+        return "reply"
     return task
 
 

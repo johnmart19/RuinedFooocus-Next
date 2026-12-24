@@ -239,11 +239,40 @@ def _cache() -> Path:
     return cache
 
 
+def _owner() -> str:
+    """This RF process, as the marker names it: its id and when it started (ids are
+    used again)."""
+    import os
+
+    import psutil
+
+    return f"{os.getpid()} {psutil.Process().create_time():.0f}"
+
+
+def _runs_elsewhere(owner: list[str]) -> bool:
+    """Whether the RF process that started a server is another one, still running."""
+    import os
+
+    import psutil
+
+    if len(owner) != 2 or int(owner[0]) == os.getpid():
+        return False
+    try:
+        return f"{psutil.Process(int(owner[0])).create_time():.0f}" == owner[1]
+    except psutil.Error:
+        return False
+
+
 def _stop_leftover():
-    """Stop a server an earlier RF process started and could not stop (killed)."""
+    """Stop a server an earlier RF process started and could not stop (killed). One
+    that belongs to a second RF running now is left alone: it was stopped in the
+    middle of that one's job."""
     marker = _cache() / "server.pid"
     try:
-        pid = int(marker.read_text(encoding="utf-8"))
+        found, *owner = marker.read_text(encoding="utf-8").split()
+        pid = int(found)
+        if _runs_elsewhere(owner):
+            return
     except (OSError, ValueError):
         return
     try:
@@ -827,7 +856,7 @@ def ensure_running(
             job=job,
             keep_loaded=keep_loaded,
         )
-        (cache / "server.pid").write_text(str(process.pid), encoding="utf-8")
+        (cache / "server.pid").write_text(f"{process.pid} {_owner()}", encoding="utf-8")
     deadline = time.monotonic() + START_SECONDS
     while time.monotonic() < deadline:
         if process.poll() is not None:
@@ -1016,13 +1045,13 @@ def first_seconds(path: Path, seconds: int, cache_dir: Path) -> Path | None:
     return target
 
 
+def stamp(value) -> str:
+    minutes, rest = divmod(float(value or 0), 60)
+    return f"{int(minutes):02d}:{rest:05.2f}"
+
+
 def readable(text: str | None, found: dict) -> str:
     """Plain text for the result panel: the text, then timed segments or turns."""
-
-    def stamp(value):
-        minutes, rest = divmod(float(value or 0), 60)
-        return f"{int(minutes):02d}:{rest:05.2f}"
-
     lines = [text.strip()] if text and text.strip() else []
     turns = found.get("speaker_turns") or []
     segments = found.get("segments") or []
@@ -1054,6 +1083,30 @@ def readable(text: str | None, found: dict) -> str:
     return _structured("\n".join(lines).strip())
 
 
+# Fish ATD's decision for each 0.32 s of a recording; silence is not listed.
+_TURN_STEPS = {
+    "<|background_user_speak|>": "Speech",
+    "<|background_third_party|>": "Someone else speaks",
+    "<|user_turn_taken|>": "The speaker takes the turn",
+    "<|user_backchannel|>": "A short reaction, not a turn",
+    "<|user_turn_end_eager|>": "The turn probably ends",
+    "<|user_turn_resumed|>": "The speaker goes on",
+    "<|user_turn_end|>": "The turn ends",
+}
+
+
+def _turn_steps(chunks: list) -> str:
+    """What happens when, neighbouring steps with the same decision as one line."""
+    spans: list[list] = []
+    for chunk in chunks:
+        what, end = _TURN_STEPS.get(chunk.get("decoded")), float(chunk.get("t_end_s") or 0)
+        if spans and spans[-1][2] == what:
+            spans[-1][1] = end
+        else:
+            spans.append([max(0.0, end - 0.32), end, what])
+    return "\n".join(f"[{stamp(a)}–{stamp(b)}] {what}" for a, b, what in spans if what)
+
+
 def _beats(beats: list, downbeats: list) -> str:
     """The tempo and the beats' times in seconds, a line per bar."""
     if len(beats) < 2:
@@ -1081,6 +1134,8 @@ def _structured(text: str) -> str:
         return text
     if isinstance(data.get("beats"), list):
         return _beats(data["beats"], data.get("downbeats") or [])
+    if isinstance(data.get("chunks"), list):
+        return _turn_steps(data["chunks"])
     scores = data.get("scores")
     if isinstance(scores, list) and scores and all(isinstance(s, dict) for s in scores):
         ranked = sorted(scores, key=lambda s: -float(s.get("score") or 0))[:10]

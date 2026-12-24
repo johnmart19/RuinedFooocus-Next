@@ -726,7 +726,7 @@ class AudioCppContractTests(unittest.TestCase):
         self.enterContext(patch.dict(models.BACKEND_LIMITS, clear=True))
         spec = {
             "family": "auk",
-            "tasks": ["tts"],
+            "tasks": ["clone"],
             "package_defaults": HF,
             "options": {
                 "session": [
@@ -735,14 +735,14 @@ class AudioCppContractTests(unittest.TestCase):
                 ]
             },
             "packages": [
-                _package("auk_flash_q8_0", "AuK", "auk-flash-q8_0.gguf"),
+                _package("auk_flash_f16", "AuK", "auk-flash-f16.gguf"),
                 _package("auk_qwen_bf16", "AuK", "qwen2.5-omni-3b-bf16.gguf"),
                 _package("auk_vae_f32", "AuK", "auk-vae-f32.gguf"),
             ],
         }
         self.published = {name for package in spec["packages"] for name in package["files"]}
-        self.install("AuK/auk-flash-q8_0.gguf")
-        ref = "auk_flash_q8_0@tts"
+        self.install("AuK/auk-flash-f16.gguf")
+        ref = "auk_flash_f16@clone"
         data = {audiocpp_pipeline.MODEL_KEY: ref}
         with patch.object(runtime, "specs", return_value=[spec]), self.transfer():
             self.assertEqual(
@@ -761,7 +761,7 @@ class AudioCppContractTests(unittest.TestCase):
             self.assertEqual(models.model_settings(ref)["session_options"], [])
             self.assertEqual(
                 server._entry(models.installed_models()[0])["session_options"],
-                {"auk.variant": "flash", "auk.model_gguf": "auk-flash-q8_0.gguf"},
+                {"auk.variant": "flash", "auk.model_gguf": "auk-flash-f16.gguf"},
             )
         self.assertEqual(self.fetched, ["AuK/qwen2.5-omni-3b-bf16.gguf", "AuK/auk-vae-f32.gguf"])
 
