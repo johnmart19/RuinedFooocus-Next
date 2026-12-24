@@ -4918,5 +4918,6 @@
   "Motion path (JSON)": "移動路徑 (JSON)",
   "Compare Voices": "比較聲音",
   "Beat Tracking": "偵測節拍",
-  "audio.cpp's Vulkan backend lacks an operation this model needs (CONCAT).": "audio.cpp 的 Vulkan 後端缺少此模型需要的運算（CONCAT）。"
+  "audio.cpp's Vulkan backend lacks an operation this model needs (CONCAT).": "audio.cpp 的 Vulkan 後端缺少此模型需要的運算（CONCAT）。",
+  "Edits take English instructions in AuK's wording. Text to speech with the Flash Q8_0 version may first say a word of the voice description.": "編輯需要使用 AuK 措辭的英文指令。文字轉語音時，Flash Q8_0 版本可能會先說出聲音描述中的一個詞。"
 }

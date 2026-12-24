@@ -181,12 +181,13 @@ class TaskRuleTests(RuleTestCase):
             "name": "route",
             "type": "enum",
             "default": "text2music",
-            "values": ["text2music", "complete", "cover", "repaint"],
+            "values": ["text2music", "complete", "cover", "cover-nofsq", "repaint"],
         }
         ace = _spec("ace_step", ["music", "edit"], [route])
         edit = self.options(ace, "edit")["route"]
         self.assertEqual(
-            (edit["default"], edit["choices"]), ("cover", ["complete", "cover", "repaint"])
+            (edit["default"], edit["choices"]),
+            ("cover-nofsq", ["complete", "cover", "cover-nofsq", "repaint"]),
         )
         self.assertEqual(self.options(ace, "music")["route"]["choices"], ["text2music", "complete"])
         level = {"name": "init_noise_level", "type": "float", "default": 1}
@@ -233,6 +234,12 @@ class TaskRuleTests(RuleTestCase):
                 "required"
             ]
         )
+
+    def test_auk_takes_a_voice_description_only_for_plain_speech(self):
+        auk = _spec("auk", ["tts", "clone", "edit"], [{"name": "instruct", "type": "string"}])
+        self.assertIn("instruct", self.options(auk, "tts"))
+        self.assertEqual(self.options(auk, "clone"), {})
+        self.assertEqual(self.options(auk, "edit"), {})
 
     def test_switches_without_effect_are_hidden(self):
         for text in (

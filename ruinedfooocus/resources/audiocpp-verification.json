@@ -4,7 +4,7 @@
   "method": "The smallest package of every family ran each task RF offers it; speech was checked with Whisper transcripts, plus streaming, dialogue, a non-English language and a non-default preset voice; talking-head videos were checked frame by frame.",
   "v0.9.9": {
     "date": "2026-12-24",
-    "build": "Vulkan; ROCm 10 for deformer and ditto; CPU for chotu_tts",
+    "build": "Vulkan; ROCm 10 for auk, deformer and ditto; CPU for chotu_tts",
     "new_families": [
       "beat_this",
       "chotu_tts",
@@ -16,6 +16,8 @@
       "wespeaker"
     ],
     "run_again": [
+      "ace_step",
+      "auk",
       "confucius4_r2t2",
       "crisperwhisper",
       "ditto",
@@ -23,12 +25,16 @@
       "gradium_phonon",
       "kokoro_tts",
       "moss_transcribe_diarize",
+      "mossformer2",
       "nemotron_3_diar",
+      "qwen3_forced_aligner",
+      "reverb",
       "sense_asr",
       "stable_audio",
-      "supertonic"
+      "supertonic",
+      "tf_gridnet"
     ],
-    "editing": "Stable Audio edit at 0.45 followed its source (chroma 0.87, onsets 0.90) and not an unrelated clip (0.04, 0.05); at 1.0 it equalled a run without the source."
+    "editing": "Stable Audio edit at 0.45 followed its source (chroma 0.87, onsets 0.90) and not an unrelated clip (0.04, 0.05); at 1.0 it equalled a run without the source. ACE-Step edit followed its source with cover-nofsq (chroma 0.39 to 0.86; onsets 0.97 on a techno clip) and mostly not with cover (chroma 0.03 to 0.42)."
   },
   "gpu_vendor": "amd",
   "backends": ["vulkan", "hip"],
@@ -222,7 +228,7 @@
     "liveavatar": "Runs on audio.cpp's ROCm build on AMD GPUs: about 4 minutes for 5 s of video.",
     "kugelaudio": "Speech only: audio.cpp's KugelAudio packages omit the reference encoder voice cloning needs.",
     "ming3_tts": "A built-in voice selects Ming's ip template; voice design takes a description instead.",
-    "auk": "Runs on audio.cpp's ROCm build on AMD GPUs; edits take English instructions in AuK's wording.",
+    "auk": "Edits take English instructions in AuK's wording. Text to speech with the Flash Q8_0 version may first say a word of the voice description.",
     "latentsync": "Runs one frame at a time on Vulkan: about 5.5 minutes for 5 s of video.",
     "vibeasr": "Runs on the CPU only (its BitNet operations exist only there); converted once after download."
   }

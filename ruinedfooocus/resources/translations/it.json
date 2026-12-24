@@ -4918,5 +4918,6 @@
   "Motion path (JSON)": "Percorso di movimento (JSON)",
   "Compare Voices": "Confronta voci",
   "Beat Tracking": "Rileva il ritmo",
-  "audio.cpp's Vulkan backend lacks an operation this model needs (CONCAT).": "Al backend Vulkan di audio.cpp manca un’operazione necessaria a questo modello (CONCAT)."
+  "audio.cpp's Vulkan backend lacks an operation this model needs (CONCAT).": "Al backend Vulkan di audio.cpp manca un’operazione necessaria a questo modello (CONCAT).",
+  "Edits take English instructions in AuK's wording. Text to speech with the Flash Q8_0 version may first say a word of the voice description.": "Le modifiche richiedono istruzioni in inglese nella formulazione di AuK. Nella sintesi vocale, la versione Flash Q8_0 può dire prima una parola della descrizione della voce."
 }

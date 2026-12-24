@@ -4918,5 +4918,6 @@
   "Motion path (JSON)": "動きの軌跡 (JSON)",
   "Compare Voices": "声を比べる",
   "Beat Tracking": "拍を検出",
-  "audio.cpp's Vulkan backend lacks an operation this model needs (CONCAT).": "audio.cpp の Vulkan バックエンドには、このモデルに必要な演算（CONCAT）がありません。"
+  "audio.cpp's Vulkan backend lacks an operation this model needs (CONCAT).": "audio.cpp の Vulkan バックエンドには、このモデルに必要な演算（CONCAT）がありません。",
+  "Edits take English instructions in AuK's wording. Text to speech with the Flash Q8_0 version may first say a word of the voice description.": "編集には AuK の書き方による英語の指示が必要です。音声合成では、Flash Q8_0 版が最初に声の説明の一語を話すことがあります。"
 }

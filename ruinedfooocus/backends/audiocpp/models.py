@@ -502,6 +502,10 @@ _AUDIO_INPUT = re.compile(r"^(?:inpaint_|init_)|\baudio_input\b|audio-conditione
 # source recording these tasks do not have; notes are always wanted as MIDI.
 _QWEN3_CLONING = frozenset({"reference_text", "x_vector_only_mode", "text_conditioning_mode"})
 HIDDEN_OPTIONS = {
+    # AuK refuses a voice description when editing, and with one its cloning repeats the
+    # recording's words: both take their instruction from the prompt.
+    ("auk", "edit"): frozenset({"instruct"}),
+    ("auk", "clone"): frozenset({"instruct"}),
     ("qwen3_tts", "clone"): frozenset({"voice_id", "instruct"}),
     ("qwen3_tts", "design"): _QWEN3_CLONING | {"voice_id"},
     ("qwen3_tts", "tts"): _QWEN3_CLONING,
@@ -1020,8 +1024,10 @@ REQUEST_DEFAULTS = {
     ("crisperwhisper", "align"): {"return_timestamps": True},
     # Editing without these ignores the recording: ACE-Step's own default route is
     # text2music ("Source audio is ignored by this route"), and Stable Audio's default
-    # level replaces all of it with noise (audio.cpp's example uses 0.45).
-    ("ace_step", "edit"): {"route": "cover"},
+    # level replaces all of it with noise (audio.cpp's example uses 0.45). ACE-Step's
+    # plain "cover" lost the tune and beat of a rhythmic source in every try; without
+    # the FSQ tokenizer it kept both.
+    ("ace_step", "edit"): {"route": "cover-nofsq"},
     ("stable_audio", "edit"): {"init_noise_level": 0.45},
 }
 # A length that follows the source recording when none is given (Stable Audio: 120 s
