@@ -17,7 +17,7 @@ ENGINE_KEY = "mesh_tool_engine"
 NOTE_KEY = "mesh_tool_note"
 PREFIX = "mesh:"
 GROUP = "mesh_tools"
-TOOLS = ("decimate", "unwrap", "render", "face")
+TOOLS = ("decimate", "unwrap", "render", "face", "rig")
 # Render views as cameras around the mesh: (yaw, pitch) from the front.
 VIEWS = {
     "front": (0.0, 0.0),
@@ -35,7 +35,7 @@ MESH_SUFFIXES = (".glb", ".obj", ".stl", ".gltf")
 
 
 def source_suffixes(name):
-    if name == "face":
+    if name in ("face", "rig"):
         return (".glb",)
     return (".glb", ".obj", ".stl") if name == "decimate" else MESH_SUFFIXES
 
@@ -805,6 +805,14 @@ class pipeline:
             # Drawn by an image model: no other engine can stand in.
             results = self._comfy_with_retry(name, source, values, gen_data, callback)
             gen_data[ENGINE_KEY] = "ComfyUI"
+            return results
+        if name == "rig":
+            from ruinedfooocus.features.generation import mesh_rig
+
+            results = mesh_rig.run(source, values, gen_data)
+            gen_data[ENGINE_KEY] = "Auto-rig (CPU)"
+            if callback is not None:
+                callback(1, 0, 0, 1, None)
             return results
         gpu_error = None
         if gpu_device() is not None:

@@ -330,6 +330,14 @@ The Editor's 3D mesh tools (`features/image_processing/mesh_tools.py` lists them
   Sculta can do (shape only, clay render, within its limits), else the error. Without
   a GPU, Sculta for such requests and ComfyUI on the CPU for the rest. A stopped job
   never falls back. The sidecar's `image_engine` records which engine ran.
+- **`mesh:rig`** (`features/generation/mesh_rig.py`) runs on the CPU in under a
+  second: grounds the character at `Y = 0` and scales to `height_m` (default
+  `1.65 m`), detects 19 humanoid joints (`Hips`, `Spine`, `Chest`, `Neck`, `Head`,
+  and mirrored `Shoulder`/`UpperArm`/`LowerArm`/`Hand`/`UpperLeg`/`LowerLeg`/`Foot`)
+  adapting to T-pose, A-pose or standing silhouettes, computes UV-seam-consistent
+  geodesic + Laplacian-smoothed skin weights on position-welded vertices, and writes
+  a standard glTF 2.0 `skin` (`JOINTS_0`, `WEIGHTS_0`, `inverseBindMatrices`) ready
+  to pose and animate in Blender, Godot, Unity and Unreal.
 - **`sculta:inspect`, `sculta:export`** run Sculta directly (`/api/v1/sculta/run`,
   no queue; milliseconds).
 

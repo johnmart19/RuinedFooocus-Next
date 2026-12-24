@@ -238,6 +238,59 @@ def _rows(locale):
             ],
         ),
         (
+            gpu.PREFIX + "rig",
+            localize("Auto-rig humanoid (add skeleton)", locale),
+            localize(
+                "Adds a 19-bone humanoid skeleton and smooth skin weights so the character "
+                "imports into Blender, Godot, Unity or Unreal ready to pose and animate. "
+                "Best results with characters generated in an A-pose or T-pose.",
+                locale,
+            ),
+            "3d",
+            [
+                _option(
+                    "ground_pivot",
+                    localize("Place origin at feet (ground on floor)", locale),
+                    "BOOLEAN",
+                    True,
+                    localize(
+                        "Moves the origin to the bottom centre so the model stands on the "
+                        "floor in Blender, Unity, Unreal and Godot.",
+                        locale,
+                    ),
+                ),
+                _option(
+                    "height_m",
+                    localize("Target height (metres)", locale),
+                    "FLOAT",
+                    1.65,
+                    localize(
+                        "Scales the model to this height in metres for Blender and game "
+                        "engines (e.g. 1.65 for a character). 0 keeps the current size.",
+                        locale,
+                    ),
+                    min=0.0,
+                    max=100.0,
+                    step=0.05,
+                ),
+                _option(
+                    "smooth_weights",
+                    localize("Joint smoothing", locale),
+                    "FLOAT",
+                    12.0,
+                    localize(
+                        "Controls how smoothly bone weights blend across elbows, knees and "
+                        "shoulders. Higher values bend softer.",
+                        locale,
+                    ),
+                    min=0.0,
+                    max=60.0,
+                    step=2.0,
+                    advanced=True,
+                ),
+            ],
+        ),
+        (
             gpu.PREFIX + "render",
             localize("Render studio preview", locale),
             localize("Renders a studio picture of the mesh as a PNG.", locale) + " " + on_gpu,
