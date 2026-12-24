@@ -27,16 +27,16 @@ _MAX_MANIFEST = 64 * 1024
 # Exact files from the hash-verified publisher archive, not arbitrary neighbors.
 # Other modular assets stay unknown until their file identities are reviewed.
 _MODULAR_PARSERS = {
-    # b13559: the Vulkan and ROCm archives ship the same launcher and parser.
-    ("b13559", "llama-b13559-bin-win-vulkan-x64.zip"): (
-        "4d21c498e36e6ae685ad5a42deffb3b1824957e4fce7b522069fa341ee137031",
-        "c411a9dcb733c1445107df83e439315e6838181c46be0349aa94bc208fb3c9ef",
-        "45843ec748331db051f25adbfe14e4d98cb1a08bce244b9f9c630dbedac42fe7",
+    # b13701: the Vulkan and ROCm archives ship the same launcher and parser.
+    ("b13701", "llama-b13701-bin-win-vulkan-x64.zip"): (
+        "3e7be1ea888ccf1ee40aef308553d4a0ef605f38918d464fc58e9453ebac957a",
+        "36d41d1c642a8f532a309c10f5e877371db9345d535e1ec8f24f2760931c7033",
+        "b8e973752412c49749eafa95fc04e5e5ccac41aca8e0fb2971df129d879bc043",
     ),
-    ("b13559", "llama-b13559-bin-win-rocm-10.0-x64.zip"): (
-        "7c0d2222f2322f15d19997c807b66e46010b431e9a915f913794d03e5786a8cf",
-        "c411a9dcb733c1445107df83e439315e6838181c46be0349aa94bc208fb3c9ef",
-        "45843ec748331db051f25adbfe14e4d98cb1a08bce244b9f9c630dbedac42fe7",
+    ("b13701", "llama-b13701-bin-win-rocm-10.0-x64.zip"): (
+        "519827f47ba270b661ef27b11640b12f904cb008a5e5f2b9a13ffeeaaa3e6bb2",
+        "36d41d1c642a8f532a309c10f5e877371db9345d535e1ec8f24f2760931c7033",
+        "b8e973752412c49749eafa95fc04e5e5ccac41aca8e0fb2971df129d879bc043",
     ),
 }
 

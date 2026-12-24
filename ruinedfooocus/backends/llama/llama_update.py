@@ -219,7 +219,7 @@ def _stable_release(check_cancelled):
     such as ``v1.1.1`` carries no binaries, so its commit selects the build.
     """
     latest = _get_json(f"{_RELEASES}/latest", check_cancelled)
-    # The release names its build in nightly-tag.txt ("b13559"): one small file.
+    # The release names its build in nightly-tag.txt ("b13701"): one small file.
     for asset in latest.get("assets") or []:
         if asset.get("name") == "nightly-tag.txt":
             try:

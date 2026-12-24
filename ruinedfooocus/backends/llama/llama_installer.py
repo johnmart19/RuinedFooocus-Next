@@ -18,7 +18,7 @@ import requests
 from ruinedfooocus.packaging.startup_options import skip_dependency_install
 from ruinedfooocus.backends.llama.runtime_policy import preferred_backend
 
-VERSION = "b13559"
+VERSION = "b13701"
 # Upstream has published no Linux ROCm archive since b13468 (18 Dec 2026), and
 # Muse Glimmer 1.5 vision needs a later build: Linux ROCm stays on b13468 until
 # a newer Linux ROCm archive exists; every other backend uses VERSION.

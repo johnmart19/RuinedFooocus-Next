@@ -882,5 +882,28 @@
     "url": "https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93/gemma-4-E2B-it-mmproj.gguf",
     "path": "path_vision",
     "filename": "mmproj-gemma-4-E2B-it-QAT.gguf"
+  },
+  "llm/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf": {
+    "url": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/3fd47b689ebdc2e160b537717cae869a85e1811a/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf",
+    "path": "path_llm",
+    "filename": "Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf",
+    "size": 15686273120,
+    "sha256": "638bff03d01a73b9a6efb869f8044e629f42664e947d1fc41956cdc192d584fa",
+    "mmproj": "mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf"
+  },
+  "llm/Muse-Glimmer-1.5-30B-UD-IQ2_M.gguf": {
+    "url": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/3fd47b689ebdc2e160b537717cae869a85e1811a/Muse-Glimmer-1.5-30B-UD-IQ2_M.gguf",
+    "path": "path_llm",
+    "filename": "Muse-Glimmer-1.5-30B-UD-IQ2_M.gguf",
+    "size": 12251578656,
+    "sha256": "83973dd66f8775abfddc37c5cf19c84be5e5834fd07ae50c1cfbe0dcfacd5043",
+    "mmproj": "mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf"
+  },
+  "vision/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf": {
+    "url": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/3fd47b689ebdc2e160b537717cae869a85e1811a/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf",
+    "path": "path_vision",
+    "filename": "mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf",
+    "size": 2055298080,
+    "sha256": "c4710bf65bd1434e801932207a8912944b0b00153c748949fd76b266f7e5eb48"
   }
 }

@@ -6,10 +6,13 @@ built-in node. Registration happens once, after ComfyUI's built-in nodes.
 """
 
 from contextlib import contextmanager
+from pathlib import Path
 import sys
 
 from ruinedfooocus.backends.comfy import mesh_nodes, placed_loras
 
+# The end of the files RFSaveImage writes: plain NumPy arrays.
+PIXELS = "pixels.npy"
 FSR_VERSIONS = ("fsr4", "fsr3", "fsr2", "fsr1")
 
 
@@ -992,7 +995,47 @@ class RFMatchSides:
         return (result.clamp(0, 1),)
 
 
+class RFSaveImage:
+    """Hands finished pictures to RF, which writes the file the user gets.
+
+    ComfyUI's SaveImage encodes each as an 8-bit PNG that RF would only read back: slower,
+    and a 16-bit PNG or EXR made from it held nothing between the 256 steps."""
+
+    CATEGORY = "RuinedFooocus/image"
+    RETURN_TYPES = ()
+    OUTPUT_NODE = True
+    FUNCTION = "save"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "images": ("IMAGE",),
+                "filename_prefix": ("STRING", {"default": "ComfyUI"}),
+                "precise": ("BOOLEAN", {"default": False}),
+            }
+        }
+
+    def save(self, images, filename_prefix, precise):
+        import folder_paths
+        import numpy as np
+
+        folder, name, counter, subfolder, _ = folder_paths.get_save_image_path(
+            filename_prefix, folder_paths.get_output_directory()
+        )
+        saved = []
+        for number, image in enumerate(images, counter):
+            pixels = image.detach().cpu().float().numpy()
+            if not precise:
+                pixels = np.clip(255.0 * pixels, 0, 255).astype(np.uint8)
+            file = f"{name}_{number:05}_{PIXELS}"
+            np.save(Path(folder) / file, pixels, allow_pickle=False)
+            saved.append({"filename": file, "subfolder": subfolder, "type": "output"})
+        return {"ui": {"images": saved}}
+
+
 NODE_CLASS_MAPPINGS = {
+    "RFSaveImage": RFSaveImage,
     "RFPlacedLoras": placed_loras.RFPlacedLoras,
     "RFAMDFSRUpscale": RFAMDFSRUpscale,
     "RFVOIDTiledVAE": RFVOIDTiledVAE,
@@ -1006,6 +1049,7 @@ NODE_CLASS_MAPPINGS = {
     "RFKeepFigure": mesh_nodes.RFKeepFigure,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "RFSaveImage": "Finished pictures for RuinedFooocus",
     "RFPlacedLoras": "LoRAs in their own part of the picture (RuinedFooocus)",
     "RFAMDFSRUpscale": "AMD FSR upscale (RuinedFooocus)",
     "RFVOIDTiledVAE": "Tiled VOID encoder (RuinedFooocus)",

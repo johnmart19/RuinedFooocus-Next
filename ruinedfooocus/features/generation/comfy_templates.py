@@ -7379,6 +7379,38 @@ def sampling_used(prompt):
     return found
 
 
+def _finished_pixels(prompt, outputs, data):
+    """The graph with its picture outputs handed to RF as they are (RFSaveImage)."""
+    from ruinedfooocus.features.image_processing.native_image_formats import advanced_output
+
+    changed = {
+        key: {
+            "class_type": "RFSaveImage",
+            "inputs": {
+                "images": prompt[key]["inputs"]["images"],
+                "filename_prefix": "ComfyUI",
+                "precise": advanced_output(data),
+            },
+        }
+        for key in outputs
+        if prompt.get(key, {}).get("class_type") in ("SaveImage", "PreviewImage")
+    }
+    return {**prompt, **changed}
+
+
+def _read_pixels(path):
+    """A finished picture as RF saves it: RGB, or RGBA with real transparency."""
+    from ruinedfooocus.backends.comfy.rf_nodes import PIXELS
+
+    if str(path).endswith(PIXELS):
+        pixels = np.load(path, allow_pickle=False)
+        return np.repeat(pixels, 3, axis=-1) if pixels.shape[-1] == 1 else pixels
+    from PIL import Image
+
+    with Image.open(path) as image:
+        return np.asarray(image.convert("RGBA" if "A" in image.getbands() else "RGB")).copy()
+
+
 # {setting: (what the request asked for, what the last picture ran with)}
 ASKED_KEY = "_asked_sampling"
 
@@ -7467,8 +7499,7 @@ class pipeline:
         from ruinedfooocus.features.generation import layered
 
         layered_plan = gen_data.get(layered.KEY)
-        from PIL import Image
-
+        prompt = _finished_pixels(prompt, outputs, gen_data)
         steps = int(gen_data.get("steps") or 1)
         stopped = []
         size = tuple(int(gen_data.get(side) or 0) // 256 for side in ("width", "height"))
@@ -7557,11 +7588,7 @@ class pipeline:
                 )
                 images.append(media_files.MediaResult(Path(path), kind, info))
                 continue
-            with Image.open(path) as image:
-                # A workflow that outputs transparency (layers, background removal)
-                # keeps it; generation workflows save RGB.
-                mode = "RGBA" if "A" in image.getbands() else "RGB"
-                images.append(np.asarray(image.convert(mode)).copy())
+            images.append(_read_pixels(path))
             Path(path).unlink(missing_ok=True)
         gen_data["image_engine"] = "comfy-template"
         if layered_plan is not None:
