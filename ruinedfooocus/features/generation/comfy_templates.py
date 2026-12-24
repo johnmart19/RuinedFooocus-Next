@@ -4238,6 +4238,34 @@ def _canvas(inputs):
     return {}
 
 
+def _select_switched_model(prompt, model_node):
+    """When a template switches between two model loaders (e.g. Pixal3D vs TRELLIS.2),
+    flip its ComfySwitchNode / PrimitiveBoolean so picking the model in the dropdown
+    actually runs that model without requiring a hidden advanced toggle."""
+    target = str(model_node)
+    for node in prompt.values():
+        if node.get("class_type") != "ComfySwitchNode":
+            continue
+        inputs = node.get("inputs") or {}
+        on_true = inputs.get("on_true")
+        on_false = inputs.get("on_false")
+        true_src = str(on_true[0]) if isinstance(on_true, list) and on_true else None
+        false_src = str(on_false[0]) if isinstance(on_false, list) and on_false else None
+        if target == true_src:
+            want = True
+        elif target == false_src:
+            want = False
+        else:
+            continue
+        switch = inputs.get("switch")
+        if isinstance(switch, list) and switch:
+            src = prompt.get(str(switch[0]))
+            if src and src.get("class_type") == "PrimitiveBoolean":
+                src.setdefault("inputs", {})["value"] = want
+        else:
+            inputs["switch"] = want
+
+
 def _apply_values(prompt, flow, found, values, advanced):
     """Write the run's values: other nodes' settings (``advanced``, "node.widget"),
     then promoted controls and RF's roles (``values``, by control name), then the
@@ -5026,6 +5054,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
         # The same diffusion model, through ComfyUI-GGUF's loader.
         prompt[model.node] = {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": name}}
     _apply_values(prompt, flow, found, values, advanced)
+    _select_switched_model(prompt, model.node)
     loaders = image_loaders(template_id)
     images = list(edit_images or ())
     unused = loaders[len(images) :] if images else ()

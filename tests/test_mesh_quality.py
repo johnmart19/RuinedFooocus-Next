@@ -78,6 +78,21 @@ class MeshQualityTests(unittest.TestCase):
         self.assertFalse(ct._makes_detailed_mesh(flow))
         self.assertTrue(ct._makes_detailed_mesh(ct.workflow("mesh")))
 
+    def test_switched_model_flips_primitive_boolean_to_match_selected_loader(self):
+        prompt = {
+            "40": {"class_type": "UNETLoader", "inputs": {"unet_name": "trellis_2.safetensors"}},
+            "319": {"class_type": "UNETLoader", "inputs": {"unet_name": "pixal3d.safetensors"}},
+            "316": {"class_type": "PrimitiveBoolean", "inputs": {"value": False}},
+            "318": {
+                "class_type": "ComfySwitchNode",
+                "inputs": {"on_false": ["319", 0], "on_true": ["40", 0], "switch": ["316", 0]},
+            },
+        }
+        ct._select_switched_model(prompt, "40")
+        self.assertTrue(prompt["316"]["inputs"]["value"])
+        ct._select_switched_model(prompt, "319")
+        self.assertFalse(prompt["316"]["inputs"]["value"])
+
 
 if __name__ == "__main__":
     unittest.main()
