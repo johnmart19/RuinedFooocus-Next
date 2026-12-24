@@ -752,6 +752,16 @@ describe("validation helpers", () => {
 
     draft.startImage = { path: "uploads/test.png", url: "/media/test.png" };
     assert.equal(validateGeneration(draft, caps, cfg).length, 0);
+
+    // Files to fetch first: fine online; offline it says so before it fails.
+    cfg.first_use = {
+      template: "t",
+      files: [{ name: "a", folder: "vae", bytes: 1 }],
+      missing_bytes: 1,
+      vram_bytes: null,
+    };
+    assert.equal(validateGeneration(draft, caps, cfg).length, 0);
+    assert.equal(validateGeneration(draft, caps, cfg, true)[0]?.field, "checkpoint");
   });
 
   it("blocks Audio.cpp voice conversion workflow when voice_ref is missing and builds clean payload", () => {

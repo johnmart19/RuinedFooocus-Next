@@ -22,6 +22,12 @@ def part(name) -> tuple[str, int, int] | None:
     return match["stem"], index, count
 
 
+def whole_name(name) -> str:
+    """The model's file name without its part: "Qwen-00001-of-00002.gguf" is "Qwen.gguf"."""
+    found = part(name)
+    return f"{found[0]}.gguf" if found else Path(str(name)).name
+
+
 def is_later_part(name) -> bool:
     """A second or later part: never listed or loaded on its own."""
     found = part(name)

@@ -41,6 +41,7 @@ import { jobPlace, placeKey } from "@/lib/jobPlace";
 export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace }) => {
   const { t } = useI18n();
   const bootstrap = useAppStore((s) => s.bootstrap);
+  const offline = Boolean(bootstrap?.health?.offline);
   const jobs = useAppStore((s) => s.jobs);
   const trackJob = useAppStore((s) => s.trackJob);
   const pushToast = useAppStore((s) => s.pushToast);
@@ -363,7 +364,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
   );
   const validationIssues = useMemo(
     () => {
-      const issues = validateGeneration(draft, caps, activeConfig);
+      const issues = validateGeneration(draft, caps, activeConfig, offline);
       const outOfRange = issues.filter((issue) => ["size", "imageNumber"].includes(issue.field));
       return [
         // An impossible size is also why the workflow check fails: it comes first.
@@ -375,7 +376,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
       ];
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [draft, caps, activeConfig, routeState, decision.reason],
+    [draft, caps, activeConfig, offline, routeState, decision.reason],
   );
 
   // The latest job Create started here, for this workspace and audio engine. The
@@ -440,7 +441,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
         current.caps.audioEngine,
         runDraft.checkpoint,
       );
-      if (validateGeneration(runDraft, runCaps, runConfig).length > 0) return;
+      if (validateGeneration(runDraft, runCaps, runConfig, offline).length > 0) return;
       const payload = buildGenerationPayload(runDraft, runCaps, runConfig);
       const job = await apiFetch<GenerationJob>("/api/v1/generation/jobs", {
         method: "POST",
@@ -452,7 +453,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     } finally {
       setSubmitting(false);
     }
-  }, [submitting, isRunning, validationIssues.length, workspace, trackJob, pushToast, t]);
+  }, [submitting, isRunning, validationIssues.length, workspace, trackJob, pushToast, t, offline]);
 
   const activeJobId = activeJob?.job_id;
   const handleStop = useCallback(async () => {

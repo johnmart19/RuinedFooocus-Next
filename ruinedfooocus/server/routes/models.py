@@ -513,7 +513,7 @@ def installed_items(kind="all", q="", media="all"):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.features.chat.llama_models import local_models as local_chat_models
     from ruinedfooocus.features.chat.gguf_metadata import chat_family
-    from ruinedfooocus.features.chat.gguf_split import part_names
+    from ruinedfooocus.features.chat.gguf_split import part_names, whole_name
     from ruinedfooocus.features.models.library_files import audio_models, whole_model
     from ruinedfooocus.features.models.selection import clean_trigger_words, model_label
 
@@ -626,7 +626,7 @@ def installed_items(kind="all", q="", media="all"):
                 {
                     "kind": "chat",
                     "name": name,
-                    "display_name": name,
+                    "display_name": whole_name(name),
                     "family": chat_family(p),
                     "path": str(p),
                     **size,

@@ -24,6 +24,10 @@ class SplitNameTests(unittest.TestCase):
         self.assertEqual(gguf_split.part_names(SECOND), [FIRST, SECOND])
         self.assertEqual(gguf_split.part_names("a.gguf"), ["a.gguf"])
 
+    def test_a_split_model_is_shown_by_its_own_name(self):
+        self.assertEqual(gguf_split.whole_name("Q4-UD-00001-of-00002.gguf"), "Q4-UD.gguf")
+        self.assertEqual(gguf_split.whole_name("folder/Q4-UD.gguf"), "Q4-UD.gguf")
+
     def test_missing_parts_and_local_file(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

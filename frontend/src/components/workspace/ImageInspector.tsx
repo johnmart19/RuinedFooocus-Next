@@ -139,6 +139,7 @@ export const ImageInspector: React.FC<{
   );
   const advancedOptions = [...expert, ...shownOptions(caps.advancedTemplateOptions, templateRead)];
   const pushToast = useAppStore((s) => s.pushToast);
+  const toggleOffline = useAppStore((s) => s.toggleOffline);
 
   const [tab, setInspectorTab] = useState<InspectorTab>("main");
   // "Go to the missing input": switch to the tab that holds the field.
@@ -539,7 +540,7 @@ export const ImageInspector: React.FC<{
             {/* Model & Workflow */}
             <div className="space-y-2" data-rf-field="checkpoint config">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="rf-heading flex min-w-0 items-center gap-2">
+                <h3 className="rf-heading flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="truncate">{t("Image model")}</span>
                   {activeConfig?.family && activeConfig.family !== "Unknown" && (
                     <Badge>{familyLabel(activeConfig.family)}</Badge>
@@ -648,12 +649,18 @@ export const ImageInspector: React.FC<{
                           size: formatSize(activeConfig.first_use.vram_bytes),
                         })
                       : "",
-                    bootstrap?.health?.offline
-                      ? t("You are offline: go online below the menu first.")
-                      : "",
                   ]
                     .filter(Boolean)
-                    .join(" ")}
+                    .join(" ")}{" "}
+                  {bootstrap?.health?.offline && (
+                    <button
+                      type="button"
+                      onClick={() => void toggleOffline()}
+                      className="min-h-6 cursor-pointer text-[var(--rf-accent-text)] hover:underline"
+                    >
+                      {t("Go online")}
+                    </button>
+                  )}
                 </p>
               )}
               {activeConfig?.templates.route_state === "failed" && (

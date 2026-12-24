@@ -140,7 +140,7 @@ export const MediaInspector: React.FC<{
       {/* Model Selector */}
       <div className="space-y-1.5" data-rf-field="checkpoint config">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="rf-heading flex min-w-0 items-center gap-2">
+          <h3 className="rf-heading flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span className="truncate">{modelLabel}</span>
             {activeConfig?.family && activeConfig.family !== "Unknown" && (
               <Badge>{familyLabel(activeConfig.family)}</Badge>

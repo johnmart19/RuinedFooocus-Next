@@ -64,7 +64,10 @@ export function ModelCard({
             />
           )}
           {label && (
-            <span className="absolute top-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-md bg-black/70 px-1.5 py-0.5 text-xs text-white">
+            <span
+              title={typeof label === "string" ? label : undefined}
+              className="absolute top-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-md bg-black/70 px-1.5 py-0.5 text-xs text-white"
+            >
               {label}
             </span>
           )}
@@ -72,7 +75,11 @@ export function ModelCard({
         </div>
       )}
       <div className="flex w-full min-w-0 flex-1 flex-col gap-1.5 p-3">
-        {!picture && label && <span className="rf-hint truncate">{label}</span>}
+        {!picture && label && (
+          <span title={typeof label === "string" ? label : undefined} className="rf-hint truncate">
+            {label}
+          </span>
+        )}
         <h3 title={title} className="text-sm leading-snug font-medium [overflow-wrap:anywhere]">
           {onOpen ? (
             <button

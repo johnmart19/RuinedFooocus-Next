@@ -211,6 +211,12 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     if (activeTab !== "images") setTab("images");
     useWorkspaceStore.getState().setWorkspaceTask("images", "generate");
   }, [isGuest, activeTab, setTab]);
+  // A click elsewhere closes the popovers; with the keyboard they stayed over the next page.
+  const openTab = (tab: AppTab) => {
+    setJobsOpen(false);
+    setDownloadsOpen(false);
+    setTab(tab);
+  };
   const workspaceNav = isGuest
     ? WORKSPACE_NAV_ITEMS.filter((i) => i.id === "images")
     : WORKSPACE_NAV_ITEMS;
@@ -379,7 +385,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               icon={item.icon}
               label={t(item.label)}
               active={activeTab === item.id}
-              onClick={() => setTab(item.id)}
+              onClick={() => openTab(item.id)}
               working={item.id === "images" && editorBusy ? t("The Editor is working") : undefined}
             />
           ))}
@@ -396,7 +402,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                   icon={item.icon}
                   label={t(item.label)}
                   active={activeTab === item.id}
-                  onClick={() => setTab(item.id)}
+                  onClick={() => openTab(item.id)}
                 />
               ))}
             </>

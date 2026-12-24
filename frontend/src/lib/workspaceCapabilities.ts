@@ -1295,6 +1295,7 @@ export function validateGeneration(
   draft: WorkspaceDraft,
   caps: DerivedCapabilities,
   config: ModelConfigPayload | null,
+  offline = false,
 ): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   if (!draft.checkpoint) {
@@ -1304,6 +1305,12 @@ export function validateGeneration(
   if (!config || config.checkpoint !== draft.checkpoint) {
     issues.push({ field: "config", message: "Loading model capabilities..." });
     return issues;
+  }
+  if (offline && config.first_use?.files.length) {
+    issues.push({
+      field: "checkpoint",
+      message: "RuinedFooocus is offline. Go online to download a model.",
+    });
   }
   const missingInputs = workflowInputsIssue(draft, config);
   if (missingInputs) issues.push(missingInputs);

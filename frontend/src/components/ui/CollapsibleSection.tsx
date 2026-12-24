@@ -61,14 +61,19 @@ export const CollapsibleSection: React.FC<{
               isOpen ? "rotate-90" : ""
             }`}
           />
-          <span className="truncate">{title}</span>
+          <span title={title} className="max-w-[70%] shrink-0 truncate">
+            {title}
+          </span>
           {badgeCount > 0 && (
             <span className="rf-badge shrink-0" data-tone="accent">
               {badgeCount}
             </span>
           )}
           {subtitle && (
-            <span className="text-xs font-normal text-[var(--rf-text-dim)] truncate ml-auto">
+            <span
+              title={subtitle}
+              className="text-xs font-normal text-[var(--rf-text-dim)] truncate ml-auto"
+            >
               {subtitle}
             </span>
           )}
