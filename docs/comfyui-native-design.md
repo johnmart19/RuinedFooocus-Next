@@ -88,6 +88,24 @@ run on the templates of their class; a Civitai API key (Settings → Connections
    and wildcards in the prompt, automatic upscale after decoding, Hires fix.
 5. Missing files are downloaded first; ComfyUI's executor runs the graph.
 
+### Same values as ComfyUI's page
+
+RF turns a workflow file into a job as ComfyUI's page does. What decides a value:
+
+- A value set on a subgraph node replaces what the nodes inside were left with
+  (`widgets_values_named`, or `widgets_values` in the order of the subgraph's inputs); the
+  outermost subgraph wins. Older files keep the values inside only.
+- Named values are read by name: by position they shift when ComfyUI adds an input.
+- Before a job runs, `workflow_templates.complete` fills in a node's defaults and tells a
+  Custom Combo the place of its choice.
+- `comfy_templates.OWN_DEFAULTS` lists where RF starts with another value, and why.
+
+After a ComfyUI or template update, compare with the original: start the pinned ComfyUI with
+`--cpu --offline --base-directory <empty folder>`, load every template in its page with
+`app.loadGraphData` and compare `app.graphToPrompt()` with `workflow_templates.load`. Seeds,
+`SaveImageAdvanced` (RF saves the pictures itself) and renumbered nodes may differ. Then put
+every template and every option through `workflow_runner.validation_errors`.
+
 ## Updating
 
 ComfyUI, ComfyUI-GGUF and the template package follow the update channel set

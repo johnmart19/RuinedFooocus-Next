@@ -14,6 +14,7 @@
 - Every search finds words in any order.
 - Offline without the model's files, Generate says so before it starts, with **Go online** beside the model.
 - Starts about twice as fast, up to the moment **Generate** can be clicked.
+- ComfyUI workflows run with exactly the values their authors set: about 30 used old leftovers, for example FLUX.3 Klein with 15 steps instead of 50, MiniMax H3 pictures with 8 instead of 30, H3 videos of 2 seconds instead of 5. Choices in drop-down lists that work by position now have an effect (picture adjustments, Bernini, Wan Dancer).
 - AMD on Windows: whatever runs on the processor computes many times faster (a layer in 2.5 ms instead of 114 ms), for example with **Use CPU for everything** or when a part does not fit on the card.
 - 14 new themes, 9 dark and 5 light, with your own accent color, background glow, corners and spacing. They can follow the light and dark mode of Windows.
 - Text is larger, and every theme reaches the contrast of WCAG 2.2.

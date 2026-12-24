@@ -237,7 +237,10 @@ def _use_rf_output_folder(folder_paths):
 def validation_errors(prompt, outputs):
     """Readable validation problems; an empty list means the prompt can run."""
     import execution
+    import nodes
+    from ruinedfooocus.backends.comfy import workflow_templates
 
+    workflow_templates.complete(prompt, nodes.NODE_CLASS_MAPPINGS)
     valid, error, _good, node_errors = asyncio.run(
         execution.validate_prompt(str(uuid.uuid4()), prompt, list(outputs))
     )

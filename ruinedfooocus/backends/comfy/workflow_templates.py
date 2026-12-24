@@ -380,6 +380,55 @@ def widget_names(node_class, values):
     return names
 
 
+def complete(prompt, node_classes, *, optional=False):
+    """What ComfyUI's page adds to a workflow before it runs it: a node's own default for
+    an input the file does not have yet (MoGe's refine_steps), and the place of a Custom
+    Combo's choice, which some workflows use instead of its words. ``optional``: also for
+    inputs the node could do without."""
+    for node in prompt.values():
+        inputs, node_class = node["inputs"], node_classes.get(node["class_type"])
+        if node_class is None:
+            continue
+        if node["class_type"] in CUSTOM_COMBOS:
+            listed = {
+                value: int(name[6:]) - 1
+                for name, value in inputs.items()
+                if name.startswith("option") and name[6:].isdigit()
+            }
+            if not isinstance(inputs.get("choice"), list):
+                inputs["index"] = listed.get(inputs.get("choice"), 0)
+        schema = node_inputs(node_class)
+        for group in ("required", "optional") if optional else ("required",):
+            for name, value in (schema.get(group) or {}).items():
+                kind, options = _spec(value)
+                if name in inputs or not _is_widget(kind, options) or "default" not in options:
+                    continue
+                default = options["default"]
+                inputs[name] = {"__value__": default} if isinstance(default, list) else default
+    return prompt
+
+
+def _by_name(node, node_class, found):
+    """(input, value) pairs of a node's widgets. Newer files name them, and only then is a
+    value still right when ComfyUI has added an input between two others since."""
+    named = node.get("widgets_values_named")
+    if not isinstance(named, dict) or not named:
+        return found
+    schema = node_inputs(node_class)
+    kinds = {
+        name: _spec(value)[0]
+        for group in ("required", "optional")
+        for name, value in (schema.get(group) or {}).items()
+    }
+    return [
+        (name, value)
+        for name, value in named.items()
+        # A group's own entry is its number of rows, not an input.
+        if kinds.get(str(name).split(".", 1)[0], DYNAMIC_GROUP) != DYNAMIC_GROUP
+        or ("." in name and name.split(".", 1)[0] in kinds)
+    ]
+
+
 class _Scope:
     def __init__(self, graph, prefix, instance=None):
         self.graph = graph
@@ -479,6 +528,60 @@ class Converter:
                 return self._source(scope, item["link"])
         return None
 
+    def _instance_values(self, instance, definition):
+        """The values set on a subgraph node itself, by input name. They replace what the
+        nodes inside were left with: FLUX.3 Klein's KSampler holds 15 steps and CFG 1, the
+        subgraph node says 50 and 3.5. Older files keep them inside only ({})."""
+        named = instance.get("widgets_values_named")
+        if isinstance(named, dict):
+            return named
+        values = instance.get("widgets_values")
+        if not isinstance(values, list) or not values:
+            return {}
+        # Unnamed: in the order of the subgraph's inputs that feed a widget.
+        links = {link[0]: link for link in map(_link, definition.get("links") or [])}
+        nodes = {node["id"]: node for node in definition.get("nodes") or []}
+        names = [
+            entry.get("name")
+            for entry in definition.get("inputs") or []
+            if any(
+                self._is_widget_slot(nodes, links.get(link_id))
+                for link_id in entry.get("linkIds") or []
+            )
+        ]
+        return dict(zip(names, values, strict=True)) if len(names) == len(values) else {}
+
+    def _is_widget_slot(self, nodes, link):
+        target = nodes.get(link[3]) if link else None
+        slots = (target or {}).get("inputs") or []
+        if target is None or link[4] >= len(slots):
+            return False
+        slot = slots[link[4]]
+        inner = self.subgraphs.get(target["type"])
+        if slot.get("widget") or inner is None:
+            return bool(slot.get("widget"))
+        return slot.get("name") in self._instance_values(target, inner)
+
+    def _promoted(self, scope, link_id):
+        """(True, value) when a subgraph node outside sets what this link carries."""
+        link = scope.links.get(link_id)
+        if link is None or link[1] != -10 or scope.instance is None:
+            return False, None
+        parent, instance, definition = scope.instance
+        entries = definition.get("inputs") or []
+        if link[2] >= len(entries):
+            return False, None
+        name = entries[link[2]].get("name")
+        outer = next(
+            (item for item in instance.get("inputs") or [] if item.get("name") == name), {}
+        )
+        if outer.get("link") is not None:
+            found, value = self._promoted(parent, outer["link"])
+            if found:
+                return True, value
+        values = self._instance_values(instance, definition)
+        return name in values, values.get(name)
+
     def _subgraph_scalar(self, scope, link_id):
         """Scalar widget value shared by siblings when an unlinked subgraph input fans out."""
         link = scope.links.get(link_id)
@@ -530,8 +633,11 @@ class Converter:
         if node["type"] in CUSTOM_COMBOS:
             # [choice, index, option, option, ..., ""]: the options the author wrote.
             self.choices[key] = [v for v in values[2:] if isinstance(v, str) and v]
+            # They go along as on ComfyUI's page: ``complete`` finds the choice among them.
+            inputs.update({f"option{n}": v for n, v in enumerate(self.choices[key], 1)})
         # Extra trailing values (upload buttons, frontend state) have no input.
-        for name, value in zip(widget_names(node_class, values), values, strict=False):
+        found = zip(widget_names(node_class, values), values, strict=False)
+        for name, value in _by_name(node, node_class, found):
             if name is not None:
                 # A list widget value (bounding boxes, a colour palette) is wrapped
                 # as ComfyUI's frontend sends it: a bare list means a link.
@@ -547,6 +653,10 @@ class Converter:
             resolved = self._source(scope, item["link"])
             if resolved is not None:
                 inputs[target_name] = resolved
+                continue
+            promoted, value = self._promoted(scope, item["link"])
+            if promoted:
+                inputs[target_name] = {"__value__": value} if isinstance(value, list) else value
             elif target_name not in inputs:
                 scalar = self._subgraph_scalar(scope, item["link"])
                 if scalar is not None:

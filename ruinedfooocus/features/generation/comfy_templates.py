@@ -3407,10 +3407,36 @@ def _converted(template_id, with_image=False):
     path = wt.template_file(template_id)
     if path is None:
         raise FileNotFoundError(f"no template {template_id}")
-    return wt.load(
+    flow = wt.load(
         path,
         enable=("LoadImage",) if with_image else (),
     )
+    return _with_own_defaults(flow, OWN_DEFAULTS.get(template_id) or {})
+
+
+# Where RF starts with another value than the workflow's author: {template: {input: value}}.
+OWN_DEFAULTS = {
+    # The author's example words would be sung, or danced, when the field is left alone.
+    "audio_minimax_music_3": {"lyrics": ""},
+    "audio_yue2_music_cover": {"value_1": ""},
+    "video_wan_animate2": {"text_2": ""},
+    # "Improve my prompt first" needs a language model of its own here (9B or 27B): it is
+    # downloaded when the user turns it on.
+    "image_flux3_klein_t2i": {"switch": False},
+    "image_flux3_klein_distilled_t2i": {"switch": False},
+    "image_minimax_h3_image_t2i": {"switch": False},
+    "image_ming_image_01_design_t2i": {"switch": False},
+}
+
+
+def _with_own_defaults(flow, values):
+    for place, control in enumerate(flow.controls):
+        if control.name in values:
+            value = values[control.name]
+            for node, widget in ((control.node, control.widget), *control.also):
+                flow.prompt[node]["inputs"][widget] = value
+            flow.controls[place] = replace(control, default=value)
+    return flow
 
 
 def workflow(template_id, with_image=False):
@@ -5615,6 +5641,7 @@ def _use_checkpoint(prompt, model_key, checkpoint, components):
 def build(template_id, model_path, data, loras=(), components=None):
     """The executable prompt for one image; raises ValueError when it cannot run."""
     prompt, outputs = compose(template_id, model_path, data, loras, components)
+    wt.complete(prompt, _node_mappings()[0], optional=True)
     problems = workflow_runner.validation_errors(prompt, outputs)
     if problems:
         raise ValueError("; ".join(problems[:3]))
@@ -7513,7 +7540,7 @@ def compose_as_is(template_id, data, *, check=True):
     outputs = result_outputs(flow.prompt, flow.outputs)
     if data.get(EDIT_KEY) and len(outputs) > 1:
         outputs = editor_result(flow.prompt, outputs, advanced)
-    prompt = wt.prune(prompt, outputs)
+    prompt = wt.complete(wt.prune(prompt, outputs), _node_mappings()[0], optional=True)
     problems = workflow_runner.validation_errors(prompt, outputs) if check else None
     if problems:
         raise ValueError("; ".join(problems[:3]))
