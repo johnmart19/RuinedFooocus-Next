@@ -29,6 +29,13 @@ class Card:
     """Times RF's own work with the card's clock. A clock here also counted the waiting
     while the game drew: turns shrank, pauses grew, and a step took ten times as long."""
 
+    def recording(self):
+        """Whether ComfyUI records the work for a graph now (music and text models): a wait
+        inside a recording breaks it, and the job failed."""
+        import torch
+
+        return torch.cuda.is_current_stream_capturing()
+
     def mark(self):
         import torch
 
@@ -65,6 +72,9 @@ class Pace:
         self.done += 1
         if self.done < self.layers:
             return  # Waiting after every small layer would cost more than the layers.
+        if self.card.recording():
+            self.begun, self.done = None, 0
+            return
         layers, self.done = self.done, 0
         if self.begun is not None:
             worked = max(self.card.finish(self.begun), 1e-6)

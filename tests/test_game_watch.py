@@ -177,6 +177,9 @@ class PaceTests(unittest.TestCase):
         now, work, pauses = [0.0], [0.0], []
 
         class Card:
+            def recording(self):
+                return False
+
             def mark(self):
                 return work[0]
 
@@ -195,6 +198,37 @@ class PaceTests(unittest.TestCase):
             work[0] += seconds
             pace(layer)
         return now[0], pauses
+
+    def test_nothing_waits_while_comfyui_records_a_graph(self):
+        # A wait inside a recording broke it: music failed beside every game.
+        import torch
+
+        from ruinedfooocus.backends.comfy.pacing import Pace
+
+        class Card:
+            recorded, calls = False, []
+
+            def recording(self):
+                return self.recorded
+
+            def mark(self):
+                self.calls.append("mark")
+
+            def finish(self, begun):
+                self.calls.append("finish")
+                return 0.006
+
+        card, layer = Card(), torch.nn.Linear(2, 2)
+        pace = Pace(card, lambda: "dota2.exe", 0.5, sleep=lambda _: None)
+        pace(layer)
+        card.recorded, card.calls = True, []
+        for _ in range(20):
+            pace(layer)
+        self.assertEqual(card.calls, [])
+        card.recorded = False  # Afterwards a new turn begins.
+        for _ in range(3):
+            pace(layer)
+        self.assertEqual(card.calls[0], "mark")
 
     def test_waiting_for_the_game_neither_shrinks_turns_nor_lengthens_pauses(self):
         _, calm = self.run_layers(601, 0.0005)
@@ -237,6 +271,7 @@ class PaceTests(unittest.TestCase):
             patch.object(game_watch, "WATCHES", True),
             patch.object(game_watch, "running", return_value="GTA5.exe"),
             patch.object(torch.cuda, "is_available", return_value=True),
+            patch.object(pacing.Card, "recording", return_value=False),
             patch.object(pacing.Card, "mark", side_effect=lambda: waits.append(1)),
         ):
             before = len(torch_module._global_forward_hooks)
