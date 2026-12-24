@@ -8,6 +8,9 @@
 - **Chat** has one bar on top. What Chat may make is a list of switches at the message box, each with an explanation.
 - **Gallery** shows prompts instead of file names, grouped by day. **Models** says what fits your graphics card.
 - **Settings** has one setting per row, says when a change takes effect, and finds settings by plain and technical names.
+- Edit pages show the tools that work now; those that need a model are under **More tools, with a download**. A page without a model shows how to get one.
+- Models can be deleted directly or set aside, and have plain names ("Pixal3D" instead of "pixal3d int8 convrot").
+- Every search finds words in any order.
 - Text is larger, and all four themes reach the contrast of WCAG 2.2.
 
 **Beside a game (Windows)**
@@ -42,18 +45,26 @@
 
 **Edit & Inpaint**
 
+- 15 more edit workflows take a negative prompt.
+- Settings you make for one model no longer reach another one: FLUX.2 Klein edits came out burnt.
 - **Use as mask** turns a result, such as a cutout or a segment, into the mask for inpainting; the brush can correct it.
 - Crop to a painted part works, crop has a position, and pad shows its margins and feather.
 - Face landmarks is gone: it did not make a better picture.
 
 **3D**
 
+- A 3D character from one drawing: RF turns it into a figurine first, so ink lines no longer become wrinkles, and paints the finished model in the picture's own colors. Needs FLUX.2 Klein; about 7.5 minutes on a 24 GB card.
+- Loose blocks beside the figure are gone, and generating again gives another model.
+- **Add a skeleton** prepares a character for Blender, Godot, Unity and Unreal. **Match the picture's colors** repaints a model you already have.
+- The viewer has studio light, clay and wireframe views and saves pictures up to 4096 pixels.
 - A 3D character from one picture that shows all sides: RF finds the front, side and back itself (Pixal3D, Hunyuan3D multi-view).
 - 3D quality: High and Best keep hair, buckles and eyes, with an 8K texture. Best takes about 6.5 minutes on a 24 GB card.
 - Redraw the face, in Process & Texture, repairs smeared eyes. Thin dark lines can stay near the eyes.
 
 **Video**
 
+- Your own video, music and 3D models are used. Before, the workflow's stock file ran instead.
+- Generating again gives another result in every workflow, and two-stage LTX videos have the size you chose.
 - Wan 2.2 5B has a Turbo mode: a 2 second clip in about 45 seconds instead of 3.5 minutes on an RX 7900 XTX. Decoding is sized to the free video memory, so the desktop no longer freezes.
 
 **Chat**
@@ -88,6 +99,8 @@
 
 - A new install says what the first Generate downloads, and a downloaded model brings the text encoder, VAE or projector it needs.
 - audio.cpp: 162 model families verified on an RX 7900 XTX, sorted into Supported, Experimental and Not supported. Families that Vulkan cannot run use audio.cpp's ROCm build on AMD.
+- Speech recognition uses the language you choose, Kokoro speaks eight languages with the small package too, and voice cloning asks for the transcript a model needs.
+- Editing a song with ACE-Step or Stable Audio uses your recording.
 - Intel integrated graphics (Iris Xe, UHD) make images through OpenVINO: Anima, SDXL, SDXL Turbo and PixelDiT.
 - RF brings its own workflows for Cosmos, Mochi, Stable Cascade, PixArt, HunyuanDiT and SVD.
 - Chat, MCP and the API share one set of tools and one access policy.
