@@ -3750,5 +3750,6 @@
   "Speaks the text several times and keeps the recording that sounds most like the voice. Takes that many times longer.": "텍스트를 여러 번 읽고 원래 목소리와 가장 비슷한 녹음을 남깁니다. 횟수만큼 시간이 더 걸립니다.",
   "Best of 2": "2개 중 최고",
   "Best of 3": "3개 중 최고",
-  "Best of 5": "5개 중 최고"
+  "Best of 5": "5개 중 최고",
+  "This model is not on Hugging Face, or it is private.": "이 모델은 Hugging Face에 없거나 비공개입니다."
 }

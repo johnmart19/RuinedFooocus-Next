@@ -3750,5 +3750,6 @@
   "Speaks the text several times and keeps the recording that sounds most like the voice. Takes that many times longer.": "Leest de tekst meerdere keren voor en bewaart de opname die het meest op de stem lijkt. Duurt evenveel keer langer.",
   "Best of 2": "Beste van 2",
   "Best of 3": "Beste van 3",
-  "Best of 5": "Beste van 5"
+  "Best of 5": "Beste van 5",
+  "This model is not on Hugging Face, or it is private.": "Dit model staat niet op Hugging Face of is privé."
 }

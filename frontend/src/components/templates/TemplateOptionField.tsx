@@ -123,6 +123,7 @@ function SpeakerVoice({
       {presets?.length ? (
         <RfSelect
           size="sm"
+          ariaLabel={t("Or a preset voice...")}
           value=""
           searchable
           placeholder={t("Or a preset voice...")}

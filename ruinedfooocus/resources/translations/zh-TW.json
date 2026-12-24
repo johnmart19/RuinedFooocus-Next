@@ -3750,5 +3750,6 @@
   "Speaks the text several times and keeps the recording that sounds most like the voice. Takes that many times longer.": "將文字朗讀多次，保留最接近原聲的錄音。耗時依次數成倍增加。",
   "Best of 2": "2 次中取最佳",
   "Best of 3": "3 次中取最佳",
-  "Best of 5": "5 次中取最佳"
+  "Best of 5": "5 次中取最佳",
+  "This model is not on Hugging Face, or it is private.": "該模型不在 Hugging Face 上，或為私人模型。"
 }

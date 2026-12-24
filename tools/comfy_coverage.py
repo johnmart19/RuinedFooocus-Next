@@ -119,6 +119,12 @@ def build(template, chosen):
     return ct.compose_as_is(template, data, check=False)[0]
 
 
+def node_options(template):
+    """The options that set a node's input. RF's own (rf.mesh_prepare...) have no node; their
+    own tests cover them."""
+    return [item for item in ct.options(template) if item.get("node") or item.get("node_input")]
+
+
 def option_target(option):
     if option.get("node_input"):
         return tuple(option["name"].split(".", 1))
@@ -166,12 +172,15 @@ def classify(flow, listed):
     plus switches and dynamic-choice inputs found unlisted."""
     outputs = ct.result_outputs(flow.prompt, flow.outputs)
     toggles = ct._switch_inputs(flow.prompt, outputs)
+    # The chosen model decides these (Pixal3D or TRELLIS.2): not shown on purpose.
+    chosen_by_model = {str(key) for key in ct._model_switch_nodes(flow.prompt)}
     reachable = ct._reachable(flow, outputs, {}) | toggles
     gated = set()
     for option in listed:
         if option["kind"] == "BOOLEAN":
             gated |= ct._reachable(flow, outputs, {option_target(option): not option["default"]})
-    roles = {(c.node, c.widget) for c in ct.roles(flow).values()}
+    filled = ct.roles(flow).values()
+    roles = {pair for c in filled for pair in ((c.node, c.widget), *c.also)}
     roles |= set(ct.frame_rate_controls(flow.prompt))
     roles |= set(ct.audio_duration_controls(flow.prompt))
     targets = {option_target(option): option for option in listed}
@@ -191,6 +200,7 @@ def classify(flow, listed):
             if live and not listed_here:
                 if (
                     key in toggles
+                    and key not in chosen_by_model
                     and isinstance(value, bool)
                     and (key, widget) not in roles
                     and (SWITCH_CLASS.search(node["class_type"]) or not routing)
@@ -199,6 +209,7 @@ def classify(flow, listed):
                 elif (
                     not routing
                     and "." in widget
+                    and (key, widget) not in roles
                     and "parent_choice" in wt.widget_schema(node_class, widget)[1]
                 ):
                     found["omitted choice input"].append(item)
@@ -452,7 +463,7 @@ def check_models(report):
             report["model templates"] += 1
             flow = ct.workflow(template)
             toggles = switch_nodes(flow)
-            by_name = {o["name"]: o for o in ct.options(template)}
+            by_name = {o["name"]: o for o in node_options(template)}
             images = None if mode == "Text to Image" else ["coverage.png"] * 4
             for option in by_name.values():
                 value = changed_value(option)
@@ -483,7 +494,7 @@ def check_models(report):
 
 def check_template(template, report, cases, expect):
     flow = ct.workflow(template)
-    listed = ct.options(template)
+    listed = node_options(template)
     kind = ct.safe_template_kind(template) or "image"
     for category, items in classify(flow, listed).items():
         report["categories"][category] += len(items)
@@ -535,12 +546,24 @@ def check_template(template, report, cases, expect):
             problem = expected(after, ct.variant_for(option, picked.get), value)
             if not problem:
                 shared = set(before) & set(after)
+                # A menu also sets the number of its choice, a value its copies.
+                linked = {
+                    pair
+                    for control in ct.workflow(template).controls
+                    if (control.node, control.widget) == (node, widget)
+                    for pair in control.also
+                }
+                at = after.get(node, {}).get("inputs", {}).get("index")
+                choices = option.get("choices") or []
+                if widget == "choice" and value in choices and at == choices.index(value):
+                    linked.add((node, "index"))  # CustomCombo's second output.
                 others = [
                     k
                     for k in set(flat(before)) | set(flat(after))
                     if k[0] in shared
                     and k != (node, widget)
                     and not (k[0] == node and k[1].startswith(widget + "."))
+                    and k not in linked
                     and flat(before).get(k) != flat(after).get(k)
                 ]
                 if others:
@@ -640,6 +663,12 @@ def main():
     parser.add_argument("--only", nargs="*")
     parser.add_argument("--no-node", action="store_true", help="skip the frontend payload step")
     parser.add_argument("--no-models", action="store_true", help="skip installed checkpoints")
+    parser.add_argument(
+        "--part",
+        type=lambda text: tuple(int(number) for number in text.split("/")),
+        help="check only a share of the templates, e.g. 2/6 (with --no-models all parts can "
+        "run at once)",
+    )
     args = parser.parse_args(ARGS)
 
     mapping = template_classes.load()
@@ -647,6 +676,9 @@ def main():
     templates = sorted(set(mapping) | {t for t in index if ct.edit_inputs(t)})
     if args.only:
         templates = [t for t in templates if t in args.only]
+    if args.part:
+        number, of = args.part
+        templates = templates[number - 1 :: of]
     report = {
         "templates": len(templates),
         "classes": len({entry.get("class") for entry in mapping.values()}),
@@ -713,7 +745,7 @@ def main():
                 else:
                     checks[name]["passed"] += 1
         check_template(template, report, cases, expect)
-        tested, blind = omission_blind_spots(ct.workflow(template), ct.options(template))
+        tested, blind = omission_blind_spots(ct.workflow(template), node_options(template))
         checks["omitted switch"]["executed"] += tested
         checks["omitted switch"]["passed"] += tested - len(blind)
         report["audit blind spots"] += [(template, f"omitted switch {label}") for label in blind]

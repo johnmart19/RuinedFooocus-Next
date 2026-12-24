@@ -391,18 +391,18 @@ export const BackendConsole: React.FC<{
                 <div>
                   <div className="flex items-center justify-between px-1 pb-1 text-xs font-semibold uppercase tracking-wider text-[var(--rf-text-dim)]">
                     <span>{t("Sources")}</span>
-                    <span className="flex gap-2 normal-case tracking-normal font-normal">
+                    <span className="flex gap-1 normal-case tracking-normal font-normal">
                       <button
                         type="button"
                         onClick={() => setAllSources(true)}
-                        className="hover:text-[var(--rf-accent-text)] cursor-pointer"
+                        className="min-h-6 min-w-6 cursor-pointer px-1 hover:text-[var(--rf-accent-text)]"
                       >
                         {t("All")}
                       </button>
                       <button
                         type="button"
                         onClick={() => setAllSources(false)}
-                        className="hover:text-[var(--rf-accent-text)] cursor-pointer"
+                        className="min-h-6 min-w-6 cursor-pointer px-1 hover:text-[var(--rf-accent-text)]"
                       >
                         {t("None")}
                       </button>

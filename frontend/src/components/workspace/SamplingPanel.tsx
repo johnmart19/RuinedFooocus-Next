@@ -13,12 +13,14 @@ const NumericSamplingInput: React.FC<{
   row: SamplingRow;
   onCommit: (value: number) => void;
 }> = ({ row, onCommit }) => {
+  const { t } = useI18n();
   const [editing, setEditing] = useState<string | null>(null);
   const display = editing !== null ? editing : String(row.value ?? "");
 
   return (
     <input
       type="number"
+      aria-label={t(row.label)}
       step={row.step ?? (row.kind === "int" ? 1 : "any")}
       min={row.min}
       max={row.max}
@@ -184,6 +186,7 @@ export const SamplingPanel: React.FC<{
                   {isSelect ? (
                     <RfSelect
                       size="sm"
+                      ariaLabel={t(row.label)}
                       value={String(row.value ?? "")}
                       onChange={(val) => void handleSamplingChange("edit", row.key, val)}
                       options={choices}
@@ -192,6 +195,7 @@ export const SamplingPanel: React.FC<{
                   ) : isText ? (
                     <input
                       type="text"
+                      aria-label={t(row.label)}
                       value={String(row.value ?? "")}
                       onChange={(e) => void handleSamplingChange("edit", row.key, e.target.value)}
                       className="rf-input h-8 w-full px-2.5 text-[0.8125rem]"

@@ -3623,6 +3623,13 @@ def _job_seed(data, values, found):
     return seed
 
 
+def _set_by_hand(flow, chosen):
+    """The chosen options' inputs as "node.widget", also of those the template's author named
+    (PiD's second sampler: "seed")."""
+    named = {f"{c.node}.{c.widget}" for c in flow.controls if c.name in chosen}
+    return {*chosen, *named}
+
+
 def _use_seed(prompt, seed, chosen=()):
     """Every stage starts from the job's seed. Templates with several samplers kept their
     own, so generating again gave the same result again. ``chosen``: "node.widget" names
@@ -4293,7 +4300,10 @@ def _options(template_id):
                 **_choice_condition(flow, control.node, control.widget, promoted_names),
             )
         )
-    result += _advanced_options(flow, mapped)
+    # Inputs RF fills together with one of its own fields (Qwen Image 2.1's prompt writer
+    # takes the image's seed): a value set here would be overwritten.
+    filled = {f"{node}.{widget}" for role in roles(flow).values() for node, widget in role.also}
+    result += [option for option in _advanced_options(flow, mapped) if option["name"] not in filled]
     result = _described(
         _number_repeats(
             _box_extent(_acronyms(_short_labels(_known_conditions(_gate(flow, result)))))
@@ -5832,7 +5842,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
         prompt[model.node] = {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": name}}
     _apply_values(prompt, flow, found, values, advanced)
     _select_switched_model(prompt, model.node)
-    _use_seed(prompt, _job_seed(data, values, found), advanced)
+    _use_seed(prompt, _job_seed(data, values, found), _set_by_hand(flow, {**values, **advanced}))
     loaders = image_loaders(template_id)
     images = list(edit_images or ())
     unused = loaders[len(images) :] if images else ()
@@ -7518,7 +7528,7 @@ def compose_as_is(template_id, data, *, check=True):
     prompt = json.loads(json.dumps(flow.prompt))
     _limit_node_batches(prompt, advanced)
     _apply_values(prompt, flow, found, values, advanced)
-    _use_seed(prompt, seed, advanced)
+    _use_seed(prompt, seed, _set_by_hand(flow, {**values, **advanced}))
     if safe_template_kind(template_id) == "video":
         _use_video_decode(prompt)
     _use_small_writer_pictures(prompt)

@@ -1347,6 +1347,12 @@ def discover_chat_files(repo: str):
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
     except Exception as error:
+        # A repository that does not exist answers like a private one.
+        status = getattr(getattr(error, "response", None), "status_code", None)
+        if status in (401, 403, 404):
+            raise HTTPException(
+                404, "This model is not on Hugging Face, or it is private."
+            ) from error
         raise HTTPException(502, "Hugging Face did not answer. Try again later.") from error
     vram, ram = _memory()
     files = model_discovery.with_fit(files, vram, ram)

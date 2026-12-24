@@ -3750,5 +3750,6 @@
   "Speaks the text several times and keeps the recording that sounds most like the voice. Takes that many times longer.": "Metni birkaç kez okur ve sese en çok benzeyen kaydı saklar. O kadar kat daha uzun sürer.",
   "Best of 2": "2 denemenin en iyisi",
   "Best of 3": "3 denemenin en iyisi",
-  "Best of 5": "5 denemenin en iyisi"
+  "Best of 5": "5 denemenin en iyisi",
+  "This model is not on Hugging Face, or it is private.": "Bu model Hugging Face'te yok ya da gizli."
 }

@@ -375,6 +375,7 @@ export const ImagePromptToolsPanel: React.FC<{
             {rewritePresets.length > 0 && (
               <RfSelect
                 size="sm"
+                ariaLabel={t("Rewrite with chat model")}
                 value={rewritePreset}
                 onChange={(val) => setRewritePreset(val)}
                 options={rewritePresets.map((rp) => ({ value: rp.name, label: rp.name }))}

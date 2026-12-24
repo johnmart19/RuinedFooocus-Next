@@ -3750,5 +3750,6 @@
   "Speaks the text several times and keeps the recording that sounds most like the voice. Takes that many times longer.": "テキストを複数回読み上げ、元の声に最も近い録音を残します。その回数分の時間がかかります。",
   "Best of 2": "2回から最良",
   "Best of 3": "3回から最良",
-  "Best of 5": "5回から最良"
+  "Best of 5": "5回から最良",
+  "This model is not on Hugging Face, or it is private.": "このモデルは Hugging Face にないか、非公開です。"
 }

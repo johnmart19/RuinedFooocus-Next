@@ -3750,5 +3750,6 @@
   "Speaks the text several times and keeps the recording that sounds most like the voice. Takes that many times longer.": "Lee el texto varias veces y conserva la grabación que más se parece a la voz. Tarda ese número de veces más.",
   "Best of 2": "El mejor de 2",
   "Best of 3": "El mejor de 3",
-  "Best of 5": "El mejor de 5"
+  "Best of 5": "El mejor de 5",
+  "This model is not on Hugging Face, or it is private.": "Este modelo no está en Hugging Face o es privado."
 }

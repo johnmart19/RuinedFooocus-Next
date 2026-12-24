@@ -126,6 +126,7 @@ export function ScheduledLoraPanel({
       <div className="rf-heading">{t("Scheduled LoRA")}</div>
       <RfSelect
         size="sm"
+        ariaLabel={t("Scheduled LoRA")}
         value={value.mode}
         onChange={(val) => onChange({ ...value, mode: val as ScheduledLoraMode })}
         options={modeOptions}
@@ -443,6 +444,7 @@ export function ScheduledLoraPanel({
                       <div className="flex items-center gap-1.5">
                         <RfSelect
                           size="sm"
+                          ariaLabel={t("Source type")}
                           value={src.type}
                           onChange={(val) =>
                             updateExtraSource(idx, {
@@ -455,6 +457,7 @@ export function ScheduledLoraPanel({
                         />
                         <RfSelect
                           size="sm"
+                          ariaLabel={t("Scheduled file")}
                           value={src.name}
                           onChange={(val) => updateExtraSource(idx, { name: val })}
                           searchable

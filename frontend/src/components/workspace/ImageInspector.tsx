@@ -916,6 +916,7 @@ export const ImageInspector: React.FC<{
                 <div className="flex gap-2">
                   <RfSelect
                     size="sm"
+                    ariaLabel={t("Upscale factor")}
                     value={draft.upscaleFactor}
                     onChange={(val) => {
                       const allowed = bootstrap?.upscaler_factors?.[val];
@@ -936,6 +937,7 @@ export const ImageInspector: React.FC<{
                   />
                   <RfSelect
                     size="sm"
+                    ariaLabel={t("Upscaler")}
                     value={draft.upscaler}
                     onChange={(upscaler) => onUpdateDraft({ upscaler })}
                     options={(bootstrap?.upscalers || ["Off"])
@@ -1894,6 +1896,7 @@ export const ImageInspector: React.FC<{
                     {draft.modelRecipePath.trim() && (
                       <RfSelect
                         size="sm"
+                        ariaLabel={t("CLIP layer source")}
                         value={draft.clipLayerSource}
                         onChange={(val) =>
                           onUpdateDraft({ clipLayerSource: val as "request" | "recipe" })
@@ -1923,7 +1926,7 @@ export const ImageInspector: React.FC<{
                       value={draft.refinerModel}
                       onChange={(refinerModel) => onUpdateDraft({ refinerModel })}
                       installed={[
-                        { value: "", label: t("Off") },
+                        { value: "", label: "Off" },
                         ...(activeConfig?.refiner_models || []).map((r) => ({
                           value: r,
                           label: r,
@@ -1969,6 +1972,7 @@ export const ImageInspector: React.FC<{
                 >
                   <RfSelect
                     size="sm"
+                    ariaLabel={t("Hypernetwork")}
                     value={draft.hypernetworkModel}
                     onChange={(hypernetworkModel) => onUpdateDraft({ hypernetworkModel })}
                     options={[
@@ -2193,6 +2197,7 @@ export const ImageInspector: React.FC<{
               >
                 <RfSelect
                   size="sm"
+                  ariaLabel={t("Reference adapter")}
                   value={draft.refAdapterMode}
                   onChange={(refAdapterMode) =>
                     onUpdateDraft({
@@ -2277,6 +2282,7 @@ export const ImageInspector: React.FC<{
               >
                 <RfSelect
                   size="sm"
+                  ariaLabel={t("GLIGEN Grounded Layout")}
                   value={draft.gligenModel}
                   onChange={(gligenModel) => onUpdateDraft({ gligenModel })}
                   options={[
