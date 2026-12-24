@@ -61,10 +61,6 @@ class SkeletonSpec:
     height: float
 
 
-def _component_size(component_type: int) -> int:
-    return {5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4}[component_type]
-
-
 def _read_accessor_positions(doc: dict, binary: bytes, acc_idx: int) -> np.ndarray:
     acc = doc["accessors"][acc_idx]
     bv = doc["bufferViews"][acc["bufferView"]]
@@ -146,10 +142,6 @@ def weld_positions(positions: np.ndarray, tolerance: float) -> tuple[np.ndarray,
 
 def _median_or(values: np.ndarray, default: float) -> float:
     return float(np.median(values)) if len(values) > 0 else float(default)
-
-
-def _slice_mask(pos: np.ndarray, y_low: float, y_high: float) -> np.ndarray:
-    return (pos[:, 1] >= y_low) & (pos[:, 1] <= y_high)
 
 
 def detect_humanoid_skeleton(
