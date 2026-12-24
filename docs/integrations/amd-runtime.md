@@ -154,10 +154,14 @@ operator, real-model, timeout, quality or stability acceptance follows from them
 **ComfyUI's `--use-ck-attention` means comfy-kitchen INT8 attention, not AMD
 Composable Kernel.** `--enable-triton-backend` also controls comfy-kitchen.
 Neither flag certifies AITER, FlashAttention's CK path or a hardware speedup.
-Measured on an RX 7900 XTX at 1024x1024 with the official wheel: Anima samples about
-18 % faster with it and Krea 2 about 9 %, with the same composition and no visible loss
-(two seeds each). RF keeps PyTorch attention as **Auto**; other model families are not
-measured.
+RF (`backends/comfy/fast_attention.py`) uses it on AMD cards, with **Attention
+implementation** on **Auto**, for the diffusion models it was compared on with the same
+seeds: SDXL, Anima, Krea 2, Ideogram 4.6 and FLUX.2 (Klein edits). Text encoders and all
+other models keep PyTorch attention; MageFlow's edits came out wrong with it and OmniGen2
+lost a word. On an RX 7900 XTX at 1024x1024 sampling is about 18 % faster for Anima, 12 %
+for SDXL and 9 % for Krea 2; the attention itself takes half the time at 2K. Big calls
+run in parts of 13-18 ms, like PyTorch's, so that the desktop keeps being drawn. Compare a
+new family with `--use-ck-attention` and `--use-pytorch-cross-attention` before adding it.
 
 | Project                                                                                                                                                                              | Decision and integration boundary                                                                                                                                                                                                                                                                                                                                                                                  |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

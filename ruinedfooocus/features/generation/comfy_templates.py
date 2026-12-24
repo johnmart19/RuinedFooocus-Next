@@ -3422,6 +3422,8 @@ OWN_DEFAULTS = {
     "video_wan_animate2": {"text_2": ""},
     # "Improve my prompt first" needs a language model of its own here (9B or 27B): it is
     # downloaded when the user turns it on.
+    # MOSS-Image has it in its own text encoder; it stays off like the others.
+    "image_moss_image_t2i": {"switch": False},
     "image_flux3_klein_t2i": {"switch": False},
     "image_flux3_klein_distilled_t2i": {"switch": False},
     "image_minimax_h3_image_t2i": {"switch": False},

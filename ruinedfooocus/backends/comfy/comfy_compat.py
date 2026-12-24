@@ -705,7 +705,8 @@ def through_file_cache(read, into_ram=False):
     def cached(tensor, destination, stream=None, destination2=None):
         packed = hasattr(tensor, "_qdata")  # ComfyUI calls back here for its contents.
         fills_ram = destination is not None and destination.device.type == "cpu"
-        if packed or (fills_ram and not into_ram):
+        only_on_disk = getattr(tensor, "is_meta", False)  # No mapped copy to take it from.
+        if packed or only_on_disk or (fills_ram and not into_ram):
             return read(tensor, destination, stream=stream, destination2=destination2)
         return False
 
