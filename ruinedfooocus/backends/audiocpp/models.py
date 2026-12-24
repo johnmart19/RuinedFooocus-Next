@@ -137,7 +137,7 @@ CREATE_TASKS = tuple(task for task, info in TASKS.items() if info["place"] == "c
 STREAM_TASKS = frozenset({"tts", "design", "clone"})
 
 
-# Families whose streaming mode gives no usable speech on audio.cpp v0.9.8-mr3
+# Families whose streaming mode gives no usable speech on audio.cpp
 # (VoxCPM 1: a word or two where offline speaks the whole text): offline only.
 NO_STREAMING = {"voxcpm1", "voxcpm2", "zonos3"}
 # Request options a family's streaming mode needs (VoxCPM2: "streaming generation
@@ -770,8 +770,11 @@ def espeak_session(spec) -> dict:
     return bindings
 
 
-# VAD families audio.cpp's built-in VAD loader takes for vad_model_path.
-_VAD_FAMILIES = ("silero_vad", "firered_vad", "pulsevad", "marblenet_vad", "earshot_vad")
+def _vad_families() -> list[str]:
+    """Families audio.cpp's VAD loader takes for vad_model_path: every one with the
+    task. RF's own pick (VAD_PART) goes first, then the others by name."""
+    found = sorted(spec["family"] for spec in runtime.specs() if "vad" in (spec.get("tasks") or ()))
+    return sorted(found, key=lambda family: family != VAD_PART[0])
 
 
 # Packages audio.cpp's own converter must fix once after download: VibeVoice-ASR
@@ -849,12 +852,11 @@ def vad_session(spec) -> dict:
     }
     if "vad_model_path" not in names:
         return {}
-    for vad_spec in runtime.specs():
-        if vad_spec.get("family") not in _VAD_FAMILIES:
-            continue
-        for package in vad_spec.get("packages", []):
+    by_family = {vad_spec.get("family"): vad_spec for vad_spec in runtime.specs()}
+    for family in _vad_families():
+        for package in by_family[family].get("packages", []):
             if is_installed(package):
-                return {"vad_model_path": str(model_path(package, vad_spec))}
+                return {"vad_model_path": str(model_path(package, by_family[family]))}
     return {}
 
 
@@ -923,7 +925,7 @@ def _cross_parts(spec) -> list[dict]:
         wanted.append(VAD_PART)
     parts = []
     for family, package_id in wanted:
-        families = _VAD_FAMILIES if (family, package_id) == VAD_PART else (family,)
+        families = _vad_families() if (family, package_id) == VAD_PART else (family,)
         installed = any(
             is_installed(package)
             for other in runtime.specs()
@@ -1053,8 +1055,8 @@ BACKEND_LIMITS = {
     # Every AuK output on Vulkan is clipped full-scale noise (RMS 32767): Q8 and F16
     # models, BF16 and Q8 Qwen, with or without guidance, audio.cpp's own example
     # included; AuK has no CPU path.
-    ("auk", "vulkan"): "audio.cpp's Vulkan backend returns only noise for AuK "
-    "(v0.9.8-mr3); it runs with audio.cpp's CUDA build.",
+    ("auk", "vulkan"): "audio.cpp's Vulkan backend returns only noise for AuK; "
+    "it runs with audio.cpp's CUDA build.",
     ("deformer", "vulkan"): "audio.cpp's Vulkan backend lacks an operation this model "
     "needs (CONCAT).",
     ("ditto", "vulkan"): "audio.cpp's Vulkan backend lacks an operation this model's "
@@ -1069,7 +1071,7 @@ BACKEND_LIMITS = {
 # Families audio.cpp's own builds cannot run on a platform, with the reason shown.
 # F5-TTS calls ggml_graph_compute_with_ctx, which its loader finds only in static
 # builds and on Linux; the Windows release loads the CPU backend as a DLL, so every
-# F5 job fails with "CPU backend not loaded" (audio.cpp v0.9.8-mr3).
+# F5 job fails with "CPU backend not loaded".
 PLATFORM_LIMITS = {
     ("f5_tts", "Windows"): "audio.cpp's Windows build cannot run F5-TTS yet: its CPU "
     "graph step is not found when the CPU backend is a separate DLL.",
@@ -1895,6 +1897,48 @@ def dialogue_example(spec) -> str | None:
     return f"{first} Did you see the launch? {joiner}{second} I did, it was incredible!"
 
 
+# Options RF adds and carries out itself (the pipeline takes them out of the request).
+RENDER_WITH = "render_with"
+KEEP_CLOSEST = "keep_closest"
+KEEP_CHOICES = ("Off", "Best of 2", "Best of 3", "Best of 5")
+
+
+def _own_options(spec, task) -> list[dict]:
+    """What RF can do with a second installed model: YuE2 renders the song ACE Music
+    composed (audio.cpp's ace_music_yue2 pipeline), and a speaker encoder picks the
+    cloned recording closest to the voice (its verified_voice_cloning pipeline)."""
+    found = []
+    if spec["family"] == "ace_music" and task == "music":
+        renderers = installed_packages("music", "yue2")
+        if renderers:
+            found.append(
+                dict(
+                    _option(
+                        {"name": RENDER_WITH, "type": "enum", "values": [NO_MODEL, *renderers]}
+                    ),
+                    label="Render with YuE2",
+                    default=NO_MODEL,
+                    choice_labels={NO_MODEL: "Off"},
+                    info="ACE Music writes the song and YuE2 plays it: two models, one after the other.",
+                    advanced=False,
+                )
+            )
+    names = {entry.get("name") for entry in (spec.get("options") or {}).get("request") or []}
+    if task == "clone" and "seed" in names and installed_for("speaker"):
+        found.append(
+            dict(
+                _option({"name": KEEP_CLOSEST, "type": "enum", "values": list(KEEP_CHOICES)}),
+                label="Keep the closest voice",
+                default=KEEP_CHOICES[0],
+                choice_labels={choice: choice for choice in KEEP_CHOICES},
+                info="Speaks the text several times and keeps the recording that sounds most "
+                "like the voice. Takes that many times longer.",
+                advanced=False,
+            )
+        )
+    return found
+
+
 def default_task(spec, package) -> str:
     tasks = package_tasks(spec, package)
     for task in ("tts", "design", "music", "sfx"):
@@ -2101,6 +2145,7 @@ def model_settings(package_id: str) -> dict | None:
         # The reference transcript belongs with a reference clip: cloning only.
         if option["name"] == "reference_text" and task != "clone" and not option["required"]:
             option["advanced"] = True
+    options += _own_options(spec, task)
     slots = adapter_slots(spec)
     adapter_names = {slot["name"] for slot in slots} | {
         slot["scale"] for slot in slots if slot["scale"]
@@ -2242,11 +2287,28 @@ def kokoro_voices(package_id: str, voices) -> list:
     return [voice for voice in voices if str(voice)[:1] in letters]
 
 
+def installed_packages(task: str, family: str | None = None) -> list[str]:
+    """Installed package ids that run ``task`` (of one family), in the catalogue's order.
+    Only their files are looked at: every model's options ask for some of these."""
+    found = []
+    for spec in runtime.specs():
+        if family and spec["family"] != family:
+            continue
+        if (spec["family"], task) in TASK_INPUTS and TASKS[task]["place"] != "editor":
+            continue  # Needs a clip the task's own page cannot give (installed_models).
+        packages = [
+            package
+            for package in spec.get("packages", [])
+            if _downloadable(spec, package) and task in package_tasks(spec, package)
+        ]
+        if packages and not unrouted(spec):
+            found += [package["id"] for package in packages if is_installed(package)]
+    return found
+
+
 def installed_for(task: str) -> list[str]:
     """Installed package ids that run ``task`` (a dependency picker's choices)."""
-    return sorted(
-        {entry["package_id"] for entry in installed_models((task,)) if entry["task"] == task}
-    )
+    return sorted(set(installed_packages(task)))
 
 
 def dependency_path(package_id: str) -> str:

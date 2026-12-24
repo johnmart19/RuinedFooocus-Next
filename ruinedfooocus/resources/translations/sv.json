@@ -2209,7 +2209,7 @@
   "models.audiocpp_liveavatar_vulkan": "Paketets NVFP4-vikter och video-VAE behöver audio.cpp:s CUDA-version: på Vulkan kan VAE-bufferten inte allokeras.",
   "models.audiocpp_ditto_vulkan": "audio.cpp:s Vulkan-backend saknar en operation som modellens renderare behöver (IM2COL_3D); den körs med audio.cpp:s CUDA-version.",
   "jobs.audiocpp_server_lost": "audio.cpp stannade under den här modellen, oftast för att GPU-minnet tog slut: prova mindre inställningar eller en annan version av modellen.",
-  "models.audiocpp_auk_vulkan": "audio.cpp:s Vulkan-backend ger bara brus för AuK (v0.9.8-mr3); den körs med audio.cpp:s CUDA-version.",
+  "models.audiocpp_auk_vulkan": "audio.cpp:s Vulkan-backend ger bara brus för AuK; den körs med audio.cpp:s CUDA-version.",
   "models.audiocpp_support_tabs": "audio.cpp-stöd",
   "models.audiocpp_tab_supported": "Stöds",
   "models.audiocpp_tab_unsupported": "Stöds inte",
@@ -3741,5 +3741,14 @@
   "Spacing": "Avstånd",
   "Compact shows more at once.": "Kompakt visar mer på en gång.",
   "Roomy": "Rymligt",
-  "Not rounded": "Raka"
+  "Not rounded": "Raka",
+  "Subtitles": "Undertexter",
+  "For subtitles, turn on “{name}” and run it again.": "För undertexter, slå på ”{name}” och kör igen.",
+  "Render with YuE2": "Spela med YuE2",
+  "ACE Music writes the song and YuE2 plays it: two models, one after the other.": "ACE Music skriver låten och YuE2 spelar den: två modeller, en efter den andra.",
+  "Keep the closest voice": "Behåll den mest lika rösten",
+  "Speaks the text several times and keeps the recording that sounds most like the voice. Takes that many times longer.": "Läser texten flera gånger och behåller inspelningen som låter mest som rösten. Tar lika många gånger längre tid.",
+  "Best of 2": "Bäst av 2",
+  "Best of 3": "Bäst av 3",
+  "Best of 5": "Bäst av 5"
 }

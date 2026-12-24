@@ -2209,7 +2209,7 @@
   "models.audiocpp_liveavatar_vulkan": "このパッケージの NVFP4 ウェイトと動画 VAE には audio.cpp の CUDA ビルドが必要です。Vulkan では VAE バッファーを確保できません。",
   "models.audiocpp_ditto_vulkan": "audio.cpp の Vulkan バックエンドには、このモデルのレンダラーが必要とする演算（IM2COL_3D）がありません。audio.cpp の CUDA ビルドでは動作します。",
   "jobs.audiocpp_server_lost": "このモデルの実行中に audio.cpp が停止しました。多くは GPU メモリ不足が原因です。設定を小さくするか別のバージョンを試してください。",
-  "models.audiocpp_auk_vulkan": "audio.cpp の Vulkan バックエンドでは AuK はノイズしか出力しません（v0.9.8-mr3）。audio.cpp の CUDA ビルドでは動作します。",
+  "models.audiocpp_auk_vulkan": "audio.cpp の Vulkan バックエンドでは AuK はノイズしか出力しません。audio.cpp の CUDA ビルドでは動作します。",
   "models.audiocpp_support_tabs": "audio.cpp の対応状況",
   "models.audiocpp_tab_supported": "対応",
   "models.audiocpp_tab_unsupported": "非対応",
@@ -3741,5 +3741,14 @@
   "Spacing": "間隔",
   "Compact shows more at once.": "コンパクトでは一度に多く表示します。",
   "Roomy": "ゆったり",
-  "Not rounded": "角ばった"
+  "Not rounded": "角ばった",
+  "Subtitles": "字幕",
+  "For subtitles, turn on “{name}” and run it again.": "字幕を作るには「{name}」をオンにして、もう一度実行してください。",
+  "Render with YuE2": "YuE2 で音にする",
+  "ACE Music writes the song and YuE2 plays it: two models, one after the other.": "ACE Music が曲を書き、YuE2 が演奏します。2 つのモデルを順番に使います。",
+  "Keep the closest voice": "最も似た声を残す",
+  "Speaks the text several times and keeps the recording that sounds most like the voice. Takes that many times longer.": "テキストを複数回読み上げ、元の声に最も近い録音を残します。その回数分の時間がかかります。",
+  "Best of 2": "2回から最良",
+  "Best of 3": "3回から最良",
+  "Best of 5": "5回から最良"
 }

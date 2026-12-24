@@ -2209,7 +2209,7 @@
   "models.audiocpp_liveavatar_vulkan": "이 패키지의 NVFP4 가중치와 동영상 VAE에는 audio.cpp의 CUDA 빌드가 필요합니다. Vulkan에서는 VAE 버퍼를 할당할 수 없습니다.",
   "models.audiocpp_ditto_vulkan": "audio.cpp의 Vulkan 백엔드에는 이 모델의 렌더러가 필요로 하는 연산(IM2COL_3D)이 없습니다. audio.cpp의 CUDA 빌드에서는 실행됩니다.",
   "jobs.audiocpp_server_lost": "이 모델을 실행하는 중 audio.cpp가 멈췄습니다. 대부분 GPU 메모리 부족 때문입니다. 설정을 줄이거나 다른 버전을 사용해 보세요.",
-  "models.audiocpp_auk_vulkan": "audio.cpp의 Vulkan 백엔드에서는 AuK가 잡음만 출력합니다(v0.9.8-mr3). audio.cpp의 CUDA 빌드에서는 실행됩니다.",
+  "models.audiocpp_auk_vulkan": "audio.cpp의 Vulkan 백엔드에서는 AuK가 잡음만 출력합니다. audio.cpp의 CUDA 빌드에서는 실행됩니다.",
   "models.audiocpp_support_tabs": "audio.cpp 지원",
   "models.audiocpp_tab_supported": "지원",
   "models.audiocpp_tab_unsupported": "미지원",
@@ -3741,5 +3741,14 @@
   "Spacing": "간격",
   "Compact shows more at once.": "좁게 하면 한 번에 더 많이 보입니다.",
   "Roomy": "넓게",
-  "Not rounded": "각지게"
+  "Not rounded": "각지게",
+  "Subtitles": "자막",
+  "For subtitles, turn on “{name}” and run it again.": "자막을 만들려면 “{name}”을(를) 켜고 다시 실행하세요.",
+  "Render with YuE2": "YuE2로 연주",
+  "ACE Music writes the song and YuE2 plays it: two models, one after the other.": "ACE Music이 곡을 쓰고 YuE2가 연주합니다. 두 모델을 차례로 사용합니다.",
+  "Keep the closest voice": "가장 비슷한 목소리 남기기",
+  "Speaks the text several times and keeps the recording that sounds most like the voice. Takes that many times longer.": "텍스트를 여러 번 읽고 원래 목소리와 가장 비슷한 녹음을 남깁니다. 횟수만큼 시간이 더 걸립니다.",
+  "Best of 2": "2개 중 최고",
+  "Best of 3": "3개 중 최고",
+  "Best of 5": "5개 중 최고"
 }

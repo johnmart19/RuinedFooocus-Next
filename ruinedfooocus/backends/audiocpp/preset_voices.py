@@ -30,10 +30,8 @@ def kokoro() -> str | None:
     """The installed Kokoro package's text-to-speech id, or None."""
     from ruinedfooocus.backends.audiocpp import models
 
-    for entry in models.installed_models(("tts",)):
-        if entry["family"] == FAMILY:
-            return entry["id"]
-    return None
+    found = models.installed_packages("tts", FAMILY)
+    return f"{found[0]}@tts" if found else None
 
 
 def choices() -> list[dict]:

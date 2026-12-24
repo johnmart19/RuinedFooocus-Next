@@ -314,12 +314,21 @@ not (`ruinedfooocus/backends/audiocpp/`):
   and the model config built by `server._entry` (adapter values must reach the
   native session config). Page flows cover clearing options, switching models
   with incompatible saved settings and preset/Gallery reuse round trips;
-  `--specs <folder>` runs everything against another spec set (audio.cpp main).
+  `--specs <folder>` runs everything against another spec set (audio.cpp main);
+  `--part 1/8` checks a share of the families, so all parts can run at once.
   Evidence is counted separately: frontend payloads, backend preflight, executed
   pipeline runs, task-type pipeline tests and live GPU runs (with revision,
   runtime and date).
+- **Two models in one job** (`models._own_options`, carried out by the pipeline and
+  never sent to audio.cpp; shown when the second model is installed):
+  `keep_closest` clones 2, 3 or 5 times and a speaker encoder (WeSpeaker, ReDimNet)
+  keeps the recording most similar to the voice; `render_with` hands ACE Music's
+  semantic codes to YuE2. These follow audio.cpp's `verified_voice_cloning` and
+  `ace_music_yue2` pipelines.
+- **Subtitles** (`frontend/src/lib/subtitles.ts`): cues from a transcript's word
+  times, else its segments or speaker turns, saved as SRT or WebVTT.
 - **Runtime:** with `--cpu` or the global CPU setting audio.cpp runs on its CPU
-  backend; a CPU choice for images alone (including Automatic on an Intel iGPU
+  backend, with a thread per core; a CPU choice for images alone (including Automatic on an Intel iGPU
   without XPU) leaves it on its GPU build. RF frees ComfyUI's
   VRAM before an audio.cpp job and stops the server before other GPU work.
   eSpeak-ng (for Kokoro and other phonemizing models) comes from `espeakng-loader`.

@@ -236,6 +236,73 @@ def _seed(gen_data) -> int:
     return gen_data["seed"]
 
 
+def _closest_take(server_id, request, first, takes, seed, infer, stopped, cache):
+    """The recording closest to the cloned voice out of ``takes``, and a line that says
+    how close it is. One installed speaker encoder compares them all."""
+    from ruinedfooocus.backends.audiocpp import models, server
+
+    results = [first]
+    for number in range(1, takes):
+        again = {**request, "seed": ((seed or 0) + number) % 2**31}
+        results.append(infer(server.run_task, server_id, again, stopped))
+    encoder = f"{models.installed_for('speaker')[0]}@speaker"
+
+    def voice(path):
+        """The fingerprint of a recording's first seconds."""
+        made = []
+        try:
+            wav, created = server.to_wav(path, cache, rate=models.ANALYSIS_RATE, mono=True)
+            if created:
+                made.append(wav)
+            short = server.first_seconds(wav, models.SPEAKER_SECONDS, cache)
+            if short:
+                made.append(short)
+            one = {"audio": str((short or wav).resolve())}
+            return server.voice_embedding(infer(server.run_task, encoder, one, stopped))
+        finally:
+            for item in made:
+                item.unlink(missing_ok=True)
+
+    wanted = voice(Path(request["voice_ref"]))
+    scores = []
+    for result in results:
+        paths, _ = server.decode_task_outputs(result, cache, prefix="take")
+        try:
+            scores.append(server.similarity(wanted, voice(paths[0])) if paths else -1.0)
+        finally:
+            for path in paths:
+                path.unlink(missing_ok=True)
+    best = max(range(len(scores)), key=scores.__getitem__)
+    percent = max(0.0, scores[best]) * 100
+    return results[best], f"Closest of {takes} recordings. Similarity to the voice: {percent:.0f}%."
+
+
+def _render_song(renderer, request, composed, infer, stopped, cache):
+    """YuE2's recording of the song ACE Music composed, from its semantic codes."""
+    from ruinedfooocus.backends.audiocpp import server
+
+    paths = server.save_data_artifacts(composed, cache, "song")
+    codes = next((path for path in paths if path.suffix == ".json"), None)
+    try:
+        if codes is None:
+            raise RuntimeError("ACE Music returned no song for YuE2 to render.")
+        style = request.get("text") or ""
+        song = {
+            "text": style,
+            "options": {
+                "style": style,
+                "lyrics": (request.get("options") or {}).get("lyrics") or "",
+                "semantic_codes_file": str(codes.resolve()),
+            },
+        }
+        if "seed" in request:
+            song["seed"] = request["seed"]
+        return infer(server.run_task, renderer, song, stopped)
+    finally:
+        for path in paths:
+            path.unlink(missing_ok=True)
+
+
 def _required_rate(error) -> int | None:
     """The input rate an audio.cpp model asked for in its error, or None."""
     found = re.search(r"sample rate mismatch: expected (\d{4,6})", str(error))
@@ -333,6 +400,17 @@ class pipeline:
             for option in settings["options"]
             if option.get("field") and option["name"] in options
         }
+        # What RF does itself with a second model never reaches audio.cpp.
+        renderer = options.pop(models.RENDER_WITH, models.NO_MODEL)
+        renderer = None if renderer == models.NO_MODEL else f"{renderer}@music"
+        takes = str(options.pop(models.KEEP_CLOSEST, ""))
+        takes = int(takes.rsplit(" ", 1)[1]) if takes.startswith("Best of ") else 1
+        if renderer:
+            wanted = str(gen_data.get("prompt") or "")
+            if problems := models.validate(renderer, {"style": wanted}):
+                raise ValueError(" ".join(problems))
+            # ACE Music hands over the song as codes; YuE2 makes the sound.
+            options["stop_after"] = "semantic"
         session, load = session_scopes(gen_data, settings)
         options.update(adapter_request(gen_data, settings))
         # Options RF sets for this task (FireRedTTS3's voice_design template).
@@ -615,6 +693,21 @@ class pipeline:
                 except InterruptedError:
                     worker.check_interrupt(gen_data)  # reports the job as cancelled
                     raise
+            closest = None
+            if takes > 1 and not streaming and "voice_ref" in request:
+                try:
+                    result, closest = _closest_take(
+                        server_id, request, result, takes, seed, infer, stopped, cache
+                    )
+                except InterruptedError:
+                    worker.check_interrupt(gen_data)  # reports the job as cancelled
+                    raise
+            if renderer:
+                try:
+                    result = _render_song(renderer, request, result, infer, stopped, cache)
+                except InterruptedError:
+                    worker.check_interrupt(gen_data)  # reports the job as cancelled
+                    raise
             # Data the model returns besides its result (speaker probabilities,
             # embeddings): saved in outputs and named with the result.
             outputs = Path(shared.path_manager.model_paths.get("temp_outputs_path") or cache)
@@ -662,13 +755,15 @@ class pipeline:
                     for path in files
                 ]
             out_paths, out_text = server.decode_task_outputs(result, cache, prefix=task or "task")
-            report(out_text)
-            early_yue2_export = (
-                settings["family_id"] == "yue2"
+            report("\n\n".join(part for part in (out_text, closest) if part))
+            # A song's score or codes alone, when that is what was asked for.
+            score_only = (
+                settings["family_id"] in ("yue2", "ace_music")
+                and not renderer
                 and options.get("stop_after") in ("abc", "semantic")
                 and any(path.is_file() for path in exports)
             )
-            if not out_paths and not out_text and not early_yue2_export:
+            if not out_paths and not out_text and not score_only:
                 raise RuntimeError("audio.cpp returned no audio or text output.")
             if callback is not None:
                 callback(1, 0, 0, 1, None)

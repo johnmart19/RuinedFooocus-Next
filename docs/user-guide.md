@@ -552,6 +552,15 @@ already installed. In Offline mode, install those files before running the job.
   Video** models (LatentSync, LiveAvatar, FlashHead, TalkingHead, Ditto) animate a
   portrait image or video from the open speech clip and return an MP4 with that
   audio.
+- **Subtitles:** after transcribing a recording or a video, **Subtitles (SRT)** and
+  **Subtitles (VTT)** save its text as subtitles with the video's name. The model must
+  return times: if the buttons are missing, turn on the option the panel names and run
+  it again.
+- **Keep the closest voice** (voice cloning, with a speaker model such as WeSpeaker
+  installed): speaks the text 2, 3 or 5 times and keeps the recording that sounds most
+  like the voice. The result says how similar it is.
+- **Render with YuE2** (ACE Music, with YuE2 installed): ACE Music writes the song and
+  YuE2 plays it.
 - **Languages:** the model list shows what each model speaks (Irodori:
   Japanese; Kokoro: 9 languages; Fish Drama 3: any language), the full list is
   under the picker, and **Language** is a dropdown of the model's own languages.

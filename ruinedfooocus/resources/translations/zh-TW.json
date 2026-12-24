@@ -2209,7 +2209,7 @@
   "models.audiocpp_liveavatar_vulkan": "此套件的 NVFP4 權重與影片 VAE 需要 audio.cpp 的 CUDA 版本：在 Vulkan 上無法配置其 VAE 緩衝區。",
   "models.audiocpp_ditto_vulkan": "audio.cpp 的 Vulkan 後端缺少此模型渲染器所需的運算（IM2COL_3D）；它可在 audio.cpp 的 CUDA 版本上執行。",
   "jobs.audiocpp_server_lost": "執行此模型時 audio.cpp 停止了，通常是顯示記憶體不足：請嘗試較小的設定或其他版本的模型。",
-  "models.audiocpp_auk_vulkan": "audio.cpp 的 Vulkan 後端對 AuK 只輸出雜訊（v0.9.8-mr3）；它可在 audio.cpp 的 CUDA 版本上執行。",
+  "models.audiocpp_auk_vulkan": "audio.cpp 的 Vulkan 後端對 AuK 只輸出雜訊；它可在 audio.cpp 的 CUDA 版本上執行。",
   "models.audiocpp_support_tabs": "audio.cpp 支援情況",
   "models.audiocpp_tab_supported": "支援",
   "models.audiocpp_tab_unsupported": "不支援",
@@ -3741,5 +3741,14 @@
   "Spacing": "間距",
   "Compact shows more at once.": "緊湊模式一次顯示更多內容。",
   "Roomy": "寬鬆",
-  "Not rounded": "直角"
+  "Not rounded": "直角",
+  "Subtitles": "字幕",
+  "For subtitles, turn on “{name}” and run it again.": "要產生字幕，請開啟「{name}」後重新執行。",
+  "Render with YuE2": "用 YuE2 演奏",
+  "ACE Music writes the song and YuE2 plays it: two models, one after the other.": "ACE Music 寫歌，YuE2 演奏：依序使用兩個模型。",
+  "Keep the closest voice": "保留最相似的聲音",
+  "Speaks the text several times and keeps the recording that sounds most like the voice. Takes that many times longer.": "將文字朗讀多次，保留最接近原聲的錄音。耗時依次數成倍增加。",
+  "Best of 2": "2 次中取最佳",
+  "Best of 3": "3 次中取最佳",
+  "Best of 5": "5 次中取最佳"
 }

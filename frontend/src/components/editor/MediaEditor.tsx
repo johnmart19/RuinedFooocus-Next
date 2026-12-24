@@ -3,10 +3,12 @@ import { firstMediaWorkflow, sourceRoleFor } from "@/lib/mediaSourceRole";
 import { goalOf, goalsOf, mediaGoals, modelName } from "@/lib/mediaGoals";
 import { MediaGoals } from "@/components/editor/MediaGoals";
 import { TimedResult, type TimedDetails } from "@/components/media/TimedResult";
+import { subtitleCues, subtitleFile, subtitleName } from "@/lib/subtitles";
 import { OptionGroups } from "@/components/templates/OptionGroups";
 import { PlayWhileGenerating, StreamingStatus } from "@/components/media/StreamPlayback";
 import {
   Box,
+  Captions,
   Copy,
   Download,
   FileMusic,
@@ -494,6 +496,9 @@ export function MediaEditor({
 
   const results = job?.status === "completed" ? job.images || [] : [];
   const transcript = job?.status === "completed" ? (job.text || "").trim() : "";
+  const transcribed = jobRow?.tasks[0] === "Speech Recognition";
+  const cues = transcript && transcribed ? subtitleCues(job?.details) : [];
+  const timesOption = jobRow?.options.find((option) => option.name === "return_timestamps");
   // Controls that apply now (an adapter's strength shows once an adapter is chosen).
   const read = row ? editorReader(row, values, optionGroup) : () => undefined;
   const shown = row ? shownOptions(row.options, read) : [];
@@ -632,11 +637,41 @@ export function MediaEditor({
                     ? t("Recognized text")
                     : `${t("Result")} · ${t(jobRow.tasks[0] || "")}`}
               </span>
-              <button type="button" onClick={() => void actions.copy(transcript)} className={QUIET}>
-                <Copy className="w-3.5 h-3.5" />
-                {t("Copy")}
-              </button>
+              <span className="flex flex-wrap items-center justify-end gap-1">
+                {cues.length > 0 &&
+                  (["srt", "vtt"] as const).map((format) => (
+                    <button
+                      key={format}
+                      type="button"
+                      onClick={() =>
+                        void actions.saveBytes(
+                          new TextEncoder().encode(subtitleFile(cues, format)),
+                          subtitleName(source?.path, format),
+                        )
+                      }
+                      className={QUIET}
+                    >
+                      <Captions className="w-3.5 h-3.5" />
+                      {t("Subtitles")} ({format.toUpperCase()})
+                    </button>
+                  ))}
+                <button
+                  type="button"
+                  onClick={() => void actions.copy(transcript)}
+                  className={QUIET}
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  {t("Copy")}
+                </button>
+              </span>
             </div>
+            {transcribed && cues.length === 0 && timesOption && (
+              <p className="rf-hint">
+                {t("For subtitles, turn on “{name}” and run it again.", {
+                  name: t(timesOption.label),
+                })}
+              </p>
+            )}
             <TimedResult
               text={transcript}
               details={job?.details}

@@ -2209,7 +2209,7 @@
   "models.audiocpp_liveavatar_vulkan": "Bu paketin NVFP4 ağırlıkları ve video VAE'si audio.cpp'nin CUDA sürümünü gerektirir: Vulkan'da VAE arabelleği ayrılamıyor.",
   "models.audiocpp_ditto_vulkan": "audio.cpp'nin Vulkan arka ucunda bu modelin işleyicisinin ihtiyaç duyduğu bir işlem (IM2COL_3D) yok; audio.cpp'nin CUDA sürümüyle çalışır.",
   "jobs.audiocpp_server_lost": "audio.cpp bu modeli çalıştırırken durdu, çoğunlukla GPU belleği yetmediği için: daha küçük ayarlar veya modelin başka bir sürümünü deneyin.",
-  "models.audiocpp_auk_vulkan": "audio.cpp'nin Vulkan arka ucu AuK için yalnızca gürültü üretiyor (v0.9.8-mr3); audio.cpp'nin CUDA sürümüyle çalışır.",
+  "models.audiocpp_auk_vulkan": "audio.cpp'nin Vulkan arka ucu AuK için yalnızca gürültü üretiyor; audio.cpp'nin CUDA sürümüyle çalışır.",
   "models.audiocpp_support_tabs": "audio.cpp desteği",
   "models.audiocpp_tab_supported": "Destekleniyor",
   "models.audiocpp_tab_unsupported": "Desteklenmiyor",
@@ -3741,5 +3741,14 @@
   "Spacing": "Boşluklar",
   "Compact shows more at once.": "Sıkışık düzen bir kerede daha fazlasını gösterir.",
   "Roomy": "Ferah",
-  "Not rounded": "Köşeli"
+  "Not rounded": "Köşeli",
+  "Subtitles": "Altyazılar",
+  "For subtitles, turn on “{name}” and run it again.": "Altyazı için “{name}” seçeneğini açıp yeniden çalıştırın.",
+  "Render with YuE2": "YuE2 ile çal",
+  "ACE Music writes the song and YuE2 plays it: two models, one after the other.": "Şarkıyı ACE Music yazar, YuE2 çalar: art arda iki model.",
+  "Keep the closest voice": "En benzer sesi sakla",
+  "Speaks the text several times and keeps the recording that sounds most like the voice. Takes that many times longer.": "Metni birkaç kez okur ve sese en çok benzeyen kaydı saklar. O kadar kat daha uzun sürer.",
+  "Best of 2": "2 denemenin en iyisi",
+  "Best of 3": "3 denemenin en iyisi",
+  "Best of 5": "5 denemenin en iyisi"
 }

@@ -2209,7 +2209,7 @@
   "models.audiocpp_liveavatar_vulkan": "I pesi NVFP4 e il VAE video di questo pacchetto richiedono la build CUDA di audio.cpp: su Vulkan il buffer del VAE non può essere allocato.",
   "models.audiocpp_ditto_vulkan": "Al backend Vulkan di audio.cpp manca un'operazione richiesta dal renderer di questo modello (IM2COL_3D); funziona con la build CUDA di audio.cpp.",
   "jobs.audiocpp_server_lost": "audio.cpp si è fermato durante questo modello, quasi sempre per memoria GPU esaurita: prova impostazioni più piccole o un'altra versione del modello.",
-  "models.audiocpp_auk_vulkan": "Il backend Vulkan di audio.cpp restituisce solo rumore per AuK (v0.9.8-mr3); funziona con la build CUDA di audio.cpp.",
+  "models.audiocpp_auk_vulkan": "Il backend Vulkan di audio.cpp restituisce solo rumore per AuK; funziona con la build CUDA di audio.cpp.",
   "models.audiocpp_support_tabs": "Supporto audio.cpp",
   "models.audiocpp_tab_supported": "Supportati",
   "models.audiocpp_tab_unsupported": "Non supportati",
@@ -3741,5 +3741,14 @@
   "Spacing": "Spaziatura",
   "Compact shows more at once.": "Compatto mostra più contenuti insieme.",
   "Roomy": "Ampio",
-  "Not rounded": "Squadrati"
+  "Not rounded": "Squadrati",
+  "Subtitles": "Sottotitoli",
+  "For subtitles, turn on “{name}” and run it again.": "Per i sottotitoli, attiva «{name}» ed esegui di nuovo.",
+  "Render with YuE2": "Riproduci con YuE2",
+  "ACE Music writes the song and YuE2 plays it: two models, one after the other.": "ACE Music scrive la canzone e YuE2 la suona: due modelli, uno dopo l'altro.",
+  "Keep the closest voice": "Tieni la voce più simile",
+  "Speaks the text several times and keeps the recording that sounds most like the voice. Takes that many times longer.": "Legge il testo più volte e tiene la registrazione più simile alla voce. Richiede altrettante volte più tempo.",
+  "Best of 2": "Il migliore di 2",
+  "Best of 3": "Il migliore di 3",
+  "Best of 5": "Il migliore di 5"
 }

@@ -308,7 +308,11 @@ class AudioCppContractTests(unittest.TestCase):
 
     def test_a_model_brings_the_other_models_it_loads(self):
         codec = {"family": "miocodec", "packages": [{"id": "miocodec_q8_0"}]}
-        vad = {"family": "firered_vad", "packages": [{"id": "firered_vad_f32"}]}
+        vad = {
+            "family": "firered_vad",
+            "tasks": ["vad"],
+            "packages": [{"id": "firered_vad_f32"}],
+        }
         miotts = {"family": "miotts", "packages": [{"id": "miotts_q8"}]}
         asr = {
             "family": "sense_asr",

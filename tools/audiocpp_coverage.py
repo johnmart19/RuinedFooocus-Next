@@ -16,6 +16,7 @@ as installed (no weights needed). For every package/task RF routes it then:
      invalid values the backend refuses.
 
     venv/Scripts/python.exe tools/audiocpp_coverage.py [--json out.json] [--markdown out.md]
+                                                       [--part 1/6]
 
 Evidence, from weakest to strongest:
   declared      a spec lists the family, package or task
@@ -34,11 +35,13 @@ import collections
 import functools
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import wave
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -46,7 +49,14 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from ruinedfooocus.backends.audiocpp import models, runtime  # noqa: E402
+# RF's app state writes its settings when it loads: into a folder of this run's own, not
+# the user's (and parts running at once would fail on one another's files).
+_DATA = tempfile.TemporaryDirectory(prefix="rf-coverage-", ignore_cleanup_errors=True)
+os.environ["RF_DATA_DIR"] = _DATA.name
+
+from ruinedfooocus.backends.audiocpp import models, runtime, server  # noqa: E402
+
+runtime.root = lambda: ROOT / "repositories" / "audio.cpp"  # The user's installed release.
 
 # Package/task pairs run end to end on a real model through the app.
 LIVE = {
@@ -127,7 +137,7 @@ LIVE = {
 STALE = "old_setting_from_a_preset"
 # The server's own request schema (GET /openapi.json of the installed release),
 # an oracle independent of RF's option layer.
-CONTRACT = ROOT / "tests" / "fixtures" / "audiocpp_openapi_v0.9.8-mr3-acemusic.json"
+CONTRACT = ROOT / "tests" / "fixtures" / "audiocpp_openapi_v0.9.9.json"
 
 
 def flow_cases(entries, cases):
@@ -278,6 +288,7 @@ def declared_rows(specs, real_installed):
 # --- case generation --------------------------------------------------------------
 
 DATA_HEADERS = {
+    ".mid": b"MThd\0\0\0\6\0\0\0\1\0\x60",
     ".npy": b"\x93NUMPY\x01\x00v\x00{'descr': '<f4', 'fortran_order': False, 'shape': (4,), }"
     + b" " * 40,
     ".safetensors": (2).to_bytes(8, "little") + b"{}",
@@ -306,7 +317,8 @@ class Files:
         suffix = MEDIA_FILES.get(accept) or (accept.split(",")[0] if accept else ".bin")
         if suffix not in self.made:
             path = self.folder / f"fixture{suffix}"
-            path.write_bytes(DATA_HEADERS.get(suffix, b"RIFF0000WAVEdata"))
+            if not path.is_file():  # The recording (fixture.wav) is a real one.
+                path.write_bytes(DATA_HEADERS.get(suffix, b"RIFF0000WAVEdata"))
             self.made[suffix] = str(path)
         return [self.made[suffix]] if option.get("list") else self.made[suffix]
 
@@ -395,7 +407,7 @@ def requirements(entry, files):
     options = options_of(entry)
     for option in options:
         target = option["targets"][0]
-        if option.get("required"):
+        if option.get("required") or "This model needs them." in (option.get("info") or ""):
             values[(target["template"], target["key"])] = valid_value(option, files)
     for option in options:
         other = re.search(r"provide this or (\w+)", option.get("info") or "", re.I)
@@ -591,7 +603,10 @@ def executed_checks(entries, cases, results, files_folder, contract):
     wav = files_folder / "fixture.wav"
     wav64 = base64.b64encode(wav.read_bytes()).decode()
     frames = {"format": "rgb24", "width": "2", "height": "2", "frames": "1", "fps": "25"}
+    voice = base64.b64encode(b"\0\0\x80?").decode()  # One float32: 1.0.
     replies = {
+        "speaker": {"artifacts": [{"kind": "speaker_embedding", "payload": voice}]},
+        "song": {"artifacts": [{"id": "semantic.json", "kind": "semantic", "payload": "WzFd"}]},
         "audio": {"audio": wav64},
         "text": {"text": "ok"},
         "midi": {"artifacts": [{"id": "m", "kind": "midi", "payload": "TVRoZA=="}]},
@@ -638,7 +653,8 @@ def executed_checks(entries, cases, results, files_folder, contract):
             for scope in ("request", "session", "load")
         }
         settings = models.model_settings(ref)
-        reply = replies[settings["output"]]
+        speaker = settings["task"] == "speaker"
+        reply = replies["speaker" if speaker else settings["output"]]
         listed = next(e for e in models.installed_models(models.ALL_TASKS) if e["id"] == ref)
         picked = [
             c
@@ -659,9 +675,17 @@ def executed_checks(entries, cases, results, files_folder, contract):
             }
             bodies = []
 
-            def post(url, json=None, stream=False, timeout=None, bodies=bodies, reply=reply):
+            def post(
+                url, json=None, stream=False, timeout=None, bodies=bodies, reply=reply, ref=ref
+            ):
+                model = str((json or {}).get("model") or "")
+                if model.endswith("@speaker") and ref != model:
+                    return Reply(replies["speaker"], url)  # RF's own voice comparison.
+                if not model.startswith(ref.split("@")[0]) and model:
+                    return Reply(reply, url)  # The second model of a pair.
                 bodies.append((url, json))
-                return Reply(reply, url)
+                paired = ((json.get("request") or {}).get("options") or {}).get("stop_after")
+                return Reply(replies["song"] if paired == "semantic" else reply, url)
 
             server._SESSIONS.clear()
             with (
@@ -761,13 +785,13 @@ def _raw_problem(entry, value):
     return None if isinstance(value, str) else f"spec type is {kind}"
 
 
-def collect():
+def collect(part=None):
     # Found before the checks below stand in for FFmpeg.
     node = shutil.which("node") or shutil.which("node.exe")
     if node is None:
         raise SystemExit("Node is needed to build payloads with the frontend's code.")
     specs = runtime.specs()
-    default = ROOT / "models" / "audio_cpp"
+    default = ROOT / "models" / "audio" / "audio_cpp"
     with patch(
         "ruinedfooocus.app.state.path_manager",
         SimpleNamespace(model_paths={"audio_cpp_path": str(default)}),
@@ -782,7 +806,9 @@ def collect():
         folder = Path(temp)
         files_folder = folder / "files"
         files_folder.mkdir()
-        (files_folder / "fixture.wav").write_bytes(b"RIFF0000WAVEdata")
+        with wave.open(str(files_folder / "fixture.wav"), "wb") as clip:
+            clip.setparams((1, 2, 16000, 0, "NONE", ""))
+            clip.writeframes(b"\0" * 16000)
         manager = SimpleNamespace(
             model_paths={
                 "audio_cpp_path": str(folder / "models"),
@@ -794,12 +820,16 @@ def collect():
             patch("ruinedfooocus.app.state.path_manager", manager, create=True),
             patch.object(models, "is_installed", return_value=True),
             patch.object(runtime, "status", return_value={"phase": "ready"}),
+            patch.object(runtime, "installed", return_value=runtime.installed()),
             patch.object(models.shutil, "which", return_value="ffmpeg"),
             # The specs and simulated installs do not change during a run: look up
             # packages and dependency choices once instead of scanning every time.
             patch.object(runtime, "specs", return_value=specs),
             patch.object(models, "find_package", functools.lru_cache(None)(models.find_package)),
             patch.object(models, "installed_for", functools.lru_cache(None)(models.installed_for)),
+            patch.object(models, "adapters", functools.lru_cache(None)(models.adapters)),
+            patch.object(models, "convert_downloaded"),  # There are no weights to convert.
+            patch.object(server, "too_large", functools.lru_cache(None)(server.too_large)),
             patch(
                 "ruinedfooocus.server.routes.media._allowed_roots",
                 return_value=[files_folder.resolve()],
@@ -807,6 +837,10 @@ def collect():
         ):
             make_adapter_fixtures(specs)
             rows = declared_rows(specs, real_installed)
+            if part:
+                index, of = part
+                families = [spec["family"] for spec in specs][index - 1 :: of]
+                rows = [row for row in rows if row["family"] in families]
             pairs = {f"{r['package']}@{r['task']}" for r in rows if r["routed"]}
             entries = serialize(pairs)
             files = Files(files_folder)
@@ -940,7 +974,14 @@ def main():
         help="check another model_specs folder (e.g. audio.cpp main) instead of the "
         "installed release's; its new options are checked like the installed ones",
     )
+    parser.add_argument(
+        "--part",
+        type=lambda text: tuple(int(number) for number in text.split("/")),
+        help="check only a share of the families, e.g. 2/6: run all parts at once to save time",
+    )
     args = parser.parse_args()
+    if args.part and not (len(args.part) == 2 and 1 <= args.part[0] <= args.part[1]):
+        parser.error("--part needs a number and a total, e.g. 2/6")
     # RF's app state reads the command line on import; it gets none of ours.
     sys.argv = sys.argv[:1]
     sys.stdout.reconfigure(encoding="utf-8")
@@ -953,7 +994,7 @@ def main():
     if not runtime.specs():
         print("audio.cpp is not installed: no specs to check.")
         return 1
-    specs, rows, counts, unserialized = collect()
+    specs, rows, counts, unserialized = collect(args.part)
     found = summary(specs, rows, counts, unserialized)
     text = markdown(found, rows)
     print(text)

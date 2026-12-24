@@ -2209,7 +2209,7 @@
   "models.audiocpp_liveavatar_vulkan": "Les poids NVFP4 et le VAE vidéo de ce paquet nécessitent la version CUDA d'audio.cpp : sous Vulkan, son tampon VAE ne peut pas être alloué.",
   "models.audiocpp_ditto_vulkan": "Il manque au backend Vulkan d'audio.cpp une opération dont le moteur de rendu de ce modèle a besoin (IM2COL_3D) ; il fonctionne avec la version CUDA d'audio.cpp.",
   "jobs.audiocpp_server_lost": "audio.cpp s'est arrêté pendant ce modèle, le plus souvent faute de mémoire GPU : essayez des réglages plus petits ou une autre version du modèle.",
-  "models.audiocpp_auk_vulkan": "Le backend Vulkan d'audio.cpp ne renvoie que du bruit pour AuK (v0.9.8-mr3) ; il fonctionne avec la version CUDA d'audio.cpp.",
+  "models.audiocpp_auk_vulkan": "Le backend Vulkan d'audio.cpp ne renvoie que du bruit pour AuK ; il fonctionne avec la version CUDA d'audio.cpp.",
   "models.audiocpp_support_tabs": "Prise en charge audio.cpp",
   "models.audiocpp_tab_supported": "Pris en charge",
   "models.audiocpp_tab_unsupported": "Non pris en charge",
@@ -3741,5 +3741,14 @@
   "Spacing": "Espacement",
   "Compact shows more at once.": "Compact affiche plus de contenu à la fois.",
   "Roomy": "Aéré",
-  "Not rounded": "Droits"
+  "Not rounded": "Droits",
+  "Subtitles": "Sous-titres",
+  "For subtitles, turn on “{name}” and run it again.": "Pour obtenir des sous-titres, activez « {name} » et relancez.",
+  "Render with YuE2": "Rendu avec YuE2",
+  "ACE Music writes the song and YuE2 plays it: two models, one after the other.": "ACE Music écrit la chanson et YuE2 la joue : deux modèles, l'un après l'autre.",
+  "Keep the closest voice": "Garder la voix la plus proche",
+  "Speaks the text several times and keeps the recording that sounds most like the voice. Takes that many times longer.": "Lit le texte plusieurs fois et garde l'enregistrement le plus proche de la voix. Prend autant de fois plus de temps.",
+  "Best of 2": "Meilleur sur 2",
+  "Best of 3": "Meilleur sur 3",
+  "Best of 5": "Meilleur sur 5"
 }

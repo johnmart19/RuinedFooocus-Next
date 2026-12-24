@@ -154,11 +154,23 @@ def _gpu_memory() -> int | None:
         return None
 
 
+def _threads() -> int:
+    """A thread per core for models on the processor: audio.cpp's default of 4 took 35 %
+    longer than 8 on an 8-core Ryzen, and 16 gained little more. Its optional
+    ``optimized_v1`` kernels are left alone: only its Linux builds have them, and there
+    speech and transcription took the same time with and without them (AVX2)."""
+    import psutil
+
+    return max(1, psutil.cpu_count(logical=False) or 4)
+
+
 def _config(port, entries, chosen=None, keep_loaded=1):
+    chosen = chosen or backend()
     return {
+        **({"threads": _threads()} if chosen == "cpu" else {}),
         "host": "127.0.0.1",
         "port": port,
-        "backend": chosen or backend(),
+        "backend": chosen,
         "device": 0,
         "lazy_load": True,
         # One model at a time, except for Chat's voice: its speech recognizer and its
@@ -829,7 +841,8 @@ def ensure_running(
         config.write_text(
             json.dumps(_config(port, entries, chosen, keep_loaded), indent=2), encoding="utf-8"
         )
-        command = [str(server), "--config", str(config), "--log"]
+        # Without its own web page, which RF does not use and which leaves a folder behind.
+        command = [str(server), "--config", str(config), "--no-ui", "--log"]
         if _has_load_progress(server):
             command.extend(("--load-progress", "1"))
         _rotate_log(cache / "server.log")
@@ -1017,10 +1030,15 @@ def voice_embedding(result: dict) -> list[float]:
     raise RuntimeError("audio.cpp returned no voice to compare: the recording may be too short.")
 
 
+def similarity(first: list[float], second: list[float]) -> float:
+    """The cosine similarity of two voices' fingerprints (from one encoder)."""
+    return sum(a * b for a, b in zip(first, second, strict=True))
+
+
 def same_voice(first: list[float], second: list[float], limits) -> str:
     """Whether two fingerprints of one encoder are the same voice, from their cosine
     similarity: ``limits`` are (different below, same from)."""
-    score = sum(a * b for a, b in zip(first, second, strict=True))
+    score = similarity(first, second)
     different, same = limits
     answer = (
         "Probably the same voice."
