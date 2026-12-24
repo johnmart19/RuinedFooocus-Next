@@ -3340,7 +3340,7 @@
   "tools.process_image": "Bildwerkzeuge: hochskalieren, Hintergrund entfernen, Gesichter restaurieren...",
   "tools.upscale": "Ein Bild hochskalieren",
   "tools.review": "Ein Bild ansehen und es oder seine Fehler beschreiben",
-  "tools.propose": "Einen Prompt für die Erstellen-Seite vorschlagen",
+  "tools.propose": "Einen Prompt für die Seite „Bilder“ vorschlagen",
   "tools.list_media": "Video-, 3D- und Audiomodelle auflisten",
   "tools.video": "Ein Video erstellen",
   "tools.3d": "Ein 3D-Modell erstellen",

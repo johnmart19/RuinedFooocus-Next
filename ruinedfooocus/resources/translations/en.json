@@ -3340,7 +3340,7 @@
   "tools.process_image": "Image tools: upscale, remove background, restore faces...",
   "tools.upscale": "Upscale a picture",
   "tools.review": "Look at a picture and describe it or its issues",
-  "tools.propose": "Suggest a prompt for the Create page",
+  "tools.propose": "Suggest a prompt for the Images page",
   "tools.list_media": "List video, 3D and audio models",
   "tools.video": "Make a video",
   "tools.3d": "Make a 3D model",

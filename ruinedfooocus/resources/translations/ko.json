@@ -3340,7 +3340,7 @@
   "tools.process_image": "이미지 도구: 업스케일, 배경 제거, 얼굴 복원 등",
   "tools.upscale": "그림 업스케일",
   "tools.review": "그림을 보고 내용이나 문제를 설명",
-  "tools.propose": "만들기 페이지용 프롬프트 제안",
+  "tools.propose": "이미지 페이지용 프롬프트 제안",
   "tools.list_media": "비디오, 3D, 오디오 모델 목록",
   "tools.video": "비디오 만들기",
   "tools.3d": "3D 모델 만들기",

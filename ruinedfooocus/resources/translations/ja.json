@@ -3340,7 +3340,7 @@
   "tools.process_image": "画像ツール：拡大、背景除去、顔の修復など",
   "tools.upscale": "画像を拡大",
   "tools.review": "画像を見て内容や問題点を説明",
-  "tools.propose": "作成ページ用のプロンプトを提案",
+  "tools.propose": "画像ページ用のプロンプトを提案",
   "tools.list_media": "動画・3D・音声モデルの一覧",
   "tools.video": "動画を作成",
   "tools.3d": "3D モデルを作成",

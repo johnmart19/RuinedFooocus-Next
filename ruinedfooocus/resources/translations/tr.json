@@ -3340,7 +3340,7 @@
   "tools.process_image": "Görsel araçları: büyütme, arka plan kaldırma, yüz onarma...",
   "tools.upscale": "Bir resmi büyütme",
   "tools.review": "Bir resme bakıp onu veya sorunlarını anlatma",
-  "tools.propose": "Oluştur sayfası için istem önerme",
+  "tools.propose": "Görseller sayfası için prompt öner",
   "tools.list_media": "Video, 3D ve ses modellerini listeleme",
   "tools.video": "Video oluşturma",
   "tools.3d": "3B model oluşturma",

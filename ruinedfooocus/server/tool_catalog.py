@@ -46,7 +46,7 @@ _ROWS = [
     ),
     (
         "propose_create_prompt",
-        "Suggest a prompt for the Create page",
+        "Suggest a prompt for the Images page",
         "propose_create_prompt",
         None,
         None,

@@ -3340,7 +3340,7 @@
   "tools.process_image": "Herramientas de imagen: ampliar, quitar el fondo, restaurar caras...",
   "tools.upscale": "Ampliar una imagen",
   "tools.review": "Mirar una imagen y describirla o sus fallos",
-  "tools.propose": "Sugerir un prompt para la página Crear",
+  "tools.propose": "Sugerir un prompt para la página Imágenes",
   "tools.list_media": "Listar modelos de vídeo, 3D y audio",
   "tools.video": "Crear un vídeo",
   "tools.3d": "Crear un modelo 3D",

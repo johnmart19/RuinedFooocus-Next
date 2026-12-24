@@ -3340,7 +3340,7 @@
   "tools.process_image": "Narzędzia obrazu: powiększanie, usuwanie tła, naprawa twarzy...",
   "tools.upscale": "Powiększenie obrazu",
   "tools.review": "Obejrzenie obrazu i opis jego lub jego wad",
-  "tools.propose": "Propozycja promptu dla strony Tworzenie",
+  "tools.propose": "Zaproponuj prompt na stronę Obrazy",
   "tools.list_media": "Lista modeli wideo, 3D i audio",
   "tools.video": "Tworzenie wideo",
   "tools.3d": "Tworzenie modelu 3D",

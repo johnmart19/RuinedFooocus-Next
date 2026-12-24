@@ -3340,7 +3340,7 @@
   "tools.process_image": "影像工具：放大、移除背景、修復人臉等",
   "tools.upscale": "放大圖片",
   "tools.review": "查看圖片並描述其內容或問題",
-  "tools.propose": "為建立頁面建議提示詞",
+  "tools.propose": "為「圖像」頁面建議提示詞",
   "tools.list_media": "列出影片、3D 和音訊模型",
   "tools.video": "產生影片",
   "tools.3d": "產生 3D 模型",

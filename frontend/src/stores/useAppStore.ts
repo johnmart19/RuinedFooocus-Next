@@ -778,3 +778,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 }));
+
+// The page's language, for screen readers and the browser's own fonts and line breaks.
+const nameLanguage = (locale: string) => {
+  document.documentElement.lang = locale;
+};
+nameLanguage(savedLocale);
+useAppStore.subscribe((state, before) => {
+  if (state.locale !== before.locale) nameLanguage(state.locale);
+});
