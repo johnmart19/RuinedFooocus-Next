@@ -68,10 +68,11 @@ A panel shows only what the selected model uses. Sections that can be folded sho
 
 **Make a large picture:** open **More detail and faces (Hires Fix)**, turn on **Enable two-pass Hires Fix** and use the seed of a picture you like. It draws the same picture, enlarges it and refines it. Above about 3 megapixels the refining works in overlapping tiles, so 4096×3072 stays clean and needs no more memory than a smaller one. When the workflow's speed LoRA is installed (Anima has one), the refining uses it with 4 steps: about 1½ minutes in total on an RX 7900 XTX. Use an upscaler made for the kind of picture and a denoise of about 0.3. With Turbo or another model without CFG, RF keeps that refining light, because more would smear the lines.
 
-- **Repeating pattern** (under the size, for models that can: FLUX, Krea 2, Qwen Image, Z-Image,
-  Ideogram 4, MOSS-Image, MiniMax H3 Image) lets the picture's edges fit together, for textures
-  and wallpapers: on all sides, left and right, or top and bottom. Not together with Hires Fix.
-  **Refine faces** (in the same section, also without Hires Fix) finds every face, draws it again on its own and blends it back: eyes and lines get sharper, also for small faces in a group. It works for drawings and photos. The face finder (11.5 MB) is downloaded the first time.
+**Repeating pattern** (under the size, for models that can: FLUX, Krea 2, Qwen Image, Z-Image,
+Ideogram 4, MOSS-Image, MiniMax H3 Image) lets the picture's edges fit together, for textures
+and wallpapers: on all sides, left and right, or top and bottom. Not together with Hires Fix.
+
+**Refine faces** (in the same section, also without Hires Fix) finds every face, draws it again on its own and blends it back: eyes and lines get sharper, also for small faces in a group. It works for drawings and photos. The face finder (11.5 MB) is downloaded the first time.
 
 **A 3D character from one picture with all sides:** let an image model draw the same person four times in a row (front, side in profile, back, other side) on a plain background, at 1792×896 or larger. The style **Character from all sides** writes that part of the prompt for you (Krea 2 and Ideogram draw it best). Hires Fix with **Refine faces** keeps the small faces sharp. Give that picture to the **Pixal3D** or **Hunyuan3D multi-view** workflow in **3D**: RF finds the figures, tells front, side and back apart, mirrors a missing side and hands them over. It says so when a side is missing. Crop areas you set yourself are kept. Arms held away from the body (an A-pose or T-pose) give the cleanest shape.
 
