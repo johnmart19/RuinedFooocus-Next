@@ -124,6 +124,9 @@ interface ChatModelsResponse {
   xllamacpp_backend?: string;
 }
 
+/** Whether a reply holds words: until they come it is only the thinking sign. */
+const saysSomething = (text?: string) => Boolean(text?.replace("🤔", "").trim());
+
 export const ChatPage: React.FC = () => {
   const { t } = useI18n();
   const locale = useAppStore((s) => s.locale);
@@ -712,6 +715,7 @@ export const ChatPage: React.FC = () => {
       let promptProposal: { prompt: string } | undefined;
       let latestUsage: ContextUsage | null = null;
       let cutOff = false;
+      let answering = false;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -756,6 +760,11 @@ export const ChatPage: React.FC = () => {
               accumulated = finalContent;
             }
             if (parsed?.choices?.[0]?.finish_reason === "length") cutOff = true;
+            if (!answering && (accumulatedReasoning || saysSomething(accumulated))) {
+              // The first words: the model this message loaded is ready now.
+              answering = true;
+              void refreshModels();
+            }
             setMessages((prev) => {
               const copy = [...prev];
               copy[copy.length - 1] = {
@@ -1295,18 +1304,19 @@ export const ChatPage: React.FC = () => {
   const lastMessage = messages.at(-1);
   // Before the first words the model loads or thinks. With words already there, a tool
   // makes something: the chat model is set aside meanwhile to free the GPU.
+  const hasWords = Boolean(lastMessage?.reasoning || saysSomething(lastMessage?.content));
   const waitingFor = !streaming
     ? ""
-    : !lastMessage?.content && !lastMessage?.reasoning
+    : !hasWords
       ? selectedModel && !ready
         ? `${t("Loading")} ${selectedFile}...`
         : t("Thinking...")
-      : lastMessage?.content && !activeModel
+      : saysSomething(lastMessage?.content) && !activeModel
         ? t("Making it now...")
         : "";
   const loadingState = unloading
     ? t("Unloading model…")
-    : modelBusy || (streaming && !activeModel && !lastMessage?.content)
+    : modelBusy || (streaming && !activeModel && !hasWords)
       ? t("Loading model…")
       : streaming && !activeModel
         ? t("Making it now...")
