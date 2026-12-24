@@ -214,6 +214,8 @@ def get_bootstrap(request: Request):
                 choice["needs"] = settings.get("needs") or []
                 choice["needs_views"] = bool(settings.get("needs_views"))
                 choice["accepts"] = settings.get("accepts") or []
+                if settings.get("detailed"):
+                    choice["detailed"] = True
                 choice["ways"] = settings.get("ways") or []
     except Exception:
         pass

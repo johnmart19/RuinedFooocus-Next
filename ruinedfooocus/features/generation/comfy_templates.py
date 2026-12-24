@@ -576,6 +576,9 @@ def media_fields(template):
         return row
 
     kind = template_kind(template)
+    inputs = set(found)
+    if kind == "3d" and any(n["class_type"] == "KSampler" for n in flow.prompt.values()):
+        inputs.add("seed")  # Several stages, which all take it (mesh_nodes.use_seed).
     return {
         "kind": kind,
         "template": template,
@@ -585,7 +588,7 @@ def media_fields(template):
         "duration": field("duration"),
         # The Create inputs the template takes (positive, negative, width, steps,
         # cfg...): Create hides the rest, such as size for audio and 3D.
-        "inputs": sorted(found),
+        "inputs": sorted(inputs),
     }
 
 
@@ -619,6 +622,9 @@ def media_settings(model, picked=""):
         "ways": ways,
         # A 3D model built from several sides fails on a picture that shows one.
         "needs_views": takes_views(picked or fields.get("template")),
+        # 3D: coloured, detailed models (Pixal3D, TRELLIS.2) before bare shapes.
+        "detailed": fields.get("kind") == "3d"
+        and _makes_detailed_mesh(workflow(fields["template"])),
     }
 
 
@@ -3641,6 +3647,9 @@ def options(template_id):
     from ruinedfooocus.features.generation import mesh_picture
 
     around = mesh_picture.OPTIONS if mesh_picture.applies(template_id) else ()
+    for option in result:
+        if _option_key(option["label"]) == "texture resolution":
+            option["advanced"] = True  # Set by the 3D quality; its own default is Standard's.
     return [dict(option) for option in (MESH_QUALITY_OPTION, *around)] + result
 
 

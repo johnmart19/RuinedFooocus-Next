@@ -40,6 +40,8 @@ export interface ChoiceOption {
   /** Video, audio and 3D models: whether the model can start from a prompt. */
   /** A 3D model that needs a picture showing several sides of the character. */
   needs_views?: boolean;
+  /** A 3D model with colours and fine detail (Pixal3D), not a bare shape. */
+  detailed?: boolean;
   from_prompt?: boolean;
   /** Video, audio and 3D models: input media the model always needs. */
   needs?: string[];

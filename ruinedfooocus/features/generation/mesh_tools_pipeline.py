@@ -915,7 +915,7 @@ class pipeline:
                     pass
 
         if name in ("face", "paint"):
-            from ruinedfooocus.features.generation import mesh_face, mesh_paint
+            from ruinedfooocus.features.generation import mesh_face, mesh_paint, mesh_picture
 
             def run_graph(prompt, outputs):
                 files = workflow_runner.run(
@@ -926,7 +926,9 @@ class pipeline:
                 return files
 
             if name == "paint":
-                path = mesh_paint.run(source, gen_data.get("media_image_path"), run_graph)
+                picture = gen_data.get("media_image_path")
+                figure = mesh_picture.figure_of_file(picture, run_graph) if picture else None
+                path = mesh_paint.run(source, picture, run_graph, figure)
             else:
                 path = mesh_face.run(source, values, gen_data, run_graph)
             return [media_files.MediaResult(path, "3d", media_files.mesh_info(path))]

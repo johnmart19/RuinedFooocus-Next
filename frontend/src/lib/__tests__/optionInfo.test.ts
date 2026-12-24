@@ -51,4 +51,13 @@ describe("ComfyUI settings grouped by node", () => {
       ],
     );
   });
+
+  it("does not end a hint inside brackets or after e.g.", () => {
+    const text = "A budget for games (e.g. 15,000 for a small prop. More is slower). 0 keeps it.";
+    assert.equal(
+      readableInfo(text).short,
+      "A budget for games (e.g. 15,000 for a small prop. More is slower).",
+    );
+    assert.equal(readableInfo("Use a short one, e.g. ten words. Then go.").short, "Use a short one, e.g. ten words.");
+  });
 });

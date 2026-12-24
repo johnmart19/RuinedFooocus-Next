@@ -93,10 +93,13 @@ def installed(media):
                 "accepts": list(settings.get("accepts") or []),
                 "from_prompt": bool(settings.get("from_prompt")),
                 "about": about,
+                "detailed": bool(settings.get("detailed")),
                 "kind": media,
                 "length": _clip_length(settings) if media == "video" else None,
             }
         )
+    if media == "3d":  # Coloured, detailed models first: the first one is the likeliest pick.
+        found.sort(key=lambda model: not model["detailed"])
     if media == "audio":
         try:
             from ruinedfooocus.backends.audiocpp import models as audiocpp_models

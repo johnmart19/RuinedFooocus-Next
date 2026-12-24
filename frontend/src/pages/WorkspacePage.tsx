@@ -112,6 +112,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
         ? bootstrap.selected_checkpoint
         : (
             models.find((m) => m.from_prompt !== false) ??
+            models.find((m) => m.detailed && !m.needs_views) ??
             models.find((m) => !m.needs_views) ??
             models[0]
           ).value;

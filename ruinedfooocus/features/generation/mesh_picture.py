@@ -49,6 +49,7 @@ PROMPT = (
     "even studio light."
 )
 GROUND = 200  # The even light grey behind a prepared figure.
+TEMPLATE = "3d_pixal3d_trellis2_image_to_model"
 PIXELS, LONGEST = 1_600_000, 2048
 INK = 0.06  # Share of thin dark lines inside the figure: drawings from 0.09, renders and photos to 0.04.
 
@@ -209,6 +210,22 @@ def figure_in(image, template, run_graph):
         return np.asarray(_picture(run_graph, prompt, ["save"]).convert("L")) > 127
     finally:
         staged.unlink(missing_ok=True)
+
+
+def figure_of_file(path, run_graph):
+    """The figure in a picture file, cut out like for a new model; without the background
+    remover installed, by its plain background."""
+    from PIL import Image
+
+    from ruinedfooocus.features.generation import mesh_paint
+
+    with Image.open(path) as picture:
+        picture.load()
+    try:
+        return figure_in(picture, TEMPLATE, run_graph)
+    except Exception as error:
+        print(f"[3D] The background remover did not run: {error}", flush=True)
+        return mesh_paint.figure_of(picture)
 
 
 def _loads_remover(nodes, value):

@@ -14,7 +14,10 @@ export function readableInfo(text: string | null | undefined): { short: string; 
   const cleaned = original.replace(/\s*\((?:[^()]*\bCLI\b[^()]*|[^()]*--[a-z][^()]*)\)/gi, "");
   // "...; structured voice input takes precedence" is about the runtime's own request.
   const plain = cleaned.replace(/;[^;.]*\btakes precedence\b/gi, "");
-  const sentences = plain.split(/(?<!\be\.g|\bi\.e|\bvs|\betc|\bz\.B)(?<=[.!?])\s+/i);
+  // Not after "e.g." and the like, nor anywhere inside brackets.
+  const sentences = plain.split(
+    /(?<!\b(?:e\.g|i\.e|vs|etc|z\.B)\.)(?<=[.!?])\s+(?![^()]*\))/i,
+  );
   const kept = sentences.map((s) => s.trim()).filter((s) => s && !TECHNICAL.test(s));
   const short = kept.slice(0, 1).join(" ");
   return short === original ? { short } : { short, full: original };

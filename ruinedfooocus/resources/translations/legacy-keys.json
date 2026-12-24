@@ -2785,7 +2785,7 @@
   "Select a workflow first.": "desktop.select_a_workflow_first",
   "Select a source video file first.": "desktop.select_a_source_video_file_first",
   "Select a source audio file first.": "desktop.select_a_source_audio_file_first",
-  "Select a source 3d file first.": "desktop.select_a_source_3d_file_first",
+  "Select a source 3D file first.": "desktop.select_a_source_3d_file_first",
   "Select a reference voice recording.": "desktop.select_a_reference_voice_recording",
   "Upload or select the required input image.": "desktop.upload_or_select_the_required_input_image",
   "Workflow selection reset for the selected model.": "desktop.workflow_selection_reset_for_the_selected_model",
