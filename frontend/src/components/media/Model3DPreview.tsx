@@ -1,22 +1,24 @@
 import { useEffect, useRef, useState } from "react";
-import { Box, Camera, Download, Paintbrush, RotateCcw, Sun } from "lucide-react";
+import { Box, Camera, Download, Grid3x3, Paintbrush, RotateCcw, Sun } from "lucide-react";
 
 import { apiFetch, mediaUrl } from "@/api/client";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
 import { pathFromMediaUrl } from "@/lib/handoff";
 import { useAppStore } from "@/stores/useAppStore";
-import type { MeshFormat, Shading, StudioRenderOptions, Viewer } from "./model3dScene";
+import type { LightPreset, MeshFormat, Shading, StudioRenderOptions, Viewer } from "./model3dScene";
 
 const SHADING_KEY = "rf.model3d.shading";
 const savedShading = (): Shading => {
   try {
     const v = window.localStorage.getItem(SHADING_KEY);
-    return v === "lit" || v === "clay" ? v : "painted";
+    return v === "lit" || v === "clay" || v === "wireframe" ? v : "painted";
   } catch {
     return "painted";
   }
 };
+
+const LIGHT_PRESETS: LightPreset[] = ["neutral", "warm", "cool", "rim"];
 
 const RENDER_PRESETS: Array<{
   id: string;
@@ -143,8 +145,9 @@ export function Model3DPreview({
   // Bumped by Try again to mount the viewer once more.
   const [attempt, setAttempt] = useState(0);
   const [shading, setShading] = useState<Shading>(savedShading);
+  const [lightPreset, setLightPreset] = useState<LightPreset>("neutral");
   const toggleShading = () => {
-    const order: Shading[] = ["painted", "lit", "clay"];
+    const order: Shading[] = ["painted", "lit", "clay", "wireframe"];
     const next: Shading = order[(order.indexOf(shading) + 1) % order.length];
     setShading(next);
     viewerRef.current?.setShading(next);
@@ -152,6 +155,18 @@ export function Model3DPreview({
       window.localStorage.setItem(SHADING_KEY, next);
     } catch {
       // Private mode: the choice lasts this view only.
+    }
+  };
+  const lightPresetLabel = (preset: LightPreset) => {
+    switch (preset) {
+      case "warm":
+        return t("Warm studio");
+      case "cool":
+        return t("Cool studio");
+      case "rim":
+        return t("Dramatic rim");
+      default:
+        return t("Neutral studio");
     }
   };
   const renderPresetLabel = (id: string) => {
@@ -258,7 +273,10 @@ export function Model3DPreview({
       data-media-preview="3d"
     >
       <div
-        className={`relative bg-[var(--rf-bg-input)] rounded-lg overflow-hidden ${fill ? "flex-1 min-h-0" : ""}`}
+        className={`relative rounded-lg overflow-hidden ${fill ? "flex-1 min-h-0" : ""}`}
+        style={{
+          background: "radial-gradient(circle at 50% 42%, #2c2f38 0%, #17191f 66%, #0d0f13 100%)",
+        }}
       >
         <canvas
           ref={canvasRef}
@@ -402,6 +420,25 @@ export function Model3DPreview({
               </select>
             </div>
           )}
+          {current?.count?.unit === "triangles" && (shading === "lit" || shading === "clay") && (
+            <select
+              value={lightPreset}
+              aria-label={t("Studio lighting preset")}
+              title={t("Studio lighting preset")}
+              onChange={(e) => {
+                const next = e.target.value as LightPreset;
+                setLightPreset(next);
+                viewerRef.current?.setLightPreset(next);
+              }}
+              className="rf-input h-7 px-1.5 text-xs cursor-pointer max-w-[9rem]"
+            >
+              {LIGHT_PRESETS.map((preset) => (
+                <option key={preset} value={preset}>
+                  {lightPresetLabel(preset)}
+                </option>
+              ))}
+            </select>
+          )}
           {current?.count?.unit === "triangles" && (
             <button
               type="button"
@@ -412,7 +449,9 @@ export function Model3DPreview({
                   ? t("Showing the textures as painted. Click for studio lighting.")
                   : shading === "lit"
                     ? t("Studio lighting with reflections and shadows. Click for clay view.")
-                    : t("Clay surface view. Click to show textures as painted.")
+                    : shading === "clay"
+                      ? t("Clay surface view. Click for wireframe view.")
+                      : t("Wireframe topology view. Click to show textures as painted.")
               }
               className="rf-btn-secondary min-h-7 px-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
@@ -420,15 +459,19 @@ export function Model3DPreview({
                 <Paintbrush className="w-3 h-3" />
               ) : shading === "lit" ? (
                 <Sun className="w-3 h-3" />
-              ) : (
+              ) : shading === "clay" ? (
                 <Box className="w-3 h-3" />
+              ) : (
+                <Grid3x3 className="w-3 h-3" />
               )}
               <span>
                 {shading === "painted"
                   ? t("As painted")
                   : shading === "lit"
                     ? t("Studio")
-                    : t("Clay")}
+                    : shading === "clay"
+                      ? t("Clay")
+                      : t("Wireframe")}
               </span>
             </button>
           )}

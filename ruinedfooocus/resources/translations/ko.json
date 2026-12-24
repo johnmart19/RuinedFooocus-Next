@@ -4819,5 +4819,13 @@
   "Showing the textures as painted. Click for studio lighting.": "그려진 그대로 텍스처를 표시합니다. 클릭하여 스튜디오 조명으로 전환합니다.",
   "Studio lighting with reflections and shadows. Click for clay view.": "반사와 그림자가 적용된 스튜디오 조명. 클릭하여 클레이 보기로 전환합니다.",
   "Clay surface view. Click to show textures as painted.": "클레이 표면 보기. 클릭하여 그려진 텍스처를 표시합니다.",
-  "Studio": "스튜디오"
+  "Studio": "스튜디오",
+  "Warm studio": "따뜻한 스튜디오",
+  "Cool studio": "차가운 스튜디오",
+  "Dramatic rim": "드라마틱 림 라이트",
+  "Neutral studio": "뉴트럴 스튜디오",
+  "Studio lighting preset": "스튜디오 조명 프리셋",
+  "Clay surface view. Click for wireframe view.": "클레이 보기. 클릭하여 와이어프레임으로 전환합니다.",
+  "Wireframe topology view. Click to show textures as painted.": "와이어프레임 토폴로지 보기. 클릭하여 그려진 텍스처를 표시합니다.",
+  "Wireframe": "와이어프레임"
 }

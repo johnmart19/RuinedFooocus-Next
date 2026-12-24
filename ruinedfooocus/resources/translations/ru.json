@@ -4819,5 +4819,13 @@
   "Showing the textures as painted. Click for studio lighting.": "Показаны текстуры как нарисованные. Нажмите для студийного освещения.",
   "Studio lighting with reflections and shadows. Click for clay view.": "Студийное освещение с отражениями и тенями. Нажмите для режима глины.",
   "Clay surface view. Click to show textures as painted.": "Режим глиняной поверхности. Нажмите, чтобы показать текстуры как нарисованные.",
-  "Studio": "Студия"
+  "Studio": "Студия",
+  "Warm studio": "Тёплая студия",
+  "Cool studio": "Холодная студия",
+  "Dramatic rim": "Драматичный контровой",
+  "Neutral studio": "Нейтральная студия",
+  "Studio lighting preset": "Пресет студийного освещения",
+  "Clay surface view. Click for wireframe view.": "Режим глины. Нажмите для каркасной сетки.",
+  "Wireframe topology view. Click to show textures as painted.": "Каркасная топология. Нажмите, чтобы показать текстуры как нарисованные.",
+  "Wireframe": "Сетка"
 }

@@ -5,7 +5,6 @@
 import {
   ACESFilmicToneMapping,
   Box3,
-  Color,
   DirectionalLight,
   DoubleSide,
   HemisphereLight,
@@ -71,6 +70,8 @@ async function exportMesh(root: Object3D, format: MeshFormat): Promise<Uint8Arra
   );
 }
 
+export type LightPreset = "neutral" | "warm" | "cool" | "rim";
+
 export interface StudioRenderOptions {
   width: number;
   height: number;
@@ -92,19 +93,85 @@ export interface Viewer {
   /** The GPU ran out of memory uploading the model or its textures (it then draws
    * plain grey): ComfyUI may still hold the VRAM from a generation. */
   memoryFull: boolean;
-  /** Painted: textures exactly as painted, unlit (as ComfyUI renders them); lit:
-   * PBR studio lighting + environment reflections + soft floor shadow; clay:
-   * matte clay sculpt under studio lighting. */
+  /** Painted: unlit albedo; lit: PBR studio lighting + reflections + floor shadow;
+   * clay: matte clay sculpt; wireframe: topology overlay. */
   setShading(mode: Shading): void;
+  /** Switch the 3-point studio lighting mood (neutral, warm, cool, rim). */
+  setLightPreset(preset: LightPreset): void;
 }
 
 /**
  * Image-to-3D textures already carry the picture's shading; lighting them again
  * doubles it and turns small bumps (a face) into dark blotches. Painted shows them
  * as made; lit uses 3-point studio lights + RoomEnvironment IBL + floor shadow;
- * clay strips colour to inspect the 3D surface geometry cleanly.
+ * clay strips colour to inspect the 3D surface geometry cleanly; wireframe shows topology.
  */
-export type Shading = "painted" | "lit" | "clay";
+export type Shading = "painted" | "lit" | "clay" | "wireframe";
+
+const LIGHT_PRESETS: Record<
+  LightPreset,
+  {
+    hemiSky: number;
+    hemiGround: number;
+    hemiInt: number;
+    keyColor: number;
+    keyInt: number;
+    fillColor: number;
+    fillInt: number;
+    rimColor: number;
+    rimInt: number;
+    exposure: number;
+  }
+> = {
+  neutral: {
+    hemiSky: 0xffffff,
+    hemiGround: 0x2b303a,
+    hemiInt: 0.65,
+    keyColor: 0xfff8f0,
+    keyInt: 2.2,
+    fillColor: 0xdbe8ff,
+    fillInt: 0.9,
+    rimColor: 0xffffff,
+    rimInt: 1.3,
+    exposure: 1.05,
+  },
+  warm: {
+    hemiSky: 0xfff5e6,
+    hemiGround: 0x332820,
+    hemiInt: 0.65,
+    keyColor: 0xffe4bc,
+    keyInt: 2.5,
+    fillColor: 0xfff0d8,
+    fillInt: 0.85,
+    rimColor: 0xffcfa0,
+    rimInt: 1.5,
+    exposure: 1.08,
+  },
+  cool: {
+    hemiSky: 0xeef6ff,
+    hemiGround: 0x202836,
+    hemiInt: 0.7,
+    keyColor: 0xeef6ff,
+    keyInt: 2.3,
+    fillColor: 0xc2dcff,
+    fillInt: 1.0,
+    rimColor: 0xd6ebff,
+    rimInt: 1.45,
+    exposure: 1.05,
+  },
+  rim: {
+    hemiSky: 0xd8e2f0,
+    hemiGround: 0x14171f,
+    hemiInt: 0.35,
+    keyColor: 0xfff2e0,
+    keyInt: 1.4,
+    fillColor: 0x708cb8,
+    fillInt: 0.45,
+    rimColor: 0xffffff,
+    rimInt: 2.8,
+    exposure: 1.1,
+  },
+};
 
 /** A texture of one tone (an optimized model without paint carries plain gray). */
 function isPlain(texture: Texture | null): boolean {
@@ -438,7 +505,7 @@ export async function mountViewer(
     });
   }
 
-  // Each mesh's own materials, painted (unlit) copies, and clay sculpt material.
+  // Each mesh's own materials, painted (unlit) copies, clay sculpt, and wireframe.
   const own = new Map<Mesh, Material | Material[]>();
   const painted = new Map<Mesh, Material | Material[]>();
   const clayMat = new MeshStandardMaterial({
@@ -447,10 +514,30 @@ export async function mountViewer(
     metalness: 0.0,
     side: DoubleSide,
   });
+  const wireMat = new MeshStandardMaterial({
+    color: 0xd8dce6,
+    roughness: 0.7,
+    metalness: 0.05,
+    wireframe: true,
+    side: DoubleSide,
+  });
+  const setLightPreset = (preset: LightPreset) => {
+    const p = LIGHT_PRESETS[preset] ?? LIGHT_PRESETS.neutral;
+    hemi.color.setHex(p.hemiSky);
+    hemi.groundColor.setHex(p.hemiGround);
+    hemi.intensity = p.hemiInt;
+    keyLight.color.setHex(p.keyColor);
+    keyLight.intensity = p.keyInt;
+    fillLight.color.setHex(p.fillColor);
+    fillLight.intensity = p.fillInt;
+    rimLight.color.setHex(p.rimColor);
+    rimLight.intensity = p.rimInt;
+    renderer.toneMappingExposure = p.exposure;
+  };
   let current: Shading = shading;
   const setShading = (mode: Shading) => {
     current = mode;
-    if (shadowFloor) shadowFloor.visible = mode !== "painted";
+    if (shadowFloor) shadowFloor.visible = mode === "lit" || mode === "clay";
     mesh?.traverse((child) => {
       const part = child as Mesh;
       if (!part.isMesh) return;
@@ -462,6 +549,10 @@ export async function mountViewer(
       }
       if (mode === "clay") {
         part.material = clayMat;
+        return;
+      }
+      if (mode === "wireframe") {
+        part.material = wireMat;
         return;
       }
       if (!painted.has(part)) {
@@ -478,6 +569,7 @@ export async function mountViewer(
   cleanups.unshift(() => {
     setShading("lit");
     clayMat.dispose();
+    wireMat.dispose();
     for (const [part, copy] of painted) {
       const originals = [own.get(part)].flat();
       for (const material of [copy].flat()) {
@@ -527,16 +619,10 @@ export async function mountViewer(
     const targetH = Math.min(Math.max(64, Math.round(opts.height)), maxTex);
     try {
       setShading(targetShading);
-      if (opts.background === "dark") {
-        scene.background = new Color(0x1c1e24);
-        renderer.setClearAlpha(1);
-      } else if (opts.background === "light") {
-        scene.background = new Color(0xeceef2);
-        renderer.setClearAlpha(1);
-      } else {
-        scene.background = null;
-        renderer.setClearAlpha(0);
-      }
+      // Always render transparent WebGL first, then composite onto a Tripo-style
+      // radial studio backdrop for dark/light presets.
+      scene.background = null;
+      renderer.setClearAlpha(0);
       renderer.setPixelRatio(1);
       renderer.setSize(targetW, targetH, false);
       camera.aspect = targetW / targetH;
@@ -544,8 +630,39 @@ export async function mountViewer(
       camera.updateProjectionMatrix();
       controls.update();
       renderer.render(scene, camera);
+
+      let outCanvas: HTMLCanvasElement = canvas;
+      if (opts.background !== "transparent") {
+        const comp = document.createElement("canvas");
+        comp.width = targetW;
+        comp.height = targetH;
+        const ctx = comp.getContext("2d");
+        if (ctx) {
+          const grad = ctx.createRadialGradient(
+            targetW * 0.5,
+            targetH * 0.42,
+            targetW * 0.05,
+            targetW * 0.5,
+            targetH * 0.5,
+            Math.max(targetW, targetH) * 0.72,
+          );
+          if (opts.background === "light") {
+            grad.addColorStop(0, "#f7f8fa");
+            grad.addColorStop(0.68, "#e2e5ec");
+            grad.addColorStop(1, "#cfd4df");
+          } else {
+            grad.addColorStop(0, "#2c2f38");
+            grad.addColorStop(0.65, "#17191f");
+            grad.addColorStop(1, "#0d0f13");
+          }
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, targetW, targetH);
+          ctx.drawImage(canvas, 0, 0, targetW, targetH);
+          outCanvas = comp;
+        }
+      }
       const blob = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob(
+        outCanvas.toBlob(
           (b) => (b ? resolve(b) : reject(new Error("Could not encode PNG render."))),
           "image/png",
         );
@@ -563,5 +680,15 @@ export async function mountViewer(
       renderer.render(scene, camera);
     }
   };
-  return { count, reset, dispose, exportAs, snapshot, renderPng, memoryFull, setShading };
+  return {
+    count,
+    reset,
+    dispose,
+    exportAs,
+    snapshot,
+    renderPng,
+    memoryFull,
+    setShading,
+    setLightPreset,
+  };
 }

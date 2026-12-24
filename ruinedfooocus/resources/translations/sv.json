@@ -4819,5 +4819,13 @@
   "Showing the textures as painted. Click for studio lighting.": "Visar texturerna som målade. Klicka för studiobelysning.",
   "Studio lighting with reflections and shadows. Click for clay view.": "Studiobelysning med reflektioner och skuggor. Klicka för lervy.",
   "Clay surface view. Click to show textures as painted.": "Leryta. Klicka för att visa texturer som målade.",
-  "Studio": "Studio"
+  "Studio": "Studio",
+  "Warm studio": "Varm studio",
+  "Cool studio": "Sval studio",
+  "Dramatic rim": "Dramatiskt kantljus",
+  "Neutral studio": "Neutral studio",
+  "Studio lighting preset": "Studiobelysningsprofil",
+  "Clay surface view. Click for wireframe view.": "Leryta. Klicka för trådnätsvy.",
+  "Wireframe topology view. Click to show textures as painted.": "Trådnätstopologi. Klicka för att visa texturer som målade.",
+  "Wireframe": "Trådnät"
 }

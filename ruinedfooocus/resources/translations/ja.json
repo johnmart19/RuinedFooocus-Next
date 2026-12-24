@@ -4819,5 +4819,13 @@
   "Showing the textures as painted. Click for studio lighting.": "ペイント通りのテクスチャを表示中。クリックでスタジオ照明に切替。",
   "Studio lighting with reflections and shadows. Click for clay view.": "反射と影を備えたスタジオ照明。クリックでクレイ表示に切替。",
   "Clay surface view. Click to show textures as painted.": "クレイサーフェス表示。クリックでペイント通りのテクスチャを表示。",
-  "Studio": "スタジオ"
+  "Studio": "スタジオ",
+  "Warm studio": "ウォームスタジオ",
+  "Cool studio": "クールスタジオ",
+  "Dramatic rim": "ドラマチックリム",
+  "Neutral studio": "ニュートラルスタジオ",
+  "Studio lighting preset": "スタジオ照明プリセット",
+  "Clay surface view. Click for wireframe view.": "クレイ表示。クリックでワイヤーフレームに切替。",
+  "Wireframe topology view. Click to show textures as painted.": "ワイヤーフレーム表示。クリックでペイント通りのテクスチャを表示。",
+  "Wireframe": "ワイヤーフレーム"
 }

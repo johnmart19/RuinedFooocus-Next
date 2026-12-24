@@ -4819,5 +4819,13 @@
   "Showing the textures as painted. Click for studio lighting.": "Wyświetla tekstury jak namalowane. Kliknij, aby włączyć oświetlenie studyjne.",
   "Studio lighting with reflections and shadows. Click for clay view.": "Oświetlenie studyjne z odbiciami i cieniami. Kliknij, aby włączyć widok gliny.",
   "Clay surface view. Click to show textures as painted.": "Widok powierzchni gliny. Kliknij, aby pokazać tekstury jak namalowane.",
-  "Studio": "Studio"
+  "Studio": "Studio",
+  "Warm studio": "Ciepłe studio",
+  "Cool studio": "Chłodne studio",
+  "Dramatic rim": "Dramatyczne kontrowe",
+  "Neutral studio": "Neutralne studio",
+  "Studio lighting preset": "Ustawienie oświetlenia studyjnego",
+  "Clay surface view. Click for wireframe view.": "Widok gliny. Kliknij, aby włączyć siatkę.",
+  "Wireframe topology view. Click to show textures as painted.": "Topologia siatki. Kliknij, aby pokazać tekstury jak namalowane.",
+  "Wireframe": "Siatka"
 }

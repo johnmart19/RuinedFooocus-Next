@@ -4819,5 +4819,13 @@
   "Showing the textures as painted. Click for studio lighting.": "Mostrando texturas tal como se pintaron. Haz clic para iluminación de estudio.",
   "Studio lighting with reflections and shadows. Click for clay view.": "Iluminación de estudio con reflejos y sombras. Haz clic para vista de arcilla.",
   "Clay surface view. Click to show textures as painted.": "Vista de superficie de arcilla. Haz clic para mostrar texturas tal como se pintaron.",
-  "Studio": "Estudio"
+  "Studio": "Estudio",
+  "Warm studio": "Estudio cálido",
+  "Cool studio": "Estudio frío",
+  "Dramatic rim": "Contraluz dramático",
+  "Neutral studio": "Estudio neutro",
+  "Studio lighting preset": "Preajuste de iluminación de estudio",
+  "Clay surface view. Click for wireframe view.": "Vista de arcilla. Haz clic para vista de malla.",
+  "Wireframe topology view. Click to show textures as painted.": "Topología de malla. Haz clic para mostrar texturas tal como se pintaron.",
+  "Wireframe": "Malla"
 }

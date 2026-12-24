@@ -4819,5 +4819,13 @@
   "Showing the textures as painted. Click for studio lighting.": "Toont texturen zoals geschilderd. Klik voor studioverlichting.",
   "Studio lighting with reflections and shadows. Click for clay view.": "Studioverlichting met reflecties en schaduwen. Klik voor kleiweergave.",
   "Clay surface view. Click to show textures as painted.": "Klei-oppervlakteweergave. Klik om texturen zoals geschilderd te tonen.",
-  "Studio": "Studio"
+  "Studio": "Studio",
+  "Warm studio": "Warme studio",
+  "Cool studio": "Koele studio",
+  "Dramatic rim": "Dramatisch tegenlicht",
+  "Neutral studio": "Neutrale studio",
+  "Studio lighting preset": "Studioverlichting voorinstelling",
+  "Clay surface view. Click for wireframe view.": "Kleiweergave. Klik voor draadmodel.",
+  "Wireframe topology view. Click to show textures as painted.": "Draadmodeltopologie. Klik om texturen zoals geschilderd te tonen.",
+  "Wireframe": "Draadmodel"
 }

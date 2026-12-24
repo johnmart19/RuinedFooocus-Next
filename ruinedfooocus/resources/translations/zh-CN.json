@@ -4819,5 +4819,13 @@
   "Showing the textures as painted. Click for studio lighting.": "按绘制原样显示贴图。点击切换为影棚光照。",
   "Studio lighting with reflections and shadows. Click for clay view.": "带反射和阴影的影棚光照。点击切换为白模视图。",
   "Clay surface view. Click to show textures as painted.": "白模表面视图。点击按绘制原样显示贴图。",
-  "Studio": "影棚"
+  "Studio": "影棚",
+  "Warm studio": "暖色影棚",
+  "Cool studio": "冷色影棚",
+  "Dramatic rim": "戏剧轮廓光",
+  "Neutral studio": "中性影棚",
+  "Studio lighting preset": "影棚光照预设",
+  "Clay surface view. Click for wireframe view.": "白模视图。点击切换为线框视图。",
+  "Wireframe topology view. Click to show textures as painted.": "线框拓扑视图。点击按绘制原样显示贴图。",
+  "Wireframe": "线框"
 }

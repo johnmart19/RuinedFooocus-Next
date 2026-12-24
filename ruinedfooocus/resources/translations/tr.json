@@ -4819,5 +4819,13 @@
   "Showing the textures as painted. Click for studio lighting.": "Dokular boyandığı gibi gösteriliyor. Stüdyo aydınlatması için tıklayın.",
   "Studio lighting with reflections and shadows. Click for clay view.": "Yansımalı ve gölgeli stüdyo aydınlatması. Kil görünümü için tıklayın.",
   "Clay surface view. Click to show textures as painted.": "Kil yüzey görünümü. Dokuları boyandığı gibi göstermek için tıklayın.",
-  "Studio": "Stüdyo"
+  "Studio": "Stüdyo",
+  "Warm studio": "Sıcak stüdyo",
+  "Cool studio": "Soğuk stüdyo",
+  "Dramatic rim": "Dramatik kenar ışığı",
+  "Neutral studio": "Nötr stüdyo",
+  "Studio lighting preset": "Stüdyo aydınlatma ön ayarı",
+  "Clay surface view. Click for wireframe view.": "Kil görünümü. Tel kafes görünümü için tıklayın.",
+  "Wireframe topology view. Click to show textures as painted.": "Tel kafes topolojisi. Dokuları boyandığı gibi göstermek için tıklayın.",
+  "Wireframe": "Tel kafes"
 }
