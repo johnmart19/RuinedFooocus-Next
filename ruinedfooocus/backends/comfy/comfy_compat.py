@@ -913,6 +913,9 @@ def configure_torch_compatibility():
     configure_rocm_attention()
     configure_rocm_conv3d()
     configure_rocm_linear()
+    from ruinedfooocus.backends.comfy import cpu_math
+
+    cpu_math.install()
     if not (2, 4) <= tuple(int(v) for v in torch.__version__.split(".")[:2]) <= (2, 6):
         return
     # Torch 2.4–2.6 understand typing.List but not list[T] in custom-op schemas.

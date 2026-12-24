@@ -79,7 +79,8 @@ reuses native allocator and DynamicVRAM setup, and preserves native loading,
 attention, precision and offload decisions. `cpu_startup.py` supplies the bounded
 probe-free CPU import needed before worker threads; temporary discovery changes
 are restored before independent services start. CPU import evidence is separate
-from model output and hardware acceptance.
+from model output and hardware acceptance. `cpu_math.py` sends full-precision matrix math
+on the processor through oneDNN where PyTorch has no fast BLAS (AMD's Windows build).
 
 Text encoder and VAE: a template keeps its own files when they are installed. A file
 the user chose, or one built into the checkpoint, replaces them; RF's automatic choice
