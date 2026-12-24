@@ -38,9 +38,11 @@ def task_tags(entry):
     return [tag for tag in entry.get("tags") or [] if tag not in DESCRIPTIVE_TAGS]
 
 
-def tasks(media=None):
+def tasks(media=None, usable=lambda _template: True):
     """[(task, template count)] most common first."""
-    counts = Counter(tag for entry in _templates(media) for tag in task_tags(entry))
+    counts = Counter(
+        tag for entry in _templates(media) if usable(entry["template"]) for tag in task_tags(entry)
+    )
     return counts.most_common()
 
 

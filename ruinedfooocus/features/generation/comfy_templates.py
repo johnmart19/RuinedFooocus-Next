@@ -231,6 +231,21 @@ def edit_inputs(template_id):
     return {"kind": kind, **counts}
 
 
+@lru_cache(maxsize=1024)
+def runs_here(template_id):
+    """Whether a page of RF can run the workflow. Not one that needs two pictures for a
+    video or two recordings: its files would be downloaded for nothing."""
+    from ruinedfooocus.backends.comfy import template_classes
+
+    if safe_template_kind(template_id) in (None, "image"):
+        return True  # The Editor takes several pictures.
+    if template_classes.load().get(template_id) and media_inputs(template_id) is not None:
+        return True
+    edit = edit_inputs(template_id)
+    sources = [name for name in ("videos", "audios", "models") if edit and edit[name]]
+    return len(sources) == 1 and edit["images"] <= 1
+
+
 def from_prompt(template_id):
     """Whether Create runs the template from a prompt alone (text to image, video or audio)."""
     if text_to_image(template_id):
@@ -3751,9 +3766,77 @@ TYPED_TITLE = re.compile(r"^(?:Int|Float|Boolean|Bool|Text|String)\s*\((.+)\)$",
 
 
 # Misspellings in shipped templates' labels; only the label shown changes.
-LABEL_TYPOS = {"Setps": "Steps"}
-# Labels only their author understands ("PE": prompt enhancer).
-PLAIN_LABELS = {"enable pe": "Improve my prompt first"}
+LABEL_TYPOS = {"Setps": "Steps", "Lantent": "Latent", "Fram": "Frame"}
+# Labels only their author understands, and one name for the same switch everywhere.
+PLAIN_LABELS = {
+    **dict.fromkeys(
+        (
+            "enable pe",
+            "enable pe?",
+            "prompt enhance",
+            "prompt enhancement",
+            "enable prompt enhancement",
+            "enable prompt enhancer",
+            "enable prompt upsampler",
+            "enable prompt upsampling",
+            "enable prompt refine?",
+            "refine prompt",
+            "use reprompt",
+            "auto prompt",
+        ),
+        "Improve my prompt first",
+    ),
+    **dict.fromkeys(
+        (
+            "enable turbo mode",
+            "turbo mode?",
+            "enable turbo lora",
+            "enable lightning lora",
+        ),
+        "Turbo mode",
+    ),
+    "abc planning": "Plan the melody first",
+    "audio start": "Start at (seconds)",
+    "auto resize input": "Resize the picture to fit",
+    "batch sizes": "Clips at once",
+    "bypass first frame": "Ignore the first frame",
+    "chunk length": "Frames per part",
+    "enable context window": "Longer videos in parts",
+    "fps": "Frame rate",
+    "frame counts": "Frame count",
+    "full": "Steps",
+    "ignore first frame?": "Ignore the first frame",
+    "ignore first frame？": "Ignore the first frame",
+    "length": "Frame count",
+    "lightning lora": "Steps",
+    "llm thinking mode": "Think before improving",
+    "mask expand": "Grow the mask",
+    "multiline - character prompt": "Describe the character",
+    "num gaussians": "Number of points",
+    "primitiveint": "Person number",
+    "query": "What to find",
+    "ref max size": "Largest reference size",
+    "sam3 image object": "Who in the picture",
+    "sam3 mask object": "What to replace",
+    "sam3 object mask prompt": "What to remove",
+    "sam3 video object": "Who in the video",
+    "slg": "Cleaner structure",
+    "stick width": "Line width",
+    "strength model": "LoRA strength",
+    "switch to image edit": "Change a picture",
+    "trajectory json": "Motion path (JSON)",
+}
+# What only matters to someone who tunes a workflow: under Advanced.
+TECHNICAL_LABELS = re.compile(
+    r"^(?:(?:model )?attention(?: backend)?|(?:cache |weight )?dtype|cache device|"
+    r"max length|llm max token|system prompt.*|prompt enhancer seed|latent format|"
+    r"sigmas?|output (?:bit depth|color space|chroma subsampling|normalization)|enable preview|"
+    r"tiled decode|split latent.*|inference batch size|normalization|prediction|sampling|"
+    r"model sampling|scale method|resize method|cleaner structure|clips at once|"
+    r"pan2 rewriter policy|enable classifier|degrade sigma|previous frame count.*|"
+    r"frames per part|fragment length|segment index)(?: \(.*\))?$",
+    re.I,
+)
 
 
 def _control_label(control):
@@ -3842,6 +3925,9 @@ def options(template_id):
             _box_extent(_acronyms(_short_labels(_known_conditions(_gate(flow, result)))))
         )
     )
+    for option in result:
+        if TECHNICAL_LABELS.match(option["label"]):
+            option["advanced"] = True
     if not _makes_detailed_mesh(flow):
         return result
     from ruinedfooocus.features.generation import mesh_picture
@@ -3944,7 +4030,6 @@ OPTION_HELP = {
     "improve my prompt first": "A language model thinks your words through and adds detail before drawing. Takes up to a few minutes longer.",
     "turbo mode": "Uses the workflow's speed LoRA: a few steps instead of the usual ~30, much faster with a little less detail.",
     "enable turbo mode": "Uses the workflow's speed LoRA: a few steps instead of the usual ~30, much faster with a little less detail.",
-    "prompt enhance": "Rewrites your prompt with the workflow's language model before it generates.",
     "width": "Output width in pixels.",
     "height": "Output height in pixels.",
     "shift": "Moves sampling toward composition (higher) or fine detail (lower); the model's default suits most images.",

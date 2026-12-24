@@ -394,7 +394,7 @@ class UnpromotedRoleTests(unittest.TestCase):
         self.assertEqual(ct.roles(flow)["seed"].node, "1")
         with patch.object(ct, "workflow", return_value=flow):
             labels = [option["label"] for option in ct.options("t")]
-        self.assertEqual(labels, ["Turbo mode?", "Steps (Turbo mode on)", "Steps (Turbo mode off)"])
+        self.assertEqual(labels, ["Turbo mode", "Steps (Turbo mode on)", "Steps (Turbo mode off)"])
 
     def test_template_roles_list_what_the_template_takes(self):
         with (

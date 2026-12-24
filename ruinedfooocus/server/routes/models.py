@@ -1081,6 +1081,7 @@ def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Quer
         kind=comfy_templates.safe_template_kind,
         media=media or None,
     )
+    rows = [row for row in rows if comfy_templates.runs_here(row["template"])]
     words = q.casefold().split()
     if words:
         from ruinedfooocus.core.translation_manager import localize, request_locale
@@ -1158,7 +1159,8 @@ def get_model_tasks(task: str = Query(""), q: str = Query(""), media: str = Quer
         threading.Thread(target=fill, name="rf-template-sizes", daemon=True).start()
     return {
         "tasks": [
-            {"name": name, "count": count} for name, count in model_tasks.tasks(media or None)
+            {"name": name, "count": count}
+            for name, count in model_tasks.tasks(media or None, comfy_templates.runs_here)
         ],
         "category_media": comfy_template_catalogue.CATEGORY_MEDIA,
         "task": task,

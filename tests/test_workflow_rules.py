@@ -122,6 +122,19 @@ class SeedTests(unittest.TestCase):
         self.assertEqual(prompt["1"]["inputs"]["seed"], 5)
 
 
+class OptionTests(unittest.TestCase):
+    def test_one_plain_name_for_the_same_switch(self):
+        def label(text):
+            return ct._control_label(wt.Control("x", "1", "value", label=text))
+
+        self.assertEqual({label("Enable turbo mode"), label("turbo_mode?")}, {"Turbo mode"})
+        self.assertEqual(label("Enable PE?"), "Improve my prompt first")
+        self.assertEqual(label("Fram rate"), "Frame rate")
+        for technical in ("Dtype", "Cache device", "Model attention backend", "Sigmas"):
+            self.assertTrue(ct.TECHNICAL_LABELS.match(technical), technical)
+        self.assertFalse(ct.TECHNICAL_LABELS.match("Duration"))
+
+
 class ModelTests(unittest.TestCase):
     def test_a_file_named_high_or_low_noise_replaces_that_model(self):
         graph = flow(
