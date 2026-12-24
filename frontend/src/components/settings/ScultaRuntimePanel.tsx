@@ -110,7 +110,7 @@ export function ScultaRuntimePanel({
         hint={
           <>
             {t(
-              "Decimate, unwrap, inspect, render and export 3D results as STEP or 3MF in 3D → Process & Texture. Runs on the CPU.",
+              "Decimate, unwrap, inspect, render and export 3D results as STEP or 3MF in 3D → Edit. Runs on the CPU.",
             )}{" "}
             {state && (
               <a

@@ -108,6 +108,7 @@ export const ModelsPage: React.FC = () => {
   const [downloadSource, setDownloadSource] = useState<DownloadTabSource>("Tasks");
   const [catalogueCategory, setCatalogueCategory] = useState("all");
   const [kind, setKind] = useState("all");
+  const [openTemplate, setOpenTemplate] = useState("");
   const [query, setQuery] = useState("");
   const [installed, setInstalled] = useState<InstalledModelItem[]>([]);
   const wanted = query.trim();
@@ -283,6 +284,7 @@ export const ModelsPage: React.FC = () => {
     setDownloadSource(MEDIA_SOURCES[next][0]);
     setPopularCategory("");
     setPopularSort("");
+    setOpenTemplate("");
     setPopularBase(""); // An image model's LoRAs are not for video.
     if (next === "chat") setCatalogueCategory("chat");
     else if (catalogueCategory === "chat") setCatalogueCategory("all");
@@ -300,6 +302,8 @@ export const ModelsPage: React.FC = () => {
     const filter = useAppStore.getState().modelsFilter;
     if (filter?.category) setPopularCategory(filter.category);
     if (filter?.base !== undefined) setPopularBase(filter.base || "");
+    setOpenTemplate(filter?.template ?? "");
+    if (filter?.template) setQuery("");
   } else if (!requestedMedia && handledRequest) {
     setHandledRequest(null);
   }
@@ -718,7 +722,8 @@ export const ModelsPage: React.FC = () => {
             />
           ) : downloadSource === "Tasks" ? (
             <TaskBrowser
-              key={media}
+              key={`${media} ${openTemplate}`}
+              open={openTemplate}
               query={query}
               media={media}
               refreshTick={refreshTick}

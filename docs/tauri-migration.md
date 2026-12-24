@@ -37,8 +37,7 @@ Gradio-based app and is not developed here.
   Grouped sidebar navigation: **Workspaces** (**Images**, **Video**, **3D**, **Audio** — with Audio
   split into **ComfyUI Audio** and **Audio.cpp**) and **Library & Tools** (**Gallery**,
   **Models**, **Chat**, **Settings**). Each workspace separates generation (**Generate**)
-  from processing/editing (**Edit & Inpaint**, **Process & Edit**, **Process & Texture**,
-  **Process & Clone**) while keeping independent per-workspace/per-engine drafts. Every size
+  from processing/editing (**Edit & Inpaint** for images, **Edit** elsewhere) while keeping independent per-workspace/per-engine drafts. Every size
   is in `rem`; the root size grows with wide windows and follows **Settings → Appearance &
   Language → Text scale**.
 - **Backend:** FastAPI + WebSocket (`ruinedfooocus/server/`), REST under `/api/v1/*`,

@@ -97,7 +97,7 @@ export function createWithModel(model: InstalledModelItem, installed: InstalledM
   app.setTab(page);
 }
 
-/** Open 3D → Process & Texture with this mesh, a texturing workflow selected. */
+/** Open 3D → Edit with this mesh, a texturing workflow selected. */
 export function textureMesh(mesh: HandoffFile) {
   const store = useWorkspaceStore.getState();
   store.setMediaSource("3d", {

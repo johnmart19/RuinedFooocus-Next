@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { apiFetch } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
-import { downloadCost, downloadLabel } from "@/lib/toolDownloads";
+import { downloadLabel } from "@/lib/toolDownloads";
 import {
   TemplateOptionField,
   type TemplateOptionLike,
@@ -160,7 +160,7 @@ export function WorkflowPanel({
     return item.installed
       ? name
       : downloadLabel(
-          { label: name, bytes: item.download_bytes ?? null, vram_bytes: item.vram_bytes ?? null },
+          { label: name, bytes: item.download_bytes ?? null},
           t,
         );
   };
@@ -195,11 +195,6 @@ export function WorkflowPanel({
       {row && !row.installed && (
         <p className="rf-hint">
           {t("Its missing files download when it first runs; follow them under Downloads.")}
-          {downloadCost(row.download_bytes, row.vram_bytes, t) && (
-            <span className="block mt-0.5 font-medium text-[var(--rf-text)]">
-              {downloadCost(row.download_bytes, row.vram_bytes, t)}
-            </span>
-          )}
         </p>
       )}
       {row?.model && (

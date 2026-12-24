@@ -1907,7 +1907,6 @@ export const ChatPage: React.FC = () => {
                                   {
                                     label: r.label,
                                     bytes: r.bytes ?? null,
-                                    vram_bytes: r.vram_bytes ?? null,
                                   },
                                   t,
                                 )

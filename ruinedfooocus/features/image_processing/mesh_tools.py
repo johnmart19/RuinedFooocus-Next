@@ -1,4 +1,4 @@
-"""The Editor's mesh tools for a 3D result: their rows in 3D → Process & Texture.
+"""The Editor's mesh tools for a 3D result: their rows in 3D → Edit.
 
 - ``mesh:face`` redraws a character's face with an image model (``mesh_face.py``).
 - ``mesh:decimate``, ``mesh:unwrap`` and ``mesh:render`` are queued jobs on

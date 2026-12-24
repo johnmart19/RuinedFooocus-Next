@@ -265,7 +265,7 @@ export const ImageInspector: React.FC<{
     return {
       value: name,
       label: cost
-        ? downloadLabel({ label: name, bytes: cost.bytes, vram_bytes: cost.vram_bytes }, t)
+        ? downloadLabel({ label: name, bytes: cost.bytes}, t)
         : name,
     };
   };

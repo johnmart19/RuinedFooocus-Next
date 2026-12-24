@@ -17,9 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PLACES = {
     "Models": {"Installed", "Download", "Refresh", "Sort into media folders"},
     "Images": {"Generate", "Edit & Inpaint", "Main", "Models", "From image", "Prompt tools"},
-    "Video": {"Generate", "Process & Edit"},
-    "3D": {"Generate", "Process & Texture"},
-    "Audio": {"Generate", "Process & Clone", "ComfyUI Audio", "Audio"},
+    "Video": {"Generate", "Edit"},
+    "3D": {"Generate", "Edit"},
+    "Audio": {"Generate", "Edit", "ComfyUI Audio", "Audio"},
     "Settings": {
         "Appearance & Language",
         "Profiles & Storage",

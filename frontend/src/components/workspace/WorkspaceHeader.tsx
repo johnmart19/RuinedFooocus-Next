@@ -9,9 +9,9 @@ import { onSegmentedKeyDown } from "@/lib/segmented";
 
 const WORKSPACE_META: Record<WorkspaceId, { title: string; processLabel: string }> = {
   images: { title: "Images", processLabel: "Edit & Inpaint" },
-  video: { title: "Video", processLabel: "Process & Edit" },
-  "3d": { title: "3D", processLabel: "Process & Texture" },
-  audio: { title: "Audio", processLabel: "Process & Clone" },
+  video: { title: "Video", processLabel: "Edit" },
+  "3d": { title: "3D", processLabel: "Edit" },
+  audio: { title: "Audio", processLabel: "Edit" },
 };
 
 export const WorkspaceHeader: React.FC<{
@@ -42,7 +42,8 @@ export const WorkspaceHeader: React.FC<{
         title={t(meta.title)}
         actions={
           <>
-            {workspace === "audio" && (
+            {/* Editing asks what to do; which engine does it is not a question for the user. */}
+            {workspace === "audio" && task === "generate" && (
               <div
                 className="rf-segmented"
                 role="group"

@@ -519,7 +519,6 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
               kind={workspace}
               source={mediaSources[workspace]}
               onSource={(next) => setMediaSource(workspace, next)}
-              engineFilter={workspace === "audio" ? audioEngine : undefined}
             />
           </div>
         )

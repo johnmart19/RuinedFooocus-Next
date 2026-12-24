@@ -7,8 +7,8 @@ The list of video, audio and 3D models says what a model must have, for example 
 Each workspace pairs a **Generate** tab with its dedicated processing/editing tab:
 
 - **Images**: **Generate** makes new images from a prompt, a picture or both, while **Edit & Inpaint** opens the interactive mask/painting/upscale/utility Editor (`EditorPage`).
-- **Video**: **Generate** configures ComfyUI video models (frames/FPS sliders with duration readout, start image, input video/audio dropzones, spatial size, sampling), while **Process & Edit** opens multi-workflow video tools (`Depth Anything 3`, interpolation, inpainting, outpainting, pose, character replacement, ASR).
-- **3D**: **Generate** configures 3D generators such as TripoSplat (surfacing a centered input dropzone with inline validation when an image is required), while **Process & Texture** handles 3D mesh texturing workflows (`UltraTex`) with interactive 3D viewport previews.
+- **Video**: **Generate** configures ComfyUI video models (frames/FPS sliders with duration readout, start image, input video/audio dropzones, spatial size, sampling), while **Edit** opens multi-workflow video tools (`Depth Anything 3`, interpolation, inpainting, outpainting, pose, character replacement, ASR).
+- **3D**: **Generate** configures 3D generators such as TripoSplat (surfacing a centered input dropzone with inline validation when an image is required), while **Edit** handles 3D mesh texturing workflows (`UltraTex`) with interactive 3D viewport previews.
 - **Audio**: A top engine switcher cleanly separates **ComfyUI Audio** (ACE-Step music/SFX creation and editing/cover workflows) from **Audio.cpp** (Kokoro 82M TTS, Fish Audio Drama 3, music/SFX, cloning with reference-voice upload, separation stems, and ASR speech recognition).
 
 Draft prompts, model picks, media inputs, and settings are kept independently for **Images**, **Video**, **3D**, **ComfyUI Audio**, and **Audio.cpp** so switching workspaces or Audio engines never overwrites another workspace's work. The middle of the page shows the live preview and the result; the **Prompt** box and the **Generate** button are below it, with a note of what is still missing. Before the first result it says what to write, offers prompts to click under **Try an example**, and asks for the picture, video or audio the model works from; after that these files are in the settings on the right. Gallery's **Reuse setup** and **Open in Editor** buttons send the result to the matching workspace and engine. Reuse setup replaces the workspace's workflow and model settings with the result's own, so settings you changed since then do not carry over into a result made on defaults.
@@ -82,7 +82,7 @@ licence; nothing is downloaded before you click **Download**. The list below the
 
 **Save a size:** type a width and height under **Size**, name it and click **Save size**. It is listed for that model family until you select it and click **Remove saved custom size**.
 
-**Images → Edit & Inpaint** edits an existing image: see [Editing images](#editing-images). In **Video → Process & Edit**, **3D → Process & Texture**, and **Audio → Process & Clone**, open a file with **Upload**, **Gallery** or **Latest generated**, or drop one there; speech recognition shows copyable **Recognized text** below the stage.
+**Images → Edit & Inpaint** edits an existing image: see [Editing images](#editing-images). In **Video → Edit**, **3D → Edit**, and **Audio → Edit**, choose under **What do you want to do?**; **Model** then lists only the models that do it, installed ones first. For one that is not installed, **Get this model** opens it on the Models page, with its size and what it needs. Open a file with **Upload**, **Gallery** or **Latest generated**, or drop one there; speech recognition shows copyable **Recognized text** below the stage.
 
 When the working area is narrow or text is enlarged, the stage, prompt dock, and inspector stack cleanly and scroll without clipping.
 Text size, language and theme apply at once; see [Settings](settings.md) for the rest.
@@ -418,8 +418,8 @@ clean shapes and their own PBR maps. The choice is remembered.
 
 ### Mesh tools: optimize, unwrap, render, inspect, STEP/3MF
 
-In **3D → Process & Texture**, open a result and pick a mesh tool from the workflow
-list. The first three run as jobs on ComfyUI's own mesh nodes, on the GPU:
+In **3D → Edit**, open a result and pick a mesh tool under
+**What do you want to do?** The first three run as jobs on ComfyUI's own mesh nodes, on the GPU:
 
 - **Optimize (decimate and bake)**: a lighter, clean mesh that keeps the model's
   look. It welds the mesh, fills small holes, keeps the chosen share of triangles
@@ -529,7 +529,7 @@ already installed. In Offline mode, install those files before running the job.
   effects. Type the text, set the model's options and Generate. Speech models that
   support it **Play while generating** (on by default): you hear the speech as it
   is made, Stop ends it at once, and the full clip is saved when it finishes.
-- **Audio → Process & Clone → Audio.cpp:** with a clip open, clone its voice,
+- **Audio → Edit:** with a clip open, clone its voice,
   edit, separate stems, convert or enhance it, transcribe it (also a video's
   sound), align a transcript, find speakers, voice activity, labels, wake words,
   turns or MIDI. Text results show in the panel with timestamps. **Talking
@@ -603,7 +603,7 @@ example **Decoding and saving the video...**.
 - **Save as...** beside **Save a copy** (on the stage and in the Gallery) converts a
   copy of a video to MP4, MKV, MOV or WebM, and audio, or a video's soundtrack, to WAV,
   MP3, FLAC, Ogg, Opus or M4A; the result itself is not changed. **Extract audio**
-  writes a video's soundtrack as WAV (or MP3/FLAC) to hand to Audio → Process & Clone; a
+  writes a video's soundtrack as WAV (or MP3/FLAC) to hand to Audio → Edit; a
   video without sound says so.
 - **Export as...** in the 3D viewer writes a GLB result for other 3D tools, textures
   included where the format has them:
@@ -648,8 +648,8 @@ ComfyUI's 3D templates (Models → Download → 3D) make:
   for hours. Models are not rigged: for animation, rig them in Blender (Rigify) or a
   service such as Mixamo; a front-facing, A- or T-posed input image helps.
 - **Untextured meshes** (Hunyuan3D 2.0/2.1, from one image or several views): shape
-  only, for sculpting, printing or texturing with **UltraTex** (3D → Process &
-  Texture).
+  only, for sculpting, printing or texturing with **UltraTex** (3D →
+  Edit).
 - **Gaussian splats** (TripoSplat, Idol): photo-like point clouds for viewing; they
   have no mesh, so Blender needs a splat add-on to show them.
 - **Depth to mesh** (MoGe): a mesh of a photo's or panorama's surface.
@@ -871,7 +871,7 @@ Select a result to see its prompt and settings, and use:
 
 - **Reuse setup**: fills the workspace that made it with its prompt, model and settings.
 - **Open in Editor**: opens the original file in the Editor. A video, audio or 3D file opens with the tools for its kind.
-- **Make 3D** and **Animate** for a picture, **Texture** for a 3D model, **Audio → Process & Clone** for a video's sound.
+- **Make 3D** and **Animate** for a picture, **Texture** for a 3D model, **Audio → Edit** for a video's sound.
 - **Save a copy**, **Save as...** (video and audio) and **Show in folder** (desktop app).
 - **Delete**: asks first, then removes the file.
 

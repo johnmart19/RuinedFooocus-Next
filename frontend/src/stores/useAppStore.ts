@@ -81,13 +81,14 @@ interface AppState {
     media: string,
     download?: boolean,
     source?: string,
-    filter?: { category?: string; base?: string },
+    filter?: { category?: string; base?: string; template?: string },
   ) => void;
   modelsDownload: boolean;
   /** The download source to open with modelsMedia (Audio.cpp for its engine). */
   modelsSource: string | null;
-  /** A Civitai type and model family to open with (LoRAs for the selected model). */
-  modelsFilter: { category?: string; base?: string } | null;
+  /** A Civitai type and model family to open with (LoRAs for the selected model), or the
+   * one workflow whose details to open. */
+  modelsFilter: { category?: string; base?: string; template?: string } | null;
   setTheme: (theme: ThemeId) => void;
   setFontScale: (scale: number) => void;
   setConsoleOpen: (open: boolean) => void;

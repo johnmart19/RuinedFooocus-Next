@@ -44,9 +44,9 @@ interface TaskItem {
 
 const EDITOR_NAMES: Record<string, string> = {
   image: "Edit & Inpaint",
-  video: "Process & Edit",
-  audio: "Process & Clone",
-  "3d": "Process & Texture",
+  video: "Edit",
+  audio: "Edit",
+  "3d": "Edit",
 };
 
 interface TasksPayload {
@@ -70,6 +70,7 @@ export function TaskBrowser({
   media,
   refreshTick = 0,
   family = "",
+  open = "",
   onClearFamily,
 }: {
   query: string;
@@ -77,6 +78,8 @@ export function TaskBrowser({
   refreshTick?: number;
   /** Only this model family (a "Find a compatible model" link). */
   family?: string;
+  /** The workflow whose details to show at once ("Get this model" in the Editor). */
+  open?: string;
   onClearFamily?: () => void;
 }) {
   const { t } = useI18n();
@@ -89,7 +92,7 @@ export function TaskBrowser({
   const [data, setData] = useState<TasksPayload | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(open || null);
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const completed = Object.values(downloads).filter((d) => d.status === "completed").length;

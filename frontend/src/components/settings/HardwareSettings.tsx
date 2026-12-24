@@ -125,7 +125,7 @@ export function HardwareSettings({
                   value: id,
                   label:
                     info && !info.installed
-                      ? downloadLabel({ label: name, bytes: info.bytes, vram_bytes: null }, t)
+                      ? downloadLabel({ label: name, bytes: info.bytes}, t)
                       : name,
                 };
               })}

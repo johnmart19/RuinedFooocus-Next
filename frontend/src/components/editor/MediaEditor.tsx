@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { firstMediaWorkflow, sourceRoleFor } from "@/lib/mediaSourceRole";
+import { goalOf, goalsOf, mediaGoals, modelName } from "@/lib/mediaGoals";
+import { MediaGoals } from "@/components/editor/MediaGoals";
 import { TimedResult, type TimedDetails } from "@/components/media/TimedResult";
 import { OptionGroups } from "@/components/templates/OptionGroups";
 import { PlayWhileGenerating, StreamingStatus } from "@/components/media/StreamPlayback";
@@ -24,7 +26,6 @@ import {
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import { backendWs } from "@/api/ws";
 import { RfSelect } from "@/components/RfSelect";
-import { downloadCost, downloadLabel } from "@/lib/toolDownloads";
 import { AudioPreview } from "@/components/media/AudioPreview";
 import { ConvertSave } from "@/components/media/ConvertSave";
 import { HandoffActions } from "@/components/media/HandoffActions";
@@ -32,7 +33,6 @@ import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { TemplateOptionField } from "@/components/templates/TemplateOptionField";
 import { OptionList } from "@/components/templates/OptionList";
 import { ToolField, UploadButton } from "@/components/editor/ToolField";
-import { Badge } from "@/components/ui/Badge";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/IconButton";
@@ -184,12 +184,10 @@ export function MediaEditor({
   kind,
   source,
   onSource,
-  engineFilter,
 }: {
   kind?: MediaKind;
   source: MediaSource | null;
   onSource: (next: MediaSource | null) => void;
-  engineFilter?: "comfyui" | "audiocpp";
 }) {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
@@ -199,6 +197,8 @@ export function MediaEditor({
   const [allWorkflows, setAllWorkflows] = useState<MediaWorkflowSummary[] | null>(
     () => WORKFLOW_CACHE.get(effectiveKind) ?? null,
   );
+  // The goal chosen first, and the model for it; until then, one that is ready to use.
+  const [goal, setGoal] = useState("");
   const [template, setTemplate] = useState("");
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [prompt, setPrompt] = useState("");
@@ -219,6 +219,11 @@ export function MediaEditor({
 
   // Bumped to read the list again (after Sculta is installed).
   const [reloads, setReloads] = useState(0);
+  // A finished download can make a model of this list ready.
+  const downloaded = useAppStore(
+    (s) => Object.values(s.downloads).filter((item) => item.status === "completed").length,
+  );
+  const openModels = useAppStore((s) => s.openModels);
   const load = useEffectEvent(async (loadKind: MediaKind) => {
     try {
       const res = await apiFetch<{ workflows: MediaWorkflowSummary[] }>(
@@ -238,25 +243,35 @@ export function MediaEditor({
     // oxlint-disable-next-line react/set-state-in-effect -- shows the cached list for the new kind
     setAllWorkflows(WORKFLOW_CACHE.get(effectiveKind) ?? null);
     void load(effectiveKind);
-  }, [effectiveKind, reloads]);
+  }, [effectiveKind, reloads, downloaded]);
 
   const workflows = useMemo(() => {
     if (!allWorkflows) return null;
-    return allWorkflows.filter((w) => {
-      if (!acceptsMediaSource(w, source?.path ?? "")) return false;
-      if (!engineFilter) return true;
-      const isAcp = w.template.startsWith("audiocpp:");
-      return engineFilter === "audiocpp" ? isAcp : !isAcp;
-    });
-  }, [allWorkflows, engineFilter, source?.path]);
+    return allWorkflows.filter((w) => acceptsMediaSource(w, source?.path ?? ""));
+  }, [allWorkflows, source?.path]);
+  const goals = useMemo(() => mediaGoals(workflows ?? [], effectiveKind), [workflows, effectiveKind]);
 
-  const activeTemplate = useMemo(() => {
-    if (!workflows || workflows.length === 0) return "";
-    if (workflows.some((w) => w.template === template)) return template;
+  const { activeGoal, matching, activeTemplate } = useMemo(() => {
+    const rows = workflows ?? [];
     // "Texture" on a mesh opens here with a texturing workflow, until another is picked.
-    const preferred = source?.intent === "texture" ? textureWorkflow(workflows) : undefined;
-    return (preferred ?? firstMediaWorkflow(workflows, effectiveKind) ?? workflows[0]).template;
-  }, [workflows, template, source?.intent, effectiveKind]);
+    const wanted = source?.intent === "texture" ? textureWorkflow(rows) : undefined;
+    const first = wanted ?? firstMediaWorkflow(rows, effectiveKind);
+    const chosen = goals.some((item) => item.id === goal) ? goal : "";
+    const shown = chosen || (first ? goalOf(first, effectiveKind) : (goals[0]?.id ?? ""));
+    // Installed ones come first: the server sorts them so.
+    const fitting = rows.filter((item) => goalsOf(item, effectiveKind).includes(shown));
+    const picked =
+      fitting.find((item) => item.template === template) ??
+      (fitting.includes(first!) ? first : fitting[0]);
+    return { activeGoal: shown, matching: fitting, activeTemplate: picked?.template ?? "" };
+  }, [workflows, goals, goal, template, source?.intent, effectiveKind]);
+  const choose = (nextGoal: string, nextTemplate: string) => {
+    setGoal(nextGoal);
+    setTemplate(nextTemplate);
+    setValues({});
+    setImage(null);
+    setVoiceRef(null);
+  };
 
   const running = job !== null && (job.status === "queued" || job.status === "running");
   const poll = useEffectEvent(async (id: string) => {
@@ -281,6 +296,14 @@ export function MediaEditor({
 
   const row = workflows?.find((item) => item.template === activeTemplate) || null;
   const needsImage = Boolean(row && row.images > 0);
+  // Not installed: its settings wait, and the button leads to its place under Models.
+  const missing = !row || (!row.installed && !isScultaTemplate(row.template));
+  const getModel = () => {
+    if (!row) return openModels("audio", true, "AudioCpp");
+    // Where the Models page lists it: by what it makes, a 3D body from a video under 3D.
+    const makes = row.makes && row.makes !== "text" ? row.makes : effectiveKind;
+    openModels(row.tasks.includes("3D") ? "3d" : makes, true, "Tasks", { template: row.template });
+  };
 
   // A workflow that also takes a picture (UltraTex texturing a 3D model) starts with
   // the picture the source was made from, when its settings name one.
@@ -474,18 +497,6 @@ export function MediaEditor({
   // Leave room for progress and results as soon as a job is submitted.
   const expandMesh = source?.kind === "3d" && !job;
 
-  // A workflow with missing files shows what they take: they download on its first run.
-  const workflowLabel = (item: MediaWorkflowSummary) => {
-    const tag = item.tasks[0];
-    const name = tag ? `${t(item.title)} (${t(tag)})` : t(item.title);
-    return item.installed || isScultaTemplate(item.template)
-      ? name
-      : downloadLabel(
-          { label: name, bytes: item.download_bytes ?? null, vram_bytes: item.vram_bytes ?? null },
-          t,
-        );
-  };
-
   return (
     <div className="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 overflow-y-auto lg:overflow-hidden">
       <div
@@ -678,36 +689,19 @@ export function MediaEditor({
 
       {/* Right Workflow Inspector */}
       <aside className="rf-elevated rounded-xl p-4 lg:pb-0 lg:w-[24.5rem] shrink-0 lg:overflow-y-auto space-y-4">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <h2 className="rf-heading">{t("What do you want to do?")}</h2>
           {workflows === null ? (
             <p className="text-xs text-[var(--rf-text-muted)] flex items-center gap-1.5">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
               {t("Loading...")}
             </p>
-          ) : workflows.length === 0 ? (
+          ) : goals.length === 0 ? (
             <p className="text-xs text-[var(--rf-text-muted)]">
-              {engineFilter === "audiocpp"
-                ? t("No Audio.cpp editing or analysis models installed yet.")
-                : t("ComfyUI has no workflows for this kind of file yet.")}
+              {t("ComfyUI has no workflows for this kind of file yet.")}
             </p>
           ) : (
-            <RfSelect
-              ariaLabel={t("Workflow")}
-              value={activeTemplate}
-              searchable
-              onChange={(next) => {
-                setTemplate(next);
-                setValues({});
-                setImage(null);
-                setVoiceRef(null);
-              }}
-              options={workflows.map((item) => ({
-                value: item.template,
-                label: workflowLabel(item),
-              }))}
-              className="w-full"
-            />
+            <MediaGoals goals={goals} chosen={activeGoal} onPick={(id) => choose(id, "")} />
           )}
           {effectiveKind === "3d" && allWorkflows?.some((w) => w.source_extensions?.length) && (
             <p className="rf-hint">
@@ -721,30 +715,48 @@ export function MediaEditor({
                 .join(", ")}
             </p>
           )}
-          {row?.description && <p className="rf-hint">{t(row.description)}</p>}
-          {row && row.tasks.length > 0 && (
-            <div className="flex flex-wrap gap-1">
-              {row.tasks.map((task) => (
-                <Badge key={task}>{t(task)}</Badge>
-              ))}
-            </div>
-          )}
-          {row && !row.installed && isScultaTemplate(row.template) && (
-            <ScultaRuntimePanel compact onInstalled={() => setReloads((n) => n + 1)} />
-          )}
-          {row && !row.installed && !isScultaTemplate(row.template) && row.missing.length > 0 && (
-            <p className="rf-hint [overflow-wrap:anywhere]">
-              {t("Downloads on the first run:")} {row.missing.join(", ")}
-              {downloadCost(row.download_bytes, row.vram_bytes, t) && (
-                <span className="block mt-0.5 font-medium text-[var(--rf-text)]">
-                  {downloadCost(row.download_bytes, row.vram_bytes, t)}
-                </span>
-              )}
-            </p>
-          )}
         </div>
 
-        {row?.prompt && (
+        {goals.length > 0 && (
+          <div className="space-y-1.5">
+            {/* A 3D tool needs no model: its button already says what it does. */}
+            {row && !/^(mesh|sculta):/.test(row.template) && (
+              <>
+                <h2 className="rf-heading">{t("Model")}</h2>
+                {matching.length > 1 ? (
+                  <RfSelect
+                    ariaLabel={t("Model")}
+                    value={activeTemplate}
+                    onChange={(next) => choose(activeGoal, next)}
+                    options={matching.map((item) => ({
+                      value: item.template,
+                      label: modelName(t(item.title)),
+                      group: item.installed ? "Installed" : "Not installed",
+                    }))}
+                    className="w-full"
+                  />
+                ) : (
+                  <p className="text-[0.8125rem]">{modelName(t(row.title))}</p>
+                )}
+              </>
+            )}
+            {row?.description && (
+              <p className="rf-hint line-clamp-2" title={t(row.description)}>
+                {t(row.description)}
+              </p>
+            )}
+            {missing && (
+              <p className="rf-hint">
+                {t("Not installed yet. The Models page shows its size and what it needs.")}
+              </p>
+            )}
+            {row && !row.installed && isScultaTemplate(row.template) && (
+              <ScultaRuntimePanel compact onInstalled={() => setReloads((n) => n + 1)} />
+            )}
+          </div>
+        )}
+
+        {!missing && row.prompt && (
           <>
             <ToolField label={t("Prompt")} stacked>
               <textarea
@@ -777,7 +789,7 @@ export function MediaEditor({
           </>
         )}
 
-        {row?.voice_ref && (
+        {!missing && row.voice_ref && (
           <MediaDropZone
             kind="audio"
             label={t("Reference voice")}
@@ -799,7 +811,7 @@ export function MediaEditor({
           />
         )}
 
-        {row && row.images > 0 && (
+        {!missing && row.images > 0 && (
           <MediaDropZone
             kind="image"
             label={t("This workflow also takes an image")}
@@ -814,9 +826,9 @@ export function MediaEditor({
           />
         )}
 
-        {row?.streams && <PlayWhileGenerating checked={streamAudio} onChange={setStreamAudio} />}
+        {!missing && row.streams && <PlayWhileGenerating checked={streamAudio} onChange={setStreamAudio} />}
 
-        {row && primaryOpts.length > 0 && (
+        {!missing && primaryOpts.length > 0 && (
           <div className="space-y-2.5">
             <OptionList
               options={primaryOpts}
@@ -827,7 +839,7 @@ export function MediaEditor({
           </div>
         )}
 
-        {row && advancedOpts.length > 0 && (
+        {!missing && advancedOpts.length > 0 && (
           <CollapsibleSection
             title={t("Advanced options")}
             badgeCount={advancedOpts.filter((o) => values[idOf(o)] !== undefined).length}
@@ -855,7 +867,7 @@ export function MediaEditor({
 
         {/* Always in reach, however long the settings are. */}
         <div className="-mx-4 space-y-2 border-t border-[var(--rf-border)] bg-[var(--rf-bg-elevated)] px-4 py-3 lg:sticky lg:bottom-0 lg:z-10">
-          {row && validationError && !running && <p className="rf-hint">{t(validationError)}</p>}
+          {!missing && validationError && !running && <p className="rf-hint">{t(validationError)}</p>}
           {running ? (
             <button
               type="button"
@@ -869,6 +881,15 @@ export function MediaEditor({
             >
               <Square className="w-4 h-4 fill-current" />
               {t("Stop")}
+            </button>
+          ) : missing && goals.length > 0 ? (
+            <button
+              type="button"
+              onClick={getModel}
+              className="rf-btn-primary h-10 w-full text-sm flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              {row ? t("Get this model") : t("Find a model")}
             </button>
           ) : (
             <button
