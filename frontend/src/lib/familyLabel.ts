@@ -56,7 +56,8 @@ const NAMES: Record<string, string> = {
   SenseNovaU15: "SenseNova U1.5",
   StableAudio: "Stable Audio",
   StableAudio3: "Stable Audio 3",
-  Trellis2: "TRELLIS.2",
+  // One class for both; Pixal3D builds on TRELLIS.2.
+  Trellis2: "Pixal3D / TRELLIS.2",
   TripoSplat: "TripoSplat",
   YuE2: "YuE 2",
   ZImage: "Z-Image",
