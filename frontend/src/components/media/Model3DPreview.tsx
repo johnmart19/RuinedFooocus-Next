@@ -1,21 +1,49 @@
 import { useEffect, useRef, useState } from "react";
-import { Box, Download, Paintbrush, RotateCcw, Sun } from "lucide-react";
+import { Box, Camera, Download, Paintbrush, RotateCcw, Sun } from "lucide-react";
 
 import { apiFetch, mediaUrl } from "@/api/client";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
 import { pathFromMediaUrl } from "@/lib/handoff";
 import { useAppStore } from "@/stores/useAppStore";
-import type { MeshFormat, Shading, Viewer } from "./model3dScene";
+import type { MeshFormat, Shading, StudioRenderOptions, Viewer } from "./model3dScene";
 
 const SHADING_KEY = "rf.model3d.shading";
 const savedShading = (): Shading => {
   try {
-    return window.localStorage.getItem(SHADING_KEY) === "lit" ? "lit" : "painted";
+    const v = window.localStorage.getItem(SHADING_KEY);
+    return v === "lit" || v === "clay" ? v : "painted";
   } catch {
     return "painted";
   }
 };
+
+const RENDER_PRESETS: Array<{
+  id: string;
+  options: StudioRenderOptions;
+}> = [
+  {
+    id: "studio-2k-dark",
+    options: { width: 2048, height: 2048, background: "dark", shading: "lit" },
+  },
+  {
+    id: "studio-4k-dark",
+    options: { width: 4096, height: 4096, background: "dark", shading: "lit" },
+  },
+  {
+    id: "studio-2k-light",
+    options: { width: 2048, height: 2048, background: "light", shading: "lit" },
+  },
+  {
+    id: "studio-2k-alpha",
+    options: { width: 2048, height: 2048, background: "transparent", shading: "lit" },
+  },
+  {
+    id: "studio-4k-alpha",
+    options: { width: 4096, height: 4096, background: "transparent", shading: "lit" },
+  },
+  { id: "current-2k-dark", options: { width: 2048, height: 2048, background: "dark" } },
+];
 
 // Kept here, not imported, so the page does not load three.js until a model shows.
 const EXPORT_FORMATS: MeshFormat[] = ["glb", "obj", "stl", "ply"];
@@ -67,6 +95,7 @@ export function Model3DPreview({
   const actions = useResultActions();
   const pushToast = useAppStore((s) => s.pushToast);
   const [exporting, setExporting] = useState(false);
+  const [rendering, setRendering] = useState(false);
   const filePath = path || pathFromMediaUrl(url);
   // The backend's exports (with textures, for Blender, Unity...); the viewer's own
   // exports cover the rest.
@@ -115,13 +144,30 @@ export function Model3DPreview({
   const [attempt, setAttempt] = useState(0);
   const [shading, setShading] = useState<Shading>(savedShading);
   const toggleShading = () => {
-    const next: Shading = shading === "painted" ? "lit" : "painted";
+    const order: Shading[] = ["painted", "lit", "clay"];
+    const next: Shading = order[(order.indexOf(shading) + 1) % order.length];
     setShading(next);
     viewerRef.current?.setShading(next);
     try {
       window.localStorage.setItem(SHADING_KEY, next);
     } catch {
       // Private mode: the choice lasts this view only.
+    }
+  };
+  const renderPresetLabel = (id: string) => {
+    switch (id) {
+      case "studio-2k-dark":
+        return t("Studio 2K (2048×2048)");
+      case "studio-4k-dark":
+        return t("Studio 4K (4096×4096)");
+      case "studio-2k-light":
+        return t("Studio 2K · Light");
+      case "studio-2k-alpha":
+        return t("Studio 2K · Transparent");
+      case "studio-4k-alpha":
+        return t("Studio 4K · Transparent");
+      default:
+        return t("Current shading · 2K");
     }
   };
 
@@ -319,23 +365,71 @@ export function Model3DPreview({
             </select>
           )}
           {current?.count?.unit === "triangles" && (
+            <div className="inline-flex items-center gap-1">
+              <Camera className="w-3 h-3 text-[var(--rf-text-dim)]" aria-hidden />
+              <select
+                value=""
+                disabled={rendering}
+                aria-label={t("Render studio PNG")}
+                title={t("Render the current camera view as a high-resolution studio PNG")}
+                onChange={async (e) => {
+                  const preset = RENDER_PRESETS.find((p) => p.id === e.target.value);
+                  if (!preset || !viewerRef.current) return;
+                  setRendering(true);
+                  try {
+                    const bytes = await viewerRef.current.renderPng(preset.options);
+                    const base = (filename || "model").replace(/\.[^.]+$/, "");
+                    await actions.saveBytes(bytes, `${base}_${preset.id}.png`);
+                  } catch (err) {
+                    pushToast(
+                      "error",
+                      t("Could not render PNG: {reason}", {
+                        reason: err instanceof Error ? err.message : String(err),
+                      }),
+                    );
+                  } finally {
+                    setRendering(false);
+                  }
+                }}
+                className="rf-input h-7 px-1.5 text-xs cursor-pointer max-w-[12rem]"
+              >
+                <option value="">{rendering ? t("Rendering...") : t("Render PNG...")}</option>
+                {RENDER_PRESETS.map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {renderPresetLabel(preset.id)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {current?.count?.unit === "triangles" && (
             <button
               type="button"
               onClick={toggleShading}
-              aria-pressed={shading === "lit"}
+              aria-pressed={shading !== "painted"}
               title={
                 shading === "painted"
-                  ? t("Showing the textures as painted. Click to light the model.")
-                  : t("Lit by the viewer. Click to show the textures as painted.")
+                  ? t("Showing the textures as painted. Click for studio lighting.")
+                  : shading === "lit"
+                    ? t("Studio lighting with reflections and shadows. Click for clay view.")
+                    : t("Clay surface view. Click to show textures as painted.")
               }
               className="rf-btn-secondary min-h-7 px-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
               {shading === "painted" ? (
                 <Paintbrush className="w-3 h-3" />
-              ) : (
+              ) : shading === "lit" ? (
                 <Sun className="w-3 h-3" />
+              ) : (
+                <Box className="w-3 h-3" />
               )}
-              <span>{shading === "painted" ? t("As painted") : t("Lit")}</span>
+              <span>
+                {shading === "painted"
+                  ? t("As painted")
+                  : shading === "lit"
+                    ? t("Studio")
+                    : t("Clay")}
+              </span>
             </button>
           )}
           <button
