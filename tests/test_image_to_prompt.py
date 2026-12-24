@@ -26,7 +26,10 @@ class TargetTests(unittest.TestCase):
             "SomethingNew": "natural",
             None: "natural",
         }.items():
-            self.assertEqual(targets.for_family(family).key, key, family)
+            # As the page picks it: the first target that a part of the name matches.
+            name = str(family or "").casefold()
+            found = (t.key for t in targets.TARGETS if any(part in name for part in t.families))
+            self.assertEqual(next(found, "natural"), key, family)
 
     def test_quality_tags_lead_once(self):
         found = targets.finish("1girl, solo, best quality, blue hair", targets.BY_KEY["anima"])

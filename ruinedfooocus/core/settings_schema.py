@@ -57,7 +57,6 @@ INTEGER_RANGES = {
     "image_number_max": (1, None),
     "seed": (-1, None),
     "preset_mode": (1, 7),
-    "images_per_page": (1, 1000),
     "llm_n_predict": (-1, None),
     # 0: Auto, the largest context that fits the free VRAM (context_fit.py).
     "llm_n_ctx": (0, None),

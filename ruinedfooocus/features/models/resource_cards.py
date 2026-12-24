@@ -5,13 +5,8 @@ Metadata sidecars and the existing preview cache remain the source of publisher 
 """
 
 from functools import lru_cache
-import hashlib
-import io
 from pathlib import Path
 
-from PIL import Image
-
-from ruinedfooocus.core.paths import asset_path
 from ruinedfooocus.features.models.model_identity import file_signature
 from ruinedfooocus.features.models.model_previews import (
     is_warning,
@@ -54,56 +49,8 @@ def _valid_preview(path, signature):
     return valid_preview(path) and not is_warning(path)
 
 
-DEFAULT_PREVIEW_ROLES = {
-    "image-model": ("Image model", "Image models"),
-    "chat-model": ("Chat model", "Chat models"),
-    "vision-projector": ("Vision / projectors", "Vision projector"),
-    "text-encoder": ("Text encoder", "Text encoders"),
-    # Detection (the face detector) reuses the lens-and-sensor artwork until it has its own.
-    "vision-encoder": ("Vision encoder", "Vision encoders", "Detection"),
-    "vae": ("VAE", "VAEs"),
-    "lora": ("LoRA", "LoRAs"),
-    "embedding": ("Embedding", "Embeddings"),
-    "controlnet": ("ControlNet",),
-    "model-patch": ("Model patch", "Model patches"),
-    "upscaler": ("Upscaler", "Upscalers"),
-    "latent-upscaler": ("Latent upscaler", "Latent upscalers"),
-    "depth": ("Depth",),
-    "background-removal": ("Background removal",),
-    "face-restoration": ("Face restoration",),
-    "model-component": ("Model component", "Component"),
-}
-_DEFAULT_ROLES = {
-    label.casefold(): slug for slug, labels in DEFAULT_PREVIEW_ROLES.items() for label in labels
-}
-
-
-@lru_cache(maxsize=16)
-def _bundled_default(path, signature):
-    data = Path(path).read_bytes()
-    return data, hashlib.sha256(data).hexdigest()
-
-
-def _default_artwork(kind):
-    slug = _DEFAULT_ROLES.get(str(kind).casefold(), "model-component")
-    path = asset_path(f"model-previews/{slug}.jpeg")
-    data, revision = _bundled_default(str(path), tuple(file_signature(path)))
-    return slug, data, revision
-
-
-@lru_cache(maxsize=16)
-def _placeholder_image(data):
-    with Image.open(io.BytesIO(data)) as image:
-        return image.convert("RGB")
-
-
-def _placeholder(kind):
-    """Conceptual category artwork; the UI supplies its localized default label."""
-    return _placeholder_image(_default_artwork(kind)[1])
-
-
 def resource_preview(path, kind, cache_dir=None):
-    """Prefer local author artwork, then reuse the shared cached-thumbnail lookup."""
+    """The path of the author's artwork beside the file or in the preview cache, or None."""
     if kind not in ("LoRA", "Embedding"):
         raise ValueError("Choose a verified LoRA or Embedding resource kind.")
     path = Path(path)
@@ -127,4 +74,4 @@ def resource_preview(path, kind, cache_dir=None):
                 return str(candidate)
         except OSError:
             continue
-    return _placeholder(kind).copy()
+    return None

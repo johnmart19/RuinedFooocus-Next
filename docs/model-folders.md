@@ -42,6 +42,8 @@ models/
   folders. **Models → Sort into media folders** shows the same moves and runs them
   at once. Moves on the same drive copy nothing; a file in use stays where it is
   and keeps working; an existing file of the same name is never overwritten.
+  A model moves together with its preview, info and other parts, or not at all; a
+  file that belongs to no model stays.
 - **Long paths on Windows.** Without Windows' long paths setting, a path over 259
   characters can't be opened. A move whose new path would be too long is skipped
   and reported; a download then goes to a shorter folder of the same type, or
@@ -272,7 +274,8 @@ never a link. Files kept in Autodetect show why they stay.
   undone. **Set aside** moves them to `model-quarantine/<time>/` in the app
   folder: **Restore** puts them back (never over a file that took their
   place), and they take up their space until you press **Delete** under
-  Files set aside.
+  Files set aside. The preview, info and trigger words beside a model go with it,
+  and Restore brings them back.
 - To test: drop a small LoRA into `models/images/loras` while RF runs, press
   Scan again, select it, **Remove selected**, **Set aside**, then **Restore**. The
   file must come back byte-for-byte and the batch folder must disappear.

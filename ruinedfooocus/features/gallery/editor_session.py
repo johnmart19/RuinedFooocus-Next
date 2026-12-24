@@ -24,6 +24,8 @@ MAX_METADATA_BYTES = 128 * 1024
 _LOCK = threading.RLock()
 _STORES = {}
 _SESSION_ID = re.compile(r"[0-9a-f]{32}")
+# Pictures the Editor writes beside the manifests: a painted canvas and a selection.
+_OWN_FILE = re.compile(r"(?:paint|mask)-[0-9a-f]{32}\.png")
 _ARTIFACT_ID = re.compile(r"(?:image|mask)_[0-9a-f]{32}")
 
 
@@ -498,6 +500,7 @@ class EditorSessionStore:
             )
             for path in live[: max(0, len(live) - self.max_sessions + 1)]:
                 path.unlink(missing_ok=True)
+            self._remove_unused_files()
             value = dict(
                 schema_version=SCHEMA_VERSION,
                 session_id=uuid.uuid4().hex,
@@ -515,6 +518,29 @@ class EditorSessionStore:
             )
             self._save(value)
             return self._snapshot(value)
+
+    def _remove_unused_files(self):
+        """Delete painted canvases and selections that are older than a session lasts and
+        that no session names. Nothing goes while a manifest cannot be read."""
+        used = set()
+        try:
+            old = [
+                path
+                for path in self.root.glob("*.png")
+                if _OWN_FILE.fullmatch(path.name)
+                and path.stat().st_mtime < self.clock() - self.ttl_seconds
+            ]
+            for path in self.root.glob("*.json") if old else ():
+                for ref in json.loads(path.read_bytes())["artifacts"].values():
+                    used.add(Path(ref["path"]).name)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return
+        for path in old:
+            if path.name not in used:
+                try:
+                    path.unlink()
+                except OSError:  # In use: the next new session tries again.
+                    pass
 
     def snapshot(self, session_id, *, owner=None):
         with self._edit(session_id, owner) as value:

@@ -112,18 +112,39 @@ def _values(data, found):
         found.append(str(data))
 
 
-def matches(raw, path, words):
-    """SQLite function: whether a file's name or metadata has all these words (lower case, one per line).
-    SQLite's LIKE compares only Latin letters without case, and sees other scripts as
-    \\uXXXX codes, so a Ukrainian or Japanese prompt was never found."""
+def search_text(raw, path):
+    """What a search looks through: a file's name and every value of its metadata, in one
+    case-folded text."""
     found = [str(path or "")]
     if raw:
         try:
             _values(json.loads(raw), found)
         except ValueError:
             found.append(raw)
-    text = "\n".join(found).casefold()
+    return "\n".join(found).casefold()
+
+
+def matches(raw, path, words):
+    """SQLite function: whether a file's name or metadata has all these words (lower case, one per line).
+    SQLite's LIKE compares only Latin letters without case, and sees other scripts as
+    \\uXXXX codes, so a Ukrainian or Japanese prompt was never found."""
+    text = search_text(raw, path)
     return all(word in text for word in words.split("\n"))
+
+
+def search_rows(query):
+    """The condition (and its parameters) for files that have every word of ``query``.
+
+    It reads the text a refresh kept. A row added or changed since then has none that fits,
+    and is read by ``matches``, which the connection must have as ``rf_matches``."""
+    words = query.casefold().split()
+    kept = " AND ".join("instr(t.text, ?) > 0" for _ in words)
+    same = " AND ".join(f"t.{column} IS images.{column}" for column in _TEXT_OF)
+    return (
+        f"COALESCE((SELECT {kept} FROM image_text t WHERE t.image = images.rowid AND {same}), "
+        "rf_matches(json, path, ?))",
+        [*words, "\n".join(words)],
+    )
 
 
 _LOCKS = {}
@@ -154,90 +175,48 @@ _SIGNATURE_INDEX = (
 )
 
 
-# What a search reads: one short line of each image's path and metadata
-# values, without keys or hashes, kept beside the image row it describes.
-# Searching every row's full metadata JSON read about 190 MB at 30,000
-# images. Additive, like the index above; the refresh keeps it current and a
-# search uses it only while it matches the latest refresh.
-_SEARCH_TABLES = (
-    (
-        "CREATE TABLE IF NOT EXISTS image_search(image INTEGER PRIMARY KEY, identity text, "
-        "size integer, mtime_ns integer, ctime_ns integer, path text, text text NOT NULL)"
-    ),
-    (
-        "CREATE TABLE IF NOT EXISTS image_search_state(id integer PRIMARY KEY CHECK(id=1), "
-        "revision integer NOT NULL)"
-    ),
+# What a search reads: each row's text, kept beside the row it was made from. Reading the
+# metadata JSON of every row instead takes several times as long. Additive, like the
+# index above.
+_TEXT_OF = ("identity", "size", "mtime_ns", "ctime_ns", "path")
+_TEXT_TABLE = (
+    "CREATE TABLE IF NOT EXISTS image_text(image INTEGER PRIMARY KEY, identity text, "
+    "size integer, mtime_ns integer, ctime_ns integer, path text, text text NOT NULL)"
 )
-_HASH = re.compile(r"[0-9a-fA-F]{32,}")
 
 
-def search_text(relative, metadata):
-    """The searchable values of one image: its path and every metadata value.
-
-    Nested JSON (the generation parameters are JSON inside JSON) is read as
-    values, so key names never match and an escaped character is found as
-    the character. Hashes are left out; the text is case-folded.
-    """
-    values = [str(relative or "")]
-
-    def walk(value, depth=0):
-        if depth > 8:
-            return
-        if isinstance(value, str):
-            text = value.strip()
-            if text[:1] in "{[":
-                try:
-                    walk(json.loads(text), depth + 1)
-                    return
-                except ValueError:
-                    pass
-            if text and not _HASH.fullmatch(text):
-                values.append(text[:4096])
-        elif isinstance(value, bool) or value is None:
-            return
-        elif isinstance(value, (int, float)):
-            values.append(str(value))
-        elif isinstance(value, dict):
-            for item in value.values():
-                walk(item, depth + 1)
-        elif isinstance(value, (list, tuple)):
-            for item in value:
-                walk(item, depth + 1)
-
-    try:
-        walk(json.loads(metadata) if isinstance(metadata, str) else metadata)
-    except (TypeError, ValueError):
-        values.append(str(metadata))
-    return "\n".join(dict.fromkeys(values)).casefold()
-
-
-def _refresh_search(connection, revision, *, batch=256):
-    """Rebuild the search line of each image row that changed, then mark it current."""
+def _refresh_text(connection, *, batch=256):
+    """Write the search text of each row that is new or has changed."""
+    differs = " OR ".join(f"t.{column} IS NOT images.{column}" for column in _TEXT_OF)
     stale = [
         row[0]
         for row in connection.execute(
-            "SELECT images.rowid FROM images LEFT JOIN image_search s ON s.image = images.rowid "
-            "WHERE s.image IS NULL OR s.identity IS NOT images.identity "
-            "OR s.size IS NOT images.size OR s.mtime_ns IS NOT images.mtime_ns "
-            "OR s.ctime_ns IS NOT images.ctime_ns OR s.path IS NOT images.path"
+            "SELECT images.rowid FROM images LEFT JOIN image_text t ON t.image = images.rowid "
+            f"WHERE t.image IS NULL OR {differs}"
         )
     ]
     for start in range(0, len(stale), batch):
         chunk = stale[start : start + batch]
         rows = connection.execute(
-            "SELECT rowid,identity,size,mtime_ns,ctime_ns,path,json FROM images "
+            f"SELECT rowid,{','.join(_TEXT_OF)},json FROM images "
             f"WHERE rowid IN ({','.join('?' * len(chunk))})",
             chunk,
         ).fetchall()
         connection.executemany(
-            "INSERT OR REPLACE INTO image_search(image,identity,size,mtime_ns,ctime_ns,path,text) "
+            f"INSERT OR REPLACE INTO image_text(image,{','.join(_TEXT_OF)},text) "
             "VALUES(?,?,?,?,?,?,?)",
-            [(*row[:6], search_text(row[5], row[6])) for row in rows],
+            [(*row[:6], search_text(row[6], row[5])) for row in rows],
         )
-    connection.execute("DELETE FROM image_search WHERE image NOT IN (SELECT rowid FROM images)")
-    connection.execute(
-        "INSERT OR REPLACE INTO image_search_state(id, revision) VALUES(1, ?)", (revision,)
+    connection.execute("DELETE FROM image_text WHERE image NOT IN (SELECT rowid FROM images)")
+
+
+def _schema_ready(connection):
+    return (
+        connection.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
+        and connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='image_text'"
+        ).fetchone()
+        is not None
     )
 
 
@@ -245,13 +224,15 @@ def ensure_schema(connection):
     """Keep old rows; their missing signatures make the first refresh a cold scan."""
     version = connection.execute("PRAGMA user_version").fetchone()[0]
     if version == SCHEMA_VERSION:
-        if not connection.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='image_search_state'"
-        ).fetchone():
+        if not _schema_ready(connection):
             with connection:
                 connection.execute(_SIGNATURE_INDEX)
-                for statement in _SEARCH_TABLES:
-                    connection.execute(statement)
+                connection.execute(_TEXT_TABLE)
+                # An index made by an older version has these two in its place.
+                connection.execute("DROP TABLE IF EXISTS image_search")
+                connection.execute("DROP TABLE IF EXISTS image_search_state")
+                # It also kept no size for a picture without settings: read those again.
+                connection.execute("UPDATE images SET size=NULL WHERE json NOT LIKE '%width%'")
         return
     if version != 0:
         raise ValueError("This Gallery index schema needs its matching application version")
@@ -268,8 +249,7 @@ def ensure_schema(connection):
                 connection.execute(f"ALTER TABLE images ADD COLUMN {column} {kind}")
         connection.execute("CREATE UNIQUE INDEX IF NOT EXISTS image_identity ON images(identity)")
         connection.execute(_SIGNATURE_INDEX)
-        for statement in _SEARCH_TABLES:
-            connection.execute(statement)
+        connection.execute(_TEXT_TABLE)
         connection.execute(
             "CREATE TABLE IF NOT EXISTS library_snapshot(id integer PRIMARY KEY CHECK(id=1), "
             "revision integer NOT NULL, roots text NOT NULL)"
@@ -298,14 +278,19 @@ def connect_index(path, *, create_parent=True):
     else:
         if stat.S_ISLNK(status.st_mode) or getattr(status, "st_file_attributes", 0) & 0x400:
             raise OSError(f"Gallery index cannot follow a link or reparse point: {path}")
-    with _writer_lock(canonical_path_key(path)):
-        connection = sqlite3.connect(path, timeout=5, check_same_thread=False)
-        try:
-            connection.execute("PRAGMA journal_mode=WAL")
-            ensure_schema(connection)
-        except BaseException:
-            connection.close()
-            raise
+    connection = sqlite3.connect(path, timeout=5, check_same_thread=False)
+    try:
+        # A refresh holds the writer lock for as long as it reads files. An index that is
+        # in order needs no lock, so the page and a finished picture do not wait for it.
+        if connection.execute("PRAGMA journal_mode").fetchone()[0] != "wal" or not _schema_ready(
+            connection
+        ):
+            with _writer_lock(canonical_path_key(path)):
+                connection.execute("PRAGMA journal_mode=WAL")
+                ensure_schema(connection)
+    except BaseException:
+        connection.close()
+        raise
     return connection
 
 
@@ -361,6 +346,8 @@ class ScanResult:
     seconds: float
     skipped: int = 0
     warnings: tuple[str, ...] = ()
+    # Folders that were not there (an unplugged drive): their rows are untouched.
+    unavailable: tuple[str, ...] = ()
 
 
 def _signature(path):
@@ -447,10 +434,12 @@ def incremental_scan(
 ):
     """Publish one transaction only after every root and changed source is stable.
 
-    WAL readers remain on the previous committed snapshot throughout this scan.
+    Files are read before the transaction, which only writes: other connections can
+    read the previous snapshot and add a finished picture throughout this scan.
     Metadata is parsed only for new/replaced files. Explicit decoder rejections
     skip one stable file and report it. Other failures/cancel roll back all
-    upserts/removals. A missing or unreadable configured root also preserves it.
+    upserts/removals. A root that is not there is left out and its rows stay; with
+    no root there at all, or one that cannot be read, nothing changes.
     Initial-only callers return None once a snapshot exists, under the same lock.
     """
     started = time.monotonic()
@@ -458,11 +447,15 @@ def incremental_scan(
     for folder in folders:
         folder = Path(folder)
         roots.setdefault(canonical_path_key(folder), folder)
+    unavailable = tuple(str(folder) for folder in roots.values() if not folder.is_dir())
+    roots = {key: folder for key, folder in roots.items() if str(folder) not in unavailable}
+    if not roots:
+        raise OSError(f"Library folder is unavailable: {', '.join(unavailable)}")
     database = connection.execute("PRAGMA database_list").fetchone()[2]
     key = canonical_path_key(database) if database else id(connection)
     count = parsed = reused = 0
-    skipped = rejected_rows = 0
-    warnings = []
+    skipped = 0
+    warnings, rejected = [], []
     with _writer_lock(key):
         ensure_schema(connection)
         check_cancelled(cancelled)
@@ -471,9 +464,20 @@ def incremental_scan(
             and connection.execute("SELECT revision FROM library_snapshot WHERE id=1").fetchone()[0]
         ):
             return None
-        connection.execute("BEGIN IMMEDIATE")
+        isolation = connection.isolation_level
+        connection.isolation_level = None  # No transaction until BEGIN below.
         try:
+            for table in ("rf_seen", "rf_before", "rf_new"):
+                connection.execute(f"DROP TABLE IF EXISTS temp.{table}")
             connection.execute("CREATE TEMP TABLE rf_seen(identity text PRIMARY KEY)")
+            # A row added while this scan runs is newer than its listing: it stays.
+            connection.execute(
+                "CREATE TEMP TABLE rf_before AS SELECT rowid AS image, identity FROM images"
+            )
+            connection.execute(
+                "CREATE TEMP TABLE rf_new(fullpath text, path text, json text, identity text, "
+                "size integer, mtime_ns integer, ctime_ns integer)"
+            )
             for folder in roots.values():
                 check_cancelled(cancelled)
                 if not folder.is_dir():
@@ -527,9 +531,7 @@ def incremental_scan(
                                 raise OSError(
                                     f"Library source changed while scanning: {path}"
                                 ) from error
-                            rejected_rows += connection.execute(
-                                "DELETE FROM images WHERE identity=?", (identity,)
-                            ).rowcount
+                            rejected.append((identity,))
                             skipped += 1
                             if len(warnings) < 20:
                                 warnings.append(f"{relative}: {error}"[:1024])
@@ -544,23 +546,32 @@ def incremental_scan(
                     else:
                         reused += 1
                     connection.execute(
-                        "INSERT INTO images(fullpath,path,json,identity,size,mtime_ns,ctime_ns) "
-                        "VALUES(?,?,?,?,?,?,?) ON CONFLICT(identity) DO UPDATE SET "
-                        "fullpath=excluded.fullpath,path=excluded.path,json=excluded.json,"
-                        "size=excluded.size,mtime_ns=excluded.mtime_ns,ctime_ns=excluded.ctime_ns",
+                        "INSERT INTO temp.rf_new VALUES(?,?,?,?,?,?,?)",
                         (str(path), relative, metadata, identity, *signature),
                     )
                     count += 1
                     if progress is not None and (count == 1 or count % 32 == 0):
                         progress(count, parsed, reused)
             check_cancelled(cancelled)
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
+                "INSERT INTO images(fullpath,path,json,identity,size,mtime_ns,ctime_ns) "
+                "SELECT fullpath,path,json,identity,size,mtime_ns,ctime_ns FROM temp.rf_new "
+                "WHERE true ON CONFLICT(identity) DO UPDATE SET "
+                "fullpath=excluded.fullpath,path=excluded.path,json=excluded.json,"
+                "size=excluded.size,mtime_ns=excluded.mtime_ns,ctime_ns=excluded.ctime_ns"
+            )
+            rejected_rows = connection.executemany(
+                "DELETE FROM images WHERE identity=?", rejected
+            ).rowcount
             # Rows of folders outside this scan belong to another profile: they stay, unseen.
             inside, prefixes = folder_rows(roots.values())
             removed = (
-                rejected_rows
+                max(rejected_rows, 0)
                 + connection.execute(
                     "DELETE FROM images WHERE identity IS NULL OR "
-                    f"({inside} AND identity NOT IN (SELECT identity FROM rf_seen))",
+                    f"({inside} AND identity NOT IN (SELECT identity FROM rf_seen) "
+                    "AND rowid IN (SELECT image FROM rf_before))",
                     prefixes,
                 ).rowcount
             )
@@ -571,9 +582,7 @@ def incremental_scan(
             revision = connection.execute(
                 "SELECT revision FROM library_snapshot WHERE id=1"
             ).fetchone()[0]
-            connection.execute("DROP TABLE rf_seen")
-            check_cancelled(cancelled)
-            _refresh_search(connection, revision)
+            _refresh_text(connection)
             # The caller's cancellation event and transaction commit are the final boundary.
             check_cancelled(cancelled)
             if publish is None:
@@ -583,6 +592,10 @@ def incremental_scan(
         except BaseException:
             connection.rollback()
             raise
+        finally:
+            connection.isolation_level = isolation
+            for table in ("rf_seen", "rf_before", "rf_new"):
+                connection.execute(f"DROP TABLE IF EXISTS temp.{table}")
     return ScanResult(
         count,
         parsed,
@@ -592,4 +605,5 @@ def incremental_scan(
         time.monotonic() - started,
         skipped,
         tuple(warnings),
+        unavailable,
     )

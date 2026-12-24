@@ -214,6 +214,75 @@ class CleanupTests(unittest.TestCase):
         self.assertEqual(library.quarantined(self.manager), [])
         self.assertEqual(list((self.root / "quarantine").iterdir()), [])
 
+    def test_side_files_go_and_come_back_with_their_model(self):
+        sides = [self.models / f"free{suffix}" for suffix in (".png", ".civitai.info", ".txt")]
+        sides.append(self.models / "free.safetensors.json")
+        for side in sides:
+            side.write_bytes(b"s")
+        (self.models / "freedom.png").write_bytes(b"other")
+        result = library.quarantine(self.manager, [str(self.free)])
+        self.assertEqual(len(result["moved"]), 1)
+        self.assertEqual([side for side in sides if side.exists()], [])
+        self.assertTrue((self.models / "freedom.png").exists())
+        library.restore(self.manager, result["batch"])
+        self.assertTrue(all(side.exists() for side in [self.free, *sides]))
+        library.delete(self.manager, [str(self.free)])
+        self.assertEqual([side for side in [self.free, *sides] if side.exists()], [])
+
+    def test_a_side_file_that_may_be_another_models_stays(self):
+        own, shared = self.models / "free.safetensors.json", self.models / "free.png"
+        for path in (own, shared, self.models / "free.gguf"):
+            path.write_bytes(b"s")
+        library.delete(self.manager, [str(self.free)])
+        self.assertFalse(own.exists())
+        self.assertTrue(shared.exists())
+
+    def test_a_side_file_whose_place_is_taken_stays_listed(self):
+        side = self.models / "free.png"
+        side.write_bytes(b"old")
+        batch = library.quarantine(self.manager, [str(self.free)])["batch"]
+        side.write_bytes(b"new")
+        library.restore(self.manager, batch)
+        self.assertEqual(side.read_bytes(), b"new")
+        ((row,),) = [one["files"] for one in library.quarantined(self.manager)]
+        self.assertEqual(Path(row["from"]), side.resolve())
+        library.delete_batch(self.manager, batch)
+        self.assertEqual(library.quarantined(self.manager), [])
+
+    def test_a_power_cut_after_the_move_loses_no_record(self):
+        def cut(source, target):
+            os.replace(source, target)
+            raise KeyboardInterrupt
+
+        with patch.object(library, "file_move", side_effect=cut):
+            with self.assertRaises(KeyboardInterrupt):
+                library.quarantine(self.manager, [str(self.free)])
+        (batch,) = library.quarantined(self.manager)
+        library.restore(self.manager, batch["batch"])
+        self.assertTrue(self.free.exists())
+
+    def test_a_file_without_a_record_is_shown_and_not_restored_blindly(self):
+        folder = self.root / "quarantine" / "20260101-000000"
+        folder.mkdir(parents=True)
+        (folder / "000-big.safetensors").write_bytes(b"x")
+        (batch,) = library.quarantined(self.manager)
+        self.assertEqual(batch["files"][0]["from"], "big.safetensors")
+        kept = library.restore(self.manager, batch["batch"])["kept"]
+        self.assertEqual(len(kept), 1)
+        self.assertTrue((folder / "000-big.safetensors").exists())
+
+    def test_two_removals_in_one_second_do_not_share_a_folder(self):
+        first = library.quarantine(self.manager, [str(self.free)])["batch"]
+        self.free.write_bytes(b"x" * 10)
+        with patch.object(
+            library.time,
+            "time",
+            return_value=library.time.mktime(library.time.strptime(first, "%Y%m%d-%H%M%S")),
+        ):
+            second = library.quarantine(self.manager, [str(self.free)])["batch"]
+        self.assertNotEqual(first, second)
+        self.assertEqual(len(library.quarantined(self.manager)), 2)
+
     def test_restore_never_overwrites_a_new_file(self):
         result = library.quarantine(self.manager, [str(self.free)])
         self.free.write_bytes(b"new")

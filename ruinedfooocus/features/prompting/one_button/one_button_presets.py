@@ -1,7 +1,7 @@
 from ruinedfooocus.core.paths import data_path
 import json
 from pathlib import Path
-from ruinedfooocus.core.config_io import save_json
+from ruinedfooocus.core.config_io import load_json, save_json
 from .data_store import user_file
 
 
@@ -23,12 +23,19 @@ class OneButtonPresets:
         except (OSError, ValueError):
             print(f"ERROR: Failed to load {self.DEFAULT_OBP_FILE}")
             default_data = {}
+        source = self.OBP_FILE if self.OBP_FILE.exists() else user_file("obp_presets.json")
+        self.read_error = None
         try:
-            source = self.OBP_FILE if self.OBP_FILE.exists() else user_file("obp_presets.json")
-            data = self._load_data(source) if source else {}
-        except (OSError, ValueError):
-            print(f"ERROR: Failed to load {self.OBP_FILE}")
-            data = {}
+            # A damaged file is kept beside the original, so a later save loses nothing.
+            data = load_json(source, {}) if source else {}
+        except OSError as error:  # Locked or not permitted: the bundled presets still work.
+            print(f"ERROR: Failed to load {source}: {error}")
+            self.read_error, data = error, {}
+        # An entry that is no preset is not used, but it stays in the file.
+        self.unusable = {name: value for name, value in data.items() if not isinstance(value, dict)}
+        for name in self.unusable:
+            print(f"One Button preset {name!r} in {source} is not usable.")
+            del data[name]
 
         for old, new in self.RENAMED.items():
             if old in data and new not in data:
@@ -65,8 +72,15 @@ class OneButtonPresets:
             raise ValueError(f"{file_path}: presets must map names to settings objects")
         return data
 
-    def _save_data(self, file_path, data):
-        save_json(file_path, data)
+    def _save(self):
+        """Write only what differs from the bundled presets: those follow the app."""
+        if self.read_error is not None:
+            raise self.read_error  # Its presets are not known here: writing would lose them.
+        bundled = self._bundled()
+        own = {
+            name: value for name, value in self.opb_presets.items() if value != bundled.get(name)
+        }
+        save_json(self.OBP_FILE, self.unusable | own)
 
     def _bundled(self):
         try:
@@ -86,13 +100,14 @@ class OneButtonPresets:
         if name in self._bundled() or name in (self.CUSTOM_OBP, self.RANDOM_PRESET_OBP):
             raise ValueError("A built-in preset has this name. Choose another one.")
         self.opb_presets[name] = dict(values)
-        self._save_data(self.OBP_FILE, self.opb_presets)
+        self.unusable.pop(name, None)
+        self._save()
 
     def delete(self, name):
         if name not in self.own_names():
             return False
         del self.opb_presets[name]
-        self._save_data(self.OBP_FILE, self.opb_presets)
+        self._save()
         return True
 
     def resolve_name(self, name):

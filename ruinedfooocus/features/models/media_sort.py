@@ -4,6 +4,7 @@ load from either place; this only tidies the folders, and only when asked.
 """
 
 import os
+import re
 from pathlib import Path
 
 from ruinedfooocus.core.file_moves import move as file_move
@@ -56,12 +57,60 @@ def _flat_folders(manager) -> list[tuple[str, Path]]:
     return found
 
 
-def _owner_file(path: Path, model_files: list[Path]) -> Path | None:
-    """The model file a side file (preview, info) belongs to."""
-    for model in model_files:
-        if path.parent == model.parent and path.name.startswith(model.stem + "."):
-            return model
-    return None
+# One part of a model kept in several files: "name-00001-of-00003".
+_PART = re.compile(r"-\d+-of-\d+$")
+
+
+def _groups(folder: Path, files: list[Path]) -> tuple[list[list[Path]], list[Path]]:
+    """(files that must stay together, model files first in each; files of no model).
+
+    A model goes with its side files, its other parts and its other formats. A subfolder
+    that also holds files of no single model (config.json, a tokenizer) is one model kept
+    in several files, so all of it goes together.
+    """
+    models = [path for path in files if path.suffix.lower() in _MODEL_SUFFIXES]
+    is_model = set(models)
+    names = {}  # {(folder, name): group}, by the full name and by the name without its part.
+    for path in models:
+        group = (path.parent, _PART.sub("", path.stem))
+        names[(path.parent, path.stem)] = names[group] = group
+    grouped, loose = {}, []
+    for path in files:
+        if path in is_model:
+            group = names[(path.parent, path.stem)]
+        else:
+            # "hero.v2.png" belongs to hero.v2, not to hero: the longest name wins.
+            parts = path.name.split(".")
+            starts = (".".join(parts[:end]) for end in range(len(parts) - 1, 0, -1))
+            group = next(
+                (names[(path.parent, name)] for name in starts if (path.parent, name) in names),
+                None,
+            )
+        if group is None:
+            loose.append(path)
+        else:
+            grouped.setdefault(group, []).append(path)
+
+    whole = set()  # The subfolders that are one model.
+    for path in loose:
+        if path.name.startswith(".") or path.name.lower() == "readme.md":
+            continue
+        for parent in path.parents:
+            if parent == folder or not parent.is_relative_to(folder):
+                break
+            if any(model.is_relative_to(parent) for model in models):
+                whole.add(parent)
+                break
+    whole = {one for one in whole if not any(parent in whole for parent in one.parents)}
+
+    def inside(path):
+        return next((one for one in whole if path.is_relative_to(one)), None)
+
+    result = [members for (parent, _), members in grouped.items() if not inside(parent)]
+    result += [[path for path in files if path.is_relative_to(one)] for one in sorted(whole)]
+    for members in result:
+        members.sort(key=lambda path: path not in is_model)
+    return result, [path for path in loose if not inside(path)]
 
 
 # Model types that are kept by media (the folder names under models/<media>/).
@@ -112,51 +161,65 @@ def custom_folders(manager) -> list[tuple[str, Path]]:
 
 
 def _plan_files(folder, directory, place, moves, kept, family_of, by_template, *, repair=False):
-    """Plan moving the files of one flat folder to place (a path with {media})."""
+    """Plan moving the models of one flat folder to place (a path with {media}).
+
+    These are the user's files: a group moves complete or not at all, and a file that
+    belongs to no model stays."""
     from ruinedfooocus.features.models.model_media import file_media
+
+    def media_for(path):
+        family = family_of(path) if family_of else None
+        media = file_media(path, family=family, template_files=by_template, read_weights=True)
+        allowed = ONLY_MEDIA.get(directory)
+        return media if not allowed or media in allowed else allowed[0]
 
     files = [
         p
         for p in folder.rglob("*")
-        if p.is_file()
-        and not p.name.startswith(".")
-        and p.name.lower() != "readme.md"
-        and p.suffix.lower() not in _UNFINISHED
-        and p.relative_to(folder).parts[0] not in MEDIA  # Already in a media folder.
+        if p.is_file() and p.relative_to(folder).parts[0] not in MEDIA  # Already sorted.
     ]
-    model_files = [p for p in files if p.suffix.lower() in _MODEL_SUFFIXES]
-    media_for = {}
-    for path in model_files:
-        family = family_of(path) if family_of else None
-        media = file_media(path, family=family, template_files=by_template, read_weights=True)
-        allowed = ONLY_MEDIA.get(directory)
-        media_for[path] = media if not allowed or media in allowed else allowed[0]
-    for path in files:
-        owner = path if path in media_for else _owner_file(path, model_files)
-        if repair and (
-            owner is None
-            or media_for[owner] == media_of(owner)
-            or path.is_symlink()
-            or not path.resolve().is_relative_to(folder.resolve())
+    groups, _loose = _groups(folder, files)
+    for group in groups:
+        models = [p for p in group if p.suffix.lower() in _MODEL_SUFFIXES]
+        if any(
+            p.suffix.lower() in _UNFINISHED
+            or p.is_symlink()
+            or not p.resolve().is_relative_to(folder.resolve())
+            for p in group
         ):
             continue
-        media = media_for.get(owner, "images")
-        target = Path(str(place).replace("{media}", media)) / path.relative_to(folder)
-        if target.exists():
-            kept.append(dict(path=str(path), reason=f"{target} already exists"))
-        elif not path_fits(target):
-            kept.append(
-                dict(
-                    path=str(path),
-                    reason=f"{target} is longer than Windows allows; turn on long paths "
-                    "in Windows or choose a shorter models folder",
+        found = {media_for(path) for path in models}
+        if len(found) > 1:
+            if not repair:
+                reason = "Its files belong to different media, so they stay together here"
+                kept.append(dict(path=str(models[0]), reason=reason))
+            continue
+        (media,) = found
+        if repair and media == media_of(models[0]):
+            continue
+        planned, blocked = [], []
+        for path in group:
+            target = Path(str(place).replace("{media}", media)) / path.relative_to(folder)
+            if target.exists():
+                blocked.append(dict(path=str(path), reason=f"{target} already exists"))
+            elif not path_fits(target):
+                blocked.append(
+                    dict(
+                        path=str(path),
+                        reason=f"{target} is longer than Windows allows; turn on long paths "
+                        "in Windows or choose a shorter models folder",
+                    )
                 )
-            )
+            else:
+                move = dict(source=str(path), target=str(target), media=media, folder=False)
+                move["group"] = str(models[0])
+                if repair:
+                    move["repair"] = True
+                planned.append(move)
+        if blocked:
+            kept.extend(blocked)
         else:
-            move = dict(source=str(path), target=str(target), media=media, folder=False)
-            if repair:
-                move["repair"] = True
-            moves.append(move)
+            moves.extend(planned)
 
 
 def plan(manager, *, family_of=None) -> dict:
@@ -224,10 +287,13 @@ def plan(manager, *, family_of=None) -> dict:
 
 def run(manager, *, family_of=None) -> dict:
     """Move the planned files. A file in use (Windows keeps loaded files locked) stays
-    where it is and is reported; it keeps working from there."""
+    where it is and is reported, with the files that belong to it; it keeps working from
+    there."""
     planned = plan(manager, family_of=family_of)
-    moved, failed = [], []
+    moved, failed, stopped = [], [], set()
     for move in planned["moves"]:
+        if move.get("group") in stopped:
+            continue
         source, target = Path(move["source"]), Path(move["target"])
         try:
             if media_of(source) and not move.get("repair"):
@@ -242,11 +308,27 @@ def run(manager, *, family_of=None) -> dict:
             moved.append(move)
         except OSError as error:
             failed.append(dict(move, error=str(error)))
+            if move.get("group"):
+                stopped.add(move["group"])
+                _move_back([one for one in moved if one.get("group") == move["group"]], moved)
     # Old folders left with no files (before or after the moves) go too.
     for _directory, folder in _flat_folders(manager):
         if not any(p.is_file() for p in folder.rglob("*")):
             _remove_empty(folder)
     return dict(moved=len(moved), failed=failed, kept=planned["kept"])
+
+
+def _move_back(group, moved):
+    """Undo the moves of a group whose next file could not follow."""
+    for move in group:
+        source, target = Path(move["source"]), Path(move["target"])
+        try:
+            if not source.exists():
+                source.parent.mkdir(parents=True, exist_ok=True)
+                file_move(target, source)
+                moved.remove(move)
+        except OSError:  # It loads from its new place as well.
+            pass
 
 
 def _remove_empty(folder: Path) -> None:

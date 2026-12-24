@@ -51,13 +51,17 @@ def list_gallery(
         folder_rows,
         index_connection,
         matches,
+        search_rows,
     )
+    from ruinedfooocus.features.gallery.imagebrowser import saved_parameters
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     browser = _get_browser()
-    folders = gallery_folder_paths()
+    # A folder on an unplugged drive is left out: its files can't be shown, and their
+    # rows stay for when it is back.
+    folders = [folder for folder in gallery_folder_paths() if folder.is_dir()]
     # Once per set of folders, and again when that scan failed (another RF wrote the index).
-    unchecked = getattr(browser, "_rf_checked_folders", None) != folders
+    unchecked = bool(folders) and getattr(browser, "_rf_checked_folders", None) != folders
     scanned = unchecked and browser.needs_scan(folders)
     if scanned:
         browser.update_images()
@@ -68,8 +72,9 @@ def list_gallery(
     clauses = [KIND_ROWS.get(kind, IMAGE_ROWS), inside]
     params: list[object] = [*prefixes]
     if q.strip():
-        clauses.append("rf_matches(json, path, ?)")
-        params.append("\n".join(q.casefold().split()))
+        found, words = search_rows(q)
+        clauses.append(found)
+        params.extend(words)
     if folder.strip():
         resolved_folder = str(Path(folder.strip()).expanduser().resolve())
         prefix_os = resolved_folder.rstrip("\\/") + os.sep
@@ -104,22 +109,17 @@ def list_gallery(
     missing = []
     for fullpath, relpath, raw_json in rows:
         if not Path(fullpath).is_file():
-            # Deleted outside RF: drop it instead of showing a broken tile.
-            missing.append((fullpath,))
+            # Deleted outside RF: drop it instead of showing a broken tile. A folder that
+            # went away since the page was read keeps its rows.
+            if any(root.is_dir() for root in folders if Path(fullpath).is_relative_to(root)):
+                missing.append((fullpath,))
             continue
         meta = {}
         try:
             meta = json.loads(raw_json) if raw_json else {}
         except (ValueError, TypeError):
             meta = {}
-        params_meta = {}
-        if isinstance(meta.get("parameters"), str):
-            try:
-                params_meta = json.loads(meta["parameters"])
-            except (ValueError, TypeError):
-                params_meta = {}
-        elif isinstance(meta.get("parameters"), dict):
-            params_meta = meta["parameters"]
+        params_meta = saved_parameters(meta.get("parameters"))
 
         prompt_val = params_meta.get("Prompt") or params_meta.get("prompt") or ""
         model_val = (
@@ -162,7 +162,7 @@ def list_gallery(
         "page": safe_page,
         "pages": pages,
         "page_size": page_size,
-        "outputs_root": str(folders[0]),
+        "outputs_root": str(gallery_folder_paths()[0]),
     }
 
 
@@ -231,8 +231,14 @@ def delete_gallery_item(path: str = Query(...)):
     if not any(target.is_relative_to(root) for root in gallery_folder_paths()):
         raise HTTPException(403, "Only images inside output or archive folders can be deleted.")
 
-    target.unlink(missing_ok=True)
-    sidecar(target).unlink(missing_ok=True)  # A video's saved settings go with it.
+    try:
+        target.unlink(missing_ok=True)
+    except OSError as error:  # Windows keeps a file that another program has open.
+        raise HTTPException(409, f"Could not delete it: {error.strerror or error}") from error
+    try:
+        sidecar(target).unlink(missing_ok=True)  # A video's saved settings go with it.
+    except OSError:  # The file is gone; its settings file may stay.
+        pass
     with index_connection(browser) as conn:
         conn.execute("DELETE FROM images WHERE fullpath = ?", (str(target),))
         conn.commit()

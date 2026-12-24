@@ -5,7 +5,7 @@ import unittest
 from fastapi import HTTPException
 
 from ruinedfooocus.features.image_editing import image_guidance
-from ruinedfooocus.features.image_editing.guidance_fields import GROUPS, fields_for
+from ruinedfooocus.features.image_editing.guidance_fields import fields_for
 
 CFG_CAPS = {"cfg_patches": True, "cfg_norm": True, "vae_decoding": True}
 
@@ -37,7 +37,7 @@ class GuidanceFieldListTests(unittest.TestCase):
     def test_fields_carry_schema_ranges_and_validate(self):
         fields = fields_for("MOSSImage", "en", caps=CFG_CAPS)
         for field in fields:
-            self.assertIn(field["group"], GROUPS)
+            self.assertIn(field["group"], ("model", "lcm", "vae", "hires"))
             spec = image_guidance.FIELD_SCHEMA[field["key"]]
             if field["kind"] == "number":
                 self.assertEqual(

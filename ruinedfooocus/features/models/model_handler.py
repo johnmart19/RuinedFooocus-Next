@@ -330,11 +330,9 @@ class Models:
             from ruinedfooocus.core.model_cache import model_cache_file
 
             path = Path(entry.signature[0])
-            # Reuse local artwork/cache lookup. PIL neutral markers mean no
-            # publisher preview is installed; never persist a fake author image.
             preview = resource_preview(path, "Embedding", self.cache_paths["embeddings"])
-            data = self.get_models_by_path("embeddings", path, fetch=not isinstance(preview, str))
-            if not isinstance(preview, str) and not self.offline:
+            data = self.get_models_by_path("embeddings", path, fetch=preview is None)
+            if preview is None and not self.offline:
                 published = data.get("images") or []
                 # The safest pictures first, as for LoRAs; only level 1 left many
                 # embeddings (all pictures rated 2) with no artwork at all.
@@ -747,6 +745,8 @@ class Models:
 
     # Detection runs on every model lookup; reuse it while the file is unchanged.
     _base_cache = {}
+    # Files the first look could not name, while ComfyUI's detector is not loaded yet.
+    _unnamed_yet = set()
 
     @staticmethod
     def detect_checkpoint_base(path):
@@ -757,7 +757,14 @@ class Models:
             return None
         if key in Models._base_cache:
             return Models._base_cache[key]
+        from ruinedfooocus.features.models.model_architecture import native_detector_ready
+
+        waiting = not native_detector_ready()
+        if waiting and key in Models._unnamed_yet:
+            return None
         base = Models._remembered_base(*key[1], str(path))
+        if waiting and base is None:
+            Models._unnamed_yet.add(key)
         if base is not None:  # Unknown results may change once the backend is installed.
             if len(Models._base_cache) >= 512:
                 Models._base_cache.clear()

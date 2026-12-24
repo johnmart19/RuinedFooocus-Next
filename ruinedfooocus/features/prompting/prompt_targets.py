@@ -136,15 +136,6 @@ TARGETS = (
 BY_KEY = {target.key: target for target in TARGETS}
 
 
-def for_family(family) -> Target:
-    """The target for a checkpoint family (Civitai's name or ComfyUI's class)."""
-    name = str(family or "").casefold()
-    return next(
-        (target for target in TARGETS if any(part in name for part in target.families)),
-        BY_KEY["natural"],
-    )
-
-
 def finish(text, target) -> str:
     """Put the maker's quality tags in front of a tag prompt, once."""
     text = (text or "").strip()

@@ -14,6 +14,7 @@ from pathlib import Path
 import threading
 import time
 
+from ruinedfooocus.core.config_io import save_json
 from ruinedfooocus.core.file_moves import move as file_move
 
 LIBRARY_FILE = "model-library.json"
@@ -649,6 +650,30 @@ def preview_cleanup(manager, paths):
     return {"rows": rows, "reclaimable_bytes": reclaim}
 
 
+def _side_files(path):
+    """The preview, Civitai info and trigger words kept beside a model file. A name that
+    another model file (or a download) in the folder shares may be the other one's: left out."""
+    from ruinedfooocus.features.models.library_files import SUFFIXES
+    from ruinedfooocus.features.models.media_sort import _UNFINISHED
+    from ruinedfooocus.features.models.model_inbox import SIDECAR_SUFFIXES
+
+    path = Path(path)
+    stem = path.stem.casefold()
+    shared = any(
+        other != path
+        and (
+            (other.suffix.lower() in SUFFIXES and other.stem.casefold() == stem)
+            or (other.suffix.lower() in _UNFINISHED and Path(other.stem).stem.casefold() == stem)
+        )
+        for other in path.parent.iterdir()
+    )
+    names = [path.name + suffix for suffix in SIDECAR_SUFFIXES]
+    if not shared:
+        names += [path.stem + suffix for suffix in SIDECAR_SUFFIXES]
+    found = [path.with_name(name) for name in dict.fromkeys(names)]
+    return [side for side in found if side.is_file() and not side.is_symlink()]
+
+
 def delete(manager, paths):
     """Delete the previewed files that nothing blocks: their space is free at once."""
     preview = preview_cleanup(manager, paths)
@@ -656,36 +681,96 @@ def delete(manager, paths):
     for row in preview["rows"]:
         if row["blocked"]:
             continue
+        path = Path(row["path"])
         try:
-            Path(row["path"]).unlink()
+            sides = _side_files(path)
+            path.unlink()
         except OSError as error:  # Loaded by RF or open in another program.
             row["blocked"].append(f"Could not delete it: {error.strerror or error}")
             continue
         deleted.append({"from": row["path"], "bytes": row["bytes"]})
+        for side in sides:
+            try:
+                side.unlink()
+            except OSError:  # The model is gone; a small file in use may stay.
+                pass
     return {"deleted": deleted, "rows": preview["rows"]}
+
+
+def _new_batch(manager):
+    """A folder of its own for this removal, named by the time."""
+    moment = time.time()
+    while True:
+        batch = time.strftime("%Y%m%d-%H%M%S", time.localtime(moment))
+        folder = _quarantine_root(manager) / batch
+        try:
+            folder.mkdir(parents=True)
+            return folder
+        except FileExistsError:
+            moment += 1
 
 
 def quarantine(manager, paths):
     """Set the previewed files that nothing blocks aside, recording where each came from;
     they take up their space until ``delete_batch``."""
     preview = preview_cleanup(manager, paths)
-    batch = time.strftime("%Y%m%d-%H%M%S")
-    folder = _quarantine_root(manager) / batch
+    free = [row for row in preview["rows"] if not row["blocked"]]
+    if not free:
+        return {"batch": None, "moved": [], "rows": preview["rows"]}
+    folder = _new_batch(manager)
     moved = []
-    for row in preview["rows"]:
-        if row["blocked"]:
-            continue
+    for row in free:
         source = Path(row["path"])
-        target = folder / f"{len(moved):03d}-{source.name}"
-        target.parent.mkdir(parents=True, exist_ok=True)
+        number = f"{len(moved):03d}"
+        entry = {
+            "from": str(source),
+            "to": str(folder / f"{number}-{source.name}"),
+            "bytes": row["bytes"],
+        }
         try:
-            file_move(source, target)
+            sides = [
+                {"from": str(side), "to": str(folder / f"{number}-{side.name}")}
+                for side in _side_files(source)
+            ]
+            if sides:
+                entry["sides"] = sides
+            # Written before the move: after a power cut the file can still be put back.
+            save_json(folder / "manifest.json", [*moved, entry])
+            file_move(source, entry["to"])
         except OSError as error:
             row["blocked"].append(f"Could not move it: {error}")
             continue
-        moved.append({"from": str(source), "to": str(target), "bytes": row["bytes"]})
-        (folder / "manifest.json").write_text(json.dumps(moved, indent=1), encoding="utf-8")
-    return {"batch": batch if moved else None, "moved": moved, "rows": preview["rows"]}
+        for side in sides:
+            try:
+                file_move(side["from"], side["to"])
+            except OSError:  # In use: it stays, and Restore puts the model beside it.
+                pass
+        moved.append(entry)
+    if not moved:
+        _drop_empty(folder)
+    return {"batch": folder.name if moved else None, "moved": moved, "rows": preview["rows"]}
+
+
+def _batch_files(folder):
+    """The files set aside in a batch, each with where it came from. Side files are part of
+    their model's row ("sides"), or rows of their own once the model is not there."""
+    try:
+        listed = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        listed = []
+    rows, known = [], set()
+    for row in listed:
+        sides = [side for side in row.get("sides", ()) if Path(side["to"]).is_file()]
+        known.update(Path(one["to"]).name for one in (row, *row.get("sides", ())))
+        if Path(row["to"]).is_file():
+            rows.append({**row, "sides": sides} if sides else row)
+        else:
+            rows += [{**side, "bytes": Path(side["to"]).stat().st_size} for side in sides]
+    # A file without a record is still shown, so that it does not take up space unseen.
+    for path in sorted(folder.iterdir()):
+        if path.is_file() and re.match(r"\d{3}-", path.name) and path.name not in known:
+            rows.append({"from": path.name[4:], "to": str(path), "bytes": path.stat().st_size})
+    return rows
 
 
 def quarantined(manager):
@@ -694,13 +779,12 @@ def quarantined(manager):
     batches = []
     for folder in sorted(root.glob("*"), reverse=True) if root.is_dir() else []:
         try:
-            files = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+            files = _batch_files(_batch_folder(manager, folder.name))
         except (OSError, ValueError):
             continue
-        present = [row for row in files if Path(row["to"]).is_file()]
-        if present:
+        if files:
             batches.append(
-                {"batch": folder.name, "files": present, "bytes": sum(r["bytes"] for r in present)}
+                {"batch": folder.name, "files": files, "bytes": sum(r["bytes"] for r in files)}
             )
     return batches
 
@@ -726,11 +810,10 @@ def _drop_empty(folder):
 def delete_batch(manager, batch):
     """Delete what was set aside in one batch: only the files its manifest lists there."""
     folder = _batch_folder(manager, batch)
-    files = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     deleted, kept = [], []
-    for row in files:
+    for row in _batch_files(folder):
         path = Path(row["to"])
-        if path.resolve().parent != folder.resolve() or not path.is_file():
+        if path.resolve().parent != folder.resolve():
             continue
         try:
             path.unlink()
@@ -738,6 +821,13 @@ def delete_batch(manager, batch):
             kept.append({**row, "reason": f"Could not delete it: {error.strerror or error}"})
             continue
         deleted.append(row)
+        for side in row.get("sides", ()):
+            path = Path(side["to"])
+            if path.resolve().parent == folder.resolve():
+                try:
+                    path.unlink()
+                except OSError:  # In use: it stays listed here on its own.
+                    pass
     _drop_empty(folder)
     return {"deleted": deleted, "kept": kept}
 
@@ -745,11 +835,12 @@ def delete_batch(manager, batch):
 def restore(manager, batch):
     """Put a batch's files back where they were; one whose place is taken stays."""
     folder = _batch_folder(manager, batch)
-    files = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     restored, kept = [], []
-    for row in files:
+    for row in _batch_files(folder):
         source, target = Path(row["to"]), Path(row["from"])
-        if not source.is_file():
+        if not target.is_absolute():
+            reason = f"Could not move it: its folder is not recorded; it is {source}"
+            kept.append({**row, "reason": reason})
             continue
         if target.exists():
             kept.append({**row, "reason": "Another file is there now"})
@@ -761,5 +852,11 @@ def restore(manager, batch):
             kept.append({**row, "reason": f"Could not move it: {error}"})
             continue
         restored.append(row)
+        for side in row.get("sides", ()):
+            if not Path(side["from"]).exists():
+                try:
+                    file_move(side["to"], side["from"])
+                except OSError:  # It stays listed here on its own.
+                    pass
     _drop_empty(folder)
     return {"restored": restored, "kept": kept}

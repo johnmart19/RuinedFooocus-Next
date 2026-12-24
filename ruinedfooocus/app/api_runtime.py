@@ -892,7 +892,14 @@ def chat_completion(llm, data, job, model_id, *, attachment_sources=None, contex
 
     if job.cancelled.is_set():
         raise RuntimeError("Request cancelled.")
-    llm.handle_chat_completions(request, collect)
+    from ruinedfooocus.features.chat.context_usage import shortened
+
+    while True:
+        try:
+            llm.handle_chat_completions(request, collect)
+            break
+        except RuntimeError as error:
+            request["messages"] = shortened(request["messages"], error)
     if job.cancelled.is_set():
         raise RuntimeError("Request cancelled.")
     if streaming:

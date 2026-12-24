@@ -40,6 +40,34 @@ def context_size(llm) -> int | None:
         return None
 
 
+def without_oldest_exchange(chat):
+    """The chat without its oldest question and all that answered it: a tool call left
+    without its result, or the reverse, is refused by chat templates. None when only the
+    last question is there."""
+    first = next((i for i, m in enumerate(chat) if m.get("role") != "system"), len(chat))
+    following = next((i for i, m in enumerate(chat) if i > first and m.get("role") == "user"), None)
+    return None if following is None else [*chat[:first], *chat[following:]]
+
+
+def shortened(chat, error):
+    """The messages to try next after llama-server refused them as too long (a client that
+    does not compact): without the oldest exchange. Any other error is raised again."""
+    if "exceed_context_size" not in str(error):
+        raise error
+    shorter = without_oldest_exchange(chat)
+    if shorter is None:
+        from ruinedfooocus.core.translation_manager import localize
+
+        raise ValueError(
+            localize(
+                "The context is full. Start a new chat, or choose a larger context window in "
+                "Settings."
+            )
+        ) from error
+    print("[Chat] Too long for the context: dropped the oldest exchange.")
+    return shorter
+
+
 def running_context(llm, values) -> int:
     """The context the loaded model runs with. The setting is 0 for Auto, so it says
     nothing about the room there is."""

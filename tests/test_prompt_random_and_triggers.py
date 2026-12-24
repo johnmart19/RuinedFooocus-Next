@@ -1,5 +1,6 @@
 """One Button for every image, saved One Button presets and automatic LoRA trigger words."""
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -42,6 +43,40 @@ class OwnPresetTests(unittest.TestCase):
         self.assertNotEqual(presets.get_obp_preset("Standard")["insanitylevel"], 9)
         self.assertTrue(presets.delete("My mix"))
         self.assertEqual(OneButtonPresets().own_names(), [])
+
+    def test_a_damaged_file_is_kept_and_not_written_over(self):
+        file = OneButtonPresets.OBP_FILE
+        file.write_text('{"mine": {"subject": "fox"}, ', encoding="utf-8")
+        OneButtonPresets().save("second", {"subject": "owl"})
+        (kept,) = file.parent.glob("obp_presets.json.damaged-*")
+        self.assertIn('"mine"', kept.read_text(encoding="utf-8"))
+        self.assertEqual(OneButtonPresets().own_names(), ["second"])
+
+    def test_one_unusable_entry_does_not_lose_the_other_presets(self):
+        file = OneButtonPresets.OBP_FILE
+        file.write_text(json.dumps({"mine": {"subject": "fox"}, "note": "by hand"}), "utf-8")
+        OneButtonPresets().save("second", {"subject": "owl"})
+        self.assertEqual(sorted(OneButtonPresets().own_names()), ["mine", "second"])
+        self.assertEqual(json.loads(file.read_text("utf-8"))["note"], "by hand")
+
+    def test_a_file_that_cannot_be_read_is_not_written_over(self):
+        file = OneButtonPresets.OBP_FILE
+        file.write_text("{}", "utf-8")
+        target = "ruinedfooocus.features.prompting.one_button.one_button_presets.load_json"
+        with patch(target, side_effect=PermissionError("in use")):
+            presets = OneButtonPresets()
+        self.assertIn("Standard", presets.opb_presets)
+        with self.assertRaises(PermissionError):
+            presets.save("mine", {"subject": "fox"})
+        self.assertEqual(file.read_text("utf-8"), "{}")
+
+    def test_a_save_writes_only_presets_that_differ_from_the_bundled_ones(self):
+        file = OneButtonPresets.OBP_FILE
+        changed = OneButtonPresets().get_obp_preset("Standard") | {"insanitylevel": 9}
+        file.write_text(json.dumps({"Standard": changed}), "utf-8")
+        OneButtonPresets().save("mine", {"subject": "fox"})
+        self.assertEqual(sorted(json.loads(file.read_text("utf-8"))), ["Standard", "mine"])
+        self.assertEqual(OneButtonPresets().get_obp_preset("Standard")["insanitylevel"], 9)
 
     def test_built_in_presets_are_protected(self):
         for name in ("Standard", "", "Custom...", "a/b"):

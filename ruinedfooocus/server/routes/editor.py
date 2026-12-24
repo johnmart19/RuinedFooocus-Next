@@ -2,6 +2,7 @@
 
 import base64
 import io
+import json
 import re
 from pathlib import Path
 import threading
@@ -49,6 +50,61 @@ def _enrich_snapshot(snapshot) -> dict:
         wf = _WORKFLOWS.get(result.get("session_id", ""))
         result["guided_workflow"] = dict(wf) if wf else None
     return result
+
+
+def _file_settings(path):
+    """The generation settings a picture carries, as text, or None."""
+    from ruinedfooocus.features.gallery.imagebrowser import get_media_metadata, get_png_metadata
+
+    path = Path(path)
+    try:
+        read = get_png_metadata if path.suffix.lower() == ".png" else get_media_metadata
+        return read(path).get("parameters") or None
+    except (OSError, ValueError):
+        return None
+
+
+def _saved_settings(snap, size):
+    """The settings of the picture this edit began with, for a file of this size: painting
+    keeps none, so the nearest earlier step that has them is asked."""
+    from ruinedfooocus.features.gallery.imagebrowser import saved_parameters
+
+    steps = {step["result_id"]: step for step in snap.steps}
+    head, path, seen = snap.head_id, snap.current.path, set()
+    while path and head not in seen:
+        seen.add(head)
+        text = _file_settings(path)
+        if text:
+            if text.lstrip().startswith("{"):
+                values = saved_parameters(text)
+                values.update(zip(("width", "height"), size, strict=True))
+                text = json.dumps(values)
+            return text
+        head = steps[head]["parent_id"] if head in steps else None
+        if head == snap.original.artifact_id:
+            path = snap.original.path
+        else:
+            path = steps[head].get("result_path") if head in steps else None
+    return None
+
+
+def _save_result(image, target, snap):
+    """Write an edited picture into the outputs with its settings, and list it."""
+    import ruinedfooocus.app.state as shared
+    from PIL.PngImagePlugin import PngInfo
+
+    info, metadata = PngInfo(), {"width": image.width, "height": image.height}
+    settings = _saved_settings(snap, image.size)
+    if settings:
+        info.add_text("parameters", settings)
+        metadata["parameters"] = settings
+    image.save(target, format="PNG", pnginfo=info)
+    browser = shared.shared_cache.get("browser")
+    if browser is not None:
+        try:
+            browser.add_image(str(target), target.name, metadata, commit=True)
+        except Exception as error:  # The file is saved; the next refresh lists it.
+            print(f"Could not add {target.name} to the Gallery: {error}")
 
 
 def _use_second_picture(opts):
@@ -675,12 +731,12 @@ def create_editor_session(payload: EditorSessionCreateRequest, request: Request)
         except (OSError, ValueError) as error:
             raise HTTPException(415, "This file is not a picture the Editor can open.") from error
 
-    from ruinedfooocus.features.gallery.image_metadata import read_metadata
+    from ruinedfooocus.features.gallery.image_metadata import generation_provenance
 
     try:
         snapshot = default_store().start(
             source_path,
-            provenance=read_metadata(str(source_path)) or {},
+            provenance=generation_provenance(_file_settings(source_path)) or {},
             owner=owner,
         )
     except ValueError as error:  # Too large, or a kind of picture it cannot keep.
@@ -740,14 +796,7 @@ def editor_save_to_gallery(session_id: str, request: Request):
     target = outputs_dir / f"rf-edit-{uuid.uuid4().hex[:10]}.png"
     with Image.open(snap.current.path) as img:
         img.load()
-        img.save(target, format="PNG")
-        w, h = img.size
-    browser = shared.shared_cache.get("browser")
-    if browser is not None:
-        try:
-            browser.add_image(str(target), target.name, {"width": w, "height": h}, commit=True)
-        except Exception:
-            pass
+        _save_result(img, target, snap)
     return {"path": str(target), "filename": target.name, "url": media_file_url(target)}
 
 
@@ -776,18 +825,7 @@ def editor_apply_paint(session_id: str, payload: EditorPaintRequest, request: Re
         outputs_dir = Path(shared.path_manager.model_paths["temp_outputs_path"]).resolve()
         outputs_dir.mkdir(parents=True, exist_ok=True)
         gallery_path = outputs_dir / f"rf-edit-{uuid.uuid4().hex[:10]}.png"
-        painted.save(gallery_path, format="PNG")
-        browser = shared.shared_cache.get("browser")
-        if browser is not None:
-            try:
-                browser.add_image(
-                    str(gallery_path),
-                    gallery_path.name,
-                    {"width": painted.width, "height": painted.height},
-                    commit=True,
-                )
-            except Exception:
-                pass
+        _save_result(painted, gallery_path, snap)
 
     ticket = store.capture(
         session_id,

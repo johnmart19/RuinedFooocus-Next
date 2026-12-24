@@ -256,6 +256,9 @@ models, outputs and profiles are retained.
   week unused or a month. **Also lock this desktop app at start** asks the desktop window for
   an owner password each time it opens. Both need an owner account. Network access
   is refused at start until sign-in is on, unless `--auth`/`RF_UI_AUTH` is given.
+- **Other web pages** can't use RuinedFooocus: a request that a page of another site
+  sends is refused. If you open it under a domain name of your own without sign-in,
+  name the domain in the environment variable `RF_ALLOWED_HOSTS` (several with commas).
 - **Accounts:** owners can use everything; guests get only the Images workspace,
   where they pick any installed model, LoRA or embedding and generate (no Gallery,
   Models page, Chat or Settings). The server holds guests to the

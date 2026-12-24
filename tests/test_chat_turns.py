@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
+from ruinedfooocus.features.chat.context_usage import without_oldest_exchange
 from ruinedfooocus.server.routes import chat
 from ruinedfooocus.server.schemas import ChatCompletionRequest
 from tests.test_comfy_template_route import stand_in_module
@@ -52,7 +53,7 @@ class Model:
         self.asked.append({**body, "messages": list(body["messages"])})
         if len(body["messages"]) > self.room:
             raise RuntimeError("llama-server: 400: exceed_context_size_error")
-        callback({"choices": [{"delta": {"content": "Yes."}, "finish_reason": "stop"}]})
+        callback({"choices": [{"index": 0, "delta": {"content": "Yes."}, "finish_reason": "stop"}]})
 
 
 class TurnTests(unittest.TestCase):
@@ -101,14 +102,28 @@ class TurnTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "The context is full"):
             self.turn(Model(room=0), self.long_chat(2))
 
+    def test_a_chat_without_tools_is_shortened_the_same_way(self):
+        from threading import Event
+
+        from ruinedfooocus.app.api_runtime import chat_completion
+
+        rows = [{"role": r, "content": str(n)} for n, r in enumerate(["user", "assistant"] * 3)]
+        rows.append({"role": "user", "content": "last"})
+        job = SimpleNamespace(cancelled=Event())
+        model = Model(room=3)
+        chat_completion(model, {"messages": rows}, job, "m")
+        self.assertEqual([len(sent["messages"]) for sent in model.asked], [7, 5, 3])
+        with self.assertRaisesRegex(ValueError, "The context is full"):
+            chat_completion(Model(room=0), {"messages": rows}, job, "m")
+
     def test_a_tool_call_goes_with_its_result(self):
         rows = ["system", "user", "assistant", "tool", "assistant", "user", "assistant", "user"]
         chat_rows = [{"role": role, "n": n} for n, role in enumerate(rows)]
-        shorter = self.module.without_oldest_exchange(chat_rows)
+        shorter = without_oldest_exchange(chat_rows)
         self.assertEqual([row["n"] for row in shorter], [0, 5, 6, 7])
-        shorter = self.module.without_oldest_exchange(shorter)
+        shorter = without_oldest_exchange(shorter)
         self.assertEqual([row["n"] for row in shorter], [0, 7])
-        self.assertIsNone(self.module.without_oldest_exchange(shorter))
+        self.assertIsNone(without_oldest_exchange(shorter))
 
     def test_chosen_sampling_reaches_the_model(self):
         model = Model()

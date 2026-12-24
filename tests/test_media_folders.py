@@ -150,6 +150,89 @@ class MediaFolderTests(unittest.TestCase):
         moved = [move["source"] for move in media_sort.plan(self.manager)["moves"]]
         self.assertFalse([name for name in moved if "part" in name or "crdownload" in name])
 
+    def plan_names(self, media):
+        """{source: target} below models/, with the media each model file really has."""
+        with (
+            patch.object(model_media, "template_file_media", return_value={}),
+            patch.object(
+                model_media, "file_media", side_effect=lambda path, **_: media.get(path.name)
+            ),
+        ):
+            planned = media_sort.plan(self.manager)
+        names = lambda move: self.rel([move["source"], move["target"]])  # noqa: E731
+        return dict(names(move) for move in planned["moves"]), planned["kept"]
+
+    def write(self, *names):
+        for name in names:
+            path = self.models / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"x")
+
+    def test_a_side_file_goes_with_the_model_of_the_longest_matching_name(self):
+        self.write(
+            "loras/hero.safetensors",
+            "loras/hero.png",
+            "loras/hero.v2.safetensors",
+            "loras/hero.v2.png",
+            "loras/hero.v2.civitai.info",
+        )
+        moves, _ = self.plan_names({"hero.safetensors": "images", "hero.v2.safetensors": "video"})
+        self.assertEqual(moves["loras/hero.png"], "images/loras/hero.png")
+        self.assertEqual(moves["loras/hero.v2.png"], "video/loras/hero.v2.png")
+        self.assertEqual(moves["loras/hero.v2.civitai.info"], "video/loras/hero.v2.civitai.info")
+
+    def test_a_model_folder_moves_whole(self):
+        base = "text_encoders/wan-t5"
+        names = ("model.safetensors", "config.json", "README.md", "tokenizer/tokenizer.json")
+        self.write(*(f"{base}/{name}" for name in names))
+        moves, _ = self.plan_names({"model.safetensors": "video"})
+        self.assertEqual(moves, {f"{base}/{name}": f"video/{base}/{name}" for name in names})
+
+    def test_files_that_disagree_or_belong_to_no_model_stay(self):
+        self.write(
+            "loras/pack/a.safetensors",
+            "loras/pack/b.safetensors",
+            "loras/pack/config.json",
+            "loras/notes.txt",
+            "loras/big-00001-of-00002.safetensors",
+            "loras/big-00002-of-00002.safetensors",
+            "loras/big.safetensors.index.json",
+        )
+        media = {"a.safetensors": "video", "b.safetensors": "images"}
+        media |= {f"big-0000{n}-of-00002.safetensors": "video" for n in (1, 2)}
+        moves, kept = self.plan_names(media)
+        self.assertEqual(
+            sorted(moves),
+            [
+                "loras/big-00001-of-00002.safetensors",
+                "loras/big-00002-of-00002.safetensors",
+                "loras/big.safetensors.index.json",
+            ],
+        )
+        self.assertEqual([Path(row["path"]).parent.name for row in kept], ["pack"])
+
+    def test_a_model_whose_place_is_taken_keeps_its_side_files(self):
+        self.write("loras/a.safetensors", "loras/a.png", "images/loras/a.safetensors")
+        moves, kept = self.plan_names({"a.safetensors": "images"})
+        self.assertEqual((moves, len(kept)), ({}, 1))
+
+    def test_a_file_in_use_keeps_the_rest_of_its_model_with_it(self):
+        self.write("loras/a-00001-of-00002.gguf", "loras/a-00002-of-00002.gguf", "loras/a.png")
+        real = media_sort.file_move
+
+        def move(source, target):
+            if source.name == "a-00002-of-00002.gguf":
+                raise PermissionError("in use")
+            real(source, target)
+
+        with (
+            patch.object(model_media, "template_file_media", return_value={}),
+            patch.object(media_sort, "file_move", side_effect=move),
+        ):
+            result = media_sort.run(self.manager)
+        self.assertEqual((result["moved"], len(result["failed"])), (0, 1))
+        self.assertEqual(len(list((self.models / "loras").iterdir())), 3)
+
     def test_sort_never_overwrites(self):
         (self.models / "loras").mkdir(parents=True)
         (self.models / "images" / "loras").mkdir(parents=True)

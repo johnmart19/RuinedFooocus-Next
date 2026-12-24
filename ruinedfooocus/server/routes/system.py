@@ -298,7 +298,7 @@ def get_bootstrap(request: Request):
     except Exception:
         vision_model_installed = None
 
-    init_img = asset_path("init_image.png")
+    init_img = asset_path("logo.png")
     first_page.set()
     return {
         "chat_models_installed": chat_models_installed,

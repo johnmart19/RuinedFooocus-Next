@@ -5,6 +5,48 @@ from pathlib import Path
 from ruinedfooocus.app.state import settings, path_manager
 
 
+# The last chunk of every complete PNG file.
+_PNG_END = b"\x00\x00\x00\x00IEND\xaeB`\x82"
+
+
+def saved_parameters(value) -> dict:
+    """A result's settings: RF's JSON, or the text Civitai, Forge and A1111 write; {} for
+    anything else."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+            if isinstance(value, str):
+                value = json.loads(value)
+        except ValueError:
+            from ruinedfooocus.features.gallery.generation_parameters import (
+                parse_generation_text,
+            )
+
+            value = parse_generation_text(value) if isinstance(value, str) else None
+    return value if isinstance(value, dict) else {}
+
+
+def _exif_text(image):
+    """The settings text A1111, Forge and Civitai keep in a JPEG or WebP (EXIF UserComment)."""
+    from ruinedfooocus.features.gallery.generation_parameters import is_generation_text
+
+    try:
+        comment = image.getexif().get_ifd(0x8769).get(0x9286)
+    except Exception:  # Damaged EXIF: the picture itself is fine.
+        return None
+    if isinstance(comment, str):
+        return comment if is_generation_text(comment) else None
+    if not isinstance(comment, bytes):
+        return None
+    # Eight bytes name the encoding; writers use both byte orders for "UNICODE".
+    unicode = comment[:8] == b"UNICODE\0"
+    for encoding in ("utf-16-be", "utf-16-le") if unicode else ("utf-8",):
+        text = comment[8:].decode(encoding, errors="replace")
+        if is_generation_text(text):
+            return text
+    return None
+
+
 def format_metadata(metadata: dict) -> dict:
     """Format metadata into a more readable structure."""
     try:
@@ -18,13 +60,17 @@ def format_metadata(metadata: dict) -> dict:
 
         # Parse the parameters string if it exists
         if "parameters" in metadata:
-            params = json.loads(metadata["parameters"])
+            params = saved_parameters(metadata["parameters"])
+            if not params:
+                return metadata  # Text in no known form: shown as it is.
 
             # Add generation parameters in a logical order
-            if "Prompt" in params:
-                formatted["Prompt"] = params["Prompt"].strip()
-            if "Negative" in params:
-                formatted["Negative Prompt"] = params["Negative"].strip()
+            prompt = params.get("Prompt", params.get("prompt"))
+            if prompt is not None:
+                formatted["Prompt"] = prompt.strip()
+            negative = params.get("Negative", params.get("negative"))
+            if negative is not None:
+                formatted["Negative Prompt"] = negative.strip()
 
             # Model information
             if "base_model_name" in params:
@@ -93,9 +139,11 @@ def format_metadata(metadata: dict) -> dict:
 
 def get_png_metadata(image_path: str) -> dict:
     """Extract metadata from PNG file."""
+    with open(image_path, "rb") as file:
+        size = file.seek(0, 2)
+        file.seek(max(0, size - len(_PNG_END)))
+        complete = file.read() == _PNG_END
     with Image.open(image_path) as img:
-        if getattr(img, "n_frames", 1) != 1:
-            raise ValueError("Choose a single still image.")
         metadata = {}
         if isinstance(img, PngImageFile):
             for key, value in img.info.items():
@@ -105,7 +153,12 @@ def get_png_metadata(image_path: str) -> dict:
                     except UnicodeDecodeError:
                         value = str(value)
                 metadata[key] = value
-        img.verify()
+        metadata.update(width=img.width, height=img.height)
+        if getattr(img, "n_frames", 1) != 1:
+            metadata["frames"] = img.n_frames
+        if not complete:
+            # Cut short, or with data after its end: only then is the whole file read.
+            img.verify()
         return metadata
 
 
@@ -159,25 +212,23 @@ def get_media_metadata(path):
         parameters = metadata.get("parameters")
     else:
         with Image.open(path) as image:
-            if getattr(image, "n_frames", 1) != 1:
-                raise ValueError("Choose a single still image.")
             metadata = {
                 "width": image.width,
                 "height": image.height,
                 "frames": getattr(image, "n_frames", 1),
             }
-            parameters = image.info.get("parameters") or image.info.get("comment")
+            parameters = (
+                image.info.get("parameters") or _exif_text(image) or image.info.get("comment")
+            )
     if isinstance(parameters, bytes):
         parameters = parameters.decode("utf-8", errors="replace")
     if parameters:
-        try:
-            data = json.loads(parameters)
-            if isinstance(data, str):
-                data = json.loads(data)
-            if isinstance(data, dict):
-                metadata["parameters"] = json.dumps(data)
-        except (ValueError, TypeError):
-            pass
+        from ruinedfooocus.features.gallery.generation_parameters import is_generation_text
+
+        if is_generation_text(parameters):
+            metadata["parameters"] = parameters
+        elif data := saved_parameters(parameters):
+            metadata["parameters"] = json.dumps(data)
     return metadata
 
 
@@ -190,9 +241,6 @@ class ImageBrowser:
         self.base_path = Path(self.path_manager.model_paths["temp_outputs_path"])
         self._database_path = configured_cache_root(self.path_manager) / "images.db"
         connect_database(self._database_path).close()
-        self.images_per_page = min(
-            100, max(1, int(settings.default_settings.get("images_per_page", 100)))
-        )
 
     def needs_scan(self, folders):
         """Whether the last scan of the shared index left out one of these folders: another
@@ -308,6 +356,12 @@ class ImageBrowser:
                     locale,
                     count=result.skipped,
                     files=html.escape("; ".join(result.warnings)),
+                )
+            if result.unavailable:
+                status += "\n\n" + localize(
+                    "Error updating folder: {error}",
+                    locale,
+                    error=f"Library folder is unavailable: {', '.join(result.unavailable)}",
                 )
             return status
         except CancelledError:

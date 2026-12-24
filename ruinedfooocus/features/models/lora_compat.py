@@ -13,6 +13,9 @@ import functools
 import re
 from pathlib import Path
 
+from ruinedfooocus.core.remembered import remembered
+from ruinedfooocus.features.models.model_identity import file_signature
+
 FITS, NO, UNKNOWN = "fits", "no", "unknown"
 # Share of a LoRA's diffusion-model layers that must exist in the model.
 THRESHOLD = 0.5
@@ -95,6 +98,14 @@ def _strip(name):
     return name
 
 
+@remembered("lora base")
+def _trained_base(*signature):
+    """The base model names a LoRA's training tool wrote into it. Kept: the Models page
+    asks for every LoRA each time, and reading a header takes milliseconds."""
+    trained = _header(signature[0]).get("__metadata__") or {}
+    return [trained.get("ss_base_model_version"), trained.get("modelspec.architecture")]
+
+
 def lora_family(path, metadata=None):
     """The ComfyUI model class a LoRA declares it was made for, or None."""
     from ruinedfooocus.features.models.popular_models import supported_family
@@ -102,8 +113,7 @@ def lora_family(path, metadata=None):
     # Civitai's base model, then the family RF's own model info gives it.
     candidates = [(metadata or {}).get("baseModel"), (metadata or {}).get("family")]
     try:
-        trained = _header(path).get("__metadata__") or {}
-        candidates += [trained.get("ss_base_model_version"), trained.get("modelspec.architecture")]
+        candidates += _trained_base(*file_signature(path))
     except Exception:
         pass
     for value in candidates:

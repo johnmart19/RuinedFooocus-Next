@@ -9,10 +9,6 @@ from ruinedfooocus.core.translation_manager import localize
 from ruinedfooocus.features.image_editing import image_guidance
 from ruinedfooocus.features.models.image_components import ALIASES
 
-# Where a field is shown: "model" in the guidance panel, "lcm" while the sampler
-# is lcm, "vae" while tiled VAE decoding is on, "hires" inside Hires fix.
-GROUPS = ("model", "lcm", "vae", "hires")
-
 
 def _labels(locale):
     return {

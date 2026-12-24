@@ -151,15 +151,6 @@ def run_llama(system_file, prompt, *, instruction=None, check_cancelled=None, pr
 SMALL_MODEL = 4_000_000_000
 
 
-def without_oldest_exchange(chat):
-    """The chat without its oldest question and all that answered it: a tool call left
-    without its result, or the reverse, is refused by chat templates. None when only the
-    last question is there."""
-    first = next((i for i, m in enumerate(chat) if m.get("role") != "system"), len(chat))
-    following = next((i for i, m in enumerate(chat) if i > first and m.get("role") == "user"), None)
-    return None if following is None else [*chat[:first], *chat[following:]]
-
-
 class _RunawayReply(Exception):
     """Raised inside the stream when a reply loops."""
 
@@ -1923,22 +1914,7 @@ class pipeline:
                     result["finish_reason"] = "stop"
                     break
                 except RuntimeError as error:
-                    # A chat longer than the context (an API client that does not
-                    # compact): the oldest exchange goes and the turn tries again.
-                    if "exceed_context_size" not in str(error):
-                        raise
-                    shorter = without_oldest_exchange(chat)
-                    if shorter is None:
-                        from ruinedfooocus.core.translation_manager import localize
-
-                        raise ValueError(
-                            localize(
-                                "The context is full. Start a new chat, or choose a larger "
-                                "context window in Settings."
-                            )
-                        ) from error
-                    chat = request_body["messages"] = shorter
-                    print("[Chat] Too long for the context: dropped the oldest exchange.")
+                    chat = request_body["messages"] = context_usage.shortened(chat, error)
             if attachments is not None:
                 check_attachments()
 
