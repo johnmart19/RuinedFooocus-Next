@@ -156,7 +156,7 @@ class ResolutionSettings:
 
         return self.base_ratios
 
-    def choices_for_model(self, family, checkpoint=None, performance=None):
+    def choices_for_model(self, family, checkpoint=None, performance=None, workflow=""):
         from ruinedfooocus.features.models.image_scope import require_image_family
 
         require_image_family(family)
@@ -168,7 +168,9 @@ class ResolutionSettings:
                 and self.is_custom(f"{width}x{height} ({name})")
             )
         ]
-        recommended, _source, recipe = self._recommendation(family, checkpoint, performance)
+        recommended, _source, recipe = self._recommendation(
+            family, checkpoint, performance, workflow
+        )
         publisher = set(recipe.get("publisher", ()))
         from ruinedfooocus.features.models.native_resolutions import aspect_ratio_label
 
@@ -188,18 +190,18 @@ class ResolutionSettings:
         choices.sort(key=lambda value: self.aspect_ratios[value] not in recommended)
         return choices + [self.CUSTOM_RESOLUTION]
 
-    def recommendation(self, family, checkpoint=None, performance=None):
-        sizes, source, _ = self._recommendation(family, checkpoint, performance)
+    def recommendation(self, family, checkpoint=None, performance=None, workflow=""):
+        sizes, source, _ = self._recommendation(family, checkpoint, performance, workflow)
         return sizes, source
 
-    def _recommendation(self, family, checkpoint=None, performance=None):
+    def _recommendation(self, family, checkpoint=None, performance=None, workflow=""):
         """The model's sizes from ComfyUI: its template's canvas, the other aspect
         ratios ComfyUI's ResolutionSelector gives at that pixel budget, then any sizes
         the model's publisher lists. A model without a template gets the 1 MP grid."""
         from ruinedfooocus.features.generation.comfy_templates import template_size
         from ruinedfooocus.features.models.native_resolutions import aspect_presets
 
-        found = template_size(checkpoint) if checkpoint else None
+        found = template_size(checkpoint, workflow) if checkpoint else None
         if found is not None:
             template, size, step = found
             source = f"ComfyUI template {template}"
@@ -248,18 +250,27 @@ class ResolutionSettings:
         except (OSError, ValueError, TypeError):
             return False
 
-    def recommended_sizes(self, family, checkpoint=None, performance=None):
-        return self.recommendation(family, checkpoint, performance)[0]
+    def recommended_sizes(self, family, checkpoint=None, performance=None, workflow=""):
+        return self.recommendation(family, checkpoint, performance, workflow)[0]
 
     def model_selection(
-        self, family, current, automatic, checkpoint=None, performance=None, *, force=False
+        self,
+        family,
+        current,
+        automatic,
+        checkpoint=None,
+        performance=None,
+        *,
+        force=False,
+        workflow="",
     ):
-        """Follow model defaults until a deliberate size or replay takes ownership."""
-        choices = self.choices_for_model(family, checkpoint, performance)
+        """Follow model defaults until a deliberate size or replay takes ownership.
+        ``workflow``: the one picked by hand, whose size then comes first."""
+        choices = self.choices_for_model(family, checkpoint, performance, workflow)
         # Library setup replay restores dimensions through Custom, independently
         # of the previous session's automatic-size checkbox.
         automatic = automatic is True and (force or current != self.CUSTOM_RESOLUTION)
-        sizes = self.recommended_sizes(family, checkpoint, performance)
+        sizes = self.recommended_sizes(family, checkpoint, performance, workflow)
         if automatic:
             current = (
                 next(value for value in choices if self.aspect_ratios.get(value) == sizes[0])

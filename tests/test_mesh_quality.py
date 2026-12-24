@@ -104,6 +104,20 @@ class MeshQualityTests(unittest.TestCase):
         ct._select_switched_model(prompt, "319")
         self.assertFalse(prompt["316"]["inputs"]["value"])
 
+    def test_a_turbo_switch_stays_as_the_user_set_it(self):
+        prompt = {
+            "1": {"class_type": "UNETLoader", "inputs": {}},
+            "2": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0]}},
+            "3": {"class_type": "PrimitiveBoolean", "inputs": {"value": True}},
+            "4": {
+                "class_type": "ComfySwitchNode",
+                "inputs": {"on_false": ["1", 0], "on_true": ["2", 0], "switch": ["3", 0]},
+            },
+        }
+        ct._select_switched_model(prompt, "1")
+        self.assertTrue(prompt["3"]["inputs"]["value"])
+        self.assertEqual(ct._model_switch_nodes(prompt), set())
+
 
 if __name__ == "__main__":
     unittest.main()

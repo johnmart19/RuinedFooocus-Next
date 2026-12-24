@@ -17,14 +17,15 @@ from functools import lru_cache
 import importlib.metadata
 import json
 from pathlib import Path
+import re
 import struct
 import threading
 
 # ImageOnlyCheckpointLoader: Hunyuan3D 2.1 and Stable Video Diffusion load through it.
 MODEL_LOADERS = ("UNETLoader", "CheckpointLoaderSimple", "ImageOnlyCheckpointLoader")
 # Raised when RF changes which templates it maps, so the map is rebuilt.
-# 6: RF's own templates (resources/comfy_templates) are mapped too.
-RULES = 6
+# 7: a helper model (SAM, Lotus depth, super-resolution) is not a template's own model.
+RULES = 7
 MAX_HEADER = 64 * 1024 * 1024
 
 
@@ -59,8 +60,14 @@ def local_template(template) -> bool:
     return template.get("openSource") is not False and "API" not in (template.get("tags") or [])
 
 
+# Models that prepare or finish a result: they cut out, estimate depth or enlarge.
+HELPERS = re.compile(r"(?:^|[._-])(?:sam\d|lotus|rt_detr|sr)(?:[._-]|$)", re.I)
+
+
 def model_file(document) -> dict | None:
-    """The file in a template's main model loader, from its `models` property."""
+    """The file in a template's main model loader, from its `models` property. A helper
+    model counts only when the template loads no other."""
+    helper = None
     nodes = list(document.get("nodes", []))
     for subgraph in document.get("definitions", {}).get("subgraphs", []):
         nodes.extend(subgraph.get("nodes", []))
@@ -70,8 +77,11 @@ def model_file(document) -> dict | None:
         for item in node.get("properties", {}).get("models") or []:
             name, url = item.get("name"), item.get("url")
             if isinstance(name, str) and isinstance(url, str) and name.endswith(".safetensors"):
-                return {"name": name, "url": url.split("?", 1)[0], "loader": node["type"]}
-    return None
+                found = {"name": name, "url": url.split("?", 1)[0], "loader": node["type"]}
+                if not HELPERS.search(name):
+                    return found
+                helper = helper or found
+    return helper
 
 
 def remote_header(url: str, *, session=None, timeout=30) -> dict:

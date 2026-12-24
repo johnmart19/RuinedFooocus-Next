@@ -3,7 +3,7 @@
   "versions": {
     "templates": "0.1.165",
     "comfy": "3345662d7ab15b79fad722a618152b8d3d4dc7a7",
-    "rules": 6
+    "rules": 7
   },
   "templates": {
     "3d_hunyuan3d-v2.1": {
@@ -131,8 +131,8 @@
       "file": "flux1-canny-dev.safetensors"
     },
     "flux_depth_lora_example": {
-      "class": "LotusD",
-      "file": "lotus-depth-d-v1-1.safetensors"
+      "class": "Flux",
+      "file": "flux1-dev-fp8.safetensors"
     },
     "flux_dev_checkpoint_example": {
       "class": "Flux",
@@ -815,8 +815,8 @@
       "file": "sam3.1_multiplex_fp16.safetensors"
     },
     "utility_void_video_inpainting": {
-      "class": "SAM31",
-      "file": "sam3.1_multiplex_fp16.safetensors"
+      "class": "CogVideoX_Inpaint",
+      "file": "void_pass2.safetensors"
     },
     "utility_z_image_turbo_2k_upscaler.app": {
       "class": "ZImage",
@@ -863,12 +863,12 @@
       "file": "humo_17B_fp8_e4m3fn.safetensors"
     },
     "video_hunyuan_video_1.5_720p_i2v": {
-      "class": "HunyuanVideo15_SR_Distilled",
-      "file": "hunyuanvideo1.5_1080p_sr_distilled_fp16.safetensors"
+      "class": "HunyuanVideo15",
+      "file": "hunyuanvideo1.5_720p_i2v_fp16.safetensors"
     },
     "video_hunyuan_video_1.5_720p_t2v": {
-      "class": "HunyuanVideo15_SR_Distilled",
-      "file": "hunyuanvideo1.5_1080p_sr_distilled_fp16.safetensors"
+      "class": "HunyuanVideo15",
+      "file": "hunyuanvideo1.5_720p_t2v_fp16.safetensors"
     },
     "video_kandinsky5_i2v": {
       "class": "Kandinsky5",
@@ -1075,8 +1075,8 @@
       "file": "wan2.1_vace_14B_fp16.safetensors"
     },
     "video_wan_vace_inpainting": {
-      "class": "SAM31",
-      "file": "sam3.1_multiplex_fp16.safetensors"
+      "class": "WAN21_Vace",
+      "file": "wan2.1_vace_14B_fp16.safetensors"
     },
     "video_wan_vace_outpainting": {
       "class": "WAN21_Vace",

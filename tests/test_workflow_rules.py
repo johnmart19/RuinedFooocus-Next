@@ -1,0 +1,166 @@
+"""How RF fills a ComfyUI workflow: every place an input feeds, sizes at their source,
+seeds in every stage, and the right model for a file."""
+
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from ruinedfooocus.backends.comfy import template_classes, workflow_templates as wt
+from ruinedfooocus.features.generation import comfy_templates as ct
+
+
+def node(kind, **inputs):
+    return {"class_type": kind, "inputs": inputs}
+
+
+def flow(prompt, controls=(), outputs=("9",)):
+    return SimpleNamespace(prompt=prompt, controls=list(controls), outputs=list(outputs))
+
+
+def roles(prompt, controls=()):
+    with patch.object(wt, "prune", side_effect=lambda graph, _outputs: graph):
+        return ct.roles(flow(prompt, controls))
+
+
+class SizeTests(unittest.TestCase):
+    def test_a_first_stage_at_half_the_size_keeps_its_half(self):
+        found = roles(
+            {
+                "1": node("PrimitiveInt", value=1280),
+                "2": node("ComfyMathExpression", expression="a/2", a=["1", 0]),
+                "3": node("EmptyLTXVLatentVideo", width=["2", 1], height=368, length=97),
+            }
+        )
+        self.assertEqual(
+            (found["width"].node, found["width"].widget, found["width"].default),
+            ("1", "value", 1280),
+        )
+
+    def test_a_scheduler_that_shares_the_size_gets_it_too(self):
+        prompt = {
+            "1": node("ResolutionSelector"),
+            "2": node("EmptyFlux2LatentImage", width=["1", 0], height=["1", 1]),
+            "3": node("Ideogram4Scheduler", width=["1", 0], height=["1", 1]),
+        }
+        with patch.object(ct, "_selected_size", side_effect=lambda _p, link: (1184, 1760)[link[1]]):
+            found = roles(prompt)
+        self.assertEqual(found["width"].default, 1184)
+        ct._apply_values(prompt, flow(prompt), found, {"_rf_width": 800, "_rf_height": 600}, {})
+        for key in ("2", "3"):
+            self.assertEqual(prompt[key]["inputs"], {"width": 800, "height": 600})
+
+    def test_a_video_measured_from_its_picture_offers_no_size(self):
+        found = roles(
+            {
+                "1": node("LoadImage", image="a.png"),
+                "2": node("GetImageSize", image=["1", 0]),
+                "3": node("WanAnimate2ToVideo", width=["2", 0], height=["2", 1], length=81),
+                "4": node("CreateVideo", images=["3", 0]),
+            }
+        )
+        self.assertNotIn("width", found)
+
+
+class PromptTests(unittest.TestCase):
+    def test_every_place_an_input_feeds_takes_its_value(self):
+        prompt = {"1": node("A", text="sample"), "2": node("B", prompt="sample")}
+        control = wt.Control("prompt", "1", "text", "sample", also=(("2", "prompt"),))
+        ct._apply_values(prompt, flow(prompt, [control]), {}, {"prompt": "a cat"}, {})
+        self.assertEqual(
+            (prompt["1"]["inputs"]["text"], prompt["2"]["inputs"]["prompt"]), ("a cat", "a cat")
+        )
+
+    def test_a_text_that_reaches_both_sides_is_the_prompt(self):
+        found = roles(
+            {
+                "1": node("CLIPTextEncode", text="make it blue"),
+                "2": node("DualCFGGuider", negative=["1", 0]),
+                "3": node("InstructPixToPixConditioning", positive=["1", 0]),
+            }
+        )
+        self.assertEqual(found["positive"].node, "1")
+        self.assertNotIn("negative", found)
+
+    def test_the_scene_is_the_prompt_and_the_trigger_word_stays(self):
+        texts = {"1": "360 image, ", "2": "A warm living room, soft light"}
+        prompt = {
+            **{key: node("PrimitiveStringMultiline", value=text) for key, text in texts.items()},
+            "3": node("StringConcatenate", string_a=["1", 0], string_b=["2", 0]),
+            "4": node("CLIPTextEncode", text=["3", 0]),
+            "5": node("KSampler", positive=["4", 0], seed=1),
+        }
+        controls = [wt.Control(key, key, "value", text) for key, text in texts.items()]
+        self.assertEqual(roles(prompt, controls)["positive"].node, "2")
+
+    def test_flux_encoders_take_the_prompt_once_per_text_model(self):
+        found = roles(
+            {
+                "1": node("CLIPTextEncodeFlux", clip_l="a", t5xxl="a", guidance=3.5),
+                "2": node("KSampler", positive=["1", 0], seed=1),
+            }
+        )
+        self.assertEqual(
+            (found["positive"].widget, found["positive"].also), ("t5xxl", (("1", "clip_l"),))
+        )
+
+
+class SeedTests(unittest.TestCase):
+    def test_all_stages_start_from_the_seed_except_what_the_user_set(self):
+        prompt = {
+            "1": node("KSamplerAdvanced", noise_seed=5),
+            "2": node("RandomNoise", noise_seed=6),
+            "3": node("Ideogram46MagicPrompt", seed=7),
+            "4": node("KSampler", seed=8),
+        }
+        ct._use_seed(prompt, 42, {"4.seed": 8})
+        values = [next(iter(n["inputs"].values())) for n in prompt.values()]
+        self.assertEqual(values, [42, 42, 7, 8])
+
+    def test_a_random_seed_is_left_to_the_template(self):
+        prompt = {"1": node("KSampler", seed=5)}
+        ct._use_seed(prompt, ct._job_seed({"seed": -1}, {}, {}))
+        self.assertEqual(prompt["1"]["inputs"]["seed"], 5)
+
+
+class ModelTests(unittest.TestCase):
+    def test_a_file_named_high_or_low_noise_replaces_that_model(self):
+        graph = flow(
+            {
+                "1": node("UNETLoader", unet_name="wan2.2_t2v_high_noise_14B.safetensors"),
+                "2": node("UNETLoader", unet_name="wan2.2_t2v_low_noise_14B.safetensors"),
+            }
+        )
+        self.assertEqual(ct._noise_expert(graph, "remix_t2v_LOW.safetensors").node, "2")
+        self.assertEqual(ct._noise_expert(graph, "remix_t2v_high.safetensors").node, "1")
+        self.assertIsNone(ct._noise_expert(graph, "remix.safetensors"))
+
+    def test_a_helper_model_is_not_the_workflows_model(self):
+        def loader(name):
+            url = f"https://huggingface.co/x/{name}"
+            return {
+                "type": "UNETLoader",
+                "properties": {"models": [{"name": name, "url": url}]},
+            }
+
+        sam, main = loader("sam3.1_multiplex.safetensors"), loader("wan2.1_vace_14B.safetensors")
+        self.assertEqual(
+            template_classes.model_file({"nodes": [sam, main]})["name"],
+            "wan2.1_vace_14B.safetensors",
+        )
+        self.assertEqual(
+            template_classes.model_file({"nodes": [sam]})["name"], "sam3.1_multiplex.safetensors"
+        )
+
+    def test_clips_cut_for_a_video_are_not_a_memory_batch(self):
+        prompt = {
+            "1": node("RebatchImages", images=["2", 0], batch_size=4096),
+            "3": node("SDPoseKeypointExtractor", batch_size=16),
+        }
+        ct._limit_node_batches(prompt, {})
+        self.assertEqual(
+            [prompt[key]["inputs"]["batch_size"] for key in ("1", "3")], [4096, ct.NODE_BATCH_LIMIT]
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

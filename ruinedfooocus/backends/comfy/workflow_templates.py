@@ -47,6 +47,8 @@ class Control:
     label: str = ""
     kind: str = ""
     options: dict = field(default_factory=dict, compare=False, hash=False)
+    # Further (node, widget) places the same input feeds: all of them take its value.
+    also: tuple = ()
 
 
 @dataclass
@@ -574,6 +576,29 @@ class Converter:
         """(kind, options) of one widget from the node class's INPUT_TYPES."""
         return widget_schema(self.classes.get(node_type), widget)
 
+    def _fed(self, scope, entry):
+        """(node id, widget, node type) of everything a subgraph input feeds: the nodes in
+        the subgraph itself first, then those of the subgraphs inside it."""
+        inside = []
+        for link_id in entry.get("linkIds") or []:
+            link = scope.links.get(link_id)
+            target = scope.nodes.get(link[3]) if link else None
+            if target is None or target.get("mode") in BYPASSED:
+                continue
+            slots = target.get("inputs", [])
+            slot = slots[link[4]] if link[4] < len(slots) else {}
+            if target["type"] in self.subgraphs:
+                inside.append((target, slot.get("name")))
+                continue
+            key = scope.node_id(target)
+            widget = (slot.get("widget") or {}).get("name") or slot.get("name")
+            if key in self.prompt and widget:
+                yield key, widget, target["type"]
+        for target, name in inside:
+            for inner in self.subgraphs[target["type"]].get("inputs", []):
+                if name and inner.get("name") == name:
+                    yield from self._fed(self._enter(scope, target), inner)
+
     def _controls(self):
         """The top-level subgraph's inputs, each resolved to the widget it feeds."""
         controls, seen = [], set()
@@ -589,35 +614,26 @@ class Converter:
                 name = entry.get("name")
                 if not name or name in seen or name in linked:
                     continue
-                for link_id in entry.get("linkIds") or []:
-                    link = scope.links.get(link_id)
-                    target = scope.nodes.get(link[3]) if link else None
-                    if target is None or target["type"] in self.subgraphs:
-                        continue
-                    key = scope.node_id(target)
-                    slot = (
-                        target.get("inputs", [])[link[4]]
-                        if link[4] < len(target.get("inputs", []))
-                        else {}
+                fed = list(self._fed(scope, entry))
+                if not fed:
+                    continue
+                (key, widget, node_type), *rest = fed
+                seen.add(name)
+                kind, options = self._schema(node_type, widget)
+                if kind == "COMBO" and not options.get("choices") and key in self.choices:
+                    options = {**options, "choices": list(self.choices[key])}
+                controls.append(
+                    Control(
+                        name,
+                        key,
+                        widget,
+                        self.prompt[key]["inputs"].get(widget),
+                        label=entry.get("label") or entry.get("localized_name") or name,
+                        kind=kind,
+                        options=options,
+                        also=tuple((other, field) for other, field, _type in rest),
                     )
-                    widget = (slot.get("widget") or {}).get("name") or slot.get("name")
-                    if key in self.prompt and widget:
-                        seen.add(name)
-                        kind, options = self._schema(target["type"], widget)
-                        if kind == "COMBO" and not options.get("choices") and key in self.choices:
-                            options = {**options, "choices": list(self.choices[key])}
-                        controls.append(
-                            Control(
-                                name,
-                                key,
-                                widget,
-                                self.prompt[key]["inputs"].get(widget),
-                                label=entry.get("label") or entry.get("localized_name") or name,
-                                kind=kind,
-                                options=options,
-                            )
-                        )
-                        break
+                )
         # Primitive nodes on the top level are the inputs a template shows directly
         # (Ideogram 4.6's Prompt and Magic prompt switch); their title is the label.
         for node in self.root.graph.get("nodes", []):

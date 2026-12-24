@@ -92,11 +92,3 @@ def keep_figure(prompt):
             },
         }
         node["inputs"]["voxel"] = [name, 0]
-
-
-def use_seed(prompt, seed):
-    """Every stage of a 3D workflow starts from the job's seed: with several samplers the
-    template kept its own, so generating again gave the same model again."""
-    for node in prompt.values():
-        if node["class_type"] == "KSampler" and isinstance(node["inputs"].get("seed"), int):
-            node["inputs"]["seed"] = seed

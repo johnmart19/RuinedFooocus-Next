@@ -10,6 +10,7 @@ hires fix) keep the native pipeline.
 """
 
 from contextlib import contextmanager
+from dataclasses import replace
 from functools import lru_cache, cache
 import copy
 import json
@@ -295,22 +296,51 @@ def _rank_template_models(include):
 
 
 @lru_cache(maxsize=1)
-def _defaults():
+def _file_kinds():
+    """{model file name: what the most used workflow that ships it makes}."""
+    index, best = template_index(), {}
+    for template_id, entry in index.items():
+        try:
+            item = _main_file(template_id)
+            kind = template_kind(template_id)
+        except Exception:
+            continue
+        usage = int(entry.get("usage") or 0)
+        if item and usage > best.get(item, (-1, ""))[0]:
+            best[item] = (usage, kind)
+    return {name: kind for name, (_usage, kind) in best.items()}
+
+
+def _main_file(template_id):
+    """The name of a workflow's main model file, or None."""
+    from ruinedfooocus.backends.comfy.template_classes import model_file
+
+    return (model_file(template_document(template_id)) or {}).get("name")
+
+
+@lru_cache(maxsize=8)
+def _defaults(kind=None):
     """{model file name: template id} for the default models of templates that run
     from a prompt (text to image, text to video).
 
     When several templates ship the same file, the plainest one wins (fewest model
     files, so no extra LoRA or ControlNet is downloaded), then the most used.
     """
-    return _rank_template_models(from_prompt)
+    return _rank_template_models(
+        lambda template_id: (
+            from_prompt(template_id) and (kind is None or template_kind(template_id) == kind)
+        )
+    )
 
 
-@lru_cache(maxsize=1)
-def _media_defaults():
+@lru_cache(maxsize=8)
+def _media_defaults(kind=None):
     """{model file name: template id} for runnable non-image templates that need input media."""
     return _rank_template_models(
         lambda template_id: (
-            media_inputs(template_id) is not None and template_kind(template_id) != "image"
+            media_inputs(template_id) is not None
+            and template_kind(template_id) != "image"
+            and kind in (None, template_kind(template_id))
         )
     )
 
@@ -457,6 +487,10 @@ def template_for(model):
     if path is None:
         return None
     match = _defaults().get(path.name)
+    kind = _file_kinds().get(path.name) if match else None
+    if kind and safe_template_kind(match) not in (None, kind):
+        # A video model a picture workflow also uses (MiniMax H3) is a video model.
+        match = _defaults(kind).get(path.name) or _media_defaults(kind).get(path.name) or match
     if match:
         return match
     model_class = native_class(path)
@@ -577,8 +611,8 @@ def media_fields(template):
 
     kind = template_kind(template)
     inputs = set(found)
-    if kind == "3d" and any(n["class_type"] == "KSampler" for n in flow.prompt.values()):
-        inputs.add("seed")  # Several stages, which all take it (mesh_nodes.use_seed).
+    if any(n["class_type"] in SEEDED_NODES for n in flow.prompt.values()):
+        inputs.add("seed")  # Every stage takes it (_use_seed).
     return {
         "kind": kind,
         "template": template,
@@ -2091,6 +2125,9 @@ def _model_tokens(name) -> frozenset:
     )
 
 
+_VIDEO_TASK = re.compile(r"(?<![a-z])(?:ti2v|t2v|i2v|s2v|vace)(?![a-z])", re.I)
+
+
 def own_model(template_id, model_path) -> str | None:
     """The template's own model file when the selected model cannot stand in for it.
 
@@ -2111,10 +2148,17 @@ def own_model(template_id, model_path) -> str | None:
         other["file"]
         for key, other in rows.items()
         if other.get("class") == model_class
-        and "Text to Image" in ((index.get(key) or {}).get("tags") or [])
+        and (
+            "Text to Image" in ((index.get(key) or {}).get("tags") or [])
+            or (safe_template_kind(key) not in (None, "image") and from_prompt(key))
+        )
         and not name_variant(other["file"])
     }
     if own in base_files or _model_tokens(own) == _model_tokens(model_path):
+        return None
+    # A video tune says what it does like the file it was made from ("...i2v_high_noise").
+    task = _VIDEO_TASK.search(own)
+    if task and task[0].lower() in Path(str(model_path)).name.lower():
         return None
     return own
 
@@ -3063,9 +3107,9 @@ def _staged_limited_edit(image, limit, stage):
     return part, back
 
 
-def template_size(model_name):
+def template_size(model_name, picked=""):
     """(template id, (width, height), size step) of the model's Text to Image (or
-    Text to Video) template.
+    Text to Video) template, or of the workflow ``picked`` for it.
 
     None when the model has no such template.
 
@@ -3073,7 +3117,7 @@ def template_size(model_name):
     choices put it first and derive the other orientations from its pixel budget.
     """
     try:
-        template = template_for(model_name)
+        template = picked or template_for(model_name)
         if template is None:
             return None
         if template == basic_template() and native_class(model_name) != BASIC_GRAPH_CLASS:
@@ -3084,6 +3128,9 @@ def template_size(model_name):
         return None
     defaults = {control.name: control.default for control in flow.controls}
     candidates = [(defaults.get("width"), defaults.get("height"))]
+    bound = roles(flow)
+    if "width" in bound and "height" in bound:
+        candidates.insert(0, (bound["width"].default, bound["height"].default))
     step = None
     candidates += [
         (node["inputs"].get("width"), node["inputs"].get("height"))
@@ -3201,6 +3248,96 @@ def audio_duration_controls(prompt):
     ]
 
 
+def _linked_size(flow, consumers, node, widget):
+    """The control behind a width or height that comes over a link: where the template sets
+    it, so everything that shares it (a scheduler, the first of two stages at half the size)
+    follows. None when it is measured from a picture or video."""
+    prompt = flow.prompt
+    link = prompt[node]["inputs"][widget]
+    for _ in range(4):
+        source = prompt.get(str(link[0])) or {}
+        kind = str(source.get("class_type"))
+        if kind == "ComfyMathExpression":  # Half the size for the first stage.
+            links = [value for value in source["inputs"].values() if isinstance(value, list)]
+            if len(links) != 1:
+                return None
+            link = links[0]
+        elif kind.startswith("PrimitiveInt"):
+            value = source["inputs"].get("value")
+            if isinstance(value, list):
+                value = _selected_size(prompt, value)
+                if value is None:
+                    return None
+            own = next(
+                (c for c in flow.controls if (c.node, c.widget) == (str(link[0]), "value")), None
+            )
+            return own or wt.Control(f"_rf_{widget}", str(link[0]), "value", value, label=widget)
+        elif (value := _selected_size(prompt, link)) is not None:
+            users = [
+                (key, name)
+                for key, name in consumers.get(str(link[0]), [])
+                if prompt[key]["inputs"][name][1] == link[1]
+            ]
+            (key, name), *rest = users
+            return wt.Control(f"_rf_{widget}", key, name, value, label=widget, also=tuple(rest))
+        else:
+            return None
+    return None
+
+
+def _selected_size(prompt, link):
+    """The width (slot 0) or height (slot 1) a ResolutionSelector gives, else None."""
+    node = prompt.get(str(link[0])) or {}
+    if node.get("class_type") != "ResolutionSelector":
+        return None
+    try:
+        from comfy_extras.nodes_resolution import ResolutionSelector
+
+        inputs = node["inputs"]
+        size = ResolutionSelector.execute(
+            inputs["aspect_ratio"], inputs["megapixels"], inputs["multiple"]
+        ).result
+        return int(size[link[1]])
+    except (ImportError, KeyError, TypeError, ValueError, IndexError):
+        return None
+
+
+# Nodes whose seed changes the result. A prompt writer keeps its own.
+SEEDED_NODES = (
+    "KSampler",
+    "KSamplerAdvanced",
+    "SamplerCustom",
+    "RandomNoise",
+    "SeedNode",
+    "TextEncodeAceStepAudio1.5",
+    "VAEDecodeTripoSplat",
+)
+
+
+def _job_seed(data, values, found):
+    """The seed this run uses: the one bound to the template's seed input, else the job's."""
+    seed = values.get(found["seed"].name) if "seed" in found else None
+    if seed is None:
+        try:
+            seed = int(data.get("seed"))
+        except (TypeError, ValueError):
+            seed = -1
+    return seed
+
+
+def _use_seed(prompt, seed, chosen=()):
+    """Every stage starts from the job's seed. Templates with several samplers kept their
+    own, so generating again gave the same result again. ``chosen``: "node.widget" names
+    the user set."""
+    if not isinstance(seed, int) or seed < 0:
+        return
+    for key, node in prompt.items():
+        if node["class_type"] in SEEDED_NODES:
+            for widget in ("seed", "noise_seed"):
+                if type(node["inputs"].get(widget)) is int and f"{key}.{widget}" not in chosen:
+                    node["inputs"][widget] = seed
+
+
 def roles(flow, *, linked_sampling=True):
     """{role: control} for the controls RF fills in."""
     consumers = {}
@@ -3210,25 +3347,32 @@ def roles(flow, *, linked_sampling=True):
                 consumers.setdefault(str(value[0]), []).append((key, name))
 
     def polarity(start):
-        seen, stack = set(), [start]
+        """Where a text goes. One that reaches both is the prompt: an edit's instruction
+        also makes the picture-only half of its guidance (HiDream E1)."""
+        other, seen, stack = None, set(), [start]
         while stack:
             key = stack.pop()
             if key in seen:
                 continue
             seen.add(key)
             for target, name in consumers.get(key, []):
-                if "system" in name or (
-                    name == "string" and flow.prompt[target]["class_type"] == "StringReplace"
+                if (
+                    "system" in name
+                    or "track" in name
+                    or (name == "string" and flow.prompt[target]["class_type"] == "StringReplace")
                 ):
                     # A prompt enhancer's instructions (TextGenerate's system_prompt, or
                     # the template the user's text is substituted into), not the prompt.
                     continue
                 if name in ("negative", "neg"):
-                    return "negative"
-                if name in ("positive", "pos", "conditioning"):
+                    other = "negative"
+                    continue
+                if name in ("positive", "pos"):
                     return "positive"
+                if name == "conditioning":  # On its way (Flux guidance), or a plain guider's.
+                    other = other or "positive"
                 stack.append(target)
-        return None
+        return other
 
     def feeds(start, names):
         """Whether the node's value reaches a sampler input called one of ``names``."""
@@ -3264,6 +3408,17 @@ def roles(flow, *, linked_sampling=True):
             role = polarity(control.node)
             if role is None:
                 continue
+            earlier = found.get(role)
+            joined = [key for key, _name in consumers.get(control.node, [])]
+            if (
+                earlier is not None
+                and any(key in joined for key, _name in consumers.get(earlier.node, []))
+                and any(flow.prompt[key]["class_type"] == "StringConcatenate" for key in joined)
+                and len(str(control.default or "")) > len(str(earlier.default or ""))
+            ):
+                # Of two texts that are joined, the longer is the scene; the other is a
+                # LoRA's trigger word, which stays.
+                del found[role]
         elif widget in ("seed", "noise_seed"):
             role = "seed"
         elif (
@@ -3339,6 +3494,15 @@ def roles(flow, *, linked_sampling=True):
         ]
         if len(nodes) == 1:
             key, widget = nodes[0]
+            if role in ("width", "height") and isinstance(flow.prompt[key]["inputs"][widget], list):
+                bound = _linked_size(flow, consumers, key, widget)
+                if bound is not None:
+                    found[role] = bound
+                    continue
+                if any(
+                    n["class_type"] in ("CreateVideo", "SaveVideo") for n in flow.prompt.values()
+                ):
+                    continue  # The picture or video it works from sets the size.
             found[role] = wt.Control(
                 f"_rf_{role}",
                 key,
@@ -3359,25 +3523,61 @@ def roles(flow, *, linked_sampling=True):
             if node["class_type"] == "CLIPTextEncode" and isinstance(value, str):
                 texts[polarity(key) or "positive"].append(key)
         for role, keys in texts.items():
-            if role not in found and len(keys) == 1:
+            said = {flow.prompt[key]["inputs"]["text"] for key in keys}
+            # The same words in several encoders (SDXL's base and refiner) are one prompt.
+            if role not in found and len(said) == 1:
                 found[role] = wt.Control(
-                    f"_rf_{role}", keys[0], "text", flow.prompt[keys[0]]["inputs"]["text"]
+                    f"_rf_{role}",
+                    keys[0],
+                    "text",
+                    said.pop(),
+                    also=tuple((key, "text") for key in keys[1:]),
                 )
-    if "positive" not in found:
-        # One literal prompt field on another node that reaches the positive
-        # conditioning (Flux 3's layout prompt).
+    for role in ("positive", "negative"):
+        # FLUX.1's and SD3's encoder takes the prompt once per text model.
+        parts = [
+            (key, name)
+            for key, node in flow.prompt.items()
+            if node["class_type"].startswith("CLIPTextEncode")
+            for name in ("t5xxl", "clip_l", "clip_g", "text_g", "text_l")
+            if isinstance(node["inputs"].get(name), str) and (polarity(key) or "positive") == role
+        ]
+        if role not in found and parts and len({key for key, _name in parts}) == 1:
+            (key, name), *rest = parts
+            found[role] = wt.Control(
+                f"_rf_{role}", key, name, flow.prompt[key]["inputs"][name], also=tuple(rest)
+            )
+    for role in ("positive", "negative"):
+        if role in found:
+            continue
+        # One literal prompt field on another node that reaches this conditioning
+        # (Flux 3's layout prompt).
         fields = [
             (key, name)
             for key, node in flow.prompt.items()
             if node["class_type"] != "CLIPTextEncode"
             for name in ("prompt", "text", "tags")
-            if isinstance(node["inputs"].get(name), str) and polarity(key) == "positive"
+            if isinstance(node["inputs"].get(name), str) and polarity(key) == role
         ]
         if len(fields) == 1:
             key, name = fields[0]
-            found["positive"] = wt.Control(
-                "_rf_positive", key, name, flow.prompt[key]["inputs"][name]
-            )
+            found[role] = wt.Control(f"_rf_{role}", key, name, flow.prompt[key]["inputs"][name])
+    for role in ("positive", "negative"):
+        control = found.get(role)
+        text = control and flow.prompt[control.node]["inputs"].get(control.widget)
+        if not isinstance(text, str) or not text.strip():
+            continue
+        # A second part of the workflow with the same words (the next stretch of a video).
+        twins = [
+            (key, control.widget)
+            for key, node in flow.prompt.items()
+            if node["class_type"] == flow.prompt[control.node]["class_type"]
+            and node["inputs"].get(control.widget) == text
+            and (key, control.widget) not in ((control.node, control.widget), *control.also)
+            and polarity(key) == role
+        ]
+        if twins:
+            found[role] = replace(control, also=(*control.also, *twins))
     return found
 
 
@@ -4261,61 +4461,48 @@ def _canvas(inputs):
     return {}
 
 
-def _model_switch_nodes(prompt):
-    """Node IDs of PrimitiveBoolean controls that only switch between two model loaders
-    (handled automatically by _select_switched_model from the selected model)."""
-    hidden = set()
+def _model_switches(prompt):
+    """(switch node, id of its on_true loader, id of its on_false loader) for each switch
+    between two model loaders. One that puts a Turbo LoRA before a loader is none of them:
+    it is the user's."""
     for node in prompt.values():
         if node.get("class_type") != "ComfySwitchNode":
             continue
-        inputs = node.get("inputs") or {}
-        on_true = inputs.get("on_true")
-        on_false = inputs.get("on_false")
-        true_src = prompt.get(str(on_true[0])) if isinstance(on_true, list) and on_true else None
-        false_src = (
-            prompt.get(str(on_false[0])) if isinstance(on_false, list) and on_false else None
-        )
-        if not (
-            true_src
-            and false_src
-            and true_src.get("class_type") in MODEL_LOADERS
-            and false_src.get("class_type") in MODEL_LOADERS
-        ):
-            continue
-        switch = inputs.get("switch")
-        if isinstance(switch, list) and switch:
-            src_key = str(switch[0])
-            if (prompt.get(src_key) or {}).get("class_type") == "PrimitiveBoolean":
-                hidden.add(src_key)
-    return hidden
+        sides = [
+            str(link[0]) if isinstance(link, list) and link else ""
+            for link in (node["inputs"].get("on_true"), node["inputs"].get("on_false"))
+        ]
+        if all((prompt.get(side) or {}).get("class_type") in MODEL_LOADERS for side in sides):
+            yield node, *sides
+
+
+def _model_switch_nodes(prompt):
+    """Node IDs of PrimitiveBoolean controls that only switch between two model loaders
+    (handled automatically by _select_switched_model from the selected model)."""
+    links = [node["inputs"].get("switch") for node, *_sides in _model_switches(prompt)]
+    return {
+        str(link[0])
+        for link in links
+        if isinstance(link, list)
+        and link
+        and (prompt.get(str(link[0])) or {}).get("class_type") == "PrimitiveBoolean"
+    }
 
 
 def _select_switched_model(prompt, model_node):
     """When a template switches between two model loaders (e.g. Pixal3D vs TRELLIS.2),
     flip its ComfySwitchNode / PrimitiveBoolean so picking the model in the dropdown
     actually runs that model without requiring a hidden advanced toggle."""
-    target = str(model_node)
-    for node in prompt.values():
-        if node.get("class_type") != "ComfySwitchNode":
+    for node, on_true, on_false in _model_switches(prompt):
+        if str(model_node) not in (on_true, on_false):
             continue
-        inputs = node.get("inputs") or {}
-        on_true = inputs.get("on_true")
-        on_false = inputs.get("on_false")
-        true_src = str(on_true[0]) if isinstance(on_true, list) and on_true else None
-        false_src = str(on_false[0]) if isinstance(on_false, list) and on_false else None
-        if target == true_src:
-            want = True
-        elif target == false_src:
-            want = False
-        else:
-            continue
-        switch = inputs.get("switch")
+        switch = node["inputs"].get("switch")
         if isinstance(switch, list) and switch:
-            src = prompt.get(str(switch[0]))
-            if src and src.get("class_type") == "PrimitiveBoolean":
-                src.setdefault("inputs", {})["value"] = want
+            source = prompt.get(str(switch[0])) or {}
+            if source.get("class_type") == "PrimitiveBoolean":
+                source["inputs"]["value"] = str(model_node) == on_true
         else:
-            inputs["switch"] = want
+            node["inputs"]["switch"] = str(model_node) == on_true
 
 
 def _apply_values(prompt, flow, found, values, advanced):
@@ -4334,8 +4521,9 @@ def _apply_values(prompt, flow, found, values, advanced):
     by_name = {control.name: control for control in (*flow.controls, *found.values())}
     for control_name, value in values.items():
         control = by_name[control_name]
-        prompt[control.node]["inputs"][control.widget] = value
-        explicit.add((control.node, control.widget))
+        for node, widget in ((control.node, control.widget), *control.also):
+            prompt[node]["inputs"][widget] = value
+            explicit.add((node, widget))
     _fill_dynamic_inputs(prompt, before, explicit)
 
 
@@ -4950,6 +5138,27 @@ def build(template_id, model_path, data, loras=(), components=None):
     return prompt, outputs
 
 
+def _noise_expert(flow, model_path):
+    """Wan 2.2 samples with a high noise and a low noise model: the one a file whose name
+    says so replaces. None for other templates and files."""
+    wanted = re.search(r"high|low", Path(str(model_path)).name.lower())
+    loaders = {
+        key: node["inputs"].get("unet_name")
+        for key, node in flow.prompt.items()
+        if node["class_type"] == "UNETLoader"
+    }
+    experts = {
+        word: key
+        for key, name in loaders.items()
+        for word in ("high", "low")
+        if f"{word}_noise" in str(name).lower()
+    }
+    if not wanted or len(experts) != 2:
+        return None
+    key = experts[wanted[0]]
+    return wt.Control("_rf_model", key, "unet_name", loaders[key], label="model")
+
+
 def compose(template_id, model_path, data, loras=(), components=None):
     """The bound prompt before ComfyUI validates it (files may still be missing)."""
     place_texts = []
@@ -4980,7 +5189,9 @@ def compose(template_id, model_path, data, loras=(), components=None):
     else:
         flow = workflow(template_id)
     found = roles(flow)
-    model = found.get("model")
+    model = _noise_expert(flow, model_path) or found.get("model")
+    if model is not None:
+        found["model"] = model
     if model is None:
         # Several model loaders (Pixal3D's workflow loads Pixal3D and TRELLIS.2): the
         # chosen file goes to the loader that already names it.
@@ -5107,6 +5318,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
         prompt[model.node] = {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": name}}
     _apply_values(prompt, flow, found, values, advanced)
     _select_switched_model(prompt, model.node)
+    _use_seed(prompt, _job_seed(data, values, found), advanced)
     loaders = image_loaders(template_id)
     images = list(edit_images or ())
     unused = loaders[len(images) :] if images else ()
@@ -5276,9 +5488,6 @@ def compose(template_id, model_path, data, loras=(), components=None):
         from ruinedfooocus.backends.comfy import mesh_nodes
 
         mesh_nodes.keep_figure(prompt)
-        seed = int(data.get("seed") if data.get("seed") is not None else -1)
-        if seed >= 0:
-            mesh_nodes.use_seed(prompt, seed)
     return prompt, outputs
 
 
@@ -6733,6 +6942,8 @@ NODE_BATCH_LIMIT = 4
 
 def _limit_node_batches(prompt, chosen):
     for key, node in prompt.items():
+        if node["class_type"] == "RebatchImages":
+            continue  # Its batches are the clips themselves, not memory.
         size = node["inputs"].get("batch_size")
         if (
             type(size) is int
@@ -6752,12 +6963,12 @@ def compose_as_is(template_id, data, *, check=True):
     for role, key in (("positive", "positive_prompt"), ("negative", "negative_prompt")):
         if role in found and data.get(key):
             values[found[role].name] = data[key]
-    if "seed" in found:
-        seed = int(data.get("seed") if data.get("seed") is not None else -1)
-        if seed < 0:
-            import random
+    seed = _job_seed(data, {}, {})
+    if seed < 0:
+        import random
 
-            seed = random.randint(0, 2**32)
+        seed = random.randint(0, 2**32)
+    if "seed" in found:
         values[found["seed"].name] = seed
     chosen = data.get(OPTIONS_KEY) or {}
     if any(isinstance(value, dict) for value in chosen.values()):
@@ -6766,6 +6977,7 @@ def compose_as_is(template_id, data, *, check=True):
     prompt = json.loads(json.dumps(flow.prompt))
     _limit_node_batches(prompt, advanced)
     _apply_values(prompt, flow, found, values, advanced)
+    _use_seed(prompt, seed, advanced)
     if safe_template_kind(template_id) == "video":
         _use_video_decode(prompt)
     _use_small_writer_pictures(prompt)

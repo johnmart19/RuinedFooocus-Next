@@ -223,7 +223,7 @@ class GraphTests(unittest.TestCase):
             "2": {"class_type": "KSampler", "inputs": {"seed": 42}},
             "3": {"class_type": "KSampler", "inputs": {"seed": ["1", 0]}},
         }
-        mesh_nodes.use_seed(prompt, 7)
+        ct._use_seed(prompt, 7)
         self.assertEqual([n["inputs"]["seed"] for n in prompt.values()], [7, 7, ["1", 0]])
 
 
