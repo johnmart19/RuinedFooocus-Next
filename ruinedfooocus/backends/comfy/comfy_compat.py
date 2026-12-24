@@ -701,11 +701,17 @@ def through_file_cache(read, into_ram=False):
     pinned RAM it fills first (Linux), which it gives back after the prompt is encoded."""
     from functools import wraps
 
+    from ruinedfooocus.backends.comfy import file_ahead
+
     @wraps(read)
     def cached(tensor, destination, stream=None, destination2=None):
         packed = hasattr(tensor, "_qdata")  # ComfyUI calls back here for its contents.
         fills_ram = destination is not None and destination.device.type == "cpu"
         only_on_disk = getattr(tensor, "is_meta", False)  # No mapped copy to take it from.
+        targets = [place for place in (destination, destination2) if place is not None]
+        if not packed and len(targets) == 1 and targets[0].is_cuda:
+            if file_ahead.to_card(tensor, targets[0]):
+                return True
         if packed or only_on_disk or (fills_ram and not into_ram):
             return read(tensor, destination, stream=stream, destination2=destination2)
         return False
