@@ -3640,7 +3640,13 @@ def options(template_id):
 # hair, lace and buckles melt. These levels keep what was computed. The values belong to
 # (node class, input); the texture size is an input the template author promoted.
 MESH_QUALITY = "rf.mesh_quality"
-_FINE = {("RemeshMesh", "resolution"): 1536, ("RemeshMesh", "smooth_iters"): 3}
+_FINE = {
+    ("RemeshMesh", "resolution"): 1536,
+    ("RemeshMesh", "smooth_iters"): 3,
+    ("UnwrapMesh", "resolution"): 4096,
+    ("BakeNormalMapFromMesh", "resolution"): 4096,
+    ("BakeAmbientOcclusion", "resolution"): 2048,
+}
 MESH_QUALITIES = {
     "Standard": {},
     "High": {**_FINE, ("DecimateMesh", "target_face_count"): 2_000_000, "texture": 8192},

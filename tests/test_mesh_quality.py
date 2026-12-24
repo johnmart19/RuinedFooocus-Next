@@ -7,7 +7,14 @@ from unittest.mock import patch
 from ruinedfooocus.app import resource_monitor
 from ruinedfooocus.features.generation import comfy_templates as ct
 
-NODES = {"94": "Trellis2UpsampleStage", "241": "RemeshMesh", "186": "DecimateMesh"}
+NODES = {
+    "94": "Trellis2UpsampleStage",
+    "241": "RemeshMesh",
+    "186": "DecimateMesh",
+    "196": "UnwrapMesh",
+    "224": "BakeNormalMapFromMesh",
+    "233": "BakeAmbientOcclusion",
+}
 OPTIONS = [
     dict(ct.MESH_QUALITY_OPTION),
     {"name": "Texture Resolution", "label": "Texture resolution", "node": "5", "widget": "value"},
@@ -18,6 +25,9 @@ OPTIONS = [
             "241.resolution",
             "241.smooth_iters",
             "186.target_face_count",
+            "196.resolution",
+            "224.resolution",
+            "233.resolution",
         )
     ),
 ]
@@ -47,6 +57,9 @@ class MeshQualityTests(unittest.TestCase):
                 "241.resolution": 2048,
                 "241.smooth_iters": 3,
                 "186.target_face_count": 3_000_000,
+                "196.resolution": 4096,
+                "224.resolution": 4096,
+                "233.resolution": 2048,
                 "Texture Resolution": 8192,
             },
         )
