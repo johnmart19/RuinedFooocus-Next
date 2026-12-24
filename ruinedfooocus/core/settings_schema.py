@@ -15,7 +15,6 @@ IMAGE_BACKENDS = ("auto", "cuda", "rocm", "xpu", "openvino", "cpu")
 # CUDA 12.8/13.2 (Win x64, Linux x64/ARM64), and ROCm 6.4/7.2 (Linux x64).
 XLLAMACPP_BACKENDS = ("Auto", "CPU", "Vulkan", "CUDA 12.8", "CUDA 13.2", "ROCm 6.4", "ROCm 7.2")
 RAG_EMBEDDING_DEVICES = ("Auto", "CPU")
-GGUF_DTYPE_CHOICES = ("default", "target", "float32", "float16", "bfloat16")
 RAG_EMBEDDING_MODELS = (
     "sentence-transformers/all-MiniLM-L6-v2",
     "sentence-transformers/all-MiniLM-L12-v2",
@@ -59,7 +58,6 @@ INTEGER_RANGES = {
     "seed": (-1, None),
     "preset_mode": (1, 7),
     "images_per_page": (1, 1000),
-    "hint_chance": (0, 100),
     "llm_n_predict": (-1, None),
     # 0: Auto, the largest context that fits the free VRAM (context_fit.py).
     "llm_n_ctx": (0, None),
@@ -94,7 +92,6 @@ FLOAT_RANGES = {
     "filter_factor": (0, 2),
     "face_min_confidence": (0, 1),
     "reference_adapter_strength": (0, 10),
-    "update_interval": (0.01, None),
     "hypernetwork_strength": (-10, 10),
     "moss_image_edit_strength": (0, 100),
 }
@@ -159,8 +156,6 @@ ENUM_FIELDS = {
     "rag_embedding_device": RAG_EMBEDDING_DEVICES,
     "rag_embedding_model": RAG_EMBEDDING_MODELS,
     "image_resize_mode": ("preserve", "pad", "crop"),
-    "gguf_dequant_dtype": GGUF_DTYPE_CHOICES,
-    "gguf_patch_dtype": GGUF_DTYPE_CHOICES,
 }
 STARTUP_CONTROLS = (
     (

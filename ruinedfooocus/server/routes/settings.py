@@ -225,7 +225,6 @@ def manage_profile(payload: ProfileActionRequest):
                 **STARTUP_DEFAULTS,
                 "theme": "dark",
                 "OBP_preset": "Standard",
-                "hint_chance": 25,
             },
             on_change=shared.update_cfg,
         )

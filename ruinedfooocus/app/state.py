@@ -42,7 +42,6 @@ settings = SettingsManager(
         **STARTUP_DEFAULTS,
         "theme": "None",
         "OBP_preset": "Standard",
-        "hint_chance": 25,
     },
     on_change=update_cfg,
 )
