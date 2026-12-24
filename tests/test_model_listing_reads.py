@@ -77,5 +77,26 @@ class NestingTests(unittest.TestCase):
                         model_identity.read_safetensors_header(path)
 
 
+class DamagedFileTests(unittest.TestCase):
+    def test_the_message_names_the_file_and_what_to_do(self):
+        import tempfile
+        from pathlib import Path
+
+        from ruinedfooocus.features.models.model_identity import read_safetensors_header
+
+        cases = {
+            "empty": b"",
+            "text": b"not a model" * 9,
+            "header": (12).to_bytes(8, "little") + b'{"weight": x' + b"0" * 64,
+            "list": (2).to_bytes(8, "little") + b"[]" + b"0" * 64,
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            for name, content in cases.items():
+                path = Path(folder) / f"{name}.safetensors"
+                path.write_bytes(content)
+                with self.assertRaisesRegex(ValueError, f"{name}.safetensors is damaged"):
+                    read_safetensors_header(path)
+
+
 if __name__ == "__main__":
     unittest.main()

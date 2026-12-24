@@ -10,7 +10,6 @@ class pipeline:
 
         result = worker_data(data)
         result["original_image_number"] = 1
-        result["show_preview"] = False
         return result
 
     def load_base_model(self, name, hash=None):

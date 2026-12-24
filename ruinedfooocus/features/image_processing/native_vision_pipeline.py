@@ -8,7 +8,6 @@ class pipeline:
     def parse_gen_data(self, data):
         data["original_image_number"] = data.get("image_number", 1)
         data["image_number"] = 1
-        data["show_preview"] = False
         if data["controlnet"].get("type") == "restore-seedvr2":
             from ruinedfooocus.features.image_processing.native_seedvr2 import geometry
 

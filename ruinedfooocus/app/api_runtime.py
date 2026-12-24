@@ -1514,7 +1514,6 @@ def _native_vision_operation(payload, control, *, owner=None):
         input_image=image,
         controlnet=dict(control),
         silent=True,
-        show_preview=False,
         index=(0, 1),
     )
     from ruinedfooocus.features.image_processing.native_image_formats import format_settings
@@ -1607,7 +1606,6 @@ def _image_composition_operation(payload, control, *, owner=None):
         controlnet=dict(control),
         composition_images=images,
         silent=True,
-        show_preview=False,
         index=(0, 1),
     )
     if payload.get("composition_mask") is not None:
@@ -2202,7 +2200,6 @@ def _image_operation(
         controlnet=control,
         reference_images=references,
         silent=True,
-        show_preview=False,
         index=(0, 1),
     )
     data.update(paint_data)
@@ -2592,7 +2589,6 @@ def _tool_image_data(request, gen_data, *, owner):
         image_number=image_tool_count(request) if request.name == "generate_image" else 1,
         generate_forever=False,
         silent=True,
-        show_preview=False,
         index=(0, 1),
         input_image=None,
         main_view=None,

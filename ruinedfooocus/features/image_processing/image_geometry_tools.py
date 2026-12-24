@@ -368,7 +368,6 @@ def worker_data(data):
             "task_type",
             "index",
             "silent",
-            "show_preview",
         )
     }
     if SOURCE_GENERATION in result:

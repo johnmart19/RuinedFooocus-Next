@@ -268,6 +268,14 @@ def _nesting_exceeds(value, limit):
     return False
 
 
+def _damaged(path):
+    """What a model file that cannot be read means for the user: they named its file."""
+    return (
+        f"{path.name} is damaged or incomplete (often after a crash or power loss). "
+        "Delete the file and download it again."
+    )
+
+
 def read_safetensors_header(path):
     """Bounded shape/metadata inspection without importing the tensor runtime."""
     path = Path(path)
@@ -277,7 +285,7 @@ def read_safetensors_header(path):
         raw = source.read(8)
         size = int.from_bytes(raw, "little")
         if len(raw) != 8 or not 2 <= size <= min(16 * 1024**2, path.stat().st_size - 8):
-            raise ValueError("Invalid or oversized safetensors header")
+            raise ValueError(_damaged(path))
         try:
             result = json.loads(source.read(size))
             if _nesting_exceeds(result, _HEADER_NESTING_LIMIT):
@@ -286,10 +294,12 @@ def read_safetensors_header(path):
             raise ValueError(
                 "Safetensors header metadata exceeds the JSON nesting limit."
             ) from error
-    if not isinstance(result, dict):
-        raise ValueError("Invalid safetensors header")
-    if any(not isinstance(value, dict) for key, value in result.items() if key != "__metadata__"):
-        raise ValueError("Invalid tensor entries in safetensors header")
+        except ValueError as error:
+            raise ValueError(_damaged(path)) from error
+    if not isinstance(result, dict) or any(
+        not isinstance(value, dict) for key, value in result.items() if key != "__metadata__"
+    ):
+        raise ValueError(_damaged(path))
     return result
 
 

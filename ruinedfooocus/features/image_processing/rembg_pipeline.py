@@ -13,7 +13,6 @@ class pipeline:
     def parse_gen_data(self, gen_data):
         gen_data["original_image_number"] = gen_data["image_number"]
         gen_data["image_number"] = 1
-        gen_data["show_preview"] = False
         if gen_data.get("input_image") is not None:
             gen_data["width"], gen_data["height"] = gen_data["input_image"].size
         return gen_data

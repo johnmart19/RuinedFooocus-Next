@@ -246,7 +246,6 @@ def worker_data(data):
             "task_type",
             "index",
             "silent",
-            "show_preview",
             "output_format",
             "output_bit_depth",
             "output_color_space",

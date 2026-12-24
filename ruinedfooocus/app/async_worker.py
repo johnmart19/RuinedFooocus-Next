@@ -593,7 +593,6 @@ def _save_step_preview(frame, gen_data, *, final=False):
                 old.unlink(missing_ok=True)
             except OSError:
                 pass
-    gen_data["_last_preview_path"] = str(target)
     return str(target)
 
 
@@ -1684,18 +1683,6 @@ def worker():
                 # its images.
                 last = tmp_data if isinstance(gen_data["prompt"], list) else gen_data
                 gen_data["seed"] = int(last["seed"]) + 1
-
-            # Prepend preview-grid (maybe)
-            if (
-                "preview_grid" in shared.state
-                and shared.state["preview_grid"] is not None
-                and shared.state["preview_total"] > 1
-                and ("show_preview" not in gen_data or gen_data["show_preview"])
-                and not gen_data["generate_forever"]
-            ):
-                grid_path = gen_data.get("_last_preview_path") or _preview_path(gen_data)
-                if Path(grid_path).is_file():
-                    results = [grid_path] + results
 
             add_result(gen_data["task_id"], "results", results)
         finally:
