@@ -104,14 +104,32 @@ export async function getBackendInfo(): Promise<BackendInfo> {
   };
 }
 
+/** A browser cannot open the PC's own folder window: the path is typed. */
+async function askForPath(title: string, text: string, value = ""): Promise<string | null> {
+  const [{ ask }, { useAppStore }] = await Promise.all([
+    import("@/lib/ask"),
+    import("@/stores/useAppStore"),
+  ]);
+  const t = (message: string) => useAppStore.getState().messages[message] ?? message;
+  return ask({
+    title: t(title),
+    text: t(text),
+    field: { label: t("Path"), value },
+    actions: [{ value: "use", label: t("Use this path") }],
+  });
+}
+
 export async function pickFolder(defaultPath?: string): Promise<string | null> {
   if (isTauri()) {
     const { open } = await import("@tauri-apps/plugin-dialog");
     const selected = await open({ directory: true, multiple: false, defaultPath });
     return typeof selected === "string" ? selected : null;
   }
-  const entered = window.prompt("Enter folder path:", defaultPath || "");
-  return entered ? entered.trim() : null;
+  return askForPath(
+    "Choose a folder",
+    "Type the folder's full path on the PC that runs RuinedFooocus.",
+    defaultPath,
+  );
 }
 
 export async function pickFile(
@@ -123,8 +141,11 @@ export async function pickFile(
     const selected = await open({ directory: false, multiple: false, defaultPath, filters });
     return typeof selected === "string" ? selected : null;
   }
-  const entered = window.prompt("Enter file path:", defaultPath || "");
-  return entered ? entered.trim() : null;
+  return askForPath(
+    "Choose a file",
+    "Type the file's full path on the PC that runs RuinedFooocus.",
+    defaultPath,
+  );
 }
 
 /** The page's language, for requests that don't go through apiFetch (streams, sound). */

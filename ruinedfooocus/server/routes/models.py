@@ -2261,6 +2261,11 @@ class LibraryPathsRequest(BaseModel):
     paths: list[str]
 
 
+class LibraryCleanupRequest(LibraryPathsRequest):
+    # True: deleted for good. False: set aside, Restore puts them back.
+    permanent: bool = False
+
+
 class LibraryRestoreRequest(BaseModel):
     batch: str
 
@@ -2312,19 +2317,32 @@ def model_library_cleanup_preview(payload: LibraryPathsRequest):
 
 
 @router.post("/library/cleanup", dependencies=[Depends(require_owner_mode)])
-def model_library_cleanup(payload: LibraryPathsRequest):
-    """Move the previewed files to the quarantine (Restore puts them back)."""
+def model_library_cleanup(payload: LibraryCleanupRequest):
+    """Delete the previewed files, or set them aside (Restore puts them back)."""
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.app import async_worker as worker
     from ruinedfooocus.features.models import model_library as library
 
     if getattr(worker, "_active_job", None) is not None:  # As the media sorter checks.
         raise HTTPException(409, "A job is running: move files when it has finished.")
-    result = library.quarantine(shared.path_manager, payload.paths)
-    if result["moved"]:
+    remove = library.delete if payload.permanent else library.quarantine
+    result = remove(shared.path_manager, payload.paths)
+    if result.get("moved") or result.get("deleted"):
         shared.path_manager.refresh_upscalers()
         shared.models.update_all_models()
     return result
+
+
+@router.delete("/library/removed/{batch}", dependencies=[Depends(require_owner_mode)])
+def model_library_delete_removed(batch: str):
+    """Delete for good what was set aside in one batch."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.models import model_library as library
+
+    try:
+        return library.delete_batch(shared.path_manager, batch)
+    except (OSError, ValueError) as error:
+        raise HTTPException(404, "These files are not there any more.") from error
 
 
 @router.post("/library/restore", dependencies=[Depends(require_owner_mode)])
@@ -2335,7 +2353,7 @@ def model_library_restore(payload: LibraryRestoreRequest):
     try:
         result = library.restore(shared.path_manager, payload.batch)
     except (OSError, ValueError) as error:
-        raise HTTPException(404, f"Quarantine batch not found: {error}") from error
+        raise HTTPException(404, "These files are not there any more.") from error
     if result["restored"]:
         shared.path_manager.refresh_upscalers()
         shared.models.update_all_models()

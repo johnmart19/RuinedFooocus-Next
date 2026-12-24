@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { apiFetch, invokeTauri, isTauri, setApiConnection } from "@/api/client";
 import type { AppTab, BackendInfo, GenerationJob } from "@/api/types";
+import { AskDialog } from "@/components/ui/AskDialog";
 import { useI18n } from "@/i18n/useI18n";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { useAppStore } from "@/stores/useAppStore";
@@ -840,6 +841,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
           ))}
         </div>
       </main>
+      <AskDialog />
       {changelogOpen && (
         <ChangelogDialog
           version={bootstrap?.health?.version}

@@ -9,12 +9,14 @@ import {
   RotateCcw,
   Search,
   Square,
+  Trash2,
 } from "lucide-react";
 import { apiFetch } from "@/api/client";
 import { SettingGroup } from "@/components/settings/SettingRow";
 import { Badge, type Tone } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useI18n } from "@/i18n/useI18n";
+import { ask, confirmAction } from "@/lib/ask";
 import { formatSize } from "@/lib/formatSize";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -71,9 +73,12 @@ interface LibraryPayload {
   }>;
 }
 
+interface Removed {
+  from: string;
+  bytes: number;
+}
+
 interface CleanupPreview {
-  /** The files this preview was made for (set by the page). */
-  paths?: string[];
   rows: Array<{
     path: string;
     name: string;
@@ -139,12 +144,26 @@ const REASON_TEMPLATES: Array<[RegExp, string]> = [
   ],
   [/^Could not read the file: (?<error>.+)$/, "Could not read the file: {error}"],
   [/^Could not move it: (?<error>.+)$/, "Could not move it: {error}"],
+  [/^Could not delete it: (?<error>.+)$/, "Could not delete it: {error}"],
   [
     /^a GGUF file of architecture (?<architecture>\S+) RF can't place$/,
     "a GGUF file of architecture {architecture} RF can't place",
   ],
   [/^its header can't be read \((?<error>.+)\)$/, "its header can't be read ({error})"],
 ];
+
+const nameOf = (path: string) => path.split(/[\\/]/).pop() || path;
+
+/** When files were set aside, from the name RF gave the folder (20261224-020059). */
+const batchTime = (batch: string, locale: string) => {
+  const part = /^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(batch);
+  if (!part) return batch;
+  const [, year, month, day, hour, minute] = part.map(Number);
+  return new Date(year, month - 1, day, hour, minute).toLocaleString(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+};
 
 /** A backend reason in the UI language, as a sentence. */
 const reasonText = (
@@ -163,17 +182,20 @@ const reasonText = (
 };
 
 /** Settings > Model Library: every local model file, what runs it, what it needs,
- * where it came from, and a previewed, reversible cleanup. */
+ * where it came from, and removing what is not needed. */
 export const ModelLibrary: React.FC = () => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const openModels = useAppStore((s) => s.openModels);
   const [data, setData] = useState<LibraryPayload | null>(null);
-  const [filter, setFilter] = useState("all");
+  const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
+  const locale = useAppStore((s) => s.locale);
+  const [chosenFilter, setFilter] = useState("all");
+  // A status with no file left has no button: show all again instead of nothing.
+  const filter = data?.result?.summary.counts[chosenFilter] ? chosenFilter : "all";
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [selected, setSelected] = useState<Record<string, boolean>>({});
-  const [preview, setPreview] = useState<CleanupPreview | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -243,12 +265,15 @@ export const ModelLibrary: React.FC = () => {
     const total = item.missing.reduce((sum, part) => sum + (part.bytes || 0), 0);
     if (
       total > 10 * 1024 ** 3 &&
-      !window.confirm(
+      !(await confirmAction(
+        t("Download missing parts"),
         t("Download {size} of missing parts for {name}?", {
           size: formatSize(total),
           name: item.name,
         }),
-      )
+        t("Download"),
+        "primary",
+      ))
     ) {
       return;
     }
@@ -268,8 +293,8 @@ export const ModelLibrary: React.FC = () => {
     }
   };
 
-  // Remove: one confirm, then the files move to the quarantine (Restore puts them
-  // back). The detailed list shows only when something can't move or leaves parts.
+  // Remove: one question with the files, what can't go and what it leaves behind; then
+  // they are deleted, or set aside so that Restore can put them back.
   const remove = async (paths: string[]) => {
     setBusy(true);
     try {
@@ -277,49 +302,115 @@ export const ModelLibrary: React.FC = () => {
         method: "POST",
         body: JSON.stringify({ paths }),
       });
-      const needsLook = check.rows.some(
-        (row) => row.blocked.length > 0 || row.parts_left_unused.length > 0,
+      const free = check.rows.filter((row) => !row.blocked.length).length;
+      const size = formatSize(check.reclaimable_bytes);
+      const how = await ask({
+        title: !free
+          ? t("These files cannot be removed")
+          : free === 1
+            ? t("Remove 1 file?")
+            : t("Remove {count} files?", { count: free }),
+        text: free
+          ? `${t("Delete now frees {size} at once and cannot be undone.", { size })}\n${t(
+              "Set aside lets you put the files back later, but they keep taking up space.",
+            )}`
+          : undefined,
+        items: check.rows.map((row) => ({
+          name: row.name,
+          detail: formatSize(row.bytes),
+          problem: row.blocked.map((reason) => reasonText(t, reason)).join(" "),
+          note: row.parts_left_unused.length
+            ? t("Its parts stay and become unused: {names}", {
+                names: row.parts_left_unused.join(", "),
+              })
+            : undefined,
+        })),
+        actions: free
+          ? [
+              { value: "aside", label: t("Set aside"), tone: "secondary" },
+              { value: "delete", label: t("Delete now"), tone: "danger" },
+            ]
+          : [],
+      });
+      if (!how) return;
+      const result = await apiFetch<{
+        moved?: Removed[];
+        deleted?: Removed[];
+        rows: CleanupPreview["rows"];
+      }>("/api/v1/models/library/cleanup", {
+        method: "POST",
+        body: JSON.stringify({ paths, permanent: how === "delete" }),
+      });
+      if (result.deleted?.length) said(result.deleted);
+      if (result.moved?.length)
+        pushToast(
+          "success",
+          result.moved.length === 1
+            ? t("Set 1 file aside.")
+            : t("Set {count} files aside.", { count: result.moved.length }),
+        );
+      const failed = result.rows.filter(
+        (row, index) => row.blocked.length > (check.rows[index]?.blocked.length ?? 0),
       );
-      if (needsLook) {
-        setPreview({ ...check, paths });
-        return;
-      }
-      if (
-        !window.confirm(
-          t("Move {count} file(s), {size}, to the quarantine? Restore puts them back.", {
-            count: paths.length,
-            size: formatSize(check.reclaimable_bytes),
-          }),
-        )
-      ) {
-        return;
-      }
+      for (const row of failed)
+        pushToast("error", `${row.name}: ${reasonText(t, row.blocked.at(-1) ?? "")}`);
+      setSelected({});
+      await afterChange();
+    } catch (error) {
+      pushToast(
+        "error",
+        error instanceof Error ? error.message : t("Could not remove the files."),
+      );
     } finally {
       setBusy(false);
     }
-    await moveToQuarantine(paths);
   };
 
-  const moveToQuarantine = async (paths: string[]) => {
+  const said = (deleted: Removed[]) => {
+    const size = formatSize(deleted.reduce((sum, row) => sum + row.bytes, 0));
+    pushToast(
+      "success",
+      deleted.length === 1
+        ? t("Deleted 1 file: {size} freed.", { size })
+        : t("Deleted {count} files: {size} freed.", { count: deleted.length, size }),
+    );
+  };
+  // The model menus of the other pages follow too.
+  const afterChange = async () => {
+    void refreshBootstrap();
+    await scan();
+  };
+
+  const deleteAside = async (batches: LibraryPayload["quarantine"]) => {
+    const files = batches.flatMap((batch) => batch.files);
+    const size = formatSize(files.reduce((sum, file) => sum + file.bytes, 0));
+    const how = await ask({
+      title: files.length === 1 ? t("Delete 1 file?") : t("Delete {count} files?", { count: files.length }),
+      text: t("Delete now frees {size} at once and cannot be undone.", { size }),
+      items: files.map((file) => ({ name: nameOf(file.from), detail: formatSize(file.bytes) })),
+      actions: [{ value: "delete", label: t("Delete now"), tone: "danger" }],
+    });
+    if (!how) return;
     setBusy(true);
     try {
-      const result = await apiFetch<{ moved: unknown[] }>("/api/v1/models/library/cleanup", {
-        method: "POST",
-        body: JSON.stringify({ paths }),
-      });
-      pushToast(
-        "success",
-        result.moved.length === 1
-          ? t("Moved 1 file to the quarantine.")
-          : t("Moved {count} files to the quarantine.", { count: result.moved.length }),
-      );
-      setPreview(null);
-      setSelected({});
-      await scan();
+      const deleted: Removed[] = [];
+      for (const { batch } of batches) {
+        const result = await apiFetch<{ deleted: Removed[]; kept: Array<{ reason: string }> }>(
+          `/api/v1/models/library/removed/${encodeURIComponent(batch)}`,
+          { method: "DELETE" },
+        );
+        deleted.push(...result.deleted);
+        for (const row of result.kept) pushToast("error", reasonText(t, row.reason));
+      }
+      if (deleted.length) said(deleted);
     } catch (error) {
-      pushToast("error", error instanceof Error ? error.message : t("Could not move the files."));
+      pushToast(
+        "error",
+        error instanceof Error ? error.message : t("Could not remove the files."),
+      );
     } finally {
       setBusy(false);
+      await load();
     }
   };
 
@@ -334,7 +425,7 @@ export const ModelLibrary: React.FC = () => {
         ? t("Restored 1 file.")
         : t("Restored {count} files.", { count: result.restored.length }),
     );
-    await scan();
+    await afterChange();
   };
 
   const summary = data?.result?.summary;
@@ -713,73 +804,38 @@ export const ModelLibrary: React.FC = () => {
         </div>
       )}
 
-      {preview && (
-        <div
-          className="rf-panel rounded-xl p-4 space-y-2"
-          role="region"
-          aria-label={t("Cleanup preview")}
-        >
-          <h2 className="rf-heading">{t("Cleanup preview")}</h2>
-          <p className="text-[var(--rf-text-muted)]">
-            {t(
-              "Files move to a quarantine folder, not to the recycle bin: Restore puts them back. Space is freed only when you empty the quarantine yourself.",
-            )}
-          </p>
-          <ul className="space-y-1">
-            {preview.rows.map((row) => (
-              <li key={row.path} className="flex flex-wrap gap-x-2">
-                <span className="font-medium break-all">{row.name}</span>
-                <span className="tabular-nums text-[var(--rf-text-dim)]">
-                  {formatSize(row.bytes)}
-                </span>
-                {row.blocked.length > 0 ? (
-                  <span className="text-[var(--rf-danger)]">
-                    {row.blocked.map((reason) => reasonText(t, reason)).join(" ")}
-                  </span>
-                ) : (
-                  <span className="text-[var(--rf-success)]">{t("Will move")}</span>
-                )}
-                {row.parts_left_unused.length > 0 && (
-                  <span className="text-[var(--rf-text-dim)] w-full">
-                    {t("Its parts stay and become unused: {names}", {
-                      names: row.parts_left_unused.join(", "),
-                    })}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={busy || preview.reclaimable_bytes === 0}
-              onClick={() => void moveToQuarantine(preview.paths ?? chosen)}
-              className={`rf-btn-primary ${BUTTON}`}
-            >
-              {preview.reclaimable_bytes
-                ? t("Move {size} to the quarantine", {
-                    size: formatSize(preview.reclaimable_bytes),
-                  })
-                : t("Nothing here can be moved")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setPreview(null)}
-              className={`rf-btn-secondary ${BUTTON}`}
-            >
-              {t("Cancel")}
-            </button>
-          </div>
-        </div>
-      )}
-
       {(data?.quarantine?.length ?? 0) > 0 && (
-        <SettingGroup title={t("Quarantine")}>
+        <SettingGroup title={t("Files set aside")}>
+          <div className="flex flex-wrap items-center gap-3 pb-1">
+            <p className="rf-hint flex-1">
+              {t(
+                "They still take up {size}. Restore puts them back; Delete frees the space for good.",
+                { size: formatSize(data!.quarantine.reduce((sum, b) => sum + b.bytes, 0)) },
+              )}
+            </p>
+            {data!.quarantine.length > 1 && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void deleteAside(data!.quarantine)}
+                className={`rf-btn-danger ${BUTTON}`}
+              >
+                {t("Delete all")}
+              </button>
+            )}
+          </div>
           {data?.quarantine.map((batch) => (
-            <div key={batch.batch} className="flex min-h-11 flex-wrap items-center gap-3 py-1.5">
-              <span className="flex-1">
-                {batch.batch}
-                <span className="rf-hint ml-2">
+            <div key={batch.batch} className="flex min-h-11 flex-wrap items-center gap-2 py-1.5">
+              <span className="min-w-0 flex-1">
+                <span className="break-all">
+                  {batch.files
+                    .slice(0, 3)
+                    .map((file) => nameOf(file.from))
+                    .join(", ")}
+                  {batch.files.length > 3 && ` +${batch.files.length - 3}`}
+                </span>
+                <span className="rf-hint block">
+                  {`${batchTime(batch.batch, locale)} · `}
                   {batch.files.length === 1
                     ? t("1 file · {size}", { size: formatSize(batch.bytes) })
                     : t("{count} files · {size}", {
@@ -790,11 +846,21 @@ export const ModelLibrary: React.FC = () => {
               </span>
               <button
                 type="button"
+                disabled={busy}
                 onClick={() => void restore(batch.batch)}
                 className={`rf-btn-secondary flex items-center gap-1.5 ${BUTTON}`}
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 {t("Restore")}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void deleteAside([batch])}
+                className={`rf-btn-danger flex items-center gap-1.5 ${BUTTON}`}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {t("Delete")}
               </button>
             </div>
           ))}

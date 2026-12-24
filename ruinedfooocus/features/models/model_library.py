@@ -9,6 +9,7 @@ folder, so the last scan survives a restart.
 from collections import defaultdict
 import json
 import os
+import re
 from pathlib import Path
 import threading
 import time
@@ -541,7 +542,7 @@ def _roots(manager):
     return rows
 
 
-# --- Cleanup: a previewed, reversible move to a quarantine folder ------------------
+# --- Cleanup: files are deleted, or set aside in a folder they can come back from ----
 
 
 def _quarantine_root(manager):
@@ -572,7 +573,7 @@ def _active_destinations():
 
 
 def preview_cleanup(manager, paths):
-    """What moving these files to the quarantine would do, and what blocks it.
+    """What removing these files would do, and what blocks it.
     Read from the last scan, then rechecked against the files as they are now."""
     result = last_result(manager) or {"items": []}
 
@@ -648,9 +649,25 @@ def preview_cleanup(manager, paths):
     return {"rows": rows, "reclaimable_bytes": reclaim}
 
 
+def delete(manager, paths):
+    """Delete the previewed files that nothing blocks: their space is free at once."""
+    preview = preview_cleanup(manager, paths)
+    deleted = []
+    for row in preview["rows"]:
+        if row["blocked"]:
+            continue
+        try:
+            Path(row["path"]).unlink()
+        except OSError as error:  # Loaded by RF or open in another program.
+            row["blocked"].append(f"Could not delete it: {error.strerror or error}")
+            continue
+        deleted.append({"from": row["path"], "bytes": row["bytes"]})
+    return {"deleted": deleted, "rows": preview["rows"]}
+
+
 def quarantine(manager, paths):
-    """Move the previewed files that nothing blocks to the quarantine, recording
-    where each came from; space is freed only when the quarantine is emptied."""
+    """Set the previewed files that nothing blocks aside, recording where each came from;
+    they take up their space until ``delete_batch``."""
     preview = preview_cleanup(manager, paths)
     batch = time.strftime("%Y%m%d-%H%M%S")
     folder = _quarantine_root(manager) / batch
@@ -688,9 +705,46 @@ def quarantined(manager):
     return batches
 
 
+def _batch_folder(manager, batch):
+    """A batch's folder, by the name RF gave it (a date and time) and nothing else."""
+    if not re.fullmatch(r"\d{8}-\d{6}", str(batch)):
+        raise ValueError("unknown name")
+    return _quarantine_root(manager) / batch
+
+
+def _drop_empty(folder):
+    """Remove a batch with nothing left in it: only its manifest remains, written by RF."""
+    if any(entry.is_file() for entry in folder.rglob("*") if entry.name != "manifest.json"):
+        return
+    (folder / "manifest.json").unlink(missing_ok=True)
+    for entry in sorted(folder.rglob("*"), reverse=True):
+        if entry.is_dir():
+            entry.rmdir()
+    folder.rmdir()
+
+
+def delete_batch(manager, batch):
+    """Delete what was set aside in one batch: only the files its manifest lists there."""
+    folder = _batch_folder(manager, batch)
+    files = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    deleted, kept = [], []
+    for row in files:
+        path = Path(row["to"])
+        if path.resolve().parent != folder.resolve() or not path.is_file():
+            continue
+        try:
+            path.unlink()
+        except OSError as error:
+            kept.append({**row, "reason": f"Could not delete it: {error.strerror or error}"})
+            continue
+        deleted.append(row)
+    _drop_empty(folder)
+    return {"deleted": deleted, "kept": kept}
+
+
 def restore(manager, batch):
     """Put a batch's files back where they were; one whose place is taken stays."""
-    folder = _quarantine_root(manager) / Path(batch).name
+    folder = _batch_folder(manager, batch)
     files = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     restored, kept = [], []
     for row in files:
@@ -707,11 +761,5 @@ def restore(manager, batch):
             kept.append({**row, "reason": f"Could not move it: {error}"})
             continue
         restored.append(row)
-    # A batch with nothing left in it goes: only its manifest remains, written by RF.
-    if not any(entry.is_file() for entry in folder.rglob("*") if entry.name != "manifest.json"):
-        (folder / "manifest.json").unlink(missing_ok=True)
-        for entry in sorted(folder.rglob("*"), reverse=True):
-            if entry.is_dir():
-                entry.rmdir()
-        folder.rmdir()
+    _drop_empty(folder)
     return {"restored": restored, "kept": kept}

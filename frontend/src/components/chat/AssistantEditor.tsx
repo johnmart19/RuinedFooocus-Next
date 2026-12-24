@@ -5,6 +5,7 @@ import type { AssistantItem } from "@/api/types";
 import { ChatDialog } from "@/components/chat/ChatDialog";
 import { Field } from "@/components/ui/Field";
 import { useI18n } from "@/i18n/useI18n";
+import { confirmAction } from "@/lib/ask";
 import { useAppStore } from "@/stores/useAppStore";
 
 /** Make an assistant, or change one: its name, instructions and picture. */
@@ -57,9 +58,11 @@ export function AssistantEditor({
   const remove = async () => {
     if (!identity?.startsWith("user:")) return;
     if (
-      !window.confirm(
+      !(await confirmAction(
+        t("Delete assistant"),
         t("Delete the assistant {name} and what it remembers? This cannot be undone.", { name }),
-      )
+        t("Delete"),
+      ))
     )
       return;
     try {

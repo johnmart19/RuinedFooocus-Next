@@ -266,15 +266,16 @@ never a link. Files kept in Autodetect show why they stay.
 - **Missing parts** names a compatible file that is already installed, when
   there is one. Choosing it in the model's Components skips the download;
   RF never swaps it in on its own. Download missing parts queues the rest.
-- **Cleanup** is a preview first. It refuses files that are in use, changed
-  since the scan, still downloading, or outside the model folders. Moving
-  puts files in `model-quarantine/<time>/` in the app folder with a
-  `manifest.json`, not in the recycle bin. Restore puts them back, and never
-  over a file that took their place. Disk space is freed only when you empty
-  that folder yourself.
+- **Remove selected** first lists the files with their sizes. It refuses files
+  another model needs, changed since the scan, still downloading, or outside
+  the model folders. **Delete now** frees the space at once and cannot be
+  undone. **Set aside** moves them to `model-quarantine/<time>/` in the app
+  folder: **Restore** puts them back (never over a file that took their
+  place), and they take up their space until you press **Delete** under
+  Files set aside.
 - To test: drop a small LoRA into `models/images/loras` while RF runs, press
-  Scan again, select it, **Remove selected**, move it, then **Restore**. The file
-  must come back byte-for-byte and the batch folder must disappear.
+  Scan again, select it, **Remove selected**, **Set aside**, then **Restore**. The
+  file must come back byte-for-byte and the batch folder must disappear.
 
 ## Profiles and priority
 

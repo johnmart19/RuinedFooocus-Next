@@ -17,6 +17,7 @@ import {
 
 import { apiFetch } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
+import { confirmAction } from "@/lib/ask";
 import { hasWords } from "@/lib/hasWords";
 import { useAppStore } from "@/stores/useAppStore";
 import { formatSize } from "@/lib/formatSize";
@@ -372,10 +373,8 @@ export function AudioCppBrowser({
   };
 
   const removePackage = async ({ id, name }: AudioCppPackage) => {
-    if (
-      !window.confirm(t("Remove {name} from this PC? You can download it again later.", { name }))
-    )
-      return;
+    const question = t("Remove {name} from this PC? You can download it again later.", { name });
+    if (!(await confirmAction(t("Remove model"), question, t("Remove")))) return;
     try {
       await apiFetch(`/api/v1/audio-cpp/packages/${encodeURIComponent(id)}`, { method: "DELETE" });
       void refreshBootstrap();

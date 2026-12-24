@@ -3,6 +3,7 @@ import { apiFetch } from "@/api/client";
 import { SettingGroup, SettingRow } from "@/components/settings/SettingRow";
 import { Badge } from "@/components/ui/Badge";
 import { useI18n } from "@/i18n/useI18n";
+import { confirmAction } from "@/lib/ask";
 import { formatSize } from "@/lib/formatSize";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -85,11 +86,13 @@ export function MaintenanceSettings({
 
   const cleanUploads = async () => {
     if (
-      !window.confirm(
+      !(await confirmAction(
+        t("Delete uploads"),
         t(
           "Delete all files you uploaded to RuinedFooocus? Chats and unfinished work that use them can no longer open them. Your results, models and settings stay.",
         ),
-      )
+        t("Delete"),
+      ))
     )
       return;
     try {

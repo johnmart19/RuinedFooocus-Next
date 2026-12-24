@@ -175,6 +175,33 @@ class CleanupTests(unittest.TestCase):
         # A preview moves nothing.
         self.assertTrue(self.free.exists())
 
+    def test_deleting_removes_the_file_at_once_and_only_what_is_free(self):
+        result = library.delete(self.manager, [str(self.free), str(self.used)])
+        self.assertEqual([Path(row["from"]).name for row in result["deleted"]], [self.free.name])
+        self.assertFalse(self.free.exists())
+        self.assertTrue(self.used.exists())  # Another model needs it.
+        self.assertEqual(library.quarantined(self.manager), [])
+
+    def test_what_was_set_aside_can_be_deleted_for_good(self):
+        batch = library.quarantine(self.manager, [str(self.free)])["batch"]
+        stranger = self.root / "stranger.safetensors"
+        stranger.write_bytes(b"mine")
+        manifest = self.root / "quarantine" / batch / "manifest.json"
+        rows = json.loads(manifest.read_text(encoding="utf-8"))
+        rows.append({"from": "x", "to": str(stranger), "bytes": 4})
+        manifest.write_text(json.dumps(rows), encoding="utf-8")
+        result = library.delete_batch(self.manager, batch)
+        self.assertEqual(len(result["deleted"]), 1)
+        self.assertTrue(stranger.exists())  # Not in the batch's own folder.
+        self.assertEqual(list((self.root / "quarantine").iterdir()), [])
+
+    def test_only_a_batch_name_is_accepted(self):
+        for name in ("", ".", "..", "../models", "20261224-020059/..", "loras"):
+            with self.subTest(name), self.assertRaises(ValueError):
+                library.delete_batch(self.manager, name)
+            with self.subTest(name), self.assertRaises(ValueError):
+                library.restore(self.manager, name)
+
     def test_quarantine_then_restore_puts_the_file_back(self):
         result = library.quarantine(self.manager, [str(self.free), str(self.used)])
         self.assertFalse(self.free.exists())

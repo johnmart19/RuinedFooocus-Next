@@ -13,6 +13,7 @@ import type { PathsPayload, SettingsPayload, UpdateSettings } from "@/components
 import { Badge } from "@/components/ui/Badge";
 import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
+import { confirmAction } from "@/lib/ask";
 import { useAppStore } from "@/stores/useAppStore";
 
 /** Settings > Profiles & Storage. */
@@ -69,12 +70,14 @@ export function ProfileSettings({
   };
   const remove = async (name: string) => {
     if (
-      !window.confirm(
+      !(await confirmAction(
+        t("Delete profile"),
         t(
           "Delete the profile {name} with its settings, folder list and Chat memories? Models and pictures stay.",
           { name },
         ),
-      )
+        t("Delete"),
+      ))
     )
       return;
     try {

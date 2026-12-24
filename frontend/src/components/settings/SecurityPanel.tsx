@@ -27,6 +27,7 @@ import {
 import { Badge } from "@/components/ui/Badge";
 import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
+import { confirmAction } from "@/lib/ask";
 import { writeClipboard } from "@/lib/clipboard";
 import { useAppStore } from "@/stores/useAppStore";
 
@@ -404,8 +405,9 @@ export function SecurityPanel(props: {
               <IconButton
                 icon={Trash2}
                 label={t("Delete")}
-                onClick={() => {
-                  if (window.confirm(t("Delete the account {name}?", { name: a.username })))
+                onClick={async () => {
+                  const question = t("Delete the account {name}?", { name: a.username });
+                  if (await confirmAction(t("Delete account"), question, t("Delete")))
                     void call(account(a.username), "DELETE");
                 }}
               />
@@ -533,8 +535,9 @@ export function SecurityPanel(props: {
             <IconButton
               icon={Trash2}
               label={t("Remove")}
-              onClick={() => {
-                if (window.confirm(t("Remove the key {name}?", { name: k.name })))
+              onClick={async () => {
+                const question = t("Remove the key {name}?", { name: k.name });
+                if (await confirmAction(t("Remove key"), question, t("Remove")))
                   void call(`/api/v1/access/api-keys/${k.id}`, "DELETE");
               }}
             />
@@ -620,8 +623,9 @@ export function SecurityPanel(props: {
               {!LOOPBACK.has(c.ip) && !state.blocked_ips.includes(c.ip) && (
                 <button
                   type="button"
-                  onClick={() => {
-                    if (window.confirm(t("Block every connection from {ip}?", { ip: c.ip })))
+                  onClick={async () => {
+                    const question = t("Block every connection from {ip}?", { ip: c.ip });
+                    if (await confirmAction(t("Block address"), question, t("Block")))
                       void call("/api/v1/access/blocked-ips", "POST", { ip: c.ip });
                   }}
                   className={`rf-btn-ghost flex items-center gap-1.5 ${BUTTON}`}

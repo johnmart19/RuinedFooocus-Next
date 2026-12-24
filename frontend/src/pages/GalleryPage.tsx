@@ -21,6 +21,7 @@ import { RfSelect } from "@/components/RfSelect";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useI18n } from "@/i18n/useI18n";
+import { confirmAction } from "@/lib/ask";
 import { selectionOnPage, type GallerySelection } from "@/lib/gallerySelection";
 import { latestOnly } from "@/lib/latest";
 import { useAppStore } from "@/stores/useAppStore";
@@ -308,8 +309,8 @@ export const GalleryPage: React.FC = () => {
   };
 
   const handleDelete = async (item: GalleryItem) => {
-    if (!window.confirm(t("Delete {name}? This cannot be undone.", { name: item.filename })))
-      return;
+    const question = t("Delete {name}? This cannot be undone.", { name: item.filename });
+    if (!(await confirmAction(t("Delete file"), question, t("Delete")))) return;
     try {
       await apiFetch(`/api/v1/gallery/item?path=${encodeURIComponent(item.path)}`, {
         method: "DELETE",

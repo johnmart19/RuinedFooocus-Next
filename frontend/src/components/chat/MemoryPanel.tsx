@@ -6,6 +6,7 @@ import { ChatDialog } from "@/components/chat/ChatDialog";
 import { SwitchRow } from "@/components/chat/ChatPopover";
 import { Field } from "@/components/ui/Field";
 import { useI18n } from "@/i18n/useI18n";
+import { confirmAction } from "@/lib/ask";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface Memory {
@@ -107,7 +108,8 @@ export function MemoryPanel({
     }
   };
   const clearAll = async () => {
-    if (!window.confirm(t("Delete all {count} memories?", { count: memories.length }))) return;
+    const question = t("Delete all {count} memories?", { count: memories.length });
+    if (!(await confirmAction(t("Delete all memories"), question, t("Delete")))) return;
     try {
       await apiFetch(`/api/v1/chat/memories?${scope}`, { method: "DELETE" });
       setSelected(null);
