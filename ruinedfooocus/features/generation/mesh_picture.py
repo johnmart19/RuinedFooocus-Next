@@ -50,6 +50,13 @@ PROMPT = (
 )
 GROUND = 200  # The even light grey behind a prepared figure.
 TEMPLATE = "3d_pixal3d_trellis2_image_to_model"
+# An edit model drew a face on the back of the head when nobody said where it looks from.
+SEEN_FROM = {
+    "front": "",
+    "left": " The character is seen exactly from the side, in profile. Keep that view.",
+    "back": " The character is seen from behind. Keep that view: no face is visible.",
+}
+VIEWS = "_rf_prepared_views"  # The sides of a turnaround, prepared one by one.
 PIXELS, LONGEST = 1_600_000, 2048
 INK = 0.06  # Share of thin dark lines inside the figure: drawings from 0.09, renders and photos to 0.04.
 
@@ -233,7 +240,7 @@ def _loads_remover(nodes, value):
     return bool(source) and source["class_type"] == "LoadBackgroundRemovalModel"
 
 
-def as_figurine(drawing, figure, run_graph):
+def as_figurine(drawing, figure, run_graph, view="front"):
     """The drawing as a picture of a figurine in the drawing's colours, or None when no
     model that can do it is installed."""
     from ruinedfooocus.features.generation import comfy_templates
@@ -249,7 +256,7 @@ def as_figurine(drawing, figure, run_graph):
             template,
             path,
             {
-                "positive_prompt": PROMPT,
+                "positive_prompt": PROMPT + SEEN_FROM[view],
                 "negative_prompt": "",
                 "seed": 7,
                 "performance_selection": "Model Defaults",
@@ -267,8 +274,39 @@ def as_figurine(drawing, figure, run_graph):
     return in_colours_of(drawing, render, figure)
 
 
+def _close(picture):
+    """A prepared picture without the space around the figure, for a sheet of all sides."""
+    from ruinedfooocus.features.generation.mesh_paint import bounds
+
+    left, top, right, bottom = bounds(np.asarray(picture.getchannel("A")) > 127)
+    air = round((bottom - top) * 0.03)
+    return picture.convert("RGB").crop((left - air, top - air, right + air, bottom + air))
+
+
+def prepared_views(source, template, run_graph, stage):
+    """The sides of a turnaround drawing as figurine pictures: ({view: picture}, the front
+    as painted onto the model). None when it is no drawing or no model can prepare it."""
+    from PIL import ImageOps
+
+    from ruinedfooocus.features.image_processing import turnaround
+
+    views = turnaround.split_views(source)
+    figures = {name: figure_in(views[name], template, run_graph) for name in SEEN_FROM}
+    lines = ink_share(views["front"], figures["front"])
+    print(f"[3D] Lines in the picture: {lines:.3f} (a drawing: from {INK})", flush=True)
+    if lines < INK or editor() is None:
+        return None
+    pictures = {}
+    for name in SEEN_FROM:
+        stage("Turning the drawing into a figurine")
+        pictures[name] = as_figurine(views[name], figures[name], run_graph, name)
+    ready = {name: _close(picture) for name, picture in pictures.items()}
+    ready["right"] = ImageOps.mirror(ready["left"])
+    return ready, pictures["front"]
+
+
 def applies(template):
-    """Whether this template makes a textured model from one picture."""
+    """Whether this template makes a textured model from one picture (of one side or all)."""
     from ruinedfooocus.features.generation import comfy_templates
 
     try:
@@ -278,7 +316,6 @@ def applies(template):
     return (
         comfy_templates._makes_detailed_mesh(flow)
         and len(comfy_templates.image_loaders(template)) == 1
-        and not comfy_templates.takes_views(template)
     )
 
 
@@ -289,8 +326,9 @@ def wanted(chosen, name):
 
 
 def around(template, gen_data, callback, make):
-    """A 3D job with its picture prepared and its colours put back. ``make(picture)`` runs
-    the template and returns its results; ``picture`` replaces the source, None keeps it.
+    """A 3D job with its picture prepared and its colours put back. ``make(picture, views)``
+    runs the template and returns its results; ``picture`` replaces the source, None keeps
+    it, and ``views`` are the prepared sides for a template that takes them.
     Neither step may cost the model: when one fails, the job goes on without it."""
     from ruinedfooocus.app import async_worker as worker
     from ruinedfooocus.backends.comfy import workflow_runner
@@ -335,8 +373,20 @@ def around(template, gen_data, callback, make):
             print(f"[3D] {what} was left out: {error}", flush=True)
             return None
 
+    views = None
+
     def prepared():
+        nonlocal views
         stage("Looking at the picture")
+        if comfy_templates.takes_views(template):
+            from ruinedfooocus.features.image_processing import turnaround
+
+            found = prepared_views(source, template, run_graph, stage) if prepare else None
+            if found is None:
+                front = turnaround.split_views(source)["front"]
+                return front, figure_in(front, template, run_graph), None
+            views, front = found
+            return front, np.asarray(front.getchannel("A")) > 127, front
         figure = figure_in(source, template, run_graph)
         lines = ink_share(source, figure)
         print(f"[3D] Lines in the picture: {lines:.3f} (a drawing: from {INK})", flush=True)
@@ -350,7 +400,7 @@ def around(template, gen_data, callback, make):
         return picture, np.asarray(picture.getchannel("A")) > 127, picture
 
     picture, figure, replaced = attempt("Preparing the picture", prepared) or (source, None, None)
-    results = make(replaced)
+    results = make(replaced, views)
     if not colours or figure is None:
         return results
 

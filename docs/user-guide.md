@@ -74,7 +74,7 @@ A panel shows only what the selected model uses. Sections that can be folded sho
 
 **3D quality** (Pixal3D and similar workflows): **High** and **Best** keep fine details such as hair, eyes and buckles, with 2 or 3 million triangles and an 8K texture. They take 6 to 7 minutes on a 24 GB card and make files of about 150 MB; cards under 15 GB get a smaller shape grid. **Standard** is the workflow as published. Values you set yourself under it are kept. Generating again gives another model; the same seed gives the same one.
 
-**A 3D model from one drawing or photo** (Pixal3D, TRELLIS.2) takes two more steps, each about a minute and both on by default:
+**A 3D model from one drawing or photo** (Pixal3D, TRELLIS.2), also one that shows all sides, takes two more steps, each about a minute and both on by default:
 
 - **Prepare drawings**: a 3D model takes ink outlines for wrinkles and ridges. RF recognises a picture with outlines and first turns it into a picture of a figurine, in the same pose and colours. This needs an installed FLUX.2 Klein; without it the drawing is used as it is. Photos and renders are never changed.
 - **Match the picture's colors**: paints the finished model with the picture's own colours, the front exactly and the sides and back to match. It is left out when the model's outline does not fit the picture.
@@ -530,7 +530,7 @@ The tag "audio.cpp: Experimental" is audio.cpp's own rating of the model; the
 support level is RF's verification.
 
 On AMD GPUs, RF runs audio.cpp's Vulkan build, which is faster for most models.
-AuK, Ditto, SoulX FlashHead, LiveAvatar and SheetSage2 need operations that build
+AuK, DeFormer, Ditto, SoulX FlashHead, LiveAvatar and SheetSage2 need operations that build
 lacks, so RF runs them on audio.cpp's ROCm build instead. RF downloads that build
 next to the Vulkan one the first time you use one of these models; their details say
 they run on ROCm. The record behind the tabs is
@@ -547,7 +547,8 @@ already installed. In Offline mode, install those files before running the job.
 - **Audio → Edit:** with a clip open, clone its voice,
   edit, separate stems, convert or enhance it, transcribe it (also a video's
   sound), align a transcript, find speakers, voice activity, labels, wake words,
-  turns or MIDI. Text results show in the panel with timestamps. **Talking
+  turns, beats or MIDI, and compare two recordings to see whether they are the same
+  voice. Text results show in the panel with timestamps. **Talking
   Video** models (LatentSync, LiveAvatar, FlashHead, TalkingHead, Ditto) animate a
   portrait image or video from the open speech clip and return an MP4 with that
   audio.

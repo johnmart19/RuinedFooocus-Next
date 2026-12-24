@@ -64,6 +64,7 @@ class AroundTests(unittest.TestCase):
         self.painted = Path(folder.name) / "painted.glb"
         for path in (self.model, self.painted):
             path.write_bytes(b"glTF")
+        self.sides = False
         self.source, self.figure = drawing()
         self.data = {"input_image": self.source, ct.OPTIONS_KEY: {}}
         self.given = []
@@ -75,12 +76,14 @@ class AroundTests(unittest.TestCase):
             patch.dict(sys.modules, {"ruinedfooocus.app.async_worker": worker}),
             patch.object(ruinedfooocus.app, "async_worker", worker, create=True),
             patch.object(mp, "applies", return_value=True),
+            patch.object(ct, "takes_views", side_effect=lambda _template: self.sides),
             patch.object(mp, "figure_in", return_value=self.figure),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def make(self, picture):
+    def make(self, picture, views=None):
+        self.views = views
         self.given.append(picture)
         return [SimpleNamespaceResult(self.model, "3d", {})]
 
@@ -112,6 +115,31 @@ class AroundTests(unittest.TestCase):
             results, _edit, _paint = self.run_job(prepared, painted)
             self.assertEqual(results[0].path, self.model)
             self.assertTrue(self.model.exists())
+
+    def test_every_side_of_a_turnaround_is_prepared(self):
+        from ruinedfooocus.features.image_processing import turnaround
+
+        self.sides = True
+        asked = []
+
+        def edit(picture, figure, _run_graph, view="front"):
+            asked.append(view)
+            ready = picture.convert("RGBA")
+            ready.putalpha(Image.fromarray(figure.astype(np.uint8) * 255))
+            return ready
+
+        with (
+            patch.object(
+                turnaround, "split_views", return_value=dict.fromkeys(turnaround.VIEWS, self.source)
+            ),
+            patch.object(mp, "editor", return_value=("klein", "klein", "edit")),
+            patch.object(mp, "as_figurine", side_effect=edit),
+            patch.object(mesh_paint, "run", return_value=self.painted),
+        ):
+            results = mp.around("mesh", self.data, None, self.make)
+        self.assertEqual(asked, ["front", "left", "back"])
+        self.assertEqual(set(self.views), set(turnaround.VIEWS))
+        self.assertEqual(results[0].path, self.painted)
 
     def test_both_switches_off_runs_the_plain_template(self):
         results, edit, paint = self.run_job(**{mp.PREPARE: False, mp.COLOURS: False})

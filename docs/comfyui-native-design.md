@@ -232,16 +232,16 @@ not (`ruinedfooocus/backends/audiocpp/`):
   - **Fixed:** the adapter is loaded with the session (`lora`, `lora_scale`,
     `lora_max_rank`); choosing another reloads the model.
   - **Switching** (a slot whose spec also has a session `<slot>_root` and a request
-    `<slot>_id`, Drama 3 on audio.cpp main): RF fills
+    `<slot>_id`, Drama 3 since v0.9.9): RF fills
     `loras/<family>/.by-digest/<sha256 of adapter.json>` with the valid adapters,
     loads the session once in streaming mode with `lora_root` and a rank limit
     (the largest installed rank unless set), and sends the chosen adapter's digest
     as `options.lora_id` per request; None sends no id and runs the base model.
     Changing adapters reuses the loaded session. Fixed and switching are mutually
     exclusive: the switch chooses which.
-  - **Runtime:** controls come from the installed release's spec only. The
-    installed v0.9.8-mr3-acemusic declares no Drama 3 slot, so none is shown;
-    tests run the behaviour against audio.cpp main's spec.
+  - **Runtime:** controls come from the installed release's spec only. Drama 3
+    has its slot since v0.9.9; the switch was tested with stand-in specs, not with
+    a real tower adapter.
 - **Streaming** (`models.streams`: `tts`, `design`, `clone` of families with a
   streaming mode): the server config gets a second, streaming-mode entry per
   model (`<id>+stream`). With **Play while generating** on (default), the job runs
@@ -253,6 +253,9 @@ not (`ruinedfooocus/backends/audiocpp/`):
   (`LANGUAGE_FINDERS`); one that needs it named starts with the page's language and
   sends it. Families without a language option show one only when they read the
   request's language field (`LANGUAGE_READERS`).
+- **Compare Voices** (`redimnet`, `wespeaker`): RF runs the speaker encoder on both
+  recordings (their first 30 s) and answers from the cosine similarity
+  (`SAME_VOICE`). A family whose tasks RF does not run is not listed.
 - **Verified:** `audiocpp-verification.json` names the GPU maker, builds and families
   RF ran; elsewhere Models says they are expected to work, not tested.
 - **Results:** `/v1/audio/speech` for `tts`, `/v1/tasks/run` for the rest. Words,
@@ -343,7 +346,8 @@ The Editor's 3D mesh tools (`features/image_processing/mesh_tools.py` lists them
   `INK`; FLUX.2 Klein redraws a drawing as a figurine and `in_colours_of` gives it the drawing's
   colours on an even square ground. Afterwards `mesh_paint.py` finds the camera by comparing
   outlines, bakes the picture onto the texture (`BakeTextureFromViews`) and learns from the
-  overlap how to correct the sides and back. A failed step is logged (`[3D] ...`) and left out;
+  overlap how to correct the sides and back. Of a turnaround each side is prepared on its own
+  (`prepared_views`: front, side, back; the other side is mirrored) and the front is painted. A failed step is logged (`[3D] ...`) and left out;
   the model is always kept. `mesh:paint` runs the second half alone.
 - **Loose pieces** (`backends/comfy/mesh_nodes.py`, `RFKeepFigure`): Pixal3D sometimes fills
   points at the edge of its cube with nothing in the picture there. Pieces that are apart from

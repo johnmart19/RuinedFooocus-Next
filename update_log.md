@@ -53,7 +53,7 @@
 
 **3D**
 
-- A 3D character from one drawing: RF turns it into a figurine first, so ink lines no longer become wrinkles, and paints the finished model in the picture's own colors. Needs FLUX.2 Klein; about 7.5 minutes on a 24 GB card.
+- A 3D character from one drawing: RF turns it into a figurine first, so ink lines no longer become wrinkles, and paints the finished model in the picture's own colors. Needs FLUX.2 Klein; about 7.5 minutes on a 24 GB card. A drawing that shows all sides works the same way, in about 4.5 minutes.
 - Loose blocks beside the figure are gone, and generating again gives another model.
 - **Add a skeleton** prepares a character for Blender, Godot, Unity and Unreal. **Match the picture's colors** repaints a model you already have.
 - The viewer has studio light, clay and wireframe views and saves pictures up to 4096 pixels.

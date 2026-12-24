@@ -6594,6 +6594,8 @@ def staged_sources(data):
     if str(data.get(MEDIA_KEY) or "image") != "image" or any(
         data.get(key) for key in MEDIA_PATH_KEYS
     ):
+        from ruinedfooocus.features.generation import mesh_picture
+
         # Media templates (and tool workflows run on a video, audio clip or 3D model)
         # can take an optional/required image, video, audio and/or 3D model input.
         import shutil
@@ -6622,7 +6624,7 @@ def staged_sources(data):
                 # Crop areas set by hand are kept as they are.
                 and not any(key.endswith("crop_region") for key in chosen)
             ):
-                views = turnaround.split_views(image)
+                views = data.get(mesh_picture.VIEWS) or turnaround.split_views(image)
                 image = turnaround.compose_sheet(views)
                 staged[VIEWS_KEY] = {}
                 for index, view in enumerate(turnaround.VIEWS):
@@ -6892,13 +6894,17 @@ class pipeline:
                 self.template_id,
                 gen_data,
                 callback,
-                lambda picture: self._make(gen_data, callback, picture),
+                lambda picture, views: self._make(gen_data, callback, picture, views),
             )
         return self._make(gen_data, callback)
 
-    def _make(self, gen_data, callback, picture=None):
-        """Runs the template; ``picture`` stands in for the source, which the result names."""
-        with staged_sources({**gen_data, "input_image": picture} if picture else gen_data) as data:
+    def _make(self, gen_data, callback, picture=None, views=None):
+        """Runs the template; ``picture`` stands in for the source, which the result names,
+        and ``views`` for the sides found in it."""
+        from ruinedfooocus.features.generation import mesh_picture
+
+        given = {"input_image": picture, mesh_picture.VIEWS: views} if picture else {}
+        with staged_sources({**gen_data, **given} if given else gen_data) as data:
             prompt, outputs = build(
                 self.template_id, self.model_path, data, self.loras, self.components
             )
