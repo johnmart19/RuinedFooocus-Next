@@ -152,23 +152,15 @@ def create_server_app(args=None, *, install_legacy_routes=False) -> FastAPI:
     guest = bool(getattr(cfg, "guest", False))
     configure_auth(app, auth=auth_cfg, session_token=session_token, guest=guest)
 
+    from ruinedfooocus.integrations.web_access import OWN_ORIGINS, PrivateResponses
+
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[
-            "http://tauri.localhost",
-            "https://tauri.localhost",
-            "tauri://localhost",
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "http://localhost:7860",
-            "http://127.0.0.1:7860",
-        ],
+        allow_origins=list(OWN_ORIGINS),
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
-
-    from ruinedfooocus.integrations.web_access import PrivateResponses
 
     app.add_middleware(PrivateResponses, guest=guest)
 

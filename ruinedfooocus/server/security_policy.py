@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import contextvars
 import ipaddress
-import secrets
 import threading
 import time
 from pathlib import Path
@@ -50,7 +49,9 @@ def api_key_ok(request, given: str, launch_key: str | None, *, count: bool = Tru
     """The API's rule, for /v1, /tools and /mcp alike."""
     from ruinedfooocus.core import access_store
 
-    if launch_key and given and secrets.compare_digest(given, launch_key):
+    from ruinedfooocus.integrations.web_access import same_text
+
+    if launch_key and given and same_text(given, launch_key):
         return True
     key_id = access_store.match_api_key(given) if given else None
     if key_id is not None:

@@ -1444,11 +1444,12 @@ def _mark_cancelled(job_id, owner) -> None:
 
 
 def _sees_all_jobs(owner) -> bool:
-    """The owner's local sessions see every job; a guest (also an anonymous one on a
-    --guest server, whose session looks local) only its own."""
+    """The owner sees every job, in a browser, the desktop app or signed in: one that an API
+    client started holds the same graphics card. A guest (also an anonymous one on a
+    --guest server, whose session looks local) sees only its own."""
     from ruinedfooocus.server.security_policy import CURRENT_GUEST
 
-    return owner[:2] == ("ui", "local") and CURRENT_GUEST.get() is None
+    return owner[0] in ("ui", "ui-login") and CURRENT_GUEST.get() is None
 
 
 def _refuse_guest_job(payload: GenerationJobRequest) -> None:

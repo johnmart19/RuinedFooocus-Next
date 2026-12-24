@@ -70,6 +70,64 @@ def _session_registry(app):
     )
 
 
+# Pages that are RF itself on another address: the desktop app and the development server.
+OWN_ORIGINS = (
+    "http://tauri.localhost",
+    "https://tauri.localhost",
+    "tauri://localhost",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:7860",
+    "http://127.0.0.1:7860",
+)
+
+
+def _known_name(host: str) -> bool:
+    """An address or a name of this PC. A web page can point its own domain at this PC to
+    pass for RF; such a name always has a dot."""
+    host = host.strip("[]").rstrip(".").lower()
+    try:
+        ip_address(host)
+        return True
+    except ValueError:
+        pass
+    import socket
+
+    named = {name.strip().lower() for name in os.environ.get("RF_ALLOWED_HOSTS", "").split(",")}
+    own = socket.gethostname().lower()
+    return (
+        "." not in host
+        or host.endswith(".localhost")
+        or host in (f"{own}.local", f"{own}.lan", f"{own}.home", f"{own}.fritz.box")
+        or host in named - {""}
+    )
+
+
+def foreign_page(connection) -> bool:
+    """Whether another web site's page sends this: a browser adds where a request comes from,
+    and lets every page send to 127.0.0.1. Programs (API, MCP) send neither header."""
+    headers = connection.headers
+    origin = headers.get("origin")
+    site = headers.get("sec-fetch-site")
+    host = headers.get("host", "")
+    if not _known_name(connection.url.hostname or "") and not ui_login_required(connection):
+        return True
+    if origin in OWN_ORIGINS or (origin and origin.partition("://")[2] == host):
+        return False
+    if origin and origin != "null":
+        return True
+    if site in (None, "same-origin", "none"):
+        return origin == "null"
+    # A link on another page may open RF's page, not use it.
+    scope = connection.scope
+    return not (
+        scope.get("method") == "GET"
+        and headers.get("sec-fetch-mode") == "navigate"
+        and headers.get("sec-fetch-dest") == "document"
+        and not scope["path"].startswith(("/api/", "/v1/", "/mcp"))
+    )
+
+
 def ui_login_required(connection):
     """A desktop token still protects non-local requests and cross-origin browser calls."""
     state = connection.app.state
@@ -97,6 +155,11 @@ def ui_login_required(connection):
     return origin is not None and origin != f"{scheme}://{connection.url.netloc}"
 
 
+def same_text(given: str, expected: str) -> bool:
+    """compare_digest for any text: it refuses strings outside ASCII."""
+    return secrets.compare_digest(given.encode("utf-8"), expected.encode("utf-8"))
+
+
 def login_token(request):
     app = getattr(request, "app", None)
     if app is None:
@@ -110,7 +173,7 @@ def login_token(request):
             header_token = auth_header[7:].strip()
     if not header_token:
         header_token = request.query_params.get("token")
-    if expected_token and header_token and secrets.compare_digest(header_token, expected_token):
+    if expected_token and header_token and same_text(header_token, expected_token):
         return header_token
     cookie_token = request.cookies.get("rf_session")
     if cookie_token and sessions and cookie_token in sessions:

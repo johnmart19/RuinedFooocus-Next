@@ -215,9 +215,11 @@ def manage_profile(payload: ProfileActionRequest):
         target = settings_path(None if name == "default" else name)
         if name != "default" and not target.exists():
             raise HTTPException(404, f"Profile '{name}' does not exist.")
+        from ruinedfooocus.core import access_store
         from ruinedfooocus.core.settings import SettingsManager
         from ruinedfooocus.features.generation.defaults import STARTUP_DEFAULTS
 
+        access_store.keep_for_this_run()
         args.settings = None if name == "default" else name
         shared.settings = SettingsManager(
             args.settings,

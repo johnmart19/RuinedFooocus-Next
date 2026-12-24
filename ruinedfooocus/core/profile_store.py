@@ -71,13 +71,10 @@ def read_object(path):
             raise OSError(f"Profile document cannot follow a link or reparse point: {path}")
     if not path.is_file():
         return {}
-    try:
-        values = json.loads(path.read_text(encoding="utf-8-sig"))
-    except (UnicodeError, json.JSONDecodeError) as error:
-        raise ValueError(f"Invalid profile JSON: {path}: {error}") from error
-    if not isinstance(values, dict):
-        raise ValueError(f"Settings must contain a JSON object: {path}")
-    return values
+    # A damaged file (a power cut) is kept beside the original; RF starts with defaults.
+    from ruinedfooocus.core.config_io import load_json
+
+    return load_json(path, {})
 
 
 def recover_profile(folder):
@@ -88,6 +85,8 @@ def recover_profile(folder):
         if not journal.exists():
             return
         undo = read_object(journal)
+        if not undo:  # Cut off while it was written: nothing had been changed yet.
+            return
         if undo.get("version") != 1 or set(undo.get("before", {})) != {
             "settings.json",
             "paths.json",

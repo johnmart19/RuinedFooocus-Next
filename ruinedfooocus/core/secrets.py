@@ -38,16 +38,16 @@ def put(name: str, value: str | None) -> None:
     """Save a key, or remove it when value is empty."""
     value = (value or "").strip()
     with _LOCK:
-        data = _read()
+        from ruinedfooocus.core.config_io import load_json
+
+        data = load_json(_path(), {})  # A damaged file is kept beside it, not saved over.
         if value:
             data[name] = value
         else:
             data.pop(name, None)
-        path = _path()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(".secrets.json.tmp")
-        tmp.write_text(json.dumps(data), encoding="utf-8")
-        tmp.replace(path)
+        from ruinedfooocus.core.config_io import save_json
+
+        save_json(_path(), data)
 
 
 def _civitai_host(url: str) -> bool:

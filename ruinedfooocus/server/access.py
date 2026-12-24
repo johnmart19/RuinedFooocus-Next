@@ -131,6 +131,14 @@ class AccessGuard:
             return await JSONResponse({"detail": "This address is blocked."}, status_code=403)(
                 scope, receive, send
             )
+        from ruinedfooocus.integrations.web_access import foreign_page
+
+        if foreign_page(conn):
+            if scope["type"] == "websocket":
+                return await send({"type": "websocket.close", "code": 4403})
+            return await JSONResponse(
+                {"detail": "Another web page may not use RuinedFooocus."}, status_code=403
+            )(scope, receive, send)
         from ruinedfooocus.server.security_policy import CURRENT_GUEST, guest_user
 
         # Who is asking, for every file check this request makes (guests: own files).
@@ -281,12 +289,36 @@ def _owners_left(data, *, without=None) -> int:
     return sum(1 for name in access_store.owners(data) if name != without)
 
 
+def _on_network(app) -> bool:
+    """Whether this run listens beyond this PC."""
+    host = str((getattr(app.state, "rf_launch", None) or {}).get("listen") or "127.0.0.1")
+    return host.lower() != "localhost" and not _loopback(host.strip("[]"))
+
+
+def _launch_login() -> bool:
+    """A sign-in given at the start (--auth) protects RF without the accounts."""
+    import os
+    import sys
+
+    args = getattr(sys.modules.get("ruinedfooocus.app.arguments"), "args", None)
+    return bool(getattr(args, "auth", None) or os.environ.get("RF_UI_AUTH"))
+
+
 @router.put("/options")
 def set_options(body: OptionsBody, request: Request):
     def change(data):
         if body.require_login is not None:
             if body.require_login and not access_store.owners(data):
                 raise HTTPException(400, "Add an owner account before asking for sign-in.")
+            if (
+                not body.require_login
+                and data["require_login"]
+                and _on_network(request.app)
+                and not _launch_login()
+            ):
+                raise HTTPException(
+                    400, "RuinedFooocus is open to your network. Turn that off first and restart."
+                )
             data["require_login"] = body.require_login
         if body.desktop_lock is not None:
             if body.desktop_lock and not access_store.owners(data):

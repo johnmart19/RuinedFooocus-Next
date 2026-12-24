@@ -138,9 +138,9 @@ class WebSocketManager:
             if (
                 owner is not None
                 and client.owner != owner
-                and (client.guest or client.owner[:2] != ("ui", "local"))
+                and (client.guest or client.owner[0] not in ("ui", "ui-login"))
             ):
-                # The owner's local sessions see every job; a guest only its own.
+                # The owner's pages and the desktop app see every job; a guest only its own.
                 if owner[:2] != ("internal", "startup"):
                     continue
             client.push(message)

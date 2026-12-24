@@ -41,7 +41,7 @@ class ServerAuthAndHealthTests(unittest.TestCase):
                 client.get(
                     "/api/v1/settings", headers={"Origin": "https://other.test"}
                 ).status_code,
-                401,
+                403,
             )
             self.assertEqual(
                 client.get("/api/v1/settings", headers={"Host": "other.test"}).status_code, 401

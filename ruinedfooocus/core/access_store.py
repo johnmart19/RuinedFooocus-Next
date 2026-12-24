@@ -5,6 +5,7 @@ exported with a profile or returned whole by the API. Passwords are stored as
 PBKDF2-SHA256 hashes and API keys as SHA-256 hashes, so neither can be read back.
 """
 
+import copy
 import hashlib
 import json
 import secrets
@@ -20,7 +21,25 @@ KEY_PREFIX = "rf-"
 generation = 0
 
 
+# The file RF started with, once the profile was switched: the sign-in, keys and blocked
+# addresses that protect the running server must not change with it.
+_started_with: Path | None = None
+# The last contents that could be read. A file that is damaged or in use for a moment must
+# not look like "no accounts", which would open RF.
+_last_good: dict | None = None
+_last_path: Path | None = None
+
+
+def keep_for_this_run() -> None:
+    """Called before the profile is switched."""
+    global _started_with
+    if _started_with is None:
+        _started_with = _path()
+
+
 def _path() -> Path:
+    if _started_with is not None:
+        return _started_with
     try:
         import ruinedfooocus.app.state as shared
 
@@ -42,26 +61,49 @@ def _empty() -> dict:
     }
 
 
+def _stored(path) -> dict | None:
+    """The file's contents, {} without a file, None when it cannot be read now."""
+    for wait in (0, 0.02, 0.1):  # Windows refuses for a moment while it is replaced.
+        if wait:
+            time.sleep(wait)
+        try:
+            stored = json.loads(path.read_text(encoding="utf-8"))
+            return stored if isinstance(stored, dict) else None
+        except FileNotFoundError:
+            return {}
+        except ValueError:
+            return None
+        except OSError:
+            continue
+    return None
+
+
 def read() -> dict:
+    global _last_good, _last_path
+    path = _path()
+    stored = _stored(path)
+    if stored is None:
+        if _last_good is not None and _last_path == path:
+            return copy.deepcopy(_last_good)
+        # Damaged before this start: kept beside the original, and RF says so.
+        from ruinedfooocus.core.config_io import load_json
+
+        stored = load_json(path, {}) if path.is_file() else {}
     data = _empty()
-    try:
-        stored = json.loads(_path().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return data
-    if isinstance(stored, dict):
-        for key, default in data.items():
-            if isinstance(stored.get(key), type(default)):
-                data[key] = stored[key]
+    for key, default in data.items():
+        if isinstance(stored.get(key), type(default)):
+            data[key] = stored[key]
+    _last_good, _last_path = copy.deepcopy(data), path
     return data
 
 
 def _write(data: dict) -> None:
+    global generation, _last_good, _last_path
+    from ruinedfooocus.core.config_io import save_json
+
     path = _path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(".access.json.tmp")
-    tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
-    tmp.replace(path)
-    global generation
+    save_json(path, data)  # Whole or not at all, also in a power cut.
+    _last_good, _last_path = copy.deepcopy(data), path
     generation += 1
 
 
@@ -205,20 +247,40 @@ def match_api_key(key: str):
     return None
 
 
+# Uses not written yet: {key id: [how many, when, from where]}. Each API call counts one,
+# and writing the file for each made parallel calls fail.
+_uses: dict[str, list] = {}
+_uses_saved = 0.0
+SAVE_USES_SECONDS = 60
+
+
 def record_key_use(key_id: str, ip: str | None) -> None:
-    def change(data):
+    global _uses_saved
+    with _LOCK:
+        used = _uses.setdefault(key_id, [0, 0.0, None])
+        used[:] = [used[0] + 1, time.time(), ip]
+        if time.monotonic() - _uses_saved < SAVE_USES_SECONDS and _uses_saved:
+            return
+        _uses_saved = time.monotonic()
+        try:
+            update(_add_uses)
+            _uses.clear()
+        except OSError:  # Counted again with the next call; the call itself goes on.
+            pass
+
+
+def _add_uses(data) -> None:
+    for key_id, (count, when, ip) in _uses.items():
         entry = data["api_keys"].get(key_id)
         if entry is not None:
-            entry["last_used"] = time.time()
-            entry["last_ip"] = ip
-            entry["uses"] = int(entry.get("uses", 0)) + 1
-
-    update(change)
+            entry.update(last_used=when, last_ip=ip, uses=int(entry.get("uses", 0)) + count)
 
 
 def public_view(data: dict | None = None) -> dict:
     """Everything the Settings page shows, without hashes."""
-    data = data or read()
+    data = copy.deepcopy(data or read())
+    with _LOCK:
+        _add_uses(data)
     return {
         "require_login": data["require_login"],
         "desktop_lock": data["desktop_lock"],

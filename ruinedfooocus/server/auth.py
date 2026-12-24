@@ -7,6 +7,8 @@ import time
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel
 
+from ruinedfooocus.integrations.web_access import same_text
+
 
 class LoginRequest(BaseModel):
     username: str
@@ -149,8 +151,8 @@ def create_auth_router() -> APIRouter:
         legacy = getattr(request.app.state, "legacy_auth", None)
         if (
             legacy is not None
-            and secrets.compare_digest(payload.username, legacy[0])
-            and secrets.compare_digest(payload.password, legacy[1])
+            and same_text(payload.username, legacy[0])
+            and same_text(payload.password, legacy[1])
         ):
             expected_user, role = legacy[0], "owner"
         else:
@@ -248,7 +250,7 @@ def owner_from_websocket(websocket) -> tuple | None:
         if auth_header.lower().startswith("bearer "):
             token = auth_header[7:].strip()
 
-    if expected_token and token and secrets.compare_digest(token, expected_token):
+    if expected_token and token and same_text(token, expected_token):
         return ("ui-login", "local", hashlib.sha256(token.encode()).hexdigest())
 
     cookie_token = websocket.cookies.get("rf_session")
