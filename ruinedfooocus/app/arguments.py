@@ -122,6 +122,11 @@ parser.add_argument(
 )
 parser.add_argument("--clean-cache", action="store_true", help="Purge old cache before starting.")
 parser.add_argument(
+    "--debug",
+    action="store_true",
+    help="Write a detailed log of everything RF does to cache/debug (without keys).",
+)
+parser.add_argument(
     "--preview-method",
     choices=("auto", "none", "latent2rgb", "taesd"),
     default="auto",

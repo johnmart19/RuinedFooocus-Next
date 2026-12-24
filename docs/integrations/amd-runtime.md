@@ -125,6 +125,16 @@ PATH does not override every Windows DLL search rule. Do not replace driver or
 System32 files. Source builds remain a fallback requiring the
 [matching build prerequisites](https://github.com/ROCm/TheRock/blob/b324869fb3116353ac7eec5e6926aa3d452ac987/docs/development/windows_support.md).
 
+## Loading models
+
+`backends/comfy/file_ahead.py` applies where weights come from the system's file cache
+(`comfy_compat.keep_weights_in_ram`). A file that is not in the cache is read ahead in 16
+MB blocks on two threads (3.4 GB/s from an NVMe disk; page by page it was 0.6). From the
+cache its weights go to the card through four pinned 4 MB buffers (9 GB/s; copying from
+the mapped file 2). Chat models are read ahead too, and with **Loading chat models** on
+**Auto** a model that fits the card whole uses `--load-mode none`: gpt-oss 20B is ready in
+7 s instead of 11.5 from the disk and leaves no copy in RAM.
+
 ## Reuse native attention and memory handling
 
 See [ComfyUI platform reuse](comfy-platforms.md) for the exact runtime/installer

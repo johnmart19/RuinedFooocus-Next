@@ -179,7 +179,7 @@ class ModelsInRamTests(unittest.TestCase):
 
     def test_a_copy_to_the_card_comes_from_the_file_cache(self):
         _, memory, calls = self.keeps(128)
-        tensor = SimpleNamespace()
+        tensor = SimpleNamespace(untyped_storage=SimpleNamespace)  # Not from a model file.
         on_card = SimpleNamespace(device=SimpleNamespace(type="cuda"))
         self.assertFalse(memory.read_tensor_file_slice_into(tensor, on_card))
         self.assertEqual(calls, [])

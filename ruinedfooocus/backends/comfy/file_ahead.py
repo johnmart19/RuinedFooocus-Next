@@ -13,6 +13,7 @@ import logging
 import os
 import threading
 import time
+import weakref
 from pathlib import Path
 
 BLOCK = 16 * 1024**2
@@ -129,11 +130,11 @@ def to_card(tensor, target) -> bool:
     info = getattr(storage, "_comfy_tensor_file_slice", None)
     source = (getattr(storage, "_comfy_tensor_mmap_refs", None) or [None])[0]
     path = getattr(source, "rf_path", None)
+    if info is None or path is None:
+        return False
     size = tensor.numel() * tensor.element_size()
     if (
-        info is None
-        or path is None
-        or size < SMALLEST_WEIGHT
+        size < SMALLEST_WEIGHT
         or size != info.size
         or tensor.storage_offset() != 0
         or not tensor.is_contiguous()
@@ -147,6 +148,7 @@ def to_card(tensor, target) -> bool:
         ring = _pieces()
         if getattr(source, "rf_file", None) is None:
             source.rf_file = open(path, "rb", buffering=0)  # noqa: SIM115 - kept with it
+            weakref.finalize(source, source.rf_file.close)
         source.rf_file.seek(info.offset)
         for number, start in enumerate(range(0, size, PIECE)):
             piece = ring[number % PIECES]

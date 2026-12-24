@@ -17,11 +17,18 @@ class Stream:
         return SimpleNamespace(synchronize=lambda: None)
 
 
+class Mapping:
+    """A mapped model file."""
+
+    def __init__(self, path):
+        self.rf_path = path
+
+
 def weight(path, offset, size, **changes):
     """A stand-in for a weight that ComfyUI mapped from ``path``."""
     storage = SimpleNamespace(
         _comfy_tensor_file_slice=SimpleNamespace(offset=offset, size=size),
-        _comfy_tensor_mmap_refs=(SimpleNamespace(rf_path=path),),
+        _comfy_tensor_mmap_refs=(Mapping(path),),
     )
     parts = dict(
         untyped_storage=lambda: storage,

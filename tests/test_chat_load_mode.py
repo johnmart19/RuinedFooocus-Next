@@ -1,0 +1,40 @@
+"""A chat model that goes to the card whole is read into it; one that keeps a part in RAM
+stays mapped, so that the system can drop that part."""
+
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from ruinedfooocus.backends.llama import context_fit, llama_server
+
+GB = 1024**3
+
+
+class LoadModeTests(unittest.TestCase):
+    def whole(self, *extra, size=11 * GB, free=20 * GB, experts=0, layers=-1):
+        server = SimpleNamespace(cpu_expert_bytes=experts)
+        kind = next(item for item in vars(llama_server).values() if hasattr(item, "_whole_on_card"))
+        with patch.object(context_fit, "gpu_weight_bytes", return_value=size):
+            return kind._whole_on_card(
+                server, "m.gguf", {"llm_n_gpu_layers": layers}, list(extra), free
+            )
+
+    def test_a_model_that_fits_is_whole_on_the_card(self):
+        self.assertTrue(self.whole())
+        self.assertTrue(self.whole("--mmproj", "eye.gguf"))
+
+    def test_a_part_in_ram_keeps_the_mapped_file(self):
+        self.assertFalse(self.whole(size=21 * GB))
+        self.assertFalse(self.whole(free=None))
+        self.assertFalse(self.whole(experts=2 * GB))
+        self.assertFalse(self.whole(layers=20))
+        self.assertFalse(self.whole("-ot", "per_layer=CPU"))
+        self.assertFalse(self.whole("--n-cpu-moe", "4"))
+
+    def test_the_users_own_loading_option_stays(self):
+        self.assertFalse(self.whole("--load-mode", "mlock"))
+        self.assertFalse(self.whole("--mlock"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -277,6 +277,16 @@ def _print_usage(timings):
     )
 
 
+def _read_ahead(model):
+    """Fill the system's file cache with the model while the engine starts."""
+    from ruinedfooocus.backends.comfy import file_ahead
+    from ruinedfooocus.features.chat import gguf_split
+
+    model = Path(model)
+    for part in gguf_split.part_names(model.name):
+        file_ahead.start(model.parent / part)
+
+
 class GameNeedsTheCard(ValueError):
     """Beside a game no model is split: an answer of 19 characters took 81 s."""
 
@@ -501,6 +511,16 @@ class Server:
             except GameNeedsTheCard:
                 self.session.close()
                 raise
+            if (
+                mmap_mode == "Auto"
+                and identity.get("manifest_verified")
+                and "LLAMA_ARG_LOAD_MODE" not in environment
+                and not moe_share["arguments"]
+                and self._whole_on_card(model, settings, extra, free)
+            ):
+                # Read into its buffers instead of mapped: gpt-oss 20B loads in 5.5 s
+                # instead of 11.5 (RX 7900 XTX) and leaves no 11 GB of it in RAM.
+                perf_options += ["--load-mode", "none"]
         if context == 0:
             context = self._auto_context(model, settings, gpu, extra)
         if (
@@ -571,6 +591,7 @@ class Server:
             )
             self.load.emit(phase="loading_model", runtime=identity)
             self.load.check()
+            _read_ahead(model)
             with log_path.open("w", encoding="utf-8") as log:
                 self.process, job = start_process(
                     command,
@@ -738,6 +759,26 @@ class Server:
         except Exception as error:  # Never block a load on the estimate.
             print(f"Chat: could not check free VRAM ({type(error).__name__}: {error})")
             return None
+
+    def _whole_on_card(self, model, settings, extra, free) -> bool:
+        """Whether every weight goes to the card. A part that stays in RAM is better left
+        to the mapped file, which the system can drop and read again."""
+        from ruinedfooocus.backends.llama.context_fit import gpu_weight_bytes
+
+        placing = ("-ngl", "--n-gpu-layers", "--gpu-layers", "-ot", "--override-tensor")
+        placing += ("-ncmoe", "--n-cpu-moe", "-cmoe", "--cpu-moe", "--moe-cache")
+        loading = ("--mmap", "--no-mmap", "--load-mode", "-lm", "--mlock")
+        if (
+            free is None
+            or self.cpu_expert_bytes
+            or int(settings.get("llm_n_gpu_layers", -1)) != -1
+            or any(str(item).split("=")[0].startswith((*placing, *loading)) for item in extra)
+        ):
+            return False
+        try:
+            return gpu_weight_bytes(model, (None, None)) < free
+        except Exception:  # Unknown size: the engine's own way.
+            return False
 
     def _experts_to_cpu(self, model, settings, extra, context, free):
         """When the model still does not fit the free VRAM, keep the experts of its

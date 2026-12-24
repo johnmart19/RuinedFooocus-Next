@@ -659,6 +659,12 @@ except Exception:
 from ruinedfooocus.backends.comfy.comfy_compat import initialize_backend
 from ruinedfooocus.backends.comfy.compiler_later import compiler_later
 
+if getattr(args, "debug", False):
+    from ruinedfooocus.app import debug_log
+    from ruinedfooocus.core.paths import data_path
+
+    print(f"Detailed log: {debug_log.start(data_path('cache', 'debug'))}", flush=True)
+
 # The next steps print nothing for several seconds; say what is happening.
 print("Loading the image runtime...", flush=True)
 with compiler_later():

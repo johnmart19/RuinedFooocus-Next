@@ -709,7 +709,7 @@ def through_file_cache(read, into_ram=False):
         fills_ram = destination is not None and destination.device.type == "cpu"
         only_on_disk = getattr(tensor, "is_meta", False)  # No mapped copy to take it from.
         targets = [place for place in (destination, destination2) if place is not None]
-        if not packed and len(targets) == 1 and targets[0].is_cuda:
+        if not packed and len(targets) == 1 and targets[0].device.type == "cuda":
             if file_ahead.to_card(tensor, targets[0]):
                 return True
         if packed or only_on_disk or (fills_ram and not into_ram):
