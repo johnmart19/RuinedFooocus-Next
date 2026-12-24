@@ -1,0 +1,312 @@
+"""The small tables that fit audio.cpp's specs to its models: which find the language,
+which read it, what each task can use, and what RF verified. Stand-in specs, no weights."""
+
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from ruinedfooocus.backends.audiocpp import models, preset_voices, runtime, server
+from ruinedfooocus.core import translation_manager
+from ruinedfooocus.features.chat import voice
+from ruinedfooocus.features.generation import audiocpp_pipeline
+
+LANGUAGE = {"name": "language", "type": "string"}
+
+
+def _spec(family, tasks, request=(), languages=(), package=None):
+    return {
+        "family": family,
+        "tasks": list(tasks),
+        "languages": list(languages),
+        "options": {"request": [dict(entry) for entry in request]},
+        "package_defaults": {"download": {"kind": "huggingface_snapshot", "repo": "a/b"}},
+        "packages": [
+            {
+                "id": package or f"{family}_q8_0",
+                "format": "gguf",
+                "target_directory": family,
+                "files": [f"{family}.gguf"],
+            }
+        ],
+    }
+
+
+class RuleTestCase(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        paths = {"audio_cpp_path": folder.name, "cache_path": folder.name}
+        self.specs = []
+        for item in (
+            patch(
+                "ruinedfooocus.app.state.path_manager",
+                SimpleNamespace(model_paths=paths),
+                create=True,
+            ),
+            patch.object(runtime, "specs", side_effect=lambda: self.specs),
+            patch.object(runtime, "status", return_value={"phase": "ready"}),
+        ):
+            item.start()
+            self.addCleanup(item.stop)
+        models._ROOT_CACHE[:] = [None, 0.0, None]
+
+    def options(self, spec, task):
+        self.specs = [spec]
+        settings = models.model_settings(f"{spec['packages'][0]['id']}@{task}")
+        return {option["name"]: option for option in settings["options"]}
+
+
+class LanguageRuleTests(RuleTestCase):
+    def test_a_model_that_needs_the_language_sends_the_one_the_page_shows(self):
+        spec = _spec("crisperwhisper", ["asr"], [{**LANGUAGE, "default": "en"}], ["en", "ru"])
+        with patch.object(translation_manager, "request_locale", return_value="ru"):
+            option = self.options(spec, "asr")["language"]
+        # The page sends a required option's default as it stands.
+        self.assertEqual((option["default"], option["required"]), ("ru", True))
+        self.assertIs(option["finds_language"], False)
+        with patch.object(translation_manager, "request_locale", return_value="uk"):
+            self.assertEqual(self.options(spec, "asr")["language"]["default"], "en")
+        # A job from elsewhere may leave it out.
+        ref = "crisperwhisper_q8_0@asr"
+        self.assertEqual(models.validate(ref, {}, check_install=False), [])
+
+    def test_a_model_that_finds_the_language_keeps_auto(self):
+        for family, default, sent in (
+            ("qwen3_asr", None, {}),
+            ("confucius4_r2t2", "Auto", {}),
+            ("owsm", "eng", {"language": "auto"}),
+        ):
+            with self.subTest(family=family):
+                spec = _spec(family, ["asr"], [{**LANGUAGE, "default": default}], ["en", "ru"])
+                option = self.options(spec, "asr")["language"]
+                self.assertNotIn("finds_language", option)
+                self.assertFalse(option["required"])
+                settings = models.model_settings(f"{family}_q8_0@asr")
+                self.assertEqual(audiocpp_pipeline.request_options({}, settings), sent)
+
+    def test_only_families_that_read_the_language_field_show_it(self):
+        reads = self.options(_spec("supertonic", ["tts"], (), ["en", "uk"]), "tts")
+        self.assertEqual(reads["language"]["field"], "language")
+        self.assertNotIn("language", self.options(_spec("vibevoice", ["tts"], (), ["en"]), "tts"))
+        ignores = _spec("parakeet_tdt", ["asr"], (), ["en", "ru"])
+        self.assertNotIn("language", self.options(ignores, "asr"))
+        aligner = _spec("qwen3_forced_aligner", ["align"], (), ["en", "ru"])
+        self.assertTrue(self.options(aligner, "align")["language"]["required"])
+
+    def test_regions_and_language_names_are_offered(self):
+        magpie = _spec("magpie_tts", ["tts"], [LANGUAGE], ["ar-AE", "ar-MSA", "en", "pt-BR"])
+        self.assertEqual(
+            self.options(magpie, "tts")["language"]["suggestions"],
+            ["ar-AE", "ar-MSA", "en", "pt-BR"],
+        )
+        fire = _spec("fireredtts3", ["clone"], [LANGUAGE], ["Chinese", "English", "ZH_Sichuan"])
+        option = self.options(fire, "clone")["language"]
+        self.assertEqual(option["choices"], ["Chinese", "English", "ZH_Sichuan"])
+        self.assertEqual(option["choice_labels"], {"ZH_Sichuan": "Chinese (Sichuan)"})
+        moss = _spec("moss_ttsd", ["tts"], [LANGUAGE], ["en", "zh"])
+        self.assertEqual(self.options(moss, "tts")["language"]["choices"], ["English", "Chinese"])
+        granite = _spec(
+            "granite_speech5", ["asr"], [{"name": "target_language", "type": "string"}], ["en"]
+        )
+        self.assertEqual(
+            self.options(granite, "asr")["target_language"]["suggestions"], ["en", "it", "zh"]
+        )
+
+    def test_kokoro_q8_speaks_every_language_but_japanese(self):
+        voices = ["af_heart", "ef_dora", "jf_alpha", "zf_xiaoxiao"]
+        spec = _spec(
+            "kokoro_tts",
+            ["tts"],
+            [
+                {"name": "voice_id", "type": "enum", "values": voices, "default": "af_heart"},
+                LANGUAGE,
+            ],
+            ["en-us", "es", "ja", "zh"],
+            package="kokoro_82m_q8_0",
+        )
+        spec["ui"] = {"builtin_voices": voices}
+        options = self.options(spec, "tts")
+        kept = ["af_heart", "ef_dora", "zf_xiaoxiao"]
+        self.assertEqual(options["voice_id"]["choices"], kept)
+        self.assertIsNone(options["language"]["default"])  # The voice's own language.
+        self.assertIn("es", options["language"]["choices"])
+        self.assertNotIn("ja", options["language"]["choices"])
+        with patch.object(preset_voices, "kokoro", return_value="kokoro_82m_q8_0@tts"):
+            self.assertEqual(
+                [c["value"] for c in preset_voices.choices()], [f"preset:{v}" for v in kept]
+            )
+
+    def test_voice_chat_names_the_language_where_the_model_reads_it(self):
+        sent = {}
+
+        def run_task(_model, request, **_):
+            sent.update(request)
+            return {"text": "ok"}
+
+        cases = (
+            (_spec("parakeet_tdt", ["asr"], (), ["ru"]), "ru", {"language": "ru"}),
+            (_spec("crisperwhisper", ["asr"], [LANGUAGE], ["ru"]), "ru",
+             {"options": {"language": "ru"}}),
+            (_spec("qwen3_asr", ["asr"], [LANGUAGE], ["ru"]), None, {}),
+            (_spec("owsm", ["asr"], [LANGUAGE], ["rus"]), None, {"options": {"language": "auto"}}),
+        )  # fmt: skip
+        for spec, language, expected in cases:
+            self.specs = [spec]
+            package = spec["packages"][0]["id"]
+            entry = dict(
+                id=f"{package}@asr", package_id=package, family=spec["family"], name="Model"
+            )
+            sent.clear()
+            with (
+                self.subTest(family=spec["family"]),
+                patch.object(voice, "_pick_asr", return_value=(entry, None)),
+                patch.object(server, "to_wav", return_value=(Path("clip.wav"), False)),
+                patch.object(server, "run_task", side_effect=run_task),
+                patch.object(server, "busy", return_value=False),
+                patch.object(server, "backend", return_value="vulkan"),
+            ):
+                voice.transcribe("clip.wav", language, fallback="uk")
+                sent.pop("audio")
+                self.assertEqual(sent, expected)
+
+
+class TaskRuleTests(RuleTestCase):
+    def test_editing_uses_the_recording(self):
+        route = {
+            "name": "route",
+            "type": "enum",
+            "default": "text2music",
+            "values": ["text2music", "complete", "cover", "repaint"],
+        }
+        ace = _spec("ace_step", ["music", "edit"], [route])
+        edit = self.options(ace, "edit")["route"]
+        self.assertEqual(
+            (edit["default"], edit["choices"]), ("cover", ["complete", "cover", "repaint"])
+        )
+        self.assertEqual(self.options(ace, "music")["route"]["choices"], ["text2music", "complete"])
+        level = {"name": "init_noise_level", "type": "float", "default": 1}
+        stable = _spec("stable_audio", ["edit"], [level])
+        self.assertEqual(self.options(stable, "edit")["init_noise_level"]["default"], 0.45)
+        settings = models.model_settings("stable_audio_q8_0@edit")
+        self.assertEqual(settings["source_duration_option"], "duration_sec")
+
+    def test_a_length_is_kept_and_templates_without_their_input_are_not(self):
+        length = {
+            "name": "duration_sec",
+            "type": "float",
+            "description": "For masked input only; cannot accompany audio_input.",
+        }
+        magenta = _spec("magenta_realtime_3", ["music"], [length])
+        self.assertIn("duration_sec", self.options(magenta, "music"))
+        dots = _spec(
+            "dots_tts",
+            ["tts"],
+            [
+                {"name": "template_name", "type": "enum", "values": ["tts", "edit"]},
+                {"name": "source_text", "type": "string"},
+            ],
+        )
+        options = self.options(dots, "tts")
+        self.assertEqual(options["template_name"]["choices"], ["tts"])
+        self.assertNotIn("source_text", options)
+
+    def test_cloning_asks_for_the_transcript_a_model_needs(self):
+        text = {"name": "reference_text", "type": "string"}
+        self.assertTrue(
+            self.options(_spec("reverb", ["clone"], [text]), "clone")["reference_text"]["required"]
+        )
+        # Fish clones from a list of speaker voices, Qwen3-TTS from the voice alone:
+        # their jobs are checked when they are sent.
+        fish = _spec(
+            "fish_audio", ["clone"], [text, {"name": "multi_reference_cond", "type": "string"}]
+        )
+        self.assertFalse(self.options(fish, "clone")["reference_text"]["required"])
+        qwen = _spec("qwen3_tts", ["clone"], [text], package="qwen3_tts_base")
+        self.assertFalse(self.options(qwen, "clone")["reference_text"]["required"])
+        self.assertFalse(
+            self.options(_spec("cosyvoice3", ["clone"], [text]), "clone")["reference_text"][
+                "required"
+            ]
+        )
+
+    def test_switches_without_effect_are_hidden(self):
+        for text in (
+            "Accepted for CLI --words-out compatibility. Word timestamps are always returned.",
+            "Compatibility-only; ignored in offline and streaming modes.",
+            "Compatibility option; word timestamps are always returned.",
+            "Silence at segment edges. Currently validated but not applied to generated audio.",
+        ):
+            entry = {"name": "x", "type": "bool", "description": text}
+            self.assertIsNone(models._option(entry), text)
+        json_or_midi = {"name": "output_format", "type": "enum", "values": ["midi", "json"]}
+        self.assertEqual(self.options(_spec("muscriptor", ["midi"], [json_or_midi]), "midi"), {})
+        voices = [
+            {"name": "voice_id", "type": "enum", "values": ["aiden"]},
+            {"name": "instruct", "type": "string"},
+        ]
+        base = _spec("qwen3_tts", ["clone"], voices, package="qwen3_tts_base")
+        self.assertEqual(self.options(base, "clone"), {})
+
+    def test_files_named_in_plain_text_options_are_uploaded(self):
+        for name, text, purpose, accept in (
+            ("melody_file", "Melody MIDI file path.", "data", ".mid,.midi"),
+            ("abc_file", "Path to an external ABC score file.", "data", ".abc,.txt"),
+            ("reference_audio", "WAV path for timbre.", "media", "audio/*"),
+        ):
+            option = models._option({"name": name, "type": "string", "description": text})
+            self.assertEqual(
+                (option["kind"], option["purpose"], option["accept"]), ("FILE", purpose, accept)
+            )
+        with tempfile.TemporaryDirectory() as folder:
+            clip = Path(folder) / "a.mid"
+            clip.write_bytes(b"RIFF")
+            self.assertIn("MIDI", models.data_file_problem(clip, ".mid"))
+            clip.write_bytes(b"MThd\0\0\0\6")
+            self.assertIsNone(models.data_file_problem(clip, ".mid"))
+
+    def test_conversation_models_are_named_so(self):
+        self.specs = [_spec("personaplex", ["s2s"]), _spec("sidon", ["s2s"])]
+        labels = [models.model_settings(f"{f}_q8_0@s2s")["task_label"] for f in ("personaplex", "sidon")]  # fmt: skip
+        self.assertEqual(labels, ["Voice Conversation", "Audio Enhancement"])
+
+
+class VerifiedTests(unittest.TestCase):
+    def test_only_the_recorded_gpu_builds_and_families_are_verified(self):
+        record = {"gpu_vendor": "amd", "backends": ["vulkan"], "families": ["fam", "vibeasr"]}
+        for vendor, backend, family, expected in (
+            ("amd", "vulkan", "fam", True),
+            ("amd", "vulkan", "new_family", False),
+            ("amd", "vulkan", "vibeasr", True),  # Runs on the CPU everywhere.
+            ("nvidia", "vulkan", "fam", False),
+            ("amd", "cpu", "fam", False),
+        ):
+            with (
+                self.subTest(vendor=vendor, backend=backend, family=family),
+                patch.object(models, "_verification", return_value=record),
+                patch.object(runtime, "gpu_vendor", return_value=vendor),
+                patch.object(runtime, "installed", return_value={"backend": backend}),
+                patch.object(runtime, "rocm_possible", return_value=False),
+            ):
+                self.assertIs(models.verified({"family": family}), expected)
+
+    def test_the_rocm_build_comes_from_the_installed_release(self):
+        asked = []
+
+        def read(url):
+            asked.append(url)
+            return {"tag_name": "v1", "assets": []}
+
+        with (
+            patch.object(runtime, "installed", return_value={"tag": "v1", "backend": "vulkan"}),
+            patch.object(runtime.platform, "system", return_value="Windows"),
+            patch.object(runtime, "_read_release", side_effect=read),
+            self.assertRaisesRegex(RuntimeError, "no ROCm build"),
+        ):
+            runtime.install_rocm()
+        self.assertEqual(asked, [f"{runtime.RELEASES_API}/tags/v1"])
+
+
+if __name__ == "__main__":
+    unittest.main()

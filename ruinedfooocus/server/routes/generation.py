@@ -319,7 +319,7 @@ def _model_config_payload(
     templates = build_model_template_payload(checkpoint, picked=workflow, locale=locale)
     # The model's own sizes (its ComfyUI template first) and the one it recommends.
     resolutions, recommended_resolution, _ = shared.resolution_settings.model_selection(
-        family, None, True, checkpoint, shared.performance_settings
+        family, None, True, checkpoint, shared.performance_settings, workflow=workflow or ""
     )
     recommended_size = shared.resolution_settings.aspect_ratios.get(recommended_resolution)
     uses_cfg = not without_cfg(shared.performance_settings, checkpoint)
@@ -790,11 +790,6 @@ def _load_pil(path_str: str):
         return img.copy()
 
 
-# audio.cpp families that need the reference recording's transcript (Drama 3 stops
-# with "reference audio requires reference_text").
-NEEDS_REFERENCE_TEXT = frozenset({"fish_drama3"})
-
-
 def _check_audiocpp_job(model_ref, gen_data):
     """Reject an audio.cpp job that cannot run before it is queued: unknown model,
     missing required options, values outside the spec, and file options outside the
@@ -816,11 +811,13 @@ def _check_audiocpp_job(model_ref, gen_data):
     chosen = dict(groups.get(audiocpp_pipeline.REQUEST_GROUP) or {})
     # audio.cpp's spec marks the transcript optional, yet these models refuse a
     # reference recording without it, after loading. Say so before queuing.
-    spec, _ = audiocpp_models.find_package(model_ref)
+    family = settings["family_id"]
     if (
-        spec is not None
-        and spec.get("family") in NEEDS_REFERENCE_TEXT
+        family in audiocpp_models.NEEDS_REFERENCE_TEXT
+        and settings["source"] == "voice"
         and gen_data.get("media_audio_path")
+        and not chosen.get(audiocpp_models.WITHOUT_REFERENCE_TEXT.get(family))
+        and not any(chosen.get(name) for name in ("multi_reference_cond", "voice_samples"))
         and any(option["name"] == "reference_text" for option in settings["options"])
         and not str(chosen.get("reference_text") or "").strip()
     ):

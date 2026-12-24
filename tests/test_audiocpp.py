@@ -3,6 +3,7 @@
 import base64
 from contextlib import contextmanager
 import io
+import json
 import sys
 import tempfile
 import unittest
@@ -225,6 +226,21 @@ class AudioCppTests(unittest.TestCase):
             self.assertEqual(
                 runtime.asset_names("v1", "cpu"), ["audio-v1-bin-ubuntu-x64-cpu-portable.tar.gz"]
             )
+            # No CUDA build for Linux: NVIDIA runs, and is recorded as, the Vulkan one.
+            self.assertEqual(
+                runtime.asset_names("v1", "cuda"),
+                ["audio-v1-bin-ubuntu-x64-vulkan-portable.tar.gz"],
+            )
+            self.assertEqual(runtime.build_kind("cuda"), "vulkan")
+            folder = Path(self.folder.name) / "build"
+            folder.mkdir()
+            (folder / "audiocpp_server").write_bytes(b"")
+            receipt = Path(self.folder.name) / "old.json"
+            receipt.write_text(
+                json.dumps({"tag": "v1", "backend": "cuda", "directory": str(folder)}), "utf-8"
+            )
+            with patch.object(runtime, "_receipt", return_value=receipt):
+                self.assertEqual(runtime.installed()["backend"], "vulkan")
 
     def test_catalogue_lists_downloadable_packages_and_install_state(self):
         rows = models.catalogue(category="tts")
@@ -424,6 +440,8 @@ class AudioCppTests(unittest.TestCase):
                     audiocpp_pipeline.MODEL_KEY: "fish_drama3_small_iq3_xxs@clone",
                     "prompt": "Speak with warmth.",
                     "media_audio_path": str(wav_path),
+                    # Drama 3 refuses a recording without its words.
+                    "comfy_template_options": {"audiocpp": {"reference_text": "Hello."}},
                     "seed": 42,
                 }
             )

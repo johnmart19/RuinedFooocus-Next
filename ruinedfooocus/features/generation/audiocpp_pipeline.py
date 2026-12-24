@@ -535,6 +535,12 @@ class pipeline:
             if source_media or (settings["needs_voice_ref"] and gen_data.get("media_voice_path")):
                 stage("Preparing audio inputs...")
             wav_source = wav_of(source_media) if source_media else None
+            length = settings.get("source_duration_option")
+            if length and wav_source and options.get(length) in (None, ""):
+                # As long as the recording it edits.
+                seconds = media_files.audio_info(wav_source).get("duration")
+                if seconds:
+                    options[length] = round(seconds, 2)
             speaker_voices = any(
                 options.get(option["name"])
                 for option in settings["options"]

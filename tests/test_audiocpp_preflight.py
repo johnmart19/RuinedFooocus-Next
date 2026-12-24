@@ -301,6 +301,26 @@ class AudioCppPreflightTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200, response.text)
 
+    @patch("ruinedfooocus.app.state.models.offline", False)
+    def test_a_clone_from_the_voice_alone_needs_no_transcript(self):
+        text = {"name": "reference_text", "type": "string"}
+        alone = {"name": "x_vector_only_mode", "type": "bool"}
+        base = {
+            **QWEN3_TTS,
+            "tasks": ["clone"],
+            "options": {"request": [text, alone]},
+            "packages": [_package("qwen3_tts_base", "Qwen3-Base", "base.gguf")],
+        }
+        self.install("Qwen3-Base/base.gguf")
+        reference = self.root / "uploads" / "reference.wav"
+        reference.write_bytes(b"RIFF")
+        clip = {"media_audio": str(reference)}
+        with patch.object(runtime, "specs", return_value=[base]):
+            self.assertRejected(self.post("qwen3_tts_base@clone", **clip), "Reference transcript")
+            options = {"audiocpp": {"x_vector_only_mode": True}}
+            response = self.post("qwen3_tts_base@clone", options, **clip)
+            self.assertEqual(response.status_code, 200, response.text)
+
     def test_a_job_records_which_page_started_it(self):
         self.install("Kokoro-82M-GGUF/kokoro.gguf")
         for origin, expected in (("create", "create"), ("editor", "editor"), (None, "api")):

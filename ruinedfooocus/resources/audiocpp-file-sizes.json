@@ -237,9 +237,9 @@
     "whisper-large-v3-turbo-q8_0.gguf": 934337536
   },
   "audio-cpp/ACE-Music-V1-Flash-GGUF@main": {
-    "ace-music-v1-flash-f16.gguf": 10301629120,
-    "ace-music-v1-flash-q4_0.gguf": 4889678528,
-    "ace-music-v1-flash-q8_0.gguf": 6772986560
+    "ace-music-v1-flash-f16.gguf": 10301631456,
+    "ace-music-v1-flash-q4_0.gguf": 4889680864,
+    "ace-music-v1-flash-q8_0.gguf": 6772988896
   },
   "audio-cpp/AuK-Base-and-Flash-GGUF@main": {
     "auk-base-f16.gguf": 3061149120,
@@ -472,9 +472,9 @@
     "GigaAM-ASR-GGUF/gigaam-v3-rnnt-f16.gguf": 446260224,
     "Gradium-Phonon-GGUF/40m-fr/LICENSE": 19347,
     "Gradium-Phonon-GGUF/40m-fr/README.md": 2153,
-    "Gradium-Phonon-GGUF/40m-fr/UPSTREAM.md": 10575,
+    "Gradium-Phonon-GGUF/40m-fr/UPSTREAM.md": 12124,
     "Gradium-Phonon-GGUF/40m-fr/default-voice.safetensors": 256136,
-    "Gradium-Phonon-GGUF/40m-fr/phonon-40m-fr-q8_0.gguf": 95272672,
+    "Gradium-Phonon-GGUF/40m-fr/phonon-40m-fr-q8_0.gguf": 95278976,
     "Gradium-Phonon-GGUF/40m-multilingual/LICENSE": 19347,
     "Gradium-Phonon-GGUF/40m-multilingual/README.md": 2256,
     "Gradium-Phonon-GGUF/40m-multilingual/UPSTREAM.md": 10785,
@@ -680,7 +680,7 @@
     "Stable-Audio-3-Small-SFX-GGUF/stable-audio-3-small-sfx-q8_0.gguf": 1683576512,
     "Supertonic-3-GGUF/supertonic-3-f16.gguf": 312785732,
     "Supertonic-3-GGUF/supertonic-3-orig.gguf": 454076228,
-    "Supertonic-3-GGUF/supertonic-3-q8_0.gguf": 454076228,
+    "Supertonic-3-GGUF/supertonic-3-q8_0.gguf": 193181124,
     "TF-GridNet-GGUF/tf-gridnet-wsj0-2mix-f32.gguf": 32792096,
     "Tone-Color-VC-GGUF/tone-color-vc-f16.gguf": 65644736,
     "Tone-Color-VC-GGUF/tone-color-vc-f32.gguf": 131036736,

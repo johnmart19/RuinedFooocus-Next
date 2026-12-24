@@ -41,11 +41,15 @@ def choices() -> list[dict]:
     when Kokoro is not installed."""
     from ruinedfooocus.backends.audiocpp import models, runtime
 
-    if kokoro() is None:
+    installed = kokoro()
+    if installed is None:
         return []
     for spec in runtime.specs():
         if spec["family"] == FAMILY:
-            voices = (spec.get("ui") or {}).get("builtin_voices") or []
+            # Only what the installed package speaks (Q8_0 has no Japanese dictionary).
+            voices = models.kokoro_voices(
+                installed, (spec.get("ui") or {}).get("builtin_voices") or []
+            )
             return [
                 {"value": PREFIX + voice, "label": models.voice_label(FAMILY, voice)}
                 for voice in voices

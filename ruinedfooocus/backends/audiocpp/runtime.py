@@ -19,7 +19,8 @@ from tempfile import mkdtemp
 
 from ruinedfooocus.core.native_runtime_paths import native_runtime_root
 
-RELEASE_API = "https://api.github.com/repos/0xShug0/audio.cpp/releases/latest"
+RELEASES_API = "https://api.github.com/repos/0xShug0/audio.cpp/releases"
+RELEASE_API = f"{RELEASES_API}/latest"
 _TIMEOUT = 60
 _STATE = {"phase": "idle", "message": "", "done": 0, "total": 0, "error": None}
 _LOCK = threading.Lock()
@@ -42,7 +43,14 @@ def installed() -> dict | None:
     directory = Path(data.get("directory", ""))
     if not (directory / _exe("audiocpp_server")).is_file():
         return None
-    return data
+    # Linux receipts from before build_kind named the Vulkan build "cuda".
+    return {**data, "backend": build_kind(data.get("backend"))}
+
+
+def build_kind(kind):
+    """The backend of the build installed for a PC's ``kind``: audio.cpp releases no
+    CUDA build for Linux, so NVIDIA GPUs there run the Vulkan one."""
+    return "vulkan" if kind == "cuda" and platform.system() == "Linux" else kind
 
 
 def _exe(name):
@@ -77,6 +85,26 @@ def backend() -> str:
     except Exception:  # Detection is best effort; the CPU build always runs.
         pass
     return "cpu"
+
+
+def gpu_vendor() -> str | None:
+    """Who made the GPU audio.cpp runs on: amd, nvidia, intel, or None without one."""
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            return "amd" if getattr(torch.version, "hip", None) else "nvidia"
+        if hasattr(torch, "xpu") and torch.xpu.is_available():
+            return "intel"
+    except Exception:  # No Torch here: the PCI scan still names the GPU.
+        pass
+    try:
+        from ruinedfooocus.packaging.hardware_inventory import detect_gpus
+
+        found = {gpu.get("vendor") for gpu in detect_gpus()}
+    except Exception:
+        return None
+    return next((vendor for vendor in ("nvidia", "amd", "intel") if vendor in found), None)
 
 
 # CUDA 13 builds need an NVIDIA driver from the 580 series on; older drivers get the
@@ -118,17 +146,26 @@ def asset_names(tag: str, kind: str, driver: int | None = None) -> list[str]:
     if system == "Darwin":
         flavour = "arm64-metal" if kind == "metal" else "x64-cpu"
         return [f"{prefix}-bin-macos-{flavour}.tar.gz"]
-    flavour = "vulkan-portable" if kind in ("vulkan", "cuda") else "cpu-portable"
+    flavour = "vulkan-portable" if build_kind(kind) == "vulkan" else "cpu-portable"
     return [f"{prefix}-bin-ubuntu-x64-{flavour}.tar.gz"]
 
 
+def release_of(tag: str) -> dict:
+    """The release an installed build came from, also after newer ones appeared."""
+    return _read_release(f"{RELEASES_API}/tags/{tag}")
+
+
 def latest_release() -> dict:
+    return _read_release(RELEASE_API)
+
+
+def _read_release(url: str) -> dict:
     import requests
 
     # A named client: GitHub answers some API calls from the library's default
     # agent with HTTP 429.
     response = requests.get(
-        RELEASE_API,
+        url,
         timeout=_TIMEOUT,
         headers={"User-Agent": "RuinedFooocus", "Accept": "application/vnd.github+json"},
     )
@@ -272,9 +309,8 @@ def install_rocm(cancelled=lambda: False) -> Path:
         raise RuntimeError("Install audio.cpp first.")
     tag = info["tag"]
     name = ROCM_ASSETS[platform.system()].format(prefix=f"audio-{tag}")
-    release = latest_release()
-    asset = next((a for a in release.get("assets", []) if a["name"] == name), None)
-    if asset is None or release.get("tag_name") != tag:
+    asset = next((a for a in release_of(tag).get("assets", []) if a["name"] == name), None)
+    if asset is None:
         raise RuntimeError(f"audio.cpp {tag} has no ROCm build to download.")
     target = root() / tag / "hip"
     staging = Path(mkdtemp(prefix=f".staging-{tag}-hip-", dir=root()))
@@ -302,7 +338,7 @@ def install(cancelled=lambda: False) -> dict:
         tag = release["tag_name"]
         if not isinstance(tag, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", tag):
             raise ValueError("The audio.cpp release tag is invalid.")
-        kind = backend()
+        kind = build_kind(backend())
         names = asset_names(tag, kind, nvidia_driver_major() if kind == "cuda" else None)
         assets = {asset["name"]: asset for asset in release.get("assets", [])}
         missing = [name for name in names if name not in assets]

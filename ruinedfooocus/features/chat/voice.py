@@ -265,6 +265,17 @@ def _pick_asr(choice, language):
     return best, backend
 
 
+def _language_request(entry, language):
+    """({options}, {request fields}) that name the language: a request option where the
+    model lists one, else the request's own field (Supertonic, Parakeet: they refuse or
+    ignore an option their spec does not list)."""
+    from ruinedfooocus.backends.audiocpp import models
+
+    spec, _ = models.find_package(entry["package_id"])
+    named = {"language": language}
+    return (named, {}) if models.reads_language_option(spec) else ({}, named)
+
+
 def clean_transcript(text):
     """Words only: MOSS marks times and speakers ("[0.00][S01] Hi.[1.56]")."""
     text = re.sub(r"\[\d+(?:\.\d+)?\]|\[S\d+\]", " ", str(text or ""))
@@ -292,8 +303,11 @@ def transcribe(path, language=None, fallback=None, model=None):
     language = None if language in (None, "", "auto", "Auto") else _base(language)
     entry, chosen = _pick_asr(model, language)
     cache = Path(tempfile.gettempdir()) / "rf-voice"
-    finds_language = entry["family"] in AUTO_LANGUAGE_ASR
-    named = language or (None if finds_language else _base(fallback) or "en")
+    from ruinedfooocus.backends.audiocpp import models
+
+    finders = {**dict.fromkeys(AUTO_LANGUAGE_ASR), **models.LANGUAGE_FINDERS}
+    family = entry["family"]
+    named = language or (finders[family] if family in finders else _base(fallback) or "en")
 
     def work():
         wav, created = server.to_wav(Path(path), cache, rate=16000, mono=True)
@@ -301,7 +315,10 @@ def transcribe(path, language=None, fallback=None, model=None):
             request = {"audio": str(wav.resolve())}
             if named and entry["family"] != "moss_transcribe_diarize":
                 # MOSS takes no language: it reads it from the speech.
-                request["options"] = {"language": named}
+                options, fields = _language_request(entry, named)
+                request.update(fields)
+                if options:
+                    request["options"] = options
             started = time.monotonic()
             result = server.run_task(
                 entry["id"], request, backend=chosen, keep_loaded=_USED["keep"]
@@ -580,21 +597,15 @@ def speak(text, language=None, *, model=None, voice=None):
         request_language, voice_id = _voice_for(entry, code, voice)
         options = {"voice_id": voice_id} if voice_id else {}
         backend = _backend(entry["package_id"])
-        if entry["family"] == "supertonic":
-            # Supertonic reads the language beside the text, not as an option.
-            wav = server.speech(
-                entry["id"],
-                chunk,
-                options=options,
-                language=request_language,
-                backend=backend,
-                keep_loaded=_USED["keep"],
-            )
-        else:
-            options["language"] = request_language
-            wav = server.speech(
-                entry["id"], chunk, options=options, backend=backend, keep_loaded=_USED["keep"]
-            )
+        language_options, fields = _language_request(entry, request_language)
+        wav = server.speech(
+            entry["id"],
+            chunk,
+            options={**options, **language_options},
+            backend=backend,
+            keep_loaded=_USED["keep"],
+            **fields,
+        )
         return wav, {
             "model": entry["name"],
             "language": request_language,

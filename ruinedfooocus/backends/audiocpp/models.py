@@ -103,6 +103,16 @@ TASKS = {
         label="Talking Video", route="gen", place="editor", source="audio", output="video"
     ),
 }
+# Families whose task is something else than its usual label: speech to speech is a
+# spoken reply in the conversation models, and SAM Audio takes out a described sound.
+FAMILY_TASK_LABELS = {
+    ("personaplex", "s2s"): "Voice Conversation",
+    ("haru", "s2s"): "Voice Conversation",
+    ("lfm2_audio", "s2s"): "Voice Conversation",
+    ("lfm3_audio", "s2s"): "Voice Conversation",
+    ("ming3_audio", "s2s"): "Voice Conversation",
+    ("sam_audio", "s2s"): "Extract a Sound",
+}
 CREATE_TASKS = tuple(task for task, info in TASKS.items() if info["place"] == "create")
 # Speech tasks RF can play while they generate, for families whose spec lists a
 # streaming mode: the job runs through audio.cpp's streaming interface.
@@ -128,6 +138,12 @@ def streams(spec, task) -> bool:
 EDITOR_TASKS = tuple(task for task, info in TASKS.items() if info["place"] == "editor")
 ALL_TASKS = tuple(TASKS)
 TASK_LABELS = {task: info["label"] for task, info in TASKS.items()}
+
+
+def task_label(family: str, task: str) -> str:
+    return FAMILY_TASK_LABELS.get((family, task)) or TASK_LABELS.get(task, task)
+
+
 # Speech analysis tasks read 16 kHz mono (as do the VAD models they chunk with).
 ANALYSIS_RATE = 16000
 ANALYSIS_TASKS = frozenset({"asr", "align", "diar", "vad", "classify", "wake_word", "turn"})
@@ -268,6 +284,7 @@ KOKORO_LANG_LETTERS = {
     "zh": "z",
     "es": "e",
     "fr": "f",
+    "fr-fr": "f",
     "hi": "h",
     "it": "i",
     "pt": "p",
@@ -319,10 +336,60 @@ PACKAGE_LANGUAGES = {
     "sanotts_hfc": ("en",),
     "sanotts_kristin": ("en",),
     "sanotts_vi": ("vi",),
-    # Kokoro Q8_0 bundles only its English voices ("Japanese voices are not bundled
-    # in this GGUF; re-export with --embed-multilingual-resources").
-    "kokoro_82m_q8_0": ("en", "en-gb"),
+    # Kokoro Q8_0 has every language's voices but not Japanese's dictionary ("UniDic
+    # resources are not bundled in this GGUF"); the others spoke correctly.
+    "kokoro_82m_q8_0": ("en", "en-gb", "es", "fr-fr", "hi", "it", "pt-br", "zh"),
 }
+# Speech recognition that finds the spoken language itself, with what asks for it:
+# nothing sent ("Omit to detect language automatically"), or the word "auto" where the
+# family assumes one language without it (OWSM: English).
+LANGUAGE_FINDERS = {
+    "qwen3_asr": None,
+    "confucius4_r2t2": None,
+    "whistle_asr": None,
+    "granite_speech5": None,
+    "gigaam_asr": None,
+    "vibevoice_asr": None,
+    "vibevoice_asr_streaming": None,
+    "nemotron_asr": "auto",
+    "owsm": "auto",
+    "owsm_ctc": "auto",
+}
+# Families without a language option that read the request's own language field
+# (text_input.language in their sources), besides the aligners. The others would
+# ignore it, so they show no Language.
+LANGUAGE_READERS = frozenset(
+    {"chatterbox", "moss_tts_local", "outetts", "sanotts", "supertonic", "vieneu_v3_turbo"}
+)
+# Families told the language by its English name ("the model does not understand codes
+# like 'en'").
+LANGUAGE_NAMES = {
+    "moss_ttsd": ("English", "Chinese"),
+    "moss_tts_v15": ("English", "Chinese"),
+    "moss_voicegen": ("English", "Chinese"),
+}
+# Languages an option takes beyond the family's list (its description names them).
+EXTRA_LANGUAGES = {("granite_speech5", "target_language"): ("it", "zh")}
+# Voice cloning that refuses a recording without its transcript, though the specs mark
+# reference_text optional ("clone requires reference_text").
+NEEDS_REFERENCE_TEXT = frozenset(
+    {
+        "audio8_tts",
+        "breeze_tts",
+        "fish_audio",
+        "fish_drama3",
+        "kitten_tts2",
+        "longcat_audiodit2",
+        "m5_tts",
+        "omnivoice",
+        "outetts",
+        "qwen3_tts",
+        "reverb",
+        "voxmel_tts",
+    }
+)
+# The option that clones from the voice alone, without the transcript.
+WITHOUT_REFERENCE_TEXT = {"qwen3_tts": "x_vector_only_mode"}
 # eSpeak-ng's names for language codes the specs use (ZipVoice: "no voice matching zh").
 ESPEAK_LANGUAGES = {"zh": "cmn", "zh-cn": "cmn"}
 # A length audio.cpp needs that RF estimates from the text when none is given
@@ -395,13 +462,82 @@ SWITCHING = "{slot}_switching"
 
 # Options the spec says the runtime always ignores ("Deprecated compatibility option;
 # ignored", "Accepted and ignored."): a control for one would have no effect.
-_ALWAYS_IGNORED = re.compile(r"^\s*(?:deprecated\b[^.]*\bignored|accepted and ignored)", re.I)
+_ALWAYS_IGNORED = re.compile(
+    r"^\s*(?:deprecated\b[^.]*\bignored|accepted and ignored|accepted for\b[^.]*\bcompatibility|"
+    r"compatibility(?:-only|/advisory| option;))|validated but not applied",
+    re.I,
+)
 
 
 # A fallback for the text RF always sends, and settings for input audio: moot for a
 # task with a text box, and for one with no input audio.
 _TEXT_FALLBACK = re.compile(r"when text_input is absent", re.I)
 _AUDIO_INPUT = re.compile(r"^(?:inpaint_|init_)|\baudio_input\b|audio-conditioned", re.I)
+
+
+# Options of a family that do nothing for one of its tasks (None: for all of them), or
+# whose result RF has no use for. Qwen3-TTS reads its voices and voice description only in
+# the packages for them, and its cloning settings only when cloning; DotTTS's Edit needs a
+# source recording these tasks do not have; notes are always wanted as MIDI.
+_QWEN3_CLONING = frozenset({"reference_text", "x_vector_only_mode", "text_conditioning_mode"})
+HIDDEN_OPTIONS = {
+    ("qwen3_tts", "clone"): frozenset({"voice_id", "instruct"}),
+    ("qwen3_tts", "design"): _QWEN3_CLONING | {"voice_id"},
+    ("qwen3_tts", "tts"): _QWEN3_CLONING,
+    ("dots_tts", None): frozenset({"source_audio", "source_text", "target_text", "use_xvector"}),
+    ("minimax_h3", None): frozenset({"return_video"}),
+    ("muscriptor", "midi"): frozenset({"output_format"}),
+    ("rosvot", "midi"): frozenset({"output_format"}),
+    ("dettato", "midi"): frozenset({"output_format"}),
+    # The language these generate; their speech recognition does not read it.
+    ("firered_audio", "asr"): frozenset({"language"}),
+    ("ming3_audio", "asr"): frozenset({"language"}),
+}
+# Choices of an option a task cannot run: ACE-Step's routes that need a source recording
+# in Create, and the one that ignores it in the Editor.
+HIDDEN_CHOICES = {
+    ("dots_tts", "tts", "template_name"): frozenset({"edit"}),
+    ("dots_tts", "clone", "template_name"): frozenset({"edit"}),
+    ("ace_step", "music", "route"): frozenset(
+        {"lego", "extract", "cover", "cover-nofsq", "repaint"}
+    ),
+    ("ace_step", "edit", "route"): frozenset({"text2music"}),
+}
+
+
+def hidden_options(family, task) -> frozenset:
+    return HIDDEN_OPTIONS.get((family, task), frozenset()) | HIDDEN_OPTIONS.get(
+        (family, None), frozenset()
+    )
+
+
+# Plain words for options whose spec text only a developer understands: (family, option)
+# -> the fields to replace.
+OPTION_TEXT = {
+    ("m5_tts", "instruct"): dict(info="Describe how the voice should sound."),
+    ("dots_tts", "instruct"): dict(info="How the speech should sound."),
+    ("kokoro_tts", "return_timestamps"): dict(info="Also show when each sound is spoken."),
+    ("soulx_singer", "reference_metadata_file"): dict(
+        info="Score file of the reference singing (JSON)."
+    ),
+    ("soulx_singer", "target_metadata_file"): dict(info="Score file of the song to sing (JSON)."),
+    ("mulacover", "tags"): dict(info="Music style, comma-separated."),
+    ("sense_asr", "enable_itn"): dict(label="Write numbers as digits", info=""),
+    ("fun_asr_nano", "enable_itn"): dict(label="Write numbers as digits", info=""),
+    ("samsone", "instruct"): dict(
+        info="What to ask about the clip. Left empty, the model describes the sound."
+    ),
+    ("ming3_tts", "speed"): dict(
+        info="Speaking speed.",
+        choice_labels={"慢速": "Slow", "中速": "Medium", "快速": "Fast"},
+    ),
+    ("ming3_tts", "pitch"): dict(
+        info="Voice pitch.", choice_labels={"低": "Low", "中": "Medium", "高": "High"}
+    ),
+    ("ming3_tts", "volume"): dict(
+        info="Loudness.", choice_labels={"低": "Low", "中": "Medium", "高": "High"}
+    ),
+}
 
 
 def always_ignored(entry) -> bool:
@@ -857,7 +993,15 @@ REQUEST_DEFAULTS = {
     ("auk", "tts"): {"instruct": AUK_VOICE},
     # Timing a text is what the times are for; the family leaves them out by default.
     ("crisperwhisper", "align"): {"return_timestamps": True},
+    # Editing without these ignores the recording: ACE-Step's own default route is
+    # text2music ("Source audio is ignored by this route"), and Stable Audio's default
+    # level replaces all of it with noise (audio.cpp's example uses 0.45).
+    ("ace_step", "edit"): {"route": "cover"},
+    ("stable_audio", "edit"): {"init_noise_level": 0.45},
 }
+# A length that follows the source recording when none is given (Stable Audio: 120 s
+# whatever the clip's length).
+DURATION_FROM_SOURCE = {("stable_audio", "edit"): "duration_sec"}
 # The upstream instruction a task's text goes into, for families that read the text
 # as their full instruction: AuK's zero-shot cloning (the AuK cookbook, section 1.1).
 # With a voice description instead, AuK repeats the reference clip's words.
@@ -943,6 +1087,8 @@ DATA_FILE_TYPES = (
     (re.compile(r"safetensors", re.I), (".safetensors",)),
     (re.compile(r"\.pth\b|\.pt\b", re.I), (".pth", ".pt")),
     (re.compile(r"\.index\b|faiss", re.I), (".index",)),
+    (re.compile(r"\bmidi file\b", re.I), (".mid", ".midi")),
+    (re.compile(r"\babc score file\b", re.I), (".abc", ".txt")),
     (re.compile(r"\bcsv\b", re.I), (".csv",)),
     (re.compile(r"\bjson\b", re.I), (".json",)),
 )
@@ -1006,11 +1152,13 @@ def data_file_problem(path: Path, accept: str) -> str | None:
         length = int.from_bytes(head[:8], "little") if len(head) >= 8 else 0
         if not (0 < length < size and head[8:9] == b"{"):
             return "This is not a .safetensors file."
+    if suffix in (".mid", ".midi") and not head.startswith(b"MThd"):
+        return "This is not a MIDI file."
     if suffix in (".pth", ".pt") and not (head.startswith(b"PK") or head[:1] == b"\x80"):
         return "This is not a PyTorch checkpoint."
     if suffix in (".bin", ".raw", ".f32") and size % 4:
         return "A raw float32 file's size must be a multiple of 4 bytes."
-    if suffix in (".csv", ".txt", ".json"):
+    if suffix in (".csv", ".txt", ".json", ".abc"):
         try:
             text = path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
@@ -1025,8 +1173,8 @@ def data_file_problem(path: Path, accept: str) -> str | None:
     return None
 
 
-# Some specs type a portrait or video path as plain text.
-_MEDIA_TEXT_FILE = re.compile(r"_(?:image|video|audio)_file$")
+# Some specs type a file's path as plain text.
+_MEDIA_TEXT_FILE = re.compile(r"_file$|^reference_audio$")
 
 
 # Labels for option names the specs share, instead of their raw names.
@@ -1066,7 +1214,22 @@ _WORDS = {
 # Language options: free text in the specs (a code or a label), offered with the
 # family's listed language codes as suggestions.
 LANGUAGE_OPTIONS = frozenset({"language", "target_language", "source_language", "style_language"})
-_LANGUAGE_CODE = re.compile(r"^[a-z]{2,3}(?:-[a-z]{2,4})?$")
+_LANGUAGE_CODE = re.compile(r"^[a-z]{2,3}(?:-[A-Za-z]{2,8})?$")
+# FireRedTTS3 lists names instead, dialects as ZH_Sichuan.
+_LANGUAGE_NAME = re.compile(r"^(?:[A-Z][a-z]+|ZH_[A-Z][a-z]+)$")
+
+
+def listed_languages(spec) -> list[str]:
+    """The languages a spec lists as choices: codes, or names where it lists only names.
+    Markers (auto, multilingual, language_agnostic, music) are not choices."""
+    listed = [str(item) for item in spec.get("languages") or []]
+    return [item for item in listed if _LANGUAGE_CODE.match(item) and item != "nospeech"] or [
+        item for item in listed if _LANGUAGE_NAME.match(item)
+    ]
+
+
+def _name_labels(names) -> dict:
+    return {name: f"Chinese ({name[3:]})" for name in names if name.startswith("ZH_")}
 
 
 def option_label(name: str) -> str:
@@ -1445,6 +1608,20 @@ def support(spec, packages, reason) -> tuple[str, str]:
     return "supported", (record.get("notes") or {}).get(family, "")
 
 
+def verified(spec) -> bool:
+    """Whether RF ran this family on this kind of GPU: the record's GPU maker and
+    builds, and the families it covers."""
+    record = _verification()
+    family = spec.get("family")
+    if family not in (record.get("families") or ()):
+        return False
+    if runtime.gpu_vendor() != record.get("gpu_vendor"):
+        return False
+    return runs_on(spec) in (record.get("backends") or ()) or (
+        (family, "*") in CPU_ON_BACKEND and runs_on(spec) == "cpu"
+    )
+
+
 def runs_on(spec) -> str:
     """The backend the family runs on here: the installed build's, or the CPU."""
     chosen = (runtime.installed() or {}).get("backend") or "cpu"
@@ -1481,7 +1658,7 @@ def catalogue(category: str | None = None) -> list[dict]:
                     vram_bytes=_estimated_vram_bytes(spec, package, spec_packages, sizes_by_id),
                     gated=bool(_download_source(spec, package).get("gated")),
                     tasks=[] if reason else tasks,
-                    uses=[] if reason else [_use(task) for task in tasks],
+                    uses=[] if reason else [_use(task, spec["family"]) for task in tasks],
                     component=is_component(spec, package),
                     # The parts it needs, which its download brings along.
                     parts=[
@@ -1526,6 +1703,7 @@ def catalogue(category: str | None = None) -> list[dict]:
                 recommended=suggested if suggested in ids else None,
                 support=support(spec, packages, reason)[0],
                 support_note=support(spec, packages, reason)[1],
+                verified=verified(spec),
                 runs_on=runs_on(spec),
                 packages=packages,
             )
@@ -1534,9 +1712,9 @@ def catalogue(category: str | None = None) -> list[dict]:
     return rows
 
 
-def _use(task):
+def _use(task, family=""):
     """Where RF runs the task: its label and Create or the Editor."""
-    return {"task": task, "label": TASKS[task]["label"], "place": TASKS[task]["place"]}
+    return {"task": task, "label": task_label(family, task), "place": TASKS[task]["place"]}
 
 
 def parse_model_id(value: str) -> tuple[str, str | None]:
@@ -1603,7 +1781,7 @@ def installed_models(tasks=CREATE_TASKS, *, include_partial=False) -> list[dict]
                         # Codes and markers as the spec lists them (auto: any language).
                         languages=list(spec.get("languages") or []),
                         task=task,
-                        task_label=TASK_LABELS[task],
+                        task_label=task_label(spec["family"], task),
                         route=task_route(spec["family"], task, package["id"]),
                         path=str(model_path(package, spec)),
                         session={
@@ -1697,8 +1875,13 @@ def model_settings(package_id: str) -> dict | None:
         # The prompt box fills this option, or RF sets it: no field for it.
         and option["name"] != prompt_option
         and option["name"] not in fixed
+        and option["name"] not in hidden_options(spec["family"], task)
     ]
     for option in options:
+        option.update(OPTION_TEXT.get((spec["family"], option["name"]), {}))
+        unusable = HIDDEN_CHOICES.get((spec["family"], task, option["name"]))
+        if unusable:
+            option["choices"] = [item for item in option["choices"] if item not in unusable]
         if option["name"] in needed:
             option.update(required=True, advanced=False)
         if (spec["family"], task) in REQUEST_DEFAULTS and option["name"] in REQUEST_DEFAULTS[
@@ -1748,13 +1931,17 @@ def model_settings(package_id: str) -> dict | None:
     if info.get("text"):
         options = [o for o in options if not _TEXT_FALLBACK.search(o.get("info") or "")]
     if info.get("source") != "audio":
-        options = [o for o in options if not _AUDIO_INPUT.search(f"{o['name']} {o['info']}")]
-    languages = [
-        str(item) for item in spec.get("languages") or [] if _LANGUAGE_CODE.match(str(item))
-    ]
+        options = [
+            o
+            for o in options
+            # A length is not an input's setting (Magenta RealTime 3: "cannot accompany
+            # audio_input"): it was always 10 s without it.
+            if o["name"] == "duration_sec" or not _AUDIO_INPUT.search(f"{o['name']} {o['info']}")
+        ]
+    languages = listed_languages(spec)
     # One listed language is no choice, except for alignment, which must send it
     # (MMS lists only "multilingual": a code is typed, e.g. eng).
-    if (len(languages) > 1 or task == "align") and not any(
+    if (task == "align" or (len(languages) > 1 and spec["family"] in LANGUAGE_READERS)) and not any(
         option["name"] == "language" for option in options
     ):
         options.insert(
@@ -1768,34 +1955,24 @@ def model_settings(package_id: str) -> dict | None:
                 field="language",
             ),
         )
-    if task == "asr":
-        # On English a Russian recording came back as "Good evening." and nothing else.
-        for option in options:
-            if option["name"] != "language":
-                continue
-            known = [*option["choices"], *languages]
-            if "auto" in (*known, option["default"]):
-                option["default"] = "auto"
-            else:
-                from ruinedfooocus.core.translation_manager import request_locale
-
-                page = str(request_locale() or "en").split("-")[0].lower()
-                option["default"] = page if page in known else option["default"]
-                option["finds_language"] = False  # The page offers no "Auto" then.
-                option["info"] = (
-                    "This model can't find the language itself: choose the one that is spoken."
-                )
+    for option in options:
+        if option["name"] == "language":
+            _language_control(option, spec["family"], task, languages)
     spoken = next((v for k, v in PACKAGE_LANGUAGES.items() if clean_id.startswith(k)), None)
     if spoken:
         for option in options:
             if option["name"] == "language":
-                option.update(kind="COMBO", choices=list(spoken), default=spoken[0], suggestions=[])
+                option.update(
+                    kind="COMBO",
+                    choices=list(spoken),
+                    # Kokoro speaks its voice's language unless one is named.
+                    default=None if spec["family"] == "kokoro_tts" else spoken[0],
+                    suggestions=[],
+                )
     if spoken and spec["family"] == "kokoro_tts":
-        # Only the voices of the languages it bundles (Kokoro names them by letter).
-        letters = {KOKORO_LANG_LETTERS[code] for code in spoken if code in KOKORO_LANG_LETTERS}
         for option in options:
             if option["name"] == "voice_id" and option.get("choices"):
-                option["choices"] = [c for c in option["choices"] if str(c)[:1] in letters]
+                option["choices"] = kokoro_voices(clean_id, option["choices"])
     if spec["family"] == "ming3_tts" and task == "design":
         # Its built-in voices belong to the ip template, which voice design is not.
         options = [option for option in options if option["name"] != "voice_id"]
@@ -1809,7 +1986,6 @@ def model_settings(package_id: str) -> dict | None:
             if option["name"] == "language":
                 # "Mini 0.8 remains English only."
                 option.update(kind="COMBO", choices=["en-us"], default="en-us", suggestions=[])
-    codes = [str(item) for item in spec.get("languages") or [] if _LANGUAGE_CODE.match(str(item))]
     for option in options:
         if option["name"] == "voice_id" and voices and not option["choices"]:
             option["choices"] = list(voices)
@@ -1817,8 +1993,9 @@ def model_settings(package_id: str) -> dict | None:
             option["choice_labels"] = {
                 voice: voice_label(spec["family"], voice) for voice in option["choices"]
             }
-        if option["name"] in LANGUAGE_OPTIONS and option["kind"] == "STRING" and codes:
-            option["suggestions"] = codes
+        if option["name"] in LANGUAGE_OPTIONS and option["kind"] == "STRING" and languages:
+            more = EXTRA_LANGUAGES.get((spec["family"], option["name"]), ())
+            option["suggestions"] = [*languages, *(code for code in more if code not in languages)]
         if option["name"] == "voice_samples":
             # One recording per speaker, in speaker order, sent comma separated; an
             # empty slot is a speaker the model invents (MOSS-TTSD, VibeVoice).
@@ -1863,6 +2040,14 @@ def model_settings(package_id: str) -> dict | None:
                 presets=_speaker_presets(),
                 advanced=False,
             )
+        if option["name"] == "reference_text" and task == "clone":
+            if spec["family"] in NEEDS_REFERENCE_TEXT and not option["required"]:
+                option["info"] = "The exact words spoken in the recording. This model needs them."
+                # Asked for up front, except where cloning can do without: from a list
+                # of speaker voices, or from the voice alone.
+                option["required"] = spec["family"] not in WITHOUT_REFERENCE_TEXT and not any(
+                    other["name"] == "multi_reference_cond" for other in options
+                )
         # The reference transcript belongs with a reference clip: cloning only.
         if option["name"] == "reference_text" and task != "clone" and not option["required"]:
             option["advanced"] = True
@@ -1913,12 +2098,13 @@ def model_settings(package_id: str) -> dict | None:
         family_id=spec["family"],
         description=spec.get("description") or "",
         task=task,
-        task_label=info["label"],
+        task_label=task_label(spec["family"], task),
         route=task_route(spec["family"], task, clean_id),
         prompt_option=prompt_option,
         prompt_hint=extra.get("prompt_hint") or info.get("prompt_hint"),
         fixed_options=dict(fixed),
         duration_option=DURATION_FROM_TEXT.get((spec["family"], task)),
+        source_duration_option=DURATION_FROM_SOURCE.get((spec["family"], task)),
         source=info.get("source"),
         text=info.get("text"),
         output=info["output"],
@@ -1953,6 +2139,57 @@ def model_settings(package_id: str) -> dict | None:
         ],
         required=[option["name"] for option in options if option["required"]],
     )
+
+
+def _language_control(option, family, task, languages):
+    """What a language option offers and starts with. Speech recognition that finds the
+    language keeps Auto; the rest needs it named (on English, a Russian recording came
+    back from Whisper as "Good evening." and nothing else), so the page's language is
+    chosen and, being required, sent as shown."""
+    names = LANGUAGE_NAMES.get(family) or [item for item in languages if _LANGUAGE_NAME.match(item)]
+    if names:
+        option.update(kind="COMBO", choices=list(names), choice_labels=_name_labels(names))
+        return
+    if task != "asr":
+        if option["default"] in languages:
+            option["finds_language"] = False  # It speaks that one unless told another.
+        return
+    if family in LANGUAGE_FINDERS:
+        option.update(
+            default=LANGUAGE_FINDERS[family],
+            send_default=LANGUAGE_FINDERS[family] is not None,
+            info="Auto finds the spoken language.",
+        )
+        return
+    known = [*option["choices"], *languages]
+    if "auto" in (*known, option["default"]):
+        option["default"] = "auto"
+        return
+    from ruinedfooocus.core.translation_manager import request_locale
+
+    page = str(request_locale() or "en").split("-")[0].lower()
+    option["default"] = page if page in known else option["default"] or next(iter(known), None)
+    option["finds_language"] = False  # The page offers no "Auto" then.
+    option["required"] = option["default"] is not None
+    option["info"] = "This model can't find the language itself: choose the one that is spoken."
+
+
+def reads_language_option(spec) -> bool:
+    """Whether the family takes the language as a request option; the others get it in
+    the request's own field, since they refuse options their spec does not list."""
+    return any(
+        entry.get("name") == "language"
+        for entry in ((spec or {}).get("options") or {}).get("request") or []
+    )
+
+
+def kokoro_voices(package_id: str, voices) -> list:
+    """The voices of the languages a Kokoro package speaks (their ids start with it)."""
+    spoken = next((v for k, v in PACKAGE_LANGUAGES.items() if package_id.startswith(k)), None)
+    if not spoken:
+        return list(voices)
+    letters = {KOKORO_LANG_LETTERS[code] for code in spoken if code in KOKORO_LANG_LETTERS}
+    return [voice for voice in voices if str(voice)[:1] in letters]
 
 
 def installed_for(task: str) -> list[str]:
@@ -2020,8 +2257,8 @@ def eligibility(package_id: str, *, allow_downloads=False) -> list[str]:
     if not tasks:
         return [f"{clean_id} is a part of another model, not a model RF runs on its own."]
     if task is not None and task not in tasks:
-        runs = ", ".join(TASKS[item]["label"] for item in tasks)
-        label = TASKS[task]["label"] if task in TASKS else task
+        runs = ", ".join(task_label(spec["family"], item) for item in tasks)
+        label = task_label(spec["family"], task)
         return [f"{clean_id} does not run {label}; it runs: {runs}."]
     if not allow_downloads:
         if not is_installed(package):
@@ -2124,6 +2361,8 @@ def validate(
         if name in known and (problem := check_value(known[name], value)):
             problems.append(problem)
     for name in settings["required"]:
+        if settings["task"] == "asr" and known[name].get("finds_language") is False:
+            continue  # The page names it; a job from elsewhere gets the model's default.
         value = request_options.get(name)
         if value is None or (isinstance(value, str) and not value.strip()):
             problems.append(f"'{name}' is required for this model.")
