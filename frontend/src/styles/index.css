@@ -9,8 +9,8 @@
   }
 }
 
-:root,
-html[data-theme="dark"] {
+/* The colors before lib/themes.ts sets the chosen theme's, and what they are called. */
+:root {
   color-scheme: dark;
   --rf-bg: #141414;
   --rf-bg-sidebar: #1b1b1b;
@@ -40,93 +40,44 @@ html[data-theme="dark"] {
   --rf-on-accent: #ffffff;
   --rf-accent-text: #f68a52;
   --rf-edge: #6e6e6e;
+  --rf-accent-fill-end: #bd4710;
+  --rf-glow-one: transparent;
+  --rf-glow-two: transparent;
+  /* How solid a panel is over the glow. */
+  --rf-through: 100%;
+  /* A panel's depth: a lit upper edge in the dark, a soft shadow in the light. */
+  --rf-depth: inset 0 1px 0 rgb(255 255 255 / 0.035);
 }
 
-html[data-theme="light"] {
+html[data-scheme="light"] {
   color-scheme: light;
-  --rf-bg: #f4f4f2;
-  --rf-bg-sidebar: #fafaf9;
-  --rf-bg-elevated: #fafaf9;
-  --rf-bg-panel: #ffffff;
-  --rf-bg-input: #fafaf9;
-  --rf-bg-input-focus: #ffffff;
-  --rf-bg-hover: #efefed;
-  --rf-bg-selected: #e7e7e4;
-  --rf-border: #e2e2df;
-  --rf-border-strong: #d9d9d5;
-  --rf-text: #1c1c1a;
-  --rf-text-muted: #57534e;
-  --rf-text-dim: #6b655f;
-  --rf-accent: #c2410c;
-  --rf-accent-hover: #ea580c;
-  --rf-accent-soft: rgba(194, 65, 12, 0.12);
-  --rf-success: #126b33;
-  --rf-warning: #8a6100;
-  --rf-danger: #b42318;
-  --rf-surface: var(--rf-bg-hover);
-  --rf-accent-fill: #c2410c;
-  --rf-accent-fill-hover: #9a3412;
-  --rf-on-accent: #ffffff;
-  --rf-accent-text: #9c3208;
-  --rf-edge: #8a857f;
+  --rf-depth: 0 1px 2px rgb(30 20 10 / 0.05), 0 6px 18px -10px rgb(30 20 10 / 0.14);
 }
 
-html[data-theme="soft"] {
-  color-scheme: dark;
-  --rf-bg: #181a1f;
-  --rf-bg-sidebar: #1e2128;
-  --rf-bg-elevated: #1e2128;
-  --rf-bg-panel: #22262e;
-  --rf-bg-input: #282d36;
-  --rf-bg-input-focus: #2e343f;
-  --rf-bg-hover: #2c313b;
-  --rf-bg-selected: #343a46;
-  --rf-border: #313642;
-  --rf-border-strong: #414857;
-  --rf-text: #eceef2;
-  --rf-text-muted: #a6adb9;
-  --rf-text-dim: #9da6b5;
-  --rf-accent: #38bdf8;
-  --rf-accent-hover: #7dd3fc;
-  --rf-accent-soft: rgba(56, 189, 248, 0.14);
-  --rf-success: #34d399;
-  --rf-warning: #fbbf24;
-  --rf-danger: #fca5a5;
-  --rf-surface: var(--rf-bg-hover);
-  --rf-accent-fill: #38bdf8;
-  --rf-accent-fill-hover: #7dd3fc;
-  --rf-on-accent: #07202e;
-  --rf-accent-text: #7dd3fc;
-  --rf-edge: #6f7888;
+/* Corners and spacing: every rounded edge and gap in the app follows these. */
+html[data-corners="sharp"] {
+  --radius-sm: 0.0625rem;
+  --radius-md: 0.125rem;
+  --radius-lg: 0.125rem;
+  --radius-xl: 0.1875rem;
+  --radius-2xl: 0.25rem;
+  --rf-radius: 0.1875rem;
+  --rf-radius-sm: 0.125rem;
 }
-
-html[data-theme="monochrome"] {
-  color-scheme: dark;
-  --rf-bg: #0e0e0e;
-  --rf-bg-sidebar: #161616;
-  --rf-bg-elevated: #161616;
-  --rf-bg-panel: #1a1a1a;
-  --rf-bg-input: #222222;
-  --rf-bg-input-focus: #292929;
-  --rf-bg-hover: #242424;
-  --rf-bg-selected: #2e2e2e;
-  --rf-border: #2c2c2c;
-  --rf-border-strong: #424242;
-  --rf-text: #f3f3f3;
-  --rf-text-muted: #a3a3a3;
-  --rf-text-dim: #a0a0a0;
-  --rf-accent: #e5e5e5;
-  --rf-accent-hover: #ffffff;
-  --rf-accent-soft: rgba(255, 255, 255, 0.12);
-  --rf-success: #a3e635;
-  --rf-warning: #facc15;
-  --rf-danger: #f87171;
-  --rf-surface: var(--rf-bg-hover);
-  --rf-accent-fill: #e5e5e5;
-  --rf-accent-fill-hover: #ffffff;
-  --rf-on-accent: #0e0e0e;
-  --rf-accent-text: #f3f3f3;
-  --rf-edge: #6b6b6b;
+html[data-corners="round"] {
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.125rem;
+  --radius-2xl: 1.5rem;
+  --rf-radius: 1.0625rem;
+  --rf-radius-sm: 0.875rem;
+}
+html[data-spacing="compact"] {
+  --spacing: 0.2125rem;
+}
+html[data-spacing="roomy"] {
+  --spacing: 0.285rem;
 }
 
 * {
@@ -163,12 +114,24 @@ html {
 }
 
 html,
+body {
+  background-color: var(--rf-bg);
+}
+
+/* Drawn once behind everything; no blur, which would cost the graphics card a generation. */
+body {
+  background-image:
+    radial-gradient(70rem 44rem at 88% -12%, var(--rf-glow-one), transparent 72%),
+    radial-gradient(62rem 46rem at -8% 108%, var(--rf-glow-two), transparent 70%);
+  background-repeat: no-repeat;
+}
+
+html,
 body,
 #root {
   height: 100%;
   margin: 0;
   padding: 0;
-  background-color: var(--rf-bg);
   color: var(--rf-text);
   font-family:
     "Segoe UI Variable Text",
@@ -197,11 +160,22 @@ html:not([data-mature="shown"]) .rf-mature:hover {
 .rf-panel {
   background-color: var(--rf-bg-panel);
   border: 1px solid var(--rf-border);
+  box-shadow: var(--rf-depth);
 }
 
 .rf-elevated {
   background-color: var(--rf-bg-elevated);
   border: 1px solid var(--rf-border);
+  box-shadow: var(--rf-depth);
+}
+
+/* The glow shows through what lies on the page, never through what floats over it. */
+aside[data-nav] {
+  background-color: color-mix(in srgb, var(--rf-bg-sidebar) var(--rf-through), transparent);
+}
+main .rf-panel:not([role="dialog"], [role="listbox"], .fixed, .absolute),
+main .rf-elevated:not([role="dialog"], [role="listbox"], .fixed, .absolute) {
+  background-color: color-mix(in srgb, var(--rf-bg-panel) var(--rf-through), transparent);
 }
 
 .rf-input {
@@ -240,6 +214,8 @@ select optgroup {
 
 .rf-btn-primary {
   background-color: var(--rf-accent-fill);
+  background-image: linear-gradient(100deg, var(--rf-accent-fill), var(--rf-accent-fill-end));
+  box-shadow: 0 6px 16px -10px var(--rf-accent-fill);
   color: var(--rf-on-accent);
   font-weight: 600;
   border-radius: var(--rf-radius-sm);
@@ -251,9 +227,11 @@ select optgroup {
 
 .rf-btn-primary:hover:not(:disabled) {
   background-color: var(--rf-accent-fill-hover);
+  background-image: none;
 }
 
 .rf-btn-primary:disabled {
+  box-shadow: none;
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -425,6 +403,13 @@ select optgroup {
 .rf-segmented-btn[data-active="true"] {
   color: var(--rf-text);
   background-color: var(--rf-bg-selected);
+  box-shadow: var(--rf-depth);
+}
+html[data-scheme="light"] .rf-segmented-btn[data-active="true"] {
+  background-color: var(--rf-bg-input-focus);
+}
+html[data-scheme="light"] .rf-segmented {
+  background-color: var(--rf-bg-hover);
 }
 
 /* One row that shares the width (the inspector's tabs): never wraps. */
@@ -629,24 +614,24 @@ select optgroup {
 .rf-markdown .hljs-deletion {
   color: #ef9a9a;
 }
-html[data-theme="light"] .rf-markdown .hljs-keyword,
-html[data-theme="light"] .rf-markdown .hljs-built_in {
+html[data-scheme="light"] .rf-markdown .hljs-keyword,
+html[data-scheme="light"] .rf-markdown .hljs-built_in {
   color: #7b1fa2;
 }
-html[data-theme="light"] .rf-markdown .hljs-string {
+html[data-scheme="light"] .rf-markdown .hljs-string {
   color: #2e7d32;
 }
-html[data-theme="light"] .rf-markdown .hljs-number,
-html[data-theme="light"] .rf-markdown .hljs-literal {
+html[data-scheme="light"] .rf-markdown .hljs-number,
+html[data-scheme="light"] .rf-markdown .hljs-literal {
   color: #c65d00;
 }
-html[data-theme="light"] .rf-markdown .hljs-title,
-html[data-theme="light"] .rf-markdown .hljs-function {
+html[data-scheme="light"] .rf-markdown .hljs-title,
+html[data-scheme="light"] .rf-markdown .hljs-function {
   color: #1565c0;
 }
-html[data-theme="light"] .rf-markdown .hljs-attr,
-html[data-theme="light"] .rf-markdown .hljs-variable,
-html[data-theme="light"] .rf-markdown .hljs-type {
+html[data-scheme="light"] .rf-markdown .hljs-attr,
+html[data-scheme="light"] .rf-markdown .hljs-variable,
+html[data-scheme="light"] .rf-markdown .hljs-type {
   color: #8d6e00;
 }
 .rf-markdown blockquote {

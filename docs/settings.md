@@ -100,8 +100,8 @@ separate profiles for separate servers.
 
 ## When a choice applies
 
-- Text scale, language and theme apply at once and are remembered in that browser; the theme is
-  also kept in the profile. See [Themes](themes.md).
+- Theme, accent color, corners, spacing, text scale and language apply at once and are
+  remembered in that browser. See [Themes](themes.md).
 - Other settings carry a label: **After a restart**, **At the next start**, **When the chat model loads** or **From the
   next image**. After such a change the page shows **Saved. Some changes start to work after a restart.**, in the desktop
   app with **Restart backend**.

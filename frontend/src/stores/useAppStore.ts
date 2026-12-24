@@ -14,6 +14,7 @@ import { mediaUrl } from "@/api/client";
 import { appendRawConsoleLog } from "@/lib/consoleLogs";
 import { backendWs } from "@/api/ws";
 import { classifyCheckpoint, needsOwnMedia, type WorkspaceId } from "@/lib/workspaceCapabilities";
+import { applyLook, readLook, type Look } from "@/lib/themes";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import type {
   AppTab,
@@ -21,7 +22,6 @@ import type {
   BootstrapPayload,
   DownloadItem,
   GenerationJob,
-  ThemeId,
 } from "@/api/types";
 import { addJob, applyJobEvent, headlineJob, isActive, refreshJob, type JobMap } from "@/lib/jobs";
 
@@ -36,7 +36,8 @@ interface AppState {
   /** The image Editor is running an action (its runs are requests, not jobs). */
   editorBusy: boolean;
   setEditorBusy: (busy: boolean) => void;
-  theme: ThemeId;
+  /** The chosen theme and how it is drawn (Settings > Appearance). */
+  look: Look;
   fontScale: number;
   /** Mature models and previews are shown as they are; off until the user turns it on. */
   showMature: boolean;
@@ -92,7 +93,7 @@ interface AppState {
   /** A Civitai type and model family to open with (LoRAs for the selected model), or the
    * one workflow whose details to open. */
   modelsFilter: { category?: string; base?: string; template?: string } | null;
-  setTheme: (theme: ThemeId) => void;
+  setLook: (change: Partial<Look>) => void;
   setFontScale: (scale: number) => void;
   setConsoleOpen: (open: boolean) => void;
   clearBackendLogs: () => void;
@@ -151,14 +152,15 @@ queueMicrotask(() =>
   }),
 );
 
-const savedTheme = (localStorage.getItem("rf_theme") as ThemeId) || "dark";
+const savedLook = readLook(localStorage.getItem("rf_look"), localStorage.getItem("rf_theme"));
+const systemMode = window.matchMedia("(prefers-color-scheme: dark)");
 const savedScale = Number(localStorage.getItem("rf_font_scale") || "1") || 1;
 const savedMature = localStorage.getItem("rf_show_mature") === "1";
 if (typeof document !== "undefined")
   document.documentElement.dataset.mature = savedMature ? "shown" : "hidden";
 const savedLocale = localStorage.getItem("rf_locale") || "en";
 
-document.documentElement.setAttribute("data-theme", savedTheme);
+applyLook(savedLook, systemMode.matches);
 document.documentElement.style.setProperty("--rf-font-scale", String(savedScale));
 setApiLocale(savedLocale);
 
@@ -209,7 +211,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   activeTab: savedTab(),
   editorBusy: false,
   setEditorBusy: (busy) => set({ editorBusy: busy }),
-  theme: savedTheme,
+  look: savedLook,
   fontScale: savedScale,
   showMature: savedMature,
   setShowMature: (show) => {
@@ -270,10 +272,11 @@ export const useAppStore = create<AppState>((set, get) => ({
       modelsFilter: filter ?? null,
     }),
 
-  setTheme: (theme) => {
-    localStorage.setItem("rf_theme", theme);
-    document.documentElement.setAttribute("data-theme", theme);
-    set({ theme });
+  setLook: (change) => {
+    const look = { ...get().look, ...change };
+    localStorage.setItem("rf_look", JSON.stringify(look));
+    applyLook(look, systemMode.matches);
+    set({ look });
   },
 
   setFontScale: (scale) => {
@@ -787,3 +790,8 @@ nameLanguage(savedLocale);
 useAppStore.subscribe((state, before) => {
   if (state.locale !== before.locale) nameLanguage(state.locale);
 });
+
+// With "Follow the system", the theme changes with the system's mode.
+systemMode.addEventListener("change", () =>
+  applyLook(useAppStore.getState().look, systemMode.matches),
+);

@@ -28,7 +28,12 @@ const chat = (field: string, label: string, keywords = "") =>
 
 /** Every setting on the page, with the names people may search for. */
 export const SEARCH_ITEMS: SearchItem[] = [
-  row("appearance", "theme", "Theme", "color palette dark light soft monochrome"),
+  row("appearance", "theme", "Theme", "color palette dark light design look skin"),
+  row("appearance", "theme_auto", "Follow the system's light and dark mode", "windows automatic"),
+  row("appearance", "accent", "Accent color", "theme highlight button colour"),
+  row("appearance", "glow", "Background glow", "theme gradient plain"),
+  row("appearance", "corners", "Corners", "theme rounded square"),
+  row("appearance", "spacing", "Spacing", "theme compact dense size"),
   row("appearance", "locale", "Language", "locale translation localization"),
   row("appearance", "font_scale", "Text scale", "font size zoom"),
   row("appearance", "show_mature", "Show mature content", "nsfw adult blur previews hidden"),

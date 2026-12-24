@@ -33,7 +33,6 @@ export interface SettingsPayload {
   profiles: string[];
   values: Record<string, unknown>;
   locales: Array<{ code: string; name: string }>;
-  themes: Array<{ id: string; name: string }>;
   compute_choices: Record<string, string[]>;
   compute_fields?: Record<string, { label: string; description: string }>;
   xllamacpp_backends?: string[];

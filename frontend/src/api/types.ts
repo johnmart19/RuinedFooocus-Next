@@ -1,6 +1,5 @@
 export type AppTab =
   "images" | "video" | "3d" | "audio" | "gallery" | "models" | "chat" | "settings";
-export type ThemeId = "dark" | "light" | "soft" | "monochrome";
 
 export interface BackendInfo {
   url: string;

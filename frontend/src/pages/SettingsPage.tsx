@@ -328,7 +328,7 @@ export const SettingsPage: React.FC = () => {
         {/* A new section starts at its top. */}
         <div key={`${section}-${tab}`} className="min-h-0 flex-1 overflow-y-auto p-4">
           <div className={`space-y-4 ${section === "library" ? "" : "max-w-5xl"}`}>
-            {section === "appearance" && <AppearanceSettings settings={settings} update={update} />}
+            {section === "appearance" && <AppearanceSettings settings={settings} />}
             {section === "profiles" && (
               <ProfileSettings
                 settings={settings}

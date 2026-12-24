@@ -99,7 +99,7 @@ function NavItem({
       onClick={onClick}
       className={`relative flex items-center justify-center nav-wide:justify-start gap-1.5 sm:gap-2.5 px-2 sm:px-2.5 nav-wide:px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap cursor-pointer ${
         active
-          ? "bg-[var(--rf-bg-selected)] text-[var(--rf-text)]"
+          ? "bg-[var(--rf-accent-soft)] text-[var(--rf-text)]"
           : "text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] hover:bg-[var(--rf-bg-hover)]"
       }`}
     >

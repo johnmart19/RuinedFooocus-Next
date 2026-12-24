@@ -14,7 +14,8 @@
 - Every search finds words in any order.
 - Offline without the model's files, Generate says so before it starts, with **Go online** beside the model.
 - Starts about twice as fast: on an RX 7900 XTX the page is usable after 7 seconds instead of 15.
-- Text is larger, and all four themes reach the contrast of WCAG 2.2.
+- 14 new themes, 9 dark and 5 light, with your own accent color, background glow, corners and spacing. They can follow the light and dark mode of Windows.
+- Text is larger, and every theme reaches the contrast of WCAG 2.2.
 
 **Beside a game (Windows)**
 

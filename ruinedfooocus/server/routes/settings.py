@@ -83,12 +83,6 @@ def get_settings():
         "profiles": _available_profiles(),
         "values": dict(shared.settings.default_settings),
         "locales": _available_locales(),
-        "themes": [
-            {"id": "dark", "name": "Obsidian Dark"},
-            {"id": "light", "name": "Studio Light"},
-            {"id": "soft", "name": "Soft Slate"},
-            {"id": "monochrome", "name": "Monochrome"},
-        ],
         "compute_choices": _compute_choices(COMPUTE_CHOICES),
         "compute_fields": _compute_fields(),
         "xllamacpp_backends": list(XLLAMACPP_BACKENDS),

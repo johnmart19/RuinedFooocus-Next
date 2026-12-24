@@ -33,8 +33,8 @@ components in `frontend/src/components/ui`.
 | States                    | `--rf-success`, `--rf-warning`, `--rf-danger`               |
 | Lines                     | `--rf-border`, `--rf-border-strong`, `--rf-edge` (3:1 edge) |
 
-Never write a color as hex or a Tailwind color name in a component: it breaks three of the
-four themes. Text over a picture is the exception: white on `bg-black/70`.
+Never write a color as hex or a Tailwind color name in a component: it breaks every
+other theme. Text over a picture is the exception: white on `bg-black/70`.
 
 ## Text
 
@@ -71,7 +71,7 @@ use sentence case: "Save to Gallery", not "Save To Gallery".
 
 ## Access
 
-- Text reaches 4.5:1, icons and field edges 3:1, in all four themes.
+- Text reaches 4.5:1, icons and field edges 3:1, in every theme and with any accent color.
 - Everything works with the keyboard, focus is visible, Escape closes what is open.
 - Color never carries a meaning alone: a word or an icon says it too.
 - `prefers-reduced-motion` is respected. Motion lasts 100 to 200 ms and explains a change.
@@ -79,7 +79,7 @@ use sentence case: "Save to Gallery", not "Save To Gallery".
 
 ## Check a change
 
-Look at it at 1440x900 and 1024x768, in **Obsidian Dark** and **Studio Light**, with long
+Look at it at 1440x900 and 1024x768, in **Ember** and **Paper**, with long
 words (German), and with nothing installed. Then run in `frontend`:
 
 ```sh
