@@ -371,6 +371,20 @@ def schemas(media_allowed=None):
                 "description": f"Clip length: 2 for a short one, null for the usual "
                 f"{max(clips):g}. Time to make it grows with it.",
             }
+        if media == "3d":
+            from ruinedfooocus.features.generation.comfy_templates import (
+                MESH_QUALITIES,
+                MESH_QUALITY_OPTION,
+            )
+
+            properties["quality"] = {
+                "type": ["string", "null"],
+                "enum": [*MESH_QUALITIES, None],
+                "description": (
+                    f"3D mesh detail level (null uses {MESH_QUALITY_OPTION['default']}). "
+                    "High and Best keep fine details such as faces, fingers and lace."
+                ),
+            }
         if pictures:
             properties["picture"] = {
                 "type": ["string", "null"],
@@ -587,6 +601,22 @@ def start(name, arguments, *, attached=(), owner=None, latest=True):
         from ruinedfooocus.features.generation.audiocpp_pipeline import REQUEST_GROUP
 
         options.setdefault(REQUEST_GROUP, {})["language"] = match or language
+    if media == "3d":
+        from ruinedfooocus.features.generation.comfy_templates import (
+            MESH_QUALITIES,
+            MESH_QUALITY,
+            MESH_QUALITY_OPTION,
+            template_for,
+        )
+
+        quality = str(args.get("quality") or MESH_QUALITY_OPTION["default"]).strip()
+        if quality not in MESH_QUALITIES:
+            raise MediaToolError(
+                f"Unknown 3D quality {quality!r}; choose one of {', '.join(MESH_QUALITIES)}."
+            )
+        template_id = template_for(model["value"])
+        if template_id:
+            options.setdefault(template_id, {})[MESH_QUALITY] = quality
     request = GenerationJobRequest(
         checkpoint=model["value"],
         prompt=prompt,
