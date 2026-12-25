@@ -1824,6 +1824,7 @@ def replay_image_metadata(payload: ReplayRequest):
         ("media_end_image", "media_end_image_url"),
         ("media_video", "media_video_url"),
         ("media_audio", "media_audio_url"),
+        ("media_voice", "media_voice_url"),
         ("media_model", "media_model_url"),
     ):
         source_val = setup.get(path_key)
