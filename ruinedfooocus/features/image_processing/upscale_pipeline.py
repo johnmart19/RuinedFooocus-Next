@@ -9,6 +9,9 @@ from ruinedfooocus.features.models.model_identity import file_signature
 from ruinedfooocus.app.state import path_manager
 
 
+UPSCALER_REACH = 16  # pixels around a cutout's edge that an upscaler clearly reacts to
+
+
 class InterruptibleUpscaler:
     """Check the current job between tiles without changing ComfyUI globals."""
 
@@ -101,8 +104,11 @@ class pipeline:
             if input_image.shape[-1] == 4:
                 # Upscalers are RGB models: the colour is upscaled and the alpha is
                 # scaled to the same size beside it, so a cutout stays a cutout.
+                from ruinedfooocus.features.image_processing.alpha_scale import filled
+
                 alpha = input_image[..., 3:]
-                input_image = input_image[..., :3]
+                # The color stored under transparent pixels would darken the edges.
+                input_image = filled(input_image[..., :3], alpha, UPSCALER_REACH)
 
         worker.add_result(gen_data["task_id"], "preview", (-1, "Load upscaling model ...", None))
 

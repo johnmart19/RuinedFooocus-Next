@@ -297,6 +297,7 @@ def process(owner, data, manager, check_cancelled):
     from PIL import Image
     from ruinedfooocus.core.device_fallback import warn_cpu_fallback
     from ruinedfooocus.features.image_processing import image_effect_cpu
+    from ruinedfooocus.features.image_processing.alpha_scale import filled
     from ruinedfooocus.features.image_processing.depth_utilities import kind_from, native_call
     from ruinedfooocus.features.image_processing.native_image_formats import advanced_output
 
@@ -319,6 +320,10 @@ def process(owner, data, manager, check_cancelled):
     width, height = request.source.size
     pixels = np.frombuffer(request.source.rgba, dtype=np.uint8).reshape(height, width, 4)
     tensor = torch.from_numpy(pixels[..., :3].copy()).to(dtype=torch.float32).div_(255).unsqueeze(0)
+    if request.recipe in ("denoise", "rcas-sharpen") and pixels[..., 3].min() < 255:
+        # These read the pixels next to each one: not the color under transparent ones.
+        seen = torch.from_numpy(pixels[..., 3:].copy()).float().div_(255).unsqueeze(0)
+        tensor = filled(tensor, seen, 1)
     backend, fallback, output = "cpu", False, None
     with torch.inference_mode():
         if not cpu_mode():

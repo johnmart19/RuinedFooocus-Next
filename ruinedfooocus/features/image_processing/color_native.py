@@ -9,7 +9,6 @@ FILES = (
     "comfy_extras/nodes_post_processing.py",
     "node_helpers.py",
     "comfy_extras/nodes_text_overlay.py",
-    "comfy_extras/nodes_morphology.py",
     "comfy_extras/nodes_images.py",
     "comfy/utils.py",
 )
@@ -39,7 +38,7 @@ def _trees(signatures):
     return result
 
 
-def operations(signatures, check_cancelled, *, policy, transfer=False, finishing=None):
+def operations(signatures, check_cancelled, *, policy, transfer=False, finishing=None, text=""):
     import math
     from types import SimpleNamespace as NS
 
@@ -81,8 +80,8 @@ def operations(signatures, check_cancelled, *, policy, transfer=False, finishing
         def update(self, count):
             check_cancelled()
 
-    resize = next(node for node in trees[5].body if getattr(node, "name", None) == "common_upscale")
-    compile_nodes([resize], FILES[5])
+    resize = next(node for node in trees[4].body if getattr(node, "name", None) == "common_upscale")
+    compile_nodes([resize], FILES[4])
 
     # The job's configured native device/intermediate policy is injected without
     # importing device management while constructing this pure namespace.
@@ -115,28 +114,15 @@ def operations(signatures, check_cancelled, *, policy, transfer=False, finishing
     for name in names:
         compile_class(0, name)
     if finishing == "text-overlay":
-        from PIL import ImageColor, ImageDraw, ImageFont
+        from PIL import ImageColor, ImageDraw
+
+        from ruinedfooocus.features.image_processing.text_fonts import TextFonts
 
         scope.update(
-            PILImage=Image, ImageColor=ImageColor, ImageDraw=ImageDraw, ImageFont=ImageFont
+            PILImage=Image, ImageColor=ImageColor, ImageDraw=ImageDraw, ImageFont=TextFonts(text)
         )
         compile_class(2, "TextOverlay")
         names.append("TextOverlay")
-    elif finishing == "morphology":
-        from kornia import morphology
-
-        for name in (
-            "dilation",
-            "erosion",
-            "opening",
-            "closing",
-            "gradient",
-            "top_hat",
-            "bottom_hat",
-        ):
-            scope[name] = getattr(morphology, name)
-        compile_class(3, "Morphology")
-        names.append("Morphology")
     elif finishing == "sdr-to-hdr":
         constants = {
             "_REC709_TO_REC2020",
@@ -156,7 +142,7 @@ def operations(signatures, check_cancelled, *, policy, transfer=False, finishing
         }
         body = [
             node
-            for node in trees[4].body
+            for node in trees[3].body
             if getattr(node, "name", None) in functions
             or (
                 isinstance(node, ast.Assign)
@@ -166,8 +152,8 @@ def operations(signatures, check_cancelled, *, policy, transfer=False, finishing
                 )
             )
         ]
-        compile_nodes(body, FILES[4])
-        compile_class(4, "ImageSDRToHDR")
+        compile_nodes(body, FILES[3])
+        compile_class(3, "ImageSDRToHDR")
         names.append("ImageSDRToHDR")
     elif finishing is not None:
         raise ValueError("Choose a supported native finishing operation.")

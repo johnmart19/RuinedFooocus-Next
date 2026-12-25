@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 from functools import lru_cache
+import locale
 
 from ruinedfooocus.core.paths import APP_ROOT, data_path, resource_path
 
@@ -35,9 +36,14 @@ def wildcard_files(directories=None):
 
 @lru_cache(maxsize=32)
 def _read_choices(filename, mtime_ns, size):
+    content = Path(filename).read_bytes()
+    try:
+        text = content.decode("utf-8-sig")
+    except UnicodeDecodeError:  # Saved by an older editor in the system's own encoding.
+        text = content.decode(locale.getpreferredencoding(False), errors="replace")
     return tuple(
         word.strip()
-        for word in Path(filename).read_text(encoding="utf-8-sig").splitlines()
+        for word in text.splitlines()
         # Indented comments are comments too; blank lines stay intentional choices.
         if not word.lstrip().startswith("#")
     )

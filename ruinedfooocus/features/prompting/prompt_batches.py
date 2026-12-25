@@ -4,9 +4,10 @@ import re
 
 BATCH_SEPARATOR = "\n---\n"
 # Keep complete quoted literals and escaped characters ahead of separator lines.
+# A mark after a number is an inch, not an opening quote.
 # Apostrophes inside words are prose, including inside single-quoted lettering.
 _TOKENS = re.compile(
-    r'\\.|"(?:\\.|[^"\\])*"|“[^”]*”|«[^»]*»|'
+    r'\\.|(?<!\d)"(?:\\.|[^"\\])*"|“[^”]*”|«[^»]*»|'
     r"(?<!\w)'(?:\\.|[^'\\]|(?<=\w)'(?=\w))*'(?!\w)|"
     r"(?P<separator>(?:^|\r?\n)[ \t]*---[ \t]*(?:\r?\n|$))",
     re.MULTILINE,

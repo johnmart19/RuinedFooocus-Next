@@ -90,7 +90,6 @@ def _saved_settings(snap, size):
 
 def _save_result(image, target, snap):
     """Write an edited picture into the outputs with its settings, and list it."""
-    import ruinedfooocus.app.state as shared
     from PIL.PngImagePlugin import PngInfo
 
     info, metadata = PngInfo(), {"width": image.width, "height": image.height}
@@ -99,12 +98,59 @@ def _save_result(image, target, snap):
         info.add_text("parameters", settings)
         metadata["parameters"] = settings
     image.save(target, format="PNG", pnginfo=info)
+    _list_result(target, metadata)
+
+
+def _write_precise(pixels, choice, target, snap):
+    """Write 16-bit or floating-point samples with the settings the edit began with."""
+    from ruinedfooocus.features.image_processing.native_image_formats import write_image
+
+    settings = _saved_settings(snap, (pixels.shape[1], pixels.shape[0]))
+    try:
+        values = json.loads(settings or "{}")
+    except ValueError:  # The text another program wrote.
+        values = {"prompt": settings}
+    write_image(target, pixels, choice, values)
+
+
+def _list_result(target, metadata):
+    """Show a new output in the Gallery without a scan."""
+    import ruinedfooocus.app.state as shared
+
     browser = shared.shared_cache.get("browser")
     if browser is not None:
         try:
             browser.add_image(str(target), target.name, metadata, commit=True)
         except Exception as error:  # The file is saved; the next refresh lists it.
             print(f"Could not add {target.name} to the Gallery: {error}")
+
+
+def _shown_picture(path):
+    """A picture file as it is seen: upright, any format and depth, 8-bit RGBA."""
+    from ruinedfooocus.features.gallery.editing_workflow import working_image
+
+    return working_image(path)[0]
+
+
+def _inline_file(path):
+    """A picture file for the image job, which reads only ordinary 8-bit sRGB pictures."""
+    from PIL import Image
+
+    from ruinedfooocus.features.image_processing.native_image_formats import needs_preview
+    from ruinedfooocus.features.image_processing.source_precision import (
+        PLAIN_MODES,
+        foreign_profile,
+    )
+
+    ordinary = not needs_preview(path)
+    if ordinary:
+        with Image.open(path) as image:
+            ordinary = image.mode in PLAIN_MODES and foreign_profile(image) is None
+    if ordinary:
+        return base64.b64encode(path.read_bytes()).decode("ascii")
+    buffer = io.BytesIO()
+    _shown_picture(path).save(buffer, format="PNG", compress_level=1)
+    return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
 def _use_second_picture(opts):
@@ -776,8 +822,12 @@ def editor_redo(session_id: str, request: Request):
 
 @router.post("/sessions/{session_id}/save-to-gallery", dependencies=[Depends(require_owner_mode)])
 def editor_save_to_gallery(session_id: str, request: Request):
-    from PIL import Image
+    import shutil
+
+    from PIL import Image, ImageOps
     import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.image_processing.native_image_formats import needs_preview
+    from ruinedfooocus.features.image_processing.source_precision import PLAIN_MODES
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     owner = current_request_owner(request)
@@ -794,9 +844,21 @@ def editor_save_to_gallery(session_id: str, request: Request):
             "already": True,
         }
     target = outputs_dir / f"rf-edit-{uuid.uuid4().hex[:10]}.png"
-    with Image.open(snap.current.path) as img:
-        img.load()
-        _save_result(img, target, snap)
+    if needs_preview(current):
+        # 16-bit, EXR and AVIF files keep every sample as a copy.
+        target = target.with_suffix(current.suffix.lower())
+        shutil.copyfile(current, target)
+        settings = _file_settings(target)
+        width, height = snap.current.frame.size
+        metadata = {"width": width, "height": height}
+        _list_result(target, metadata | ({"parameters": settings} if settings else {}))
+    else:
+        with Image.open(current) as img:
+            # PNG holds these modes; anything else (CMYK, floating point) as it is shown.
+            plain = img.mode in (*PLAIN_MODES, "I;16")
+            _save_result(
+                ImageOps.exif_transpose(img) if plain else _shown_picture(current), target, snap
+            )
     return {"path": str(target), "filename": target.name, "url": media_file_url(target)}
 
 
@@ -805,6 +867,7 @@ def editor_apply_paint(session_id: str, payload: EditorPaintRequest, request: Re
     from PIL import Image
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.features.image_processing.source_precision import painted_source
 
     owner = current_request_owner(request)
     store, snap = _session(session_id, owner)
@@ -818,14 +881,33 @@ def editor_apply_paint(session_id: str, payload: EditorPaintRequest, request: Re
 
     root = configured_cache_root(shared.path_manager) / "editor-sessions"
     root.mkdir(parents=True, exist_ok=True)
-    out_path = root / f"paint-{uuid.uuid4().hex}.png"
-    painted.save(out_path, format="PNG")
-
-    if payload.save_to_gallery:
-        outputs_dir = Path(shared.path_manager.model_paths["temp_outputs_path"]).resolve()
-        outputs_dir.mkdir(parents=True, exist_ok=True)
-        gallery_path = outputs_dir / f"rf-edit-{uuid.uuid4().hex[:10]}.png"
-        _save_result(painted, gallery_path, snap)
+    outputs_dir = Path(shared.path_manager.model_paths["temp_outputs_path"]).resolve()
+    execution = {"kind": "paint"}
+    kept = painted_source(snap.current.path, painted, configured_cache_root(shared.path_manager))
+    if kept is None:
+        if snap.current.frame.dtype != "uint8":
+            execution["precision_conversion"] = "painted 8-bit canvas"
+        out_path = root / f"paint-{uuid.uuid4().hex}.png"
+        painted.save(out_path, format="PNG")
+        if payload.save_to_gallery:
+            outputs_dir.mkdir(parents=True, exist_ok=True)
+            _save_result(painted, outputs_dir / f"rf-edit-{uuid.uuid4().hex[:10]}.png", snap)
+    else:
+        pixels, choice = kept
+        if snap.current.frame.dtype != str(pixels.dtype):
+            execution["precision_conversion"] = f"{snap.current.frame.dtype} to {pixels.dtype}"
+        suffix = "." + choice["output_format"]
+        if payload.save_to_gallery:
+            # One file for the Gallery and the session: these are large.
+            outputs_dir.mkdir(parents=True, exist_ok=True)
+            out_path = outputs_dir / f"rf-edit-{uuid.uuid4().hex[:10]}{suffix}"
+        else:
+            out_path = root / f"paint-{uuid.uuid4().hex}{suffix}"
+        _write_precise(pixels, choice, out_path, snap)
+        if payload.save_to_gallery:
+            metadata = {"width": painted.width, "height": painted.height}
+            settings = _file_settings(out_path)
+            _list_result(out_path, metadata | ({"parameters": settings} if settings else {}))
 
     ticket = store.capture(
         session_id,
@@ -835,7 +917,7 @@ def editor_apply_paint(session_id: str, payload: EditorPaintRequest, request: Re
         source_id=snap.current.artifact_id,
         owner=owner,
     )
-    updated = store.complete(ticket, out_path, execution={"kind": "paint"}, owner=owner)
+    updated = store.complete(ticket, out_path, execution=execution, owner=owner)
     with _WORKFLOW_LOCK:
         _WORKFLOWS.pop(session_id, None)
     return _enrich_snapshot(updated)
@@ -845,11 +927,16 @@ def editor_apply_paint(session_id: str, payload: EditorPaintRequest, request: Re
 def editor_histogram(session_id: str, request: Request):
     from PIL import Image
     from ruinedfooocus.features.image_processing.image_histogram import analyze, capture
+    from ruinedfooocus.features.image_processing.source_precision import PLAIN_MODES
 
     owner = current_request_owner(request)
     _, snap = _session(session_id, owner)
-    with Image.open(snap.current.path) as img:
-        req = capture(img)
+    frame = snap.current.frame
+    if frame.dtype == "uint8" and frame.mode in PLAIN_MODES:
+        with Image.open(snap.current.path) as img:
+            req = capture(img)
+    else:
+        req = capture(_shown_picture(snap.current.path))
     return analyze(req).as_dict()
 
 
@@ -864,6 +951,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         image_shaders,
         wevisone,
     )
+    from ruinedfooocus.features.image_processing.source_precision import output_for
     from ruinedfooocus.integrations.media_paths import media_file_url
 
     owner = current_request_owner(request)
@@ -884,12 +972,13 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         mask_dir = configured_cache_root(shared.path_manager) / "editor-sessions"
         mask_dir.mkdir(parents=True, exist_ok=True)
         mask_path = mask_dir / f"mask-{uuid.uuid4().hex}.png"
-        with Image.open(io.BytesIO(raw_mask)) as m_img, Image.open(snap.current.path) as source:
+        with Image.open(io.BytesIO(raw_mask)) as m_img:
             # The brush exports white strokes on transparency at the canvas size; a
             # selection mask is 8-bit grayscale in the source's frame.
             mask = m_img.getchannel("A") if "A" in m_img.getbands() else m_img.convert("L")
-            if mask.size != source.size:
-                mask = mask.resize(source.size, Image.Resampling.BILINEAR)
+            size = snap.current.frame.size  # Upright, as the page shows a phone photo.
+            if mask.size != size:
+                mask = mask.resize(size, Image.Resampling.BILINEAR)
             mask.save(mask_path, format="PNG")
         mask_ref = store.bind_mask(session_id, mask_path, snap.current.artifact_id, owner=owner)
         mask_id = mask_ref.artifact_id
@@ -1002,6 +1091,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
     elif action in ("image-transform", "image-color", "image-mask"):
         api_payload["controlnet"] = {"type": action}
         _use_second_picture(opts)
+        api_payload.update(output_for(action, opts, snap.current.path, snap.current.frame))
         api_payload.update(opts)
     elif action in ("compose", "image-composite"):
         bg_raw = opts.pop("background_path", None)
@@ -1016,8 +1106,7 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         fg_path = Path(snap.current.path).resolve()
         if not fg_path.is_file():
             raise HTTPException(404, "Current editor image not found.")
-        b64_bg = base64.b64encode(bg.read_bytes()).decode("ascii")
-        b64_fg = base64.b64encode(fg_path.read_bytes()).decode("ascii")
+        b64_bg, b64_fg = _inline_file(bg), _inline_file(fg_path)
         # image_composition rejects editor_context/input_image and requires [base, overlay]
         api_payload.pop("editor_context", None)
         api_payload["controlnet"] = {"type": "image-composite"}
@@ -1031,12 +1120,12 @@ def editor_run_action(session_id: str, payload: EditorRunRequest, request: Reque
         if fg_path.is_file() and str(fg_path) not in [
             str(Path(p).expanduser().resolve()) for p in grid_paths
         ]:
-            encoded_images.append(base64.b64encode(fg_path.read_bytes()).decode("ascii"))
+            encoded_images.append(_inline_file(fg_path))
         for gp in grid_paths:
             p = Path(gp).expanduser().resolve()
             if not p.is_file():
                 raise HTTPException(404, f"Grid image not found: {p.name}")
-            encoded_images.append(base64.b64encode(p.read_bytes()).decode("ascii"))
+            encoded_images.append(_inline_file(p))
         if not encoded_images:
             raise HTTPException(400, "Select at least one image for Image Grid.")
         api_payload.pop("editor_context", None)
@@ -1263,7 +1352,7 @@ def _unchanged_notice(before, images, mask, *, prompt="", better=False):
     import io
 
     import numpy as np
-    from PIL import Image
+    from PIL import Image, ImageOps
 
     if not images:
         return None
@@ -1275,7 +1364,7 @@ def _unchanged_notice(before, images, mask, *, prompt="", better=False):
         with Image.open(before) as old, Image.open(images[0]) as new:
             if new.has_transparency_data and not old.has_transparency_data:
                 return None  # A cutout: the colors stay, what is around them goes.
-            old, new = old.convert("RGB"), new.convert("RGB")
+            old, new = ImageOps.exif_transpose(old).convert("RGB"), new.convert("RGB")
         with Image.open(io.BytesIO(mask)) as painted:
             shape = painted.getchannel("A") if "A" in painted.getbands() else painted.convert("L")
             box = shape.resize(old.size).getbbox()
@@ -1316,10 +1405,11 @@ def _same_notice(action, before, images):
         or not images
     ):
         return None
-    from PIL import Image, ImageChops
+    from PIL import Image, ImageChops, ImageOps
 
     try:
         with Image.open(before) as old, Image.open(images[0]) as new:
+            old = ImageOps.exif_transpose(old)
             if old.size != new.size:
                 return None
             if ImageChops.difference(old.convert("RGBA"), new.convert("RGBA")).getbbox(
@@ -1343,8 +1433,8 @@ def _smaller_notice(action, before, after):
 
 
 def _empty_vision_notice(action, images):
-    """Detection or segmentation that found nothing returns the picture unchanged:
-    say so, or it looks as if Run did nothing."""
+    """Detection that found nothing returns the picture unchanged, segmentation an empty
+    mask or cutout: say so, or it looks as if Run did nothing."""
     if action not in ("detect", "segment") or not images:
         return None
     import json
@@ -1359,7 +1449,7 @@ def _empty_vision_notice(action, images):
     if not isinstance(source, dict):
         return None
     found = source.get("count", source.get("instance_count"))
-    if found == 0:
+    if found == 0 or source.get("empty") is True:
         return "Nothing was found above the threshold. Lower the threshold or change the class."
     return None
 

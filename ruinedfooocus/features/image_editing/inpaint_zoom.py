@@ -58,13 +58,25 @@ def region(mask, grow=0, denoise=1.0, least=0):
     return box
 
 
+def _painted(mask, grow):
+    """The painted area in black and white, ``grow`` pixels larger (in steps of 4)."""
+    import cv2
+
+    area = mask.convert("L").point(lambda value: 255 if value > 127 else 0)
+    reach = 4 * (grow // 4)
+    if reach < 4:
+        return area
+    square = numpy.ones((2 * reach + 1, 2 * reach + 1), "uint8")
+    # Nothing beyond the picture grows into it.
+    return Image.fromarray(
+        cv2.dilate(numpy.asarray(area), square, borderType=cv2.BORDER_CONSTANT, borderValue=0)
+    )
+
+
 def blanked(image, mask, grow, color):
     """The picture with the painted area, grown like the repainted one, in one plain colour."""
-    area = mask.convert("L").point(lambda value: 255 if value > 127 else 0)
-    for _ in range(max(1, grow // 4)):
-        area = area.filter(ImageFilter.MaxFilter(9))
     result = image.convert("RGB")
-    result.paste(color, (0, 0), area)
+    result.paste(color, (0, 0), _painted(mask, max(4, grow)))
     return result
 
 
@@ -106,10 +118,7 @@ def work_size(box):
 def seam(mask, box, grow, blur):
     """The crop's mask for putting it back: grown like the repainted area, with a soft edge
     that ends before the crop does."""
-    part = mask.convert("L").crop(box).point(lambda value: 255 if value > 127 else 0)
-    # A large MaxFilter is slow: grow in steps.
-    for _ in range(grow // 4):
-        part = part.filter(ImageFilter.MaxFilter(9))
+    part = _painted(mask.convert("L").crop(box), grow)
     part = part.filter(ImageFilter.GaussianBlur(blur))
     inside = Image.new("L", part.size, 0)
     edge = min(blur, min(part.size) // 8)

@@ -9,6 +9,10 @@ or emojis. Values are stored in settings, so the original keys stay valid.
 
 import re
 
+from ruinedfooocus.features.prompting.prompt_weights import is_weight
+
+from .wording import fix_articles, hold_text
+
 AUTO, TAGS, ANIME, ANIMA, NATURAL = "Auto", "SDXL", "Anime Model", "Anima", "Stable Cascade"
 FORMAT_CHOICES = [
     ("Auto (match checkpoint)", AUTO),
@@ -29,7 +33,7 @@ ANIME_QUALITY = "masterpiece, best quality, very aesthetic, absurdres"
 ANIMA_QUALITY = "masterpiece, best quality"
 
 _EMOJI = re.compile("[\U0001f000-\U0001faff☀-➿️‍]")
-_WEIGHT = re.compile(r"\(([^()]*?)(?::\s*-?\d+(?:\.\d+)?)?\)")
+_WEIGHT = re.compile(r"\(([^()]*?)(?::\s*(-?\d+(?:\.\d+)?))?\)")
 _SD_BOILERPLATE = re.compile(
     r"\b(?:8k|4k|uhd|hdr|highres|absurdres|masterpiece|best quality|high quality|trending on artstation|"
     r"unreal engine|octane render|award ?winning|awardwinning)\b",
@@ -127,8 +131,12 @@ def _tidy(prompt):
 
 
 def _without_weights(prompt):
+    def unwrap(match):
+        text, number = match.groups()
+        return text if number is None or is_weight(text, number) else match.group()[1:-1]
+
     while _WEIGHT.search(prompt):
-        prompt = _WEIGHT.sub(r"\1", prompt)
+        prompt = _WEIGHT.sub(unwrap, prompt)
     return re.sub(r"[\[\]{}]", "", prompt)
 
 
@@ -138,10 +146,12 @@ def _with_prefix(prefix, prompt):
     return ", ".join(missing + [prompt]) if missing else prompt
 
 
-def finalize(prompt, fmt):
-    """Clean the engine output for the target format; LoRA/style tags pass through unchanged."""
+def finalize(prompt, fmt, typed=()):
+    """Clean the engine output for the target format; LoRA/style tags and the ``typed``
+    pieces of the subject pass through unchanged."""
     if not prompt:
         return prompt
+    prompt, put_back = hold_text(prompt, typed)
     protected = re.findall(r"<[^<>]+>", prompt)
     text = re.sub(r"<[^<>]+>", " ", prompt)
     # The local enhancer appends its addition on a new line; join it as another phrase.
@@ -151,7 +161,7 @@ def finalize(prompt, fmt):
         text = _without_weights(text)
     if fmt == ANIMA:
         # Anima's captions are lowercase tags with spaces; only score_* keeps underscores.
-        text = re.sub(r"(?<!score)_", " ", text.lower())
+        text = fix_articles(re.sub(r"(?<!score)_", " ", text.lower()))
         text = _with_prefix(ANIMA_QUALITY, _tidy(text))
     elif fmt == ANIME:
         text = _with_prefix(ANIME_QUALITY, _tidy(text))
@@ -167,4 +177,4 @@ def finalize(prompt, fmt):
         text = text[:1].upper() + text[1:]
     else:
         text = _tidy(text)
-    return " ".join([text, *protected]).strip()
+    return put_back(" ".join([text, *protected]).strip())

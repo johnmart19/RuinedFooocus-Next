@@ -178,6 +178,8 @@ def build(sdk, output, *, source=SOURCE, script=None):
         batch = Path(work) / "build.bat"
         batch.write_text(
             "@echo off\n"
+            # This file is UTF-8; cmd reads it in the console's code page.
+            "chcp 65001 >nul\n"
             f'call "{script}" >nul\n'
             "cl /nologo /std:c++17 /O2 /EHsc /W3"
             f' /I"{kit / "api/include"}" /I"{kit / "upscalers/include"}"'

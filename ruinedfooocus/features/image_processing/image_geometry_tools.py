@@ -6,6 +6,7 @@ import hashlib
 import re
 
 from ruinedfooocus.features.image_processing import geometry_native as native
+from ruinedfooocus.features.image_processing.alpha_scale import filled, has_transparency, resample
 
 KINDS = ("image-transform",)
 LABELS = {"image-transform": "Transform image"}
@@ -13,6 +14,7 @@ KEY = "_image_transform_request"
 NATIVE_REVISION = "989d93d0d968e704c589ce0146bb18c77f6b50cc"
 MAX_PIXELS = 16777216
 MAX_DIMENSION = 16384
+FSR_REACH = 4  # pixels around one that FSR's filter reads
 INTERPOLATIONS = ("nearest-exact", "bilinear", "area", "bicubic", "amd-fsr")
 DEFAULTS = dict(
     transform_operation="resize",
@@ -172,6 +174,7 @@ def capture_source(value, provenance=None):
     import numpy as np
     from PIL import Image, ImageOps
     from ruinedfooocus.features.image_processing.native_image_formats import ImportedImage
+    from ruinedfooocus.features.image_processing.source_precision import to_srgb
 
     color, mode, profile = "sRGB", "array", False
     if isinstance(value, ImportedImage):
@@ -189,8 +192,8 @@ def capture_source(value, provenance=None):
             )
         mode, profile = value.mode, bool(value.info.get("icc_profile"))
         oriented = ImageOps.exif_transpose(value)
-        if mode in ("1", "L", "LA", "P", "RGB", "RGBA"):
-            oriented = oriented.convert("RGBA")
+        if mode in ("1", "L", "LA", "P", "RGB", "RGBA", "CMYK"):
+            oriented = to_srgb(oriented)
         elif mode not in ("I;16", "I;16L", "F"):
             raise ValueError("Choose RGB, RGBA, grayscale or native precision image pixels.")
         array = np.asarray(oriented)
@@ -408,6 +411,53 @@ def _straighten(torch, pixels, angle, width, height):
     return sampled.clamp(float(pixels.min()), float(pixels.max()))
 
 
+def center_crop(pixels, width, height):
+    """The largest middle part of [1, H, W, C] pixels in the shape of the target size."""
+    source_height, source_width = pixels.shape[1:3]
+    source, target = source_width / source_height, width / height
+    left = top = 0
+    if source > target:
+        left = round((source_width - source_width * (target / source)) / 2)
+    elif source < target:
+        top = round((source_height - source_height * (source / target)) / 2)
+    # A long thin strip keeps at least its middle pixel.
+    left, top = min(left, (source_width - 1) // 2), min(top, (source_height - 1) // 2)
+    return pixels[:, top : source_height - top, left : source_width - left]
+
+
+def shrink(pixels, width, height, method):
+    """A smaller [1, H, W, C] picture that averages all its pixels, or fine detail would turn
+    into patterns that are not in it. None when neither side gets smaller."""
+    from torch.nn.functional import interpolate
+
+    if width >= pixels.shape[2] and height >= pixels.shape[1]:
+        return None
+    return interpolate(
+        pixels.movedim(-1, 1), size=(height, width), mode=method, antialias=True
+    ).movedim(1, -1)
+
+
+def cover(pixels, width, height):
+    """The middle of a picture at exactly the target size, bicubic."""
+    from torch.nn.functional import interpolate
+
+    pixels = center_crop(pixels, width, height)
+    smaller = shrink(pixels, width, height, "bicubic")
+    if smaller is not None:
+        return smaller
+    return interpolate(pixels.movedim(-1, 1), size=(height, width), mode="bicubic").movedim(1, -1)
+
+
+def _resize(ops, pixels, width, height, method):
+    """ComfyUI's resize, with every pixel averaged where the picture gets smaller."""
+    if method in ("bilinear", "bicubic"):
+        smaller = shrink(pixels, width, height, method)
+        if smaller is not None:
+            return smaller
+    target = dict(resize_type="scale dimensions", width=width, height=height, crop="disabled")
+    return ops.resize(None, pixels, method, target)[0]
+
+
 def _process_pixels(request, policy, check_cancelled):
     import numpy as np
     import torch
@@ -425,28 +475,28 @@ def _process_pixels(request, policy, check_cancelled):
         pixels.div_(255 if source.dtype == "uint8" else 65535)
     width, height = request.output_size
     operation = values["transform_operation"]
+    transparent = has_transparency(pixels)
     with torch.inference_mode():
         if operation == "resize" and values["transform_interpolation"] == "amd-fsr":
             from ruinedfooocus.features.image_processing import amd_fsr
 
             cover = _fsr_cover(source.size, (width, height), values)
+            if transparent:
+                color = filled(pixels[..., :3], pixels[..., 3:], FSR_REACH)
+                pixels = torch.cat((color, pixels[..., 3:]), dim=-1)
             pixels = amd_fsr.upscale(
                 values["transform_fsr_version"], pixels, *cover, check_cancelled=check_cancelled
             )
             left, top = (cover[0] - width) // 2, (cover[1] - height) // 2
             pixels = pixels[:, top : top + height, left : left + width]
         elif operation == "resize":
-            pixels = ops.resize(
-                None,
-                pixels,
-                values["transform_interpolation"],
-                dict(
-                    resize_type="scale dimensions",
-                    width=width,
-                    height=height,
-                    crop="center" if values["transform_fit"] == "center-crop" else "disabled",
-                ),
-            )[0]
+            if values["transform_fit"] == "center-crop":
+                pixels = center_crop(pixels, width, height)
+
+            def resize(part):
+                return _resize(ops, part, width, height, values["transform_interpolation"])
+
+            pixels = resample(pixels, resize) if transparent else resize(pixels)
         elif operation == "crop":
             pixels = ops.crop(
                 None,
@@ -493,7 +543,11 @@ def _process_pixels(request, policy, check_cancelled):
         elif operation == "rotate":
             pixels = ops.rotate(None, pixels, values["transform_rotation"])[0]
         elif operation == "straighten":
-            pixels = _straighten(torch, pixels, values["transform_angle"], width, height)
+
+            def straighten(part):
+                return _straighten(torch, part, values["transform_angle"], width, height)
+
+            pixels = resample(pixels, straighten) if transparent else straighten(pixels)
         else:
             pixels = ops.flip(
                 None,

@@ -8,6 +8,7 @@ from ruinedfooocus.features.image_processing.image_geometry_tools import (
     FrozenPixels,
     NATIVE_REVISION,
     capture_source,
+    cover,
 )
 from ruinedfooocus.features.image_processing.native_vision import _number
 
@@ -21,7 +22,6 @@ DITHERS = ("none", "floyd-steinberg", "bayer-2", "bayer-4", "bayer-8", "bayer-16
 MORPHOLOGY_OPERATIONS = ("erode", "dilate", "open", "close", "gradient", "bottom_hat", "top_hat")
 TEXT_POSITIONS = ("top", "bottom")
 TEXT_ALIGNMENTS = ("left", "center", "right")
-MAX_MORPHOLOGY_WORK = 64 * 1024 * 1024
 DEFAULTS = dict(
     color_operation="blend",
     color_blend_mode="normal",
@@ -118,7 +118,12 @@ def _samples(source):
 
 def capture_assets(data, manager, models=None):
     from PIL import Image
-    from ruinedfooocus.features.image_processing.native_image_formats import format_settings
+    from ruinedfooocus.features.image_processing.native_image_formats import (
+        ImportedImage,
+        format_settings,
+    )
+    from ruinedfooocus.features.image_processing.source_precision import srgb16
+    from ruinedfooocus.features.image_processing.text_fonts import font_for
 
     values = parameters(data)
     if (
@@ -129,8 +134,16 @@ def capture_assets(data, manager, models=None):
         raise ValueError(
             "Turn off inpainting, generation recipes and reference adapters before finishing color."
         )
-    source = capture_source(data.get("input_image"), data.get("image_source"))
     operation = values["color_operation"]
+    # A tool that works on encoded sRGB gets an EXR or HDR source as 16-bit sRGB when the
+    # result is to be sRGB.
+    if operation != "morphology" and format_settings(data)["output_color_space"] == "sRGB":
+        data = dict(data)
+        for name in ("input_image", "color_reference"):
+            value = data.get(name)
+            if isinstance(value, ImportedImage) and value.color_space != "sRGB":
+                data[name] = srgb16(value)
+    source = capture_source(data.get("input_image"), data.get("image_source"))
     reference = None
     if operation in ("blend", "transfer"):
         if data.get("color_reference") is None:
@@ -148,21 +161,11 @@ def capture_assets(data, manager, models=None):
             "This native operation requires encoded sRGB; convert color explicitly first."
         )
     if operation == "text-overlay":
-        if source.dtype != "uint8":
-            raise ValueError(
-                "Native text overlays require an 8-bit sRGB source; make an explicit working copy first."
-            )
+        font_for(values["color_text"])  # Refused here when no font can write it.
         pixel_size = max(1, round(values["color_text_font_size"] / 100 * source.size[1]))
         if pixel_size > 512 or pixel_size * len(values["color_text"]) > 262144:
             raise ValueError(
                 "Text overlay font work is too large; reduce text length or font size."
-            )
-    if operation == "morphology":
-        passes = 1 if values["color_morphology_operation"] in ("erode", "dilate") else 2
-        work = source.size[0] * source.size[1] * values["color_morphology_kernel"] ** 2 * passes
-        if work > MAX_MORPHOLOGY_WORK:
-            raise ValueError(
-                "Native morphology exceeds the 64-million-sample work budget; reduce image or kernel size."
             )
     for frame in (source, reference):
         if frame is None:
@@ -261,6 +264,37 @@ def worker_data(data):
     return common(result)
 
 
+def morphology(pixels, operation, size):
+    """ComfyUI's Morphology node with a square of ``size``: the same pixels, in a time that
+    does not grow with the square."""
+    import cv2
+    import numpy as np
+
+    square = np.ones((size, size), np.uint8)
+
+    # For an even size the square reaches one pixel further to one side: the other one for
+    # the lightest pixels than for the darkest.
+    def lightest(image):
+        return cv2.dilate(image, square, anchor=((size - 1) // 2,) * 2)
+
+    def darkest(image):
+        return cv2.erode(image, square, anchor=(size // 2,) * 2)
+
+    if operation == "erode":
+        return darkest(pixels)
+    if operation == "dilate":
+        return lightest(pixels)
+    if operation == "open":
+        return lightest(darkest(pixels))
+    if operation == "close":
+        return darkest(lightest(pixels))
+    if operation == "gradient":
+        return lightest(pixels) - darkest(pixels)
+    if operation == "top_hat":
+        return pixels - lightest(darkest(pixels))
+    return darkest(lightest(pixels)) - pixels
+
+
 def process(owner, data, manager, check_cancelled):
     import numpy as np
     import torch
@@ -287,9 +321,8 @@ def process(owner, data, manager, check_cancelled):
             check_cancelled,
             policy=policy,
             transfer=operation == "transfer",
-            finishing=operation
-            if operation in ("text-overlay", "morphology", "sdr-to-hdr")
-            else None,
+            finishing=operation if operation in ("text-overlay", "sdr-to-hdr") else None,
+            text=values["color_text"],
         )
         with torch.device(policy.device), torch.inference_mode():
             source = (
@@ -301,6 +334,8 @@ def process(owner, data, manager, check_cancelled):
                 else None
             )
             if operation == "blend":
+                if reference.shape[1:3] != source.shape[1:3]:
+                    reference = cover(reference, width, height)
                 result = ops.Blend.execute(
                     source[..., :3],
                     reference[..., :3],
@@ -330,11 +365,13 @@ def process(owner, data, manager, check_cancelled):
                     values["color_text_outline"],
                 )[0]
             elif operation == "morphology":
-                result = ops.Morphology.execute(
-                    source[..., :3],
-                    values["color_morphology_operation"],
-                    values["color_morphology_kernel"],
-                )[0]
+                result = torch.from_numpy(
+                    morphology(
+                        source[0, ..., :3].cpu().numpy(),
+                        values["color_morphology_operation"],
+                        values["color_morphology_kernel"],
+                    )
+                )[None]
             else:
                 result = ops.ImageSDRToHDR.execute(
                     source[..., :3],
@@ -362,7 +399,8 @@ def process(owner, data, manager, check_cancelled):
         return result[0].detach().cpu().float().numpy().copy()
 
     host_reason = {
-        "text-overlay": "The native text overlay uses Pillow's bundled-font renderer on host images.",
+        "text-overlay": "The native text overlay uses Pillow on host images.",
+        "morphology": "OpenCV's fast morphology runs on host images.",
         "quantize": "The native palette quantizer requires NumPy/Pillow host images.",
     }.get(operation)
     execution = run_utility(
@@ -382,7 +420,7 @@ def process(owner, data, manager, check_cancelled):
         has_icc_profile=request.source.has_icc_profile,
         reference_sha256=request.reference.source_sha256 if request.reference else None,
         reference_size=list(request.reference.size) if request.reference else None,
-        frame="oriented source frame; native bicubic center crop fits the reference"
+        frame="oriented source frame; bicubic center crop fits the reference"
         if operation == "blend" and request.reference.size != request.source.size
         else "oriented source frame; no implicit reference resize or crop",
         alpha="native source-over glyph alpha union; alpha outside glyphs unchanged"
@@ -392,13 +430,13 @@ def process(owner, data, manager, check_cancelled):
         compute=execution.metadata(),
         color_policy="native sRGB to Rec.2020 HLG expansion; EXR writer receives HDR input"
         if operation == "sdr-to-hdr"
-        else "native encoded samples; no ICC or color-space conversion",
+        else "encoded sRGB samples; a foreign ICC profile is converted to sRGB first",
         output_precision=(
             "RGB palette uses native uint8 quantization; alpha float samples preserved"
             if operation == "quantize"
-            else "native bundled-default-font RGBA8 glyph layer on explicit sRGB8 source; native glyph alpha union"
+            else "native RGBA8 glyph layer on the sRGB source; native glyph alpha union"
             if operation == "text-overlay"
-            else "native Kornia float32 RGB morphology; source alpha retained"
+            else "float32 RGB morphology with a square; source alpha retained"
             if operation == "morphology"
             else "native float32 Rec.2020 HLG; EXR codec stores scene-linear samples"
             if operation == "sdr-to-hdr"

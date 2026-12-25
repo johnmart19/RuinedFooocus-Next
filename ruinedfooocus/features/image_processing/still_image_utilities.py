@@ -51,16 +51,26 @@ def read_adjustment_source(value):
         needs_preview,
         read_image,
     )
+    from ruinedfooocus.features.gallery.editing_workflow import working_image
+    from ruinedfooocus.features.image_processing.source_precision import (
+        PLAIN_MODES,
+        precise,
+        to_srgb,
+    )
 
     path = Path(value)
     if not path.is_file() or not 0 < path.stat().st_size <= MAX_BYTES:
         raise ValueError("Choose a bounded existing still image.")
     if path.suffix.lower() in STILL_SUFFIXES and needs_preview(path):
-        return read_image(path)
+        if precise(path):
+            return read_image(path)
+        return working_image(path)[0]
     with Image.open(path) as image:
         if getattr(image, "n_frames", 1) != 1 or not 0 < image.width * image.height <= MAX_PIXELS:
             raise ValueError("Choose one still image of at most 16 megapixels.")
-        return ImageOps.exif_transpose(image).convert("RGBA").copy()
+        if image.mode in PLAIN_MODES or image.mode == "CMYK":
+            return to_srgb(ImageOps.exif_transpose(image)).copy()
+    return working_image(path)[0]  # 16-bit and floating-point TIFF.
 
 
 def active_adjustment_images(kind, data):

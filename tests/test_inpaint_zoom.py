@@ -3,7 +3,7 @@
 import unittest
 from unittest import mock
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from ruinedfooocus.features.generation import comfy_templates
 from ruinedfooocus.features.image_editing import inpaint_zoom, lora_blocks
@@ -37,6 +37,15 @@ class ZoomTests(unittest.TestCase):
         self.assertEqual(seam.size, (box[2] - box[0], box[3] - box[1]))
         self.assertEqual(seam.getpixel((0, 0)), 0)
         self.assertGreater(seam.getpixel((950 - box[0], 950 - box[1])), 250)
+
+    def test_a_mask_grows_in_one_step_as_in_many_small_ones(self):
+        mask = painted((160, 120), (0, 0, 9, 9), (70, 40, 90, 80), (150, 100, 159, 119))
+        for grow in (0, 3, 4, 20, 63, 128):
+            slow = mask.point(lambda value: 255 if value > 127 else 0)
+            for _ in range(grow // 4):
+                slow = slow.filter(ImageFilter.MaxFilter(9))
+            with self.subTest(grow=grow):
+                self.assertEqual(inpaint_zoom._painted(mask, grow).tobytes(), slow.tobytes())
 
     def test_new_sides_drop_a_shoulder_and_keep_a_horizon(self):
         picture = Image.new("RGB", (200, 200), (210, 210, 220))

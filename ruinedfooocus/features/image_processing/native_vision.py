@@ -391,6 +391,7 @@ def process(owner, data, manager, check_cancelled):
                 masks, segment_boxes = sam_prompts.detect(
                     model, owner._native_vision[3], pixels, data, check_cancelled
                 )
+                nothing_found = not bool((masks > 0.5).any())
                 segment_outputs = sam_prompts.render(
                     masks,
                     image,
@@ -417,6 +418,7 @@ def process(owner, data, manager, check_cancelled):
                 output_count=len(segment_outputs),
                 mask_order="native-sam3",
                 detected_boxes=segment_boxes,
+                empty=nothing_found,
             )
             if data.get("segment_individual_masks"):
                 data["native_vision_source"]["instance_count"] = len(segment_outputs)

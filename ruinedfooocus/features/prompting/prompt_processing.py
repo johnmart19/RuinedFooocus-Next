@@ -35,6 +35,17 @@ def get_promptlist(gen_data):
     return split_prompt_batch(gen_data["prompt"])
 
 
+def without_separator(before, after):
+    """The text around an empty wildcard choice without its comma and doubled space."""
+    if not before.strip() or before.rstrip().endswith(","):
+        after = after.lstrip(" \t,")
+    elif before.endswith(" "):
+        after = after.lstrip(" \t")
+    if not after.strip() or after[:1] in "\r\n":
+        before = before.rstrip(" \t,")
+    return before, after
+
+
 def process_wildcards(wildcard_text, directory=None, *, _stack=()):
     from ruinedfooocus.features.prompting.wildcards import wildcard_files, wildcard_choices
 
@@ -216,7 +227,10 @@ def process_wildcards(wildcard_text, directory=None, *, _stack=()):
             random_choice = process_wildcards(
                 random_choice, directory, _stack=(*_stack, placeholder)
             )
-        wildcard_text = wildcard_text.replace(f"__{placeholder}__", random_choice, 1)
+        before, _, after = wildcard_text.partition(f"__{placeholder}__")
+        if not random_choice:
+            before, after = without_separator(before, after)
+        wildcard_text = before + random_choice + after
 
     return wildcard_text
 
@@ -322,6 +336,8 @@ def process_prompt(style, prompt, negative, gen_data=None):
     # wildcards
     if "__" in p_txt:
         p_txt = process_wildcards(p_txt)
+    if "__" in (n_txt or ""):
+        n_txt = process_wildcards(n_txt)
 
     # apply auto negative prompt if enabled
     if "auto_negative" in gen_data and gen_data["auto_negative"]:

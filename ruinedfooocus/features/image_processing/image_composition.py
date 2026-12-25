@@ -352,7 +352,12 @@ def _fit(image, size, *, background, check_cancelled):
     from PIL import Image, ImageOps
 
     check_cancelled()
-    fitted = ImageOps.contain(image, size, Image.Resampling.LANCZOS)
+    scale = min(size[0] / image.width, size[1] / image.height)
+    if min(image.size) * scale < 1:  # A strip thinner than a pixel stays one pixel thick.
+        thick = tuple(max(1, round(side * scale)) for side in image.size)
+        fitted = image.resize(thick, Image.Resampling.LANCZOS)
+    else:
+        fitted = ImageOps.contain(image, size, Image.Resampling.LANCZOS)
     left, top = (size[0] - fitted.width) // 2, (size[1] - fitted.height) // 2
     canvas = Image.new(image.mode, size, background)
     canvas.paste(fitted, (left, top))
@@ -414,7 +419,9 @@ def process(data, check_cancelled):
             source = ops.from_pil(layer)
             selection = torch.from_numpy(np.array(fitted_mask, dtype=np.float32) / 255)[None]
             x, y = values["composition_x"], values["composition_y"]
-            if values["composition_mode"] == "masked":
+            # A cutout in the painted area is laid over the base: its holes show the base.
+            cutout = bool((source[..., 3] < 1).any())
+            if values["composition_mode"] == "masked" and not cutout:
                 output = ops.masked(None, destination, source, x, y, False, selection)[0][0]
                 operation = "ImageCompositeMasked.execute"
             else:
@@ -429,7 +436,9 @@ def process(data, check_cancelled):
                     1 - source_alpha,
                     destination[..., :3],
                     1 - destination[..., 3],
-                    values["composition_mode"],
+                    "SRC_OVER"
+                    if cutout and values["composition_mode"] == "masked"
+                    else values["composition_mode"],
                 )
                 output = torch.cat((rgb, (1 - inverted).unsqueeze(-1)), dim=-1)[0]
                 operation = "PorterDuffImageComposite.execute"

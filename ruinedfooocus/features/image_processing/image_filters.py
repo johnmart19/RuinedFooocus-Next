@@ -84,6 +84,7 @@ def process(owner, data, manager, check_cancelled):
     import numpy as np
     import torch
     from PIL import Image
+    from ruinedfooocus.features.image_processing.alpha_scale import filled
     from ruinedfooocus.features.image_processing.depth_utilities import kind_from, native_call
     from ruinedfooocus.features.image_processing.native_image_formats import advanced_output
 
@@ -105,7 +106,20 @@ def process(owner, data, manager, check_cancelled):
             arguments = [tensor, options["filter_radius"], options["filter_sigma"]]
             if request.kind == "image-sharpen":
                 arguments.append(options["filter_strength"])
+            if source.has_alpha and pixels[..., 3].min() < 255:
+                seen = torch.from_numpy(pixels[..., 3:].copy()).float().div_(255).unsqueeze(0)
+                if request.kind == "image-sharpen":
+                    arguments[0] = filled(tensor, seen, options["filter_radius"])
+                else:
+                    arguments[0] = torch.cat((tensor * seen, seen), dim=-1)
             output = native_call(check_cancelled, node.execute, *arguments)[0]
+            if output.shape[-1] == 4:
+                # The color of a blurred place is that of what is seen around it.
+                weight = output[..., 3:]
+                near = weight > 1e-4
+                output = torch.where(
+                    near, output[..., :3] / torch.where(near, weight, 1), tensor.to(output)
+                )
         else:
             from comfy_extras.nodes_dataset import AdjustBrightnessNode, AdjustContrastNode
 

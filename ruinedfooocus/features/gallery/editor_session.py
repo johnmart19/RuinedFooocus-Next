@@ -25,7 +25,7 @@ _LOCK = threading.RLock()
 _STORES = {}
 _SESSION_ID = re.compile(r"[0-9a-f]{32}")
 # Pictures the Editor writes beside the manifests: a painted canvas and a selection.
-_OWN_FILE = re.compile(r"(?:paint|mask)-[0-9a-f]{32}\.png")
+_OWN_FILE = re.compile(r"(?:paint|mask)-[0-9a-f]{32}\.(?:png|exr)")
 _ARTIFACT_ID = re.compile(r"(?:image|mask)_[0-9a-f]{32}")
 
 
@@ -526,7 +526,7 @@ class EditorSessionStore:
         try:
             old = [
                 path
-                for path in self.root.glob("*.png")
+                for path in self.root.iterdir()
                 if _OWN_FILE.fullmatch(path.name)
                 and path.stat().st_mtime < self.clock() - self.ttl_seconds
             ]

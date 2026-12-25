@@ -38,6 +38,7 @@ def random_prompt(options, checkpoint=None):
 
     from .build_dynamic_prompt import build_dynamic_prompt
     from .prompt_formats import AUTO, engine_mode, finalize, format_for
+    from .wording import typed_pieces
 
     name = options.get("preset") or "Standard"
     # A named preset applies its own values inside the generator; a changed option
@@ -48,6 +49,7 @@ def random_prompt(options, checkpoint=None):
     enhance = options.get("prompt_enhance") or shared.settings.default_settings.get(
         "OBP_promptenhance", "none"
     )
+    subject = (options.get("subject") or "").strip() or None
     prompt = build_dynamic_prompt(
         value("insanitylevel"),
         value("subject"),
@@ -75,6 +77,6 @@ def random_prompt(options, checkpoint=None):
         engine_mode(fmt),
         OneButtonPresets.CUSTOM_OBP if changed else name,
         enhance,
-        subject_override=(options.get("subject") or "").strip() or None,
+        subject_override=subject,
     )
-    return finalize(prompt, fmt)
+    return finalize(prompt, fmt, typed_pieces(subject or value("givensubject") or ""))

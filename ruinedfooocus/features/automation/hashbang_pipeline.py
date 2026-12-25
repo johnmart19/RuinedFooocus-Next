@@ -177,8 +177,11 @@ class pipeline:
                 import pygit2
 
                 repo = pygit2.Repository(".")
-                print(f"#!: Switching to branch {data}. Please restart.")
                 try:
+                    if repo.status(untracked_files="no"):
+                        raise ValueError(
+                            "Some files of this checkout were changed. Nothing was done."
+                        )
                     remote_ref = f"origin/{data}"
                     remote_branch = repo.lookup_branch(remote_ref, pygit2.GIT_BRANCH_REMOTE)
                     local_branch = repo.lookup_branch(data)
@@ -190,8 +193,8 @@ class pipeline:
                         local_branch = repo.create_branch(data, commit)
                         local_branch.upstream = remote_branch
 
-                    repo.set_head(local_branch.name)
-                    repo.checkout_head()
+                    repo.checkout(local_branch)  # The files first, then HEAD.
+                    print(f"#!: Switched to branch {data}. Please restart.")
                 except Exception as e:
                     import traceback
 

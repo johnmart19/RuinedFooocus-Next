@@ -44,10 +44,10 @@ struct Image
     std::vector<uint8_t> rgba;
 };
 
-static Image readRaw(const char* path)
+static Image readRaw(const wchar_t* path)
 {
     Image image;
-    FILE* f = std::fopen(path, "rb");
+    FILE* f = _wfopen(path, L"rb");
     if (!f) fail("open input");
     char magic[4];
     if (std::fread(magic, 1, 4, f) != 4 || std::memcmp(magic, "RFI1", 4)) fail("input magic");
@@ -59,9 +59,9 @@ static Image readRaw(const char* path)
     return image;
 }
 
-static void writeRaw(const char* path, const Image& image)
+static void writeRaw(const wchar_t* path, const Image& image)
 {
-    FILE* f = std::fopen(path, "wb");
+    FILE* f = _wfopen(path, L"wb");
     if (!f) fail("open output");
     std::fwrite("RFI1", 1, 4, f);
     std::fwrite(&image.w, 4, 1, f);
@@ -265,15 +265,18 @@ struct Gpu
     }
 };
 
-int main(int argc, char** argv)
+// Wide arguments: a folder can have letters outside the Windows code page.
+int wmain(int argc, wchar_t** argv)
 {
     if (argc < 5) fail("usage: fsr_still in.raw out.raw outW outH [frames] [sign] [version] [sharpness]");
     const Image source = readRaw(argv[1]);
-    const uint32_t outW = uint32_t(std::atoi(argv[3])), outH = uint32_t(std::atoi(argv[4]));
-    int frames = argc > 5 ? std::atoi(argv[5]) : 0;
-    const float sign = argc > 6 ? float(std::atof(argv[6])) : 1.0f;
-    const std::string wanted = argc > 7 ? argv[7] : "";
-    const float sharpness = argc > 8 ? float(std::atof(argv[8])) : -1.0f;
+    const uint32_t outW = uint32_t(_wtoi(argv[3])), outH = uint32_t(_wtoi(argv[4]));
+    int frames = argc > 5 ? _wtoi(argv[5]) : 0;
+    const float sign = argc > 6 ? float(_wtof(argv[6])) : 1.0f;
+    std::string wanted;  // a version number, plain ASCII
+    if (argc > 7)
+        for (const wchar_t* c = argv[7]; *c; ++c) wanted.push_back(char(*c));
+    const float sharpness = argc > 8 ? float(_wtof(argv[8])) : -1.0f;
     if (outW < source.w || outH < source.h) fail("output must not be smaller than the input");
 
     std::vector<float> srgbRgb(size_t(source.w) * source.h * 3);

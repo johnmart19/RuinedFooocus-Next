@@ -442,7 +442,7 @@ def display_image(path, cache):
     if not needs_preview(path):
         return path
     stat = path.stat()
-    identity = f"{path.resolve()}:{stat.st_size}:{stat.st_mtime_ns}:{stat.st_ctime_ns}"
+    identity = f"{path.resolve()}:{stat.st_size}:{stat.st_mtime_ns}:{stat.st_ctime_ns}:full"
     target = (
         Path(cache)
         / "native-image-previews"
@@ -455,8 +455,9 @@ def display_image(path, cache):
     if imported.color_space == "linear":
         from comfy_execution.preview_tonemap import linear_to_preview
 
-        # The native preview performs display tone mapping; stored pixels stay untouched.
-        preview = linear_to_preview(pixels)
+        # The native preview performs display tone mapping; stored pixels stay untouched. At
+        # the full size: the Editor paints on this copy.
+        preview = linear_to_preview(pixels, MAX_PIXELS)
     else:
         pixels = convert_color(pixels, imported.color_space, "sRGB")
         array = (pixels.clamp(0, 1).numpy() * 255).astype(np.uint8)

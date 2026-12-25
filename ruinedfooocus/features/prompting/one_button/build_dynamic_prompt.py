@@ -23,6 +23,11 @@ from ruinedfooocus.features.prompting.one_button.random_functions import (
 
 
 from ruinedfooocus.features.prompting.one_button.one_button_presets import OneButtonPresets
+from ruinedfooocus.features.prompting.one_button.wording import (
+    fix_articles,
+    hold_text,
+    typed_pieces,
+)
 
 OBPresets = OneButtonPresets()
 
@@ -1501,12 +1506,13 @@ def build_dynamic_prompt(
     generateoveralladdition = bool(overalladditionlist) and not specialmode
     generateimagetype = bool(imagetypelist) and not specialmode and generateimagetype
 
+    # What the user typed for the subject and the outfit is never repaired.
+    typed = typed_pieces(givensubject) + typed_pieces(overrideoutfit)
+
     # Smart subject logic
     givensubjectlist = []
 
     if givensubject != "" and smartsubject == True:
-        givensubject = givensubject.lower()
-
         # Remove any list that has a matching word in the list
         # Remove any list/logic with keywords, such as:
         # wearing, bodytype, pose, location, hair, background
@@ -1677,7 +1683,7 @@ def build_dynamic_prompt(
     # given subject subject override :p
     subjectingivensubject = False
     if "subject" in list(map(str.lower, givensubjectlist)) and smartsubject == True:
-        givensubjectpromptlist = givensubject.split("subject")
+        givensubjectpromptlist = re.split("subject", givensubject, flags=re.I)
         subjectingivensubject = True
 
     completeprompt = ""
@@ -2434,7 +2440,7 @@ def build_dynamic_prompt(
                 )
 
                 # clean it up
-                completeprompt = cleanup(completeprompt, advancedprompting, insanitylevel)
+                completeprompt = cleanup(completeprompt, advancedprompting, insanitylevel, typed)
 
                 return completeprompt
 
@@ -2479,8 +2485,8 @@ def build_dynamic_prompt(
                 "-tokensubtype-", random.choice(tokinatorsubtype)
             )
 
-            if "subject" in givensubject and smartsubject:
-                givensubject = givensubject.replace("subject", "-token-")
+            if smartsubject:
+                givensubject = re.sub("subject", "-token-", givensubject, flags=re.I)
 
             if givensubject == "" and overrideoutfit == "":
                 completeprompt = completeprompt.replace("-subject-", "-token-")
@@ -4968,23 +4974,24 @@ def build_dynamic_prompt(
     completeprompt = completeprompt.replace("-tempnewwords-", "")
 
     # clean it up
-    completeprompt = cleanup(completeprompt, advancedprompting, insanitylevel)
+    completeprompt = cleanup(completeprompt, advancedprompting, insanitylevel, typed)
 
     # Split it up for support for prompt_g (subject) and prompt_l (style)
     if "@@@" in completeprompt and prompt_g_and_l == True:
         promptlist = completeprompt.split("@@@")
-        prompt_g = cleanup(promptlist[1], advancedprompting, insanitylevel)
+        prompt_g = cleanup(promptlist[1], advancedprompting, insanitylevel, typed)
         prompt_l = cleanup(
             (promptlist[0] + ", " + promptlist[2]).replace("of a", ""),
             advancedprompting,
             insanitylevel,
+            typed,
         )
     if "@@@" in completeprompt and llamaprompter == True:
         # load_models()
         promptlist = completeprompt.split("@@@")
-        subjectprompt = cleanup(promptlist[1], advancedprompting, insanitylevel)
-        startprompt = cleanup(promptlist[0], advancedprompting, insanitylevel)
-        endprompt = cleanup(promptlist[2], advancedprompting, insanitylevel)
+        subjectprompt = cleanup(promptlist[1], advancedprompting, insanitylevel, typed)
+        startprompt = cleanup(promptlist[0], advancedprompting, insanitylevel, typed)
+        endprompt = cleanup(promptlist[2], advancedprompting, insanitylevel, typed)
         scene = ", ".join(part for part in (startprompt, subjectprompt, endprompt) if part.strip())
         llamapromptresult = (enhancer or enhance_prompt)(scene, prompt_model, enhancement_focus)
         completeprompt = llamapromptresult
@@ -4998,7 +5005,7 @@ def build_dynamic_prompt(
     completeprompt = completeprompt.replace("@@@ ", " ")
     completeprompt = completeprompt.replace(" @@@", " ")
     completeprompt = completeprompt.replace("@@@", " ")
-    completeprompt = cleanup(completeprompt, advancedprompting, insanitylevel)
+    completeprompt = cleanup(completeprompt, advancedprompting, insanitylevel, typed)
 
     # just for me, some fun with posting fake dev messages (ala old sim games)
     if random.randint(1, 50) == 1:
@@ -6861,7 +6868,13 @@ def replace_match(match):
     return words[0]
 
 
-def cleanup(completeprompt, advancedprompting, insanitylevel=5):
+# The generator adds an s to a word for several of them.
+_VES = re.compile(r"\b(\w*(?:wol|el|dwar|thie|lea|loa|cal|scar|hoo|hal))fs\b", re.I)
+
+
+def cleanup(completeprompt, advancedprompting, insanitylevel=5, typed=()):
+    """Repair the grammar and separators the generator leaves; ``typed`` pieces stay as is."""
+    completeprompt, put_back = hold_text(completeprompt, typed)
 
     # This part is turned off, will bring it back later as an option
 
@@ -6917,28 +6930,23 @@ def cleanup(completeprompt, advancedprompting, insanitylevel=5):
 
     while "  " in completeprompt:
         completeprompt = re.sub(r"  ", " ", completeprompt)
-    completeprompt = re.sub(r"a The", "The", completeprompt)
-    completeprompt = re.sub(r"the the", "the", completeprompt)
+    completeprompt = re.sub(r"\ba The\b", "The", completeprompt)
+    completeprompt = re.sub(r"\bthe the\b", "the", completeprompt)
     completeprompt = re.sub(r", ,", ",", completeprompt)
     completeprompt = re.sub(r",,", ",", completeprompt)
 
-    completeprompt = re.sub(r", of a", " of a", completeprompt)
-    completeprompt = re.sub(r"of a,", "of a", completeprompt)
-    completeprompt = re.sub(r"of a of a", "of a", completeprompt)
+    completeprompt = re.sub(r", of (an?)\b", r" of \1", completeprompt)
+    completeprompt = re.sub(r"\bof (an?),", r"of \1", completeprompt)
+    completeprompt = re.sub(r"\bof a of a\b", "of a", completeprompt)
     completeprompt = re.sub(r" a a ", " a ", completeprompt)
 
-    # a / an
-    completeprompt = re.sub(r" a a", " an a", completeprompt)
-    completeprompt = re.sub(r" a e", " an e", completeprompt)
-    completeprompt = re.sub(r" a i", " an i", completeprompt)
-    completeprompt = re.sub(r" a u", " an u", completeprompt)
-    completeprompt = re.sub(r" a o", " an o", completeprompt)
+    completeprompt = fix_articles(completeprompt)
 
-    completeprompt = re.sub(r"art art", "art", completeprompt)
-    completeprompt = re.sub(r"Art art", "art", completeprompt)
-    completeprompt = re.sub(r"lighting lighting", "lighting", completeprompt)
-    completeprompt = re.sub(r"Lighting lighting", "lighting", completeprompt)
-    completeprompt = re.sub(r"light lighting", "light", completeprompt)
+    completeprompt = re.sub(r"\bart art\b", "art", completeprompt)
+    completeprompt = re.sub(r"\bArt art\b", "art", completeprompt)
+    completeprompt = re.sub(r"\blighting lighting\b", "lighting", completeprompt)
+    completeprompt = re.sub(r"\bLighting lighting\b", "lighting", completeprompt)
+    completeprompt = re.sub(r"\blight lighting\b", "light", completeprompt)
     completeprompt = re.sub(r"-artiststyle- art,", "", completeprompt)
     completeprompt = re.sub(r"-artiststyle- art", "", completeprompt)
     completeprompt = re.sub(r"-artiststyle-", "", completeprompt)
@@ -6946,47 +6954,34 @@ def cleanup(completeprompt, advancedprompting, insanitylevel=5):
     completeprompt = re.sub(r"-artistdescription-", "", completeprompt)
     completeprompt = re.sub(r"- art ", "", completeprompt)
 
-    completeprompt = re.sub(r"anime anime", "anime", completeprompt)
-    completeprompt = re.sub(r"anime, anime", "anime", completeprompt)
+    completeprompt = re.sub(r"\banime anime\b", "anime", completeprompt)
+    completeprompt = re.sub(r"\banime, anime\b", "anime", completeprompt)
 
-    completeprompt = re.sub(r"shot shot", "shot", completeprompt)
+    completeprompt = re.sub(r"\bshot shot\b", "shot", completeprompt)
 
-    completeprompt = re.sub(r"a his", "his", completeprompt)
-    completeprompt = re.sub(r"a her", "her", completeprompt)
-    completeprompt = re.sub(r"they is", "they are", completeprompt)
-    completeprompt = re.sub(r"they has", "they have", completeprompt)
+    completeprompt = re.sub(r"\ba (?=(?:his|her)\b)", "", completeprompt)
+    completeprompt = re.sub(r"\bthey is\b", "they are", completeprompt)
+    completeprompt = re.sub(r"\bthey has\b", "they have", completeprompt)
 
     # some space tricks
     completeprompt = re.sub(r"- shaped", "-shaped", completeprompt)
     completeprompt = re.sub(r"echa- ", "echa-", completeprompt)
     completeprompt = re.sub(r"style -", "style-", completeprompt)
-    completeprompt = re.sub(r", as a", " as a", completeprompt)
+    completeprompt = re.sub(r", as (an?)\b", r" as \1", completeprompt)
 
     # small fix for multisubject thing
-    completeprompt = re.sub(r"a 2", "2", completeprompt)
-    completeprompt = re.sub(r"a 3", "3", completeprompt)
-    completeprompt = re.sub(r"a 4", "4", completeprompt)
-    completeprompt = re.sub(r"a 5", "5", completeprompt)
+    completeprompt = re.sub(r"\ba (?=[2-5]\b(?![-.:]))", "", completeprompt)
 
     # clean up some hacky multiples with adding a s to the end
-    completeprompt = re.sub(r"fs ", "ves ", completeprompt)
-    completeprompt = re.sub(r"fs,", "ves,", completeprompt)
-    completeprompt = re.sub(r"sss ", "ss ", completeprompt)
-    completeprompt = re.sub(r"sss,", "ss,", completeprompt)
-    completeprompt = re.sub(r" Mans", " Men,", completeprompt)
-    completeprompt = re.sub(r" mans", " men", completeprompt)
-    completeprompt = re.sub(r" Womans,", " Women", completeprompt)
-    completeprompt = re.sub(r" womans,", " women,", completeprompt)
-    completeprompt = re.sub(r"\(Mans", "(Men,", completeprompt)
-    completeprompt = re.sub(r"\(mans", "(men", completeprompt)
-    completeprompt = re.sub(r"\(Womans", "(Women", completeprompt)
-    completeprompt = re.sub(r"\(womans", "(women", completeprompt)
+    completeprompt = re.sub(r"sss\b", "ss", completeprompt)
+    completeprompt = _VES.sub(r"\1ves", completeprompt)
+    completeprompt = re.sub(r"(?<!Le )\b(M|m|Wom|wom)ans\b", r"\1en", completeprompt)
 
     completeprompt = re.sub(r"-sameothersubject-", "it", completeprompt)
     completeprompt = re.sub(r"-samehumansubject-", "the person", completeprompt)
 
     completeprompt = re.sub(r"(?<!\()\s?\(", " (", completeprompt)
-    completeprompt = re.sub(r"\)(?![\s)])", ") ", completeprompt)
+    completeprompt = re.sub(r"\)(?![\s),.])", ") ", completeprompt)
 
     # Move the extracted LoRA's to the end of completeprompt
     # completeprompt += " " + " ".join(allLoRA)
@@ -6997,9 +6992,7 @@ def cleanup(completeprompt, advancedprompting, insanitylevel=5):
     completeprompt = completeprompt.replace("., ", ". ")
     completeprompt = completeprompt.replace(". . ", ". ")
 
-    completeprompt = completeprompt.strip(", ")
-
-    return completeprompt
+    return put_back(completeprompt.strip(", "))
 
 
 def custom_or(values, insanitylevel=5):
