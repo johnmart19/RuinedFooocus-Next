@@ -28,6 +28,19 @@ def hires_upscaler_choices():
     ]
 
 
+def takes_steps(model, workflow=""):
+    """Whether the refining pass runs the Hires steps. A workflow that samples through
+    SamplerCustom refines with the end of its own schedule, and the number changes nothing."""
+    from ruinedfooocus.features.generation import comfy_templates
+
+    try:
+        template = workflow or comfy_templates.template_for(model)
+        nodes = comfy_templates.workflow(template).prompt.values()
+        return any(node["class_type"] == "KSampler" for node in nodes)
+    except Exception:  # Without ComfyUI's data the control stays.
+        return True
+
+
 def resolve_hires_upscaler(selection):
     """Return (name, native_scale) for a pixel hires upscaler, or (None, 1) for Latent."""
     if selection in (None, "", HIRES_UPSCALER_LATENT, "Off"):

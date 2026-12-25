@@ -48,6 +48,10 @@ def run(patterns, *, root=ROOT, timeout=900):
             HF_HUB_OFFLINE="1",
             TRANSFORMERS_OFFLINE="1",
         )
+        sys.path.insert(0, str(ROOT))
+        from ruinedfooocus.packaging.cpu_threads import limit_threads
+
+        limit_threads(environment)  # As RF itself starts: Linux took 10 times as long.
         return subprocess.run(
             [sys.executable, "-c", RUNNER.format(patterns=list(patterns))],
             cwd=root,

@@ -52,6 +52,7 @@ const PLAIN: Record<string, string> = {
     "Higher ignores short drops in the voice.",
   "Extend offline VAD segments on each side; milliseconds rounded to the nearest 10 ms.":
     "Room kept before and after the speech.",
+  "0 is greedy decoding.": "0 always picks the most likely word; higher varies more.",
   "Flow denoising steps.": "More steps sound cleaner and take longer.",
   "Maximum codepoints per text chunk before synthesis.":
     "The longest piece of text it speaks at once, in letters.",

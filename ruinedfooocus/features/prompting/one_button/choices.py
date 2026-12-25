@@ -115,11 +115,6 @@ imagetypes = [
 ]
 genders = ["all", "male", "female"]
 
-promptenhancelist = [
-    ("None", "none"),
-    ("Local chat model", "llama"),
-]
-
 generatevehicle = True
 generateobject = True
 generatefood = True
@@ -425,7 +420,6 @@ def options():
         artists=list(artists),
         image_types=list(imagetypes),
         genders=list(genders),
-        prompt_enhancements=list(promptenhancelist),
         formats=[{"label": label, "value": value} for label, value in FORMAT_CHOICES],
         presets=[presets.RANDOM_PRESET_OBP, *presets.opb_presets, presets.CUSTOM_OBP],
         own_presets=presets.own_names(),

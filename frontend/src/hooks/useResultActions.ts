@@ -64,7 +64,7 @@ export function useResultActions() {
           "error",
           t("Could not save {name}: {reason}", {
             name: fileName(file),
-            reason: err instanceof Error ? err.message : String(err),
+            reason: t(err instanceof Error ? err.message : String(err)),
           }),
         );
       }
@@ -81,7 +81,7 @@ export function useResultActions() {
             "error",
             t("Could not save {name}: {reason}", {
               name: failedName(outcome.failed),
-              reason: outcome.failed[0].reason,
+              reason: t(outcome.failed[0].reason),
             }),
           );
       } catch (err) {

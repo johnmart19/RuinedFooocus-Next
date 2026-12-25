@@ -64,6 +64,7 @@ import {
   saveVoicePrefs,
   VOICE_SAMPLES,
   type VoicePrefs,
+  withVoiceModel,
   type VoiceStatus,
 } from "@/lib/voicePrefs";
 import { useVoiceInstall } from "@/hooks/useVoiceInstall";
@@ -685,6 +686,7 @@ export const ChatPage: React.FC = () => {
     followRef.current = true;
     setMessages([...historyForApi, { role: "assistant", content: "" }]);
     setStreaming(true);
+    useAppStore.setState({ chatReplying: true });
 
     try {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -876,6 +878,7 @@ export const ChatPage: React.FC = () => {
       // Answered while another page is shown: saved here, or closing RF now would lose it.
       if (useAppStore.getState().activeTab !== "chat") keepChat(messagesRef.current);
       setStreaming(false);
+      useAppStore.setState({ chatReplying: false });
     }
   };
 
@@ -927,7 +930,6 @@ export const ChatPage: React.FC = () => {
     setVoiceStatus(fresh);
     return fresh;
   };
-  const voiceInstall = useVoiceInstall(refreshVoice);
   useEffect(() => {
     let alive = true;
     apiFetch<VoiceStatus>("/api/v1/chat/voice")
@@ -944,6 +946,9 @@ export const ChatPage: React.FC = () => {
     if (audioRef.current) audioRef.current.playbackRate = next.speed;
   };
   // The main language of speech: the chosen one, else the app's.
+  const voiceInstall = useVoiceInstall(refreshVoice, (task, id) =>
+    changeVoicePrefs(withVoiceModel(voicePrefsRef.current, task, id)),
+  );
   const mainLanguage = (prefs: VoicePrefs) =>
     prefs.language === "auto" ? locale.split("-")[0].toLowerCase() : prefs.language;
 

@@ -295,7 +295,13 @@ RF writes its settings, accounts, notes and records whole or not at all. A setti
 that is damaged anyway is kept beside the original as `name.damaged-<time>`, and RF starts
 with its defaults. A damaged Gallery index is made again from your files. Results are sent
 to the disk as soon as they are saved. Unfinished downloads come back paused: **Resume**
-goes on from what is there. A job that was running is over; the page says so.
+goes on from what is there. A job that was running is over; the page says so. A document
+search model of Chat that was damaged is downloaded again with the next question.
+
+When the drive of the output folder is full or read-only, a finished picture, video, sound
+or 3D model is saved to RF's own `outputs` or, when that cannot take it either, to
+`%LOCALAPPDATA%\RuinedFooocus-results` (Linux: `~/.local/share/RuinedFooocus-results`). The
+page shows it and says where it is; the Gallery lists it once you move it to the output folder.
 
 ## Runtime behavior notes
 

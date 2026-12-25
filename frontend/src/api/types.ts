@@ -260,6 +260,8 @@ export interface ModelConfigPayload {
     visions: Record<string, string[]>;
   };
   hires_upscalers?: string[];
+  /** False when the refining pass follows the workflow's own schedule. */
+  hires_steps?: boolean;
   gligen_models?: string[];
   hypernetwork_models?: string[];
   refiner_models?: string[];
@@ -382,6 +384,8 @@ export interface GenerationJob {
   /** What the engine reported besides its files (audio.cpp: speakers, timings). */
   details?: Record<string, unknown> | null;
   error: string | null;
+  /** Something to know about its results: they were saved in another folder. */
+  notice?: string | null;
   created_at: number;
   finished_at: number | null;
 }

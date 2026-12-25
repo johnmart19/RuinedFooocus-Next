@@ -46,7 +46,7 @@ def library_directory(*, acquire=False, progress_callback=None, check_cancelled=
         if not shutil.which("dpkg-deb"):
             raise RuntimeError("Acquiring the native ROCm WSL bridge requires dpkg-deb")
         directory.parent.mkdir(parents=True, exist_ok=True)
-        with TemporaryDirectory(dir=directory.parent) as temporary:
+        with TemporaryDirectory(prefix=".staging-llama-", dir=directory.parent) as temporary:
             archive = Path(temporary) / "bridge.deb"
             digest = hashlib.sha256()
             received = 0

@@ -230,15 +230,27 @@ def only_repeats(text, size=900, window=3000, piece=60):
     return len(tail) >= length and tail[period - length :] == tail[-length:-period]
 
 
+# What rules, table borders and boxes are drawn with ("-----", "|-----|", "\u250c\u2500\u2500\u2500\u2510").
+_LINE_MARK = r"[-=_~*+.#|:\u00b7\u2022\u2026\u2013\u2014\u2500-\u259f]"
+_RULE_END = re.compile(rf"(?:{_LINE_MARK}|\s)+\Z")
+_DRAWN = re.compile(rf"{_LINE_MARK}{{20}}")
+# Longer than any rule or table border on a line: then it is a loop.
+RULE_LENGTH = 400
+
+
 def loop_start(text, window=1500, piece=60, times=3):
     """Where a reply began looping, or None: a long run of emoji or symbols, or the
     same passage of ``piece`` characters coming back ``times`` times at the end."""
-    run = _SYMBOL_RUN.search(text[-window:])
-    if run:
-        return len(text) - min(window, len(text)) + run.start()
+    for run in _SYMBOL_RUN.finditer(text[-window:]):
+        if len(run[0]) >= RULE_LENGTH or not re.fullmatch(rf"{_LINE_MARK}+", run[0]):
+            return len(text) - min(window, len(text)) + run.start()
     if len(text) < piece * 2:
         return None
     tail = text[-piece:]
+    if (rule := _RULE_END.search(text[-window:])) and len(rule[0]) >= piece:
+        # A drawn line: the same mark over and over is what it is made of.
+        if len(rule[0]) < RULE_LENGTH:
+            return None
     recent = text[-window:]
     found, at = [], recent.find(tail)
     while at != -1:  # Overlapping matches count: a loop is often shorter than piece.
@@ -251,6 +263,8 @@ def loop_start(text, window=1500, piece=60, times=3):
     start = len(text) - 1 - period
     while start >= 0 and text[start] == text[start + period]:
         start -= 1
+    if _DRAWN.search(tail) and len(text) - 1 - start < 2 * period + piece:
+        return None  # Borders of a table around rows that differ.
     cut = start + 1 + period
     end = max(text.rfind(mark, 0, cut + 2) for mark in (". ", "! ", "? ", ".\n", "!\n", "?\n"))
     return end + 1 if end > 0 and cut - end < 300 else cut

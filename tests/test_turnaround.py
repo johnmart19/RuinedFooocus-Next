@@ -120,6 +120,17 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(found, [2048, 0, 3072, 1024])
         self.assertEqual(prompt["9"]["inputs"]["image"], "mine.png")
 
+    def test_front_and_back_alone_are_told_from_two_people(self):
+        def face(image, figure):
+            x = (figure.left + figure.right) // 2
+            return image.getpixel((x, figure.top + 40)) == SKIN
+
+        pair = turnaround.front_and_back(sheet(("front", "back")), face)
+        self.assertEqual(set(pair), {"front", "back"})
+        self.assertLess(pair["front"].width, 300)
+        for kinds in (("front", "front"), ("front",), ("front", "side"), ("front", "side", "back")):
+            self.assertIsNone(turnaround.front_and_back(sheet(kinds), face), kinds)
+
     def test_hunyuan3d_gets_a_file_for_each_side(self):
         prompt = {
             side: {"class_type": "LoadImage", "inputs": {"image": f"3d_{side}_image.png"}}

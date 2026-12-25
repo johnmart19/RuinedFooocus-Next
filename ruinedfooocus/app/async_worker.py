@@ -1165,8 +1165,11 @@ def _process(gen_data):
                 folder=folder,
                 extension=media.path.suffix[1:] if media else export_settings["output_format"],
             )
-            dir_path = Path(local_temp_filename).parent
-            dir_path.mkdir(parents=True, exist_ok=True)
+            from ruinedfooocus.core import rescue
+
+            def tell(text):
+                add_result(gen_data["task_id"], "notice", text)
+
             metadata = None
             prompt = (
                 {
@@ -1513,16 +1516,14 @@ def _process(gen_data):
             if media is not None:
                 import shutil
 
-                from ruinedfooocus.core.media_files import flush_result, write_parameters
+                from ruinedfooocus.core.media_files import write_parameters
 
-                try:
-                    shutil.move(str(media.path), str(local_temp_filename))
-                except OSError:
-                    # Half a file from a drive that filled up, never the only copy.
-                    if Path(media.path).exists():
-                        Path(local_temp_filename).unlink(missing_ok=True)
-                    raise
-                flush_result(local_temp_filename)
+                local_temp_filename = rescue.save(
+                    lambda path, made=media.path: shutil.move(str(made), str(path)),
+                    local_temp_filename,
+                    kept=media.path,
+                    tell=tell,
+                )
                 try:
                     write_parameters(local_temp_filename, prompt)
                 except OSError as error:  # The result itself is there.
@@ -1557,7 +1558,13 @@ def _process(gen_data):
                         source.pixels, source.color_space, export_settings["output_color_space"]
                     )
                     prompt.update(export_settings)
-                    write_image(local_temp_filename, pixels, export_settings, prompt)
+                    local_temp_filename = rescue.save(
+                        lambda path, pixels=pixels, options=export_settings, prompt=prompt: (
+                            write_image(path, pixels, options, prompt)
+                        ),
+                        local_temp_filename,
+                        tell=tell,
+                    )
                 else:
                     if advanced_output(export_settings):
                         raise ValueError(
@@ -1566,7 +1573,13 @@ def _process(gen_data):
                     local_temp_filename = x
             elif advanced_output(export_settings):
                 prompt.update(export_settings)
-                write_image(local_temp_filename, x, export_settings, prompt)
+                local_temp_filename = rescue.save(
+                    lambda path, pixels=x, options=export_settings, prompt=prompt: write_image(
+                        path, pixels, options, prompt
+                    ),
+                    local_temp_filename,
+                    tell=tell,
+                )
             else:
                 if not isinstance(x, Image.Image):
                     x = Image.fromarray(x)
@@ -1581,14 +1594,17 @@ def _process(gen_data):
                 else:
                     # Level 4 (see PNG_COMPRESS_LEVEL): the literal keeps this function
                     # self-contained for callers that run it outside this module.
-                    x.save(local_temp_filename, pnginfo=metadata, compress_level=4)
-                    from ruinedfooocus.core.media_files import flush_result
-
-                    flush_result(local_temp_filename)
+                    local_temp_filename = rescue.save(
+                        lambda path, picture=x, info=metadata: picture.save(
+                            path, pnginfo=info, compress_level=4
+                        ),
+                        local_temp_filename,
+                        tell=tell,
+                    )
                     reused_pictures.remember(x, json.dumps(prompt), local_temp_filename)
 
             try:
-                if reused:
+                if reused or not Path(local_temp_filename).is_relative_to(folder):
                     raise _AlreadyInLibrary()
                 metadata = {
                     "parameters": json.dumps(prompt),

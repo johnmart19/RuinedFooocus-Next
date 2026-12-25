@@ -50,7 +50,7 @@ export function QwenRewritePanel({
         )}
       </p>
       <label className="text-xs text-[var(--rf-text-muted)] block">
-        {t("Maximum rewrite tokens")} ({maxTokens})
+        {t("Longest answer (tokens)")} ({maxTokens})
         <input
           type="range"
           min={512}

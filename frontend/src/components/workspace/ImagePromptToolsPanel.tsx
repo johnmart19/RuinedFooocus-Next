@@ -22,7 +22,6 @@ interface ObpOptions {
   artists: string[];
   image_types: string[];
   genders: string[];
-  prompt_enhancements: string[];
   formats: Array<{ label: string; value: string }>;
   presets: string[];
   own_presets: string[];
@@ -34,8 +33,10 @@ const ObpOptionsForm: React.FC<{
   presetValues: Record<string, unknown>;
   overrides: Record<string, unknown>;
   onChange: (field: string, value: unknown) => void;
+  /** A local chat model is installed. */
+  chatModel: boolean;
   t: (text: string) => string;
-}> = ({ options, presetValues, overrides, onChange, t }) => {
+}> = ({ options, presetValues, overrides, onChange, chatModel, t }) => {
   const current = (field: string, presetKey: string, fallback: unknown) =>
     overrides[field] ?? presetValues[presetKey] ?? fallback;
 
@@ -52,7 +53,6 @@ const ObpOptionsForm: React.FC<{
     ["gender", "chosengender", "Gender", options.genders],
     ["artist", "artist", "Artists", options.artists],
     ["image_type", "imagetype", "Image type", options.image_types],
-    ["prompt_enhance", "-", "Prompt enhancement", options.prompt_enhancements],
   ];
 
   // "object - vehicle" names its kind already; only a whole group leaves it open.
@@ -81,7 +81,10 @@ const ObpOptionsForm: React.FC<{
           size="sm"
           value={String(overrides.model_type ?? options.formats[0]?.value ?? "")}
           onChange={(val) => onChange("model_type", val)}
-          options={options.formats.map((f) => ({ value: f.value, label: t(f.label) }))}
+          options={options.formats.map((f, index) => ({
+            value: f.value,
+            label: index ? t(f.label) : t("Fits the chosen model"),
+          }))}
           className="w-full"
         />
       </label>
@@ -94,7 +97,10 @@ const ObpOptionsForm: React.FC<{
               size="sm"
               value={String(current(field, key, choices[0] ?? ""))}
               onChange={(val) => onChange(field, val)}
-              options={choices}
+              options={choices.map((choice) => ({
+                value: choice,
+                label: choice === "all" ? "All" : choice,
+              }))}
               className="w-full"
             />
           </label>
@@ -118,6 +124,16 @@ const ObpOptionsForm: React.FC<{
         />
         <span>{t("Smart subject")}</span>
       </label>
+      {chatModel && (
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={overrides.prompt_enhance === "llama"}
+            onChange={(e) => onChange("prompt_enhance", e.target.checked ? "llama" : "none")}
+          />
+          <span>{t("Let the chat model write it out")}</span>
+        </label>
+      )}
       <CollapsibleSection
         title={t("Your own words")}
         badgeCount={texts.filter(([field]) => overrides[field]).length}
@@ -284,6 +300,7 @@ export const ImagePromptToolsPanel: React.FC<{
                   return next;
                 })
               }
+              chatModel={chatModelsInstalled !== 0}
               t={t}
             />
             <div className="flex gap-1.5 pt-1">

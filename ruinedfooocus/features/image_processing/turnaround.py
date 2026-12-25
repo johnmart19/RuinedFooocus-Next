@@ -204,6 +204,27 @@ def split_views(image, shows_face=_shows_face):
     }
 
 
+def front_and_back(image, shows_face=_shows_face):
+    """{"front", "back"} of a picture with one character from the front and from behind,
+    None for any other. Two people both show their faces."""
+    image = image.convert("RGB")
+    figures, labels = find_shapes(figure_mask(image))
+    if len(figures) != 2:
+        return None
+    front, back = figures
+    alike = 0.8 < front.width / back.width < 1.25 and 0.85 < front.height / back.height < 1.18
+    if not alike or not shows_face(image, front) or shows_face(image, back) is not False:
+        return None
+
+    def view(index, figure):
+        air = round(figure.height * 0.06)
+        box = (figure.left - air, figure.top - air, figure.right + air, figure.bottom + air)
+        alone = _alone(image, labels, index)
+        return alone.crop((max(box[0], 0), max(box[1], 0), *np.minimum(box[2:], image.size)))
+
+    return {"front": view(1, front), "back": view(2, back)}
+
+
 def compose_sheet(views, cell=CELL):
     """The four views in equal square cells, figures of one height with their feet on one
     line, each on its own background color for the background remover."""

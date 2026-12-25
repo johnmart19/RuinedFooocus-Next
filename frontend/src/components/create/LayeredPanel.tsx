@@ -39,10 +39,10 @@ export function LayeredPanel({
     <div className="space-y-2">
       <div className="rf-heading">{t("Qwen Layered")}</div>
       <p className="rf-hint">
-        {t("Splits this image into ordered transparent layers. Image count controls repetitions.")}
+        {t("Splits a picture into see-through layers. Number of images sets how many times.")}
       </p>
       <label className="text-xs text-[var(--rf-text-muted)] block">
-        {t("Output layers")} ({layers})
+        {t("Number of layers")} ({layers})
         <input
           type="range"
           min={1}
@@ -87,7 +87,7 @@ export function LayeredPanel({
         </label>
       )}
       <p className="rf-hint">
-        {t("Describe the overall scene. Keep automatic upscaling off and use PNG or EXR.")}
+        {t("Describe the whole picture. Leave Upscale off and save as PNG or EXR.")}
       </p>
     </div>
   );

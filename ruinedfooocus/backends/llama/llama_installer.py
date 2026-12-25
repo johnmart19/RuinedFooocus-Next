@@ -670,7 +670,7 @@ def _install_server(
     assets = release["assets"]
     _check(check_cancelled)
     directory.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=directory.parent) as temporary:
+    with TemporaryDirectory(prefix=".staging-llama-", dir=directory.parent) as temporary:
         temporary = Path(temporary)
         extracted = temporary / "runtime"
         archives = [
@@ -735,8 +735,10 @@ def _install_server(
             message="Publishing verified llama.cpp",
         )
         _check(check_cancelled)
+        from ruinedfooocus.core.preparation import flush_folder
         from ruinedfooocus.packaging.install_lock import publish_runtime_directory
 
+        flush_folder(extracted)
         publish_runtime_directory(extracted, directory, check_cancelled=check_cancelled)
     return next(directory.rglob(executable)).resolve()
 

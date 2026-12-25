@@ -53,6 +53,7 @@ import {
 } from "@/lib/requestBuilder";
 import { optionId, shownOptions } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
+import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { cancelJob } from "@/lib/stopJob";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { DownloadLink } from "@/components/media/DownloadLink";
@@ -298,6 +299,18 @@ export function MediaEditor({
       setVoiceRef(null);
     }
   };
+  // "Use this model" on the Models page.
+  const wantedAudio = useWorkspaceStore((s) => s.wantedAudio);
+  const takeWanted = useEffectEvent(() => {
+    const row = workflows?.find((item) => item.template.startsWith(wantedAudio));
+    if (!row) return;
+    choose(goalOf(row, effectiveKind), row.template);
+    useWorkspaceStore.getState().setWantedAudio("");
+  });
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- takes over a choice made on another page
+    if (wantedAudio && effectiveKind === "audio") takeWanted();
+  }, [wantedAudio, effectiveKind, workflows]);
 
   const running = job !== null && (job.status === "queued" || job.status === "running");
   const poll = useEffectEvent(async (id: string) => {
@@ -849,7 +862,9 @@ export function MediaEditor({
                       ? t("Transcript to align with the audio")
                       : row.template.endsWith("@clone")
                         ? t("Text to speak in this voice")
-                        : t("Describe the change")
+                        : row.tasks.includes("Element Segmentation")
+                          ? t("What to find")
+                          : t("Describe the change")
                 }
                 className="rf-input block w-full px-3 py-2 text-xs resize-y"
               />

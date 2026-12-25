@@ -5,12 +5,17 @@ import { useAppStore } from "@/stores/useAppStore";
 import type { VoiceModel, VoiceStatus } from "@/lib/voicePrefs";
 
 /** Downloads a speech model picked in the voice settings, and says when it is ready, also
- * after the settings were closed. */
-export function useVoiceInstall(refresh: () => Promise<VoiceStatus | null>) {
+ * after the settings were closed. It is chosen (`use`) only then: a download that fails or is
+ * stopped leaves the choice as it was. */
+export function useVoiceInstall(
+  refresh: () => Promise<VoiceStatus | null>,
+  use: (task: "asr" | "tts", id: string) => void,
+) {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const [downloading, setDownloading] = useState<{
     id: string;
+    task: "asr" | "tts";
     name: string;
     download?: string;
   } | null>(null);
@@ -25,6 +30,7 @@ export function useVoiceInstall(refresh: () => Promise<VoiceStatus | null>) {
     const models = fresh ? [...fresh.models.asr, ...fresh.models.tts] : [];
     if (!downloading || !models.some((m) => m.id === downloading.id && m.installed)) return;
     setDownloading(null);
+    use(downloading.task, downloading.id);
     pushToast("success", t("{name} is ready.", { name: downloading.name }));
   });
   useEffect(() => {
@@ -33,8 +39,7 @@ export function useVoiceInstall(refresh: () => Promise<VoiceStatus | null>) {
     return () => window.clearInterval(timer);
   }, [downloading, ended]);
 
-  /** Whether the download started. */
-  const install = async (model: VoiceModel, name: string) => {
+  const install = async (model: VoiceModel, name: string, task: "asr" | "tts") => {
     let started: { download_id?: string };
     try {
       started = await apiFetch(
@@ -45,11 +50,10 @@ export function useVoiceInstall(refresh: () => Promise<VoiceStatus | null>) {
       );
     } catch (error) {
       pushToast("error", error instanceof Error ? error.message : t("Failed"));
-      return false;
+      return;
     }
-    setDownloading({ id: model.id, name, download: started.download_id });
+    setDownloading({ id: model.id, task, name, download: started.download_id });
     pushToast("info", t("Downloading {name}. Follow it under Downloads.", { name }));
-    return true;
   };
   return { downloading: ended ? "" : (downloading?.name ?? ""), install };
 }

@@ -3,7 +3,7 @@ import { apiFetch } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { formatSize } from "@/lib/formatSize";
-import { PART_LABELS } from "@/lib/modelKinds";
+import { PART_LABELS, partFile, partState } from "@/lib/modelKinds";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface Candidate {
@@ -88,10 +88,10 @@ export const ComponentSlots: React.FC<{ checkpoint: string; onChanged: () => voi
             <div className="flex justify-between gap-2">
               <span className="min-w-0">
                 <span className="rf-label block">{t(partName(row))}</span>
-                {row.filename && <span className="rf-hint block break-all">{row.filename}</span>}
+                {partFile(row) && <span className="rf-hint block break-all">{partFile(row)}</span>}
               </span>
               <span className="text-[var(--rf-text-muted)] shrink-0">
-                {t(String(row.status || ""))}
+                {t(partState(row.status))}
                 {row.download_available && size > 0 ? ` · ${formatSize(size)}` : ""}
               </span>
             </div>

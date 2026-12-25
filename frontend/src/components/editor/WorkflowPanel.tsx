@@ -11,6 +11,7 @@ import { panelSelection } from "@/lib/workflowPanel";
 import { OptionGroups } from "@/components/templates/OptionGroups";
 import { OptionList } from "@/components/templates/OptionList";
 import { X } from "lucide-react";
+import { taskName } from "@/lib/taskNames";
 import { Badge } from "@/components/ui/Badge";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { IconButton } from "@/components/ui/IconButton";
@@ -185,7 +186,7 @@ export function WorkflowPanel({
       {row && row.tasks.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {row.tasks.map((task) => (
-            <Badge key={task}>{t(task)}</Badge>
+            <Badge key={task}>{t(taskName(task))}</Badge>
           ))}
         </div>
       )}

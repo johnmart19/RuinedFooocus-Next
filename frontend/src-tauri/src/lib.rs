@@ -1,3 +1,10 @@
+mod close_guard;
+mod remote;
+mod reveal;
+#[cfg(windows)]
+mod session_job;
+
+use close_guard::{Click, CloseGuard};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read};
@@ -5,7 +12,8 @@ use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter, Manager, RunEvent};
+use std::time::Instant;
+use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
 use uuid::Uuid;
 
 const MAX_LOG_LINES: usize = 500;
@@ -30,6 +38,9 @@ struct InnerState {
 #[derive(Clone)]
 pub struct BackendProcessManager {
     inner: Arc<Mutex<InnerState>>,
+    /// Held while a start prepares files and packages: two at once would copy the bundled
+    /// files, or make the Python environment, over each other.
+    preparing: Arc<Mutex<()>>,
 }
 
 impl BackendProcessManager {
@@ -48,6 +59,7 @@ impl BackendProcessManager {
                 child: None,
                 generation: 0,
             })),
+            preparing: Arc::default(),
         }
     }
 
@@ -107,6 +119,42 @@ impl BackendProcessManager {
         self.start_backend(app, false);
     }
 
+    /// The first start: this PC's backend, or the other PC the user chose. The page asks
+    /// that one whether it answers, and offers the way back when it does not.
+    fn start_first(&self, app: AppHandle) {
+        let forced = std::env::var("RF_BACKEND_URL").is_ok_and(|url| !url.trim().is_empty());
+        let address = remote_file(&app).and_then(|file| remote::read(&file));
+        let Some(url) = address.filter(|_| !forced) else {
+            return self.start_local(app);
+        };
+        {
+            let mut state = self.inner.lock().unwrap();
+            state.info.url = url;
+            state.info.is_remote = true;
+        }
+        self.emit_status(&app);
+    }
+
+    /// Whether closing the app would end a backend that can be working.
+    fn works_here(&self) -> bool {
+        let state = self.inner.lock().unwrap();
+        state.child.is_some() && state.info.status == "ready"
+    }
+
+    /// A start failed: say why, unless another start or connection has taken its place.
+    fn fail(&self, app: &AppHandle, generation: u64, message: String) {
+        {
+            let mut state = self.inner.lock().unwrap();
+            if state.generation != generation {
+                return;
+            }
+            state.info.status = "error".into();
+            state.info.error = Some(message.clone());
+        }
+        self.push_log(app, message);
+        self.emit_status(app);
+    }
+
     /// Start the local backend; `repair` reinstalls every package first.
     fn start_backend(&self, app: AppHandle, repair: bool) {
         let generation = self.kill_child();
@@ -133,11 +181,21 @@ impl BackendProcessManager {
 
         {
             let mut state = self.inner.lock().unwrap();
+            if state.generation != generation {
+                return;
+            }
             state.info.status = "starting".into();
             state.info.error = None;
+            state.info.url = String::new();
+            state.info.token = String::new();
+            state.info.is_remote = false;
         }
         self.emit_status(&app);
 
+        let _preparing = self.preparing.lock().unwrap();
+        if self.outdated(generation) {
+            return; // Another start came while this one waited for its turn.
+        }
         let mut copy_error = None;
         let found = find_repo_root(&app).or_else(|| {
             // An installed app (MSI, setup.exe, .deb, AppImage) carries RF itself.
@@ -152,28 +210,14 @@ impl BackendProcessManager {
         });
         let Some(root) = found else {
             let msg = copy_error.unwrap_or_else(|| "Could not find the RuinedFooocus folder. Choose the folder that contains launch.py.".to_string());
-            {
-                let mut state = self.inner.lock().unwrap();
-                state.info.status = "error".into();
-                state.info.error = Some(msg.clone());
-            }
-            self.push_log(&app, msg);
-            self.emit_status(&app);
-            return;
+            return self.fail(&app, generation, msg);
         };
 
         if self.outdated(generation) {
             return;
         }
         if let Err(error) = ensure_venv(&root) {
-            {
-                let mut state = self.inner.lock().unwrap();
-                state.info.status = "error".into();
-                state.info.error = Some(error.clone());
-            }
-            self.push_log(&app, error);
-            self.emit_status(&app);
-            return;
+            return self.fail(&app, generation, error);
         }
         let python = find_python(&root);
         let port = pick_free_port().unwrap_or(7860);
@@ -223,11 +267,15 @@ impl BackendProcessManager {
             // With the API, MCP or network access on, the backend moves to the saved
             // port and its RF_SERVER_READY line names the address in use.
             .env("RF_DESKTOP", "1")
+            // On Linux the backend ends itself when this process is gone.
+            .env("RF_DESKTOP_PID", std::process::id().to_string())
             // UTF-8 output on every Windows code page; the readers below decode lossily.
             .env("PYTHONUTF8", "1")
             .env("PYTHONIOENCODING", "utf-8")
             .env("NO_COLOR", "1")
             .env("CLICOLOR", "0")
+            // Nobody can type an answer: a question must end, not wait.
+            .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
 
@@ -247,6 +295,8 @@ impl BackendProcessManager {
 
         match cmd.spawn() {
             Ok(mut child) => {
+                #[cfg(windows)]
+                session_job::end_with_the_app(&child);
                 let stdout = child.stdout.take();
                 let stderr = child.stderr.take();
                 {
@@ -319,15 +369,7 @@ impl BackendProcessManager {
                     python.display(),
                     err
                 );
-                {
-                    let mut state = self.inner.lock().unwrap();
-                    if state.generation == generation {
-                        state.info.status = "error".into();
-                        state.info.error = Some(msg.clone());
-                    }
-                }
-                self.push_log(&app, msg);
-                self.emit_status(&app);
+                self.fail(&app, generation, msg);
             }
         }
     }
@@ -531,6 +573,14 @@ fn apply_log_record(logs: &mut VecDeque<String>, line: String, is_cr: bool) {
         logs.pop_front();
     }
     logs.push_back(line);
+}
+
+/// Where the other PC's address is kept, to connect to it at the start.
+fn remote_file(app: &AppHandle) -> Option<PathBuf> {
+    app.path()
+        .app_config_dir()
+        .ok()
+        .map(|dir| dir.join("remote.txt"))
 }
 
 /// Where the folder chosen with "Choose RuinedFooocus folder" is remembered.
@@ -908,44 +958,108 @@ async fn repair_backend(
     .await
 }
 
+/// The other PC's address the app connects to when it starts, if the user chose one.
 #[tauri::command]
-fn reveal_in_folder(path: String) -> Result<(), String> {
-    let target = PathBuf::from(&path);
-    if !target.exists() {
-        return Err("File or folder does not exist.".into());
-    }
-    #[cfg(target_os = "windows")]
-    {
-        let arg = if target.is_file() {
-            format!("/select,{}", target.display())
-        } else {
-            target.display().to_string()
-        };
-        Command::new("explorer")
-            .arg(arg)
-            .spawn()
-            .map_err(|e| e.to_string())?;
-    }
-    #[cfg(target_os = "macos")]
-    {
-        Command::new("open")
-            .args(["-R", &target.display().to_string()])
-            .spawn()
-            .map_err(|e| e.to_string())?;
-    }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        let dir = if target.is_file() {
-            target.parent().unwrap_or(&target)
-        } else {
-            &target
-        };
-        Command::new("xdg-open")
-            .arg(dir)
-            .spawn()
-            .map_err(|e| e.to_string())?;
+fn get_start_remote(app: AppHandle) -> Option<String> {
+    remote_file(&app).and_then(|file| remote::read(&file))
+}
+
+/// Keep that address (never a token or password), or forget it.
+#[tauri::command]
+fn set_start_remote(app: AppHandle, url: Option<String>) -> Result<Option<String>, String> {
+    let file = remote_file(&app).ok_or("Could not resolve the app settings folder.")?;
+    remote::write(&file, url.as_deref())?;
+    Ok(remote::read(&file))
+}
+
+/// What the page says to the question whether to close: "shown", "keep" or "close".
+#[tauri::command]
+fn answer_close(
+    window: tauri::WebviewWindow,
+    guard: tauri::State<CloseGuard>,
+    number: u64,
+    answer: String,
+) -> Result<(), String> {
+    match answer.as_str() {
+        "shown" => guard.shown(number),
+        "keep" => guard.keep(number),
+        _ => window.destroy().map_err(|e| e.to_string())?,
     }
     Ok(())
+}
+
+/// The window's X, Alt+F4 or the taskbar: ask first while this PC's backend is at work.
+fn on_close_requested(window: &tauri::Window, api: &tauri::CloseRequestApi) {
+    let app = window.app_handle();
+    if !app.state::<BackendProcessManager>().works_here() {
+        return;
+    }
+    match app.state::<CloseGuard>().click(Instant::now()) {
+        Click::Close => {}
+        Click::Same => api.prevent_close(),
+        Click::Ask(number) => {
+            if window.emit("close-asked", number).is_err() {
+                return;
+            }
+            api.prevent_close();
+            if window.is_minimized().unwrap_or(false) {
+                let _ = window.unminimize();
+            }
+            let _ = window.set_focus();
+            let window = window.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(close_guard::PAGE_ANSWER);
+                if window.state::<CloseGuard>().silent(number) {
+                    let _ = window.destroy();
+                }
+            });
+        }
+    }
+}
+
+#[tauri::command]
+async fn reveal_in_folder(path: String) -> Result<(), String> {
+    off_main_thread(move || reveal::reveal(&path)).await?
+}
+
+/// WebKitGTK offers a page no microphone until its media stream setting is on.
+#[cfg(target_os = "linux")]
+fn offer_microphone(window: &tauri::WebviewWindow) {
+    use webkit2gtk::{SettingsExt, WebViewExt};
+    let _ = window.with_webview(|webview| {
+        if let Some(settings) = webview.inner().settings() {
+            settings.set_enable_media_stream(true);
+        }
+    });
+}
+
+/// WebKitGTK refuses the microphone unless the app says yes, and it has no question of its
+/// own: RF's page asks for it only after a click on its microphone button. WebView2 asks the
+/// user itself.
+fn on_permission(
+    webview: tauri::Webview,
+    kind: tauri::webview::PermissionKind,
+) -> tauri::webview::PermissionResponse {
+    use tauri::webview::{PermissionKind, PermissionResponse};
+    if cfg!(target_os = "linux")
+        && kind == PermissionKind::Microphone
+        && webview.url().is_ok_and(|url| own_page(&url))
+    {
+        return PermissionResponse::Allow;
+    }
+    PermissionResponse::Default
+}
+
+/// The page the app carries, or the development server's.
+fn own_page(url: &tauri::Url) -> bool {
+    matches!(
+        (url.scheme(), url.host_str(), url.port()),
+        ("tauri", Some("localhost"), None) | ("http" | "https", Some("tauri.localhost"), None)
+    ) || (cfg!(debug_assertions)
+        && matches!(
+            (url.scheme(), url.host_str(), url.port()),
+            ("http", Some("localhost"), Some(5173))
+        ))
 }
 
 /// Copy a result to a place the user chose (Save As, local backend). The source
@@ -1078,6 +1192,13 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .manage(manager)
+        .manage(CloseGuard::default())
+        .on_permission_request(on_permission)
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                on_close_requested(window, api);
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             get_backend_info,
             connect_remote_backend,
@@ -1085,14 +1206,21 @@ pub fn run() {
             repair_backend,
             set_app_root,
             reveal_in_folder,
+            get_start_remote,
+            set_start_remote,
+            answer_close,
             save_result_copy,
             save_result_bytes,
         ])
         .setup(move |app| {
+            #[cfg(target_os = "linux")]
+            if let Some(window) = app.get_webview_window("main") {
+                offer_microphone(&window);
+            }
             let handle = app.handle().clone();
             // Off the main thread: the first start copies the bundled files, and the
             // window should show that instead of standing still.
-            std::thread::spawn(move || mgr_setup.start_local(handle));
+            std::thread::spawn(move || mgr_setup.start_first(handle));
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -1108,6 +1236,20 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_apps_own_page_is_its_own() {
+        for (address, own) in [
+            ("tauri://localhost/", true),
+            ("http://tauri.localhost/index.html", true),
+            ("http://tauri.localhost:8080/", false),
+            ("http://tauri.localhost.evil.example/", false),
+            ("https://evil.example/", false),
+            ("tauri://evil/", false),
+        ] {
+            assert_eq!(own_page(&address.parse().unwrap()), own, "{address}");
+        }
+    }
 
     /// Copies of several files never replace one that is already in the folder.
     #[test]

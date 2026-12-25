@@ -75,7 +75,7 @@ class ChildDownloadTests(unittest.TestCase):
 
     def test_access_error_names_the_licence(self):
         script = "import json\nprint('E ' + json.dumps({'status': 403, 'message': 'gated'}), flush=True)\n"
-        with _fake_child(script), self.assertRaisesRegex(RuntimeError, "licence"):
+        with _fake_child(script), self.assertRaisesRegex(OSError, "licence"):
             hub_download._download_in_child(
                 "a/b", "f.bin", "0" * 40, tempfile.mkdtemp(), Progress, threading.Event()
             )

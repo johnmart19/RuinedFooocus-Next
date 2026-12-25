@@ -5,6 +5,7 @@ import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { familyLabel } from "@/lib/familyLabel";
 import { formatSize } from "@/lib/formatSize";
+import { taskName } from "@/lib/taskNames";
 import { DetailsPanel, DetailsPart } from "@/components/models/DetailsPanel";
 import { FilterChips } from "@/components/models/FilterChips";
 import { ListState } from "@/components/models/ListState";
@@ -206,7 +207,7 @@ export function TaskBrowser({
               { value: "", label: t("All") },
               ...(data?.tasks || []).map((entry) => ({
                 value: entry.name,
-                label: t(entry.name),
+                label: t(taskName(entry.name)),
                 count: entry.count,
               })),
             ]}
@@ -362,7 +363,7 @@ export function TaskBrowser({
           </p>
           <div className="flex flex-wrap gap-1">
             {item.tasks.map((name) => (
-              <Badge key={name}>{t(name)}</Badge>
+              <Badge key={name}>{t(taskName(name))}</Badge>
             ))}
           </div>
 

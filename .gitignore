@@ -79,3 +79,5 @@ node_modules/
 !/models/README.md
 # Desktop installer payload (tools/prepare_desktop_payload.py)
 frontend/src-tauri/payload/
+# A running type check (tools/check_types.py)
+.pyright-*.json

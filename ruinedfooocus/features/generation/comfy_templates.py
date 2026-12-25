@@ -1275,13 +1275,17 @@ def _use_less_memory(prompt):
 
 def _memory_advice():
     from ruinedfooocus.backends.comfy import vram_budget
+    from ruinedfooocus.core.translation_manager import localize
 
     free = vram_budget.working_memory()
-    room = f" Free for it now: {free / 1024**3:.1f} GB." if free else ""
-    return (
-        f"This picture needs more graphics memory than is free.{room} Choose a smaller size or "
-        "a smaller model, or close programs that use the graphics card."
+    advice = localize(
+        "This needs more graphics memory than is free. Choose a smaller size or a smaller model, "
+        "or close programs that use the graphics card."
     )
+    if not free:
+        return advice
+    room = localize("Free for it now: {amount} GB.", None, amount=f"{free / 1024**3:.1f}")
+    return f"{advice}\n{room}"
 
 
 def _schedule_from(prompt, key, widget, parts):
@@ -1997,12 +2001,12 @@ def control_template_for(model, kind):
         if not wanted or "Video" in tags or len(image_loaders(template_id)) != 1:
             continue
         try:
-            kinds = {node["class_type"] for node in workflow(template_id).prompt.values()}
+            nodes = workflow(template_id).prompt.values()
         except Exception:
             continue
-        if kind != "depth" and "Canny" not in kinds:
+        if kind != "depth" and not any(node["class_type"] == "Canny" for node in nodes):
             continue
-        if not any(_latent({"class_type": k}) for k in kinds):
+        if not any(_latent(node) for node in nodes):
             continue
         candidates.append((-int(entry.get("usage") or 0), template_id))
     return min(candidates)[1] if candidates else None
@@ -4403,6 +4407,7 @@ def _options(template_id):
 # million and open anywhere.
 MESH_OWN = "rf.mesh_"  # RF's own 3D options: not inputs of a node.
 MESH_QUALITY = MESH_OWN + "quality"
+MESH_VIEWS = MESH_OWN + "views"  # The sides the shape is built from; for tests, not shown.
 _FINE = {
     ("RemeshMesh", "resolution"): 1536,
     ("RemeshMesh", "smooth_iters"): 6,
@@ -6102,6 +6107,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
         from ruinedfooocus.backends.comfy import mesh_nodes
 
         mesh_nodes.keep_figure(prompt)
+        mesh_nodes.shape_views(prompt, chosen.get(MESH_VIEWS))
     return prompt, outputs
 
 

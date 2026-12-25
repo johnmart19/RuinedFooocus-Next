@@ -481,11 +481,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
   }, [activeJobId, pushToast, t]);
 
   const handleSelectCheckpoint = (checkpoint: string) => {
-    updateDraft(workspace, {
-      checkpoint,
-      selectedWorkflow: "",
-      templateValues: {},
-    });
+    updateDraft(workspace, { checkpoint, selectedWorkflow: "" });
   };
 
   const configLoading = Boolean(

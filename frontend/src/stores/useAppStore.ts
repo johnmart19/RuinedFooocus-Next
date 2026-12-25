@@ -1,9 +1,13 @@
+import { ask } from "@/lib/ask";
+import { stillRunning } from "@/lib/stillRunning";
 import { create } from "zustand";
 import { streamPlayer } from "@/lib/streamPlayer";
 import { notifyInBackground } from "@/api/notify";
 import {
   adoptAppToken,
   apiFetch,
+  checkBackend,
+  invokeTauri,
   getBackendInfo,
   isTauri,
   setApiConnection,
@@ -85,6 +89,18 @@ interface AppState {
   pendingCreateReplay: Record<string, unknown> | null;
   artworkTick: number;
   chatStatusTick: number;
+  /** A chat reply is being written, whichever page is shown. */
+  chatReplying: boolean;
+  /** The other PC the desktop app connects to when it starts, or null. */
+  startRemote: string | null;
+  setStartRemote: (url: string | null) => Promise<void>;
+  /** Use the RF on another PC; throws with the reason when it cannot be used. */
+  connectRemote: (url: string, token: string, atStart: boolean) => Promise<boolean>;
+  /** Ask the other PC chosen for the start again. */
+  retryRemote: () => Promise<void>;
+  /** The desktop app's own backend: a restart, or the way back from another PC. */
+  /** False when the user kept what is running. */
+  restartHere: () => Promise<boolean>;
 
   setTab: (tab: AppTab) => void;
   /** The Models page's media tab to open next (3D, Video...), set by "More models". */
@@ -221,6 +237,22 @@ function tr(messages: Record<string, string>, text: string, vars?: Record<string
   return resolved;
 }
 
+/** Ending this PC's backend stops what it does: asked first, as when the app closes. */
+async function mayStop(state: AppState): Promise<boolean> {
+  if (!isTauri() || state.backend.is_remote || state.backend.status !== "ready") return true;
+  const t = (text: string) => tr(state.messages, text);
+  const items = stillRunning(state, t);
+  if (!items.length) return true;
+  const choice = await ask({
+    title: t("Something is still running"),
+    text: t("This stops it."),
+    items,
+    keep: t("Keep running"),
+    actions: [{ value: "go", label: t("Continue anyway"), tone: "danger" }],
+  });
+  return choice === "go";
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   activeTab: savedTab(),
   editorBusy: false,
@@ -270,6 +302,44 @@ export const useAppStore = create<AppState>((set, get) => ({
   pendingCreateReplay: null,
   artworkTick: 0,
   chatStatusTick: 0,
+  chatReplying: false,
+  startRemote: null,
+  setStartRemote: async (url) => {
+    set({ startRemote: await invokeTauri<string | null>("set_start_remote", { url }) });
+  },
+  connectRemote: async (url, token, atStart) => {
+    if (!(await mayStop(get()))) return false;
+    await checkBackend(url, token);
+    if (isTauri()) {
+      const updated = await invokeTauri<BackendInfo>("connect_remote_backend", { url, token });
+      set({ backend: updated });
+      if (atStart || get().startRemote) await get().setStartRemote(atStart ? url : null);
+    }
+    setApiConnection(url, token);
+    return get().refreshBootstrap();
+  },
+  retryRemote: async () => {
+    const { url } = get().backend;
+    set((s) => ({ backend: { ...s.backend, status: "starting", error: null } }));
+    // Meanwhile the user may have gone back to this PC, or to another address.
+    const waits = () => {
+      const { backend } = get();
+      return backend.is_remote && backend.status === "starting" && backend.url === url;
+    };
+    try {
+      await checkBackend(url, "");
+      if (waits()) await invokeTauri("connect_remote_backend", { url, token: "" });
+    } catch (err) {
+      const error = err instanceof Error ? err.message : String(err);
+      if (waits()) set((s) => ({ backend: { ...s.backend, status: "error", error } }));
+    }
+  },
+  restartHere: async () => {
+    if (!(await mayStop(get()))) return false;
+    const updated = await invokeTauri<BackendInfo>("restart_backend");
+    set({ backend: updated });
+    return true;
+  },
 
   setTab: (tab) => set({ activeTab: tab }),
   modelsMedia: null,
@@ -563,11 +633,12 @@ export const useAppStore = create<AppState>((set, get) => ({
       return true;
     } catch (err) {
       if (turn !== bootstrapTurn) return false;
+      const error = err instanceof Error ? err.message : "Failed to connect to backend.";
       set({ bootstrapping: false });
-      get().pushToast(
-        "error",
-        err instanceof Error ? err.message : "Failed to connect to backend.",
-      );
+      if (isTauri() && get().backend.is_remote && !get().bootstrap)
+        // Nothing of the other PC is here: the start page offers another try and this PC.
+        set((s) => ({ backend: { ...s.backend, status: "error", error } }));
+      else get().pushToast("error", error);
       return false;
     }
   },
@@ -642,6 +713,8 @@ export const useAppStore = create<AppState>((set, get) => ({
                 : "Your results are ready.",
             ),
           );
+        } else if (type === "job.notice") {
+          get().pushToast("info", String(payload.notice || ""));
         } else if (type === "job.failed" || type === "job.cancelled") {
           streamPlayer.stop(id);
           if (type === "job.failed") {
@@ -789,6 +862,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           get().refreshBootstrap();
         } else {
           clearApiConnection();
+          if (info.status === "starting" && info.is_remote) void get().retryRemote();
         }
       });
       await listen<string>("backend-log", (evt) => {
@@ -801,6 +875,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       });
     }
 
+    if (isTauri())
+      set({ startRemote: await invokeTauri<string | null>("get_start_remote").catch(() => null) });
     const rawInfo = await getBackendInfo();
     const info: BackendInfo = {
       ...rawInfo,
@@ -810,6 +886,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (info.status === "ready") {
       setApiConnection(info.url, info.token);
       await get().refreshBootstrap();
+    } else if (info.status === "starting" && info.is_remote) {
+      await get().retryRemote();
     }
   },
 }));

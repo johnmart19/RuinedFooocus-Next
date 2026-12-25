@@ -142,6 +142,7 @@ export function SecurityPanel(props: {
   const { t } = useI18n();
   const ago = useAgo();
   const pushToast = useAppStore((s) => s.pushToast);
+  const remote = useAppStore((s) => s.backend.is_remote);
   const [state, setState] = useState<AccessState | null>(null);
   const [newUser, setNewUser] = useState({ username: "", password: "", role: "owner" });
   const [keyName, setKeyName] = useState("");
@@ -315,7 +316,7 @@ export function SecurityPanel(props: {
             {restartNeeded && (
               <div className="my-2 flex flex-wrap items-center gap-3 rounded-lg bg-[var(--rf-accent-soft)] px-3 py-2 text-[0.8125rem]">
                 <span className="flex-1">{t("Changes here apply after a restart.")}</span>
-                {isTauri() ? (
+                {isTauri() && !remote ? (
                   <button
                     type="button"
                     onClick={() => void props.restart()}

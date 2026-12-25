@@ -77,6 +77,21 @@ class FolderSettingTests(unittest.TestCase):
         self.assertEqual(media_of(mine / "a.safetensors"), "images")
         self.assertEqual(self.lines("path_checkpoints")[0], ("images", str(mine), "own"))
 
+    def test_the_page_is_told_when_a_new_folder_is_sorted(self):
+        everything, videos = self.folder("Loras"), self.folder("Video loras")
+
+        def sorts(**changes):
+            before = dict(self.manager.paths)
+            self.change(**changes)
+            return folder_settings.sorts_new_folder(self.manager, before, self.manager.paths)
+
+        with patch.object(media_sort, "enabled", return_value=True):
+            self.assertTrue(sorts(path_loras=["../models/loras/", str(everything)]))
+            self.assertFalse(sorts(path_loras_video=[str(videos)]))
+            self.assertFalse(sorts(path_loras=["../models/loras/"]))
+        with patch.object(media_sort, "enabled", return_value=False):
+            self.assertFalse(sorts(path_loras=["../models/loras/", str(everything)]))
+
     def test_the_choice_is_saved_and_none_brings_the_default_back(self):
         mine = self.folder("loras")
         default = "../models/video/loras/"

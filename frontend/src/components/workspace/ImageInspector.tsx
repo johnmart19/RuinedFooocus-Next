@@ -30,6 +30,8 @@ import { useToolDownloads } from "@/hooks/useToolDownloads";
 import { ControlOptions } from "@/components/create/ControlOptions";
 import { GuidanceFields } from "@/components/create/GuidanceFields";
 import { LayeredPanel } from "@/components/create/LayeredPanel";
+import { savedExtras } from "@/lib/savedDefaults";
+import { SavedSettingsNotice } from "@/components/workspace/SavedSettingsNotice";
 import { SavedSettingsPanel } from "@/components/create/SavedSettingsPanel";
 import { ScheduledLoraPanel } from "@/components/create/ScheduledLoraPanel";
 import { OptionGroups } from "@/components/templates/OptionGroups";
@@ -67,6 +69,7 @@ import {
   type WorkspaceDraft,
   keptAt,
   readsReferences,
+  withoutCfg,
   NO_REFERENCES,
 } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
@@ -78,6 +81,15 @@ const CONDITIONING_FIELDS = ["refAdapterImg", "gligenBoxes", "workflowInputs"];
 
 type InspectorTab = "main" | "models" | "conditioning" | "prompt";
 /** The style that adds the chosen LoRAs' trigger words (style_catalog.py). */
+
+const CFG_LABELS: Record<string, string> = {
+  "CFG-Zero*": "Cleaner first steps (CFG-Zero*)",
+  TCFG: "Softer negative prompt (TCFG)",
+  Mahiro: "Closer to the prompt (Mahiro)",
+  APG: "Less harsh colors (APG)",
+  FreSca: "Finer detail (FreSca)",
+  RescaleCFG: "Less burnt at a high CFG (RescaleCFG)",
+};
 
 const ADAPTERS: Record<string, string> = {
   none: "Off",
@@ -294,9 +306,16 @@ export const ImageInspector: React.FC<{
   const canReference = !activeConfig || readsReferences(activeConfig);
   const guidanceFieldList = activeConfig?.guidance_fields || [];
   // PAG and FreeU change blocks only SDXL has.
+  const turbo = turboIsOn(
+    [...caps.primaryTemplateOptions, ...caps.advancedTemplateOptions],
+    draft.templateValues,
+  );
   const isUnet = Boolean(activeConfig?.is_sdxl);
+  // The methods change how CFG is applied; at CFG 1 there is none.
+  const showsCfgModes =
+    caps.supportsUsesCfg && cfgModes.length > 1 && !withoutCfg(activeConfig) && !turbo;
   const hasExpert =
-    (caps.supportsUsesCfg && cfgModes.length > 1) ||
+    showsCfgModes ||
     caps.supportsSamplingShift ||
     caps.supportsTiledVae ||
     caps.isLcmSampler ||
@@ -315,6 +334,7 @@ export const ImageInspector: React.FC<{
   const groupedStyles = useMemo(() => {
     const groups: Record<string, string[]> = {};
     for (const style of bootstrap?.styles || []) {
+      if (style === "None") continue; // Choosing nothing says that.
       // Found by its id or by the name shown for it.
       if (!hasWords(styleSearch, style, styleName(style))) continue;
       const [cat] = style.includes(": ") ? style.split(": ", 1) : ["General"];
@@ -506,6 +526,8 @@ export const ImageInspector: React.FC<{
             output_bit_depth: draft.outputBitDepth || undefined,
             output_color_space: draft.outputColorSpace || undefined,
             style: draft.selectedStyles,
+            ...savedExtras(draft),
+            // The API and Chat read these five.
             ...Object.fromEntries(
               [0, 1, 2, 3, 4].flatMap((slot) => {
                 const lora = draft.selectedLoras[slot];
@@ -558,7 +580,7 @@ export const ImageInspector: React.FC<{
               >
                 <span>{label}</span>
                 {count > 0 && (
-                  <span className="px-1 rounded-full bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] text-xs">
+                  <span className="ml-1 px-1 rounded-full bg-[var(--rf-accent-soft)] text-[var(--rf-accent-text)] text-xs">
                     {count}
                   </span>
                 )}
@@ -568,6 +590,12 @@ export const ImageInspector: React.FC<{
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-5">
+        {(tab === "main" || (tab === "models" && ((draft.savedSettings?.mode ?? 7) & 4) > 0)) && (
+          <SavedSettingsNotice
+            value={draft.savedSettings}
+            onStop={() => onUpdateDraft({ savedSettings: null })}
+          />
+        )}
         {tab === "main" && (
           <>
             {/* Model & Workflow */}
@@ -927,7 +955,7 @@ export const ImageInspector: React.FC<{
                                     />
                                   </div>
                                 )}
-                                <div className="px-1.5 py-1 text-xs leading-tight truncate font-medium">
+                                <div className="line-clamp-2 hyphens-auto [overflow-wrap:anywhere] px-1.5 py-1 text-xs font-medium leading-tight">
                                   {t(short)}
                                 </div>
                               </button>
@@ -1052,7 +1080,7 @@ export const ImageInspector: React.FC<{
                         )
                       }
                     />
-                    <span>{t("Enable two-pass Hires Fix")}</span>
+                    <span>{t("Enlarge and refine the picture (Hires Fix)")}</span>
                   </label>
                   <label className="flex items-start gap-2 text-[0.8125rem] cursor-pointer">
                     <input
@@ -1100,15 +1128,18 @@ export const ImageInspector: React.FC<{
                           )}
                         </p>
                       )}
-                      <SliderNumberField
-                        label={t("Steps")}
-                        value={draft.hiresSteps}
-                        min={1}
-                        max={200}
-                        step={1}
-                        defaultValue={20}
-                        onChange={(hiresSteps) => onUpdateDraft({ hiresSteps })}
-                      />
+                      {/* Some workflows bring a schedule of their own, and Turbo a few steps. */}
+                      {activeConfig?.hires_steps !== false && !turbo && (
+                        <SliderNumberField
+                          label={t("Steps")}
+                          value={draft.hiresSteps}
+                          min={1}
+                          max={200}
+                          step={1}
+                          defaultValue={20}
+                          onChange={(hiresSteps) => onUpdateDraft({ hiresSteps })}
+                        />
+                      )}
                       <label className="block space-y-1">
                         <span className="rf-label block">{t("Upscaler")}</span>
                         <RfSelect
@@ -1184,10 +1215,7 @@ export const ImageInspector: React.FC<{
                 config={activeConfig}
                 performancePreset={draft.performancePreset}
                 workflow={draft.selectedWorkflow}
-                turbo={turboIsOn(
-                  [...caps.primaryTemplateOptions, ...caps.advancedTemplateOptions],
-                  draft.templateValues,
-                )}
+                turbo={turbo}
                 onPerformanceChange={(performancePreset) => onUpdateDraft({ performancePreset })}
                 onConfigUpdated={onConfigUpdated}
               />
@@ -1208,7 +1236,7 @@ export const ImageInspector: React.FC<{
                   badgeCount={counts.guidance}
                   onReset={() => onResetSection("guidance")}
                 >
-                  {caps.supportsUsesCfg && cfgModes.length > 1 && (
+                  {showsCfgModes && (
                     <div className={isUnet ? "grid grid-cols-2 gap-2" : ""}>
                       <label className="block">
                         <span className="rf-label mb-1.5 block">{t("CFG guidance")}</span>
@@ -1216,7 +1244,10 @@ export const ImageInspector: React.FC<{
                           size="sm"
                           value={draft.cfgGuidanceMode}
                           onChange={(cfgGuidanceMode) => onUpdateDraft({ cfgGuidanceMode })}
-                          options={cfgModes}
+                          options={cfgModes.map((mode) => ({
+                            value: mode,
+                            label: CFG_LABELS[mode] ?? mode,
+                          }))}
                           className="w-full"
                         />
                       </label>
@@ -1410,6 +1441,9 @@ export const ImageInspector: React.FC<{
                   <Save className="w-3.5 h-3.5" />
                   {t("Save current defaults")}
                 </button>
+                <p className="rf-hint">
+                  {t("For the next start. Prompts, pictures and guides are not saved.")}
+                </p>
               </CollapsibleSection>
             </SettingsList>
           </>
@@ -2164,7 +2198,7 @@ export const ImageInspector: React.FC<{
                         ...guides.map(({ kind, label }) => ({
                           value: kind,
                           label:
-                            activeConfig?.is_sdxl && kind !== "control"
+                            activeConfig?.is_sdxl && kind !== "control" && !guide?.union
                               ? controlCost(`cn_${kind}`, t(label))
                               : t(label),
                         })),
@@ -2173,6 +2207,14 @@ export const ImageInspector: React.FC<{
                     />
                   </label>
                 )}
+
+              {guide?.kind === "alimama" && !isGuest && (
+                <p className="rf-hint">
+                  {t(
+                    "Simpler: paint over the place in Edit & Inpaint. This way needs a mask file.",
+                  )}
+                </p>
+              )}
 
               {guide?.own && (
                 <p className="rf-hint">

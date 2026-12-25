@@ -90,7 +90,7 @@ export function SizeFields({
                   style={{ width: shape.w, height: shape.h }}
                 />
               </span>
-              <span className="max-w-full truncate">{t(shape.name)}</span>
+              <span className="max-w-full truncate tracking-tight">{t(shape.name)}</span>
             </button>
           ))}
         </div>

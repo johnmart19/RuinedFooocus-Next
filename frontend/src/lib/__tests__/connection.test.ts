@@ -39,6 +39,13 @@ describe("connecting to a backend", () => {
     }
   });
 
+  it("takes one that asks to sign in, and says when only a token opens it", async () => {
+    answers({ authenticated: false, login_required: true });
+    await checkBackend("http://pc:1", "");
+    answers({ authenticated: false, login_required: false });
+    await assert.rejects(checkBackend("http://pc:1", "wrong"), /needs its token/);
+  });
+
   it("reads FastAPI's list of problems", () => {
     assert.equal(errorText("plain"), "plain");
     assert.equal(

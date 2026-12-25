@@ -9,6 +9,7 @@ import re
 MAX_INSTANCES = 64
 MAX_MASK_PIXELS = 64 * 1024 * 1024
 MAX_OUTPUT_BYTES = 256 * 1024 * 1024
+COUNT = re.compile(r":\s*[\d.]+[\s)]*$")
 FIELDS = ("segment_text", "segment_boxes", "segment_individual_masks", "segment_max_instances")
 DEFAULTS = dict(
     segment_text="", segment_boxes="[]", segment_individual_masks=False, segment_max_instances=16
@@ -114,6 +115,16 @@ def capture(data, image):
     )
     if any(type(count) is not int or not 1 <= count <= MAX_INSTANCES for _, count in categories):
         raise ValueError("Each native SAM text category must request one to 64 detections.")
+    # ComfyUI takes a category without a count as one: "person" found one of a group. It
+    # shares what is left instead, so it finds them all.
+    named = [bool(COUNT.search(part)) for part in text.split(",") if part.strip("() \n\r\t")]
+    if categories and len(named) == len(categories) and not all(named):
+        given = sum(count for (_, count), own in zip(categories, named, strict=True) if own)
+        room = max(1, (limit - int(has_points) - given) // named.count(False))
+        categories = [
+            (name, count if own else room)
+            for (name, count), own in zip(categories, named, strict=True)
+        ]
     masks = int(has_points) + (sum(count for _, count in categories) if categories else len(boxes))
     if masks > limit:
         raise ValueError(
@@ -125,6 +136,7 @@ def capture(data, image):
         segment_individual_masks=individual,
         segment_max_instances=maximum,
         _sam_mask_limit=limit,
+        _sam_text=", ".join(f"{name}:{count}" for name, count in categories),
     )
     if individual:
         result = with_output_plan(
@@ -176,7 +188,8 @@ def detect(model, clip, pixels, data, check_cancelled):
 
         if clip is None:
             raise ValueError("The SAM checkpoint did not load its paired language encoder.")
-        conditioning = CLIPTextEncode().encode(clip, data["segment_text"])[0]
+        asked = data.get("_sam_text") or data["segment_text"]
+        conditioning = CLIPTextEncode().encode(clip, asked)[0]
         check_cancelled()
     weighing = model.model.diffusion_model.register_forward_hook(_weigh_by_presence)
     try:

@@ -110,6 +110,7 @@ def _group(key):
 
 # A field shown only while another field has one of these values.
 _SHOWN_WHEN = {
+    "cfg_norm_pre_cfg": ("cfg_norm_strength", "not", [None, ""]),
     "moss_image_slg_double_layers": ("moss_image_slg", "is", [True]),
     "moss_image_slg_single_layers": ("moss_image_slg", "is", [True]),
     "moss_image_slg_start": ("moss_image_slg", "is", [True]),

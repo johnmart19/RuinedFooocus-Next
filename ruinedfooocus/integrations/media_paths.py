@@ -60,6 +60,9 @@ def owner_media_paths(manager, models, settings):
         asset_path("."),
         manager.model_paths["temp_outputs_path"],
     ]
+    from ruinedfooocus.core import rescue
+
+    roots.extend(rescue.served_paths())
     roots.extend(models.cache_paths.values())
     roots.extend(settings.get("archive_folders", []))
     for name in PUBLIC_CACHE_MEDIA:

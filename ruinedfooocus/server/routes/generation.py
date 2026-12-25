@@ -113,6 +113,13 @@ def _ensure_ws_listener():
         elif flag == "text":
             if job_rec is not None:
                 job_rec["text"] = str(product)
+        elif flag == "notice":
+            # Something to know about a result that is fine (saved in another folder).
+            if job_rec is not None:
+                job_rec["notice"] = str(product)
+            ws_manager.broadcast_sync(
+                "job.notice", {"job_id": task_id, "notice": str(product)}, owner=owner
+            )
         elif flag == "audio_chunk":
             # Speech played while it generates: forwarded, not kept.
             ws_manager.broadcast_sync("job.audio", {"job_id": task_id, **product}, owner=owner)
@@ -287,6 +294,7 @@ def _model_config_payload(
         media_settings as comfy_media_settings,
     )
     from ruinedfooocus.features.generation import speed_loras
+    from ruinedfooocus.features.generation import hires_fix
     from ruinedfooocus.features.generation.hires_fix import hires_upscaler_choices
     from ruinedfooocus.features.generation.layered import is_layered_recipe
     from ruinedfooocus.features.generation.template_options import build_model_template_payload
@@ -482,6 +490,7 @@ def _model_config_payload(
             "visions": ref_visions,
         },
         "hires_upscalers": hires_upscalers,
+        "hires_steps": hires_fix.takes_steps(ckpt_path or checkpoint, workflow),
         "gligen_models": gligen_models,
         "hypernetwork_models": hypernetwork_models,
         "refiner_models": [

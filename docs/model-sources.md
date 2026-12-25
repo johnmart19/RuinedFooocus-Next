@@ -47,7 +47,9 @@ file. A partial file is sent to the disk every 64 MB. When the PC has started ag
 it was written, its last 128 MB are looked at first: zeros that a power cut left in place
 of data are cut off and fetched again (`preparation.trim_lost_tail`). A file the drive has
 no room for is refused before it starts. An audio.cpp model that failed goes on from its
-`.staging-<model>` folder with the next try; its engine and Sculta's use the same transfer.
+`.staging-<model>` folder with the next try; its engine and Sculta's use the same transfer. llama.cpp's archive goes on from
+`repositories/llama.cpp/.downloads/<sha256>.part`, asked for only from GitHub and its two
+release hosts.
 
 After the start `core/leftovers.py` removes unfinished copies nobody has touched for a day
 (`.checkpoint-*`, `.rf-inbox-*`, `tmp*.part`, an engine's `.staging-*`), and unfinished

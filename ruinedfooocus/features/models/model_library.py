@@ -185,16 +185,22 @@ def _progress(done, total, current):
 
 def _autodetect_files(manager):
     """Files left in Autodetect, with why each stays."""
-    from ruinedfooocus.features.models.model_inbox import ACTIVE, MODEL_SUFFIXES, unknown_reason
+    from ruinedfooocus.features.models.model_inbox import (
+        ACTIVE,
+        MODEL_SUFFIXES,
+        folders_in_use,
+        unknown_reason,
+    )
 
     kept = getattr(ACTIVE.get("sorter"), "kept", {}) or {}
-    rows = []
+    rows, in_use = [], folders_in_use(manager)
     for folder in manager.get_model_folders("inbox"):
         root = Path(folder)
         if not root.is_dir():
             continue
+        inside = {folder for folder in in_use if folder != root.resolve()}
         for path in sorted(root.rglob("*")):
-            if not path.is_file():
+            if not path.is_file() or not inside.isdisjoint(path.resolve().parents):
                 continue
             if path.suffix.lower() in (".crdownload", ".part", ".tmp", ".download"):
                 rows.append((path, "downloading", "Still downloading"))

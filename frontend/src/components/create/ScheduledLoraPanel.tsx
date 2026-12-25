@@ -40,9 +40,9 @@ export function ScheduledLoraPanel({
 
   const modeOptions: Array<{ value: ScheduledLoraMode; label: string }> = [
     { value: "off", label: t("Off") },
-    { value: "keyframes", label: t("Keyframes") },
-    { value: "interpolated", label: t("Interpolated") },
-    { value: "floats", label: t("Strength list") },
+    { value: "keyframes", label: t("At chosen moments (keyframes)") },
+    { value: "interpolated", label: t("A smooth change (interpolated)") },
+    { value: "floats", label: t("List of strengths") },
   ];
 
   const sourceTypeOptions: Array<{ value: ScheduledLoraSourceType; label: string }> = [
@@ -123,7 +123,7 @@ export function ScheduledLoraPanel({
       className="space-y-2 border-t border-[var(--rf-border)] pt-4"
       data-section="scheduled-lora"
     >
-      <div className="rf-heading">{t("Scheduled LoRA")}</div>
+      <div className="rf-heading">{t("Change a LoRA while drawing (Scheduled LoRA)")}</div>
       <RfSelect
         size="sm"
         ariaLabel={t("Scheduled LoRA")}
@@ -137,7 +137,7 @@ export function ScheduledLoraPanel({
         <div className="space-y-2 pt-1">
           <div className="grid grid-cols-3 gap-2">
             <label className="block">
-              <span className={labelClass}>{t("Source type")}</span>
+              <span className={labelClass}>{t("Kind of file")}</span>
               <RfSelect
                 size="sm"
                 value={value.sourceType}
@@ -153,7 +153,7 @@ export function ScheduledLoraPanel({
               />
             </label>
             <label className="block col-span-2">
-              <span className={labelClass}>{t("Scheduled file")}</span>
+              <span className={labelClass}>{t("File")}</span>
               <RfSelect
                 size="sm"
                 value={value.model}
@@ -175,11 +175,11 @@ export function ScheduledLoraPanel({
           </div>
 
           <div className="space-y-1">
-            <span className={labelClass}>{t("Model strength")}</span>
+            <span className={labelClass}>{t("Effect on the picture (model)")}</span>
             <div className="flex items-center gap-2">
               <input
                 type="range"
-                aria-label={t("Model strength")}
+                aria-label={t("Effect on the picture (model)")}
                 min={-2}
                 max={2}
                 step={0.05}
@@ -189,7 +189,7 @@ export function ScheduledLoraPanel({
               />
               <input
                 type="number"
-                aria-label={t("Model strength")}
+                aria-label={t("Effect on the picture (model)")}
                 min={-20}
                 max={20}
                 step={0.05}
@@ -202,11 +202,11 @@ export function ScheduledLoraPanel({
 
           {supportsClip && (
             <div className="space-y-1.5">
-              <span className={labelClass}>{t("CLIP strength")}</span>
+              <span className={labelClass}>{t("Effect on the words (CLIP)")}</span>
               <div className="flex items-center gap-2">
                 <input
                   type="range"
-                  aria-label={t("CLIP strength")}
+                  aria-label={t("Effect on the words (CLIP)")}
                   min={-2}
                   max={2}
                   step={0.05}
@@ -216,7 +216,7 @@ export function ScheduledLoraPanel({
                 />
                 <input
                   type="number"
-                  aria-label={t("CLIP strength")}
+                  aria-label={t("Effect on the words (CLIP)")}
                   min={-20}
                   max={20}
                   step={0.05}
@@ -233,7 +233,7 @@ export function ScheduledLoraPanel({
                   checked={value.scheduleClip}
                   onChange={(e) => onChange({ ...value, scheduleClip: e.target.checked })}
                 />
-                <span>{t("Schedule CLIP")}</span>
+                <span>{t("Change the effect on the words too (CLIP)")}</span>
               </label>
             </div>
           )}
@@ -241,7 +241,9 @@ export function ScheduledLoraPanel({
           {value.mode === "keyframes" && (
             <div className="space-y-1.5 pt-1 border-t border-[var(--rf-border)]">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-[var(--rf-text-muted)]">{t("Keyframes")}</span>
+                <span className="text-xs text-[var(--rf-text-muted)]">
+                  {t("0 is the first step, 1 the last.")}
+                </span>
                 <button
                   type="button"
                   onClick={addKeyframe}
@@ -314,7 +316,7 @@ export function ScheduledLoraPanel({
           {value.mode === "interpolated" && (
             <div className="space-y-2 pt-1 border-t border-[var(--rf-border)]">
               <label className="block">
-                <span className={labelClass}>{t("Interpolation")}</span>
+                <span className={labelClass}>{t("Shape of the change")}</span>
                 <RfSelect
                   size="sm"
                   value={value.interpolation}
@@ -380,7 +382,7 @@ export function ScheduledLoraPanel({
                 </label>
               </div>
               <label className="block">
-                <span className={labelClass}>{t("Keyframe count")}</span>
+                <span className={labelClass}>{t("Number of small steps (keyframes)")}</span>
                 <input
                   type="number"
                   min={2}
@@ -401,7 +403,7 @@ export function ScheduledLoraPanel({
 
           {value.mode === "floats" && (
             <label className="block pt-1 border-t border-[var(--rf-border)]">
-              <span className={labelClass}>{t("Strength list")}</span>
+              <span className={labelClass}>{t("List of strengths")}</span>
               <input
                 type="text"
                 value={value.strengthsText}
@@ -419,7 +421,7 @@ export function ScheduledLoraPanel({
                 onClick={() => setShowExtraSources((prev) => !prev)}
                 className="text-xs font-medium text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
               >
-                {t("Additional scheduled sources")} ({value.extraSources.length})
+                {t("More LoRAs or models")} ({value.extraSources.length})
               </button>
               <button
                 type="button"
@@ -444,7 +446,7 @@ export function ScheduledLoraPanel({
                       <div className="flex items-center gap-1.5">
                         <RfSelect
                           size="sm"
-                          ariaLabel={t("Source type")}
+                          ariaLabel={t("Kind of file")}
                           value={src.type}
                           onChange={(val) =>
                             updateExtraSource(idx, {
@@ -457,7 +459,7 @@ export function ScheduledLoraPanel({
                         />
                         <RfSelect
                           size="sm"
-                          ariaLabel={t("Scheduled file")}
+                          ariaLabel={t("File")}
                           value={src.name}
                           onChange={(val) => updateExtraSource(idx, { name: val })}
                           searchable
@@ -485,7 +487,7 @@ export function ScheduledLoraPanel({
                       </div>
                       <div className={supportsClip ? "grid grid-cols-2 gap-1.5" : ""}>
                         <label className="block">
-                          <span className={labelClass}>{t("Model strength")}</span>
+                          <span className={labelClass}>{t("Effect on the picture (model)")}</span>
                           <input
                             type="number"
                             min={-20}
@@ -502,7 +504,7 @@ export function ScheduledLoraPanel({
                         </label>
                         {supportsClip && (
                           <label className="block">
-                            <span className={labelClass}>{t("CLIP strength")}</span>
+                            <span className={labelClass}>{t("Effect on the words (CLIP)")}</span>
                             <input
                               type="number"
                               min={-20}

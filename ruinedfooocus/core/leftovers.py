@@ -16,6 +16,9 @@ _FOLDER = re.compile(r"\.(checkpoint|rf-inbox)-\w{8}")
 _FILE = re.compile(r"tmp\w{8}\.part")
 # Downloads and archives of engines, unpacked beside the engine that runs.
 _ENGINE_FOLDER = re.compile(r"\.staging-.+-\w{8}")
+# llama.cpp's were unnamed until 25 Dec 2026.
+_LLAMA_FOLDER = re.compile(r"\.staging-llama-\w{8}|tmp\w{8}")
+_LLAMA_ARCHIVE = re.compile(r"[0-9a-f]{64}\.part")
 # An audio model that was not fetched whole: the next try goes on from it.
 _AUDIO_FOLDER = re.compile(r"\.staging-.+")
 DAY = 86400
@@ -43,7 +46,7 @@ def _remove(path, age, now) -> bool:
         return False
 
 
-def prune(model_roots, engine_roots=(), audio_root=None, *, now=None) -> list[str]:
+def prune(model_roots, engine_roots=(), audio_root=None, *, llama_root=None, now=None) -> list[str]:
     """Remove unfinished copies nobody has touched for a day; returns their names."""
     now = time.time() if now is None else now
     removed = []
@@ -61,6 +64,10 @@ def prune(model_roots, engine_roots=(), audio_root=None, *, now=None) -> list[st
     places = [(root, _ENGINE_FOLDER, DAY) for root in engine_roots]
     if audio_root is not None:
         places.append((audio_root, _AUDIO_FOLDER, KEEP_DOWNLOADS_DAYS * DAY))
+    if llama_root is not None:
+        llama_root = Path(llama_root)
+        places.append((llama_root / ".downloads", _LLAMA_ARCHIVE, KEEP_DOWNLOADS_DAYS * DAY))
+        places += [(root, _LLAMA_FOLDER, DAY) for root in (llama_root, *llama_root.glob("*/"))]
     for root, pattern, age in places:
         try:
             entries = [entry for entry in Path(root).iterdir() if pattern.fullmatch(entry.name)]
@@ -75,13 +82,17 @@ def prune_now(models):
     from ruinedfooocus.backends.audiocpp import models as audio_models
     from ruinedfooocus.backends.audiocpp import runtime as audio_engine
     from ruinedfooocus.backends.sculta import runtime as sculta_engine
+    from ruinedfooocus.core.native_runtime_paths import native_runtime_root
     from ruinedfooocus.core.paths import data_path
 
     roots = [data_path("models")]
     for folders in getattr(models, "model_dirs", {}).values():
         roots += folders if isinstance(folders, (list, tuple)) else [folders]
     removed = prune(
-        roots, (audio_engine.root(), sculta_engine.root()), audio_root=audio_models.models_root()
+        roots,
+        (audio_engine.root(), sculta_engine.root()),
+        audio_root=audio_models.models_root(),
+        llama_root=native_runtime_root("llama.cpp"),
     )
     if removed:
         print(f"Removed {len(removed)} unfinished copies an earlier run left.", flush=True)

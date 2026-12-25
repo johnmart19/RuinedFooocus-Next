@@ -3,7 +3,7 @@ import { Download, Loader2, Play, ShieldCheck, X } from "lucide-react";
 import { apiFetch } from "@/api/client";
 import type { InstalledModelItem } from "@/api/types";
 import { ModelCompare } from "@/components/models/ModelCompare";
-import { kindLabel, PART_LABELS } from "@/lib/modelKinds";
+import { kindLabel, PART_LABELS, partFile, partState } from "@/lib/modelKinds";
 import { useCloseOnEscape } from "@/components/models/useCloseOnEscape";
 import { RfSelect } from "@/components/RfSelect";
 import { Badge } from "@/components/ui/Badge";
@@ -282,7 +282,7 @@ export function ModelDetails({
                       <span className="rf-label truncate">{t(name)}</span>
                       {row.status && (
                         <Badge tone={row.download_available ? "warning" : "neutral"}>
-                          {t(row.status)}
+                          {t(partState(row.status))}
                         </Badge>
                       )}
                     </div>
@@ -309,8 +309,8 @@ export function ModelDetails({
                         className="w-full"
                       />
                     ) : (
-                      row.filename && (
-                        <p className="rf-hint [overflow-wrap:anywhere]">{row.filename}</p>
+                      partFile(row) && (
+                        <p className="rf-hint [overflow-wrap:anywhere]">{partFile(row)}</p>
                       )
                     )}
                   </div>

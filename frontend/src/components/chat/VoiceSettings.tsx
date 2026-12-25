@@ -13,6 +13,7 @@ import {
   hasGenders,
   sampleLanguage,
   voiceModelTitles,
+  withVoiceModel,
   type VoiceModel,
   type VoicePrefs,
   type VoiceStatus,
@@ -59,7 +60,7 @@ export function VoiceSettings({
   mainLanguage: string;
   /** The model being downloaded, or "". */
   downloading: string;
-  onInstall: (model: VoiceModel, name: string) => Promise<boolean>;
+  onInstall: (model: VoiceModel, name: string, task: "asr" | "tts") => Promise<void>;
   readAloud: boolean;
   onReadAloud: () => void;
   speaking: boolean;
@@ -117,16 +118,15 @@ export function VoiceSettings({
   });
 
   const set = (patch: Partial<VoicePrefs>) => onChange({ ...prefs, ...patch });
-  const pick = async (task: "asr" | "tts", value: string) => {
+  const pick = (task: "asr" | "tts", value: string) => {
     const model = status.models[task].find((m) => m.id === value);
-    if (model && !model.installed && !(await onInstall(model, titles[model.id]))) return;
-    if (task === "asr") return set({ asr: value });
-    // A voice of the last model's own means nothing to this one.
-    set({ tts: value, voice: prefs.voice === "male" ? "male" : "female" });
+    if (model && !model.installed) void onInstall(model, titles[model.id], task);
+    else onChange(withVoiceModel(prefs, task, value));
   };
 
-  const asr = status.models.asr.find((m) => m.id === prefs.asr);
-  const tts = status.models.tts.find((m) => m.id === prefs.tts);
+  // A chosen model that is not here (any more): Auto speaks and listens instead of it.
+  const asr = status.models.asr.find((m) => m.id === prefs.asr && m.installed);
+  const tts = status.models.tts.find((m) => m.id === prefs.tts && m.installed);
   const recognizer = asr ?? autoRecognizer(status.models.asr, prefs.language);
   const genders = hasGenders(tts);
   const chosenVoice = tts?.voices.includes(prefs.voice)
@@ -181,8 +181,8 @@ export function VoiceSettings({
             size="sm"
             className="w-full"
             ariaLabel={t("Voice model")}
-            value={prefs.tts}
-            onChange={(value) => void pick("tts", value)}
+            value={tts?.id ?? "Auto"}
+            onChange={(value) => pick("tts", value)}
             options={[{ value: "Auto", label: t("Auto") }, ...status.models.tts.map(modelOption)]}
           />
         </Field>
@@ -266,8 +266,8 @@ export function VoiceSettings({
             size="sm"
             className="w-full"
             ariaLabel={t("Speech recognition")}
-            value={prefs.asr}
-            onChange={(value) => void pick("asr", value)}
+            value={asr?.id ?? "Auto"}
+            onChange={(value) => pick("asr", value)}
             options={[{ value: "Auto", label: t("Auto") }, ...status.models.asr.map(modelOption)]}
           />
         </Field>

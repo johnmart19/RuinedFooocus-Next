@@ -90,3 +90,11 @@ export function kindChoices(models: Array<{ kind: string }>, media: string) {
       label: (value === "checkpoints" && MODEL_PLURALS[media]) || PLURALS[value] || value,
     }));
 }
+
+const EMBEDDED = "Embedded in checkpoint";
+
+/** What a part's state is called, and its file unless it is inside the model's own. */
+export const partState = (status = ""): string =>
+  status === EMBEDDED ? "Inside the model file" : status;
+export const partFile = (row: { status?: string; filename?: string }): string =>
+  row.status === EMBEDDED ? "" : (row.filename ?? "");

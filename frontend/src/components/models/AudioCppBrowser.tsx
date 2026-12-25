@@ -10,6 +10,7 @@ import {
   Loader2,
   Mic,
   Music2,
+  Play,
   RefreshCw,
   Trash2,
   Wrench,
@@ -22,6 +23,7 @@ import { confirmAction } from "@/lib/ask";
 import { hasWords } from "@/lib/hasWords";
 import { useAppStore } from "@/stores/useAppStore";
 import { formatSize } from "@/lib/formatSize";
+import { openAudioCpp } from "@/lib/handoff";
 import { languageLabel } from "@/lib/languages";
 import { RfSelect } from "@/components/RfSelect";
 import { DetailsPanel, DetailsPart } from "@/components/models/DetailsPanel";
@@ -514,10 +516,19 @@ export function AudioCppBrowser({
       );
     }
     if (isReady(pkg)) {
-      return (
+      return blocked || pkg.uses.length === 0 ? (
         <button type="button" disabled className={`${button} rf-btn-secondary`}>
           <Check className="w-3.5 h-3.5" />
           <span>{t("Installed")}</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => openAudioCpp(pkg.id)}
+          className={`${button} ${large ? "rf-btn-primary" : "rf-btn-secondary"} cursor-pointer`}
+        >
+          <Play className="w-3.5 h-3.5" />
+          <span>{t("Use this model")}</span>
         </button>
       );
     }
@@ -624,7 +635,7 @@ export function AudioCppBrowser({
         selected={selected === entry.family}
         onOpen={() => setSelected(entry.family)}
       >
-        {version && !isReady(version) && versionAction(version, entry.support === "unsupported")}
+        {version && versionAction(version, entry.support === "unsupported")}
       </ModelCard>
     );
   };

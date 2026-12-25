@@ -1,3 +1,4 @@
+import { classifyCheckpoint } from "@/lib/workspaceCapabilities";
 import { apiFetch } from "@/api/client";
 import type { GalleryItem, InstalledModelItem } from "@/api/types";
 import { STARTING_STRENGTH } from "@/components/workspace/ChosenLoras";
@@ -64,7 +65,7 @@ export function createWithModel(model: InstalledModelItem, installed: InstalledM
   const known = app.bootstrap?.checkpoints || [];
   let page: "images" | "video" | "3d" = "images";
   const take = (checkpoint: string) =>
-    store.updateDraft(page, { checkpoint, selectedWorkflow: "", templateValues: {} });
+    store.updateDraft(page, { checkpoint, selectedWorkflow: "" });
   if (model.kind === "loras") {
     const fits = (name: string) =>
       installed.some(
@@ -96,6 +97,22 @@ export function createWithModel(model: InstalledModelItem, installed: InstalledM
   }
   store.setWorkspaceTask(page, "generate");
   app.setTab(page);
+}
+
+/** An installed audio.cpp package: Generate with it, or Edit when it works on a recording. */
+export function openAudioCpp(packageId: string) {
+  const app = useAppStore.getState();
+  const store = useWorkspaceStore.getState();
+  const own = `audiocpp:${packageId}`;
+  const model = app.bootstrap?.checkpoints?.find(
+    (c) => c.value === own || c.value.startsWith(`${own}@`),
+  );
+  if (model) {
+    store.setAudioEngine(classifyCheckpoint(model.value, app.bootstrap).audioEngine ?? "audiocpp");
+    store.updateDraft("audio", { checkpoint: model.value, selectedWorkflow: "" });
+  } else store.setWantedAudio(`${own}@`);
+  store.setWorkspaceTask("audio", model ? "generate" : "process");
+  app.setTab("audio");
 }
 
 /** Open 3D → Edit with this mesh, a texturing workflow selected. */

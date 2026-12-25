@@ -7,11 +7,11 @@ The list of video, audio and 3D models says what a model must have, for example 
 Each workspace pairs a **Generate** tab with its dedicated processing/editing tab:
 
 - **Images**: **Generate** makes new images from a prompt, a picture or both, while **Edit & Inpaint** opens the interactive mask/painting/upscale/utility Editor (`EditorPage`).
-- **Video**: **Generate** configures ComfyUI video models (frames/FPS sliders with duration readout, start image, input video/audio dropzones, spatial size, sampling), while **Edit** opens multi-workflow video tools (`Depth Anything 3`, interpolation, inpainting, outpainting, pose, character replacement, ASR).
+- **Video**: **Generate** configures ComfyUI video models (length in seconds with its number of frames, frame rate, start image, input video/audio dropzones, spatial size, sampling), while **Edit** opens multi-workflow video tools (`Depth Anything 3`, interpolation, inpainting, outpainting, pose, character replacement, ASR).
 - **3D**: **Generate** configures 3D generators such as TripoSplat (surfacing a centered input dropzone with inline validation when an image is required), while **Edit** handles 3D mesh texturing workflows (`UltraTex`) with interactive 3D viewport previews.
 - **Audio**: **Generate** asks what to make: **Speech** (Kokoro 82M, Fish Audio Drama 3 and other audio.cpp voices) or **Music & sound** (ComfyUI's music models such as ACE-Step and MiniMax Music 3, and audio.cpp's music and sound-effect models). **Edit** works on a recording: transcribe, find speakers, separate, convert the voice, cover a song and more.
 
-Draft prompts, model picks, media inputs, and settings are kept independently for **Images**, **Video**, **3D**, **Speech**, and **Music & sound** so switching between them never overwrites another workspace's work. The middle of the page shows the live preview and the result; the **Prompt** box and the **Generate** button are below it, with a note of what is still missing. Before the first result it says what to write, offers prompts to click under **Try an example**, and asks for the picture, video or audio the model works from; after that these files are in the settings on the right. They stay when you choose another model. Gallery's **Reuse setup** and **Open in Editor** buttons send the result to the matching workspace and engine. Reuse setup replaces the workspace's workflow and model settings with the result's own, so settings you changed since then do not carry over into a result made on defaults.
+Draft prompts, model picks, media inputs, and settings are kept independently for **Images**, **Video**, **3D**, **Speech**, and **Music & sound** so switching between them never overwrites another workspace's work. The middle of the page shows the live preview and the result; the **Prompt** box and the **Generate** button are below it, with a note of what is still missing. Before the first result it says what to write, offers prompts to click under **Try an example**, and asks for the picture, video or audio the model works from; after that these files are in the settings on the right. They stay when you choose another model; one of the same family also keeps the model options it has too. Gallery's **Reuse setup** and **Open in Editor** buttons send the result to the matching workspace and engine. Reuse setup replaces the workspace's workflow and model settings with the result's own, so settings you changed since then do not carry over into a result made on defaults.
 
 ## What is stored, and where
 
@@ -41,7 +41,7 @@ data folder:
 The last 30 Chat conversations are kept in the browser (or the desktop app's window)
 and open again from **Recent chats**; **Memory** notes are files in the settings
 profile. **Save current defaults** saves the model, sampling preset, size (your own; with
-**Use model recommended size** on, each model keeps its size), number of images, seed, styles, LoRAs, automatic negative prompt and output format, not the prompt or
+**Use model recommended size** on, each model keeps its size), number of images, seed, styles, all LoRAs and their places, Hires Fix, automatic negative prompt and output format, not the prompt or
 negative prompt. The
 browser keeps the interface language, text size, theme and the page you were
 on. Your workspace drafts (prompts and settings per workspace, the audio engine,
@@ -66,7 +66,7 @@ A panel shows only what the selected model uses. Sections that can be folded sho
 
 **Reuse settings from Civitai, Forge or A1111:** copy the generation data and paste it into the prompt box. **Use these settings** then sets the prompt, negative prompt, size, seed, model and sampling. If that model is not installed, the current one stays with its own steps and sampler.
 
-**Make a large picture:** open **More detail and faces (Hires Fix)**, turn on **Enable two-pass Hires Fix** and use the seed of a picture you like. It draws the same picture, enlarges it and refines it. Above about 3 megapixels the refining works in overlapping tiles, so 4096×3072 stays clean and needs no more memory than a smaller one. When the workflow's speed LoRA is installed (Anima has one), the refining uses it with 4 steps: about 1½ minutes in total on an RX 7900 XTX. Use an upscaler made for the kind of picture and a denoise of about 0.3. With Turbo or another model without CFG, RF keeps that refining light, because more would smear the lines.
+**Make a large picture:** open **More detail and faces (Hires Fix)**, turn on **Enlarge and refine the picture (Hires Fix)** and use the seed of a picture you like. It draws the same picture, enlarges it and refines it. Above about 3 megapixels the refining works in overlapping tiles, so 4096×3072 stays clean and needs no more memory than a smaller one. When the workflow's speed LoRA is installed (Anima has one), the refining uses it with 4 steps: about 1½ minutes in total on an RX 7900 XTX. Use an upscaler made for the kind of picture and a denoise of about 0.3. With Turbo or another model without CFG, RF keeps that refining light, because more would smear the lines.
 
 **Repeating pattern** (under the size, for models that can: FLUX, Krea 2, Qwen Image, Z-Image,
 Ideogram 4, MOSS-Image, MiniMax H3 Image) lets the picture's edges fit together, for textures
@@ -81,7 +81,7 @@ and wallpapers: on all sides, left and right, or top and bottom. Not together wi
 **A 3D model from one drawing or photo** (Pixal3D, TRELLIS.2), also one that shows all sides, takes three more steps, each about a minute and all on by default:
 
 - **Prepare drawings**: a 3D model takes ink outlines for wrinkles and ridges. RF recognises a picture with outlines and first turns it into a picture of a figurine, in the same pose and colours. This needs an installed FLUX.2 Klein; without it the drawing is used as it is. Photos and renders are never changed.
-- **Draw the other sides first**: one picture does not show the back, so a 3D model has to guess it. For a character that looks out of the picture, FLUX.2 Klein draws the back and the side to match, and Pixal3D multi-view builds from all four. RF checks the drawn sides (no face on the back, the same height and pose) and works from your picture alone when they are wrong, when Klein or the multi-view model is not installed, or when you set values of the workflow by hand.
+- **Draw the other sides first**: one picture does not show the back, so a 3D model has to guess it. For a character that looks out of the picture, FLUX.2 Klein draws the back and the side to match, and Pixal3D multi-view builds from all four. RF checks the drawn sides (no face on the back, the same height and pose) and works from your picture alone when they are wrong, when Klein or the multi-view model is not installed, or when you set values of the workflow by hand. A picture that shows the character from the front and from behind needs only the side drawn.
 - **Match the picture's colors**: paints the finished model with the pictures' own colours: exactly where they show it, the rest to match. It is left out when the model's outline does not fit the picture.
 
 A figure that comes out leaning forward, as drawings seen a little from above do, is stood upright at the end.
@@ -223,13 +223,11 @@ Point at a control to read its hint.
 - **Prompt tools → One Button Prompt → New random prompt for every image** lets One Button write each image's
   prompt instead of the typed one. **One Button Prompt options → Save preset** keeps your options as a preset.
 - Put `---` on its own line to queue several prompts. **Automatic negative prompt** is under **Output format & defaults**.
-- **Images → Models → LoRAs → Scheduled LoRA** adds up to eight local LoRA or checkpoint sources
-  with **Keyframes** (manual step starts `0–1` and strengths), **Interpolated** (`Linear`,
-  `Ease in`, `Ease out`, `Ease in / out`, start/end steps, start/end strengths, and
-  keyframe count), or **Strength list** schedules. It starts **Off** and applies after
-  the selected/prompt LoRAs; Model and CLIP strengths are separate, and **Schedule
-  CLIP** is optional for models with an external CLIP target. Replaying a saved setup
-  restores its full Scheduled LoRA configuration.
+- **Images → Models → LoRAs → Change a LoRA while drawing (Scheduled LoRA)** adds up to eight local LoRAs or
+  checkpoints whose effect changes during the drawing: **At chosen moments (keyframes)** (each start from 0, the first
+  step, to 1, the last, with its strength), as **A smooth change (interpolated)** or from a **List of strengths**. It
+  starts **Off** and applies after the selected and prompt LoRAs. The effect on the picture (model) and on the words
+  (CLIP) are separate. Replaying a saved setup restores all of it.
 - **Prompt tools** has [One Button Prompt](https://github.com/AIrjen/OneButtonPrompt) for random prompts. Its
   **Generate random prompt** button puts text in the prompt box; the main **Generate** starts the image separately.
   Choose a preset, optionally enter a subject, and set **Insanity** for how wild it gets. The settings button opens
@@ -354,7 +352,7 @@ to upload one, or take one from the Gallery; your picture goes on top of it. **F
 
 **Segmenting.** **Segment by** chooses how you point at things: **Points** (left-click what to keep, right-click what to
 leave out; **Undo point** removes the last one), **Boxes** (drag a box around each object) or **Text (SAM 3)**
-(categories such as `person:2, dog`: up to two people and one dog). **Threshold** is for text: lower finds more. For
+(`person` finds everyone, `person:2, dog` at most two people and every dog). **Threshold** is for text: lower finds more. For
 boxes and text, **One image per object** returns each on its own. The result is a transparent cutout or a black-and-white mask.
 
 **Detecting.** RT-DETR finds everyday objects: choose one under **What to find** or leave it on **Everything it knows**. WeVisOne finds what
@@ -506,7 +504,7 @@ Voice conversion, Audio tools, Speech recognition, Speech analysis), a menu pick
 the support level, and **Installed** shows only models you have. Each model is a
 card with its kind, the version its button downloads, that version's download size and
 estimated VRAM, **Fits on the GPU** or **Uses system RAM, slower**, a note when it runs on
-the CPU, and **Download**. A running download shows a
+the CPU, and **Download**, or **Use this model** once it is installed. A running download shows a
 progress bar with bytes, percent and Cancel, and keeps going if you leave the
 page. Cards are sorted by where they run, fastest first: ROCm or CUDA, then
 Vulkan, then CPU.
@@ -787,7 +785,7 @@ The workspaces show each model's own guidance options and hide the ones that do 
 - **From image → Image to image & ControlNet:** Canny thresholds for the outlines; for the depth,
   whether the image is a photo (estimate depth with Depth Anything 3 small/base or Lotus, at a
   chosen resolution) or already a depth map. **Kind of ControlNet → One for every guide (Union)** (SDXL, Flux)
-  picks the Union control type; **Change a part or extend it (AliMama)** (Qwen Image) takes its own
+  needs only that one file; **Change a part or extend it (AliMama)** (Qwen Image) takes its own
   image and either a mask (white changes, black keeps) or canvas extension per edge.
 - **Output format & defaults:** PNG, EXR or AVIF, with bit depth and colour space (EXR HDR and
   linear spaces) and AVIF quality.
@@ -838,7 +836,7 @@ your own file in models/images/gligen or models/images/hypernetworks and it is l
     only that of it. **It is a ready-made guide** takes a pose or another finished guide as it is. **Strength**, **Start** and
     **End** set how strongly and in which part of the steps it works. Choose the file under **ControlNet model**; **Auto**
     covers the SDXL guides, other model families need one chosen. ControlNets that do not fit the model are not listed.
-    A model with its own ControlNet, such as Anima, brings its settings under **Main → Model options**.
+    A model with its own ControlNet brings its settings under **Main → Model options**.
 - For an instruction such as "make it night" put the picture under **Reference images**, with a model that edits
   pictures (Qwen Image Edit, FLUX.2 Klein, Flux Kontext), or use **Edit & Inpaint**.
 - Depth, surface normals, whole-body pose and albedo are ComfyUI workflows under
@@ -850,7 +848,7 @@ your own file in models/images/gligen or models/images/hypernetworks and it is l
   1024 × 1024 at 2× gives 2048 × 2048. With an input image, **Upscale target → Input image only** enlarges that image
   and generates nothing. The API's target size names the final file size instead.
 - **Qwen Layered** appears for Qwen Image Layered checkpoints: choose the **Image to split into layers** (required) and
-  the number of **Output layers**. Layers come out at the official workflow's size (longest side 640 px, the source's
+  the **Number of layers**. Layers come out at the official workflow's size (longest side 640 px, the source's
   aspect kept). **Number of images** still controls independent runs. Use PNG or EXR, keep upscaling off and describe the
   overall scene.
 - **From image → GLIGEN Grounded Layout** and **Images → Models → Components → Hypernetwork** appear for SDXL models when you
@@ -872,7 +870,7 @@ your own file in models/images/gligen or models/images/hypernetworks and it is l
   image or change the size. **Reuse setup** asks for a new reference.
 - **Images → Main → Saved settings (PNG)** reuses a RuinedFooocus PNG's model and LoRAs, sampling and size for each
   generation while keeping your current prompt. Click or drop a PNG, or pick one shown there.
-  **Clear** returns to your own controls. **Save current defaults** instead remembers
+  **Clear**, or **Use my own settings** above the settings it overrides, returns to your own controls. **Save current defaults** instead remembers
   your choices for the next launch.
   Three checkboxes choose what it takes: the model with its LoRAs and parts, the sampling, the size.
 - Each PNG carries its full settings. **Reuse setup** in Gallery restores them.
@@ -1022,7 +1020,7 @@ the window is in the background.
 - Defaults for the UI in `settings/settings.json`, custom resolutions in `settings/resolutions.json`, custom
   performance presets, UI themes and [UI translations](localization.md).
 - **Images → Main → Output format & defaults → Save current defaults** stores the selected model, sampling preset, size,
-  number of images, seed, styles, LoRAs, automatic negative prompt and output format for the next launch. It never stores prompts, uploads
+  number of images, seed, styles, all LoRAs and their places, Hires Fix, automatic negative prompt and output format for the next launch. It never stores prompts, uploads
   or a generated image.
 - **Settings → Hardware & Runtime** has four tabs. **Processor** lists the detected GPUs, chooses what runs image generation, Chat and background removal, and has the **Use CPU for everything** switch; **Images** and **Chat** set memory and speed; **Updates and tools** has component versions and Sculta.
 - **Auto** follows the native device, memory and precision policy. Explicit CPU

@@ -226,6 +226,49 @@ def _capture_embedding_model(*, cpu, offline, cache_root=None, cpu_reason="", mo
     )
 
 
+def _damage(artifact, cancelled):
+    """What is wrong with a file of the search model, or None."""
+    try:
+        verify_file(artifact.destination, replace(artifact, sha256=None), cancelled)
+        if (
+            artifact.sha256
+            and cached_file_sha256(artifact.destination, data_path("cache", "hashes")).lower()
+            != artifact.sha256
+        ):
+            return "its checksum is not the published one"
+    except OSError as error:
+        return str(error)
+    return None
+
+
+def _remove_damaged(artifact, damage, prepared, cancelled, service):
+    """Delete a damaged file (a power cut) that RF downloaded itself, so it is fetched again.
+    Every question ended in an error before. A file in another folder is the user's."""
+    from ruinedfooocus.core.path import rag_root
+    from ruinedfooocus.core.translation_manager import localize
+
+    path = artifact.destination
+    if not artifact.url or not path.is_relative_to(Path(rag_root()).resolve()):
+        text = localize(
+            "The document search model is damaged. Delete this file, or choose another document "
+            "search model in Settings."
+        )
+        raise ValueError(f"{text}\n{path}")
+    if prepared.settings["offline"]:
+        raise ValueError(
+            localize(
+                "The document search model is damaged. Go online, then ask again: it is downloaded "
+                "once more."
+            )
+        )
+    print(f"[Chat] Document search: {path.name} is damaged ({damage}). Downloading it again.")
+    from ruinedfooocus.features.chat import embedding_index
+
+    embedding_index.forget()  # Windows keeps the file of a running model.
+    with service.artifact_lease(path, write=True, cancelled=cancelled):
+        path.unlink(missing_ok=True)
+
+
 def prepare_rag(prepared, *, cancelled=None, progress=None, service=preparation_service):
     """Use the existing transfer/subscription service in the preparation lane."""
     if prepared is None:
@@ -243,13 +286,10 @@ def prepare_rag(prepared, *, cancelled=None, progress=None, service=preparation_
             missing.append(artifact)
             continue
         with service.artifact_lease(artifact.destination, cancelled=cancelled):
-            verify_file(artifact.destination, replace(artifact, sha256=None), cancelled)
-            if (
-                artifact.sha256
-                and cached_file_sha256(artifact.destination, data_path("cache", "hashes")).lower()
-                != artifact.sha256
-            ):
-                raise OSError("Prepared RAG artifact SHA256 does not match")
+            damaged = _damage(artifact, cancelled)
+        if damaged:
+            _remove_damaged(artifact, damaged, prepared, cancelled, service)
+            missing.append(artifact)
     if not missing:
         return prepared
     transfer = ModelTransfer(replace(prepared, artifacts=tuple(missing)), service=service)

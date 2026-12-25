@@ -135,14 +135,16 @@ def configure_port(args):
     if available(host, port):
         args.port = port
         return
-    if offer_close_instance(host, port):
+    # The desktop app reads the address RF prints, and nobody can answer a question there.
+    desktop = os.environ.get("RF_DESKTOP") == "1"
+    if not desktop and offer_close_instance(host, port):
         args.port = port
         return
     # Automatically choose the next available port when --port was not supplied.
     candidate = next(
         (p for p in range(port + 1, min(port + 101, 65536)) if available(host, p)), None
     )
-    if not explicit and candidate:
+    if (desktop or not explicit) and candidate:
         args.port = candidate
         print(f"Port {port} is unavailable; using port {candidate}.")
         return

@@ -155,6 +155,14 @@ export const WorkspaceStage: React.FC<{
             actions={actions}
           />
         )}
+        {!isRunning && activeJob?.notice && (
+          <p
+            role="status"
+            className="select-text whitespace-pre-line border-b border-[var(--rf-border)] px-3 py-2.5 text-[0.8125rem] [overflow-wrap:anywhere]"
+          >
+            {errorWords(t, activeJob.notice)}
+          </p>
+        )}
         {failure && (
           <div
             role="alert"

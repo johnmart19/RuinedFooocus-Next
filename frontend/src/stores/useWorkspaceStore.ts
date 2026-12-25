@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { ModelConfigPayload } from "@/api/types";
 import { DEFAULT_CONTROL_OPTIONS } from "@/components/create/controlOptionsState";
+import { restoredExtras } from "@/lib/savedDefaults";
 import { DEFAULT_SCHEDULED_LORA } from "@/components/create/scheduledLoraState";
 import {
   createDefaultDraft,
@@ -38,6 +39,9 @@ interface WorkspaceState {
   resetNotices: Record<WorkspaceId, string[]>;
   mediaSources: Record<"video" | "audio" | "3d", PendingMediaSource | null>;
   defaultsApplied: boolean;
+  /** The start of the audio.cpp model id Audio → Edit opens with ("Use this model"). */
+  wantedAudio: string;
+  setWantedAudio: (template: string) => void;
 
   updateDraft: (
     workspace: WorkspaceId,
@@ -97,6 +101,8 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         "3d": null,
       },
       defaultsApplied: false,
+      wantedAudio: "",
+      setWantedAudio: (wantedAudio) => set({ wantedAudio }),
 
       updateDraft: (workspace, patch) => {
         set((state) => {
@@ -288,6 +294,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
               : [];
           });
           if (loras.length) basePatch.selectedLoras = loras;
+          Object.assign(basePatch, restoredExtras(defs, state.drafts.images));
           return {
             defaultsApplied: true,
             drafts: {

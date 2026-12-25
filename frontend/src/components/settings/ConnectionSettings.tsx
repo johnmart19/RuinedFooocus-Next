@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Plug, Terminal } from "lucide-react";
-import { checkBackend, invokeTauri, isTauri, setApiConnection } from "@/api/client";
-import type { BackendInfo } from "@/api/types";
+import { Monitor, Plug, Terminal } from "lucide-react";
+import { isTauri } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { KeyRow } from "@/components/settings/KeyRow";
 import {
@@ -26,22 +25,29 @@ export function ConnectionSettings({
   const { t } = useI18n();
   const backend = useAppStore((s) => s.backend);
   const setConsoleOpen = useAppStore((s) => s.setConsoleOpen);
-  const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
+  const connectRemote = useAppStore((s) => s.connectRemote);
+  const restartHere = useAppStore((s) => s.restartHere);
+  const startRemote = useAppStore((s) => s.startRemote);
+  const setStartRemote = useAppStore((s) => s.setStartRemote);
   const pushToast = useAppStore((s) => s.pushToast);
   const [url, setUrl] = useState(backend.url || "http://127.0.0.1:7860");
   const [token, setToken] = useState(backend.token || "");
+  const [atStart, setAtStart] = useState(Boolean(startRemote));
+  const failed = (err: unknown) =>
+    pushToast("error", t(err instanceof Error ? err.message : String(err)));
+  // Off forgets the address at once; on keeps the one in use, or the next one connected to.
+  const chooseAtStart = (next: boolean) => {
+    setAtStart(next);
+    if (!next) setStartRemote(null).catch(failed);
+    else if (backend.is_remote) setStartRemote(backend.url).catch(failed);
+  };
   const vals = settings?.values ?? {};
   const limit = Number(vals.download_speed_limit_mbps ?? 0);
 
   const connect = async () => {
     try {
-      await checkBackend(url, token);
-      if (isTauri()) {
-        const updated = await invokeTauri<BackendInfo>("connect_remote_backend", { url, token });
-        useAppStore.setState({ backend: updated });
-      }
-      setApiConnection(url, token);
-      if (await refreshBootstrap()) pushToast("success", t("Connected to backend."));
+      if (await connectRemote(url, token, atStart))
+        pushToast("success", t("Connected to backend."));
     } catch (err) {
       pushToast("error", t(err instanceof Error ? err.message : "Failed to connect."));
     }
@@ -191,7 +197,31 @@ export function ConnectionSettings({
               className="rf-input h-8 w-full px-2.5 text-[0.8125rem]"
             />
           </SettingRow>
-          <div className="flex justify-end pb-2">
+          {isTauri() && (
+            <SettingToggle
+              label={t("Connect to this address when the app starts")}
+              hint={
+                startRemote
+                  ? `${startRemote} - ${t("Only the address is kept on this PC. You enter the token or sign in again each time.")}`
+                  : t(
+                      "Only the address is kept on this PC. You enter the token or sign in again each time.",
+                    )
+              }
+              checked={atStart}
+              onChange={chooseAtStart}
+            />
+          )}
+          <div className="flex justify-end gap-2 pb-2">
+            {isTauri() && backend.is_remote && (
+              <button
+                type="button"
+                onClick={() => restartHere().catch(failed)}
+                className="rf-btn-secondary flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[0.8125rem]"
+              >
+                <Monitor className="h-4 w-4" />
+                {t("Use this PC")}
+              </button>
+            )}
             <button
               type="submit"
               disabled={!url.trim()}

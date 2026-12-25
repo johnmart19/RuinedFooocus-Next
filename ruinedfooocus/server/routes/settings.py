@@ -354,7 +354,7 @@ def _use_folders(shared):
 def update_paths(payload: PathsUpdateRequest):
     import ruinedfooocus.app.state as shared
 
-    from ruinedfooocus.features.models.folder_settings import changed_paths
+    from ruinedfooocus.features.models.folder_settings import changed_paths, sorts_new_folder
 
     changes = dict(payload.paths)
     archive = changes.pop("archive_folders", None)
@@ -365,11 +365,15 @@ def update_paths(payload: PathsUpdateRequest):
     if isinstance(archive, list):
         shared.settings.default_settings["archive_folders"] = [str(Path(p)) for p in archive if p]
         shared.settings.save_settings()
+    sorts = False
     if changes:
+        before = dict(shared.path_manager.paths)
         shared.path_manager.paths = current
         shared.path_manager.save_paths()
         _use_folders(shared)
-    return {"saved": True, "paths": current}
+        sorts = sorts_new_folder(shared.path_manager, before, current)
+    # sorts: the models in the new folder move into folders by media inside it.
+    return {"saved": True, "paths": current, "sorts": sorts}
 
 
 def _document_search(selected):

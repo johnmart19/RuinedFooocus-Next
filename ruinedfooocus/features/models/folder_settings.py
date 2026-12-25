@@ -3,7 +3,7 @@
 A model type is kept by media (models/images/checkpoints, models/video/checkpoints...).
 ``path_checkpoints`` names folders for every media, and ``path_checkpoints_images`` the
 folders of one media, the first one for new files. A change only says where RF looks and
-saves: no file moves.
+saves. Only automatic sorting moves files, inside a folder chosen for every media.
 """
 
 import copy
@@ -182,6 +182,23 @@ def _checked(manager, key, value, known):
     if folder.is_dir() and not os.access(folder, os.R_OK):
         raise ValueError("RF can't read this folder.")
     return text
+
+
+def sorts_new_folder(manager, before: dict, after: dict) -> bool:
+    """Whether RF moves the models of a folder that is new in the settings into folders by
+    media inside it (Sort models into media folders)."""
+    from ruinedfooocus.features.models import media_sort
+
+    if not media_sort.enabled():
+        return False
+    new = {
+        Path(manager.get_abspath(value))
+        for key, values in after.items()
+        if str(key).startswith("path_")
+        for value in _values(values)
+        if value not in _values(before.get(key))
+    }
+    return any(folder in new for _, folder in media_sort.custom_folders(manager))
 
 
 def changed_paths(manager, changes: dict) -> dict:

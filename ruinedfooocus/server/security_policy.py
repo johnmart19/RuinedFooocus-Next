@@ -181,6 +181,9 @@ def private_roots() -> list[Path]:
     cache = configured_cache_root(manager)
     roots = [Path(upload_folder(manager)), Path(manager.model_paths["temp_outputs_path"])]
     roots += [Path(p) for p in shared.settings.default_settings.get("archive_folders", [])]
+    from ruinedfooocus.core import rescue
+
+    roots += rescue.served_paths()  # Results the output folder could not take.
     roots += [
         cache / name
         for name in ("editor-inputs", "editor-sessions", "library-thumbnails", "conversions")

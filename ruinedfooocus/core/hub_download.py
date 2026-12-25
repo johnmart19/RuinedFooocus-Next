@@ -37,6 +37,7 @@ def _transfer_hub_file(url, staging, progress, cancelled, *, expected_size=None,
         DEFAULT_DOWNLOAD_BYTES,
         DEFAULT_DOWNLOAD_SECONDS,
         _check_cancelled,
+        licence_needed,
     )
 
     parsed = urlparse(url)
@@ -126,19 +127,10 @@ def _transfer_hub_file(url, staging, progress, cancelled, *, expected_size=None,
         )
     except HfHubHTTPError as error:
         if error.response is not None and error.response.status_code in (401, 403):
-            raise RuntimeError(_access_message(relative.name, repository)) from error
+            raise licence_needed(relative.name, repository) from error
         raise
     _check_cancelled(cancelled)
     return downloaded
-
-
-def _access_message(name, repository):
-    return (
-        f"Cannot download {name}: Hugging Face access is required. "
-        f"Accept the licence at https://huggingface.co/{repository}, then save your "
-        "Hugging Face token in Settings → Connections & Keys (or use hf auth login or "
-        "HF_TOKEN). Alternatively, place the file in its configured model folder."
-    )
 
 
 def _download_in_child(repository, filename, revision, staging, progress_class, cancelled):
@@ -151,7 +143,7 @@ def _download_in_child(repository, filename, revision, staging, progress_class, 
     import sys
     import threading
 
-    from ruinedfooocus.core.preparation import _check_cancelled
+    from ruinedfooocus.core.preparation import _check_cancelled, licence_needed
 
     env = dict(os.environ)
     token = _saved_token()
@@ -209,7 +201,7 @@ def _download_in_child(repository, filename, revision, staging, progress_class, 
         raise
     if failure:
         if failure.get("status") in (401, 403):
-            raise RuntimeError(_access_message(Path(filename).name, repository))
+            raise licence_needed(Path(filename).name, repository)
         raise OSError(failure.get("message") or "Hugging Face download failed")
     if result is None:
         raise OSError("Hugging Face download ended without a file")
@@ -300,7 +292,7 @@ def repository_files(repository):
 def _check_sha256(path, sha256, cancelled):
     import hashlib
 
-    from ruinedfooocus.core.preparation import _check_cancelled
+    from ruinedfooocus.core.preparation import _check_cancelled, damaged_download
 
     digest = hashlib.sha256()
     with open(path, "rb") as stream:
@@ -309,9 +301,7 @@ def _check_sha256(path, sha256, cancelled):
             digest.update(chunk)
     if digest.hexdigest() != sha256:
         Path(path).unlink(missing_ok=True)
-        raise OSError(
-            "The downloaded file is damaged: its SHA-256 is not the published one. Try again."
-        )
+        raise OSError(damaged_download())
 
 
 def _finished_download(staging, size, sha256, cancelled):

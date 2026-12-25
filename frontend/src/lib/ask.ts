@@ -14,6 +14,8 @@ export interface Question {
   items?: Array<{ name: string; detail?: string; problem?: string; note?: string }>;
   /** A text to enter; the answer is that text. */
   field?: { label: string; value: string; secret?: boolean };
+  /** What Cancel says, where "Cancel" would leave open what goes on. */
+  keep?: string;
   /** The buttons after Cancel. */
   actions: AskAction[];
 }

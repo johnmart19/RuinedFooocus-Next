@@ -47,6 +47,8 @@ export function replayPatch(
   // result replaces the draft's; the model's options, once loaded, drop any
   // that no longer apply.
   Object.assign(patch, replayTemplatePatch(replay));
+  // They belong to the replayed model, whatever family was chosen before.
+  if (patch.templateValues) patch.optionsFamily = "";
   if (typeof replay.width === "number") {
     patch.width = replay.width;
     patch.aspectRatio = "Custom...";

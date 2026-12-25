@@ -46,7 +46,12 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { GalleryPickerDialog } from "@/components/ui/GalleryPicker";
 import { IconButton } from "@/components/ui/IconButton";
 import { MediaDropZone } from "@/components/ui/MediaDropZone";
-import type { EditorCapabilities, EditorSnapshot, GalleryItem } from "@/api/types";
+import type {
+  ModelConfigPayload,
+  EditorCapabilities,
+  EditorSnapshot,
+  GalleryItem,
+} from "@/api/types";
 import {
   EditorCanvas,
   type CanvasMode,
@@ -73,7 +78,7 @@ import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
 import { downloadLabel } from "@/lib/toolDownloads";
 import { DownloadLink } from "@/components/media/DownloadLink";
 import { useI18n } from "@/i18n/useI18n";
-import { editorModels, hasImageModel } from "@/lib/workspaceCapabilities";
+import { editorModels, hasImageModel, withoutCfg } from "@/lib/workspaceCapabilities";
 import { useAppStore } from "@/stores/useAppStore";
 import { editOutcome } from "@/lib/editOutcome";
 import { readEditorDraft, saveEditorDraft } from "@/lib/editorDraft";
@@ -244,18 +249,20 @@ export const EditorPage: React.FC = () => {
    * strength mixes the result with the original, and a painted area limits it. */
   const [byInstruction, setByInstruction] = useState(false);
   const exampleSent = byInstruction && takesExample(task) ? example : null;
+  const [readsNegative, setReadsNegative] = useState(true);
   const [editStrength, setEditStrength] = useState<number | null>(kept.editStrength ?? null);
   const [keepRest, setKeepRest] = useState(kept.keepRest ?? true);
   // Model-specific edit options (Krea 2's style LoRA) need the model's family.
   useEffect(() => {
     if (!checkpoint) return;
     let cancelled = false;
-    apiFetch<{ family: string; edits_by_instruction?: boolean }>(
+    apiFetch<Pick<ModelConfigPayload, "family" | "sampling"> & { edits_by_instruction?: boolean }>(
       `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(checkpoint)}`,
     )
       .then((cfg) => {
         if (cancelled) return;
         setCheckpointFamily(cfg.family);
+        setReadsNegative(!withoutCfg(cfg));
         setByInstruction(Boolean(cfg.edits_by_instruction));
       })
       .catch(() => {});
@@ -1756,7 +1763,7 @@ export const EditorPage: React.FC = () => {
               <span className="rf-label block">{t("Prompt")}</span>
               {promptField}
             </div>
-            {(action !== "template" || workflowChoice?.takesNegative !== false) && (
+            {(action === "template" ? workflowChoice?.takesNegative !== false : readsNegative) && (
               <ToolField label={t("Negative prompt")} stacked>
                 <textarea
                   rows={2}
@@ -2032,7 +2039,9 @@ export const EditorPage: React.FC = () => {
                 {segmentBy === "text" && (
                   <ToolField
                     label={t("What to find")}
-                    hint={t("Comma-separated categories; :N asks for up to N of each.")}
+                    hint={t(
+                      "Separate with commas. person finds all of them, person:2 at most two.",
+                    )}
                     stacked
                   >
                     <input
@@ -2071,7 +2080,7 @@ export const EditorPage: React.FC = () => {
                   </div>
                 </div>
                 <ToolSlider
-                  label={t("Refine passes")}
+                  label={t("Clean up the edges (refine passes)")}
                   min={0}
                   max={5}
                   step={1}

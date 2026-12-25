@@ -138,7 +138,7 @@ export function ControlOptions({
       )}
       {type === "depth" && (
         <div className="grid grid-cols-2 gap-2">
-          <label className="block">
+          <label className="col-span-2 block">
             <span className={labelClass}>{t("Depth guide")}</span>
             <RfSelect
               size="sm"
@@ -214,7 +214,7 @@ export function ControlOptions({
           )}
         </div>
       )}
-      {recipe === "union" && (
+      {recipe === "union" && type === "control" && (
         <label className="block">
           <span className={labelClass}>{t("Union control type")}</span>
           <RfSelect

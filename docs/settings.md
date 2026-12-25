@@ -7,7 +7,7 @@ there is no Save button. A label says when a change starts to work, if not at on
 
 Images and Chat hold the controls for the current task; Settings holds lasting preferences.
 **Images → Main → Output format & defaults → Save current defaults** saves the current model, sampling
-preset, size, number of images, seed, styles, LoRAs, automatic negative prompt and output format for the next launch.
+preset, size, number of images, seed, styles, all LoRAs and their places, Hires Fix, automatic negative prompt and output format for the next launch.
 
 ## Where to look
 
@@ -171,7 +171,9 @@ See [assistants and reasoning](chat-assistants.md) for exact support limits.
 ## Backend connection
 
 **Connections & Keys → Use RuinedFooocus on another PC (backend URL, token)** connects the app to an RF backend on
-another PC: enter its **Backend URL** and **Session / API Token** and click **Connect**. **Open console logs**, under
+another PC: enter its **Backend URL** and **Session / API Token** and click **Connect**. **Connect to this address when the app
+starts** remembers the address, never the token or a password; without an answer the start
+page offers **Try again** and **Use this PC**, which is here too. **Open console logs**, under
 **Backend console**, shows what the backend prints.
 
 The local API and MCP are under [API & Security](#api--security), which lists their addresses with copy buttons. The

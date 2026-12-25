@@ -92,8 +92,8 @@ def describe_error(error):
         detail = detail.splitlines()[0]
     elif any(message in lowered for message in _DAMAGED_WORDS):
         text = localize(
-            "A model file is incomplete or damaged, often from an interrupted download or copy. "
-            "Download it again."
+            "A model file is incomplete or damaged, often from a power cut or an interrupted "
+            "download. Delete it, then download it again."
         )
     elif isinstance(error, PermissionError):
         text = localize(

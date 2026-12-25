@@ -21,6 +21,7 @@ function Box({
   text,
   items,
   field,
+  keep,
   actions,
   answer,
 }: Question & { answer: (value: string | null) => void }) {
@@ -42,7 +43,7 @@ function Box({
             onClick={() => answer(null)}
             className={`rf-btn-secondary ${BUTTON}`}
           >
-            {actions.length ? t("Cancel") : t("Close")}
+            {keep ? keep : actions.length ? t("Cancel") : t("Close")}
           </button>
           {actions.map((action) => (
             <button

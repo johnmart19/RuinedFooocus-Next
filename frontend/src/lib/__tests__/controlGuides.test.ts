@@ -67,6 +67,13 @@ describe("ControlNet guides", () => {
     assert.equal(sent.img2img_strength, 0.5);
   });
 
+  it("name a Union ControlNet's guide themselves", () => {
+    const chosen = { ...pickGuide("canny", createDefaultDraft()), controlRecipe: "union" };
+    const sent = job(draftOf({ ...picture, ...chosen, cnModel: "pose.safetensors" }), sdxl);
+    const { control_union_type: type } = sent.controlnet as Record<string, unknown>;
+    assert.equal(type, "canny/lineart/anime_lineart/mlsd");
+  });
+
   it("ask for a ControlNet only where RF has none of its own choice", () => {
     const pose = pickGuide("control", createDefaultDraft());
     assert.equal(activeGuide(draftOf({ ...picture, ...pose }), sdxl)?.needsModel, true);

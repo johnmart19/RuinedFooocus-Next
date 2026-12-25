@@ -13,8 +13,7 @@ import {
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { apiFetch, invokeTauri, isTauri } from "@/api/client";
-import type { BackendInfo } from "@/api/types";
+import { apiFetch, isTauri } from "@/api/client";
 import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
 import { COMPUTE_TEXT, RESTART_KEYS } from "@/components/settings/computeFields";
 import { ConnectionSettings } from "@/components/settings/ConnectionSettings";
@@ -194,10 +193,12 @@ export const SettingsPage: React.FC = () => {
     settings !== null &&
     (settings.values[key] ?? null) !== (baseline.values[key] ?? null);
   const restartNeeded = RESTART_KEYS.some(differs);
+  // Another PC's RF is restarted there: here the button would leave it for this PC's.
+  const remote = useAppStore((s) => s.backend.is_remote);
+  const restartHere = useAppStore((s) => s.restartHere);
   const restart = async () => {
     try {
-      const updated = await invokeTauri<BackendInfo>("restart_backend");
-      useAppStore.setState({ backend: updated });
+      if (!(await restartHere())) return;
       pushToast("success", t("Restarting the backend..."));
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
@@ -400,7 +401,7 @@ export const SettingsPage: React.FC = () => {
             <span className="min-w-0 flex-1 text-[0.8125rem]">
               {t("Saved. Some changes start to work after a restart.")}
             </span>
-            {isTauri() ? (
+            {isTauri() && !remote ? (
               <button
                 type="button"
                 onClick={() => void restart()}

@@ -1,6 +1,7 @@
 import type { MediaSettings } from "@/api/types";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
+import { framesFor, secondsOf } from "@/lib/clipLength";
 
 /** How long a clip or a sound is, and a clip's frame rate. */
 export function VideoPanel({
@@ -22,7 +23,11 @@ export function VideoPanel({
 }) {
   const { t } = useI18n();
   const isVideo = media.kind === "video";
-  const seconds = frameRate > 0 ? length / frameRate : 0;
+  const range = media.length;
+  const fps = frameRate || media.frame_rate?.default || 0;
+  const frames = length || range?.default || 0;
+  // Twice the length the model is made for: beyond it clips fall apart.
+  const longest = range ? 2 * range.default : 0;
   const hasDuration = media.kind === "audio" && media.duration && onAudioDuration;
   if (!hasDuration && !(isVideo && (media.length || media.frame_rate))) return null;
 
@@ -45,34 +50,34 @@ export function VideoPanel({
         />
       )}
 
-      {isVideo && media.length && (
+      {isVideo && range && fps > 0 && (
         <div className="space-y-1">
           <SliderNumberField
             label={t("Length")}
-            unit={t("frames")}
-            value={length || media.length.default}
-            min={media.length.min ?? 1}
-            max={media.length.max ?? 2000}
-            // Twice the length the model is made for: beyond it clips fall apart.
-            sliderMax={
-              (media.length.min ?? 1) +
-              Math.round((2 * media.length.default) / (media.length.step || 1)) *
-                (media.length.step || 1)
-            }
-            step={media.length.step ?? 1}
-            defaultValue={media.length.default}
-            onChange={onLength}
+            unit="s"
+            value={secondsOf(frames, fps)}
+            min={0.1}
+            max={secondsOf(range.max ?? 2000, fps)}
+            sliderMax={secondsOf(longest, fps)}
+            step={0.1}
+            defaultValue={secondsOf(range.default, fps)}
+            onChange={(seconds) => onLength(framesFor(seconds, fps, range))}
           />
-          {seconds > 0 && (
-            <p className="rf-hint">
-              {t("{frames} frames at {fps} fps: about {seconds} s of video.", {
-                frames: length || media.length.default,
-                fps: frameRate || media.frame_rate?.default || 0,
-                seconds: seconds.toFixed(1),
-              })}
-            </p>
-          )}
+          <p className="rf-hint">{t("{frames} frames at {fps} per second", { frames, fps })}</p>
         </div>
+      )}
+      {isVideo && range && fps === 0 && (
+        <SliderNumberField
+          label={t("Length")}
+          unit={t("frames")}
+          value={frames}
+          min={range.min ?? 1}
+          max={range.max ?? 2000}
+          sliderMax={longest}
+          step={range.step ?? 1}
+          defaultValue={range.default}
+          onChange={onLength}
+        />
       )}
 
       {isVideo && media.frame_rate && (
@@ -85,7 +90,11 @@ export function VideoPanel({
           sliderMax={60}
           step={media.frame_rate.step ?? 1}
           defaultValue={media.frame_rate.default}
-          onChange={onFrameRate}
+          onChange={(next) => {
+            onFrameRate(next);
+            // The clip keeps its seconds, not its frames.
+            if (range && next > 0) onLength(framesFor(frames / fps, next, range));
+          }}
         />
       )}
     </div>

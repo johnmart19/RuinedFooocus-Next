@@ -41,6 +41,21 @@ Gradio-based app and is not developed here.
   CORS headers (`CORSMiddleware` stays outermost), and it has no cookies: at an RF it did
   not start, `/api/v1/auth/me` and the sign-in give it a token instead. A check in a
   browser shows none of this.
+- **Closing the window ends the backend.** While this PC's backend is ready, Rust asks the
+  page (`close-asked`, `src/close_guard.rs`); the page lists the running jobs, downloads
+  and chat reply (`lib/stillRunning.ts`) and offers **Keep running** and **Close anyway**.
+  With nothing running the window closes at once. It also closes when the page says nothing
+  for 2 seconds, and when X is clicked again while the question is open (not within 0.7
+  seconds: that is a double click).
+- **The backend never outlives the app.** Windows ends it with the app's job object, also
+  after a crash (`src/session_job.rs`); on Linux it watches the app's process
+  (`app/desktop_parent.py`). A port taken while the backend starts is replaced by the next
+  free one; the app reads the address from `RF_SERVER_READY`.
+- **Another PC at the start:** `remote.txt` in the app's settings folder holds only the
+  address (`src/remote.rs`). The page asks that PC first; without an answer it offers
+  **Try again** and **Use this PC**.
+- **Microphone on Linux:** WebKitGTK needs its media stream setting and a yes to its
+  permission request; both are given to RF's own page only.
 - **UI:** React 19, TypeScript 7, Vite 8, Tailwind CSS 4, Zustand 5 (`frontend/src/`).
   Grouped sidebar navigation: **Workspaces** (**Images**, **Video**, **3D**, **Audio** — with Audio
   split into **ComfyUI Audio** and **Audio.cpp**) and **Library & Tools** (**Gallery**,

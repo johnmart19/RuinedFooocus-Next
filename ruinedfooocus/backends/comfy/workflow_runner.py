@@ -509,10 +509,13 @@ def run(
         message = messages[0] if messages else "ComfyUI execution failed"
         damaged = damaged_model_files(prompt)
         if damaged:
-            message += (
-                f" — {', '.join(damaged)} is damaged (often after a crash or power loss). "
-                "Delete it and download it again from Models."
+            from ruinedfooocus.core.translation_manager import localize
+
+            text = localize(
+                "A model file is incomplete or damaged, often from a power cut or an interrupted "
+                "download. Delete it, then download it again."
             )
+            message = f"{text}\n{', '.join(damaged)}\n{message}"
         raise WorkflowError(message)
     files = []
     for node_id in outputs:

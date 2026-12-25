@@ -625,6 +625,7 @@ def _require_room(folder, missing, name):
     import shutil
 
     from ruinedfooocus.core.task_errors import full_disk_text
+    from ruinedfooocus.core.translation_manager import localize
 
     try:
         free = shutil.disk_usage(folder).free
@@ -634,7 +635,13 @@ def _require_room(folder, missing, name):
         gigabyte = 1024**3
         raise DownloadRefused(
             full_disk_text(
-                f"{name}: {missing / gigabyte:.1f} GB needed, {free / gigabyte:.1f} GB free."
+                localize(
+                    "{name}: {needed} GB needed, {free} GB free.",
+                    None,
+                    name=name,
+                    needed=f"{missing / gigabyte:.1f}",
+                    free=f"{free / gigabyte:.1f}",
+                )
             )
         )
 
@@ -689,7 +696,7 @@ def fetch_release_file(url, target, *, size, sha256, cancelled, received=lambda 
         try:
             verify_file(part, request, stopped)
         except OSError as error:
-            raise ValueError(f"{target.name} does not match its SHA-256 digest") from error
+            raise ValueError(damaged_download(target.name)) from error
         os.replace(part, target)
     finally:
         Path(part).unlink(missing_ok=True)
@@ -725,9 +732,7 @@ def verify_file(path, request, cancelled=None):
                 _check_cancelled(cancelled)
                 digest.update(chunk)
         if digest.hexdigest() != request.sha256:
-            raise OSError(
-                "The downloaded file is damaged: its SHA-256 is not the published one. Try again."
-            )
+            raise OSError(damaged_download())
     _check_cancelled(cancelled)
 
 
@@ -798,17 +803,50 @@ def _http_refusal(status, url):
     URL: a redirect target carries a signed, private address."""
     from urllib.parse import urlsplit
 
+    from ruinedfooocus.core.translation_manager import localize
+
     host = urlsplit(url).hostname or "The download host"
     if status in (404, 410):
-        return (
-            f"{host} no longer has this file (HTTP {status}). The link may have moved: "
-            "check for an app update, or download the file yourself into its model folder."
+        return localize(
+            "{host} no longer has this file (HTTP {status}). The link may have moved: "
+            "check for an app update, or download the file yourself into its model folder.",
+            None,
+            host=host,
+            status=status,
         )
     if status == 429:
-        return f"{host} is limiting downloads (HTTP 429). Wait a few minutes, then retry."
+        return localize(
+            "{host} is limiting downloads (HTTP 429). Wait a few minutes, then retry.",
+            None,
+            host=host,
+        )
     if status >= 500:
-        return f"{host} had an error (HTTP {status}). Retry later."
-    return f"{host} refused this file (HTTP {status})."
+        return localize(
+            "{host} had an error (HTTP {status}). Retry later.", None, host=host, status=status
+        )
+    return localize("{host} refused this file (HTTP {status}).", None, host=host, status=status)
+
+
+def licence_needed(name, repository=None):
+    """Hugging Face wants an account for this file: what to do, the file and its page."""
+    from ruinedfooocus.core.translation_manager import localize
+
+    text = localize(
+        "Hugging Face gives this file only to an account that accepted its licence. Accept it "
+        "on the model's page, then save your Hugging Face token under Settings > "
+        "Connections & Keys."
+    )
+    page = f"\nhttps://huggingface.co/{repository}" if repository else ""
+    return DownloadRefused(f"{text}\n{name}{page}")
+
+
+def damaged_download(name=""):
+    from ruinedfooocus.core.translation_manager import localize
+
+    text = localize(
+        "The downloaded file is damaged: its SHA-256 is not the published one. Try again."
+    )
+    return f"{text}\n{name}" if name else text
 
 
 class DownloadRefused(OSError):
@@ -960,8 +998,14 @@ def _transfer_file_once(request, staging, progress, cancelled):
 
     if started_offline():
         # The last door: whoever asked, --offline means no downloads.
+        from ruinedfooocus.core.translation_manager import localize
+
         raise RuntimeError(
-            f"Offline mode: downloads need a connection ({request.destination.name})."
+            localize(
+                "Offline mode: downloads need a connection ({name}).",
+                None,
+                name=request.destination.name,
+            )
         )
     if (
         urlparse(request.url).hostname == "huggingface.co"
@@ -1021,18 +1065,17 @@ def _transfer_file_once(request, staging, progress, cancelled):
             if response.status_code in (401, 403):
                 try:
                     from ruinedfooocus.core.secrets import _civitai_host, _huggingface_host
+                    from ruinedfooocus.core.translation_manager import localize
 
                     if _huggingface_host(request.url):
-                        raise DownloadRefused(
-                            "This Hugging Face file requires a token with its licence accepted. "
-                            "Accept the licence on huggingface.co and save your Hugging Face token "
-                            "in Settings → Connections & API."
-                        )
+                        raise licence_needed(request.destination.name)
                     if _civitai_host(request.url):
                         raise DownloadRefused(
-                            "Civitai refused this file. Paid and early-access files download "
-                            "only after the account has access on the model's Civitai page; "
-                            "otherwise check the Civitai key saved in Settings."
+                            localize(
+                                "Civitai refused this file. Paid and early-access files download "
+                                "only after the account has access on the model's Civitai page; "
+                                "otherwise check the Civitai key saved in Settings."
+                            )
                         )
                 except ImportError:
                     pass

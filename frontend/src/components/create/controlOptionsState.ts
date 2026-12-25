@@ -43,6 +43,13 @@ export const DEFAULT_CONTROL_OPTIONS: ControlOptionsState = {
   outpaint_feather: 32,
 };
 
+/** The Union's name for a guide RF makes; only for a ready-made one is it asked. */
+const UNION_TYPES: Record<string, string> = {
+  canny: "canny/lineart/anime_lineart/mlsd",
+  depth: "depth",
+  sketch: "hed/pidi/scribble/ted",
+};
+
 /** Request fields for the selected tool type and control recipe. */
 export function controlPayload(
   state: ControlOptionsState,
@@ -63,7 +70,7 @@ export function controlPayload(
     }
   }
   if (recipe === "union") {
-    result.control_union_type = state.union_type;
+    result.control_union_type = UNION_TYPES[type ?? ""] ?? state.union_type;
   } else if (recipe === "alimama-inpaint") {
     result.control_inpaint_mode = state.inpaint_mode;
     result.control_inpaint_denoise = state.inpaint_denoise;

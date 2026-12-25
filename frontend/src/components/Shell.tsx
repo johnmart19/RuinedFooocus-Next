@@ -7,6 +7,7 @@ import {
   Images,
   Boxes,
   MessageSquare,
+  Monitor,
   Settings,
   Terminal,
   RefreshCw,
@@ -25,14 +26,7 @@ import {
   Pause,
   LogOut,
 } from "lucide-react";
-import {
-  adoptAppToken,
-  apiFetch,
-  checkBackend,
-  invokeTauri,
-  isTauri,
-  setApiConnection,
-} from "@/api/client";
+import { adoptAppToken, apiFetch, invokeTauri, isTauri } from "@/api/client";
 import type { AppTab, BackendInfo, GenerationJob } from "@/api/types";
 import { AskDialog } from "@/components/ui/AskDialog";
 import { useI18n } from "@/i18n/useI18n";
@@ -204,6 +198,15 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const [remoteModal, setRemoteModal] = useState(false);
   const [remoteUrl, setRemoteUrl] = useState("http://127.0.0.1:7860");
   const [remoteToken, setRemoteToken] = useState("");
+  const [remoteAtStart, setRemoteAtStart] = useState(false);
+  const connectRemote = useAppStore((s) => s.connectRemote);
+  const retryRemote = useAppStore((s) => s.retryRemote);
+  const restartHere = useAppStore((s) => s.restartHere);
+  const openRemoteModal = () => {
+    if (backend.is_remote && backend.url) setRemoteUrl(backend.url);
+    setRemoteAtStart(Boolean(useAppStore.getState().startRemote));
+    setRemoteModal(true);
+  };
   const downloadsOpen = useAppStore((s) => s.downloadsOpen);
   const account = useAppStore((s) => s.account);
   const signOut = useAppStore((s) => s.signOut);
@@ -282,17 +285,8 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const handleConnectRemote = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await checkBackend(remoteUrl, remoteToken);
-      if (isTauri()) {
-        const updated = await invokeTauri<BackendInfo>("connect_remote_backend", {
-          url: remoteUrl,
-          token: remoteToken,
-        });
-        useAppStore.setState({ backend: updated });
-      }
-      setApiConnection(remoteUrl, remoteToken);
+      await connectRemote(remoteUrl, remoteToken, remoteAtStart);
       setRemoteModal(false);
-      await refreshBootstrap();
     } catch (err) {
       pushToast("error", t(err instanceof Error ? err.message : "Failed to connect."));
     }
@@ -301,8 +295,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const handleRestartBackend = async () => {
     if (!isTauri()) return;
     try {
-      const updated = await invokeTauri<BackendInfo>("restart_backend");
-      useAppStore.setState({ backend: updated });
+      await restartHere();
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : "Restart failed");
     }
@@ -620,18 +613,31 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                 )}
                 <div>
                   <h2 className="text-lg font-semibold">
-                    {backend.status === "error"
-                      ? t("Backend failed to start")
-                      : t("Starting RuinedFooocus backend...")}
+                    {backend.is_remote
+                      ? backend.status === "error"
+                        ? t("The other PC could not be used")
+                        : t("Connecting to the other PC...")
+                      : backend.status === "error"
+                        ? t("Backend failed to start")
+                        : t("Starting RuinedFooocus backend...")}
                   </h2>
+                  {backend.is_remote && (
+                    <p className="text-xs break-all select-text">{backend.url}</p>
+                  )}
                   <p className="text-xs text-[var(--rf-text-muted)]">
-                    {backend.error ? t(backend.error) : t(startupPhase(backend.logs))}
+                    {backend.error
+                      ? t(backend.error)
+                      : !backend.is_remote && t(startupPhase(backend.logs))}
                   </p>
                 </div>
               </div>
 
               {/* What happens now is said above; the log is for finding a problem. */}
-              <details open={backend.status === "error" || undefined} className="space-y-2">
+              <details
+                hidden={backend.is_remote}
+                open={backend.status === "error" || undefined}
+                className="space-y-2"
+              >
                 <summary className="rf-label cursor-pointer select-none">{t("Details")}</summary>
                 {/* Resizable from its corner; it follows the newest line unless scrolled up. */}
                 <div
@@ -670,13 +676,13 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 
               <div className="flex flex-wrap gap-2 justify-end">
                 <button
-                  onClick={() => setRemoteModal(true)}
+                  onClick={openRemoteModal}
                   className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plug className="w-3.5 h-3.5" />
                   {t("Connect to remote backend")}
                 </button>
-                {isTauri() && backend.status === "error" && (
+                {isTauri() && !backend.is_remote && backend.status === "error" && (
                   <button
                     onClick={() => void handleChooseFolder()}
                     className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
@@ -685,7 +691,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                     {t("Choose RuinedFooocus folder")}
                   </button>
                 )}
-                {isTauri() && backend.status === "error" && (
+                {isTauri() && !backend.is_remote && backend.status === "error" && (
                   <button
                     onClick={() => void handleRepairBackend()}
                     title={t(
@@ -697,13 +703,26 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                     {t("Repair and restart")}
                   </button>
                 )}
+                {backend.is_remote && backend.status === "error" && (
+                  <button
+                    onClick={() => void retryRemote()}
+                    className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    {t("Try again")}
+                  </button>
+                )}
                 {isTauri() && (
                   <button
                     onClick={handleRestartBackend}
                     className="rf-btn-primary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
                   >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    {t("Restart backend")}
+                    {backend.is_remote ? (
+                      <Monitor className="w-3.5 h-3.5" />
+                    ) : (
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    )}
+                    {backend.is_remote ? t("Use this PC") : t("Restart backend")}
                   </button>
                 )}
               </div>
@@ -819,6 +838,24 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
                     className="rf-input w-full px-3 py-2 text-sm"
                   />
                 </div>
+                {isTauri() && (
+                  <label className="flex cursor-pointer items-start gap-2 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={remoteAtStart}
+                      onChange={(e) => setRemoteAtStart(e.target.checked)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      {t("Connect to this address when the app starts")}
+                      <span className="rf-hint block">
+                        {t(
+                          "Only the address is kept on this PC. You enter the token or sign in again each time.",
+                        )}
+                      </span>
+                    </span>
+                  </label>
+                )}
               </div>
               <div className="flex justify-end gap-2">
                 <button

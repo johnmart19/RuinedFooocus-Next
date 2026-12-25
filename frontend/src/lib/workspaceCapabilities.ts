@@ -1,4 +1,5 @@
 import { activeGuide, listedControlModel } from "./controlGuides.ts";
+import { baseFamily } from "./draftLoras.ts";
 import type { LoraPlace } from "./loraPresets.ts";
 import type {
   BootstrapPayload,
@@ -59,6 +60,8 @@ export interface WorkspaceDraft {
   negativePrompt: string;
   selectedWorkflow: string;
   templateValues: Record<string, Record<string, unknown>>;
+  /** The model family those values were set for; "" keeps them for any. */
+  optionsFamily: string;
   performancePreset: string;
   aspectRatio: string;
   width: number;
@@ -213,6 +216,7 @@ export function createDefaultDraft(defaults?: Record<string, unknown> | null): W
     negativePrompt: "",
     selectedWorkflow: "",
     templateValues: {},
+    optionsFamily: "",
     performancePreset:
       typeof defs.performance === "string" && defs.performance
         ? defs.performance
@@ -799,6 +803,10 @@ export function matchesWay(ways: string[][] | undefined, given: string[]): boole
   return ways.some((way) => [...way].sort().join("+") === key);
 }
 
+/** At CFG 1 (FLUX.2 Klein, distilled models) ComfyUI never looks at the negative prompt. */
+export const withoutCfg = (config: Pick<ModelConfigPayload, "sampling"> | null): boolean =>
+  Number(config?.sampling?.rows?.find((row) => row.key === "cfg")?.value ?? 0) === 1;
+
 export function deriveCapabilities(
   config: ModelConfigPayload | null,
   workspace: WorkspaceId,
@@ -843,7 +851,9 @@ export function deriveCapabilities(
         : Boolean(media.from_prompt)
       : true,
     supportsNegative:
-      !isAudioCpp && (!media ? activeConfig?.uses_cfg !== false : hasInput("negative")),
+      !isAudioCpp &&
+      !withoutCfg(activeConfig) &&
+      (!media ? activeConfig?.uses_cfg !== false : hasInput("negative")),
     supportsStyles: isImage,
     supportsPromptTools: isImage,
     supportsBatchCount: isImage,
@@ -1105,9 +1115,13 @@ export function reconcileDraftOnModelChange(
   nextConfig: ModelConfigPayload,
 ): { draft: WorkspaceDraft; notices: string[] } {
   const notices: string[] = [];
+  // Model options go along to a model of the same family; what it lacks is dropped below.
+  const family = baseFamily(nextConfig.family);
+  if (prev.optionsFamily && family !== prev.optionsFamily) prev = { ...prev, templateValues: {} };
   const next: WorkspaceDraft = {
     ...prev,
     checkpoint: nextConfig.checkpoint,
+    optionsFamily: family,
   };
 
   // 1. Reconcile workflow template selection
@@ -1375,7 +1389,7 @@ export function validateGeneration(
     });
   }
   if (caps.isAudioCpp && caps.supportsPrompt && !draft.prompt.trim()) {
-    issues.push({ field: "prompt", message: "Enter text or a prompt to synthesize." });
+    issues.push({ field: "prompt", message: "Write the text first." });
   }
   const all = config.templates?.options || [];
   const read = activeReader(all, draft.templateValues);

@@ -84,7 +84,8 @@ is renamed from the model name in its header (`mmproj-Qwen4-35B-A3B-F16.gguf`),
 so it pairs with its model and the next generic one does not collide. A split GGUF (`name-00001-of-00002.gguf` ...) moves as one set
 once every part is there and unchanged; until then the first part says which
 parts it is waiting for, and later parts say they move with the first. Other
-split formats (safetensors shards without an index) stay in `autodetect`.
+split formats (safetensors shards without an index) stay in `autodetect`. A folder that Settings
+names for a kind of file and that lies inside Autodetect's folder is left alone.
 To test: drop a two-part GGUF; nothing moves until both parts are complete, then
 both arrive in `models/chat/llm` together and Chat lists the model once.
 

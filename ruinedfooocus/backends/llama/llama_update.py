@@ -20,6 +20,7 @@ import requests
 from ruinedfooocus.backends.llama import llama_installer as installer
 from ruinedfooocus.core.config_io import save_json
 from ruinedfooocus.core.native_runtime_paths import native_runtime_root
+from ruinedfooocus.core.preparation import damaged_download, flush_folder
 from ruinedfooocus.packaging.install_lock import installation_lock, publish_runtime_directory
 from ruinedfooocus.packaging.startup_options import skip_dependency_install
 
@@ -286,13 +287,46 @@ def check_update(backend, *, channel="latest", progress_callback=None, check_can
     return selected, candidate
 
 
+def _partial(candidate):
+    """Where an archive is kept while it downloads: found again after a break or a restart."""
+    return native_runtime_root("llama.cpp", ".downloads", candidate.sha256 + ".part")
+
+
+def _partial_offset(part, candidate):
+    """How much of the archive is there; what cannot be a beginning of it goes."""
+    from ruinedfooocus.core.preparation import trim_lost_tail
+
+    try:
+        size = trim_lost_tail(part)
+    except FileNotFoundError:
+        return 0
+    if size > candidate.size:
+        part.unlink()
+        return 0
+    return size
+
+
 def _write_archive(
-    response, candidate, archive, progress, *, progress_callback=None, check_cancelled=None
+    response, candidate, part, progress, *, offset=0, progress_callback=None, check_cancelled=None
 ):
-    if response.status_code != 200:
-        raise RuntimeError(f"GitHub asset download returned HTTP {response.status_code}.")
-    received = 0
-    digest = hashlib.sha256()
+    from ruinedfooocus.core.preparation import (
+        DownloadRefused,
+        DurableWriter,
+        _http_refusal,
+        _require_room,
+    )
+
+    if response.status_code == 206 and offset:
+        expected = f"bytes {offset}-{candidate.size - 1}/{candidate.size}"
+        if response.headers.get("Content-Range") != expected:
+            part.unlink(missing_ok=True)
+            raise RuntimeError("GitHub answered with another part of the llama.cpp archive.")
+    elif response.status_code == 200:
+        offset = 0  # The whole file: also when a part was asked for.
+    else:
+        raise DownloadRefused(_http_refusal(response.status_code, candidate.url))
+    _require_room(part.parent, candidate.size - offset, candidate.name)
+    received = offset
     last_update = 0.0
     started = time.monotonic()
     installer._emit(
@@ -301,20 +335,22 @@ def _write_archive(
         backend=candidate.backend,
         package=candidate.name,
         version=candidate.tag,
-        received=0,
+        received=received,
         total=candidate.size,
         message="Downloading llama.cpp",
     )
-    with archive.open("wb") as output:
+    with part.open("ab" if offset else "wb") as output:
+        durable = DurableWriter(output)
         for chunk in response.iter_content(_CHUNK):
             installer._check(check_cancelled)
             if not chunk:
                 continue
             received += len(chunk)
             if received > candidate.size:
+                output.close()
+                part.unlink()
                 raise RuntimeError("The llama.cpp archive exceeds its published size.")
-            digest.update(chunk)
-            output.write(chunk)
+            durable.write(chunk)
             now = time.monotonic()
             if now - last_update >= 0.25:
                 progress(0.9 * received / candidate.size, "Downloading llama.cpp")
@@ -326,15 +362,25 @@ def _write_archive(
                     version=candidate.tag,
                     received=received,
                     total=candidate.size,
-                    rate=received / max(now - started, 0.001),
+                    rate=(received - offset) / max(now - started, 0.001),
                     message="Downloading llama.cpp",
                 )
                 last_update = now
-    installer._check(check_cancelled)
+        durable.flush()
+    if received != candidate.size:
+        raise ConnectionError("The connection closed before the end of the llama.cpp archive")
+
+
+def _verify_archive(part, candidate, *, progress_callback=None, check_cancelled=None):
+    received, digest = 0, hashlib.sha256()
+    with part.open("rb") as stream:
+        while chunk := stream.read(_CHUNK):
+            installer._check(check_cancelled)
+            received += len(chunk)
+            digest.update(chunk)
     if received != candidate.size or digest.hexdigest() != candidate.sha256:
-        raise RuntimeError(
-            "The llama.cpp archive does not match GitHub's published size and SHA256."
-        )
+        part.unlink()
+        raise RuntimeError(damaged_download(candidate.name))
     installer._emit(
         progress_callback,
         "verifying_runtime",
@@ -348,28 +394,67 @@ def _write_archive(
     installer._check(check_cancelled)
 
 
-def _download(candidate, archive, progress, *, progress_callback=None, check_cancelled=None):
-    callbacks = installer._callbacks(progress_callback, check_cancelled)
-    installer._check(check_cancelled)
+def _fetch(candidate, part, progress, **callbacks):
+    """One attempt, going on from what is there. Both hosts are checked each time."""
+    offset = _partial_offset(part, candidate)
+    if offset == candidate.size:
+        return
     options = {"stream": True, "timeout": (10, 30), "allow_redirects": False}
-    try:
-        with requests.get(candidate.url, **options) as response:
-            if not response.is_redirect:
-                return _write_archive(response, candidate, archive, progress, **callbacks)
-            target = response.headers.get("Location", "")
-            parsed = urlsplit(target)
-            if (
-                parsed.scheme != "https"
-                or parsed.netloc not in _ASSET_HOSTS
-                or parsed.username
-                or parsed.password
-            ):
-                raise RuntimeError("GitHub asset download returned an unexpected redirect.")
+    # Asked for as stored: a compressed answer could not be continued.
+    options["headers"] = {"Accept-Encoding": "identity"}
+    if offset:
+        options["headers"]["Range"] = f"bytes={offset}-"
+    with requests.get(candidate.url, **options) as response:
+        if not response.is_redirect:
+            return _write_archive(response, candidate, part, progress, offset=offset, **callbacks)
+        target = response.headers.get("Location", "")
+        parsed = urlsplit(target)
+        if (
+            parsed.scheme != "https"
+            or parsed.netloc not in _ASSET_HOSTS
+            or parsed.username
+            or parsed.password
+        ):
+            raise RuntimeError("GitHub asset download returned an unexpected redirect.")
+    installer._check(callbacks["check_cancelled"])
+    with requests.get(target, **options) as response:
+        _write_archive(response, candidate, part, progress, offset=offset, **callbacks)
+
+
+def _download(candidate, archive, progress, *, progress_callback=None, check_cancelled=None):
+    from ruinedfooocus.core.preparation import _partial_size, plain_error, retry_transient
+
+    installer._check(check_cancelled)
+    part = _partial(candidate)
+    part.parent.mkdir(parents=True, exist_ok=True)
+
+    def attempt():
         installer._check(check_cancelled)
-        with requests.get(target, **options) as response:
-            _write_archive(response, candidate, archive, progress, **callbacks)
-    except requests.RequestException as error:
-        raise RuntimeError("Could not download the official llama.cpp archive.") from error
+        _fetch(
+            candidate,
+            part,
+            progress,
+            progress_callback=progress_callback,
+            check_cancelled=check_cancelled,
+        )
+
+    def pause(seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            installer._check(check_cancelled)
+            time.sleep(0.2)
+
+    try:
+        retry_transient(attempt, None, sleep=pause, received=lambda: _partial_size(part))
+    except (requests.RequestException, OSError) as error:
+        # A lost connection, a refusal or a full drive: the next try goes on from here.
+        failure = RuntimeError(str(plain_error(error)))
+        failure.readable = True  # Shown as it is (core/task_errors.py).
+        raise failure from error
+    _verify_archive(
+        part, candidate, progress_callback=progress_callback, check_cancelled=check_cancelled
+    )
+    os.replace(part, archive)
 
 
 def _extract(archive, directory, *, check_cancelled=None):
@@ -507,7 +592,7 @@ def install_update(backend, candidate, progress, *, progress_callback=None, chec
             _verify_executable(executable, candidate, **callbacks)
         else:
             directory.parent.mkdir(parents=True, exist_ok=True)
-            with TemporaryDirectory(dir=directory.parent) as temporary:
+            with TemporaryDirectory(prefix=".staging-llama-", dir=directory.parent) as temporary:
                 archive = Path(temporary) / candidate.name
                 extracted = Path(temporary) / "runtime"
                 _download(candidate, archive, progress, **callbacks)
@@ -543,6 +628,7 @@ def install_update(backend, candidate, progress, *, progress_callback=None, chec
                     extracted / "rf-runtime.json", manifest | {"archives": [candidate.archive()]}
                 )
                 installer._check(check_cancelled)
+                flush_folder(extracted)
                 publish_runtime_directory(extracted, directory, check_cancelled=check_cancelled)
         installer._emit(
             progress_callback,

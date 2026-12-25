@@ -95,6 +95,7 @@ export const BackendConsole: React.FC<{
   onClear: () => void;
   onClose: () => void;
 }> = ({ url, logs, isTauriApp, onRestart, onClear, onClose }) => {
+  const remote = useAppStore((s) => s.backend.is_remote);
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const appendBackendLogs = useAppStore((s) => s.appendBackendLogs);
@@ -530,7 +531,7 @@ export const BackendConsole: React.FC<{
               className="rf-btn-secondary flex min-h-8 cursor-pointer items-center gap-1.5 px-2.5 text-xs"
             >
               <RefreshCw className="w-3 h-3" />
-              <span>{t("Restart")}</span>
+              <span>{remote ? t("Use this PC") : t("Restart")}</span>
             </button>
           )}
           <IconButton icon={X} label={t("Close")} onClick={onClose} />

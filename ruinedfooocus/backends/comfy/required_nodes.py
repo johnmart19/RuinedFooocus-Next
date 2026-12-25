@@ -20,6 +20,7 @@ GRAPH_EDIT_NODES = frozenset(
         "RFKeepFigure",
         "RFTextureFromMesh",
         "RFPaintedTexture",
+        "RFFrontViews",
         "ImageScaleToTotalPixels",
         "RFPlacedLoras",
         "LoraLoaderModelOnly",

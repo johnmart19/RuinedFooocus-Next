@@ -346,6 +346,26 @@ class LoopTests(unittest.TestCase):
             self.assertFalse(context_usage.only_repeats(text))
         for text in (draft * 20, "First I think. " + "Wait, no. " * 100):
             self.assertTrue(context_usage.only_repeats(text))
+        # Rules, table borders and boxes, written character by character.
+        border = "+" + "-" * 30 + "+" + "-" * 30 + "+\n"
+        box = (
+            "\u250c"
+            + "\u2500" * 70
+            + "\u2510\n\u2502 Plan \u2502\n\u2514"
+            + "\u2500" * 70
+            + "\u2518\n"
+        )
+        for drawn in (
+            "Title\n" + "-" * 78 + "\nText\n" + "=" * 78 + "\n",
+            "\n".join(["| Name | " + "x" * 60 + " |", "|" + "-" * 70 + "|" + "-" * 62 + "|"]),
+            border.join(["", *(f"| row {n} | value |\n" for n in range(6)), ""]),
+            "".join(box.replace("Plan", name) for name in ("Plan", "Build", "Check")),
+            "* " * 40 + "\n" + "." * 90 + " 12\n" + "." * 90 + " 13\n",
+        ):
+            for end in range(1, len(drawn) + 1):
+                self.assertIsNone(context_usage.loop_start(drawn[:end]), drawn[:end][-80:])
+        endless = "Here is the table.\n" + "-" * 900
+        self.assertLess(context_usage.loop_start(endless), 40)
         self.assertIsNone(context_usage.loop_start("A normal reply, with code x = [a, b]. " * 2))
 
 

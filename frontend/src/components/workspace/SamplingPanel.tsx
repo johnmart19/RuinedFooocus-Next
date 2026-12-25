@@ -121,8 +121,8 @@ export const SamplingPanel: React.FC<{
       <div className="space-y-3" data-section="sampling-panel">
         {((config.performance_choices?.length ?? 0) > 0 || config.sampling?.hasOverrides) && (
           <div className="grid grid-cols-12 items-center gap-2">
-            <span className="rf-label col-span-5">{t("Preset")}</span>
-            <div className="col-span-7 flex items-center gap-1">
+            <span className="rf-label col-span-4">{t("Preset")}</span>
+            <div className="col-span-8 flex items-center gap-1">
               {(config.performance_choices?.length ?? 0) > 0 && (
                 <RfSelect
                   size="sm"
@@ -174,7 +174,7 @@ export const SamplingPanel: React.FC<{
             return (
               <div key={row.key} className="grid grid-cols-12 items-center gap-2">
                 <div
-                  className="col-span-5 truncate"
+                  className="col-span-4 truncate"
                   title={row.info ? t(row.info) : row.sourceTitle}
                 >
                   <div className="rf-label truncate">{t(row.label)}</div>
@@ -182,7 +182,7 @@ export const SamplingPanel: React.FC<{
                     <div className="rf-hint truncate">{row.sourceLabel}</div>
                   )}
                 </div>
-                <div className="col-span-7 flex items-center gap-1">
+                <div className="col-span-8 flex items-center gap-1">
                   {isSelect ? (
                     <RfSelect
                       size="sm"

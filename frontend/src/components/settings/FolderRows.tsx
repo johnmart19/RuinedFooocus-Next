@@ -29,12 +29,19 @@ export const FolderRows: React.FC<{ group: FolderGroup; onSaved: () => Promise<v
     const change = folderChange(group, line, action);
     if (!change) return;
     try {
-      await apiFetch("/api/v1/settings/paths", {
+      const saved = await apiFetch<{ sorts?: boolean }>("/api/v1/settings/paths", {
         method: "PUT",
         body: JSON.stringify({ paths: { [change.key]: change.value } }),
       });
       await onSaved();
-      pushToast("success", t("Folder saved. Your files stay where they are."));
+      pushToast(
+        "success",
+        saved.sorts
+          ? t(
+              "Folder saved. RuinedFooocus sorts the models in it into folders for images, video, audio and 3D inside this folder.",
+            )
+          : t("Folder saved. Your files stay where they are."),
+      );
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
     }

@@ -230,10 +230,16 @@ export async function checkBackend(address: string, token: string): Promise<void
   } catch {
     throw new Error("No RuinedFooocus answers at this address.");
   }
-  const body = (await answer.json().catch(() => null)) as { authenticated?: unknown } | null;
+  const body = (await answer.json().catch(() => null)) as {
+    authenticated?: unknown;
+    login_required?: unknown;
+  } | null;
   if (!answer.ok || !body || !("authenticated" in body)) {
     throw new Error("No RuinedFooocus answers at this address.");
   }
+  // With accounts the page asks for a name and password; without them only a token opens it.
+  if (!body.authenticated && !body.login_required)
+    throw new Error("This RuinedFooocus needs its token. Enter it and connect again.");
 }
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {

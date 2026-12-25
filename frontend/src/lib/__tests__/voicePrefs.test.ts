@@ -2,11 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   autoRecognizer,
+  DEFAULT_PREFS,
   describeVoice,
   hasGenders,
   sampleLanguage,
   voiceModelTitles,
   VOICE_SAMPLES,
+  withVoiceModel,
   type VoiceModel,
 } from "../voicePrefs.ts";
 
@@ -84,4 +86,11 @@ test("the voice is tried in a language the chosen model reads itself", () => {
   assert.equal(sampleLanguage(undefined, "female", "de"), "de");
   assert.equal(sampleLanguage(undefined, "male", "xx"), "en");
   for (const text of Object.values(VOICE_SAMPLES)) assert.ok(text.length < 120);
+});
+
+test("another voice model keeps the gender and drops the last model's own voice", () => {
+  const prefs = { ...DEFAULT_PREFS, asr: "a", tts: "b", voice: "af_heart", speed: 1.2 };
+  assert.deepEqual(withVoiceModel(prefs, "tts", "c"), { ...prefs, tts: "c", voice: "female" });
+  assert.equal(withVoiceModel({ ...prefs, voice: "male" }, "tts", "c").voice, "male");
+  assert.deepEqual(withVoiceModel(prefs, "asr", "c"), { ...prefs, asr: "c" });
 });

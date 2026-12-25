@@ -58,6 +58,13 @@ export function saveVoicePrefs(prefs: VoicePrefs) {
   localStorage.setItem(KEY, JSON.stringify(prefs));
 }
 
+/** The choices with another model. */
+export function withVoiceModel(prefs: VoicePrefs, task: "asr" | "tts", id: string): VoicePrefs {
+  if (task === "asr") return { ...prefs, asr: id };
+  // A voice of the last model's own means nothing to this one.
+  return { ...prefs, tts: id, voice: prefs.voice === "male" ? "male" : "female" };
+}
+
 /** Names without the file format and its precision ("Kokoro 82M Q8_0 GGUF" is "Kokoro
  * 82M"), by model id; two sizes of one model keep their full names. */
 export function voiceModelTitles(models: VoiceModel[]): Record<string, string> {

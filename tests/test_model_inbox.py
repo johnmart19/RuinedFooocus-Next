@@ -165,6 +165,23 @@ class ScanTests(unittest.TestCase):
             moved = self.sorter.scan([self.inbox])
         return moved, out.getvalue()
 
+    def test_a_folder_named_in_settings_inside_autodetect_is_left_alone(self):
+        chosen = self.inbox / "My video LoRAs"
+        chosen.mkdir()
+        mine = self.lora("My video LoRAs/walk.safetensors")
+        other = self.lora()
+        manager = self.sorter.manager
+        manager.paths = {
+            "path_inbox": [str(self.inbox)],
+            "path_loras": ["../models/loras/"],
+            "path_loras_video": [str(chosen)],
+        }
+        manager.get_abspath = lambda value: (self.root / "app" / value).resolve()
+        self.scan()
+        self.assertEqual(self.scan()[0], 1)
+        self.assertTrue(mine.is_file())
+        self.assertFalse(other.exists())
+
     def test_a_stable_file_moves_on_the_second_scan_with_its_sidecar(self):
         path = self.lora()
         path.with_suffix(".civitai.info").write_text("{}", encoding="utf-8")

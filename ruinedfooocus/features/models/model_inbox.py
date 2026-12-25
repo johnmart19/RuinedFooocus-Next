@@ -482,6 +482,20 @@ def _move_group(files, model_stamp=None):
         source.unlink()
 
 
+def folders_in_use(manager) -> set:
+    """The folders models are kept in, by their real paths: files there are in place, also
+    when Autodetect's folder holds one of them."""
+    from ruinedfooocus.core.model_folders import MEDIA, named_folders
+
+    try:
+        found = named_folders(manager.paths, manager.get_abspath)
+        models = Path(manager.get_abspath("../models/"))
+    except (AttributeError, TypeError):  # No profile (tests).
+        return set()
+    found |= {models / name for name in (*MEDIA, "chat")}
+    return {Path(folder).resolve() for folder in found}
+
+
 class InboxSorter:
     def __init__(self, manager, *, offline):
         self.manager = manager
@@ -562,6 +576,7 @@ class InboxSorter:
         moved, current = 0, {}
         now = time.monotonic()
         roots = list(dict.fromkeys(Path(folder).resolve() for folder in folders))
+        named = folders_in_use(self.manager)
         for root in roots:
             for directory, subdirs, filenames in os.walk(root):
                 parent = Path(directory)
@@ -570,6 +585,8 @@ class InboxSorter:
                     for name in subdirs
                     if not (parent / name).is_symlink()
                     and not getattr(parent / name, "is_junction", lambda: False)()
+                    # A folder Settings names, inside Autodetect: its files are in place.
+                    and (parent / name) not in named
                 ]
                 if any(
                     name.lower() == "model_index.json"

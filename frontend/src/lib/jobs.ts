@@ -108,6 +108,8 @@ export function applyJobEvent(
           : (current.details ?? null),
       finished_at: timestamp,
     };
+  } else if (type === "job.notice") {
+    next = { ...current, notice: String(payload.notice || "") || null };
   } else if (type === "job.paused" || type === "job.resumed") {
     next = { ...current, status: type === "job.paused" ? "paused" : "running" };
   } else if (type === "job.failed" || type === "job.cancelled") {

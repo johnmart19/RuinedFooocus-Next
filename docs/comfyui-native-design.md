@@ -377,7 +377,9 @@ The Editor's 3D mesh tools (`features/image_processing/mesh_tools.py` lists them
   side is prepared on its own (`prepared_views`: front, side, back; the other side is
   mirrored). Afterwards `mesh_paint.py` finds each side's camera by comparing outlines and bakes
   the picture and a marker onto the texture (`BakeTextureFromViews`): the marker tells how much
-  of the picture arrived at each spot. The overlap teaches how to correct what no picture shows.
+  of the picture arrived at each spot. `agreeing` lays a picture on only where the model has
+  the same thing: strict beside depth edges and where the view grazes the surface, lenient on
+  wide surfaces that face it (`SAME_THING`, `SAME_SIDE`, `SAME_GRAZED`). The overlap teaches how to correct what no picture shows.
   Last, `mesh_upright.py` turns a leaning figure upright. A failed step is logged (`[3D] ...`) and left out;
   the model is always kept. `mesh:paint` runs the second half alone.
 - **File size:** `core/mesh_compact.py` stores textures as JPEG (quality 93, full colour
@@ -387,8 +389,11 @@ The Editor's 3D mesh tools (`features/image_processing/mesh_tools.py` lists them
 - **`mesh:decimate`, `mesh:unwrap`:** `RFTextureFromMesh` (`backends/comfy/mesh_nodes.py`) looks
   up each texel's nearest spot on the original that faces the same way. Pictures of the model
   from outside would miss what no camera sees and hold a face in 200 pixels.
-- **`mesh:face`** compares the head before and after (`is_worse`: a face is found, no more thin
-  dark lines) and keeps the model when it got worse.
+- **`mesh:face`** compares the painted head with what the image model drew (`is_worse`: a face is
+  found, no dark lines that nobody drew, `CRACKS`) and keeps the model when it got worse.
+- **Front and back in one picture** (`turnaround.front_and_back`): only the side is drawn. Which
+  sides the shape is built from can be set for tests with the option `rf.mesh_views` ("front
+  back", or "front front left back right" to count the front twice; `RFFrontViews`).
 - **Loose pieces** (`backends/comfy/mesh_nodes.py`, `RFKeepFigure`): Pixal3D sometimes fills
   points at the edge of its cube with nothing in the picture there. Pieces that are apart from
   the figure and lie outside its outline are removed before the fine shape is made. `use_seed`

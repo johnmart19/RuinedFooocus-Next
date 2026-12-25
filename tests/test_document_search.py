@@ -1,5 +1,6 @@
 """Document search in Chat: which model, what it is asked with, and vectors that never mix."""
 
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -143,6 +144,65 @@ def prepared(model="a", dimensions=2, min_score=0.5):
         model=Path("m.gguf"),
         artifacts=(),
     )
+
+
+class DamagedModelTests(unittest.TestCase):
+    """A power cut left zeros in the search model."""
+
+    def setUp(self):
+        from ruinedfooocus.core.preparation import PreparationRequest
+        from ruinedfooocus.features.chat.model_preparation import ModelPreparation
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        self.whole = b"search model" * 100
+        self.path = self.root / "rag" / "model.gguf"
+        self.path.parent.mkdir()
+        self.path.write_bytes(bytes(len(self.whole)))
+        request = PreparationRequest(
+            "https://huggingface.co/a/b/resolve/main/model.gguf",
+            self.path,
+            len(self.whole),
+            hashlib.sha256(self.whole).hexdigest(),
+        )
+        self.prepared = lambda offline: ModelPreparation(
+            self.path, (request,), json.dumps({"offline": offline, "gpu": False})
+        )
+        self.fetched = 0
+
+    def prepare(self, offline=False, own="rag"):
+        from ruinedfooocus.core.preparation import PreparationService
+        from ruinedfooocus.features.chat import rag_preparation
+
+        def transport(_request, staging, _progress, _cancelled):
+            self.fetched += 1
+            (staging / "whole").write_bytes(self.whole)
+            return staging / "whole"
+
+        service = PreparationService(transport=transport, staging_root=self.root / "staging")
+        self.addCleanup(service.close)
+        with (
+            patch("ruinedfooocus.core.path.rag_root", return_value=self.root / own),
+            patch.object(rag_preparation, "data_path", side_effect=self.root.joinpath),
+        ):
+            return rag_preparation.prepare_rag(self.prepared(offline), service=service)
+
+    def test_it_is_fetched_again_once(self):
+        self.prepare()
+        self.assertEqual(self.path.read_bytes(), self.whole)
+        self.prepare()
+        self.assertEqual(self.fetched, 1)
+
+    def test_offline_says_what_to_do_and_keeps_it(self):
+        with self.assertRaisesRegex(ValueError, "damaged. Go online"):
+            self.prepare(offline=True)
+        self.assertTrue(self.path.is_file())
+
+    def test_a_file_in_another_folder_is_never_deleted(self):
+        with self.assertRaisesRegex(ValueError, "Delete this file"):
+            self.prepare(own="elsewhere")
+        self.assertTrue(self.path.is_file())
 
 
 class IndexTests(unittest.TestCase):

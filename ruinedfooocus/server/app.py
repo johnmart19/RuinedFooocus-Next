@@ -316,7 +316,7 @@ def run_server(args=None):
     """Initialize services, bind the port, start uvicorn, and announce readiness."""
     import uvicorn
     import version
-    from ruinedfooocus.app import async_worker as worker
+    from ruinedfooocus.app import async_worker as worker, desktop_parent
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.app.startup_port import configure_port
     from ruinedfooocus.backends.comfy.model_paths import register_image_model_paths
@@ -324,6 +324,7 @@ def run_server(args=None):
     from ruinedfooocus.integrations.web_access import validate_web_access
 
     cfg = args if args is not None else _default_args()
+    desktop_parent.watch()
     validate_web_access(cfg)
     register_image_model_paths(shared.path_manager)
     if shared.shared_cache.get("browser") is None:
