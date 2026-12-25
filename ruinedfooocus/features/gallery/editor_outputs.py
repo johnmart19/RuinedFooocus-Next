@@ -8,7 +8,7 @@ import ruinedfooocus.app.state as shared
 def remove_unpublished_outputs(result):
     """Delete image files an editor operation wrote before its result was refused."""
     for entry in result or ():
-        candidate = getattr(entry, "original", entry)
+        candidate = entry
         try:
             path = Path(str(candidate))
         except TypeError:

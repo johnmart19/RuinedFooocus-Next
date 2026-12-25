@@ -108,6 +108,7 @@ def _resolve_allowed_file(raw_path: str) -> Path:
 
 @router.get("/file", dependencies=[Depends(require_auth)])
 def get_media_file(
+    request: Request,
     path: str = Query(..., description="Absolute path inside allowed media roots"),
     thumb: bool = Query(False),
     max_side: int = Query(512, ge=64, le=2048),
@@ -164,6 +165,15 @@ def get_media_file(
             thumb_path = Path(make_thumb(source))
         if thumb_path.is_file():
             return FileResponse(str(thumb_path))
+    if resolved.suffix.lower() == ".exr" and request.headers.get("sec-fetch-dest") == "image":
+        # No browser shows an EXR: a picture on the page gets a copy it can show. A download
+        # or another program gets the file itself.
+        import ruinedfooocus.app.state as shared
+        from ruinedfooocus.core.cache_contract import configured_cache_root
+        from ruinedfooocus.features.image_processing.native_image_formats import display_image
+
+        shown = display_image(resolved, configured_cache_root(shared.path_manager))
+        return FileResponse(str(shown), headers={"Vary": "Sec-Fetch-Dest"})
     return FileResponse(str(resolved))
 
 

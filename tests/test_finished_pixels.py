@@ -54,5 +54,27 @@ class FinishedPixelsTests(unittest.TestCase):
         self.assertEqual(prompt["1"]["class_type"], "SaveImage")
 
 
+class ShownFileTests(unittest.TestCase):
+    def test_the_page_gets_a_picture_and_a_download_the_exr(self):
+        from types import SimpleNamespace
+
+        from ruinedfooocus.features.image_processing import native_image_formats as formats
+        from ruinedfooocus.server.routes import media
+
+        with tempfile.TemporaryDirectory() as folder:
+            file, copy = Path(folder) / "a.exr", Path(folder) / "copy.png"
+            for path in (file, copy):
+                path.write_bytes(b"x")
+            with (
+                patch.object(media, "_resolve_allowed_file", return_value=file),
+                patch.object(formats, "display_image", return_value=copy),
+                patch("ruinedfooocus.core.cache_contract.configured_cache_root"),
+            ):
+                for wanted, sent in (("image", copy), ("empty", file), (None, file)):
+                    request = SimpleNamespace(headers={"sec-fetch-dest": wanted})
+                    answer = media.get_media_file(request, str(file), thumb=False)
+                    self.assertEqual(Path(answer.path), sent)
+
+
 if __name__ == "__main__":
     unittest.main()

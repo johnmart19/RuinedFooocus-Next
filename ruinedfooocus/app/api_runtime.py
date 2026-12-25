@@ -3055,12 +3055,12 @@ def execute_chat_image_tool(request, *, gen_data, pipeline, prepared, check_canc
 
     validate_artifacts(prepared.data, outputs)
     if request.name == "generate_image":
-        worker.stage_editor_original(getattr(outputs[0], "original", outputs[0]))
+        worker.stage_editor_original(outputs[0])
     evidence = item.state.get("_editor_publication") or item.state.get("_editor_original")
     result = dict(
         status="completed",
         call_id=request.call_id,
-        images=[str(getattr(value, "original", value)) for value in outputs],
+        images=[str(value) for value in outputs],
         execution=copy.deepcopy(evidence[1]) if evidence is not None else {},
     )
     proposal = create_prompt_proposal(request)

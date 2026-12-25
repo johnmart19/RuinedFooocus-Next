@@ -1,19 +1,6 @@
-"""Request-local original/display transport for precision generation results."""
+"""What a result file is for: a picture, a mask, a guide or a preview."""
 
-from dataclasses import dataclass, field
 import json
-
-
-@dataclass(frozen=True)
-class NativeImageOutput:
-    original: str
-    display: str
-    signature: tuple = field(init=False)
-
-    def __post_init__(self):
-        from ruinedfooocus.features.models.model_identity import file_signature
-
-        object.__setattr__(self, "signature", tuple(file_signature(self.original)))
 
 
 def output_role(metadata):

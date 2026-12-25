@@ -220,7 +220,7 @@ def stage_editor_result(data, result):
         output = data.get("segment_output", "cutout")
         if output not in ("mask", "cutout"):
             raise ValueError("Choose native segmentation mask or cutout output.")
-        paths = [str(getattr(value, "original", value)) for value in result]
+        paths = [str(value) for value in result]
         results = default_store().capture_derived_results(ticket, paths, owner=item.owner)
         execution = dict(
             kind="processing",
@@ -249,7 +249,7 @@ def stage_editor_result(data, result):
     item = data.get("_job") or current_job()
     if item is None:
         raise RuntimeError("Editor publication requires its owned worker job.")
-    original = getattr(result[0], "original", result[0])
+    original = result[0]
     frame = describe_frame(original)
     parameters = image_metadata(original).get("parameters", {})
     if isinstance(parameters, str):
@@ -1585,24 +1585,7 @@ def _process(gen_data):
             except Exception as error:
                 print(f"Could not add {Path(local_temp_filename).name} to the Library: {error}")
 
-            display_filename = local_temp_filename
-            if media is None and advanced_output(export_settings):
-                from ruinedfooocus.core.cache_contract import configured_cache_root
-                from ruinedfooocus.features.image_processing.native_image_formats import (
-                    display_image,
-                )
-
-                display_filename = str(
-                    display_image(local_temp_filename, configured_cache_root(paths))
-                )
-            if media is None and advanced_output(export_settings) and "_api_job" not in gen_data:
-                from ruinedfooocus.features.image_processing.native_image_outputs import (
-                    NativeImageOutput,
-                )
-
-                res.append(NativeImageOutput(str(local_temp_filename), display_filename))
-            else:
-                res.append(local_temp_filename)
+            res.append(local_temp_filename)
             shared.state["last_image"] = local_temp_filename
 
         if seed > -1:
