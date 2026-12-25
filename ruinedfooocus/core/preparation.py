@@ -986,7 +986,7 @@ def _is_public_ip(address) -> bool:
     import ipaddress
 
     ip = ipaddress.ip_address(address)
-    if getattr(ip, "ipv4_mapped", None) is not None:
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         ip = ip.ipv4_mapped
     return bool(ip.is_global)
 
