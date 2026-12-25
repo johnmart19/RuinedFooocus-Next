@@ -35,6 +35,37 @@ class ChatDocumentTests(unittest.TestCase):
             str(extract_document(pdf("The harbour opens at nine"), ".pdf")),
         )
 
+    def test_a_protected_pdf_opens_with_its_password_only(self):
+        from io import BytesIO
+
+        from pypdf import PdfReader, PdfWriter
+
+        from ruinedfooocus.features.chat.document_extraction import unlocked_pdf
+
+        writer, locked = PdfWriter(clone_from=PdfReader(BytesIO(pdf("Secret plan")))), BytesIO()
+        writer.encrypt("open me", algorithm="RC4-128")
+        writer.write(locked)
+        self.assertEqual(unlocked_pdf(pdf("Open plan")), b"")
+        self.assertIsNone(unlocked_pdf(locked.getvalue()))
+        self.assertIsNone(unlocked_pdf(locked.getvalue(), "wrong"))
+        text, _ = extract_document(unlocked_pdf(locked.getvalue(), "open me"), ".pdf")
+        self.assertIn("Secret plan", text)
+
+    def test_many_short_pages_go_to_the_model_together(self):
+        pages = tuple((n, n, n) for n in range(1, 19))
+        text = "\n".join(f"picture-{n}.jpg" for n in range(1, 19))
+        file = SimpleNamespace(source="D1", name="a.pdf", text=text, pages=pages)
+        self.assertFalse(retrieval.needs_search([file]))
+        turn = SimpleNamespace(files=[file])
+        ranked = retrieval.rank_passages(
+            retrieval.prepare_passages(turn, "Which pictures?", lambda: None), "", None, None, None
+        )
+        messages = [{"role": "user", "content": "Which pictures?"}]
+        used = retrieval.add_references(messages, ranked, {"llm_n_ctx": 32768}, whole=True)
+        self.assertEqual(used, [{"id": "D1", "name": "a.pdf"}])
+        self.assertIn("picture-18.jpg", messages[0]["content"])
+        self.assertIn('"pages_in_document": 18', messages[0]["content"])
+
     def test_a_short_note_goes_to_the_model_whole(self):
         def file(text):
             return SimpleNamespace(source="D1", name="note.txt", text=text, pages=())

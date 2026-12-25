@@ -144,7 +144,7 @@ CUDA 13.4 is a stable wheel channel; its experimental Rubin coverage still requi
 Legacy mode validates all selected GPUs, the driver and wheel tags before installation. Offline/frozen launches require an
 already installed compatible legacy bundle. Small VRAM still requires model-appropriate resolution and offloading; this
 profile does not make every large model fit 2–3 GB. AMD uses its separately qualified vendor bundle.
-**Settings → Hardware & Runtime → Processor** shows the graphics cards and the PyTorch build in use under **Detected GPUs & accelerators**; **Raw hardware diagnostics**, under **Updates and tools**, has the details.
+**Settings → Hardware & Runtime → Processor** shows the graphics cards and the PyTorch build in use under **Detected GPUs & accelerators**; **System report**, under **Updates and tools**, has the driver, versions and problems found.
 
 If Dynamic VRAM reports no visible devices, check GPU selection and visibility settings.
 If AIMDO rejects visible device indices, check the preceding controller messages.

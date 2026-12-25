@@ -15,6 +15,8 @@ import { useI18n } from "@/i18n/useI18n";
 interface SelectOption {
   value: string;
   label: string;
+  /** More about it, below the label in the open list and in the button's tooltip. */
+  detail?: string;
   disabled?: boolean;
   group?: string;
 }
@@ -70,38 +72,34 @@ export const RfSelect: React.FC<RfSelectProps> = ({
   // Labels show in the user's language where they are registered UI text; names
   // (models, samplers, files) are not registered and stay as they are. A label built
   // from parts ("Model (F16 · ~5 GiB VRAM · Download)") translates part by part.
-  const normalized = useMemo<SelectOption[]>(
-    () =>
-      options.map((item) => {
-        const raw = typeof item === "string" ? { value: item, label: item } : item;
-        // Server data can carry numbers ("auto", 8, 10): text, never a crashed page.
-        const option = { ...raw, value: String(raw.value), label: String(raw.label ?? raw.value) };
-        const whole = t(option.label);
-        const label =
-          whole !== option.label || !option.label.includes(" · ")
-            ? whole
-            : option.label
-                .split(" · ")
-                .map((part) =>
-                  part.replace(
-                    /^(\(?)(.*?)(\)?)$/,
-                    (_, open, text, close) => open + t(text) + close,
-                  ),
-                )
-                .join(" · ");
-        return {
-          ...option,
-          label,
-          group: option.group ? t(option.group) : option.group,
-        };
-      }),
-    [options, t],
-  );
+  const normalized = useMemo<SelectOption[]>(() => {
+    const translated = (text: string) => {
+      const whole = t(text);
+      if (whole !== text || !text.includes(" · ")) return whole;
+      return text
+        .split(" · ")
+        .map((part) =>
+          part.replace(/^(\(?)(.*?)(\)?)$/, (_, open, words, close) => open + t(words) + close),
+        )
+        .join(" · ");
+    };
+    return options.map((item) => {
+      const raw = typeof item === "string" ? { value: item, label: item } : item;
+      // Server data can carry numbers ("auto", 8, 10): text, never a crashed page.
+      const option = { ...raw, value: String(raw.value), label: String(raw.label ?? raw.value) };
+      return {
+        ...option,
+        label: translated(option.label),
+        detail: option.detail ? translated(option.detail) : undefined,
+        group: option.group ? t(option.group) : option.group,
+      };
+    });
+  }, [options, t]);
 
   const showSearch = searchable ?? normalized.length >= 12;
 
   const filtered = useMemo(() => {
-    return normalized.filter((opt) => hasWords(query, opt.label, opt.value));
+    return normalized.filter((opt) => hasWords(query, opt.label, opt.value, opt.detail));
   }, [normalized, query]);
 
   const selectedOption = useMemo(
@@ -310,6 +308,11 @@ export const RfSelect: React.FC<RfSelectProps> = ({
                         {/* Long names (model files) wrap rather than lose their end. */}
                         <span className="min-w-0 leading-snug [overflow-wrap:anywhere]">
                           {opt.label}
+                          {opt.detail && (
+                            <span className="block text-xs font-normal text-[var(--rf-text-muted)]">
+                              {opt.detail}
+                            </span>
+                          )}
                         </span>
                         {isSelected && (
                           <Check className="w-3.5 h-3.5 text-[var(--rf-accent-text)] shrink-0" />
@@ -346,7 +349,11 @@ export const RfSelect: React.FC<RfSelectProps> = ({
         className={`rf-input flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${sizeClass} ${className}`}
       >
         <span
-          title={selectedOption?.label}
+          title={
+            selectedOption?.detail
+              ? `${selectedOption.label}\n${selectedOption.detail}`
+              : selectedOption?.label
+          }
           className={`truncate ${selectedOption ? "" : "text-[var(--rf-text-dim)]"}`}
         >
           {selectedOption ? selectedOption.label : (placeholder ?? t("Select..."))}

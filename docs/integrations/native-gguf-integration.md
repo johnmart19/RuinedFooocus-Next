@@ -7,7 +7,7 @@ own loader nodes. RF has no quantization code of its own.
 
 - **Checkout:** bootstrap clones ComfyUI-GGUF into `repositories/molbal_comfyui_gguf`
   next to ComfyUI and updates it with the native update channel
-  ([Native component updates](native-updates.md)).
+  ([ComfyUI and llama.cpp updates](native-updates.md)).
 - **Registration:** the checkout is imported as the `molbal_comfyui_gguf` package, not
   from ComfyUI's `custom_nodes`, so `backends/comfy/rf_nodes.register_gguf` adds its
   `NODE_CLASS_MAPPINGS` to ComfyUI when the workflow runner starts.

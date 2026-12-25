@@ -4,6 +4,7 @@ import base64
 import re
 import json
 from contextlib import nullcontext
+from functools import lru_cache
 from io import BytesIO
 from collections import OrderedDict
 from pathlib import Path
@@ -300,9 +301,34 @@ def vision_entry(path_manager, model):
         found = read_sidecar(path)
         if found.get("mmproj"):
             return found
-    return path_manager.DOWNLOADABLE_FILES.get(
+    entry = path_manager.DOWNLOADABLE_FILES.get(
         "llm/" + name
     ) or path_manager.DOWNLOADABLE_FILES.get("vision/" + name, {})
+    if not entry.get("mmproj"):
+        installed = next((path for path in candidates if path.is_file()), None)
+        found = installed and verified_projector(path_manager, installed)
+        if found:
+            return {**entry, "mmproj": found}
+    return entry
+
+
+def verified_projector(path_manager, model):
+    """An installed projector that is surely this model's: named for it, and as wide as it
+    is. Without this, Chat called Qwen4 blind with its projector beside it."""
+    name = local_projector(path_manager, model.name, model)
+    if not name:
+        return None
+    for root in path_manager.get_model_folders("vision"):
+        path = Path(root) / name
+        if path.is_file():
+            width = _width(str(model), model.stat().st_mtime_ns)
+            return name if width and width == _width(str(path), path.stat().st_mtime_ns) else None
+    return None
+
+
+@lru_cache(maxsize=256)
+def _width(path, _changed):
+    return _gguf_names(path)[1]
 
 
 def _after_mmproj(stem):
@@ -349,8 +375,8 @@ def local_projector(path_manager, model_name, model_path=None):
     "Muse-Glimmer-1.5-30B-INT4-Q4_K"), or names the same model in another precision
     ("mmproj-Qwen4-35B-A3B-F16" for "Qwen4-35B-A3B-UD-Q3_K_XL-00001-of-00002"). A
     generic "mmproj-F16.gguf" fits when its header names the model (general.name)
-    and its output width is the model's. A suggestion: Auto never takes it
-    unverified; choosing it under Projector makes the pair, which llama.cpp checks."""
+    and its output width is the model's. A suggestion: Auto takes it only when the
+    widths agree too (verified_projector)."""
     from ruinedfooocus.features.chat.draft_models import base_name
 
     stem = Path(model_name).stem.casefold()

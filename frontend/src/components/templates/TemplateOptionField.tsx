@@ -9,6 +9,7 @@ import { MediaDropZone } from "@/components/ui/MediaDropZone";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
 import { LANGUAGE_OPTIONS, languageChoices, languageLabel, languageValue } from "@/lib/languages";
+import { onOffChoice } from "@/lib/onOffChoice";
 import { useAppStore } from "@/stores/useAppStore";
 import { optionProblem } from "@/lib/workspaceCapabilities";
 import { plainText, readableInfo } from "@/lib/optionInfo";
@@ -471,6 +472,28 @@ export function TemplateOptionField({
         </div>
         {info}
       </div>
+    );
+  }
+
+  const onOff = option.kind === "COMBO" ? onOffChoice(option.choices) : null;
+  if (onOff && option.default !== undefined && option.default !== null) {
+    return (
+      <label className="flex items-start gap-2 text-[0.8125rem] cursor-pointer">
+        <input
+          type="checkbox"
+          checked={String(value ?? option.default) === onOff.on}
+          onChange={(e) => onChange(e.target.checked ? onOff.on : onOff.off)}
+          className="mt-0.5"
+        />
+        <div>
+          <div>
+            {formatLabel(option.label, t)}
+            {onOff.plain ? "" : `: ${choiceLabel(onOff.on)}`}
+            {atName}
+          </div>
+          {info}
+        </div>
+      </label>
     );
   }
 

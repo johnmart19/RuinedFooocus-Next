@@ -663,7 +663,7 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
     except Exception:
         native_src_status = {"repos": [], "last_result": ""}
 
-    return {
+    payload = {
         "os_label": os_label,
         "cpu_everywhere": bool(shared.settings.default_settings.get("cpu_everywhere", False)),
         "native_update_channel": str(
@@ -688,6 +688,17 @@ def _hardware_payload(*, include_unavailable: bool = True) -> dict:
         "torch_platform": os.environ.get("TORCH_PLATFORM")
         or ("cpu" if args.cpu else (installed_kind or "auto")),
     }
+    import version
+    from ruinedfooocus.packaging import hardware_report
+
+    backend = (getattr(args, "_compute_status", None) or {}).get("backend") or {}
+    payload["report"] = hardware_report.build(
+        payload,
+        app_version=str(getattr(version, "version", "") or "") or None,
+        automatic_cpu=backend.get("cpu_scope") == "image"
+        and backend.get("cpu_origin") == "automatic",
+    )
+    return payload
 
 
 @router.get("/console", dependencies=[Depends(require_owner_mode)])

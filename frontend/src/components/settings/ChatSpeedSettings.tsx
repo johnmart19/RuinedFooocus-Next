@@ -141,13 +141,12 @@ export function ChatSpeedSettings({
           "llm_mmap",
           t("Loading chat models"),
           t(
-            "Fast copies a model straight to the graphics card, about a third quicker. With less than 64 GB of RAM it can slow the whole PC down.",
+            "Fast copies a model straight to the graphics card, about a third quicker. With less than 64 GB of RAM it can slow the whole PC down. Gentle reads it from the disk as it is needed. Auto chooses for each model.",
           ),
           [
             { value: "Auto", label: t("Auto") },
             { value: "Disabled", label: t("Fast (64 GB RAM or more)") },
-            // Only for profiles that chose it before.
-            ...(vals.llm_mmap === "Enabled" ? [{ value: "Enabled", label: t("Enabled") }] : []),
+            { value: "Enabled", label: t("Gentle (little RAM, slower)") },
           ],
         )}
         <SettingToggle
@@ -215,27 +214,22 @@ export function ChatSpeedSettings({
         applies="chat"
         fields={["llm_speculation", "llm_ngram_speculation", "llm_spec_profiles"]}
       >
-        {choice(
-          "llm_speculation",
-          t("Speculative decoding"),
-          undefined,
-          [
-            { value: "Auto", label: t("Auto: the model's MTP head or its drafter") },
-            { value: "Off", label: t("Off") },
-          ],
-          off ? "Off" : "Auto",
+        <SettingToggle
+          label={t("Speculative decoding")}
+          hint={t("Uses the model's built-in helper (MTP) or its drafter, when it has one.")}
+          field="llm_speculation"
+          checked={!off}
+          onChange={(next) => void update({ llm_speculation: next ? "Auto" : "Off" })}
+        />
+        {!off && (
+          <SettingToggle
+            label={t("Reuse text from the conversation (n-gram)")}
+            hint={t("Faster when an answer repeats much of your text, such as rewrites and edits.")}
+            field="llm_ngram_speculation"
+            checked={vals.llm_ngram_speculation === "On"}
+            onChange={(next) => void update({ llm_ngram_speculation: next ? "On" : "Off" })}
+          />
         )}
-        {!off &&
-          choice(
-            "llm_ngram_speculation",
-            t("Reuse text from the conversation (n-gram)"),
-            undefined,
-            [
-              { value: "Off", label: t("Off") },
-              { value: "On", label: t("On: faster rewrites and edits") },
-            ],
-            vals.llm_ngram_speculation === "On" ? "On" : "Off",
-          )}
         {!off && (
           <SettingRow
             wide

@@ -62,9 +62,9 @@ RF reads the model file's header before loading and adds what it needs:
 **Settings → Hardware & Runtime → Chat** has the context window (Auto = the largest that
 fits the free VRAM, sized from the model's KV layers), the VRAM left free and **Review
 rounds** (0-3 extra image attempts when Review finds a mismatch). **Faster answers
-(speculative decoding)** there has Speculative decoding (Auto/Off), n-gram reuse and the
+(speculative decoding)** there has the Speculative decoding switch, n-gram reuse and the
 guessed-token depth per GPU vendor (AMD, NVIDIA, Intel, CPU; the row of this PC is
-marked). In Chat, **Drafter** (Chat settings → Model) chooses per model; **Find fastest** measures no drafter and
+marked). In Chat, **Drafter** (Chat settings → Model → Advanced) chooses per model; **Find fastest** measures no drafter and
 each drafter on this PC, at the vendor's depth and one deeper, and keeps the
 winner (shown as "…, 3 tokens per step" when the deeper one won). Before loading, Chat frees
 ComfyUI's cached image models when the chat model would not fit beside them.
@@ -101,7 +101,7 @@ grey; 1.2 s for Hunyuan3D's 319k triangles). The model answers MATCH or FIX and
 may make it again; at most two such reviews follow one message you send. Review
 pictures go to `cache/uploads/chat-reviews` and never open as an Editor source.
 
-**Drafter: Auto** names the drafter in use. To check a
+**Auto** in the **Drafter** list names the drafter in use. To check a
 model: load it, then open the backend console; the llama-server line shows the
 flags above.
 
@@ -207,9 +207,18 @@ loaded again once. Chat turns keep the voice server running.
 
 Voice needs audio.cpp (Models → Download → Audio → audio.cpp). The microphone is in the message box;
 **Read replies aloud**, **Start a voice conversation (hands-free)** and **Voice settings** are under **More
-options** (the three dots) beside it. The **Voice** section of **Chat settings** lists the installed
-speech models and recommended ones to download, each with what it does, its languages, size and
-VRAM; picking one that is not installed downloads it and selects it.
+options** (the three dots) beside it. While Chat listens, reads aloud or holds a voice conversation, the
+line above the message box has a button to the same **Voice settings**; **Chat settings** ends with a line that
+opens them too. The panel has three parts:
+
+- **Reading aloud:** **Read replies aloud**, **Voice model**, **Voice**, **Speaking speed** (0.5 to 2, played faster or
+  slower at the same pitch, with any model) and **Try the voice**, which says a sentence with these choices.
+- **Speaking to Chat:** **Speech recognition** and **Spoken language**.
+- **Voice conversation:** starts and ends it.
+
+The model lists show installed models and recommended ones to download, each with its languages, size and VRAM;
+picking one that is not installed downloads it and selects it. Changes made during a voice conversation count from
+the next recording or reply.
 
 - **Microphone:** click to record, click again: the words go into the message box.
 - **Read replies aloud:** reads each reply aloud, part by part (the next part is made while
@@ -251,14 +260,14 @@ and backend). A running audio.cpp job makes them wait with 409 rather than stop 
 
 Click **Attach document** in the message box and choose a `.txt`, `.md`, `.csv`, `.json`, `.pdf` or `.docx` file.
 A message can carry up to four: PDF and DOCX up to 64 MB each, text files up to 256 KiB. They are listed at the top of the
-message box and stay for your next questions until you remove them with ✕. Guest users have no Chat.
+message box and stay for your next questions until you remove them with ✕. **Send** waits until a file is ready. Guest users have no Chat.
 
 **PDF pages.** Chat finds the page your question is about: the page number you name ("on page 44"), else the
 rarest words in it (a part number, a table's title), else the best passages. A chat model that can see pictures gets
 up to two such pages as pictures (one when its context is under 16,384 tokens) together with their text, so it can
 read tables, drawings and scanned pages. A model without vision gets only the text, and a scanned PDF then returns a
-message asking for a model that sees. A PDF can have up to 1,000 pages. One that opens without asking for a password
-works; one that asks for it is refused. When the question names a
+message asking for a model that sees. A PDF can have up to 1,000 pages. One that asks for a password
+opens in Chat after you type it: RF reads a copy without it from its upload cache, and does not keep the password. When the question names a
 part (R4706) or a title, the model gets a close-up of that place, alone when the context is under 16,384 tokens. A
 follow-up stays on the same page. For these questions Chat reads with a low temperature, no repeat penalty and,
 while **Reasoning** is Auto, limited thinking.
@@ -286,8 +295,11 @@ extracted paragraphs and table text, rather than a Word page layout.
 
 **Stop** ends the reply. A reply that uses documents cannot make images or call other tools.
 
-The first message with a document may need to prepare the local MiniLM model (or the one chosen under
-**Documents and RAG**). Offline use requires its complete files. Uploaded documents stay on this PC.
+Chat reads a long document with a search model (see [Document search models](#document-search-models)); the first one
+downloads once. The first question about a long document takes longest: a processor reads some 10 to 60 passages a
+second, a graphics card with free memory far more. After 20 seconds Chat answers with what it has read, the passages
+with your question's words first, says how much that was, and reads on at your next question. A short document (up to
+about 6 KB of text) goes to the model whole. Uploaded documents stay on this PC.
 
 ### `.rag` files
 
@@ -347,7 +359,7 @@ response shape.
 
 Grounded requests reject active tool definitions and forced tool choices. The
 server suppresses tool-shaped native output for those requests. The same local
-MiniLM preparation, excerpt limits and offline behavior apply as in Chat.
+Search model, excerpt limits and offline behavior apply as in Chat.
 The application releases each request's document bytes and shortlisted passages
 when the job completes, fails or is cancelled.
 
@@ -409,70 +421,59 @@ in `app/preparation_admission.py` defaults to two I/O waiters and eight bounded
 preparation jobs. Ready local requests bypass this pool, so blocked transfers do not occupy
 compute. No per-request unbounded threads are started.
 
-For assistant context, `features/chat/rag_preparation.py` captures the existing
-txtai model and CPU policy with the request. Its finite file closure is prepared
-and verified in the same I/O lane before the worker admits Chat compute. Complete
-local Hub snapshots at the exact revision are reused; no parallel downloader or
-new vector database is introduced. RAG requests use this lane even when their
-files are present, so validation stays outside compute. Existing signature-bound
-hash caching avoids rereading unchanged model weights on each request. The index
-identity includes context-file and prepared model-file signatures; replacing a
-file at the same path invalidates the prior index without hashing weights during
-compute.
+### Document search models
 
-The default remains `sentence-transformers/all-MiniLM-L6-v2`, pinned to official Hub
-commit `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` (Apache-2.0). The eight-file native
-Transformer/tokenizer/pooling closure totals 91,567,511 bytes, including the
-90,868,376-byte safetensors weight; Sources use the [immutable publisher
-revision](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41).
-Small files retain pinned revision/size identity, with SHA256 for the captured
-configuration files; the LFS weight retains the publisher's SHA256. Metadata
-availability is not real-model acceptance.
+**Settings → Hardware & Runtime → Chat → Documents and RAG → Embedding model** chooses the model that finds passages.
+All of these know many languages, so you can ask in one language about a document in another.
 
-**Embedding model** in **Settings → Hardware & Runtime → Chat → Documents and RAG**
-also offers these official, pinned alternatives:
+| Model                 | Download | Licence    | Good for                                                            |
+| --------------------- | -------- | ---------- | ------------------------------------------------------------------- |
+| EmbeddingGemma 2      | 296 MB   | Apache-2.0 | The default: small and exact, 100+ languages                        |
+| BGE-M3                | 417 MB   | MIT        | 100+ languages, slightly better in German and Russian               |
+| Qwen3 Embedding 0.6B  | 610 MB   | Apache-2.0 | 100+ languages and program code                                     |
+| Granite Embedding 97M | 110 MB   | Apache-2.0 | Smallest and fastest, 52 languages                                  |
+| Qwen3 Embedding 4B    | 2.3 GB   | Apache-2.0 | Largest, for a graphics card with room to spare (not measured here) |
 
-| Model                                                                                                                                                          | Pinned revision                            | Complete download |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------------- |
-| [MiniLM-L12-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L12-v2/tree/a50ef00143b4d5391434df20ae11632588ac25be)                                  | `a50ef00143b4d5391434df20ae11632588ac25be` | 134,165,444 bytes |
-| [Multilingual MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/tree/e8f8c211226b894fcb81acc59f3b34ba3efd5f42) | `e8f8c211226b894fcb81acc59f3b34ba3efd5f42` | 484,793,891 bytes |
+- **Auto** takes the first of these you have, in this order, and downloads EmbeddingGemma 2 when you have none.
+- **Your own file:** put an embedding GGUF into `models/chat/llm` or `models/chat/rag_embeddings`. RF recognises it by
+  its header (`pooling_type`, or an encoder architecture), lists it as **Your own file** and hides it from the chat models.
+- The older MiniLM models (run by txtai) stay in the list when you have or chose one. Auto uses them only offline.
+- An ordinary chat model is not offered: it is trained to continue text, not to place a question near its answer. LFM3
+  1.7B found the right passage in 52 of 100 English and 31 of 100 Russian questions.
+- After a change, Chat reads the document again: vectors of two models are never compared.
+- **Search documents on the processor only** keeps the graphics card out of it. Otherwise the card is used when it has
+  1.2 times the model's size, 0.5 GB and the usual reserve free beside what is loaded, and no game runs.
 
-All three use the existing local AutoModel/tokenizer, 384-dimensional mean
-pooling and normalized vectors; arbitrary model IDs and remote model code are
-not accepted. Download size is not a runtime-memory estimate. A choice applies to
-new Chat requests at once; the model downloads the first time Chat reads a document. Completed requests
-keep the model they used.
+Right passage among the first four, of 100 questions per row (XQuAD; Ukrainian: Belebele), about 300 passages. The
+MiniLM column is its search over the 12 passages with most words in common:
 
-The encoder contract includes model/revision, pinned configuration and manifest
-identity, dimension, pooling, normalization and maximum input length. Both query
-and document retrieval use that same captured encoder. Any contract change
-invalidates the prior index, even if a path or vector dimension stays the same.
-The existing txtai tokenizer limit remains **512 tokens**. The Sentence
-Transformers reference configurations specify 256 for MiniLM-L6 and 128 for both
-alternatives; this selector does not silently switch to those shorter limits or
-claim long-input quality/performance parity with another framework.
+| Question → document | MiniLM-L6 | Granite 97M | EmbeddingGemma 2 | BGE-M3 | Qwen3 0.6B |
+| ------------------- | --------- | ----------- | ---------------- | ------ | ---------- |
+| English             | 92        | 97          | 96               | 96     | 99         |
+| German              | 77        | 94          | 96               | 98     | 96         |
+| Russian             | 61        | 93          | 95               | 97     | 96         |
+| Ukrainian           | 43        | 91          | 95               | 97     | 97         |
+| Russian → English   | 20        | 88          | 96               | 97     | 99         |
+| German → English    | 45        | 93          | 94               | 97     | 97         |
 
-Weights live under `models/chat/rag_embeddings`, outside disposable cache. The default
-keeps its existing `<revision>` directory for migration compatibility;
-alternatives use `<model-name>/<revision>`. Complete external HF snapshots may be
-reused read-only. The copy-only legacy migration
-still handles the default model's exact eight files when explicitly invoked idle.
+**How it works.** `features/chat/embedding_models.py` holds the choice, the user's files and each model's prefixes;
+`resources/model_catalogue/manifests/rag_embedding_models.json` pins file, revision, SHA256, pooling, prefixes and the
+lowest score that counts. `features/chat/rag_preparation.py` captures the model with the request and prepares it in the
+I/O lane. `backends/llama/embedding_server.py` starts a second `llama-server` with `--embedding`, from the build Chat
+uses, and ends it after two idle minutes, or at once when it ran on the card. `features/chat/embedding_index.py` puts
+the prefixes on, compares the vectors and keeps those of passages already read in memory, under a hash of text and
+model, until the chat model unloads. It writes no text or vectors to disk.
 
-Offline requests use a complete local closure or fail before acquisition and
-compute; a partial directory is insufficient. Model files are not Python package
-installs, so `--skip-dependency-install` alone does not disable their normal
-online preparation. **Settings → Hardware & Runtime → Chat → Documents and RAG** has the
-**Embedding model**, with the download size of one you do not have, and the **Embedding device**.
+To add a model, take prefixes and pooling from its model card, check its architecture in llama.cpp's
+`src/llama-arch.cpp` at the pinned tag, and add it to the manifest, `LLAMA_EMBEDDING_MODELS` and, for the user's own
+copies, `_PREFIXES`. Offer no gated files.
 
-**Embedding device → Auto** keeps txtai's automatic device choice; **CPU** applies to new
-Chat requests with documents. **Use CPU for everything**
-also selects CPU. The txtai Transformers runtime receives `gpu=None` on
-the CPU path, which selects CPU before accelerator probing. Temporary attachment
-indexes belong to one request and close before the reply.
+The txtai models need all their files at the pinned revision; complete Hugging Face snapshots are reused read-only.
+Offline requests use complete local files or fail before compute. Any change of the model, its prefixes or its file
+makes a new index.
 
 Actual embedding-model loading, indexing and queries remain with the owning
-Chat compute stage. The constructor receives an absolute local directory and
-passes local-only model arguments through txtai's `vectors` configuration.
+Chat compute stage.
 Failed or cancelled index construction closes the candidate and preserves the
 previous completed index; replacement/context removal/Chat unload release its
 owned index and file leases.
@@ -485,12 +486,12 @@ hour of inactivity when the store is accessed. Removing a file or resetting the
 conversation invalidates the captured revision and signals its queued or running
 jobs. Active replies recheck ownership and revision before publishing results.
 
-The existing I/O preparation lane scans 360-character passages and shortlists
-at most 12 per file by question term matches. Chat compute reranks those with
-the same pinned local MiniLM model. Its temporary txtai index uses no document
-database and closes before native Chat completion. Up to four relevant excerpts
-are added to a copy of the current user turn. The byte budget caps added context
-at 2,048 bytes and one quarter of the configured model window, with additional
+The existing I/O preparation lane cuts the files into 360-character passages and
+orders them by the question's rarest words, then spread over the document. Chat
+compute reads them with the captured search model (a MiniLM model reads at most 12
+per file) and ranks them. Up to four relevant excerpts are added to a copy of the
+current user turn. The byte budget caps added context at an eighth of the running
+context window, between 2,048 and 4,096 bytes, and at one quarter of it, with additional
 headroom for existing messages, output and active vision inputs. The source
 panel uses server-derived metadata and displays only excerpts admitted to the
 model context.
@@ -526,7 +527,7 @@ preparation, check immutable paths/settings and exercise known/unknown progress.
 They establish source/CPU behavior, not real-model, browser or GPU qualification.
 
 This integration covers Chat weights, explicit/automatic projectors, selected
-reviewers, URL context files and the default txtai embedding model. The scoped
+reviewers, URL context files and the document search model. The scoped
 worker lifecycle is implemented separately in `app/resource_lifecycle.py`; this
 does not qualify every implicit first-use acquisition in caption, ControlNet,
 geometry or upscale features. Their topic guides and acceptance evidence retain

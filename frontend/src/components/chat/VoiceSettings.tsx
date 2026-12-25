@@ -1,27 +1,98 @@
-import React, { useEffect, useRef, useState } from "react";
-import { apiFetch } from "@/api/client";
+import { useId, type ReactNode } from "react";
+import { AudioLines, Download, Square, Volume2 } from "lucide-react";
+import { SwitchRow } from "@/components/chat/ChatPopover";
 import { RfSelect } from "@/components/RfSelect";
 import { Field } from "@/components/ui/Field";
+import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
-import type { VoiceModel, VoicePrefs, VoiceStatus } from "@/lib/voicePrefs";
+import {
+  autoRecognizer,
+  DEFAULT_PREFS,
+  describeVoice,
+  hasGenders,
+  sampleLanguage,
+  voiceModelTitles,
+  type VoiceModel,
+  type VoicePrefs,
+  type VoiceStatus,
+} from "@/lib/voicePrefs";
 
 const gib = (bytes: number) => (bytes / 1024 ** 3).toFixed(bytes < 1024 ** 3 ? 2 : 1);
+const BUTTON =
+  "flex min-h-8 w-full cursor-pointer items-center justify-center gap-1.5 px-2 text-[0.8125rem]";
 
-/** The voice panel: recognition model, main language, voice model and voice. A model
- * that is not installed downloads when picked (Models → Audio shows it too). */
-export const VoiceSettings: React.FC<{
-  status: VoiceStatus;
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="rf-panel space-y-3 rounded-xl px-3 pb-3 pt-2.5">
+      <h3 id={id} className="text-[0.8125rem] font-semibold">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+/** Everything about speaking with Chat: how replies are read, how speech is understood,
+ * and the hands-free conversation. A model that is not installed downloads when picked. */
+export function VoiceSettings({
+  status,
+  prefs,
+  onChange,
+  mainLanguage,
+  downloading,
+  onInstall,
+  readAloud,
+  onReadAloud,
+  speaking,
+  listening,
+  onTry,
+  onStop,
+  conversation,
+  onConversation,
+}: {
+  status: VoiceStatus | null;
   prefs: VoicePrefs;
   onChange: (prefs: VoicePrefs) => void;
-  onRefresh: () => Promise<VoiceStatus | null>;
-}> = ({ status, prefs, onChange, onRefresh }) => {
+  /** The language of speech: the chosen one, else the app's. */
+  mainLanguage: string;
+  /** The model being downloaded, or "". */
+  downloading: string;
+  onInstall: (model: VoiceModel, name: string) => Promise<boolean>;
+  readAloud: boolean;
+  onReadAloud: () => void;
+  speaking: boolean;
+  /** The microphone is on: a sample would be recorded. */
+  listening: boolean;
+  onTry: (language: string) => void;
+  onStop: () => void;
+  conversation: boolean;
+  onConversation: () => void;
+}) {
   const { t } = useI18n();
   const locale = useAppStore((s) => s.locale);
-  const pushToast = useAppStore((s) => s.pushToast);
-  const [downloading, setDownloading] = useState<string | null>(null);
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const openModels = useAppStore((s) => s.openModels);
+
+  // Until the answer arrives, "not installed" would be a false claim.
+  if (!status) return <p className="rf-hint p-1">{t("Loading...")}</p>;
+  if (!status.runtime) {
+    return (
+      <div className="space-y-3 p-1">
+        <p className="text-[0.8125rem] text-[var(--rf-text-muted)]">
+          {t("To talk with Chat, install audio.cpp first: it understands and makes speech.")}
+        </p>
+        <button
+          type="button"
+          onClick={() => openModels("audio", true, "AudioCpp")}
+          className={`rf-btn-secondary ${BUTTON}`}
+        >
+          <Download className="h-4 w-4" />
+          {t("Find audio.cpp")}
+        </button>
+      </div>
+    );
+  }
 
   let names: Intl.DisplayNames | null = null;
   try {
@@ -31,145 +102,233 @@ export const VoiceSettings: React.FC<{
   }
   const languageName = (code: string) => names?.of(code) ?? code;
 
-  const label = (model: VoiceModel) => {
-    const facts = [
+  const titles = voiceModelTitles([...status.models.asr, ...status.models.tts]);
+  const modelOption = (model: VoiceModel) => ({
+    value: model.id,
+    label: titles[model.id],
+    detail: [
       model.auto_language
         ? t("finds the language")
         : t("{count} app languages", { count: model.app_languages.length }),
       t("{size} GB, ~{vram} GB VRAM", { size: gib(model.size_bytes), vram: gib(model.vram_bytes) }),
       ...(model.light ? [t("light, fast on CPU")] : []),
-    ];
-    return `${model.installed ? "" : t("Download") + ": "}${model.name} · ${facts.join(" · ")}`;
-  };
+    ].join(" · "),
+    group: model.installed ? t("Installed") : t("Choose one to download it"),
+  });
 
   const set = (patch: Partial<VoicePrefs>) => onChange({ ...prefs, ...patch });
-
   const pick = async (task: "asr" | "tts", value: string) => {
     const model = status.models[task].find((m) => m.id === value);
-    if (model && !model.installed) {
-      try {
-        await apiFetch(`/api/v1/audio-cpp/packages/${encodeURIComponent(model.id)}/install`, {
-          method: "POST",
-        });
-        setDownloading(model.name);
-        pushToast(
-          "info",
-          t("Downloading {name}. Follow it under Downloads.", { name: model.name }),
-        );
-        // Checked every few seconds until the status lists it as installed.
-        const poll = async () => {
-          const fresh = await onRefresh();
-          const ready = fresh
-            ? [...fresh.models.asr, ...fresh.models.tts].some(
-                (m) => m.id === model.id && m.installed,
-              )
-            : false;
-          if (ready) {
-            setDownloading(null);
-            pushToast("success", t("{name} is ready.", { name: model.name }));
-          } else {
-            timer.current = window.setTimeout(poll, 4000);
-          }
-        };
-        timer.current = window.setTimeout(poll, 4000);
-      } catch (error) {
-        pushToast("error", error instanceof Error ? error.message : t("Failed"));
-        return;
-      }
-    }
-    set(task === "asr" ? { asr: value } : { tts: value, voice: "female" });
+    if (model && !model.installed && !(await onInstall(model, titles[model.id]))) return;
+    if (task === "asr") return set({ asr: value });
+    // A voice of the last model's own means nothing to this one.
+    set({ tts: value, voice: prefs.voice === "male" ? "male" : "female" });
   };
 
   const asr = status.models.asr.find((m) => m.id === prefs.asr);
   const tts = status.models.tts.find((m) => m.id === prefs.tts);
-  const autoAsr = status.models.asr.find((m) => m.installed);
+  const recognizer = asr ?? autoRecognizer(status.models.asr, prefs.language);
+  const genders = hasGenders(tts);
+  const chosenVoice = tts?.voices.includes(prefs.voice)
+    ? describeVoice(tts.family, prefs.voice)
+    : null;
+  const oneVoice = !genders && !tts?.voices.length;
+
+  const genderName = (gender: "female" | "male") => (gender === "female" ? t("Female") : t("Male"));
+  const voiceOption = (id: string) => {
+    const { name, gender, language } = describeVoice(tts?.family ?? "", id);
+    return {
+      value: id,
+      // "Female 1" for numbered voices, "Emma (Female)" for named ones.
+      label: !gender
+        ? name
+        : language
+          ? `${name} (${genderName(gender)})`
+          : `${genderName(gender)} ${name}`,
+      detail: language ? languageName(language) : undefined,
+    };
+  };
 
   return (
-    <div className="space-y-4">
-      <Field label={t("Speech recognition")} hint={(asr ?? autoAsr)?.description}>
-        <RfSelect
-          size="sm"
-          className="w-full"
-          ariaLabel={t("Speech recognition")}
-          value={prefs.asr}
-          onChange={(value) => void pick("asr", value)}
-          options={[
-            { value: "Auto", label: t("Auto: finds the language on the GPU, light model on CPU") },
-            ...status.models.asr.map((m) => ({ value: m.id, label: label(m) })),
-          ]}
-        />
-      </Field>
-      <Field
-        label={t("Spoken language")}
-        hint={
-          prefs.language === "auto"
-            ? t(
-                "Speak any language or mix them; a model that cannot find the language uses the app's.",
-              )
-            : t("Speech is recognised as {language}; replies read words with no clue in it.", {
-                language: languageName(prefs.language),
-              })
-        }
-      >
-        <RfSelect
-          size="sm"
-          className="w-full"
-          ariaLabel={t("Spoken language")}
-          value={prefs.language}
-          onChange={(value) => set({ language: value })}
-          options={[
-            { value: "auto", label: t("Auto: any language, several in one message") },
-            ...status.languages.map((code) => ({ value: code, label: languageName(code) })),
-          ]}
-        />
-      </Field>
-      <Field
-        label={t("Voice model")}
-        hint={
-          tts
-            ? `${tts.description} ${t("Speaks: {languages}", {
-                languages: tts.app_languages.map(languageName).join(", "),
-              })}`
-            : t("Each language of a reply is read by an installed model that speaks it.")
-        }
-      >
-        <RfSelect
-          size="sm"
-          className="w-full"
-          ariaLabel={t("Voice model")}
-          value={prefs.tts}
-          onChange={(value) => void pick("tts", value)}
-          options={[
-            { value: "Auto", label: t("Auto: the best installed voice for each language") },
-            ...status.models.tts.map((m) => ({ value: m.id, label: label(m) })),
-          ]}
-        />
-      </Field>
-      <Field
-        label={t("Voice")}
-        hint={t(
-          "Female or male picks a voice of each language; a named voice is that model's own.",
-        )}
-      >
-        <RfSelect
-          size="sm"
-          className="w-full"
-          ariaLabel={t("Voice")}
-          value={prefs.voice}
-          onChange={(value) => set({ voice: value })}
-          searchable={(tts?.voices.length ?? 0) > 12}
-          options={[
-            { value: "female", label: t("Female") },
-            { value: "male", label: t("Male") },
-            ...(tts?.voices ?? []).map((voice) => ({ value: voice, label: voice })),
-          ]}
-        />
-      </Field>
-      {downloading && (
-        <div className="rf-hint" role="status">
-          {t("Downloading {name}…", { name: downloading })}
+    <div className="space-y-2">
+      <Group title={t("Reading aloud")}>
+        <div className="-mx-2.5">
+          <SwitchRow
+            label={t("Read replies aloud")}
+            hint={
+              status.tts
+                ? t("Every reply is read to you when it is finished.")
+                : t("Choose a voice model below first.")
+            }
+            checked={readAloud && Boolean(status.tts)}
+            disabled={!status.tts}
+            onChange={onReadAloud}
+          />
         </div>
-      )}
+        <Field
+          label={t("Voice model")}
+          hint={
+            tts
+              ? `${t("Speaks: {languages}", {
+                  languages: tts.app_languages.map(languageName).join(", "),
+                })}. ${t("Another installed model reads the other languages.")}`
+              : status.tts
+                ? t("Each language of a reply is read by an installed model that speaks it.")
+                : t("No model is installed yet. Choose one to download it.")
+          }
+        >
+          <RfSelect
+            size="sm"
+            className="w-full"
+            ariaLabel={t("Voice model")}
+            value={prefs.tts}
+            onChange={(value) => void pick("tts", value)}
+            options={[{ value: "Auto", label: t("Auto") }, ...status.models.tts.map(modelOption)]}
+          />
+        </Field>
+        <Field
+          label={t("Voice")}
+          hint={
+            oneVoice
+              ? t("This model has one voice of its own.")
+              : chosenVoice?.language
+                ? t("Reads {language}. Other languages get a voice of their own.", {
+                    language: languageName(chosenVoice.language),
+                  })
+                : undefined
+          }
+        >
+          <RfSelect
+            size="sm"
+            className="w-full"
+            ariaLabel={t("Voice")}
+            value={chosenVoice || prefs.voice === "male" ? prefs.voice : "female"}
+            onChange={(value) => set({ voice: value })}
+            disabled={oneVoice}
+            searchable={(tts?.voices.length ?? 0) > 12}
+            options={[
+              ...(genders
+                ? [
+                    { value: "female", label: t("Female") },
+                    { value: "male", label: t("Male") },
+                  ]
+                : [{ value: "female", label: t("Standard voice") }]),
+              ...(tts?.voices ?? []).map(voiceOption),
+            ]}
+          />
+        </Field>
+        <SliderNumberField
+          label={t("Speaking speed")}
+          hint={t("1 is the normal speed; higher is faster.")}
+          value={prefs.speed}
+          min={0.5}
+          max={2}
+          step={0.05}
+          defaultValue={DEFAULT_PREFS.speed}
+          onChange={(value) => set({ speed: value })}
+        />
+        {conversation || listening ? (
+          <p className="rf-hint">{t("The next reply uses what you choose here.")}</p>
+        ) : speaking ? (
+          <button type="button" onClick={onStop} className={`rf-btn-secondary ${BUTTON}`}>
+            <Square className="h-3.5 w-3.5 fill-current" />
+            {t("Stop reading")}
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={!status.tts}
+            onClick={() => onTry(sampleLanguage(tts, prefs.voice, mainLanguage))}
+            className={`rf-btn-secondary ${BUTTON}`}
+          >
+            <Volume2 className="h-4 w-4" />
+            {t("Try the voice")}
+          </button>
+        )}
+      </Group>
+
+      <Group title={t("Speaking to Chat")}>
+        <Field
+          label={t("Speech recognition")}
+          hint={
+            !recognizer
+              ? t("No model is installed yet. Choose one to download it.")
+              : !asr
+                ? t("Uses the best installed model for your language, usually {name}.", {
+                    name: titles[recognizer.id],
+                  })
+                : asr.auto_language
+                  ? t("Finds the spoken language itself, also several in one message.")
+                  : t("Understands one language at a time: the one chosen below.")
+          }
+        >
+          <RfSelect
+            size="sm"
+            className="w-full"
+            ariaLabel={t("Speech recognition")}
+            value={prefs.asr}
+            onChange={(value) => void pick("asr", value)}
+            options={[{ value: "Auto", label: t("Auto") }, ...status.models.asr.map(modelOption)]}
+          />
+        </Field>
+        <Field
+          label={t("Spoken language")}
+          hint={
+            prefs.language !== "auto"
+              ? t("Chat expects you to speak {language}.", {
+                  language: languageName(prefs.language),
+                })
+              : recognizer && !recognizer.auto_language
+                ? t(
+                    "{name} cannot find the language itself: it expects {language}, the language of the app.",
+                    { name: titles[recognizer.id], language: languageName(mainLanguage) },
+                  )
+                : t("Speak any language, or mix them.")
+          }
+        >
+          <RfSelect
+            size="sm"
+            className="w-full"
+            ariaLabel={t("Spoken language")}
+            value={prefs.language}
+            onChange={(value) => set({ language: value })}
+            options={[
+              { value: "auto", label: t("Auto") },
+              ...status.languages.map((code) => ({ value: code, label: languageName(code) })),
+            ]}
+          />
+        </Field>
+      </Group>
+
+      <Group title={t("Voice conversation")}>
+        <p className="rf-hint">
+          {t(
+            "Hands-free: speak, then pause to send. The reply is read aloud, then Chat listens again.",
+          )}
+        </p>
+        <button
+          type="button"
+          disabled={!conversation && !(status.asr && status.tts)}
+          onClick={onConversation}
+          className={`rf-btn-secondary ${BUTTON}`}
+        >
+          {conversation ? (
+            <Square className="h-3.5 w-3.5 fill-current" />
+          ) : (
+            <AudioLines className="h-4 w-4" />
+          )}
+          {conversation ? t("End the conversation") : t("Start a voice conversation (hands-free)")}
+        </button>
+        {!(status.asr && status.tts) && (
+          <p className="rf-hint">
+            {t("It needs a voice model and a speech recognition model: choose them above.")}
+          </p>
+        )}
+      </Group>
+
+      <div role="status" className="rf-hint px-1">
+        {downloading && t("Downloading {name}…", { name: downloading })}
+      </div>
     </div>
   );
-};
+}

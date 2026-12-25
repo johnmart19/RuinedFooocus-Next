@@ -2,6 +2,7 @@ from ruinedfooocus.packaging.backend_preferences import force_cpu_for_auxiliary
 import dataclasses
 import re
 import gc
+import sys
 from concurrent.futures import CancelledError
 from ruinedfooocus.backends.llama.llama_server import Server as NativeServer
 from ruinedfooocus.features.chat.llama_models import DEFAULT_MODEL, resolve_model
@@ -148,6 +149,41 @@ def run_llama(system_file, prompt, *, instruction=None, check_cancelled=None, pr
 # before it: LFM3 1.7B wrote its answer first, then rambled to the token limit. Larger
 # models (gpt-oss, Gemma 4, Muse, Inkling, Qwen4) call their tools well.
 SMALL_MODEL = 4_000_000_000
+
+
+def _only_thought(result, tool_calls):
+    """Whether the reply reached its limit before the answer began."""
+    return (
+        result["finish_reason"] == "length"
+        and bool(result["reasoning"].strip())
+        and not result["text"].strip()
+        and not tool_calls.seen
+    )
+
+
+def _answer_now(request, thoughts, capability):
+    """The same request once more, for the answer only: the end of the thoughts goes with it,
+    and the model thinks as little as it can."""
+    from ruinedfooocus.features.chat.model_profiles import least_thinking
+
+    left_out = ("tools", "tool_choice", "parallel_tool_calls", "_rf_reasoning", "reasoning_effort")
+    request = {key: value for key, value in request.items() if key not in left_out}
+    messages = [dict(message) for message in request["messages"]]
+    note = (
+        "\n\n(You have already thought about this. Your last notes:\n"
+        + thoughts.strip()[-1500:]
+        + "\nNow write only the answer, in the language of my message.)"
+    )
+    last = messages[-1]
+    if isinstance(last.get("content"), str):
+        last["content"] += note
+    else:
+        last["content"] = [*(last.get("content") or []), {"type": "text", "text": note}]
+    return {
+        **request,
+        "messages": messages,
+        "chat_template_kwargs": least_thinking(capability),
+    }
 
 
 class _RunawayReply(Exception):
@@ -517,6 +553,9 @@ class pipeline:
         try:
             if embeddings is not None:
                 embeddings.close()
+            search = sys.modules.get("ruinedfooocus.features.chat.embedding_index")
+            if search is not None:
+                search.forget()
         finally:
             if rag_leases is not None:
                 rag_leases.close()
@@ -702,11 +741,14 @@ class pipeline:
                 else None
             )
         )
+        from ruinedfooocus.features.chat.llama_vision import verified_projector
         from ruinedfooocus.features.chat.model_discovery import read_sidecar
 
-        # A model downloaded with Discover was paired with its projector then (sidecar).
-        discovered_pair = (
-            projector is not None and read_sidecar(llm_path).get("mmproj") == Path(projector).name
+        # A model downloaded with Discover was paired with its projector then (sidecar), and
+        # one that is named for the model and as wide as it is belongs to it too.
+        discovered_pair = projector is not None and Path(projector).name in (
+            read_sidecar(llm_path).get("mmproj"),
+            verified_projector(path_manager, Path(llm_path)),
         )
         if (
             projector
@@ -895,7 +937,7 @@ class pipeline:
         from contextlib import ExitStack
         from ruinedfooocus.app.resource_lifecycle import require_compute_owner
         from ruinedfooocus.core.preparation import preparation_service
-        from ruinedfooocus.features.chat.rag_preparation import index_identity, runtime_options
+        from ruinedfooocus.features.chat.rag_preparation import index_identity, open_index
 
         if not isinstance(sources, list):
             raise ValueError("Chat context must be a list of text, file or URL sources.")
@@ -940,8 +982,6 @@ class pipeline:
                 check = check_cancelled or item.check
                 check()
             if documents:
-                from txtai import Embeddings
-
                 if prepared_model is None:
                     raise ValueError(
                         "Chat context embedding preparation is missing; retry the request."
@@ -952,9 +992,8 @@ class pipeline:
                             artifact.destination, cancelled=item.cancelled
                         )
                     )
-                options = runtime_options(prepared_model)
+                embeddings = open_index(prepared_model, content=True, check=check)
                 check()
-                embeddings = Embeddings(**options)
                 embeddings.index(documents)
                 check()
                 if identity != index_identity(sources, prepared_model, prepared_sources):
@@ -1713,6 +1752,7 @@ class pipeline:
                 image_tokens=(2048 if gen_data.get("image_detail") == "high" else 1024)
                 if reference is not None and self.vision_projector
                 else 0,
+                whole=prepared_rag is None,
             )
             check_attachments()
             worker.add_result(
@@ -1787,6 +1827,11 @@ class pipeline:
                     if cut is not None:
                         result["text"] = result["text"][:cut].rstrip()
                         raise _RunawayReply()
+                elif delta.get("reasoning_content") and not result["text"]:
+                    from ruinedfooocus.features.chat.context_usage import loop_start
+
+                    if loop_start(result["reasoning"]) is not None:
+                        raise _RunawayReply()
                 if delta.get("reasoning_content") or delta.get("content"):
                     worker.add_result(
                         gen_data["task_id"],
@@ -1847,16 +1892,34 @@ class pipeline:
                 callback(
                     {"choices": [{"delta": {"tool_calls": [call]}, "finish_reason": "tool_calls"}]}
                 )
+            asked_again = False
             while not app_looks:
                 try:
                     self.llm.handle_chat_completions(request_body, callback)
-                    break
+                    if asked_again or not _only_thought(result, tool_calls):
+                        break
+                    # gpt-oss thought about a phone's battery up to the limit, without a
+                    # word of an answer.
+                    print("[Chat] The model only thought: asking it for the answer.")
+                    asked_again, result["finish_reason"] = True, None
+                    request_body = _answer_now(
+                        request_body,
+                        result["reasoning"],
+                        getattr(self.llm, "reasoning_capability", None),
+                    )
                 except _RunawayReply:
                     # The reply began repeating itself (an emoji loop to the token
                     # limit): it stops there, kept up to the loop.
                     print("[Chat] The reply started repeating itself: stopped it there.")
                     result["finish_reason"] = "stop"
-                    break
+                    if asked_again or result["text"].strip() or tool_calls.seen:
+                        break
+                    asked_again, result["finish_reason"] = True, None
+                    request_body = _answer_now(
+                        request_body,
+                        result["reasoning"],
+                        getattr(self.llm, "reasoning_capability", None),
+                    )
                 except RuntimeError as error:
                     chat = request_body["messages"] = context_usage.shortened(chat, error)
             if attachments is not None:

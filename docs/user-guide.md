@@ -76,12 +76,15 @@ and wallpapers: on all sides, left and right, or top and bottom. Not together wi
 
 **A 3D character from one picture with all sides:** let an image model draw the same person four times in a row (front, side in profile, back, other side) on a plain background, at 1792×896 or larger. The style **Character from all sides** writes that part of the prompt for you (Krea 2 and Ideogram draw it best). Hires Fix with **Refine faces** keeps the small faces sharp. Give that picture to the **Pixal3D** or **Hunyuan3D multi-view** workflow in **3D**: RF finds the figures, tells front, side and back apart, mirrors a missing side and hands them over. It says so when a side is missing. Crop areas you set yourself are kept. Arms held away from the body (an A-pose or T-pose) give the cleanest shape.
 
-**3D quality** (Pixal3D and similar workflows): **High** and **Best** keep fine details such as hair, eyes and buckles, with 2 or 3 million triangles and an 8K texture. They take 6 to 7 minutes on a 24 GB card and make files of about 150 MB; cards under 15 GB get a smaller shape grid. **Standard** is the workflow as published. Values you set yourself under it are kept. Generating again gives another model; the same seed gives the same one.
+**3D quality** (Pixal3D and similar workflows): **High** keeps fine details such as hair, eyes and buckles: 500,000 triangles, an 8K texture and a normal map that carries the finest relief, in a file of about 40 MB. **Best** is for sculpting and 3D printing: 3 million triangles and lossless PNG textures, about 200 MB. Both take 5 to 7 minutes on a 24 GB card; cards under 15 GB get a smaller shape grid. **Standard** is the workflow as published. Values you set yourself under it are kept. Generating again gives another model; the same seed gives the same one.
 
-**A 3D model from one drawing or photo** (Pixal3D, TRELLIS.2), also one that shows all sides, takes two more steps, each about a minute and both on by default:
+**A 3D model from one drawing or photo** (Pixal3D, TRELLIS.2), also one that shows all sides, takes three more steps, each about a minute and all on by default:
 
 - **Prepare drawings**: a 3D model takes ink outlines for wrinkles and ridges. RF recognises a picture with outlines and first turns it into a picture of a figurine, in the same pose and colours. This needs an installed FLUX.2 Klein; without it the drawing is used as it is. Photos and renders are never changed.
-- **Match the picture's colors**: paints the finished model with the picture's own colours, the front exactly and the sides and back to match. It is left out when the model's outline does not fit the picture.
+- **Draw the other sides first**: one picture does not show the back, so a 3D model has to guess it. For a character that looks out of the picture, FLUX.2 Klein draws the back and the side to match, and Pixal3D multi-view builds from all four. RF checks the drawn sides (no face on the back, the same height and pose) and works from your picture alone when they are wrong, when Klein or the multi-view model is not installed, or when you set values of the workflow by hand.
+- **Match the picture's colors**: paints the finished model with the pictures' own colours: exactly where they show it, the rest to match. It is left out when the model's outline does not fit the picture.
+
+A figure that comes out leaning forward, as drawings seen a little from above do, is stood upright at the end.
 
 One large figure on a plain background works best: the larger the face, the better it comes out.
 
@@ -434,12 +437,10 @@ In **3D → Edit**, open a result and pick a mesh tool under
 
 - **Make the file smaller**: a lighter, clean mesh that keeps the model's
   look. It welds the mesh, fills small holes, keeps the chosen share of triangles
-  (25% by default), lays out new UVs, and bakes the original onto them: its colours,
-  metal and roughness (when it has them), its surface detail as a normal map and its
-  creases as ambient occlusion. **Texture resolution** sets the size of the colour
-  and normal maps (1024, 2048 or 4096); metal, roughness and ambient occlusion are
-  baked at up to 1024, as they carry little fine detail. On an RX 7900 XTX a
-  142,000-triangle model takes about 1½ minutes, a 700,000-triangle one about 2. **Rebuild as one closed surface** first rebuilds a broken mesh
+  (25% by default), lays out new UVs, and carries the look over: every spot takes the colour, metal and
+  roughness of the nearest spot of the original, its surface detail becomes a normal map and
+  its creases ambient occlusion. **Texture resolution** sets the size of the maps (1024, 2048
+  or 4096, the default). **Rebuild as one closed surface** first rebuilds a broken mesh
   (holes, overlapping or inside-out parts) as one watertight solid, as 3D printing
   needs; thin parts may thicken. The GPU path has no triangle limit.
 - **New texture layout (UV)**: a new UV layout with the model's look baked onto it, to paint or
@@ -466,7 +467,9 @@ For characters (GLB files):
 - **Redraw the face**: sharpens a character's eyes and mouth. An image model you choose redraws
   the head from the front, and the result is painted onto the texture; the shape and the other
   maps stay. Describe the face and style in the prompt ("anime girl, violet eyes"). 0.35 only
-  sharpens, 0.5 also mends broken eyes. The character must look forward.
+  sharpens, 0.5 also mends broken eyes. The character must look forward. When the new face comes
+  out worse (dark cracks, no face any more), the model stays as it was and RF says so. It cannot
+  mend a face whose shape is broken: make the model again from its picture.
 - **Add a skeleton**: adds a skeleton of 19 bones for Blender, Godot, Unity or Unreal, in 10
   to 40 seconds. Arms must be away from the body (an A-pose or T-pose): arms that touch the
   clothes pull them along when they move.
@@ -484,7 +487,8 @@ engine, also provides:
   and STL files up to 32 MB and 200,000 triangles: optimize larger models first.
 
 Results are saved in the outputs folder with their settings and appear in the
-Gallery's **3D** tab (renders under **Images**). 3MF files open in the viewer; STEP
+Gallery's **3D** tab (renders under **Images**). Large models open as a light copy that
+loads fast; **Full detail** shows the file itself, and exports and downloads always use it. 3MF files open in the viewer; STEP
 files show a picture of the mesh and a download button.
 
 Install or update Sculta in **Settings → Hardware & Runtime → Updates and tools → Sculta mesh tools**,
@@ -932,16 +936,17 @@ Clear the thumbnails under [Settings → Maintenance](settings.md#cache-storage)
   projector and an 8K-context cache) and whether it fits this PC: on the GPU, partly on the
   GPU (slower), CPU only, or too large. The best quality that fits the GPU is marked
   **Recommended**. Split files download together; a vision model's projector comes along and
-  **Projector: Auto** in **Chat settings** pairs it (a `.gguf.json` beside the model records the pair).
+  **Vision projector: Auto** (**Chat settings → Model → Advanced**) pairs it (a `.gguf.json` beside the model records the pair).
 - Chat's model list groups installed chat models, installed vision models and the two
   catalogues. A catalogue entry shows its size, VRAM and Tools, Vision and Reasoning marks.
 
 - The bar above the conversation holds the chat model with its state (**Ready**, or **Load now**), the assistant with
   **Edit assistant** (pencil) and **Create new assistant** (+), **New chat**, **Recent chats** and **Chat settings**.
   Sending a message loads the selected model when it is not loaded yet.
-- **Chat settings** opens a panel beside the conversation: **Model** (load or **Unload** it, its vision projector and
-  its drafter), **Replies** (temperature, **Max tokens**, **Reasoning** and **Sampling**), **Attached pictures**,
-  **Context**, **Memory** and **Voice**.
+- **Chat settings** opens a panel beside the conversation: **Model** (load or **Unload** it; under **Advanced** its
+  vision projector and its drafter), **Replies** (temperature, **Max tokens**, **Reasoning** and **Sampling**), **Attached pictures**,
+  **Context** and **Memory**. Speech has a panel of its own, **Voice settings** (**More options**, the three dots in the
+  message box): see [voice chat](chat-preparation.md#voice-chat).
 - An empty chat offers messages to click.
 - Replies render as Markdown: headings, lists, tables, code and links. HTML that models put in
   replies (for example `<br>` in a table cell) is cleaned first, so a reply cannot run script.
@@ -998,7 +1003,8 @@ Clear the thumbnails under [Settings → Maintenance](settings.md#cache-storage)
 - **Chat settings → Replies → Reasoning** sets how much the model thinks for this conversation: Auto, Low, Medium or High.
 - **Settings → Hardware & Runtime → Chat → Loading chat models**: **Fast (64 GB RAM or more)** copies chat
   models to the card about 30% faster (measured: 17 GB in 8 s instead of 11 s, 12 GB in 6 s instead of 8 s). It needs
-  64 GB of RAM or more and an NVMe drive. **Auto** suits every PC. Image models need no such option: they stay in free
+  64 GB of RAM or more and an NVMe drive. **Gentle (little RAM, slower)** reads the model from the disk as it is
+  needed. **Auto** suits every PC. Image models need no such option: they stay in free
   RAM, and switching between two of them took 4 to 7 s.
 - **Settings → Hardware & Runtime → Chat → Advanced llama.cpp options → Enable MoE CPU cache sharing**
   is on by default with a **MoE CPU cache share (0-1)** of **0.5**. It works only with

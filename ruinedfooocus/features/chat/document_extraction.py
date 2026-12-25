@@ -1,5 +1,6 @@
 """Prepare bounded document text outside compute; never install or resolve source paths."""
 
+import base64
 from concurrent.futures import CancelledError
 import json
 from pathlib import Path
@@ -61,6 +62,25 @@ def _run_worker(kind, raw, *, max_output, deadline, check_cancelled=None):
     if isinstance(result, dict) and "error" in result:
         raise ValueError(_ERRORS.get(result["error"], "The document could not be read safely."))
     return result
+
+
+def unlocked_pdf(raw, password=None):
+    """A protected PDF without its password, b"" for one that needs none, None when it asks
+    for a password and this one is missing or wrong. The password goes over the pipe only."""
+    if len(raw) > MAX_DOCUMENT_BYTES:
+        raise ValueError(_ERRORS["input-limit"])
+    try:
+        result = _run_worker(
+            ".pdf-unlock",
+            json.dumps(password).encode("ascii") + b"\n" + raw,
+            max_output=2 * MAX_DOCUMENT_BYTES,
+            deadline=time.monotonic() + _TIME_LIMIT,
+        )
+    except ValueError as error:
+        if str(error) == _ERRORS["encrypted-pdf"]:
+            return None
+        raise
+    return base64.b64decode(result["data"])
 
 
 def page_pictures(raw, numbers, words=(), *, small=False, check_cancelled=None):

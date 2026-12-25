@@ -6,11 +6,11 @@ export const COMPUTE_TEXT: Record<string, { label: string; hint: string }> = {
   },
   image_smart_memory: {
     label: "Smart memory",
-    hint: "Keeps models on the graphics card between images. Disabled moves them to RAM sooner: more free graphics memory, a slower next image.",
+    hint: "Keeps models on the graphics card between images. Off moves them to RAM sooner: more free graphics memory, a slower next image.",
   },
   image_pinned_memory: {
     label: "Pinned memory",
-    hint: "Sets RAM aside for faster copies to the graphics card. Disabled leaves that RAM to other programs.",
+    hint: "Sets RAM aside for faster copies to the graphics card. Off leaves that RAM to other programs.",
   },
   image_mmap: {
     label: "Memory-mapped model files",
@@ -46,16 +46,30 @@ export const COMPUTE_TEXT: Record<string, { label: string; hint: string }> = {
   },
   image_compiler: {
     label: "Native model compiler",
-    hint: "Lets ComfyUI compile a model for your card where it can. Disabled turns that off.",
+    hint: "Lets ComfyUI prepare a model for your card where it can, which makes it faster. Turn it off if a model fails to run.",
   },
   image_cuda_graphs: {
     label: "Native CUDA graphs",
     hint: "Part of the model compiler, for NVIDIA cards only.",
   },
   image_deterministic: {
-    label: "Deterministic algorithms",
-    hint: "The same seed gives the same picture more reliably, at the cost of speed.",
+    label: "Exactly repeatable pictures",
+    hint: "The same seed and settings give the same picture more reliably. Pictures take longer.",
   },
+  image_vae_device: {
+    label: "Decode pictures on the processor",
+    hint: "The last step (VAE) runs on the processor: it saves graphics memory and is much slower.",
+  },
+};
+
+/** Settings that are on or off, with the values they are saved as. */
+export const COMPUTE_SWITCHES: Record<string, { on: string; off: string }> = {
+  image_deterministic: { on: "Enabled", off: "Auto" },
+  image_smart_memory: { on: "Auto", off: "Disabled" },
+  image_pinned_memory: { on: "Auto", off: "Disabled" },
+  image_compiler: { on: "Auto", off: "Disabled" },
+  image_cuda_graphs: { on: "Auto", off: "Disabled" },
+  image_vae_device: { on: "CPU", off: "Auto" },
 };
 
 /** Set by "Supported on this PC", so they have no row of their own. */

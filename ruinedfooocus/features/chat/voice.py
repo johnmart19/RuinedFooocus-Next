@@ -132,7 +132,8 @@ def catalogue():
                         "installed": bool(package.get("installed")),
                         "size_bytes": package.get("total_bytes") or 0,
                         "vram_bytes": package.get("vram_bytes") or 0,
-                        "auto_language": family["family"] in AUTO_LANGUAGE_ASR,
+                        "auto_language": family["family"] in AUTO_LANGUAGE_ASR
+                        or family["family"] in models.LANGUAGE_FINDERS,
                         "light": family["family"] in LIGHT_ASR,
                         "voices": _voices(package["id"]) if task == "tts" else [],
                     }

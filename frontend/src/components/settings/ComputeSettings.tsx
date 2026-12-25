@@ -1,5 +1,6 @@
 import { RfSelect } from "@/components/RfSelect";
 import {
+  COMPUTE_SWITCHES,
   COMPUTE_TEXT,
   COMPUTE_VALUE_LABELS,
   MATRIX_KEYS,
@@ -11,7 +12,6 @@ import {
   SettingGroup,
   SettingRow,
   SettingToggle,
-  TextField,
 } from "@/components/settings/SettingRow";
 import type { SettingsPayload, UpdateSettings } from "@/components/settings/types";
 import { useI18n } from "@/i18n/useI18n";
@@ -34,6 +34,18 @@ export function ComputeSettings({
     const own = COMPUTE_TEXT[key];
     const server = settings.compute_fields?.[key];
     const label = own ? t(own.label) : server ? t(server.label) : key;
+    const states = COMPUTE_SWITCHES[key];
+    if (states)
+      return (
+        <SettingToggle
+          key={key}
+          field={key}
+          label={label}
+          hint={own ? t(own.hint) : undefined}
+          checked={String(vals[key] ?? "Auto") === states.on}
+          onChange={(next) => void update({ [key]: next ? states.on : states.off })}
+        />
+      );
     return (
       <SettingRow
         key={key}
@@ -62,13 +74,17 @@ export function ComputeSettings({
       </SettingRow>
     );
   };
-  const gigabytes = (key: string, label: string, hint: string) => (
+  const gigabytes = (key: string, label: string, hint: string, empty = t("Auto")) => (
     <SettingRow label={label} hint={hint} field={key}>
-      <TextField
+      <NumberField
         label={label}
-        value={String(vals[key] ?? "Auto")}
-        placeholder={t("Auto or 1.5 GB")}
-        onCommit={(value) => void update({ [key]: value || "Auto" })}
+        min={0}
+        step={0.5}
+        unit="GB"
+        value={vals[key] == null || vals[key] === "" ? null : Number(vals[key])}
+        placeholder={empty}
+        onCommit={(value) => void update({ [key]: value })}
+        onClear={() => void update({ [key]: null })}
       />
     </SettingRow>
   );
@@ -116,13 +132,14 @@ export function ComputeSettings({
       >
         {gigabytes(
           "image_reserve_vram",
-          t("Reserved VRAM for other programs (GB, Auto)"),
-          t("Graphics memory RF leaves alone. Auto measures what other programs use."),
+          t("Graphics memory left for other programs"),
+          t("RF does not use this much. Empty: RF measures what other programs need."),
         )}
         {gigabytes(
           "image_vram_headroom",
-          t("VRAM headroom while loading (GB, Auto)"),
-          t("Extra graphics memory kept free when Dynamic VRAM loads a model. Auto adds none."),
+          t("Extra graphics memory kept free while loading"),
+          t("Raise it if a model runs out of memory while it loads. Empty: none."),
+          t("None"),
         )}
         {MEMORY_KEYS.map(row)}
       </SettingFold>

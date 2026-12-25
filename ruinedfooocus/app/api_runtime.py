@@ -689,6 +689,7 @@ def chat(payload, selected):
             from ruinedfooocus.features.chat.attachment_retrieval import (
                 add_pages,
                 add_references,
+                fits_whole,
                 question_words,
                 rank_passages,
                 wanted_pages,
@@ -707,10 +708,17 @@ def chat(payload, selected):
             context = values["llm_n_ctx"] = running_context(pipeline.llm, values)
             # A page takes about 3,000 tokens as a picture: one in a small context.
             limit = 2 if context >= 16384 else 1
-            pages = wanted_pages(turn.files, turn.question, ranked, limit, earlier)
+            sees = shows_pages and bool(pipeline.vision_projector)
+            # A short document goes there whole; only its pictures are still chosen by page.
+            whole = rag is None and fits_whole(prepared_passages)
+            pages = (
+                wanted_pages(turn.files, turn.question, ranked, limit, earlier)
+                if sees or not whole
+                else []
+            )
             page_sources, pictures = [], {}
             if pages:
-                if shows_pages and pipeline.vision_projector:
+                if sees:
                     for source in {source for source, _ in pages if source in turn.documents}:
                         numbers = [number for name, number in pages if name == source]
                         shown = page_pictures(
@@ -731,9 +739,9 @@ def chat(payload, selected):
                 )
             # A page is there whole: no excerpts of it again.
             ranked = [found for found in ranked if (found.source, found.page) not in pages]
-            if rag is None and pages:
+            if rag is None and pages and not whole:
                 ranked = [found for found in ranked if found.page is None]
-            sources = page_sources + add_references(data["messages"], ranked, values)
+            sources = page_sources + add_references(data["messages"], ranked, values, whole=whole)
             if page_sources:
                 # Reading, not writing: with Chat's usual 0.7 and a repeat penalty the same
                 # question about two wires came out right once in five, with these three times.

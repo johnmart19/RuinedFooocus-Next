@@ -16,6 +16,7 @@ import time
 
 from ruinedfooocus.core.config_io import save_json
 from ruinedfooocus.core.file_moves import move as file_move
+from ruinedfooocus.core.model_folders import split_media_key
 
 LIBRARY_FILE = "model-library.json"
 QUARANTINE_DIR = "model-quarantine"
@@ -511,6 +512,8 @@ def _roots(manager):
     for key, value in manager.paths.items():
         if not key.startswith("path_") or key in ("path_outputs", "path_preview", "path_presets"):
             continue
+        if split_media_key(key):
+            continue  # Read with its type: get_model_folders puts them in.
         # The folders RF really uses: a setting maps to media folders as well
         # (models/loras is read as models/images/loras, models/video/loras...).
         folders = None

@@ -34,6 +34,9 @@ models/
 - **Custom folders** set under Settings → Profiles & Storage keep their priority and get the
   same media folders inside them: a LoRA folder `E:/Loras` becomes `E:/Loras/video`,
   `E:/Loras/images` and so on, and downloads go there when it comes first.
+- **A folder for one media** (for example only image checkpoints) is searched instead of
+  `models/images/checkpoints`, or beside it when both are listed. Downloads and Autodetect for that media go
+  into its first folder. Sorting never moves files out of it or into it.
 - **Sorting is automatic.** A few seconds after start, and then every minute while
   no job runs, files in the old flat folders (`models/loras` and so on) and in
   custom folders move to their media folders; old folders left empty are removed.
@@ -283,7 +286,9 @@ never a link. Files kept in Autodetect show why they stay.
 ## Profiles and priority
 
 **Settings → Profiles & Storage → Model & output folders** changes the folders; see
-[Choosing folders](paths.md). A blank `path_diffusion_models` list
+[Choosing folders](paths.md). A folder for one media is saved under its own key,
+`path_checkpoints_images` or `path_loras_video`, as a list with the folder for new files first; without the key the
+app's own folder is used. A blank `path_diffusion_models` list
 disables those additional browser roots.
 
 `paths.json` retains existing settings keys and custom values. Newly created

@@ -1,4 +1,4 @@
-"""Capture the existing txtai model's finite local closure before Chat compute."""
+"""Capture the document search model's files before Chat compute and open it there."""
 
 from concurrent.futures import CancelledError
 from dataclasses import dataclass, replace
@@ -14,7 +14,11 @@ from huggingface_hub.errors import LocalEntryNotFoundError
 
 from ruinedfooocus.core.paths import data_path
 from ruinedfooocus.core.preparation import PreparationRequest, preparation_service, verify_file
-from ruinedfooocus.core.settings_schema import RAG_EMBEDDING_DEVICES, RAG_EMBEDDING_MODELS
+from ruinedfooocus.core.settings_schema import (
+    AUTO_EMBEDDING_MODEL,
+    RAG_EMBEDDING_DEVICES,
+    TXTAI_EMBEDDING_MODELS,
+)
 from ruinedfooocus.features.chat.model_preparation import ModelPreparation, ModelTransfer
 from ruinedfooocus.features.models.model_identity import cached_file_sha256, file_signature
 
@@ -44,7 +48,7 @@ def model_specs():
         raise ValueError("Bundled Chat embedding catalogue is too large.")
     data = json.loads(path.read_text(encoding="utf-8"))
     if data.get("schema_version") != 1 or {row["id"] for row in data["models"]} != set(
-        RAG_EMBEDDING_MODELS
+        TXTAI_EMBEDDING_MODELS
     ):
         raise ValueError("Bundled Chat embedding catalogue is incomplete.")
     result = []
@@ -80,6 +84,10 @@ def model_downloads():
     return result
 
 
+def txtai_installed(model_id):
+    return bool(model_downloads()[model_id]["installed"])
+
+
 def model_spec(model_id=MODEL_ID):
     for item in model_specs():
         if item.model_id == model_id:
@@ -109,11 +117,20 @@ def _chat_preparation_options(values, launch_args):
     if launch_args is None:
         from ruinedfooocus.app.arguments import args as launch_args
 
-    device, _ = embedding_device_policy(values, launch_args)
+    from ruinedfooocus.features.chat.embedding_models import resolve
+
+    device, owner = embedding_device_policy(values, launch_args)
+    offline = bool(getattr(launch_args, "offline", False)) or os.environ.get("RF_OFFLINE") == "1"
     return dict(
         cpu=device == "CPU",
-        offline=bool(getattr(launch_args, "offline", False)) or os.environ.get("RF_OFFLINE") == "1",
-        model_id=model_spec(values.get("rag_embedding_model", MODEL_ID)).model_id,
+        offline=offline,
+        model_id=resolve(values.get("rag_embedding_model", AUTO_EMBEDDING_MODEL), offline=offline),
+        # Which llama.cpp build to start: the one Chat runs with.
+        runtime={
+            "llama_backend": values.get("llama_backend") or "Auto",
+            "llm_vram_margin_mb": values.get("llm_vram_margin_mb"),
+            "cpu_only_build": device == "CPU" and owner == "global",
+        },
     )
 
 
@@ -125,13 +142,43 @@ def capture_chat_rag(sources, values, *, launch_args=None):
 
 
 def capture_rag(
-    sources, *, cpu=False, offline=False, cache_root=None, cpu_reason="", model_id=MODEL_ID
+    sources,
+    *,
+    cpu=False,
+    offline=False,
+    cache_root=None,
+    cpu_reason="",
+    model_id=MODEL_ID,
+    runtime=None,
 ):
     """Capture the pinned model when the Chat request includes context."""
     if not sources:
         return None
+    from ruinedfooocus.features.chat.embedding_models import llama_model
+
+    model = llama_model(model_id)
+    if model is not None:
+        return _capture_llama_model(model, cpu=cpu, offline=offline, runtime=runtime)
     return _capture_embedding_model(
         cpu=cpu, offline=offline, cache_root=cache_root, cpu_reason=cpu_reason, model_id=model_id
+    )
+
+
+def _capture_llama_model(model, *, cpu, offline, runtime):
+    """One GGUF: the offered file, or the user's own as it is."""
+    from ruinedfooocus.core.path import rag_root
+
+    path = Path(model.path) if model.path else rag_root() / model.file
+    policy = {
+        "gpu": not bool(cpu),
+        "offline": bool(offline),
+        "encoder": model.identity,
+        "runtime": runtime or {},
+    }
+    return ModelPreparation(
+        path.resolve(),
+        (PreparationRequest(model.url, path, model.size, model.sha256, model_root=path.parent),),
+        json.dumps(policy, sort_keys=True),
     )
 
 
@@ -187,7 +234,7 @@ def prepare_rag(prepared, *, cancelled=None, progress=None, service=preparation_
         raise CancelledError()
     if prepared.settings["offline"] and not prepared.present:
         raise ValueError(
-            "Searching a long document needs a small search model, downloaded once (about 90 MB). "
+            "Searching a long document needs a search model, downloaded once. "
             "Turn on Online mode and ask again."
         )
     missing = []
@@ -248,6 +295,18 @@ def runtime_options(prepared):
         # metadata also resolve within this complete absolute local directory.
         "vectors": {"local_files_only": True, "trust_remote_code": False},
     }
+
+
+def open_index(prepared, *, content=False, check=None):
+    """The index of the captured model: txtai's Embeddings, or RF's own over llama.cpp. Both
+    have index(), search() and close()."""
+    if prepared.settings.get("encoder", {}).get("engine") == "llama.cpp":
+        from ruinedfooocus.features.chat.embedding_index import LlamaIndex
+
+        return LlamaIndex(prepared, content=content, check=check)
+    from txtai import Embeddings
+
+    return Embeddings(**(runtime_options(prepared) | {"content": content}))
 
 
 def index_identity(sources, prepared, prepared_sources=None):

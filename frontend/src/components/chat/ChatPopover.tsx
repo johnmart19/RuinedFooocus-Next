@@ -87,6 +87,10 @@ export function ChatPopover({
           role={role}
           aria-label={label}
           onKeyDown={moveInMenu}
+          onClickCapture={(event) => {
+            // The menu closes with its item: what the item opens can give the focus back here.
+            if ((event.target as Element).closest('[role="menuitem"]')) button.current?.focus();
+          }}
           className={`absolute z-40 max-h-[min(32rem,70vh)] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-[var(--rf-border-strong)] bg-[var(--rf-bg-panel)] p-1.5 shadow-xl ${width} ${
             up ? "bottom-full mb-2" : "top-full mt-1.5"
           } ${align === "right" ? "right-0" : "left-0"}`}

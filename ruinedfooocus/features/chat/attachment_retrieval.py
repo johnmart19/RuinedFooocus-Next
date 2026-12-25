@@ -1,18 +1,24 @@
 """Prepare bounded document passages and provide transient user-role references."""
 
 import base64
+from collections import Counter
 from contextlib import ExitStack
 from dataclasses import dataclass, field
+from itertools import islice, zip_longest
 import json
 import math
 import re
 
 from ruinedfooocus.features.chat.attachments import Attachment, decode_files
-from ruinedfooocus.features.chat.rag_preparation import index_identity, runtime_options
+from ruinedfooocus.features.chat.rag_preparation import index_identity, open_index
 
 
 _CHARS = 360
-_CANDIDATES_PER_FILE = 12
+_CANDIDATES = 4000  # Passages of all files together: about 1.4 million characters.
+_TXTAI_CANDIDATES_PER_FILE = 12
+# How long one question may read passages. A processor reads some 5 to 30 a second, a graphics
+# card hundreds; what is read stays for the next question.
+_READ_SECONDS = 20
 # Whole pages of a PDF for a question about one: their text, and for a model that sees their
 # picture, where tables and drawings are.
 MAX_PAGES = 2
@@ -22,7 +28,10 @@ _PAGE_NUMBER = re.compile(
     re.I,
 )
 _MAX_REFERENCES = 4
-_MIN_SCORE = 0.25
+# Documents up to this size go to the model whole, with about 130 bytes around each passage.
+_WHOLE_BYTES = 6000
+_RECORD_BYTES = 130
+_MIN_SCORE = 0.25  # MiniLM's; the others have their own in the catalogue.
 _TERMS = re.compile(r"[^\W_]+")
 _WORDS = re.compile(r"\w+")  # Whole names: VREG_L14E_0P6, R4706.
 _HEADING = re.compile(r"^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$")
@@ -236,6 +245,7 @@ class Passage:
     section: str
     text: str = field(repr=False)
     page: int | None = None
+    pages: int | None = None  # Of the whole document.
 
     def reference(self):
         ref = {"id": self.source, "name": self.name, "start": self.start, "end": self.end}
@@ -248,11 +258,12 @@ def passages(file):
     buffer = ""
     page = None
     boundaries = {start: number for start, _, number in file.pages}
+    count = len(file.pages) or None
     for number, line in enumerate(file.text.split("\n"), 1):
         next_page = boundaries.get(number, page)
         heading = _HEADING.fullmatch(line) if file.name.lower().endswith(".md") else None
         if buffer and (next_page != page or heading or len(buffer) + len(line) + 1 > _CHARS):
-            yield Passage(file.source, file.name, start, end, section, buffer.strip(), page)
+            yield Passage(file.source, file.name, start, end, section, buffer.strip(), page, count)
             buffer = ""
         page = next_page
         if heading:
@@ -264,40 +275,58 @@ def passages(file):
             offset = index * _CHARS
             part = line[offset : offset + _CHARS]
             if part.strip():
-                yield Passage(file.source, file.name, number, number, section, part.strip(), page)
+                yield Passage(
+                    file.source, file.name, number, number, section, part.strip(), page, count
+                )
         line = line[full_parts * _CHARS :]
         if not buffer:
             start = number
         buffer = f"{buffer}\n{line}" if buffer else line
         end = number
     if buffer.strip():
-        yield Passage(file.source, file.name, start, end, section, buffer.strip(), page)
+        yield Passage(file.source, file.name, start, end, section, buffer.strip(), page, count)
 
 
 def needs_search(files, question="", earlier=""):
     """Whether the documents are too long to send whole. A short note goes to the model as
-    it is, without the search model (87 MB, which offline use may not have); so does a page
-    the question asks for."""
+    it is, without the search model (which offline use may not have); so does a page the
+    question asks for."""
     if question and all(file.pages for file in files) and asked_pages(files, question, earlier):
         return False
-    return sum(1 for file in files for _ in passages(file)) > _MAX_REFERENCES
+    return not fits_whole([passage for file in files for passage in passages(file)])
+
+
+def fits_whole(found):
+    """Whether the model can read all these passages: then none is chosen for it."""
+    size = sum(len(passage.text.encode("utf-8")) + _RECORD_BYTES for passage in found)
+    return len(found) <= _MAX_REFERENCES or size <= _WHOLE_BYTES
 
 
 def prepare_passages(turn, question, check):
+    """All passages, in the order to read them: those with the question's words first, a word
+    counting more the rarer it is, then the rest spread over the whole document. A question
+    in another language than the document has none of its words. Files take turns."""
     terms = set(_TERMS.findall(question[:2048].casefold()))
-    candidates = []
+    files = []
     for file in turn.files:
         check()
-        ranked = []
+        found = []
         for index, passage in enumerate(passages(file)):
             if index % 64 == 0:
                 check()
-            match = terms.intersection(_TERMS.findall(passage.text.casefold()))
-            ranked.append((len(match), passage))
-        ranked.sort(key=lambda item: item[0], reverse=True)
-        candidates.extend(passage for _, passage in ranked[:_CANDIDATES_PER_FILE])
+            found.append((passage, terms.intersection(_TERMS.findall(passage.text.casefold()))))
+        having = Counter(term for _, match in found for term in match)
+        order = sorted(
+            range(len(found)),
+            key=lambda index: (
+                -sum(math.log(1 + len(found) / having[term]) for term in found[index][1]),
+                int(f"{index:020b}"[::-1], 2),  # 0, the middle, the quarters, the eighths...
+            ),
+        )
+        files.append([found[index][0] for index in order])
     check()
-    return tuple(candidates)
+    turns = (passage for row in zip_longest(*files) for passage in row if passage is not None)
+    return tuple(islice(turns, _CANDIDATES))
 
 
 def rank_passages(candidates, question, prepared, item, check):
@@ -305,12 +334,22 @@ def rank_passages(candidates, question, prepared, item, check):
         return ()
     if prepared is None:  # Short documents: all of it, in its own order.
         return tuple(sorted(candidates, key=lambda passage: (passage.source, passage.start)))
+    from ruinedfooocus.backends.llama import embedding_server
     from ruinedfooocus.core.preparation import preparation_service
-    from txtai import Embeddings
 
     check()
-    # Reuse the pinned embedding closure. Keep no private documents or vectors in
-    # a pipeline cache or txtai content database after this request.
+    encoder = prepared.settings.get("encoder", {})
+    llama = encoder.get("engine") == "llama.cpp"
+    min_score = encoder["min_score"] if llama else _MIN_SCORE
+    if not llama:
+        counts = Counter()
+        chosen = []
+        for passage in candidates:
+            counts[passage.source] += 1
+            if counts[passage.source] <= _TXTAI_CANDIDATES_PER_FILE:
+                chosen.append(passage)
+        candidates = chosen
+    # The documents' text stays in no index or database after this request.
     model_marker = [["text", "Chat document attachment embeddings"]]
     with ExitStack() as leases:
         for artifact in prepared.artifacts:
@@ -318,7 +357,8 @@ def rank_passages(candidates, question, prepared, item, check):
                 preparation_service.artifact_lease(artifact.destination, cancelled=item.cancelled)
             )
         identity = index_identity(model_marker, prepared)
-        embeddings = Embeddings(**(runtime_options(prepared) | {"content": False}))
+        leases.enter_context(embedding_server.held())
+        embeddings = open_index(prepared, check=check)
         leases.callback(embeddings.close)
 
         def documents():
@@ -326,9 +366,15 @@ def rank_passages(candidates, question, prepared, item, check):
                 check()
                 yield index, passage.text
 
-        embeddings.index(documents())
+        share = embeddings.index(documents(), **({"seconds": _READ_SECONDS} if llama else {}))
+        if llama and share < 1:
+            from ruinedfooocus.server.ws import ws_manager
+
+            ws_manager.broadcast_sync(
+                "chat.documents_partly_read", {"percent": int(share * 100)}, owner=item.owner
+            )
         check()
-        hits = embeddings.search(question[:2048], limit=len(candidates))
+        hits = embeddings.search(question[:2048], limit=min(256, len(candidates)))
         check()
         if identity != index_identity(model_marker, prepared):
             raise ValueError(
@@ -342,7 +388,7 @@ def rank_passages(candidates, question, prepared, item, check):
             isinstance(index, int)
             and 0 <= index < len(candidates)
             and math.isfinite(score)
-            and score >= _MIN_SCORE
+            and score >= min_score
         ):
             if index not in seen:
                 seen.add(index)
@@ -376,13 +422,17 @@ def _context_usage(messages):
     return occupied
 
 
-def add_references(messages, ranked, values, *, image_tokens=0):
-    """Budget supplemental context conservatively, using UTF-8 bytes as token units."""
+def add_references(messages, ranked, values, *, image_tokens=0, whole=False):
+    """Budget supplemental context conservatively, using UTF-8 bytes as token units. ``whole``:
+    these are all passages of short documents, and each document is named once."""
     context = int(values.get("llm_n_ctx") or 8192)
     predict = int(values.get("llm_n_predict") or -1)
     reserve = min(predict, context // 2) if predict > 0 else context // 4
+    # Four Russian or Greek passages take about 3,500 bytes, twice what English ones do.
     budget = min(
-        2048, context // 4, context - reserve - _context_usage(messages) - image_tokens - 128
+        _WHOLE_BYTES + 1000 if whole else max(2048, min(4096, context // 8)),
+        context // 2 if whole else context // 4,
+        context - reserve - _context_usage(messages) - image_tokens - 128,
     )
     if not messages or messages[-1]["role"] != "user":
         return []
@@ -394,7 +444,8 @@ def add_references(messages, ranked, values, *, image_tokens=0):
     for passage in ranked:
         payload = {
             **passage.reference(),
-            "section": passage.section,
+            **({"section": passage.section} if passage.section else {}),
+            **({"pages_in_document": passage.pages} if passage.pages else {}),
             "text": passage.text,
         }
         record = json.dumps(payload, ensure_ascii=False)
@@ -406,7 +457,7 @@ def add_references(messages, ranked, values, *, image_tokens=0):
             continue
         block += record + "\n"
         references.append(passage.reference())
-        if len(references) == _MAX_REFERENCES:
+        if len(references) == _MAX_REFERENCES and not whole:
             break
     if references:
         if isinstance(content, str):
@@ -418,4 +469,8 @@ def add_references(messages, ranked, values, *, image_tokens=0):
                     break
             else:
                 return []
+    if len(references) > _MAX_REFERENCES:
+        return list(
+            {ref["id"]: {"id": ref["id"], "name": ref["name"]} for ref in references}.values()
+        )
     return references

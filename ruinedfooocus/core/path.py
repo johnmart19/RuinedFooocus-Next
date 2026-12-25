@@ -16,9 +16,13 @@ from ruinedfooocus.core.model_folders import (
     FOLDER_SETTINGS,
     MEDIA_FOLDERS,
     canonical_model_root,
+    chosen_for,
+    media_key,
+    media_names,
     media_of,
     model_folders,
     path_fits,
+    remember_chosen,
     ensure_model_root,
 )
 from ruinedfooocus.core.model_formats import (
@@ -210,6 +214,7 @@ class PathManager:
     @paths.setter
     def paths(self, values):
         self._paths = values
+        remember_chosen(values, self.get_abspath)
 
     @property
     def model_paths(self):
@@ -386,8 +391,10 @@ class PathManager:
         # result is kept per folder setting: a changed setting gives a new key.
         import os
 
-        setting = self.paths.get("path_" + FOLDER_SETTINGS.get(folder, folder))
-        key = (folder, repr(setting), os.environ.get("RF_DATA_DIR"))
+        paths = self.paths
+        setting = paths.get("path_" + FOLDER_SETTINGS.get(folder, folder))
+        chosen = [paths.get(media_key(folder, media)) for media in media_names(folder)]
+        key = (folder, repr(setting), repr(chosen), os.environ.get("RF_DATA_DIR"))
         cache = self.__dict__.setdefault("_model_folders_cache", {})
         if key not in cache:
             if len(cache) > 512:
@@ -396,20 +403,27 @@ class PathManager:
         return list(cache[key])
 
     def get_model_download_folder(self, folder, media=None):
-        """Where a new file of this type goes: models/<media>/<folder> for the app's own
-        folders (images when the media is unknown), or the first custom folder."""
+        """Where a new file of this type goes: the folder chosen for its media (images when
+        the media is unknown), models/<media>/<folder> for the app's own folders, or the
+        first custom folder."""
         roots = self.get_model_folders(folder)
         if not roots:
             raise ValueError(
                 f"path_{FOLDER_SETTINGS.get(folder, folder)}: provide at least one folder."
             )
+        chosen = chosen_for(self.paths, folder, self.get_abspath)
+        default = (*media_names(folder), None)[0]
+        if own := chosen.get(media or default):
+            return own[0]
         if media:
             # Each folder lists its media folders ahead of itself, so the first one of
             # this media belongs to the folder with the highest priority.
             for root in roots:
                 if media_of(Path(root) / "x") == media:
                     return root
-        return canonical_model_root(folder, roots[0], self.get_abspath)
+        others = {root for own in chosen.values() for root in own}
+        first = next((root for root in roots if root not in others), roots[0])
+        return canonical_model_root(folder, first, self.get_abspath)
 
     def get_abspath_folder(self, path, required=False):
         def prepare(folder):

@@ -15,12 +15,29 @@ from ruinedfooocus.server.schemas import (
 router = APIRouter(prefix="/api/v1/settings", tags=["settings"])
 
 
+def _without_effect():
+    """Compute settings that change nothing with the installed PyTorch."""
+    import platform
+
+    from ruinedfooocus.packaging.hardware_inventory import installed_torch_kind
+
+    kind = installed_torch_kind()
+    hidden = set()
+    if kind in ("rocm", "xpu", "cpu"):
+        hidden |= {"image_allocator", "image_cuda_graphs"}  # NVIDIA's.
+    if kind == "rocm" and platform.system() == "Windows":
+        hidden.add("image_pinned_memory")  # Always off there (comfy_compat).
+    return hidden
+
+
 def _compute_choices(choices):
-    """Sage can be installed on demand when the active Torch build supports it."""
+    """The choices that work on this PC. Sage can be installed on demand when the active
+    Torch build supports it."""
     from ruinedfooocus.backends.comfy.image_compute import ATTENTION_PACKAGES, _installed
     from ruinedfooocus.packaging import sage_attention
 
-    result = {key: list(values) for key, values in choices.items()}
+    hidden = _without_effect()
+    result = {key: list(values) for key, values in choices.items() if key not in hidden}
     result["image_attention"] = [
         value
         for value in result.get("image_attention", [])
@@ -85,7 +102,7 @@ def get_settings():
         "compute_choices": _compute_choices(COMPUTE_CHOICES),
         "compute_fields": _compute_fields(),
         "rag_embedding_models": list(RAG_EMBEDDING_MODELS),
-        "rag_embedding_downloads": _rag_downloads(),
+        **_document_search(shared.settings.default_settings.get("rag_embedding_model")),
         "rag_embedding_devices": list(RAG_EMBEDDING_DEVICES),
         "reasoning_choices": {
             "chat_mode": list(ENUM_FIELDS["llm_chat_reasoning_mode"]),
@@ -279,6 +296,7 @@ def get_paths():
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.model_folders import media_roots
     from ruinedfooocus.core.paths import APP_ROOT, data_path
+    from ruinedfooocus.features.models.folder_settings import describe
 
     resolve = shared.path_manager.get_abspath
 
@@ -305,6 +323,8 @@ def get_paths():
         "app_root": str(APP_ROOT),
         "data_root": str(data_path()),
         "paths": dict(shared.path_manager.paths),
+        # What the Settings page shows: one line for each folder, with its media.
+        "folders": describe(shared.path_manager),
         "resolved_paths": resolved,
         "editable_paths": {k: _fmt_path_value(v) for k, v in shared.path_manager.paths.items()},
         "model_paths": {k: _fmt_path_value(v) for k, v in shared.path_manager.model_paths.items()},
@@ -332,28 +352,34 @@ def _use_folders(shared):
 def update_paths(payload: PathsUpdateRequest):
     import ruinedfooocus.app.state as shared
 
-    current = dict(shared.path_manager.paths)
-    changed_model_paths = False
-    for key, value in payload.paths.items():
-        if key == "archive_folders" and isinstance(value, list):
-            shared.settings.default_settings["archive_folders"] = [str(Path(p)) for p in value if p]
-            shared.settings.save_settings()
-        elif isinstance(key, str):
-            current[key] = value
-            changed_model_paths = True
+    from ruinedfooocus.features.models.folder_settings import changed_paths
 
-    shared.path_manager.paths = current
-    shared.path_manager.save_paths()
-    if changed_model_paths:
+    changes = dict(payload.paths)
+    archive = changes.pop("archive_folders", None)
+    try:
+        current = changed_paths(shared.path_manager, changes)
+    except (ValueError, OSError) as error:
+        raise HTTPException(400, str(error)) from error
+    if isinstance(archive, list):
+        shared.settings.default_settings["archive_folders"] = [str(Path(p)) for p in archive if p]
+        shared.settings.save_settings()
+    if changes:
+        shared.path_manager.paths = current
+        shared.path_manager.save_paths()
         _use_folders(shared)
     return {"saved": True, "paths": current}
 
 
-def _rag_downloads():
-    """Whether each document-search encoder is on disk, and its download size."""
-    try:
-        from ruinedfooocus.features.chat.rag_preparation import model_downloads
+def _document_search(selected):
+    """The document search models to choose from, and the one Auto takes now."""
+    from ruinedfooocus.app.arguments import args
+    from ruinedfooocus.features.chat.embedding_models import choices, resolve
 
-        return model_downloads()
-    except Exception:
-        return {}
+    try:
+        return {
+            "rag_embedding_choices": choices(selected),
+            "rag_embedding_auto": resolve(None, offline=bool(getattr(args, "offline", False))),
+        }
+    except Exception as error:  # An unreadable folder must not take the whole page away.
+        print(f"[Chat] Document search models could not be listed: {error}")
+        return {"rag_embedding_choices": [], "rag_embedding_auto": None}

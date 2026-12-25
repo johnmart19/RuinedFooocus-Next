@@ -132,6 +132,20 @@ export async function pickFolder(defaultPath?: string): Promise<string | null> {
   );
 }
 
+/** A folder on the PC that runs RF. With RF on another PC, this one's folder window would
+ * show the wrong disks: the path is typed. */
+export async function pickServerFolder(
+  remote: boolean,
+  defaultPath?: string,
+): Promise<string | null> {
+  if (!remote) return pickFolder(defaultPath);
+  return askForPath(
+    "Choose a folder",
+    "Type the folder's full path on the PC that runs RuinedFooocus.",
+    defaultPath,
+  );
+}
+
 export async function pickFile(
   filters?: Array<{ name: string; extensions: string[] }>,
   defaultPath?: string,

@@ -10,7 +10,7 @@ import threading
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ruinedfooocus.server.auth import current_request_owner, require_owner_mode
 from ruinedfooocus.server.routes.media import _resolve_allowed_file
@@ -353,6 +353,37 @@ def _document_files(paths, names):
     return files
 
 
+class UnlockRequest(BaseModel):
+    path: str
+    password: str | None = Field(default=None, max_length=200, repr=False)
+
+
+@router.post("/documents/unlock", dependencies=[Depends(require_owner_mode)])
+def unlock_document(payload: UnlockRequest):
+    """Whether an attached PDF asks for a password; with the right one, the path of a copy
+    without it beside the uploaded file."""
+    import uuid
+
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.chat.document_extraction import unlocked_pdf
+    from ruinedfooocus.integrations.media_paths import upload_folder
+
+    path = _resolve_allowed_file(payload.path)
+    if path.suffix.lower() != ".pdf":
+        return {"locked": False, "path": payload.path}
+    try:
+        copy = unlocked_pdf(path.read_bytes(), payload.password)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    if copy is None:
+        return {"locked": True}
+    if not copy:
+        return {"locked": False, "path": payload.path}
+    target = Path(upload_folder(shared.path_manager)) / f"{uuid.uuid4().hex}.pdf"
+    target.write_bytes(copy)
+    return {"locked": False, "path": str(target)}
+
+
 @router.post("/assistants", dependencies=[Depends(require_owner_mode)])
 def save_assistant(payload: AssistantSaveRequest):
     from PIL import Image
@@ -514,7 +545,7 @@ def _available_vision_reviewers(models_map: dict, path_manager) -> list[dict]:
     reviewers = [
         {
             "value": "auto",
-            "label": "Auto (Built-in vision / Vision LLM / Florence-2)",
+            "label": "Auto",
             "kind": "auto",
         }
     ]

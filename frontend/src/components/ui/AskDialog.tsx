@@ -26,7 +26,9 @@ function Box({
 }: Question & { answer: (value: string | null) => void }) {
   const { t } = useI18n();
   const [entered, setEntered] = useState(field?.value ?? "");
-  const value = (action: string) => (field ? entered.trim() : action);
+  // A password may begin or end with a space.
+  const answered = field?.secret ? entered : entered.trim();
+  const value = (action: string) => (field ? answered : action);
   return (
     <ModelDialog
       title={title}
@@ -76,12 +78,14 @@ function Box({
           <span className="rf-label">{field.label}</span>
           <input
             data-autofocus
+            type={field.secret ? "password" : "text"}
+            autoComplete={field.secret ? "off" : undefined}
             value={entered}
             onChange={(event) => setEntered(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key !== "Enter" || !entered.trim()) return;
+              if (event.key !== "Enter" || !answered) return;
               event.preventDefault();
-              answer(entered.trim());
+              answer(answered);
             }}
             className="rf-input min-h-9 w-full px-2.5 text-[0.8125rem]"
           />

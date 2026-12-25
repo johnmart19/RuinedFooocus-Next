@@ -12,11 +12,24 @@ from ipaddress import ip_address
 # Stable saved values per component; hardware filtering happens in hardware_inventory.
 IMAGE_BACKENDS = ("auto", "cuda", "rocm", "xpu", "openvino", "cpu")
 RAG_EMBEDDING_DEVICES = ("Auto", "CPU")
-RAG_EMBEDDING_MODELS = (
+AUTO_EMBEDDING_MODEL = "Auto"
+# Run by llama.cpp, the one Auto prefers first.
+LLAMA_EMBEDDING_MODELS = (
+    "ggml-org/embeddinggemma-2-GGUF",
+    "gpustack/bge-m3-GGUF",
+    "Qwen/Qwen3-Embedding-0.6B-GGUF",
+    "mykor/granite-embedding-97m-multilingual-r2-GGUF",
+    "Qwen/Qwen3-Embedding-4B-GGUF",
+)
+# Run by txtai; kept for profiles that chose one and PCs that have one.
+TXTAI_EMBEDDING_MODELS = (
     "sentence-transformers/all-MiniLM-L6-v2",
     "sentence-transformers/all-MiniLM-L12-v2",
     "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
 )
+RAG_EMBEDDING_MODELS = (AUTO_EMBEDDING_MODEL, *LLAMA_EMBEDDING_MODELS, *TXTAI_EMBEDDING_MODELS)
+# A GGUF of the user's: this and its full path.
+OWN_EMBEDDING_PREFIX = "file:"
 
 COMPUTE_CHOICES = {
     "image_device": ("Auto", "CPU"),
@@ -149,7 +162,6 @@ ENUM_FIELDS = {
     "llm_ngram_speculation": ("Off", "On"),
     "llm_mmap": ("Auto", "Enabled", "Disabled"),
     "rag_embedding_device": RAG_EMBEDDING_DEVICES,
-    "rag_embedding_model": RAG_EMBEDDING_MODELS,
     "image_resize_mode": ("preserve", "pad", "crop"),
 }
 STARTUP_CONTROLS = (
@@ -248,6 +260,17 @@ def validate_known(values):
                         "startup_listen: enter an IP address, localhost, or leave blank."
                     ) from None
             result[key] = value
+        if (
+            key == "rag_embedding_model"
+            and value not in RAG_EMBEDDING_MODELS
+            and not (
+                isinstance(value, str)
+                and len(value) < 4096
+                and value.startswith(OWN_EMBEDDING_PREFIX)
+                and value.lower().endswith(".gguf")
+            )
+        ):
+            raise ValueError(f"{key}: choose a listed option.")
         if key in ENUM_FIELDS and value not in ENUM_FIELDS[key]:
             raise ValueError(f"{key}: choose a listed option.")
         if key in BOOLEAN_FIELDS and type(value) is not bool:

@@ -5,8 +5,10 @@ import { RfSelect } from "@/components/RfSelect";
 import { ChatDiagnostics } from "@/components/settings/ChatDiagnostics";
 import { ChatSpeedSettings } from "@/components/settings/ChatSpeedSettings";
 import { ComputeSettings } from "@/components/settings/ComputeSettings";
+import { DocumentSearchSettings } from "@/components/settings/DocumentSearchSettings";
 import { ProcessorChoice } from "@/components/settings/ProcessorChoice";
 import { ScultaRuntimePanel } from "@/components/settings/ScultaRuntimePanel";
+import { SystemReport } from "@/components/settings/SystemReport";
 import type { HardwareTab } from "@/components/settings/searchIndex";
 import {
   SettingFold,
@@ -21,10 +23,7 @@ import type {
   UpdateSettings,
 } from "@/components/settings/types";
 import { useI18n } from "@/i18n/useI18n";
-import { downloadLabel } from "@/lib/toolDownloads";
 import { useAppStore } from "@/stores/useAppStore";
-
-const DEFAULT_ENCODER = "sentence-transformers/all-MiniLM-L6-v2";
 
 /** Settings > Hardware & Runtime, one tab at a time. */
 export function HardwareSettings({
@@ -105,44 +104,7 @@ export function HardwareSettings({
           update={update}
           action={refreshButton(t("Refresh chat runtime"), () => void refreshChat())}
         />
-        <SettingGroup
-          title={t("Documents and RAG")}
-          description={t("Embedding model and device used to index attached chat documents.")}
-        >
-          <SettingRow label={t("Embedding model")} field="rag_embedding_model">
-            <RfSelect
-              size="sm"
-              ariaLabel={t("Embedding model")}
-              value={String(
-                vals.rag_embedding_model ?? settings.rag_embedding_models?.[0] ?? DEFAULT_ENCODER,
-              )}
-              onChange={(value) => void update({ rag_embedding_model: value })}
-              options={(settings.rag_embedding_models || [DEFAULT_ENCODER]).map((id) => {
-                // Not on disk yet: it downloads the first time Chat searches documents.
-                const info = settings.rag_embedding_downloads?.[id];
-                const name = id.replace("sentence-transformers/", "");
-                return {
-                  value: id,
-                  label:
-                    info && !info.installed
-                      ? downloadLabel({ label: name, bytes: info.bytes }, t)
-                      : name,
-                };
-              })}
-              className="w-full"
-            />
-          </SettingRow>
-          <SettingRow label={t("Embedding device")} field="rag_embedding_device">
-            <RfSelect
-              size="sm"
-              ariaLabel={t("Embedding device")}
-              value={String(vals.rag_embedding_device ?? "Auto")}
-              onChange={(value) => void update({ rag_embedding_device: value })}
-              options={settings.rag_embedding_devices || ["Auto", "CPU"]}
-              className="w-full"
-            />
-          </SettingRow>
-        </SettingGroup>
+        <DocumentSearchSettings settings={settings} update={update} />
         <SettingFold title={t("Chat model diagnostics")} fields={["chat_diagnostics"]}>
           <ChatDiagnostics data={diagnostics} />
         </SettingFold>
@@ -153,7 +115,7 @@ export function HardwareSettings({
     const repos = hardware?.native_sources?.repos ?? [];
     return (
       <>
-        <SettingGroup title={t("Native component updates")} applies="start">
+        <SettingGroup title={t("ComfyUI and llama.cpp updates")} applies="start">
           <SettingRow
             label={t("Versions of ComfyUI and llama.cpp")}
             hint={t(
@@ -180,7 +142,7 @@ export function HardwareSettings({
             />
           </SettingRow>
           {repos.map((repo) => (
-            <SettingRow key={repo.name} label={repo.name} fit>
+            <SettingRow key={repo.name} label={repo.name.split("/").pop() ?? repo.name} fit>
               <span className="text-[0.8125rem] text-[var(--rf-text-muted)]">
                 {repo.current ? (
                   <>
@@ -195,12 +157,15 @@ export function HardwareSettings({
           ))}
         </SettingGroup>
         <ScultaRuntimePanel />
-        {hardware && (
-          <SettingFold title={t("Raw hardware diagnostics")} fields={["raw_hardware"]}>
-            <pre className="max-h-[32rem] overflow-auto py-1 font-mono text-xs">
-              {JSON.stringify(hardware, null, 2)}
-            </pre>
-          </SettingFold>
+        {hardware?.report && (
+          <SettingGroup
+            title={t("System report")}
+            description={t("What RF runs on, and whether something is wrong.")}
+          >
+            <div data-rf-field="raw_hardware">
+              <SystemReport report={hardware.report} />
+            </div>
+          </SettingGroup>
         )}
       </>
     );

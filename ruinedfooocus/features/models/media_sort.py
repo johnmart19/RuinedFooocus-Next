@@ -13,9 +13,30 @@ from ruinedfooocus.core.model_folders import (
     NOT_BY_MEDIA,
     ONLY_MEDIA,
     SETTING_DIRECTORY,
+    app_folder,
+    chosen_folders,
+    chosen_for,
     media_of,
     path_fits,
 )
+
+
+def _chosen(manager) -> dict:
+    """The folders chosen in Settings for one media. Their files are where the user wants
+    them: nothing in them moves."""
+    return chosen_folders(manager.paths, manager.get_abspath)
+
+
+def _unused(manager, directory) -> set:
+    """The media whose models/<media>/<folder> is no longer searched, because Settings
+    names other folders for them."""
+    resolve = manager.get_abspath
+    return {
+        media
+        for media, roots in chosen_for(manager.paths, directory, resolve).items()
+        if resolve(app_folder(directory, media)) not in roots
+    }
+
 
 # Folders that move whole: {old models/<name>: new place, relative to models/}.
 WHOLE_FOLDERS = {
@@ -39,6 +60,7 @@ def _flat_folders(manager) -> list[tuple[str, Path]]:
     found = []
     if not models.is_dir():
         return found
+    chosen = _chosen(manager)
     for child in sorted(models.iterdir()):
         name = child.name
         if (
@@ -48,11 +70,12 @@ def _flat_folders(manager) -> list[tuple[str, Path]]:
             or name == "chat"
             or (name in NOT_BY_MEDIA and name not in WHOLE_FOLDERS)
             or name in ("clip", "unet")  # Aliases of text_encoders and diffusion_models.
+            or child in chosen
         ):
             continue
         found.append((name, child))
     for alias, canonical in (("clip", "text_encoders"), ("unet", "diffusion_models")):
-        if (models / alias).is_dir():
+        if (models / alias).is_dir() and models / alias not in chosen:
             found.append((canonical, models / alias))
     return found
 
@@ -149,6 +172,7 @@ def custom_folders(manager) -> list[tuple[str, Path]]:
     """(type, folder) for each folder chosen in Settings outside the app's models."""
     models = Path(manager.get_abspath("../models/")).resolve()
     found = []
+    chosen = _chosen(manager)
     for directory in MEDIA_TYPES:
         try:
             roots = manager.get_model_folders(directory)
@@ -156,7 +180,7 @@ def custom_folders(manager) -> list[tuple[str, Path]]:
             continue
         for root in roots:
             root = Path(root)
-            if media_of(root / "x") or not root.is_dir() or root.is_symlink():
+            if root in chosen or media_of(root / "x") or not root.is_dir() or root.is_symlink():
                 continue
             if root.resolve().is_relative_to(models):
                 continue
@@ -165,8 +189,23 @@ def custom_folders(manager) -> list[tuple[str, Path]]:
     return found
 
 
-def _plan_files(folder, directory, place, moves, kept, family_of, by_template, *, repair=False):
+def _plan_files(
+    folder,
+    directory,
+    place,
+    moves,
+    kept,
+    family_of,
+    by_template,
+    *,
+    repair=False,
+    chosen=(),
+    unused=(),
+):
     """Plan moving the models of one flat folder to place (a path with {media}).
+
+    Files in a chosen folder inside it stay, and so do the ones of an unused media: the
+    place would not be searched, and the folder chosen for it may be on another drive.
 
     These are the user's files: a group moves complete or not at all, and a file that
     belongs to no model stays."""
@@ -181,7 +220,9 @@ def _plan_files(folder, directory, place, moves, kept, family_of, by_template, *
     files = [
         p
         for p in folder.rglob("*")
-        if p.is_file() and p.relative_to(folder).parts[0] not in MEDIA  # Already sorted.
+        if p.is_file()
+        and p.relative_to(folder).parts[0] not in MEDIA  # Already sorted.
+        and not any(parent in chosen for parent in p.parents)
     ]
     groups, _loose = _groups(folder, files)
     for group in groups:
@@ -201,6 +242,10 @@ def _plan_files(folder, directory, place, moves, kept, family_of, by_template, *
             continue
         (media,) = found
         if repair and media == media_of(models[0]):
+            continue
+        if media in unused:
+            reason = "Settings names another folder for this kind of model, so it stays here"
+            kept.append(dict(path=str(models[0]), reason=reason))
             continue
         planned, blocked = [], []
         for path in group:
@@ -237,6 +282,7 @@ def plan(manager, *, family_of=None) -> dict:
         by_template = {}
     models = Path(manager.get_abspath("../models/"))
     moves, kept, empty = [], [], []
+    chosen = _chosen(manager)
     for directory, folder in _flat_folders(manager):
         if not any(p.is_file() for p in folder.rglob("*")):
             empty.append(str(folder))  # An old folder left empty: removed, nothing to move.
@@ -250,14 +296,26 @@ def plan(manager, *, family_of=None) -> dict:
                 moves.append(dict(source=str(folder), target=str(target), media=media, folder=True))
             continue
         place = models / "{media}" / SETTING_DIRECTORY.get(directory, directory)
-        _plan_files(folder, directory, place, moves, kept, family_of, by_template)
+        _plan_files(
+            folder,
+            directory,
+            place,
+            moves,
+            kept,
+            family_of,
+            by_template,
+            chosen=chosen,
+            unused=_unused(manager, directory),
+        )
     # Correct misplaced checkpoints with a known family in app-owned media folders.
     if family_of:
         for media in MEDIA:
             for directory in ("checkpoints", "diffusion_models"):
                 folder = models / media / directory
+                unused = _unused(manager, directory)
                 if (
                     folder.is_dir()
+                    and media not in unused
                     and not folder.is_symlink()
                     and not (models / media).is_symlink()
                 ):
@@ -270,10 +328,21 @@ def plan(manager, *, family_of=None) -> dict:
                         family_of,
                         by_template,
                         repair=True,
+                        chosen=chosen,
+                        unused=unused,
                     )
     # Folders chosen in Settings keep their media folders inside them: E:/Loras/video.
     for directory, folder in custom_folders(manager):
-        _plan_files(folder, directory, folder / "{media}", moves, kept, family_of, by_template)
+        _plan_files(
+            folder,
+            directory,
+            folder / "{media}",
+            moves,
+            kept,
+            family_of,
+            by_template,
+            chosen=chosen,
+        )
     for move in moves:
         source = Path(move["source"])
         move["bytes"] = (

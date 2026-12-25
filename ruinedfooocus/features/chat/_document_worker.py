@@ -132,6 +132,18 @@ def _open_pdf(raw, pdfium):
     return document
 
 
+def _unlocked(raw, pdfium, password):
+    """The same PDF without its password, or DocumentError when the password is wrong."""
+    try:
+        document = pdfium.PdfDocument(raw, password=password)
+    except pdfium.PdfiumError as error:
+        locked = "password" in str(error).lower()
+        raise DocumentError("encrypted-pdf" if locked else "invalid-pdf") from error
+    copy = BytesIO()
+    document.save(copy, flags=pdfium.raw.FPDF_REMOVE_SECURITY)
+    return base64.b64encode(copy.getvalue()).decode("ascii")
+
+
 def _pdf_text(raw, pdfium):
     document = _open_pdf(raw, pdfium)
     parts, locations = [], []
@@ -288,7 +300,7 @@ def main():
     logging.disable(logging.CRITICAL)
     pypdf = pdfium = None
     kind, expected_version = sys.argv[1:]
-    if kind in (".pdf", ".pdf-pages"):
+    if kind in (".pdf", ".pdf-pages", ".pdf-unlock"):
         try:
             import pypdfium2 as pdfium
 
@@ -301,7 +313,7 @@ def main():
                 _jpeg(bitmap.to_pil(), 8)
         except ImportError:
             pdfium = None
-            if kind == ".pdf-pages":
+            if kind != ".pdf":
                 return {"error": "parser-unavailable"}
     if kind == ".pdf" and pdfium is None:
         try:
@@ -325,6 +337,13 @@ def main():
             # The question's words come over the pipe too: other programs can read arguments.
             wanted, raw = raw.split(b"\n", 1)
             return {"pictures": _pdf_pictures(raw, pdfium, **json.loads(wanted))}
+        if kind == ".pdf-unlock":
+            password, raw = raw.split(b"\n", 1)
+            password = json.loads(password)
+            if password is None:  # Only a look: any PDF that opens needs no copy.
+                _open_pdf(raw, pdfium)
+                return {"data": ""}
+            return {"data": _unlocked(raw, pdfium, password)}
         if kind == ".pdf":
             text, pages = _pdf_text(raw, pdfium) if pdfium else _pdf(raw, pypdf)
         else:

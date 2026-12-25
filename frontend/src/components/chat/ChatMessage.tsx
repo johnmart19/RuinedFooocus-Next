@@ -371,18 +371,24 @@ export function ChatMessage({
         )}
         {m.sources && m.sources.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
-            {m.sources.map((source, index) => (
-              <span
-                key={index}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[var(--rf-border)] px-2 py-1 text-xs text-[var(--rf-text-muted)]"
-              >
-                <FileText className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">
-                  [{source.id || index + 1}] {source.name}
-                  {source.page ? ` p.${source.page}` : ""}
+            {m.sources
+              // Two excerpts of one page are one source.
+              .filter(
+                (source, index, all) =>
+                  all.findIndex((s) => s.id === source.id && s.page === source.page) === index,
+              )
+              .map((source, index) => (
+                <span
+                  key={index}
+                  className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-[var(--rf-border)] px-2 py-1 text-xs text-[var(--rf-text-muted)]"
+                >
+                  <FileText className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">
+                    [{source.id || index + 1}] {source.name}
+                    {source.page ? ` p.${source.page}` : ""}
+                  </span>
                 </span>
-              </span>
-            ))}
+              ))}
           </div>
         )}
         {actions}

@@ -145,5 +145,26 @@ class VoiceChoiceTests(unittest.TestCase):
                 self.assertGreater(voice.room_bytes()[0], int(2.3 * gib))
 
 
+class CatalogueTests(unittest.TestCase):
+    def test_a_model_that_finds_the_language_says_so(self):
+        """The voice settings tell which speech models need the language chosen."""
+        from ruinedfooocus.backends.audiocpp import models
+
+        families = [
+            {
+                "family": family,
+                "languages": ["en"],
+                "packages": [{"id": family, "tasks": ["asr"], "installed": True}],
+            }
+            for family in ("moss_transcribe_diarize", "nemotron_asr", "sensevoice_small")
+        ]
+        with patch.object(models, "catalogue", return_value=families):
+            rows = {row["family"]: row["auto_language"] for row in voice.catalogue()["asr"]}
+        self.assertEqual(
+            rows,
+            {"moss_transcribe_diarize": True, "nemotron_asr": True, "sensevoice_small": False},
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

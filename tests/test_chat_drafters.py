@@ -311,6 +311,20 @@ class GenericProjectorTests(unittest.TestCase):
         named = self.projector("mmproj-Qwen4-35B-A3B-BF16.gguf")
         self.assertIsNone(projector_import_name(named))
 
+    def test_auto_takes_a_projector_only_when_it_is_surely_the_models(self):
+        from ruinedfooocus.features.chat import llama_vision
+
+        self.manager.DOWNLOADABLE_FILES = {}
+        self.projector("mmproj-Qwen4-35B-A3B-F16.gguf")
+        for width, expected in ((2048, "mmproj-Qwen4-35B-A3B-F16.gguf"), (4096, None)):
+            with patch.object(
+                llama_vision,
+                "_width",
+                side_effect=lambda path, _, w=width: w if "mmproj" in path else 2048,
+            ):
+                entry = llama_vision.vision_entry(self.manager, str(self.model))
+            self.assertEqual(entry.get("mmproj"), expected)
+
     def test_a_projector_named_in_another_precision_pairs(self):
         from ruinedfooocus.features.chat.llama_vision import local_projector
 

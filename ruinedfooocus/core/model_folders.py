@@ -49,6 +49,8 @@ MEDIA = ("images", "video", "audio", "3d")
 NOT_BY_MEDIA = frozenset(
     ("llm", "rag_embeddings", "vision", "inbox", "autodetect", "diffusers", "diffusers_cache")
 )
+# Folder settings that hold no models at all.
+NOT_MODELS = frozenset(("outputs", "cache", "presets", "preview", "wildcards"))
 # Folders only one media uses.
 ONLY_MEDIA = {"audio_cpp": ("audio",), "audio_encoders": ("audio", "video")}
 # The folders each media starts with; others appear when a download needs them.
@@ -87,9 +89,77 @@ SETTING_DIRECTORY = {
 }
 
 
+# The folders chosen in Settings for one media, {folder: media}; None for a folder that
+# several media share. PathManager keeps it current, so media_of knows any folder's media.
+_CHOSEN: dict[Path, str | None] = {}
+
+
+def media_names(folder) -> tuple[str, ...]:
+    """The media a folder type is kept by; none for Chat's models, caches and so on."""
+    folder = FOLDER_SETTINGS.get(folder, folder)
+    if folder in NOT_BY_MEDIA or folder in NOT_MODELS:
+        return ()
+    return ONLY_MEDIA.get(SETTING_DIRECTORY.get(folder, folder), MEDIA)
+
+
+def media_key(folder, media) -> str:
+    """The setting with the folders chosen for one media: path_checkpoints_images."""
+    return f"path_{FOLDER_SETTINGS.get(folder, folder)}_{media}"
+
+
+def split_media_key(key) -> tuple[str, str] | None:
+    """(folder, media) of a setting like path_checkpoints_images, else None."""
+    folder, _, media = str(key).removeprefix("path_").rpartition("_")
+    if not str(key).startswith("path_") or not folder or media not in media_names(folder):
+        return None
+    return folder, media
+
+
+def chosen_for(paths, folder, resolve) -> dict[str, list]:
+    """{media: folders} for each media with folders of its own, the first one for new files."""
+    found = {}
+    for media in media_names(folder):
+        values = paths.get(media_key(folder, media))
+        values = values if isinstance(values, (list, tuple)) else [values]
+        roots = list(dict.fromkeys(resolve(v) for v in values if isinstance(v, str) and v))
+        if roots:
+            found[media] = roots
+    return found
+
+
+def chosen_folders(paths, resolve) -> dict:
+    """{folder: media} for each folder chosen for one media, outside the app's own
+    models/<media>. A folder that several media share has None."""
+    found = {}
+    for key in paths:
+        if not (split := split_media_key(key)):
+            continue
+        folder, media = split
+        for root in chosen_for(paths, folder, resolve).get(media, ()):
+            if root != resolve(app_folder(folder, media)):
+                found[root] = media if found.get(root, media) == media else None
+    return found
+
+
+def app_folder(folder, media) -> str:
+    """The app's own folder of a type and media, as the settings write it."""
+    folder = FOLDER_SETTINGS.get(folder, folder)
+    return f"../models/{media}/{SETTING_DIRECTORY.get(folder, folder)}/"
+
+
+def remember_chosen(paths, resolve) -> None:
+    global _CHOSEN
+    _CHOSEN = {Path(root): media for root, media in chosen_folders(paths, resolve).items()}
+
+
 def media_of(path) -> str | None:
     """The media folder a model file is in: models/<media>/<type>/..., or <custom
-    folder>/<media>/... for a folder chosen in Settings. None when it is in none."""
+    folder>/<media>/... for a folder chosen in Settings, or the media a folder was chosen
+    for. None when it is in none."""
+    if _CHOSEN:
+        for parent in Path(path).parents:
+            if parent in _CHOSEN:
+                return _CHOSEN[parent]
     parts = Path(path).parts
     for index, part in enumerate(parts[:-1]):
         if part in MEDIA and index > 0 and parts[index - 1] == "models":
@@ -128,11 +198,7 @@ def path_fits(path) -> bool:
 
 def media_roots(folder, resolve) -> list:
     """models/<media>/<folder> for each media that keeps this folder."""
-    folder = FOLDER_SETTINGS.get(folder, folder)
-    if folder in NOT_BY_MEDIA:
-        return []
-    directory = SETTING_DIRECTORY.get(folder, folder)
-    return [resolve(f"../models/{m}/{directory}/") for m in ONLY_MEDIA.get(directory, MEDIA)]
+    return [resolve(app_folder(folder, media)) for media in media_names(folder)]
 
 
 def ensure_model_root(root, *, required=False):
@@ -241,18 +307,25 @@ def model_folders(paths, folder, resolve):
         roots.extend(alias for alias in aliases if alias not in roots)
     # Each folder expands to its media folders, ahead of itself: the app's own
     # models/<type> to models/<media>/<type>, a custom folder to <folder>/<media>.
-    # Custom folders keep their place and priority.
+    # Custom folders keep their place and priority. Folders chosen for one media take the
+    # place of the app's folder of that media.
     if folder in NOT_BY_MEDIA:
         return roots
     local = resolve(f"../models/{SETTING_DIRECTORY.get(folder, folder)}/")
-    media_names = ONLY_MEDIA.get(SETTING_DIRECTORY.get(folder, folder), MEDIA)
+    chosen = chosen_for(paths, folder, resolve)
     expanded = []
+    if local not in roots:
+        for own in chosen.values():
+            expanded += [root for root in own if root not in roots and root not in expanded]
     for root in roots:
         if root == local:
-            extra = media_roots(folder, resolve)
+            extra = []
+            for media in media_names(folder):
+                extra += chosen.get(media) or [resolve(app_folder(folder, media))]
         elif root in aliases or media_of(Path(root) / "x"):
             extra = []
         else:
-            extra = [Path(root) / m for m in media_names]
-        expanded += [r for r in extra if r not in roots and r not in expanded] + [root]
+            extra = [Path(root) / m for m in media_names(folder)]
+        expanded += [r for r in dict.fromkeys(extra) if r not in roots and r not in expanded]
+        expanded.append(root)
     return expanded

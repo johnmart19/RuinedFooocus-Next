@@ -187,6 +187,27 @@ class SettingsWithoutReloadTests(unittest.TestCase):
         self.assertEqual([body["temperature"] for body in sent], [0.9, 0.2])
 
 
+class OnlyThoughtTests(TurnTests):
+    def test_a_model_that_only_thought_is_asked_for_the_answer(self):
+        class Thinker(Model):
+            def handle_chat_completions(self, body, callback):
+                if self.asked:
+                    return super().handle_chat_completions(body, callback)
+                self.asked.append(body)
+                for delta, end in (
+                    ({"reasoning_content": "It is 4520 mAh."}, None),
+                    ({}, "length"),
+                ):
+                    callback({"choices": [{"index": 0, "delta": delta, "finish_reason": end}]})
+
+        model = Thinker()
+        answer = self.turn(model, [{"role": "user", "content": "Which battery?"}])
+        self.assertIn("Yes.", str(answer))
+        self.assertNotIn("token limit", str(answer))
+        self.assertEqual(len(model.asked), 2)
+        self.assertIn("It is 4520 mAh.", model.asked[1]["messages"][-1]["content"])
+
+
 class CatalogueTests(unittest.TestCase):
     def test_the_registry_is_read_once_for_the_whole_list(self):
         from ruinedfooocus.features.chat import llama_models

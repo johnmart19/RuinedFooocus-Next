@@ -1,4 +1,6 @@
 import type { ChatModelItem } from "@/api/types";
+import type { FolderGroup } from "@/lib/folderChoices";
+import type { HardwareReport } from "@/lib/hardwareReport";
 
 /** One option of "Supported on this PC". */
 export interface SupportMatrixRow {
@@ -27,6 +29,15 @@ interface SupportMatrixPayload {
   hiddenUnsupportedCount: number;
 }
 
+export interface DocumentSearchModel {
+  id: string;
+  label: string;
+  note: string;
+  bytes: number | null;
+  installed: boolean;
+  licence: string;
+}
+
 export interface SettingsPayload {
   active_profile: string;
   next_launch_profile?: string;
@@ -36,8 +47,10 @@ export interface SettingsPayload {
   compute_choices: Record<string, string[]>;
   compute_fields?: Record<string, { label: string; description: string }>;
   rag_embedding_models?: string[];
-  /** Whether each encoder is on disk, and what its first-use download takes. */
-  rag_embedding_downloads?: Record<string, { installed: boolean; bytes: number | null }>;
+  /** The document search models to choose from: what each is good for, size and licence. */
+  rag_embedding_choices?: DocumentSearchModel[];
+  /** The one Auto takes now. */
+  rag_embedding_auto?: string | null;
   rag_embedding_devices?: string[];
   reasoning_choices?: {
     chat_mode?: string[];
@@ -50,10 +63,7 @@ export interface SettingsPayload {
 export interface PathsPayload {
   app_root?: string;
   data_root?: string;
-  paths?: Record<string, unknown>;
-  resolved_paths?: Record<string, string>;
-  editable_paths?: Record<string, string>;
-  model_paths: Record<string, string>;
+  folders?: FolderGroup[];
   archive_folders: string[];
 }
 
@@ -88,7 +98,7 @@ export interface HardwarePayload {
   reinstall_torch_pending?: boolean;
   support_matrix?: SupportMatrixPayload;
   message?: string;
-  [key: string]: unknown;
+  report?: HardwareReport;
 }
 
 export interface ChatDiagnosticsPayload {

@@ -28,10 +28,12 @@ preset, size, number of images, seed, styles, LoRAs, automatic negative prompt a
 | **Processor**         | **Detected GPUs & accelerators**, **Use CPU for everything**, **Supported on this PC**                                                                                                                                              |
 | **Images**            | When idle models are freed, **Preload image model**, live preview, memory, precision and speed                                                                                                                                      |
 | **Chat**              | **Local chat runtime (llama.cpp)** with the context window, **Reasoning defaults**, **Review rounds**, **Faster answers (speculative decoding)**, **Advanced llama.cpp options**, **Documents and RAG**, **Chat model diagnostics** |
-| **Updates and tools** | **Native component updates**, **Sculta mesh tools**, **Raw hardware diagnostics**                                                                                                                                                   |
+| **Updates and tools** | **ComfyUI and llama.cpp updates**, **Sculta mesh tools**, **System report**                                                                                                                                                         |
 
 Model files are under **Models → Installed** and new ones under **Models → Download**.
 
+Settings that are only on or off are switches; a list with **Auto** also has choices that differ from it. Options
+the installed PyTorch has no use for, such as NVIDIA's **GPU allocator** on an AMD card, are not shown.
 Native advanced choices default to **Auto**. Unsupported choices are explained;
 selecting a label does not prove the installed hardware supports that operation.
 
@@ -53,11 +55,11 @@ choice you just made reads **After a restart**. **Show unsupported options for o
 | Chat & prompt LLM  | llama.cpp: CPU, Vulkan, CUDA, ROCm (AMD), SYCL (Intel)        | **Install and use**    |
 | Background removal | GPU or CPU                                                    |                        |
 
-**Native component updates** (Hardware & Runtime → Updates and tools) chooses which versions of ComfyUI,
+**ComfyUI and llama.cpp updates** (Hardware & Runtime → Updates and tools) chooses which versions of ComfyUI,
 ComfyUI-GGUF and llama.cpp RF runs: **Tested versions**, **Latest stable releases**
 (default) or **Latest from GitHub**. Updates apply at the next online start; a version
 that fails RF's checks is rolled back automatically. `--native-channel` overrides the
-setting for one start. See [Native component updates](integrations/native-updates.md).
+setting for one start. See [ComfyUI and llama.cpp updates](integrations/native-updates.md).
 
 On WSL the GPUs are read from the Windows host, because WSL itself shows only a
 virtual display adapter.
@@ -87,7 +89,8 @@ the current profile's `settings.json`, separately for each model family.
 **Use model recommended size**; tick it to follow the model again.
 
 The [model folder guide](model-folders.md) lists the folders and what belongs in them.
-**Profiles & Storage → Model & output folders** shows each folder and changes it; see
+**Profiles & Storage → Model & output folders** shows a line for each kind of model and media
+(Images, Video, Audio, 3D) and changes it; see
 [Choosing folders](paths.md).
 
 Settings and paths are saved as a recoverable pair: an undo journal is written
@@ -123,7 +126,10 @@ individual component backend selections intact so turning it off restores them.
 Switching to a different GPU PyTorch build (`cuda` or `rocm`) only installs on an
 online restart after clicking **Install on restart**. Native **Auto** follows
 the pinned ComfyUI policy. **Detected GPUs & accelerators** shows the PyTorch build in use, and
-**Raw hardware diagnostics** (Updates and tools) holds the remaining details.
+**System report** (Updates and tools) lists the rest in plain words: system, processor, memory, graphics
+cards with driver, the versions of PyTorch, ComfyUI, llama.cpp and audio.cpp, the last update check, and any
+problem found with what to do about it. **Copy report for support** copies it as English text without folders,
+keys or names.
 Active runtime information distinguishes requested
 profile values, CLI overrides and initialized state. Effective CPU operation
 suppresses saved FP16/BF16 overrides; explicit precision flags remain explicit.
@@ -195,7 +201,7 @@ It can also clear, as whole folders:
 
 | Category                            | What                                                            | Comes back                         |
 | ----------------------------------- | --------------------------------------------------------------- | ---------------------------------- |
-| Temporary files                     | `tmp`, `conversions`, `comfy-output`, `3d-posters`              | made again when needed             |
+| Temporary files                     | `tmp`, `conversions`, `comfy-output`, `3d-posters`, `3d-views`  | made again when needed             |
 | GPU kernel caches                   | `gpu-kernels` (MIOpen, Triton, Inductor, CUDA)                  | rebuilt; the next runs slower once |
 | Download chunk cache                | `downloads/hf-xet`                                              | not needed by installed models     |
 | Caption models (Hugging Face cache) | `huggingface-hub`, `torch-hub` (Florence-2, BLIP, anime tagger) | downloaded again when next used    |

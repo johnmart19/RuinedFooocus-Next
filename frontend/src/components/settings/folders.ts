@@ -15,8 +15,6 @@ export const FOLDER_LABELS: Record<string, string> = {
   path_background_removal: "Background removal",
   path_vae_approx: "Preview decoders (TAESD)",
   path_vae: "VAE",
-  path_preview: "Previews",
-  path_faceswap: "Face swap",
   path_upscalers: "Upscalers",
   path_latent_upscalers: "Latent upscalers",
   path_outputs: "Outputs",
@@ -29,8 +27,14 @@ export const FOLDER_LABELS: Record<string, string> = {
   path_llm: "Chat models",
   path_audio_cpp: "audio.cpp models",
   path_vision: "Vision models",
-  path_inbox: "Inbox",
+  path_inbox: "Autodetect (drop any model here)",
   path_presets: "Presets",
+};
+export const MEDIA_LABELS: Record<string, string> = {
+  images: "Images",
+  video: "Video",
+  audio: "Audio",
+  "3d": "3D",
 };
 /** The folders most people look for; the others are folded. */
 export const MAIN_FOLDERS = [

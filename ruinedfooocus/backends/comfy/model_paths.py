@@ -28,14 +28,34 @@ NATIVE_IMAGE_FOLDERS = {
 }
 
 
+# The folders RF handed to ComfyUI: one no longer in Settings is taken back.
+_REGISTERED: dict[str, set[str]] = {}
+
+
+def _register(folder_paths, native, roots):
+    roots = [str(root) for root in roots]
+    listed = folder_paths.folder_names_and_paths.get(native, ([], None))[0]
+    for old in _REGISTERED.get(native, set()) - set(roots):
+        if old in listed:
+            listed.remove(old)
+            # ComfyUI notices a new folder by itself, but not one that is gone.
+            getattr(folder_paths, "filename_list_cache", {}).pop(native, None)
+    for root in reversed(roots):
+        folder_paths.add_model_folder_path(native, root, is_default=True)
+    _REGISTERED[native] = set(roots)
+
+
 def register_image_model_paths(path_manager):
     import folder_paths
 
     # Prefer profile roots, retaining native defaults and their extension rules.
     # Registration never scans, moves, creates or downloads model files.
     for native, folder in NATIVE_IMAGE_FOLDERS.items():
-        for root in reversed(model_folders(path_manager.paths, folder, path_manager.get_abspath)):
-            folder_paths.add_model_folder_path(native, str(root), is_default=True)
+        _register(
+            folder_paths,
+            native,
+            model_folders(path_manager.paths, folder, path_manager.get_abspath),
+        )
     # Every other model folder ComfyUI defines (frame interpolation, and those later
     # releases add) is RF's models/<name> folder, the same as a template downloads to.
     models_dir = Path(folder_paths.models_dir).resolve()
@@ -44,5 +64,8 @@ def register_image_model_paths(path_manager):
             continue
         if not any(Path(root).resolve().is_relative_to(models_dir) for root in roots):
             continue  # Not a model folder (custom nodes, configs...).
-        for root in reversed(model_folders(path_manager.paths, native, path_manager.get_abspath)):
-            folder_paths.add_model_folder_path(native, str(root), is_default=True)
+        _register(
+            folder_paths,
+            native,
+            model_folders(path_manager.paths, native, path_manager.get_abspath),
+        )

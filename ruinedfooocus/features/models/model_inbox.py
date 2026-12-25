@@ -332,6 +332,10 @@ def _local_category(path):
             raise ValueError("Invalid GGUF model header") from error
         if meta.get("general.type") == "mmproj" or architecture == "clip":
             return "vision"  # A chat model's vision projector (Chat > vision folder).
+        from ruinedfooocus.features.chat.embedding_models import is_embedding_file
+
+        if is_embedding_file(path):
+            return "llm"  # Document search in Chat finds it beside the chat models.
         if architecture in DRAFT_ARCHITECTURES or (architecture or "").endswith("-assistant"):
             # A speculative-decoding drafter (or Gemma 4's separate MTP head): it runs
             # beside its chat model.

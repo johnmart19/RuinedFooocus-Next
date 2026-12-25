@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Loader2, Play, Power, X } from "lucide-react";
+import { AudioLines, ChevronRight, Loader2, Play, Power, X } from "lucide-react";
 import type { ChatModelItem } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { Badge } from "@/components/ui/Badge";
@@ -10,17 +10,20 @@ import { SIDE_PANEL } from "@/components/ui/sidePanel";
 import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { SAMPLING } from "@/components/chat/sampling";
 import { useI18n } from "@/i18n/useI18n";
+import { drafterTitles, projectorTitle } from "@/lib/chatModelNames";
 
-export type SettingsSection = "model" | "answers" | "pictures" | "context" | "memory" | "voice";
+export type SettingsSection = "model" | "answers" | "pictures" | "context" | "memory";
 
-/** Everything about how Chat runs, beside the conversation; over it in a small window. */
+/** Settings beside the conversation; over it in a small window. */
 export function ChatSettingsPanel({
+  title,
   shown,
   onClose,
   children,
 }: {
+  title: string;
   /** The section it was opened for, brought into view. */
-  shown: SettingsSection;
+  shown?: SettingsSection;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -28,13 +31,15 @@ export function ChatSettingsPanel({
   const box = useRef<HTMLElement>(null);
   useEffect(() => {
     box.current?.focus();
-    box.current?.querySelector(`[data-section="${shown}"]`)?.scrollIntoView({ block: "nearest" });
+    if (shown) {
+      box.current?.querySelector(`[data-section="${shown}"]`)?.scrollIntoView({ block: "nearest" });
+    }
   }, [shown]);
   return (
     <aside
       ref={box}
       tabIndex={-1}
-      aria-label={t("Chat settings")}
+      aria-label={title}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.defaultPrevented) return;
         event.preventDefault();
@@ -43,7 +48,7 @@ export function ChatSettingsPanel({
       className={`flex flex-col outline-none ${SIDE_PANEL}`}
     >
       <div className="flex items-center justify-between gap-2 border-b border-[var(--rf-border)] py-2 pl-4 pr-2">
-        <h2 className="rf-heading">{t("Chat settings")}</h2>
+        <h2 className="rf-heading">{title}</h2>
         <IconButton icon={X} label={t("Close")} onClick={onClose} />
       </div>
       <div className="flex-1 space-y-2 overflow-y-auto p-3">{children}</div>
@@ -51,11 +56,29 @@ export function ChatSettingsPanel({
   );
 }
 
+/** The one line of Chat settings about voice: it has settings of its own. */
+export function VoiceSettingsLink({ onOpen }: { onOpen: () => void }) {
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="rf-btn-ghost flex min-h-9 w-full cursor-pointer items-center gap-2 px-3 text-left text-[0.8125rem] font-semibold"
+    >
+      <AudioLines className="h-4 w-4 shrink-0" />
+      <span className="min-w-0 flex-1">{t("Voice settings")}</span>
+      <ChevronRight className="h-4 w-4 shrink-0" />
+    </button>
+  );
+}
+
 /** The model's state, its helper files, and loading or unloading it. */
 export function ModelSettings({
   name,
+  file,
   state,
   notes,
+  runtime,
   model,
   installed,
   loaded,
@@ -72,9 +95,12 @@ export function ModelSettings({
   onMeasure,
 }: {
   name: string;
+  file: string;
   state: ReactNode;
-  /** The runtime, and what is special about the loaded model. */
+  /** What is special about the loaded model. */
   notes: string[];
+  /** What it runs on, for those who look under Advanced. */
+  runtime: string[];
   model: ChatModelItem | undefined;
   installed: boolean;
   loaded: boolean;
@@ -92,15 +118,23 @@ export function ModelSettings({
 }) {
   const { t } = useI18n();
   const drafters = model?.drafters ?? [];
-  const drafterName = (value: string) => (value === "Built-in" ? t("Built-in MTP") : value);
+  const titles = drafterTitles(drafters);
+  const drafterName = (value: string) =>
+    value === "Built-in" ? t("Built-in MTP") : (titles[value] ?? value);
   const [tuned, depth] = drafter.split("@");
+  // The list names the one inside the model's own file so.
+  const autoDrafter = drafterName(
+    model?.drafter === "built-in (MTP)" ? "Built-in" : (model?.drafter ?? ""),
+  );
   if (!name) return <p className="rf-hint">{t("No chat model is installed yet")}</p>;
   return (
     <>
       <div className="space-y-1">
-        <p className="text-[0.8125rem] font-medium [overflow-wrap:anywhere]">{name}</p>
+        <p title={file} className="text-[0.8125rem] font-medium [overflow-wrap:anywhere]">
+          {name}
+        </p>
         <div className="text-[0.8125rem] text-[var(--rf-text-muted)]">{state}</div>
-        <p className="rf-hint">{notes.join(" · ")}</p>
+        {notes.length > 0 && <p className="rf-hint">{notes.join(" · ")}</p>}
       </div>
       <div className="grid grid-cols-2 gap-2">
         <button
@@ -123,80 +157,92 @@ export function ModelSettings({
           {t("Unload")}
         </button>
       </div>
-      {showProjector && (
-        <Field
-          label={t("Vision projector")}
-          hint={t("The part of a model that reads pictures. Auto picks the matching one.")}
-        >
-          <RfSelect
-            size="sm"
-            ariaLabel={t("Vision projector")}
-            value={projector}
-            onChange={onProjector}
-            options={[
-              { value: "Auto", label: t("Projector: Auto") },
-              { value: "None", label: t("No vision projector") },
-              ...projectors.map((file) => ({
-                value: file,
-                // The projector named for the selected model (dropped in by hand).
-                label:
-                  model?.suggested_projector === file
-                    ? t("{name} · matches this model", { name: file })
-                    : file,
-              })),
-            ]}
-            className="w-full"
-          />
-        </Field>
-      )}
-      {drafters.length > 0 && (
-        <Field
-          label={t("Drafter")}
-          hint={t(
-            "Measures no drafter and each drafter on this PC (Chat unloads meanwhile) and keeps the fastest.",
+      <details>
+        <summary className="rf-label min-h-6 cursor-pointer select-none">{t("Advanced")}</summary>
+        <div className="mt-3 space-y-3">
+          <p className="rf-hint [overflow-wrap:anywhere]">{[file, ...runtime].join(" · ")}</p>
+          {showProjector && (
+            <Field
+              label={t("Vision projector")}
+              hint={t("The part of a model that reads pictures. Auto picks the matching one.")}
+            >
+              <RfSelect
+                size="sm"
+                ariaLabel={t("Vision projector")}
+                value={projector}
+                onChange={onProjector}
+                options={[
+                  { value: "Auto", label: t("Auto") },
+                  { value: "None", label: t("No vision projector") },
+                  ...projectors.map((file) => ({
+                    value: file,
+                    label: projectorTitle(file),
+                    // The projector named for the selected model (dropped in by hand).
+                    detail:
+                      model?.suggested_projector === file ? t("Matches this model") : undefined,
+                  })),
+                ]}
+                className="w-full"
+              />
+            </Field>
           )}
-        >
-          <RfSelect
-            size="sm"
-            ariaLabel={t("Drafter")}
-            value={drafter}
-            onChange={onDrafter}
-            options={[
-              {
-                value: "Auto",
-                label: t("Drafter: Auto ({name})", { name: model?.drafter ?? t("none") }),
-              },
-              { value: "None", label: t("No drafter") },
-              ...drafters.map((value) => ({ value, label: drafterName(value) })),
-              // Find fastest may save a drafter with the depth that won ("Built-in@3").
-              ...(depth
-                ? [
-                    {
-                      value: drafter,
-                      label: t("{name}, {count} tokens per step", {
-                        name: drafterName(tuned),
-                        count: depth,
-                      }),
-                    },
-                  ]
-                : []),
-            ]}
-            className="w-full"
-          />
-          <p className="rf-hint">
-            {t("A small helper model that guesses words ahead, so replies can come faster.")}
-          </p>
-          <button
-            type="button"
-            onClick={onMeasure}
-            disabled={measuring}
-            className="rf-btn-secondary flex min-h-8 w-full cursor-pointer items-center justify-center gap-1.5 px-2 text-[0.8125rem]"
-          >
-            {measuring && <Loader2 className="h-4 w-4 animate-spin" />}
-            {measuring ? t("Measuring...") : t("Find fastest")}
-          </button>
-        </Field>
-      )}
+          {drafters.length > 0 && (
+            <Field
+              label={t("Drafter")}
+              hint={t(
+                "Measures no drafter and each drafter on this PC (Chat unloads meanwhile) and keeps the fastest.",
+              )}
+            >
+              <RfSelect
+                size="sm"
+                ariaLabel={t("Drafter")}
+                value={drafter}
+                onChange={onDrafter}
+                options={[
+                  {
+                    value: "Auto",
+                    label: t("Auto"),
+                    detail: model?.drafter
+                      ? t("Uses {name}", { name: autoDrafter })
+                      : t("Uses no drafter"),
+                  },
+                  { value: "None", label: t("No drafter") },
+                  ...drafters.map((value) => ({
+                    value,
+                    label: drafterName(value),
+                    detail: value === "Built-in" ? undefined : value,
+                  })),
+                  // Find fastest may save a drafter with the depth that won ("Built-in@3").
+                  ...(depth
+                    ? [
+                        {
+                          value: drafter,
+                          label: t("{name}, {count} tokens per step", {
+                            name: drafterName(tuned),
+                            count: depth,
+                          }),
+                        },
+                      ]
+                    : []),
+                ]}
+                className="w-full"
+              />
+              <p className="rf-hint">
+                {t("A small helper model that guesses words ahead, so replies can come faster.")}
+              </p>
+              <button
+                type="button"
+                onClick={onMeasure}
+                disabled={measuring}
+                className="rf-btn-secondary flex min-h-8 w-full cursor-pointer items-center justify-center gap-1.5 px-2 text-[0.8125rem]"
+              >
+                {measuring && <Loader2 className="h-4 w-4 animate-spin" />}
+                {measuring ? t("Measuring...") : t("Find fastest")}
+              </button>
+            </Field>
+          )}
+        </div>
+      </details>
     </>
   );
 }
@@ -258,12 +304,14 @@ export function AnswerSettings({
           className="w-full"
         />
       </Field>
-      <details className="space-y-3">
+      <details>
         <summary className="rf-label min-h-6 cursor-pointer select-none">{t("Sampling")}</summary>
-        {slider("top_p", "Top P", 0, 1, 0.05)}
-        {slider("top_k", "Top K", 0, 200, 1)}
-        {slider("min_p", "Min P", 0, 1, 0.01)}
-        {slider("repeat_penalty", t("Repeat penalty"), 0.8, 2, 0.05)}
+        <div className="mt-3 space-y-3">
+          {slider("top_p", "Top P", 0, 1, 0.05)}
+          {slider("top_k", "Top K", 0, 200, 1)}
+          {slider("min_p", "Min P", 0, 1, 0.01)}
+          {slider("repeat_penalty", t("Repeat penalty"), 0.8, 2, 0.05)}
+        </div>
       </details>
     </>
   );

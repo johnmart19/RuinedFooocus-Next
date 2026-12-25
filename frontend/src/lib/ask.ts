@@ -13,7 +13,7 @@ export interface Question {
   /** What it is about, one per line: a file with its size, and why it stays. */
   items?: Array<{ name: string; detail?: string; problem?: string; note?: string }>;
   /** A text to enter; the answer is that text. */
-  field?: { label: string; value: string };
+  field?: { label: string; value: string; secret?: boolean };
   /** The buttons after Cancel. */
   actions: AskAction[];
 }

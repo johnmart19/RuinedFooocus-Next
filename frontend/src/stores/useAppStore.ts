@@ -735,6 +735,15 @@ export const useAppStore = create<AppState>((set, get) => ({
         );
       } else if (type === "models.artwork_updated") {
         set((s) => ({ artworkTick: s.artworkTick + 1 }));
+      } else if (type === "chat.documents_partly_read") {
+        get().pushToast(
+          "info",
+          tr(
+            get().messages,
+            "This document is long: {percent}% is read so far. Ask again for a more exact answer.",
+            { percent: String(payload.percent ?? 0) },
+          ),
+        );
       } else if (type.startsWith("chat.model_")) {
         set((s) => ({ chatStatusTick: s.chatStatusTick + 1 }));
         if (type === "chat.model_loaded") {

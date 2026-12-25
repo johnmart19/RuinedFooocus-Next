@@ -16,7 +16,7 @@ import type { LucideIcon } from "lucide-react";
 import { apiFetch, invokeTauri, isTauri } from "@/api/client";
 import type { BackendInfo } from "@/api/types";
 import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
-import { RESTART_KEYS } from "@/components/settings/computeFields";
+import { COMPUTE_TEXT, RESTART_KEYS } from "@/components/settings/computeFields";
 import { ConnectionSettings } from "@/components/settings/ConnectionSettings";
 import { HardwareSettings } from "@/components/settings/HardwareSettings";
 import {
@@ -178,7 +178,15 @@ export const SettingsPage: React.FC = () => {
       requestAnimationFrame(() => requestAnimationFrame(() => revealField(item.field!)));
   };
 
-  const results = useMemo(() => searchSettings(query, t), [query, t]);
+  // A setting this PC has no use for has no row to show.
+  const compute = settings?.compute_choices;
+  const results = useMemo(
+    () =>
+      searchSettings(query, t).filter(
+        ({ field }) => !compute || !field || !(field in COMPUTE_TEXT) || field in compute,
+      ),
+    [query, t, compute],
+  );
   const searching = Boolean(query.trim());
 
   const differs = (key: string) =>

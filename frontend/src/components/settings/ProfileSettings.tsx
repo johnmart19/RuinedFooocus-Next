@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { FolderOpen, Plus, Trash2 } from "lucide-react";
-import { apiFetch, pickFolder } from "@/api/client";
+import { apiFetch, pickServerFolder } from "@/api/client";
 import { FolderRows } from "@/components/settings/FolderRows";
-import { FOLDER_LABELS, MAIN_FOLDERS } from "@/components/settings/folders";
+import { MAIN_FOLDERS } from "@/components/settings/folders";
 import {
   SettingFold,
   SettingGroup,
@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/Badge";
 import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
 import { confirmAction } from "@/lib/ask";
+import type { FolderGroup } from "@/lib/folderChoices";
 import { useAppStore } from "@/stores/useAppStore";
 
 /** Settings > Profiles & Storage. */
@@ -35,6 +36,7 @@ export function ProfileSettings({
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
+  const remote = useAppStore((s) => s.backend.is_remote);
   const [newName, setNewName] = useState("");
   const [newArchive, setNewArchive] = useState("");
   const vals = settings?.values ?? {};
@@ -105,27 +107,12 @@ export function ProfileSettings({
     if (folder && !archive.includes(folder)) await setArchive([...archive, folder]);
   };
 
-  const folders = Object.entries(
-    paths?.resolved_paths || paths?.editable_paths || paths?.model_paths || {},
+  const folders = paths?.folders ?? [];
+  const folderRow = (group: FolderGroup) => (
+    <FolderRows key={group.key} group={group} onSaved={reload} />
   );
-  const folderRow = ([key, shown]: [string, string]) => (
-    <FolderRows
-      key={key}
-      name={key}
-      label={t(FOLDER_LABELS[key] ?? key)}
-      shown={shown}
-      saved={paths?.paths?.[key]}
-      onSave={async (value) => {
-        await apiFetch("/api/v1/settings/paths", {
-          method: "PUT",
-          body: JSON.stringify({ paths: { [key]: value } }),
-        });
-        await reload();
-      }}
-    />
-  );
-  const mainFolders = MAIN_FOLDERS.flatMap((key) => folders.filter(([name]) => name === key));
-  const otherFolders = folders.filter(([name]) => !MAIN_FOLDERS.includes(name));
+  const mainFolders = MAIN_FOLDERS.flatMap((key) => folders.filter((group) => group.key === key));
+  const otherFolders = folders.filter((group) => !MAIN_FOLDERS.includes(group.key));
 
   return (
     <>
@@ -213,7 +200,11 @@ export function ProfileSettings({
             title={t("Model & output folders")}
             description={
               <span className="[overflow-wrap:anywhere]">
-                {paths.data_root && t("Active data root: {path}", { path: paths.data_root })}
+                {t(
+                  "RF looks for models in all of these folders. New files go into the first folder of their kind. Changing a folder moves nothing.",
+                )}
+                <br />
+                {paths.data_root && t("RF's folder: {path}", { path: paths.data_root })}
                 {paths.app_root && paths.app_root !== paths.data_root && (
                   <>
                     <br />
@@ -227,7 +218,7 @@ export function ProfileSettings({
             <SettingToggle
               label={t("Sort models into media folders automatically")}
               hint={t(
-                "Files in the old flat folders or in folders you chose here move into Images, Video, Audio and 3D folders, inside the same folder. Turn this off if other programs use these folders.",
+                "Files in the old flat folders and in folders for every kind move into Images, Video, Audio and 3D folders inside them. Folders chosen for one kind are left alone. Turn this off if other programs use these folders.",
               )}
               field="models_auto_sort"
               checked={vals.models_auto_sort !== false}
@@ -237,7 +228,7 @@ export function ProfileSettings({
           {otherFolders.length > 0 && (
             <SettingFold
               title={t("More folders (VAE, text encoders, ControlNet, upscalers, cache)")}
-              fields={otherFolders.map(([name]) => name)}
+              fields={otherFolders.map((group) => group.key)}
             >
               {otherFolders.map(folderRow)}
             </SettingFold>
@@ -279,7 +270,7 @@ export function ProfileSettings({
               />
               <button
                 type="button"
-                onClick={async () => void addArchive((await pickFolder()) || "")}
+                onClick={async () => void addArchive((await pickServerFolder(remote)) || "")}
                 className="rf-btn-secondary flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[0.8125rem]"
               >
                 <FolderOpen className="h-4 w-4" />

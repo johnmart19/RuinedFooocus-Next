@@ -72,13 +72,16 @@ def local_models():
 
 def _whole_model(path):
     """A model file llama.cpp can load on its own: not a later split part, every part
-    there, and not a speculative-decoding drafter (it runs beside its model)."""
+    there, not a speculative-decoding drafter (it runs beside its model) and not a document
+    search model (it answers with numbers)."""
     from ruinedfooocus.features.chat.draft_models import drafter_architecture
+    from ruinedfooocus.features.chat.embedding_models import is_embedding_file
 
     return (
         not gguf_split.is_later_part(path)
         and not gguf_split.missing_parts(path)
         and not drafter_architecture(path)
+        and not is_embedding_file(path)
     )
 
 
