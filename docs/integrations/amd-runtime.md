@@ -170,7 +170,7 @@ Composable Kernel.** `--enable-triton-backend` also controls comfy-kitchen.
 Neither flag certifies AITER, FlashAttention's CK path or a hardware speedup.
 RF (`backends/comfy/fast_attention.py`) uses it on AMD cards, with **Attention
 implementation** on **Auto**, for the diffusion models it was compared on with the same
-seeds: SDXL, Anima, Krea 2, Ideogram 4.6 and FLUX.2 (Klein edits). Text encoders and all
+seeds: SDXL, Anima, Krea 2, Ideogram 4.6, FLUX.2 (Klein edits) and Boogu (edits, 4.6 instead of 6.7 s per step). Text encoders and all
 other models keep PyTorch attention; MageFlow's edits came out wrong with it and OmniGen2
 lost a word. On an RX 7900 XTX at 1024x1024 sampling is about 18 % faster for Anima, 12 %
 for SDXL and 9 % for Krea 2; the attention itself takes half the time at 2K. Big calls

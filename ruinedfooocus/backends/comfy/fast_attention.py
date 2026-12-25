@@ -10,8 +10,8 @@ one by one, so everything else keeps PyTorch's attention.
 PART = 2.0e11
 # ComfyUI's names of the model families whose pictures stayed as good with the same seeds
 # (Flux2: Klein's edits). MageFlow's edits came out wrong and Omnigen2 lost a word of a
-# sign, so they, and every family not compared, are left out.
-FAMILIES = frozenset({"SDXL", "Anima", "Krea2", "Ideogram46", "Flux2"})
+# sign, so they, and every family not compared, are left out. MOSS-Image gains nothing.
+FAMILIES = frozenset({"SDXL", "Anima", "Krea2", "Ideogram46", "Flux2", "Boogu"})
 
 
 def _in_parts(attention):
