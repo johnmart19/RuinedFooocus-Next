@@ -662,5 +662,22 @@ class SamplingUsedTests(unittest.TestCase):
         )
 
 
+class EditSizeTests(unittest.TestCase):
+    def test_the_first_qwen_edit_draws_at_the_size_of_its_reference(self):
+        for encoder, changed in (("TextEncodeQwenImageEdit", True), ("CLIPTextEncode", False)):
+            with self.subTest(encoder=encoder):
+                nodes = {
+                    "1": {"class_type": "LoadImage", "inputs": {"image": "a.png"}},
+                    "2": {"class_type": encoder, "inputs": {"image": ["1", 0]}},
+                    "3": {"class_type": "VAEEncode", "inputs": {"pixels": ["1", 0]}},
+                }
+                ct._draw_at_the_reference_size(nodes)
+                scaled = nodes[nodes["3"]["inputs"]["pixels"][0]]
+                self.assertEqual(scaled["class_type"] == "ImageScaleToTotalPixels", changed)
+                if changed:
+                    self.assertEqual(scaled["inputs"]["image"], ["1", 0])
+                    self.assertEqual(scaled["inputs"]["megapixels"], 1.0)
+
+
 if __name__ == "__main__":
     unittest.main()

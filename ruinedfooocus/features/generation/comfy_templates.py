@@ -5958,6 +5958,31 @@ def _use_checkpoint(prompt, model_key, checkpoint, components):
                     node["inputs"][name] = [model_key, slot]
 
 
+def _draw_at_the_reference_size(prompt):
+    """The first Qwen Image Edit sees its picture at 1 megapixel (TextEncodeQwenImageEdit),
+    but its workflow draws at the picture's own size: from a smaller one the result came out
+    zoomed in with its edges cut off, and a large photo was drawn at all its megapixels."""
+    seen = [
+        node["inputs"].get("image")
+        for node in prompt.values()
+        if node["class_type"] == "TextEncodeQwenImageEdit"
+    ]
+    for key, node in list(prompt.items()):
+        pixels = node["inputs"].get("pixels")
+        if node["class_type"] == "VAEEncode" and pixels in seen:
+            scaled = f"rf:reference-size:{key}"
+            prompt[scaled] = {
+                "class_type": "ImageScaleToTotalPixels",
+                "inputs": {
+                    "image": pixels,
+                    "upscale_method": "lanczos",
+                    "megapixels": 1.0,
+                    "resolution_steps": 8,
+                },
+            }
+            node["inputs"]["pixels"] = [scaled, 0]
+
+
 def build(template_id, model_path, data, loras=(), components=None):
     """The executable prompt for one image; raises ValueError when it cannot run."""
     prompt, outputs = compose(template_id, model_path, data, loras, components)
@@ -6198,6 +6223,7 @@ def compose(template_id, model_path, data, loras=(), components=None):
     for key, image in zip(loaders, images, strict=False):
         prompt[key]["inputs"]["image"] = image
     _drop_spare_references(prompt, unused)
+    _draw_at_the_reference_size(prompt)
     if len(set(images)) > 1:
         # Two pictures kept in the cache left too little of a 24 GB card for the steps:
         # 23 s each instead of 2, and a PC that hardly answered.
