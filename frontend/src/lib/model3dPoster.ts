@@ -1,13 +1,14 @@
 import { apiFetch, mediaUrl } from "@/api/client";
+import { modelFile } from "@/lib/modelFile";
 
-/** Pictures made in this window, by model path, so a card draws at once next time. */
+/** Pictures made in this window, by model path, so a card shows at once next time. */
 const made = new Map<string, string>();
 let queue: Promise<unknown> = Promise.resolve();
 
 /**
- * A still picture of a 3D model for its Gallery card. The window renders it with
- * the 3D viewer (one model at a time, off screen), shows it, and sends it to the
- * backend, which keeps it with the cache so later visits load it like any image.
+ * A still picture of a 3D model for its Gallery card, made once and kept with the cache.
+ * The backend draws it from the file. Only what the backend cannot read (Gaussian splats,
+ * compressed models) is opened here in the 3D viewer, off screen, one at a time.
  */
 export function model3dPoster(path: string, url: string, filename: string): Promise<string | null> {
   const known = made.get(path);
@@ -18,6 +19,19 @@ export function model3dPoster(path: string, url: string, filename: string): Prom
 }
 
 async function render(path: string, url: string, filename: string): Promise<string | null> {
+  try {
+    const { made: drawn } = await apiFetch<{ made: boolean }>("/api/v1/media/model-poster", {
+      method: "POST",
+      body: JSON.stringify({ path }),
+    });
+    if (drawn) {
+      const saved = mediaUrl(path, { thumb: true });
+      made.set(path, saved);
+      return saved;
+    }
+  } catch {
+    return null;
+  }
   const ext = (filename.toLowerCase().split(".").pop() || "").trim();
   const canvas = document.createElement("canvas");
   canvas.width = 384;
@@ -26,7 +40,9 @@ async function render(path: string, url: string, filename: string): Promise<stri
   document.body.appendChild(canvas);
   try {
     const { mountViewer } = await import("@/components/media/model3dScene");
-    const viewer = await mountViewer(canvas, mediaUrl(url), ext, () => false);
+    const address = mediaUrl(url);
+    const { bytes } = await modelFile(address, path, ext, () => {});
+    const viewer = await mountViewer(canvas, bytes, address, ext, () => false);
     // A model drawn without its textures (GPU memory full) is no picture to keep.
     if (!viewer || viewer.memoryFull) {
       viewer?.dispose();

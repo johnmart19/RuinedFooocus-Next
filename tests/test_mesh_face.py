@@ -4,9 +4,14 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+
+import numpy as np
+from PIL import Image, ImageDraw
 
 from ruinedfooocus.features.generation import mesh_face
 from ruinedfooocus.features.generation.mesh_tools_pipeline import _read_glb, _write_glb
+from ruinedfooocus.features.image_processing import face_finder
 
 
 class MeshFaceTests(unittest.TestCase):
@@ -40,6 +45,20 @@ class MeshFaceTests(unittest.TestCase):
         self.assertNotIn("4", prompt)
         self.assertEqual(outputs, ["face:save"])
         json.dumps(prompt)
+
+    def test_a_face_with_new_cracks_is_not_kept(self):
+        plain = Image.new("RGB", (400, 400), (240, 210, 195))
+        cracked = plain.copy()
+        for x in (180, 200, 220):
+            ImageDraw.Draw(cracked).line((x, 60, x, 340), fill=(20, 10, 10), width=2)
+        area = np.zeros((400, 400), bool)
+        area[50:350, 100:300] = True
+        with patch.object(face_finder, "find_faces", return_value=[(100, 50, 300, 350)]):
+            self.assertTrue(mesh_face.is_worse(plain, cracked, area))
+            self.assertFalse(mesh_face.is_worse(cracked, plain, area))
+            self.assertFalse(mesh_face.is_worse(plain, plain, area))
+        with patch.object(face_finder, "find_faces", return_value=[]):
+            self.assertTrue(mesh_face.is_worse(plain, plain, area))
 
     def test_only_the_colour_picture_changes(self):
         parts = [b"VERTICES", b"OLDCOLOUR", b"ROUGHNESS"]

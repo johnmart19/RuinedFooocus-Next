@@ -303,23 +303,16 @@ function disposeTree(root: Object3D) {
   });
 }
 
-/** Render ``url`` into ``canvas`` with orbit controls; resolves once the model shows. */
+/** Show a file's ``bytes`` in ``canvas`` with orbit controls; resolves once the model
+ * shows. ``url``: where the file is, for the pictures a glTF keeps beside it. */
 export async function mountViewer(
   canvas: HTMLCanvasElement,
+  bytes: ArrayBuffer,
   url: string,
   ext: string,
   isCancelled: () => boolean,
   shading: Shading = "painted",
 ): Promise<Viewer | null> {
-  let bytes: ArrayBuffer;
-  try {
-    const response = await fetch(url);
-    if (!response.ok) return null;
-    bytes = await response.arrayBuffer();
-  } catch {
-    return null;
-  }
-  if (isCancelled()) return null;
   const splat = SPLAT_FORMATS.has(ext) || (ext === "ply" && isGaussianPly(bytes));
 
   // Spark recommends no antialiasing for splats.
@@ -341,13 +334,17 @@ export async function mountViewer(
   if (!splat) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFSoftShadowMap;
+    // The model does not move: its shadow is drawn when the light or the view changes.
+    renderer.shadowMap.autoUpdate = false;
   }
 
   const scene = new Scene();
   const cleanups: Array<() => void> = [];
 
-  // Studio IBL reflections (RoomEnvironment) + 3-point studio lights.
-  if (!splat) {
+  // Studio IBL reflections (RoomEnvironment) + 3-point studio lights. The reflections are
+  // made when first needed: painted models show without them, and sooner.
+  const addReflections = () => {
+    if (splat || scene.environment) return;
     const pmrem = new PMREMGenerator(renderer);
     const room = new RoomEnvironment();
     const envTarget = pmrem.fromScene(room, 0.04);
@@ -358,7 +355,7 @@ export async function mountViewer(
       scene.environment = null;
       envTarget.dispose();
     });
-  }
+  };
   const hemi = new HemisphereLight(0xffffff, 0x2b303a, 0.65);
   scene.add(hemi);
   const keyLight = new DirectionalLight(0xfff8f0, 2.2);
@@ -383,7 +380,11 @@ export async function mountViewer(
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
 
+  // Drawn again only when something changed: a large model drawn 60 times a second takes
+  // the graphics card from a running generation.
+  let changed = true;
   const resize = () => {
+    changed = true;
     const width = canvas.clientWidth || 1;
     const height = canvas.clientHeight || 1;
     renderer.setSize(width, height, false);
@@ -450,7 +451,9 @@ export async function mountViewer(
   const center = emptyBox ? new Vector3() : box.getCenter(new Vector3());
   const rawMax = Math.max(size.x, size.y, size.z);
   if (!(Number.isFinite(rawMax) && rawMax > 0)) size.set(1, 1, 1);
-  const from = new Vector3(0.6, 0.4, 0.8).normalize();
+  // From the front and a little to the side: a character's face is seen at once
+  // (core/mesh_poster.py draws the card from here too).
+  const from = new Vector3(0.35, 0.18, 0.9).normalize();
   const distance = fitDistance(size.toArray(), from.toArray(), halfAngle);
   const home = center.clone().add(from.multiplyScalar(distance));
   camera.near = distance / 100;
@@ -538,10 +541,14 @@ export async function mountViewer(
     rimLight.color.setHex(p.rimColor);
     rimLight.intensity = p.rimInt;
     renderer.toneMappingExposure = p.exposure;
+    changed = true;
   };
   let current: Shading = shading;
   const setShading = (mode: Shading) => {
     current = mode;
+    changed = true;
+    renderer.shadowMap.needsUpdate = mode === "lit" || mode === "clay";
+    if (mode !== "painted") addReflections();
     if (shadowFloor) shadowFloor.visible = mode === "lit" || mode === "clay";
     mesh?.traverse((child) => {
       const part = child as Mesh;
@@ -567,12 +574,13 @@ export async function mountViewer(
         );
       }
       part.material = painted.get(part)!;
+      if ([part.material].flat().some((m) => m instanceof MeshStandardMaterial)) addReflections();
     });
   };
   setShading(shading);
   // First, before the model is freed: put its own materials back (freed with it).
   cleanups.unshift(() => {
-    setShading("lit");
+    for (const [part, material] of own) part.material = material;
     clayMat.dispose();
     wireMat.dispose();
     for (const [part, copy] of painted) {
@@ -590,7 +598,9 @@ export async function mountViewer(
   const memoryFull = gl.isContextLost() || gl.getError() === gl.OUT_OF_MEMORY;
 
   renderer.setAnimationLoop(() => {
-    controls.update();
+    // Splats are sorted by distance over several frames.
+    if (!controls.update() && !changed && !splat) return;
+    changed = false;
     renderer.render(scene, camera);
   });
   // Exports carry the file's own materials, whatever the view shows.

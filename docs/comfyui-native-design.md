@@ -368,14 +368,27 @@ The Editor's 3D mesh tools (`features/image_processing/mesh_tools.py` lists them
   a GPU, Sculta for such requests and ComfyUI on the CPU for the rest. A stopped job
   never falls back. The sidecar's `image_engine` records which engine ran.
 - **Around a 3D generation from one picture** (`features/generation/mesh_picture.py`, options
-  `rf.mesh_prepare` and `rf.mesh_colours`): the template's own background remover cuts out the
+  `rf.mesh_prepare`, `rf.mesh_sides` and `rf.mesh_colours`): the template's own background remover cuts out the
   figure; `ink_share` tells a drawing (0.09 and more) from a render or photo (up to 0.05), limit
   `INK`; FLUX.2 Klein redraws a drawing as a figurine and `in_colours_of` gives it the drawing's
-  colours on an even square ground. Afterwards `mesh_paint.py` finds the camera by comparing
-  outlines, bakes the picture onto the texture (`BakeTextureFromViews`) and learns from the
-  overlap how to correct the sides and back. Of a turnaround each side is prepared on its own
-  (`prepared_views`: front, side, back; the other side is mirrored) and the front is painted. A failed step is logged (`[3D] ...`) and left out;
+  colours on an even square ground. `other_sides` lets Klein draw the back and the side of a
+  character; when `_wrong_sides` finds nothing wrong, the job runs the multi-view workflow
+  (`MULTI_VIEW`) with the installed multi-view model instead, as for a turnaround, of which each
+  side is prepared on its own (`prepared_views`: front, side, back; the other side is
+  mirrored). Afterwards `mesh_paint.py` finds each side's camera by comparing outlines and bakes
+  the picture and a marker onto the texture (`BakeTextureFromViews`): the marker tells how much
+  of the picture arrived at each spot. The overlap teaches how to correct what no picture shows.
+  Last, `mesh_upright.py` turns a leaning figure upright. A failed step is logged (`[3D] ...`) and left out;
   the model is always kept. `mesh:paint` runs the second half alone.
+- **File size:** `core/mesh_compact.py` stores textures as JPEG (quality 93, full colour
+  resolution; part of glTF itself, no extension), metal, roughness and shadow at 2K. 3D quality
+  Best and tools run on its files keep PNG. Shapes are not compressed: Draco and meshopt are not
+  read by every program.
+- **`mesh:decimate`, `mesh:unwrap`:** `RFTextureFromMesh` (`backends/comfy/mesh_nodes.py`) looks
+  up each texel's nearest spot on the original that faces the same way. Pictures of the model
+  from outside would miss what no camera sees and hold a face in 200 pixels.
+- **`mesh:face`** compares the head before and after (`is_worse`: a face is found, no more thin
+  dark lines) and keeps the model when it got worse.
 - **Loose pieces** (`backends/comfy/mesh_nodes.py`, `RFKeepFigure`): Pixal3D sometimes fills
   points at the edge of its cube with nothing in the picture there. Pieces that are apart from
   the figure and lie outside its outline are removed before the fine shape is made. `use_seed`
@@ -614,7 +627,14 @@ way image models run through image templates.
   `model3dScene.ts`) loads glTF/GLB, OBJ, STL and PLY with three.js loaders and
   Gaussian splats (`.spz`, `.splat`, `.ksplat`, `.sog` and a `.ply` with Gaussian
   properties) with Spark; a `.ply` without faces is a point cloud. three.js and
-  Spark load only when a 3D result is shown.
+  Spark load only when a 3D result is shown. A GLB over 300,000 triangles or 20 MB is shown as
+  a light copy (200,000 triangles, 4K colours): `lightModel.worker.ts` makes it once with
+  meshoptimizer beside the page, `/api/v1/media/model-view` keeps it in `cache/3d-views`, and
+  the Gallery makes it ahead for the cards on screen. **Full detail** loads the file itself;
+  exports and downloads always use it. The view is drawn only when something changes.
+- **3D cards:** `core/mesh_poster.py` draws a model's picture on the processor when a job ends or
+  a card asks for it (`/api/v1/media/model-poster`), cached in `cache/3d-posters`. The page
+  draws only what the server cannot read (splats, compressed files).
 - **Image Editor workflows** (`GET /api/v1/editor/workflows`) give each workflow's
   `prompt`, `negative` and `mask`: the Editor shows the prompt boxes and mask tools
   only for workflows that read them (an upscaler that puts the source's

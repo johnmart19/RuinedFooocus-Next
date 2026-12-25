@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from ruinedfooocus.app import resource_monitor
-from ruinedfooocus.features.generation import comfy_templates as ct
+from ruinedfooocus.features.generation import comfy_templates as ct, mesh_picture
 
 NODES = {
     "94": "Trellis2UpsampleStage",
@@ -26,6 +26,7 @@ OPTIONS = [
             "241.smooth_iters",
             "186.target_face_count",
             "196.resolution",
+            "196.padding",
             "224.resolution",
             "233.resolution",
         )
@@ -58,6 +59,7 @@ class MeshQualityTests(unittest.TestCase):
                 "241.smooth_iters": 5,
                 "186.target_face_count": 3_000_000,
                 "196.resolution": 4096,
+                "196.padding": 3,
                 "224.resolution": 4096,
                 "233.resolution": 2048,
                 "Texture Resolution": 8192,
@@ -103,6 +105,21 @@ class MeshQualityTests(unittest.TestCase):
         self.assertTrue(prompt["316"]["inputs"]["value"])
         ct._select_switched_model(prompt, "319")
         self.assertFalse(prompt["316"]["inputs"]["value"])
+
+    def test_a_workflow_without_a_picture_step_still_runs_and_best_stays_lossless(self):
+        # Hunyuan3D: around() asks for the plain run with one value.
+        for level, packed in (("Standard", 1), ("Best", 0)):
+            job = ct.pipeline("mesh")
+            data = {ct.OPTIONS_KEY: {"mesh": {ct.MESH_QUALITY: level}}}
+            with (
+                patch.object(ct, "template_kind", return_value="3d"),
+                patch.object(mesh_picture, "around", lambda *given: given[3](None)),
+                patch.object(job, "_make", return_value=["model"]) as make,
+                patch.object(ct, "_compact_meshes") as compact,
+            ):
+                self.assertEqual(job.process(data), ["model"])
+            make.assert_called_once()
+            self.assertEqual(compact.call_count, packed)
 
     def test_a_turbo_switch_stays_as_the_user_set_it(self):
         prompt = {

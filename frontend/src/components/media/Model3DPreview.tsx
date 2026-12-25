@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Box, Download, Grid3x3, Paintbrush, RotateCcw, Sun } from "lucide-react";
+import { Box, Download, Grid3x3, Layers, Paintbrush, RotateCcw, Sun } from "lucide-react";
 
 import { apiFetch, mediaUrl } from "@/api/client";
 import { DownloadLink } from "@/components/media/DownloadLink";
@@ -7,6 +7,8 @@ import { RfSelect } from "@/components/RfSelect";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
 import { pathFromMediaUrl } from "@/lib/handoff";
+import { model3dPoster } from "@/lib/model3dPoster";
+import { modelFile, type ModelStep } from "@/lib/modelFile";
 import { useAppStore } from "@/stores/useAppStore";
 import type { LightPreset, MeshFormat, Shading, StudioRenderOptions, Viewer } from "./model3dScene";
 
@@ -79,6 +81,27 @@ const VIEWABLE = new Set([
   "sog",
 ]);
 
+/** The model's Gallery picture, until the model itself can be turned. */
+function WaitingPicture({ path, url, ext }: { path: string; url: string; ext: string }) {
+  const [src, setSrc] = useState<string | null>(() => mediaUrl(path, { thumb: true }));
+  const [asked, setAsked] = useState(false);
+  if (!src) return null;
+  return (
+    <img
+      src={src}
+      alt=""
+      onError={() => {
+        setSrc(null);
+        // Not made yet. Other formats would be opened twice for it.
+        if (asked || (ext !== "glb" && ext !== "stl")) return;
+        setAsked(true);
+        void model3dPoster(path, url, path).then(setSrc);
+      }}
+      className="absolute inset-0 h-full w-full object-contain opacity-60"
+    />
+  );
+}
+
 /** Orbitable three.js preview of a 3D result; other formats get a download card. */
 export function Model3DPreview({
   url,
@@ -143,7 +166,13 @@ export function Model3DPreview({
     url: string;
     count: Count | null;
     memoryFull?: boolean;
+    /** The light copy is shown, not the file itself. */
+    light?: boolean;
   } | null>(null);
+  const [step, setStep] = useState<{ name: ModelStep; share: number } | null>(null);
+  // The file whose own triangles and pictures were asked for.
+  const [fullFor, setFullFor] = useState("");
+  const full = fullFor === resolved;
   const [freeing, setFreeing] = useState(false);
   // Bumped by Try again to mount the viewer once more.
   const [attempt, setAttempt] = useState(0);
@@ -193,20 +222,32 @@ export function Model3DPreview({
     const canvas = canvasRef.current;
     if (!viewable || !canvas) return;
     let cancelled = false;
-    import("./model3dScene")
-      .then(({ mountViewer }) =>
-        mountViewer(canvas, resolved, ext, () => cancelled, savedShading()),
-      )
-      .then((viewer) => {
+    setStep(null);
+    const watch = (name: ModelStep, share: number) => {
+      if (!cancelled) setStep({ name, share });
+    };
+    Promise.all([modelFile(resolved, filePath || "", ext, watch, full), import("./model3dScene")])
+      .then(async ([file, { mountViewer }]) => {
+        if (cancelled) return;
+        const viewer = await mountViewer(
+          canvas,
+          file.bytes,
+          resolved,
+          ext,
+          () => cancelled,
+          savedShading(),
+        );
         if (cancelled) {
           viewer?.dispose();
           return;
         }
         viewerRef.current = viewer;
+        const own = file.light && file.triangles;
         setLoaded({
           url: resolved,
-          count: viewer ? viewer.count : null,
+          count: viewer && own ? { value: own, unit: "triangles" } : (viewer?.count ?? null),
           memoryFull: viewer?.memoryFull,
+          light: file.light,
         });
       })
       .catch(() => {
@@ -217,7 +258,7 @@ export function Model3DPreview({
       viewerRef.current?.dispose();
       viewerRef.current = null;
     };
-  }, [resolved, ext, viewable, attempt]);
+  }, [resolved, filePath, ext, viewable, attempt, full]);
 
   const current = loaded?.url === resolved ? loaded : null;
   const failed = current !== null && current.count === null;
@@ -284,13 +325,31 @@ export function Model3DPreview({
       >
         <canvas
           // A closed viewer gives its WebGL context back for good: each one needs a new canvas.
-          key={`${attempt}:${resolved}`}
+          key={`${attempt}:${full}:${resolved}`}
           ref={canvasRef}
           className={`block w-full ${fill ? "h-full" : "h-[22rem]"} cursor-grab active:cursor-grabbing touch-none`}
         />
         {!current && (
-          <div className="absolute inset-0 flex items-center justify-center text-xs text-[var(--rf-text-muted)]">
-            {t("Loading 3D preview...")}
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-xs text-white">
+            {filePath && <WaitingPicture key={filePath} path={filePath} url={url} ext={ext} />}
+            <div
+              className="absolute inset-x-0 bottom-0 space-y-1.5 bg-black/60 px-3 py-2"
+              role="status"
+            >
+              <div>
+                {step?.name === "make"
+                  ? t("Preparing a light copy for viewing (only once)...")
+                  : t("Loading 3D preview...")}
+              </div>
+              {step && (
+                <div className="h-1 overflow-hidden rounded-full bg-white/20">
+                  <div
+                    className="h-full bg-[var(--rf-accent)]"
+                    style={{ width: `${Math.round(step.share * 100)}%` }}
+                  />
+                </div>
+              )}
+            </div>
           </div>
         )}
         {current?.memoryFull && (
@@ -369,7 +428,7 @@ export function Model3DPreview({
                   label: `${item.label} · ${item.apps.slice(0, 3).join(", ")}`,
                   group: "For Blender, Unity and other 3D apps",
                 })),
-                ...(current?.count && current.count.unit !== "splats"
+                ...(current?.count && current.count.unit !== "splats" && !current.light
                   ? EXPORT_FORMATS.filter(
                       (format) =>
                         format !== ext && !serverList.some((item) => item.format === format),
@@ -465,6 +524,23 @@ export function Model3DPreview({
                       ? t("Clay")
                       : t("Wireframe")}
               </span>
+            </button>
+          )}
+          {(current?.light || (full && current)) && (
+            <button
+              type="button"
+              aria-pressed={full}
+              onClick={() => {
+                setLoaded(null);
+                setFullFor(full ? "" : resolved);
+              }}
+              title={t(
+                "You are looking at a light copy, which loads fast. Exports and Download always use the full model.",
+              )}
+              className={`rf-btn-secondary min-h-8 px-2.5 text-xs inline-flex items-center gap-1.5 cursor-pointer ${full ? "text-[var(--rf-accent)]" : ""}`}
+            >
+              <Layers className="w-3 h-3" />
+              <span>{t("Full detail")}</span>
             </button>
           )}
           <button

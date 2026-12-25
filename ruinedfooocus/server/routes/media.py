@@ -130,7 +130,7 @@ def get_media_file(
             if thumb_path.is_file():
                 return FileResponse(str(thumb_path))
     if thumb and resolved.suffix.lower() in media_files.MODEL_3D_SUFFIXES:
-        # A 3D model's picture, rendered once by the window; 404 until then.
+        # A 3D model's picture; 404 until it is made (/model-poster).
         import ruinedfooocus.app.state as shared
         from ruinedfooocus.core.cache_contract import configured_cache_root
 
@@ -175,6 +175,71 @@ def get_media_file(
         shown = display_image(resolved, configured_cache_root(shared.path_manager))
         return FileResponse(str(shown), headers={"Vary": "Sec-Fetch-Dest"})
     return FileResponse(str(resolved))
+
+
+class ModelRequest(BaseModel):
+    path: str
+
+
+def _model_file(path: str) -> tuple[Path, Path]:
+    """(the 3D file, RF's cache folder) of a request."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+
+    resolved = _resolve_allowed_file(path)
+    if resolved.suffix.lower() not in media_files.MODEL_3D_SUFFIXES:
+        raise HTTPException(400, "This is not a 3D model.")
+    return resolved, configured_cache_root(shared.path_manager)
+
+
+@router.post("/model-poster", dependencies=[Depends(require_auth)])
+def make_model_poster(body: ModelRequest):
+    """Draw the still picture of a 3D model for its Gallery card, when there is none.
+    ``made`` is false for a file the page has to draw itself (a Gaussian splat)."""
+    return {"made": media_files.make_model3d_poster(*_model_file(body.path)) is not None}
+
+
+@router.get("/model-view", dependencies=[Depends(require_auth)])
+def model_view(path: str = Query(...)):
+    """How large a 3D model is, and whether a light copy for looking at it is ready."""
+    source, cache = _model_file(path)
+    light = media_files.model3d_view_path(source, cache)
+    ready = light is not None and light.is_file()
+    return {**media_files.model3d_facts(source), "ready": ready}
+
+
+@router.get("/model-view/file", dependencies=[Depends(require_auth)])
+def model_view_file(path: str = Query(...)):
+    """The light copy itself."""
+    light = media_files.model3d_view_path(*_model_file(path))
+    if light is None or not light.is_file():
+        raise HTTPException(404, "There is no light copy of this 3D model yet.")
+    return FileResponse(str(light), media_type="model/gltf-binary")
+
+
+@router.post("/model-view", dependencies=[Depends(require_auth)])
+async def save_model_view(request: Request, path: str = Query(...)):
+    """Keep the light copy the page made of a large GLB. The file itself never changes."""
+    import os
+
+    source, cache = _model_file(path)
+    if source.suffix.lower() != ".glb":
+        raise HTTPException(400, "Light copies are kept only for GLB files.")
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise HTTPException(413, "This light copy is too large.")
+    if data[:4] != b"glTF" or int.from_bytes(data[8:12], "little") != len(data):
+        raise HTTPException(400, "This is not a whole GLB file.")
+    target = media_files.model3d_view_path(source, cache)
+    if target is None:
+        raise HTTPException(404, "File not found.")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(f"{target.name}.{uuid.uuid4().hex}.tmp")
+    temporary.write_bytes(data)
+    os.replace(temporary, target)
+    return {"saved": True}
 
 
 class PosterRequest(BaseModel):

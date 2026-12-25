@@ -4398,19 +4398,24 @@ def _options(template_id):
 
 # The workflows compute a fine shape, then rebuild it at 768 with 20 rounds of smoothing:
 # hair, lace and buckles melt. These levels keep what was computed. The values belong to
-# (node class, input); the texture size is an input the template author promoted.
+# (node class, input); the texture size is an input the template author promoted. High
+# leaves fine relief to the normal map: half a million triangles look the same as two
+# million and open anywhere.
 MESH_OWN = "rf.mesh_"  # RF's own 3D options: not inputs of a node.
 MESH_QUALITY = MESH_OWN + "quality"
 _FINE = {
     ("RemeshMesh", "resolution"): 1536,
     ("RemeshMesh", "smooth_iters"): 6,
     ("UnwrapMesh", "resolution"): 4096,
+    # Between the islands of an 8K texture 6 pixels, not 2: seen from afar a model showed
+    # its neighbours' colours as dots along the seams.
+    ("UnwrapMesh", "padding"): 3,
     ("BakeNormalMapFromMesh", "resolution"): 4096,
     ("BakeAmbientOcclusion", "resolution"): 2048,
 }
 MESH_QUALITIES = {
     "Standard": {},
-    "High": {**_FINE, ("DecimateMesh", "target_face_count"): 2_000_000, "texture": 8192},
+    "High": {**_FINE, ("DecimateMesh", "target_face_count"): 500_000, "texture": 8192},
     "Best": {
         **_FINE,
         ("Trellis2UpsampleStage", "target_resolution"): 2048,
@@ -4427,9 +4432,9 @@ MESH_QUALITY_OPTION = {
     "default": "High",
     "choices": list(MESH_QUALITIES),
     "info": (
-        "High and Best keep fine details such as hair and buckles, with 2 or 3 million "
-        "triangles and an 8K texture. They take 5 to 6 minutes and make files of about 150 MB. "
-        "Values you set below are kept."
+        "High keeps fine details such as hair and buckles in a file of about 40 MB. Best is "
+        "for sculpting and printing: 3 million triangles and lossless textures, about 200 MB. "
+        "Both take 5 to 7 minutes. Values you set below are kept."
     ),
     "advanced": False,
 }
@@ -7509,25 +7514,37 @@ class pipeline:
         if kind == "3d":
             from ruinedfooocus.features.generation import mesh_picture
 
-            return mesh_picture.around(
+            results = mesh_picture.around(
                 self.template_id,
                 gen_data,
                 callback,
-                lambda picture, views: self._make(gen_data, callback, picture, views),
+                lambda *given: self._make(gen_data, callback, *given),
             )
+            chosen = (gen_data.get(OPTIONS_KEY) or {}).get(self.template_id) or {}
+            if chosen.get(MESH_QUALITY) != "Best":
+                _compact_meshes(results)
+            return results
         return self._make(gen_data, callback)
 
-    def _make(self, gen_data, callback, picture=None, views=None):
+    def _make(self, gen_data, callback, picture=None, views=None, other=None):
         """Runs the template; ``picture`` stands in for the source, which the result names,
-        and ``views`` for the sides found in it."""
+        and ``views`` for the sides found in it. ``other``: (name, path) of the multi-view
+        model that builds from them, when the job's own takes one picture."""
         from ruinedfooocus.features.generation import mesh_picture
 
         _ask_again(gen_data)
         given = {"input_image": picture, mesh_picture.VIEWS: views} if picture else {}
+        template, model = self.template_id, self.model_path
+        if other:
+            chosen = (gen_data.get(OPTIONS_KEY) or {}).get(template) or {}
+            template, model = mesh_picture.MULTI_VIEW, other[1]
+            given |= {
+                WORKFLOW_KEY: template,
+                "base_model_name": other[0],
+                OPTIONS_KEY: {template: chosen},
+            }
         with staged_sources({**gen_data, **given} if given else gen_data) as data:
-            prompt, outputs = build(
-                self.template_id, self.model_path, data, self.loras, self.components
-            )
+            prompt, outputs = build(template, model, data, self.loras, self.components)
             # Saved settings name what the workflow ran, so Reuse reproduces it. The passes
             # RF adds (Hires Fix, the refiner, a depth map) have settings of their own.
             used = sampling_used({k: n for k, n in prompt.items() if not k.startswith("rf:")})
@@ -7886,6 +7903,18 @@ def _mesh_of(prompt, loader_key):
     key = f"rf-mesh-{loader_key}"
     prompt[key] = {"class_type": "Get3DComponents", "inputs": {"model_3d": [loader_key, 0]}}
     return key
+
+
+def _compact_meshes(results):
+    """Smaller texture pictures in finished GLB files."""
+    from ruinedfooocus.features.generation import mesh_tools_pipeline
+
+    for one in results:
+        path = Path(getattr(one, "path", ""))
+        if getattr(one, "kind", None) == "3d" and path.suffix.lower() == ".glb":
+            mesh_tools_pipeline.pack(path)
+            if "file_size" in one.info:
+                one.info["file_size"] = path.stat().st_size
 
 
 class pipeline_as_is(pipeline):

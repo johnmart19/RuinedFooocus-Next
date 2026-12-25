@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import numpy as np
 
 CELL = 1024
+FILLED = 1 / 1.1  # Of a cell: the margin multi-view 3D models were trained with.
 VIEWS = ("front", "left", "back", "right")
 
 
@@ -208,11 +209,13 @@ def compose_sheet(views, cell=CELL):
     line, each on its own background color for the background remover."""
     from PIL import Image
 
-    tall = round(cell * 0.95)
+    tall = round(cell * FILLED)
+    # One height for every side: arms stretched out are wider than the figure is tall.
+    tall = round(tall * min(1.0, *(view.height / view.width for view in views.values())))
     sheet = Image.new("RGB", (cell * len(VIEWS), cell))
     for index, name in enumerate(VIEWS):
         view = views[name]
-        factor = min(tall / view.height, tall / view.width)
+        factor = tall / view.height
         size = (max(1, round(view.width * factor)), max(1, round(view.height * factor)))
         part = view.resize(size, Image.Resampling.LANCZOS)
         edge = np.asarray(part)[:4].reshape(-1, 3)

@@ -53,7 +53,8 @@ open work are in [desktop app status](docs/tauri-migration.md). RuinedFooocus-Ne
   for. Put several characters in one picture, each on its own side with its own text, or
   change a LoRA's strength while the picture is made (**Scheduled LoRA**).
 - **3D characters**: give Pixal3D a drawing or photo of a character. RF turns a drawing into a
-  figurine first and paints the finished model in the picture's colours. A picture that shows
+  figurine first, draws the back and the side to match, and paints the finished model in the
+  picture's colours. A picture that shows
   all sides works too: RF finds the front, side and back. **3D quality** sets the detail, and **Redraw the
   face** repairs smeared eyes.
 - **Edit & Inpaint** for images, and **Process** tabs for video, 3D and audio: run any ComfyUI workflow on the current image (edit, inpaint with a

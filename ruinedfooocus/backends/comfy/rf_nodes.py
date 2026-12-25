@@ -1047,6 +1047,8 @@ NODE_CLASS_MAPPINGS = {
     "RFMatchSides": RFMatchSides,
     "RFKeepDetail": RFKeepDetail,
     "RFKeepFigure": mesh_nodes.RFKeepFigure,
+    "RFTextureFromMesh": mesh_nodes.RFTextureFromMesh,
+    "RFPaintedTexture": mesh_nodes.RFPaintedTexture,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     "RFSaveImage": "Finished pictures for RuinedFooocus",
@@ -1060,6 +1062,8 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "RFFaceDetail": "Refine faces (RuinedFooocus)",
     "RFKeepDetail": "Edit with the original's detail (RuinedFooocus)",
     "RFKeepFigure": "3D shape without pieces outside the picture (RuinedFooocus)",
+    "RFPaintedTexture": "Texture in the colours of the pictures (RuinedFooocus)",
+    "RFTextureFromMesh": "Textures of another mesh of the same shape (RuinedFooocus)",
     "RFMatchSides": "Outpainted sides in the picture's tone (RuinedFooocus)",
 }
 

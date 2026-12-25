@@ -12,6 +12,7 @@ import itertools
 import json
 import os
 from pathlib import Path
+import threading
 
 VIDEO_SUFFIXES = frozenset({".mp4", ".webm", ".mov", ".mkv"})
 AUDIO_SUFFIXES = frozenset({".flac", ".mp3", ".opus", ".ogg", ".wav", ".m4a"})
@@ -25,6 +26,7 @@ MIDI_SUFFIXES = frozenset({".mid", ".midi"})
 # Video, audio, MIDI and 3D results are indexed in the Library with a <file>.json sidecar.
 LIBRARY_SUFFIXES = VIDEO_SUFFIXES | AUDIO_SUFFIXES | MIDI_SUFFIXES | MODEL_3D_SUFFIXES
 SIDECAR = ".json"
+_POSTER_LOCK = threading.Lock()
 
 
 def suffix_kind(path) -> str:
@@ -79,12 +81,41 @@ def sidecar(path) -> Path:
     return path.with_name(path.name + SIDECAR)
 
 
+# What must be free on the drive of the results before a job starts.
+RESULT_ROOM_BYTES = 64 * 1024**2
+
+
+def require_result_room(folder):
+    """A job whose result cannot be saved would work for nothing: say so before it starts."""
+    import errno
+    import shutil
+
+    from ruinedfooocus.core.task_errors import full_disk_text
+
+    try:
+        free = shutil.disk_usage(folder).free
+    except (OSError, TypeError):
+        return  # Not known: saving tells.
+    if free < RESULT_ROOM_BYTES:
+        raise OSError(errno.ENOSPC, full_disk_text())
+
+
+def flush_result(path):
+    """Send a finished result to the disk now: after a power cut a picture already seen on
+    the page was a file of zeros."""
+    try:
+        with Path(path).open("r+b") as file:
+            os.fsync(file.fileno())
+    except OSError:  # Saved all the same; the system writes it in its own time.
+        pass
+
+
 def write_parameters(path, parameters: dict) -> Path:
-    """Store a result's settings beside it, atomically."""
+    """Store a result's settings beside it, whole or not at all."""
+    from ruinedfooocus.core.config_io import save_bytes
+
     target = sidecar(path)
-    temporary = target.with_name(target.name + ".tmp")
-    temporary.write_text(json.dumps(parameters, ensure_ascii=False), encoding="utf-8")
-    os.replace(temporary, target)
+    save_bytes(target, json.dumps(parameters, ensure_ascii=False).encode("utf-8"))
     return target
 
 
@@ -163,9 +194,7 @@ def poster(path):
     return None
 
 
-def model3d_poster_path(path, cache_root) -> Path | None:
-    """Where the still picture of a 3D model is kept in RF's cache (one per file
-    version). The window renders it once with its 3D viewer and sends it."""
+def _model3d_key(path, kind) -> str | None:
     import hashlib
 
     path = Path(path)
@@ -173,10 +202,77 @@ def model3d_poster_path(path, cache_root) -> Path | None:
         status = path.stat()
     except OSError:
         return None
-    key = hashlib.sha256(
-        f"{path.resolve()}|{status.st_size}|{status.st_mtime_ns}".encode()
-    ).hexdigest()[:32]
-    return Path(cache_root) / "3d-posters" / f"{key}.webp"
+    text = f"{path.resolve()}|{status.st_size}|{status.st_mtime_ns}|{kind}"
+    return hashlib.sha256(text.encode()).hexdigest()[:32]
+
+
+def model3d_poster_path(path, cache_root) -> Path | None:
+    """Where the still picture of a 3D model is kept in RF's cache (one per file
+    version)."""
+    key = _model3d_key(path, "picture 2")
+    return key and Path(cache_root) / "3d-posters" / f"{key}.webp"
+
+
+def model3d_view_path(path, cache_root) -> Path | None:
+    """Where the light copy of a 3D model for looking at is kept in RF's cache. The page
+    makes it once (lib/lightModel.ts) and sends it."""
+    key = _model3d_key(path, "view 2")
+    return key and Path(cache_root) / "3d-views" / f"{key}.glb"
+
+
+def make_model3d_poster(path, cache_root) -> Path | None:
+    """The still picture of a 3D model, drawn now when there is none yet; None for a file
+    this cannot read (a splat, a compressed GLB): the page draws those."""
+    from ruinedfooocus.core import mesh_poster
+
+    target = model3d_poster_path(path, cache_root)
+    if target is None or target.is_file():
+        return target
+    if Path(path).suffix.lower() not in mesh_poster.SUFFIXES:
+        return None
+    with _POSTER_LOCK:  # One at a time: a large model takes a few hundred MB.
+        if target.is_file():
+            return target
+        try:
+            image = mesh_poster.draw(path)
+        except Exception as error:
+            print(f"[3D] No picture of {Path(path).name}: {error}", flush=True)
+            return None
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_name(target.name + ".tmp")
+        image.save(temporary, format="WEBP", quality=88)
+        os.replace(temporary, target)
+    return target
+
+
+# From here on a GLB is looked at through a light copy: the page would stop while it reads
+# millions of triangles and large pictures.
+HEAVY_TRIANGLES, HEAVY_BYTES = 300_000, 20_000_000
+
+
+def model3d_facts(path) -> dict:
+    """{size, triangles, heavy} of a 3D file; only a GLB's description is read."""
+    import json
+
+    path = Path(path)
+    size, triangles = path.stat().st_size, None
+    if path.suffix.lower() == ".glb":
+        try:
+            with path.open("rb") as file:
+                head = file.read(20)
+                if head[:4] == b"glTF":
+                    document = json.loads(file.read(int.from_bytes(head[12:16], "little")))
+                    triangles = 0
+                    for mesh in document.get("meshes") or []:
+                        for part in mesh.get("primitives") or []:
+                            if part.get("mode", 4) != 4:
+                                continue
+                            corners = part.get("indices", part["attributes"]["POSITION"])
+                            triangles += document["accessors"][corners]["count"] // 3
+        except (OSError, ValueError, KeyError, IndexError, TypeError):
+            triangles = None
+    heavy = bool(triangles) and (triangles > HEAVY_TRIANGLES or size > HEAVY_BYTES)
+    return {"size": size, "triangles": triangles, "heavy": heavy}
 
 
 def poster_file(path, cache_root) -> Path | None:

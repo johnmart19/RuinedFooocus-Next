@@ -1,4 +1,4 @@
-"""RF's node for 3D workflows that build a model from one picture."""
+"""RF's nodes for 3D models."""
 
 
 class RFKeepFigure:
@@ -67,6 +67,227 @@ class RFKeepFigure:
         data = voxel.data.clone()
         data[0][torch.from_numpy(lost[parts]).to(data.device)] = 0
         return (type(voxel)(data),)
+
+
+class RFTextureFromMesh:
+    """The textures of one mesh on the UV layout of another of the same shape.
+
+    Every texel looks up the nearest spot of the old surface and takes its colour there.
+    Baking from pictures of the model instead (Bake Texture From Views) shows a face 200
+    pixels wide and leaves guesses where no camera looks: under arms, behind hair."""
+
+    CATEGORY = "RuinedFooocus/3d"
+    RETURN_TYPES = ("IMAGE", "IMAGE", "IMAGE")
+    RETURN_NAMES = ("base_color", "metallic", "roughness")
+    FUNCTION = "transfer"
+    SAMPLES = 1_500_000  # Points on the old surface, at least one for each triangle.
+    NEAR = 6  # Points looked at for each texel.
+    BATCH = 2_000_000
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "mesh": ("MESH",),
+                "source": ("MESH",),
+                "resolution": ("INT", {"default": 4096, "min": 64, "max": 8192}),
+            }
+        }
+
+    def transfer(self, mesh, source, resolution):
+        import torch
+
+        v, f, _colors, uvs, _normals = _arrays(mesh)
+        if uvs is None:
+            raise ValueError("The new mesh has no UV layout.")
+        old_v, old_f, old_colors, old_uvs, _ = _arrays(source)
+        pictures = {}
+        if old_uvs is not None:
+            for name in ("texture", "metallic_roughness"):
+                value = getattr(source, name, None)
+                if value is not None:
+                    pictures[name] = value[0].float().cpu()
+        texels, triangle, share, covered = _spots(v, f, uvs, resolution)
+        lookup = _Surface(old_v, old_f, self.SAMPLES)
+        normals = _directions(v, f)
+        base = torch.ones(len(triangle), 3)
+        rough = torch.zeros(len(triangle), 3)
+        for start in range(0, len(triangle), self.BATCH):
+            part = slice(start, start + self.BATCH)
+            corners = f[triangle[part]]
+            points = (v[corners] * share[part][..., None]).sum(1)
+            face, weights = lookup.nearest(points, normals[triangle[part]], self.NEAR)
+            if old_colors is not None:
+                base[part] = _mixed(old_colors[:, :3], old_f[face], weights)
+            if pictures:
+                uv = _mixed(old_uvs, old_f[face], weights)
+                if "texture" in pictures:
+                    base[part] *= _sampled(pictures["texture"], uv)
+                if "metallic_roughness" in pictures:
+                    rough[part] = _sampled(pictures["metallic_roughness"], uv)
+        colour, other = (_filled(values, texels, covered) for values in (base, rough))
+        grey = lambda channel: other[..., channel : channel + 1].expand(-1, -1, 3)[None]  # noqa: E731
+        return colour[None], grey(2), grey(1)
+
+
+class RFPaintedTexture:
+    """A model's texture with the colours of the pictures baked onto it
+    (features/generation/mesh_paint.py). As a node, because the bakes stay in memory:
+    writing and reading ten 8K pictures took longer than all the rest."""
+
+    CATEGORY = "RuinedFooocus/3d"
+    RETURN_TYPES = ("IMAGE",)
+    FUNCTION = "paint"
+    SIDES = 4
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        view = {"picture": ("IMAGE",), "marker": ("IMAGE",), "seen": ("MASK",)}
+        views = {f"{name}_{i}": kind for i in range(cls.SIDES) for name, kind in view.items()}
+        return {"required": {"texture": ("IMAGE",)}, "optional": views}
+
+    def paint(self, texture, **given):
+        import cv2
+        import numpy as np
+        import torch
+
+        from ruinedfooocus.features.generation import mesh_paint
+
+        def pixels(tensor):
+            return (tensor[0].clamp(0, 1) * 255 + 0.5).to(torch.uint8).cpu().numpy()
+
+        old = pixels(texture[..., :3])
+        size = given["picture_0"].shape[1]
+        if len(old) != size:  # Baked smaller for want of memory.
+            old = cv2.resize(old, (size, size), interpolation=cv2.INTER_AREA)
+        views = []
+        for index in range(self.SIDES):
+            if given.get(f"picture_{index}") is None:
+                continue
+            share = mesh_paint.arrived(old, pixels(given[f"marker_{index}"]))
+            views.append((pixels(given[f"picture_{index}"]), share, pixels(given[f"seen_{index}"])))
+        result = mesh_paint.recoloured(old, views)
+        return (torch.from_numpy(result.astype(np.float32) / 255)[None],)
+
+
+def _arrays(mesh):
+    """(corners, triangles, colours, UVs, normals) of a mesh as tensors on the processor."""
+    from comfy_extras.nodes_save_3d import get_mesh_batch_item
+
+    v, f, *rest = get_mesh_batch_item(mesh, 0)
+    return (
+        v.float().cpu(),
+        f.long().cpu(),
+        *(None if value is None else value.float().cpu() for value in rest),
+    )
+
+
+def _directions(v, f):
+    """The way each triangle faces."""
+    import torch
+
+    a, b, c = v[f].unbind(1)
+    return torch.nn.functional.normalize(torch.linalg.cross(b - a, c - a), dim=1, eps=1e-20)
+
+
+def _mixed(values, corners, weights):
+    return (values[corners] * weights[..., None]).sum(1)
+
+
+def _sampled(picture, uv):
+    """The picture's colours at these UVs, between its pixels."""
+    import torch
+
+    size = picture.shape[:2]
+    grid = (uv * 2 - 1).view(1, 1, -1, 2)
+    if min(size) < 2:
+        return picture[0, 0].expand(len(uv), -1)[:, :3]
+    return torch.nn.functional.grid_sample(
+        picture[..., :3].permute(2, 0, 1)[None], grid, align_corners=False, padding_mode="border"
+    )[0, :, 0].T
+
+
+def _spots(v, f, uvs, resolution):
+    """The covered texels of a UV layout: (their numbers, triangles, weights, the mask)."""
+    from ruinedfooocus.backends.comfy import uv_raster
+
+    triangle, share, covered = uv_raster.rasterize(f.numpy(), uvs.numpy(), resolution)
+    covered = covered.cpu()
+    texels = covered.view(-1).nonzero().squeeze(1)
+    return texels, triangle.cpu().view(-1)[texels], share.cpu().view(-1, 3)[texels], covered
+
+
+def _filled(values, texels, covered):
+    """The texture with every texel outside the layout's islands in the nearest colour: a
+    mesh seen from afar mixes in what lies beside an island."""
+    import cv2
+    import numpy as np
+    import torch
+
+    size = covered.shape[0]
+    whole = torch.zeros(size * size, 3)
+    whole[texels] = values.clamp(0, 1)
+    empty = (~covered).numpy().astype(np.uint8)
+    _far, label = cv2.distanceTransformWithLabels(
+        empty, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL
+    )
+    owner = np.zeros(int(label.max()) + 1, np.int64)
+    flat = label.reshape(-1)
+    own = texels.numpy()
+    owner[flat[own]] = own
+    return whole[torch.from_numpy(owner[flat])].view(size, size, 3)
+
+
+class _Surface:
+    """Finds the nearest spot on a mesh, by points spread over its triangles."""
+
+    def __init__(self, v, f, samples):
+        import numpy as np
+        import torch
+        from scipy.spatial import KDTree
+
+        self.v, self.f, self.normals = v, f, _directions(v, f)
+        a, b, c = v[f].unbind(1)
+        area = torch.linalg.cross(b - a, c - a).norm(dim=1)
+        count = (area / area.sum().clamp_min(1e-20) * samples).ceil().clamp(1, samples).long()
+        self.triangle = torch.repeat_interleave(torch.arange(len(f)), count)
+        # Evenly spread (the R2 sequence); a triangle's only point is its middle.
+        step = torch.arange(len(self.triangle), dtype=torch.float64)
+        s, t = (step * 0.7548776662466927) % 1, (step * 0.5698402909980532) % 1
+        over = s + t > 1
+        s, t = torch.where(over, 1 - s, s), torch.where(over, 1 - t, t)
+        weights = torch.stack([s, t, 1 - s - t], 1).float()
+        weights[count[self.triangle] == 1] = 1 / 3
+        points = _mixed(v, f[self.triangle], weights)
+        self.tree = KDTree(points.numpy().astype(np.float32))
+
+    def nearest(self, points, normals, near):
+        """(triangle, weights) of the nearest spot whose surface faces the same way: a
+        thin cloth's inside lies as near as its outside."""
+        import os
+        import torch
+
+        workers = max(1, (os.cpu_count() or 4) - 4)  # The desktop keeps a few.
+        _far, found = self.tree.query(points.numpy(), k=near, workers=workers)
+        face = self.triangle[torch.from_numpy(found)]  # [points, near]
+        a, b, c = self.v[self.f[face]].unbind(2)
+        ab, ac, ap = b - a, c - a, points[:, None] - a
+        d00, d01, d11 = (ab * ab).sum(-1), (ab * ac).sum(-1), (ac * ac).sum(-1)
+        d20, d21 = (ap * ab).sum(-1), (ap * ac).sum(-1)
+        size = d00 * d11 - d01 * d01
+        whole = size.abs() > 1e-24
+        size = torch.where(whole, size, torch.ones_like(size))
+        s = torch.where(whole, (d11 * d20 - d01 * d21) / size, torch.full_like(size, 1 / 3))
+        t = torch.where(whole, (d00 * d21 - d01 * d20) / size, torch.full_like(size, 1 / 3))
+        weights = torch.stack([1 - s - t, s, t], -1).clamp_min(0)
+        weights /= weights.sum(-1, keepdim=True)
+        spot = (torch.stack([a, b, c], -2) * weights[..., None]).sum(-2)
+        far = (spot - points[:, None]).norm(dim=-1)
+        away = (self.normals[face] * normals[:, None]).sum(-1) < 0.2
+        reach = far.min(1, keepdim=True).values
+        best = (far + away * (reach + far.max(1, keepdim=True).values)).argmin(1)
+        row = torch.arange(len(points))
+        return face[row, best], weights[row, best]
 
 
 def keep_figure(prompt):

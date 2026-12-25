@@ -16,6 +16,9 @@ const GROUP_TITLES: Record<string, string> = {
 
 const OPTION_LABELS: Record<string, string> = {
   "rf.mesh_quality": "3D quality",
+  "rf.mesh_prepare": "Prepare drawings",
+  "rf.mesh_sides": "Draw the other sides first",
+  "rf.mesh_colours": "Match the picture's colours",
 };
 
 /** "18:11.sampling_mode.temperature" → "Sampling mode temperature"; "speed" → "Speed". */
@@ -60,7 +63,10 @@ export function SettingsList({ meta }: { meta: Meta }) {
   for (const [group, values] of Object.entries(options || {})) {
     const shown = Object.entries(values || {})
       .filter(([, value]) => present(value) && typeof value !== "object")
-      .map(([name, value]): [string, string] => [readableOption(name), String(value)]);
+      .map(([name, value]): [string, string] => [
+        OPTION_LABELS[name] ? t(OPTION_LABELS[name]) : readableOption(name),
+        String(value),
+      ]);
     if (shown.length) sections.push({ title: GROUP_TITLES[group] || "", rows: shown });
   }
   for (const section of sections.filter((item) => !item.title)) rows.push(...section.rows);

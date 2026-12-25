@@ -126,8 +126,8 @@ def graph(
 ) -> tuple[dict, list[str]]:
     """The ComfyUI prompt for a tool on the staged model file, and its output nodes.
 
-    Decimate and Unwrap keep the model's look: the textured original is rendered from
-    cameras all around and baked onto the new UV layout, and its surface detail is
+    Decimate and Unwrap keep the model's look: each spot of the new UV layout takes the
+    colour of the nearest spot of the original, and the original's surface detail is
     baked into a normal map and ambient occlusion, as a game-ready asset is made.
     ``textured``: the source's colours to keep ("pbr", "texture", "vertex" or None)."""
     prompt = {}
@@ -219,62 +219,23 @@ def _optimized(prompt, name, original, values, triangles, textured, pbr_constant
     )
     if not baking:
         return _saved(prompt, low, crease_angle=crease_angle)
-    # Cameras all around the original (eight around it, one above, one below).
-    cameras = _node(
-        prompt,
-        "cameras",
-        "CreateCameraOrbit",
-        camera_info=original,
-        count=8,
-        yaw=360.0,
-        pitch=0.0,
-        poles="top and bottom",
-        start_yaw=0.0,
-        start_pitch=0.0,
-    )
-    view = min(resolution, 2048)
-    # Metallic, roughness and ambient occlusion carry little fine detail: baking them at
-    # 1024 (AO with 32 rays) cut a 142k-triangle optimize on the GPU from 331 s to
-    # about 110 s, with colour and normals still at full resolution.
+    # Metallic, roughness and ambient occlusion carry little fine detail: baking the
+    # shadows at 1024 with 32 rays is several times faster.
     detail = min(resolution, 1024)
-
-    def bake(key, texture=None, size=None):
-        """The original seen from every camera (its own texture, or ``texture`` laid
-        on its UVs), projected onto the new layout."""
-        size = size or resolution
-        extra = {"texture": texture} if texture is not None else {}
+    if textured in ("pbr", "texture", "vertex"):
         _node(
             prompt,
-            f"views_{key}",
-            "RenderMesh",
-            mesh=original,
-            mode="auto",
-            width=min(view, size),
-            height=min(view, size),
-            background="#000000",
-            camera_info=cameras,
-            **extra,
-        )
-        return _node(
-            prompt,
-            f"bake_{key}",
-            "BakeTextureFromViews",
+            "textures",
+            "RFTextureFromMesh",
             mesh=low,
-            images=[f"views_{key}", 0],
-            camera_info=cameras,
-            resolution=size,
-            blend_exponent=4.0,
-            fill_unseen=True,
-            mask=[f"views_{key}", 1],
+            source=original,
+            resolution=resolution,
         )
 
     const_metal, const_rough = pbr_constants if pbr_constants else (None, None)
     if textured == "pbr":
-        base = bake("color")
-        # Bake metallic/roughness across views only when the channel actually varies;
-        # constant channels (common on stylized/anime models) become a tiny flat image.
-        if const_metal is None or const_rough is None:
-            _node(prompt, "maps", "MeshTextureToImage", mesh=original)
+        base = ["textures", 0]
+        # A constant channel (common on stylized and anime models) becomes a tiny flat image.
         if const_metal is not None:
             metallic = _node(
                 prompt,
@@ -286,7 +247,7 @@ def _optimized(prompt, name, original, values, triangles, textured, pbr_constant
                 color=_gray_hex(const_metal),
             )
         else:
-            metallic = bake("metallic", ["maps", 1], detail)
+            metallic = ["textures", 1]
         if const_rough is not None:
             roughness = _node(
                 prompt,
@@ -298,10 +259,10 @@ def _optimized(prompt, name, original, values, triangles, textured, pbr_constant
                 color=_gray_hex(const_rough),
             )
         else:
-            roughness = bake("roughness", ["maps", 2], detail)
+            roughness = ["textures", 2]
     else:
         if textured in ("texture", "vertex"):
-            base = bake("color")
+            base = ["textures", 0]
         else:
             # No colours to keep: a light neutral base under the baked detail.
             base = _node(
@@ -509,6 +470,23 @@ def _document(path):
         return document if isinstance(document, dict) else None
     read = _read_glb(path.read_bytes()) if path.suffix.lower() == ".glb" else None
     return read[0] if read else None
+
+
+def lossless(path) -> bool:
+    """Whether a GLB's pictures are all PNG, as 3D quality Best makes them: what a tool
+    makes of it stays so."""
+    images = (_document(path) or {}).get("images") or []
+    return bool(images) and all(image.get("mimeType") == "image/png" for image in images)
+
+
+def pack(path):
+    """Large texture pictures as JPEG; a file where that fails stays as it is."""
+    from ruinedfooocus.core import mesh_compact
+
+    try:
+        mesh_compact.compact(path)
+    except Exception as error:
+        log.warning("The textures were not packed: %s", error)
 
 
 def loses_materials(path) -> bool:
@@ -1111,6 +1089,8 @@ class pipeline:
                 path = mesh_paint.run(source, picture, run_graph, figure)
             else:
                 path = mesh_face.run(source, values, gen_data, run_graph)
+            if not lossless(source):
+                pack(path)
             return [media_files.MediaResult(path, "3d", media_files.mesh_info(path))]
         triangles = mesh_triangles(source) if name == "decimate" else None
         textured = colours(source)
@@ -1149,6 +1129,8 @@ class pipeline:
             strip_textures(path)
         clay_material(path, None if textured else plain_material(source))
         _place(path, name, values)
+        if name == "decimate" or not lossless(source):
+            pack(path)
         return [media_files.MediaResult(path, "3d", media_files.mesh_info(path))]
 
     def _sculta(self, name, source, values, gen_data):

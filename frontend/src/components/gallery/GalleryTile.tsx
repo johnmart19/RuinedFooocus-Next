@@ -6,6 +6,7 @@ import { itemTitle, madeText, madeTime, shortModel, toolName } from "@/component
 import { MediaImage } from "@/components/media/MediaImage";
 import { useI18n } from "@/i18n/useI18n";
 import { model3dPoster } from "@/lib/model3dPoster";
+import { prepareModel } from "@/lib/modelFile";
 import { useAppStore } from "@/stores/useAppStore";
 
 const seconds = (value: number) => `${value.toFixed(1)} s`;
@@ -114,7 +115,8 @@ export function TilePicture({ item, compact = false }: { item: GalleryItem; comp
   );
 }
 
-/** A 3D result's picture, rendered once by the 3D viewer when there is none yet. */
+/** A 3D result's picture, drawn once when there is none yet. Once the card shows, a large
+ * model gets the light copy that its viewer opens. */
 function Model3DPicture({ item }: { item: GalleryItem }) {
   const [poster, setPoster] = useState<string | null>(null);
   const [state, setState] = useState<"saved" | "making" | "none">("saved");
@@ -132,6 +134,7 @@ function Model3DPicture({ item }: { item: GalleryItem }) {
       src={src}
       alt=""
       loading="lazy"
+      onLoad={() => prepareModel(item.path, item.image_url)}
       onError={() => {
         if (poster) return;
         setState("making");

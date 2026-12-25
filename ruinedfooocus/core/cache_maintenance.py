@@ -121,7 +121,7 @@ def _categories(manager):
             tuple(
                 root / name
                 for root in roots
-                for name in ("tmp", "conversions", "comfy-output", "3d-posters")
+                for name in ("tmp", "conversions", "comfy-output", "3d-posters", "3d-views")
             ),
             False,
             "Converted media, ComfyUI's working output, 3D poster images and temporary "

@@ -15,7 +15,8 @@ import torch
 
 from ruinedfooocus.backends.comfy import mesh_nodes
 from ruinedfooocus.features.generation import comfy_templates as ct
-from ruinedfooocus.features.generation import mesh_paint, mesh_picture as mp
+from ruinedfooocus.features.generation import mesh_paint, mesh_picture as mp, mesh_upright
+from ruinedfooocus.features.generation.mesh_tools_pipeline import _read_glb, _write_glb
 
 
 def drawing(lines=True, size=(400, 600)):
@@ -64,7 +65,7 @@ class AroundTests(unittest.TestCase):
         self.painted = Path(folder.name) / "painted.glb"
         for path in (self.model, self.painted):
             path.write_bytes(b"glTF")
-        self.sides = False
+        self.sides = self.face = False
         self.source, self.figure = drawing()
         self.data = {"input_image": self.source, ct.OPTIONS_KEY: {}}
         self.given = []
@@ -78,12 +79,13 @@ class AroundTests(unittest.TestCase):
             patch.object(mp, "applies", return_value=True),
             patch.object(ct, "takes_views", side_effect=lambda _template: self.sides),
             patch.object(mp, "figure_in", return_value=self.figure),
+            patch.object(mp, "faces_viewer", side_effect=lambda _picture: self.face),
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def make(self, picture, views=None):
-        self.views = views
+    def make(self, picture, views=None, other=None):
+        self.views, self.other = views, other
         self.given.append(picture)
         return [SimpleNamespaceResult(self.model, "3d", {})]
 
@@ -141,8 +143,61 @@ class AroundTests(unittest.TestCase):
         self.assertEqual(set(self.views), set(turnaround.VIEWS))
         self.assertEqual(results[0].path, self.painted)
 
+    def drawn_sides(self, sides, **chosen):
+        """A job of the one-picture workflow whose other sides are drawn by an edit model."""
+        self.face = True
+        self.data[ct.OPTIONS_KEY] = {mp.TEMPLATE: {mp.PREPARE: False, **chosen}}
+        with (
+            patch.object(mp, "multi_view_model", return_value=("multi", "multi.st")),
+            patch.object(mp, "editor", return_value=("klein", "klein", "edit")),
+            patch.object(mp, "other_sides", return_value=sides) as draw,
+            patch.object(mesh_paint, "run", return_value=self.painted) as paint,
+            patch.object(mesh_upright, "stand", return_value=0) as stand,
+        ):
+            results = mp.around(mp.TEMPLATE, self.data, None, self.make)
+        stand.assert_called_once_with(self.painted)
+        self.assertEqual(results[0].path, self.painted)
+        return draw, paint
+
+    def test_a_character_is_built_from_every_side(self):
+        views, sides = {"front": 1}, {"back": 2}
+        _draw, paint = self.drawn_sides((views, sides))
+        self.assertEqual((self.views, self.other), (views, ("multi", "multi.st")))
+        self.assertIs(self.given[0], self.source)
+        self.assertEqual(paint.call_args.args[4], sides)
+
+    def test_wrong_sides_leave_the_one_picture_workflow(self):
+        _draw, paint = self.drawn_sides(None)
+        self.assertEqual((self.given, self.views, self.other), ([None], None, None))
+        self.assertEqual(paint.call_args.args[4], {})
+
+    def test_values_set_by_hand_and_the_switch_keep_the_workflow(self):
+        for chosen in ({"241.resolution": 512}, {mp.SIDES: False}):
+            draw, _paint = self.drawn_sides(({}, {}), **chosen)
+            draw.assert_not_called()
+            self.assertIsNone(self.other)
+            self.model.write_bytes(b"glTF")
+
+    def test_drawn_sides_are_checked(self):
+        front = np.zeros((600, 400), bool)
+        front[50:550, 100:300] = True
+        front[50:200, 60:100] = True  # An arm: on the other side from behind.
+        side = np.zeros((600, 400), bool)
+        side[50:550, 150:250] = True
+        shapes = {"front": front, "back": front[:, ::-1], "left": side}
+        drawn = dict.fromkeys(shapes, self.source)
+        self.assertIsNone(mp._wrong_sides(drawn, shapes))
+        self.assertIn("profile", mp._wrong_sides(drawn, {**shapes, "left": front.repeat(2, 1)}))
+        small = np.zeros((600, 400), bool)
+        small[300:550, 150:250] = True
+        self.assertIn("height", mp._wrong_sides(drawn, {**shapes, "back": small}))
+        self.face = True
+        self.assertIn("face", mp._wrong_sides(drawn, shapes))
+
     def test_both_switches_off_runs_the_plain_template(self):
-        results, edit, paint = self.run_job(**{mp.PREPARE: False, mp.COLOURS: False})
+        results, edit, paint = self.run_job(
+            **{mp.PREPARE: False, mp.COLOURS: False, mp.SIDES: False}
+        )
         edit.assert_not_called()
         paint.assert_not_called()
         self.assertEqual((self.given, results[0].path), ([None], self.model))
@@ -162,25 +217,128 @@ class PaintTests(unittest.TestCase):
         wrong[180:200, 20:360] = True
         self.assertLess(mesh_paint.find_camera(points, wrong)["match"], mesh_paint.LEAST_MATCH)
 
+    def baked(self, texture, picture, share):
+        """What ComfyUI's bake makes of a texture: the picture mixed in by its share."""
+        mixed = texture * (1 - share[..., None]) + np.float32(picture) * share[..., None]
+        return (mixed * 255 + 0.5).astype(np.uint8)
+
+    def paint(self, guess, real, share):
+        texture = (guess * 255 + 0.5).astype(np.uint8)
+        arrived = mesh_paint.arrived(texture, self.baked(guess, (1, 0, 1), share))
+        np.testing.assert_allclose(arrived, share, atol=0.02)
+        seen = (share * 255).astype(np.uint8)
+        views = [(self.baked(guess, real, share), arrived, seen)]
+        return mesh_paint.recoloured(texture, views) / 255
+
     def test_the_picture_corrects_what_it_shows_and_the_rest_to_match(self):
         guess = np.full((64, 64, 3), 0.5, np.float32)
-        real = np.full((64, 64, 3), (0.9, 0.5, 0.3), np.float32)
-        front = np.zeros((64, 64), np.float32)
-        front[:, :32] = 1
-        painted = np.where(front[..., None] > 0, real, guess)
-        result = mesh_paint.recoloured(guess, painted, front, front)
+        share = np.zeros((64, 64), np.float32)
+        share[:, :32] = 1
+        result = self.paint(guess, (0.9, 0.5, 0.3), share)
         for column in (5, 60):  # Seen, and on the back.
             np.testing.assert_allclose(result[30, column], (0.9, 0.5, 0.3), atol=0.02)
 
     def test_a_grazed_surface_keeps_the_corrected_guess(self):
         guess = np.full((64, 64, 3), 0.5, np.float32)
-        seen = np.ones((64, 64), np.float32)
-        streaks = guess.copy()
-        streaks[:, 40:] = 0
-        facing = np.where(np.arange(64) < 40, 1, 0.1) * np.ones((64, 1))
-        seen[:, 40:] = 0
-        result = mesh_paint.recoloured(guess, streaks, seen, facing)
+        real = np.zeros((64, 64, 3), np.float32)
+        real[:, :40] = 0.5
+        share = np.where(np.arange(64) < 40, 1, 0.1).astype(np.float32) * np.ones((64, 1), "f4")
+        result = self.paint(guess, real, share)
         np.testing.assert_allclose(result[30, 60], 0.5, atol=0.02)
+
+    def test_a_guess_that_looks_like_the_picture_leaves_no_hole(self):
+        # White cloth guessed right in patches was taken for "not painted" there.
+        guess = np.full((64, 64, 3), 0.9, np.float32)
+        guess[:, ::2] = 0.6
+        result = self.paint(guess, (0.9, 0.9, 0.9), np.ones((64, 64), np.float32))
+        np.testing.assert_allclose(result, 0.9, atol=0.01)
+
+    def test_a_picture_is_not_laid_on_where_the_model_has_something_else(self):
+        across, down = np.meshgrid(np.linspace(-0.5, 0.5, 700), np.linspace(-0.5, 0.5, 700))
+        # Skin with a pattern, and a strand of hair hanging in front of it.
+        strand = np.abs(across - 0.2) < 0.03
+        points = np.stack([across.ravel(), down.ravel(), np.where(strand, 0.1, 0).ravel()], 1)
+        skin, hair = np.uint8([240, 210, 195]), np.uint8([170, 165, 230])
+        colours = np.where(strand.ravel()[:, None], hair, skin)
+        camera = {"position": (0, 0, 3), "target": (0, 0, 0), "fov": 20.0}
+        inside = np.zeros((768, 768), bool)
+        inside[30:-30, 30:-30] = True
+        # The drawing has a shorter strand, and a stripe the model lacks.
+        drawn = np.full((768, 768, 3), skin)
+        left, right = (
+            round(384 + 768 * x / (2 * 2.9 * np.tan(np.radians(10)))) for x in (0.17, 0.23)
+        )
+        drawn[:620, left:right] = hair
+        drawn[500:530, 100:350] = (60, 60, 70)
+        same = mesh_paint.agreeing((points, colours), camera, drawn, inside, mesh_paint.SAME_SIDE)
+        middle = (left + right) // 2
+        self.assertGreater(same[100:560, middle].min(), 0.9)  # Hair on hair.
+        self.assertLess(same[660:720, middle].max(), 0.1)  # Skin on the strand.
+        self.assertGreater(same[495:535, 150:300].min(), 0.9)  # The pattern on a wide surface.
+        self.assertEqual(same[:20].max(), 0)
+
+    def test_each_side_is_seen_by_its_own_camera(self):
+        points = np.random.default_rng(1).uniform(-1, 1, (60000, 3)) * (0.25, 0.5, 0.1)
+        for side, axis, sign in (("left", 0, 1), ("back", 2, -1), ("right", 0, -1)):
+            turn = np.radians(mesh_paint.SIDES[side])
+            right = (np.cos(turn), 0, -np.sin(turn))
+            seen = points @ np.stack([right, (0, 1, 0), (np.sin(turn), 0, np.cos(turn))]).T
+            *_, outline = mesh_paint._seen_from(seen, 30, 384)
+            camera = mesh_paint.camera_of(points, outline, side)
+            self.assertGreater(camera["match"], 0.95)
+            towards = np.subtract(camera["position"], camera["target"])
+            self.assertEqual(int(np.abs(towards).argmax()), axis)
+            self.assertGreater(towards[axis] * sign, 0)
+
+
+class UprightTests(unittest.TestCase):
+    def figure(self, angle):
+        points = np.random.default_rng(2).uniform(-1, 1, (40000, 3)) * (0.2, 0.5, 0.08)
+        return mesh_upright.turned(points, -angle)
+
+    def test_a_leaning_figure_is_told_from_a_standing_and_a_sitting_one(self):
+        self.assertAlmostEqual(mesh_upright.lean(self.figure(12)), 12, delta=1)
+        self.assertEqual(mesh_upright.lean(self.figure(1)), 0)
+        sitting = self.figure(0)
+        sitting[sitting[:, 1] < 0, 2] += 0.35
+        self.assertEqual(mesh_upright.lean(sitting), 0)
+        self.assertEqual(mesh_upright.lean(self.figure(0) * (1, 1, 5)), 0)
+
+    def test_the_file_stands_in_the_same_place_and_size(self):
+        points = self.figure(12).astype(np.float32)
+        document = {
+            "asset": {"version": "2.0"},
+            "buffers": [{"byteLength": points.nbytes * 2 + 12}],
+            "bufferViews": [
+                {"buffer": 0, "byteOffset": 0, "byteLength": points.nbytes},
+                {"buffer": 0, "byteOffset": points.nbytes, "byteLength": points.nbytes},
+                {"buffer": 0, "byteOffset": points.nbytes * 2, "byteLength": 12},
+            ],
+            "accessors": [
+                {"bufferView": 0, "componentType": 5126, "count": len(points), "type": "VEC3"},
+                {"bufferView": 1, "componentType": 5126, "count": len(points), "type": "VEC3"},
+                {"bufferView": 2, "componentType": 5125, "count": 3, "type": "SCALAR"},
+            ],
+            "meshes": [
+                {"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1}, "indices": 2}]}
+            ],
+            "nodes": [{"mesh": 0}],
+        }
+        normals = np.tile(np.float32([0, 0, 1]), (len(points), 1))
+        packed = points.tobytes() + normals.tobytes() + np.uint32([0, 1, 2]).tobytes()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "a.glb")
+            _write_glb(path, document, packed)
+            self.assertAlmostEqual(mesh_upright.stand(path), 12, delta=1)
+            after = mesh_paint.points_of(path)
+            self.assertEqual(mesh_upright.stand(path), 0)
+            kept, binary = _read_glb(path.read_bytes())
+        self.assertAlmostEqual(np.ptp(after[:, 1]), np.ptp(points[:, 1]), places=4)
+        middle = (after.min(0) + after.max(0)) / 2 - (points.min(0) + points.max(0)) / 2
+        np.testing.assert_allclose(middle, 0, atol=1e-4)
+        np.testing.assert_allclose(kept["accessors"][0]["min"], after.min(0), atol=1e-5)
+        turned = np.frombuffer(binary, np.float32, 3, points.nbytes)
+        self.assertAlmostEqual(float(np.linalg.norm(turned)), 1, places=5)
 
 
 class KeepFigureTests(unittest.TestCase):

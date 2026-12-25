@@ -74,7 +74,7 @@ def _rows(locale):
         "resolution",
         localize("Texture resolution", locale),
         "COMBO",
-        "2048",
+        "4096",
         localize("Size of the baked texture maps.", locale),
         choices=list(gpu.RESOLUTIONS),
     )

@@ -18,6 +18,8 @@ GRAPH_EDIT_NODES = frozenset(
         "SeamlessTilingVAE",
         "RFKeepDetail",
         "RFKeepFigure",
+        "RFTextureFromMesh",
+        "RFPaintedTexture",
         "ImageScaleToTotalPixels",
         "RFPlacedLoras",
         "LoraLoaderModelOnly",

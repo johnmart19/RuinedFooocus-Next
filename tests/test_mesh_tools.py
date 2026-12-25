@@ -41,19 +41,11 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(_inputs(prompt, "unwrap")["mesh"], ["tool", 0])
         self.assertEqual(_inputs(prompt, "unwrap")["resolution"], 4096)
         self.assertNotIn("remesh", prompt)
-        # Colours, metal and roughness: the original seen from all around, baked onto
-        # the new layout with the render's own mask.
-        for key in ("color", "metallic", "roughness"):
-            self.assertEqual(_inputs(prompt, f"views_{key}")["mesh"], ["mesh", 0])
-            self.assertEqual(_inputs(prompt, f"bake_{key}")["mesh"], ["unwrap", 0])
-            self.assertEqual(_inputs(prompt, f"bake_{key}")["mask"], [f"views_{key}", 1])
-            # Colour keeps the full size; metal and roughness bake at 1024, as AO does.
-            size = 4096 if key == "color" else 1024
-            self.assertEqual(_inputs(prompt, f"bake_{key}")["resolution"], size)
-            self.assertLessEqual(_inputs(prompt, f"views_{key}")["width"], size)
-        self.assertEqual(_inputs(prompt, "views_metallic")["texture"], ["maps", 1])
-        self.assertEqual(_inputs(prompt, "views_roughness")["texture"], ["maps", 2])
-        self.assertEqual(_inputs(prompt, "cameras")["poles"], "top and bottom")
+        # Colours, metal and roughness: looked up on the original, for the new layout.
+        textures = _inputs(prompt, "textures")
+        self.assertEqual(prompt["textures"]["class_type"], "RFTextureFromMesh")
+        self.assertEqual((textures["mesh"], textures["source"]), (["unwrap", 0], ["mesh", 0]))
+        self.assertEqual(textures["resolution"], 4096)
         # Detail from the dense original.
         self.assertEqual(_inputs(prompt, "bake_normals")["high_poly"], ["mesh", 0])
         self.assertEqual(_inputs(prompt, "bake_normals")["low_poly"], ["unwrap", 0])
@@ -62,7 +54,10 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(_inputs(prompt, "bake_ao")["samples"], 32)
         apply = _inputs(prompt, "apply")
         self.assertEqual(apply["mesh"], ["unwrap", 0])
-        self.assertEqual(apply["base_color"], ["bake_color", 0])
+        self.assertEqual(
+            [apply[name] for name in ("base_color", "metallic", "roughness")],
+            [["textures", 0], ["textures", 1], ["textures", 2]],
+        )
         self.assertEqual(apply["normal_map"], ["bake_normals", 0])
         self.assertEqual(apply["occlusion"], ["bake_ao", 0])
         self.assertEqual(_inputs(prompt, "normals")["mesh"], ["apply", 0])
@@ -72,11 +67,10 @@ class GraphTests(unittest.TestCase):
 
     def test_without_material_maps_the_material_stays_matte(self):
         prompt, _ = mt.graph("decimate", "m", {}, 1000, "texture")
-        self.assertNotIn("maps", prompt)
-        self.assertEqual(_inputs(prompt, "apply")["base_color"], ["bake_color", 0])
+        self.assertEqual(_inputs(prompt, "apply")["base_color"], ["textures", 0])
         self.assertEqual(_inputs(prompt, "roughness")["color"], 0xB4B4B4)
         untextured, _ = mt.graph("decimate", "m", {}, 1000, None)
-        self.assertNotIn("views_color", untextured)
+        self.assertNotIn("textures", untextured)
         self.assertEqual(_inputs(untextured, "apply")["base_color"], ["base", 0])
         # Detail is baked either way.
         self.assertIn("bake_normals", untextured)
@@ -96,7 +90,7 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(_inputs(unwrap, "unwrap")["mesh"], ["mesh", 0])
         self.assertEqual(_inputs(unwrap, "unwrap")["resolution"], 2048)
         self.assertEqual(_inputs(unwrap, "unwrap")["padding"], 16)
-        self.assertIn("bake_color", unwrap)
+        self.assertIn("textures", unwrap)
 
     def test_render_views(self):
         prompt, _outputs = mt.graph("render", "3d/m.glb", {"view": "quad", "size": 2048})
@@ -706,9 +700,8 @@ class GameReadinessTests(unittest.TestCase):
         prompt, _ = mt.graph(
             "decimate", "m.glb", {"percent": 25}, 1000, "pbr", pbr_constants=(0, 227)
         )
-        self.assertNotIn("views_metallic", prompt)
-        self.assertNotIn("views_roughness", prompt)
-        self.assertNotIn("maps", prompt)
+        self.assertEqual(_inputs(prompt, "apply")["metallic"], ["metallic", 0])
+        self.assertEqual(_inputs(prompt, "apply")["roughness"], ["roughness", 0])
         self.assertEqual(_inputs(prompt, "metallic")["color"], 0x000000)
         self.assertEqual(_inputs(prompt, "roughness")["color"], 0xE3E3E3)
 

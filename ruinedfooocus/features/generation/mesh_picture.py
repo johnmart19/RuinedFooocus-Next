@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 PREPARE = "rf.mesh_prepare"
+SIDES = "rf.mesh_sides"
 COLOURS = "rf.mesh_colours"
 OPTIONS = (
     {
@@ -23,6 +24,19 @@ OPTIONS = (
             "A drawing with outlines first becomes a picture of a figurine, in the same pose "
             "and colours: a 3D model takes the lines for wrinkles. Needs FLUX.2 Klein and "
             "about a minute. Photos and renders are used as they are."
+        ),
+        "advanced": False,
+    },
+    {
+        "name": SIDES,
+        "label": "Draw the other sides first",
+        "kind": "BOOLEAN",
+        "default": True,
+        "choices": [],
+        "info": (
+            "For a character: FLUX.2 Klein draws the back and the side to match your picture, "
+            "and the multi-view model builds from all of them. Otherwise the 3D model guesses "
+            "what the picture does not show. Needs Pixal3D multi-view and about a minute."
         ),
         "advanced": False,
     },
@@ -57,6 +71,18 @@ SEEN_FROM = {
     "back": " The character is seen from behind. Keep that view: no face is visible.",
 }
 VIEWS = "_rf_prepared_views"  # The sides of a turnaround, prepared one by one.
+MULTI_VIEW = "3d_pixal3d_multi_views"
+SAME = (
+    " Same standing pose, clothes, hairstyle, accessories, colours, proportions and lighting. "
+    "Full figure from head to feet, camera at chest height, plain light grey background."
+)
+OTHER_SIDES = {
+    "back": "Rotate the camera 180 degrees around this figurine: show the same character exactly "
+    "from behind. Only the back of the head and the hair are visible, no face." + SAME,
+    "left": "Rotate the camera 90 degrees around this figurine: show the same character exactly "
+    "from the side, in full profile, the face and the shoes point to the left edge of the "
+    "picture. The first picture shows it from the front, the second from behind." + SAME,
+}
 PIXELS, LONGEST = 1_600_000, 2048
 INK = 0.06  # Share of thin dark lines inside the figure: drawings from 0.09, renders and photos to 0.04.
 
@@ -238,38 +264,136 @@ def _loads_remover(nodes, value):
     return bool(source) and source["class_type"] == "LoadBackgroundRemovalModel"
 
 
-def as_figurine(drawing, figure, run_graph, view="front"):
-    """The drawing as a picture of a figurine in the drawing's colours, or None when no
-    model that can do it is installed."""
+def _edited(pictures, words, run_graph):
+    """What an edit model draws from these pictures, or None without one."""
     from ruinedfooocus.features.generation import comfy_templates
 
     found = editor()
     if found is None:
         return None
     _name, path, template = found
-    drawing, figure = cropped(drawing, figure)
-    staged = _staged(drawing)
+    staged = []
     try:
+        for picture in pictures:
+            staged.append(_staged(picture))
         prompt, outputs = comfy_templates.build(
             template,
             path,
             {
-                "positive_prompt": PROMPT + SEEN_FROM[view],
+                "positive_prompt": words,
                 "negative_prompt": "",
                 "seed": 7,
                 "performance_selection": "Model Defaults",
-                "width": drawing.width,
-                "height": drawing.height,
+                "width": pictures[0].width,
+                "height": pictures[0].height,
                 "hires_enabled": False,
-                comfy_templates.EDIT_KEY: [staged.name],
+                comfy_templates.EDIT_KEY: [file.name for file in staged],
             },
         )
-        render = _picture(run_graph, prompt, outputs)
+        return _picture(run_graph, prompt, outputs)
     finally:
-        staged.unlink(missing_ok=True)
+        for file in staged:
+            file.unlink(missing_ok=True)
+
+
+def as_figurine(drawing, figure, run_graph, view="front"):
+    """The drawing as a picture of a figurine in the drawing's colours, or None when no
+    model that can do it is installed."""
+    drawing, figure = cropped(drawing, figure)
+    render = _edited([drawing], PROMPT + SEEN_FROM[view], run_graph)
+    if render is None:
+        return None
     if render.size != drawing.size:
         render = render.resize(drawing.size)
     return in_colours_of(drawing, render, figure)
+
+
+def multi_view_model():
+    """(name, path) of the installed model that builds from every side, or None."""
+    from ruinedfooocus.features.generation import comfy_templates
+    import ruinedfooocus.app.state as shared
+
+    for name in shared.models.get_names("checkpoints"):
+        if "multiview" in name.lower().replace("_", "").replace("-", ""):
+            path = shared.models.get_file("checkpoints", name)
+            if path is not None and comfy_templates.template_for(name) == MULTI_VIEW:
+                return name, path
+    return None
+
+
+def _shoes_left(figure):
+    from ruinedfooocus.features.image_processing import turnaround
+
+    return turnaround.faces_left(figure, turnaround.Figure(*bounds_of(figure)))
+
+
+def bounds_of(figure):
+    from ruinedfooocus.features.generation.mesh_paint import bounds
+
+    return bounds(figure)
+
+
+def other_sides(front, figure, run_graph, stage):
+    """The four sides of the character in ``front`` for a multi-view model, and the side
+    and back as painted onto the model: like ``prepared_views``, but the other sides are
+    drawn. None when a drawn side does not show what it should: a wrong one makes a worse
+    model than none."""
+    from PIL import Image, ImageOps
+
+    close, shape = cropped(front.convert("RGB"), figure, 0.05)
+    drawn, shapes = {"front": close}, {"front": shape}
+    for name, words in OTHER_SIDES.items():
+        stage("Drawing the other sides")
+        side = _edited(list(drawn.values()), words, run_graph)
+        if side is None:
+            return None
+        side = side.resize(close.size)
+        shapes[name] = figure_in(side, TEMPLATE, run_graph)
+        drawn[name] = side
+    problem = _wrong_sides(drawn, shapes)
+    if problem:
+        print(f"[3D] The drawn sides are not used: {problem}", flush=True)
+        return None
+    if not _shoes_left(shapes["left"]):
+        drawn["left"], shapes["left"] = ImageOps.mirror(drawn["left"]), shapes["left"][:, ::-1]
+    cut = {}
+    for name, picture in drawn.items():
+        cut[name] = picture.convert("RGBA")
+        cut[name].putalpha(Image.fromarray(shapes[name].astype(np.uint8) * 255))
+    ready = {name: _close(picture) for name, picture in cut.items()}
+    ready["right"] = ImageOps.mirror(ready["left"])
+    sides = {"left": cut["left"], "back": cut["back"], "right": ImageOps.mirror(cut["left"])}
+    return ready, sides
+
+
+def _wrong_sides(drawn, shapes):
+    """What is wrong with the drawn sides, or None."""
+    left, top, right, bottom = bounds_of(shapes["front"])
+    wide, tall = right - left, bottom - top
+    if faces_viewer(drawn["back"]):
+        return "the back shows a face"
+    for name in ("back", "left"):
+        left, top, right, bottom = bounds_of(shapes[name])
+        if not 0.85 < (bottom - top) / tall < 1.18:
+            return f"the {name} has another height"
+        across = (right - left) / wide
+        if name == "back" and not 0.75 < across < 1.33:
+            return "the back has another width"
+        if name == "left" and across > 1.05 and wide > 0.3 * tall:
+            return "the side is not seen in profile"
+
+    # Seen from behind, the outline is the front's in a mirror.
+    def outline(shape):
+        from PIL import Image
+
+        left, top, right, bottom = bounds_of(shape)
+        part = Image.fromarray(shape[top:bottom, left:right].astype(np.uint8) * 255)
+        return np.asarray(part.resize((128, 256))) > 127
+
+    front, back = outline(shapes["front"]), outline(shapes["back"])[:, ::-1]
+    if (front & back).sum() / max(1, (front | back).sum()) < 0.7:
+        return "the back has another pose"
+    return None
 
 
 def _close(picture):
@@ -283,7 +407,7 @@ def _close(picture):
 
 def prepared_views(source, template, run_graph, stage):
     """The sides of a turnaround drawing as figurine pictures: ({view: picture}, the front
-    as painted onto the model). None when it is no drawing or no model can prepare it."""
+    and the other sides as painted onto the model). None when it is no drawing or no model can prepare it."""
     from PIL import ImageOps
 
     from ruinedfooocus.features.image_processing import turnaround
@@ -300,7 +424,17 @@ def prepared_views(source, template, run_graph, stage):
         pictures[name] = as_figurine(views[name], figures[name], run_graph, name)
     ready = {name: _close(picture) for name, picture in pictures.items()}
     ready["right"] = ImageOps.mirror(ready["left"])
-    return ready, pictures["front"]
+    sides = {name: pictures[name] for name in ("left", "back")}
+    sides["right"] = ImageOps.mirror(sides["left"])
+    return ready, pictures["front"], sides
+
+
+def faces_viewer(picture):
+    """Whether a character looks out of the picture: only then a leaning shape is a figure
+    that should stand."""
+    from ruinedfooocus.features.image_processing.face_finder import find_faces
+
+    return bool(find_faces(picture.convert("RGB")))
 
 
 def applies(template):
@@ -314,6 +448,12 @@ def applies(template):
     return detailed and len(comfy_templates.image_loaders(template)) == 1
 
 
+def _may_switch(template, chosen):
+    """Whether the multi-view workflow may run instead: for a picture given to Pixal3D, when
+    no value of its own workflow was set by hand."""
+    return template == TEMPLATE and all(name.startswith("rf.") for name in chosen)
+
+
 def wanted(chosen, name):
     """The switch ``name`` as set, else its default."""
     default = next(option["default"] for option in OPTIONS if option["name"] == name)
@@ -321,18 +461,20 @@ def wanted(chosen, name):
 
 
 def around(template, gen_data, callback, make):
-    """A 3D job with its picture prepared and its colours put back. ``make(picture, views)``
+    """A 3D job with its picture prepared and its colours put back. ``make(picture, views, other)``
     runs the template and returns its results; ``picture`` replaces the source, None keeps
-    it, and ``views`` are the prepared sides for a template that takes them.
+    it, and ``views`` are the prepared sides for a template that takes them. ``other``: the
+    (name, path) of the multi-view model that runs instead, with its own template.
     Neither step may cost the model: when one fails, the job goes on without it."""
     from ruinedfooocus.app import async_worker as worker
     from ruinedfooocus.backends.comfy import workflow_runner
-    from ruinedfooocus.features.generation import comfy_templates, mesh_paint
+    from ruinedfooocus.features.generation import comfy_templates, mesh_paint, mesh_upright
 
     source = comfy_templates.media_image(gen_data)
     chosen = (gen_data.get(comfy_templates.OPTIONS_KEY) or {}).get(template) or {}
     prepare, colours = wanted(chosen, PREPARE), wanted(chosen, COLOURS)
-    if source is None or not applies(template) or not (prepare or colours):
+    draw = wanted(chosen, SIDES) and _may_switch(template, chosen)
+    if source is None or not applies(template) or not (prepare or colours or draw):
         return make(None)
     name_stage = getattr(callback, "stage", None)
 
@@ -368,10 +510,10 @@ def around(template, gen_data, callback, make):
             print(f"[3D] {what} was left out: {error}", flush=True)
             return None
 
-    views = None
+    views, sides = None, {}
 
     def prepared():
-        nonlocal views
+        nonlocal views, sides
         stage("Looking at the picture")
         if comfy_templates.takes_views(template):
             from ruinedfooocus.features.image_processing import turnaround
@@ -380,7 +522,7 @@ def around(template, gen_data, callback, make):
             if found is None:
                 front = turnaround.split_views(source)["front"]
                 return front, figure_in(front, template, run_graph), None
-            views, front = found
+            views, front, sides = found
             return front, np.asarray(front.getchannel("A")) > 127, front
         figure = figure_in(source, template, run_graph)
         lines = ink_share(source, figure)
@@ -395,19 +537,44 @@ def around(template, gen_data, callback, make):
         return picture, np.asarray(picture.getchannel("A")) > 127, picture
 
     picture, figure, replaced = attempt("Preparing the picture", prepared) or (source, None, None)
-    results = make(replaced, views)
-    if not colours or figure is None:
+    other = None
+    if draw and views is None and figure is not None:
+
+        def every_side():
+            nonlocal views, sides
+            model = multi_view_model()
+            if model is None or editor() is None or not faces_viewer(picture):
+                return None
+            found = other_sides(picture, figure, run_graph, stage)
+            if found is None:
+                return None
+            views, sides = found
+            print("[3D] Building from the picture and its drawn sides", flush=True)
+            return model
+
+        other = attempt("Drawing the other sides", every_side)
+    results = make(replaced or (picture if other else None), views, other)
+    if figure is None:
         return results
 
     def paint(result):
+        if not colours:
+            return result
         stage("Matching the picture's colours")
-        path = mesh_paint.run(result.path, picture, run_graph, figure)
+        path = mesh_paint.run(result.path, picture, run_graph, figure, sides)
         Path(result.path).unlink(missing_ok=True)
         return type(result)(path, result.kind, result.info)
 
-    return [
-        (attempt("Matching the colours", lambda one=one: paint(one)) or one)
-        if getattr(one, "kind", None) == "3d" and str(one.path).lower().endswith(".glb")
-        else one
-        for one in results
-    ]
+    def upright(result):
+        # Last: the picture lies on the model as it was built.
+        if faces_viewer(picture) and (angle := mesh_upright.stand(result.path)):
+            print(f"[3D] The figure leaned {angle:.0f} degrees and stands now", flush=True)
+        return result
+
+    finished = []
+    for one in results:
+        if getattr(one, "kind", None) == "3d" and str(one.path).lower().endswith(".glb"):
+            one = attempt("Matching the colours", lambda one=one: paint(one)) or one
+            attempt("Standing the figure up", lambda one=one: upright(one))
+        finished.append(one)
+    return finished

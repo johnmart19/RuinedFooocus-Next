@@ -8,6 +8,8 @@ view lightly, and projects the result onto the texture. Shape, UVs and the other
 import math
 from pathlib import Path
 
+import numpy as np
+
 DISTANCE = 2.0  # In mesh units: 1 is the model's bounding-sphere diameter.
 VIEW = 1024
 HEAD = 2.3  # The view's height in face heights.
@@ -80,6 +82,35 @@ def front_graph(model_file):
         "inputs": {"images": image, "filename_prefix": "rf-face"},
     }
     return prompt, ["face:save"]
+
+
+def head_graph(model_file, view):
+    """The head as the image model sees it, to compare before and after."""
+    prompt = {}
+    mesh = _mesh(prompt, model_file)
+    height, x, y = view
+    image = _view(prompt, "face:look", mesh, _camera(prompt, "face:at", mesh, height, x, y), VIEW)
+    prompt["face:save"] = {
+        "class_type": "SaveImage",
+        "inputs": {"images": image, "filename_prefix": "rf-face"},
+    }
+    return prompt, ["face:save"]
+
+
+# Share of thin dark lines a new face may add: cracks and streaks are 0.02 and more, lashes
+# and brows drawn sharper stay below.
+MORE_LINES = 0.015
+
+
+def is_worse(before, after, area):
+    """Whether the painted head is no better than it was: no face any more, or new cracks.
+    ``area``: the painted part, as a mask."""
+    from ruinedfooocus.features.generation.mesh_picture import ink_share
+    from ruinedfooocus.features.image_processing.face_finder import find_faces
+
+    if not find_faces(after):
+        return True
+    return ink_share(after, area) > ink_share(before, area) + MORE_LINES
 
 
 def head_view(box, size):
@@ -335,15 +366,24 @@ def run(source, values, gen_data, run_graph):
     mask_file = f"rf-face-{uuid.uuid4().hex}.png"
     with comfy_templates.staged_sources({"media_model_path": str(source)}) as staged:
         model_file = staged[comfy_templates.MEDIA_MODEL_KEY]
-        picture = Path(run_graph(*front_graph(model_file))[0])
-        front = Image.open(picture).convert("RGB")
-        picture.unlink(missing_ok=True)
+
+        def seen(prompt, outputs):
+            picture = Path(run_graph(prompt, outputs)[0])
+            try:
+                with Image.open(picture) as image:
+                    return image.convert("RGB")
+            finally:
+                picture.unlink(missing_ok=True)
+
+        front = seen(*front_graph(model_file))
         faces = find_faces(front)
         if not faces:
             raise NoFace("No face found from the front. The model must look forward.")
         view = head_view(faces[0], front.width)
         try:
-            face_mask(faces[0], view, front.width).save(folder / mask_file)
+            mask = face_mask(faces[0], view, front.width)
+            mask.save(folder / mask_file)
+            before = seen(*head_graph(model_file, view))
             data = {
                 "positive_prompt": gen_data.get("prompt") or "portrait, detailed eyes",
                 "negative_prompt": gen_data.get("negative") or "",
@@ -372,4 +412,12 @@ def run(source, values, gen_data, run_graph):
     target = texture.with_suffix(".glb")
     with_texture(source, texture, target)
     texture.unlink(missing_ok=True)
+    with comfy_templates.staged_sources({"media_model_path": str(target)}) as staged:
+        after = seen(*head_graph(staged[comfy_templates.MEDIA_MODEL_KEY], view))
+    if is_worse(before, after, np.asarray(mask.convert("L")) > 127):
+        target.unlink(missing_ok=True)
+        raise ValueError(
+            "The new face came out worse than the old one, so the model stays as it was. Try a "
+            "lower strength, another image model, or make the model again from its picture."
+        )
     return target
