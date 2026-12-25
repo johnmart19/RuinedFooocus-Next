@@ -305,6 +305,11 @@ def _closed_by_stop(connection, job):
         watcher.join()
 
 
+class RefusedRequest(RuntimeError, ValueError):
+    """The engine found the request itself wrong (a bad grammar or JSON schema, a chat too
+    long for the context): the caller's to change, no fault of the engine."""
+
+
 def _without_refused_options(endpoint, status, text, data):
     """The request again without what this model's template refused, or None."""
     template_kwargs = data.get("chat_template_kwargs") or {}
@@ -974,7 +979,8 @@ class Server:
         retry = _without_refused_options(endpoint, status, text, data)
         if retry is not None:
             return self._request(endpoint, retry, callback)
-        raise RuntimeError(f"llama-server: {status}: {text[:1000]}")
+        problem = RefusedRequest if status == 400 else RuntimeError
+        raise problem(f"llama-server: {status}: {text[:1000]}")
 
     @staticmethod
     def _read_reply(response, callback):

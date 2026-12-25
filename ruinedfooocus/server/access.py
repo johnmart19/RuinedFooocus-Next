@@ -631,7 +631,7 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
         import io
 
         import ruinedfooocus.app.state as shared
-        from PIL import Image
+        from PIL import Image, ImageOps
 
         from ruinedfooocus.integrations.media_paths import upload_folder
 
@@ -641,10 +641,14 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
         try:
             data = base64.b64decode(text.split(",", 1)[-1], validate=False)
             # Only a real picture is kept, saved as PNG whatever was sent.
-            with Image.open(io.BytesIO(data)) as image:
-                image.load()
-                picture = Path(upload_folder(shared.path_manager)) / f"mcp-{uuid.uuid4().hex}.png"
-                image.save(picture, format="PNG")
+            picture = Path(upload_folder(shared.path_manager)) / f"mcp-{uuid.uuid4().hex}.png"
+
+            def keep():
+                with Image.open(io.BytesIO(data)) as image:
+                    # A phone photo says how it is turned; the PNG has it turned already.
+                    ImageOps.exif_transpose(image).save(picture, format="PNG")
+
+            await asyncio.to_thread(keep)
         except Exception:
             raise RuntimeError("image_base64 is not a picture.") from None
         attached.append(str(picture))
@@ -688,11 +692,13 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
 
             worker.interrupt_processing(job_id, owner=owner)
             generation._mark_cancelled(job_id, owner)
+        for path in attached:
+            try:
+                Path(path).unlink(missing_ok=True)
+            except OSError:  # A stopped job still reads it; the cache is cleaned later.
+                pass
     if job.get("status") != "completed":
         raise RuntimeError(f"Job {job_id} {job.get('status')}: {job.get('error') or ''}")
-    for path in attached:
-        # The job has read its picture.
-        Path(path).unlink(missing_ok=True)
     out = []
     for item in job.get("images") or []:
         path = Path(item.get("path") or "")
@@ -709,13 +715,41 @@ async def _generate_media(request: Request, args: dict) -> list[dict]:
             out.append(
                 {
                     "type": "audio",
-                    "data": base64.b64encode(path.read_bytes()).decode("ascii"),
+                    "data": await asyncio.to_thread(_file_as_base64, path),
                     "mimeType": mime,
                 }
             )
     if not out:
         raise RuntimeError("The job finished without a file.")
     return out
+
+
+def _file_as_base64(path) -> str:
+    import base64
+
+    return base64.b64encode(Path(path).read_bytes()).decode("ascii")
+
+
+async def _while_connected(request: Request, work):
+    """The result of ``work``, or its end when the program that asked has gone: a picture
+    nobody waits for must not hold the graphics card."""
+    import asyncio
+
+    task = asyncio.ensure_future(work)
+    try:
+        while not task.done():
+            await asyncio.wait({task}, timeout=0.5)
+            if not task.done() and await request.is_disconnected():
+                raise RuntimeError("The program that asked for this has gone.")
+        return task.result()
+    finally:
+        if not task.done():
+            task.cancel()
+            await asyncio.wait({task})
+
+
+class UnknownTool(KeyError):
+    """No MCP tool has this name."""
 
 
 async def _call_api(request: Request, method: str, path: str, body=None):
@@ -744,7 +778,9 @@ async def _call_api(request: Request, method: str, path: str, body=None):
         async with httpx.AsyncClient(
             transport=transport, base_url="http://rf.internal", timeout=None
         ) as client:
-            reply = await client.request(method, path, json=body, headers=headers)
+            reply = await _while_connected(
+                request, client.request(method, path, json=body, headers=headers)
+            )
     finally:
         MCP_INNER.reset(marker)
     if reply.status_code >= 400:
@@ -758,7 +794,10 @@ async def _call_api(request: Request, method: str, path: str, body=None):
 
 
 async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
-    schema = next((t["inputSchema"] for t in mcp_tools() if t["name"] == name), None)
+    import asyncio
+
+    tools = await asyncio.to_thread(mcp_tools)
+    schema = next((t["inputSchema"] for t in tools if t["name"] == name), None)
     if schema is not None:
         unknown = sorted(set(args) - set(schema.get("properties") or {}))
         if unknown:
@@ -911,7 +950,7 @@ async def _run_tool(request: Request, name: str, args: dict) -> list[dict]:
             {"type": "image", "data": d["b64_json"], "mimeType": _image_mime(d["b64_json"])}
             for d in images
         ]
-    raise KeyError(name)
+    raise UnknownTool(name)
 
 
 # MCP process_image operations, as the Editor's actions.
@@ -934,7 +973,7 @@ async def _process_image(request: Request, image: str, operation: str, model: st
         raise RuntimeError("operation: upscale, remove_background or restore.")
 
     def run():
-        from PIL import Image
+        from PIL import Image, ImageOps
 
         from ruinedfooocus.core.cache_contract import configured_cache_root
         from ruinedfooocus.server.routes import editor
@@ -945,7 +984,7 @@ async def _process_image(request: Request, image: str, operation: str, model: st
         root.mkdir(parents=True, exist_ok=True)
         path = root / (uuid.uuid4().hex + ".png")
         with Image.open(io.BytesIO(raw)) as picture:
-            picture.save(path)
+            ImageOps.exif_transpose(picture).save(path)  # Upright, as the photo shows.
         resource = model or None
         if resource is None:
             caps = editor.get_editor_capabilities()
@@ -1051,7 +1090,7 @@ def install_mcp(app) -> None:
                     request, str(params.get("name")), params.get("arguments") or {}
                 )
                 return _reply(msg_id, {"content": content, "isError": False})
-            except KeyError:
+            except UnknownTool:
                 return _reply(msg_id, error={"code": -32602, "message": "Unknown tool."})
             except Exception as exc:  # report tool failures to the client, not as HTTP errors
                 return _reply(

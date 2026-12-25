@@ -22,6 +22,7 @@ from fastapi.routing import APIRoute
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator, ValidationError
 from starlette.datastructures import UploadFile
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ruinedfooocus.features.chat.attachments import MAX_FILES
 from ruinedfooocus.features.chat.document_extraction import MAX_DOCUMENT_BYTES
@@ -51,6 +52,25 @@ class ChatRequest(BaseModel):
     messages: list[dict] = Field(min_length=1)
     stream: bool = False
     n: Literal[1] = 1
+
+    @model_validator(mode="before")
+    @classmethod
+    def without_nulls(cls, values):
+        """A client that sends null for a field means that it left it out."""
+        if not isinstance(values, dict):
+            return values
+        return {name: value for name, value in values.items() if value is not None}
+
+    @field_validator("tools", mode="before", check_fields=False)
+    @classmethod
+    def usable_tools(cls, tools):
+        for tool in tools if isinstance(tools, list) else (None,):
+            function = tool.get("function") if isinstance(tool, dict) else None
+            if not isinstance(function, dict) or not isinstance(function.get("name"), str):
+                raise ValueError("Each tool needs a function with a name.")
+        return tools
+
+    tools: list[dict] | None = None
     rf_attachments: list[ChatAttachment] | None = Field(
         default=None,
         min_length=1,
@@ -87,7 +107,7 @@ class ChatRequest(BaseModel):
                             )
                         from ruinedfooocus.app.api_runtime import decode_image
 
-                        decode_image(url)
+                        decode_image(url, header_only=True)
             elif content is not None and not isinstance(content, str):
                 raise ValueError("Message content must be text.")
         return messages
@@ -195,7 +215,17 @@ MAX_IMAGE_UPLOAD_BYTES = 21000000
 MAX_INLINE_IMAGE_CHARS = 28000000
 MAX_EDIT_BODY_BYTES = 2 * MAX_IMAGE_UPLOAD_BYTES + MAX_INLINE_IMAGE_CHARS + 1024**2
 MAX_EDIT_IMAGES = 16
-MAX_CHAT_BODY_BYTES = 64 * 1024**2
+# The largest document as base64, and the conversation around it.
+MAX_CHAT_BODY_BYTES = 4 * ((MAX_DOCUMENT_BYTES + 2) // 3) + 16 * 1024**2
+# OpenAI clients repeat a request after a server error by themselves. A job that failed
+# would fail again, and one that was stopped would start again.
+NO_RETRY = {"x-should-retry": "false"}
+# What OpenAI's image API takes and RF has no use for; clients that always send these
+# still get their picture.
+OPENAI_ONLY = (
+    *("quality", "style", "background", "moderation", "partial_images"),
+    *("input_fidelity", "output_compression"),
+)
 MAX_GENERATION_BODY_BYTES = 96 * 1024**2
 
 
@@ -293,6 +323,27 @@ class RFImageToolRequest(BaseModel):
 
 class _GenerationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="before")
+    @classmethod
+    def openai_fields(cls, values):
+        if not isinstance(values, dict):
+            return values
+        if values.get("stream") in (True, "true"):
+            raise ValueError("Pictures are not streamed: send the request without stream.")
+        if values.get("background") == "transparent":
+            raise ValueError(
+                "background: transparent is not available here. Make the picture, then remove "
+                "its background with /v1/rf/tools/process_image."
+            )
+        dropped = {"stream", *OPENAI_ONLY}
+        # null leaves these out. RF's own fields keep theirs: there it can mean Auto or Off.
+        dropped |= {name for name in ("n", "size", "response_format") if values.get(name) is None}
+        # The picture is a PNG whichever of these a client asks for.
+        if values.get("output_format") in (None, "jpeg", "jpg", "webp"):
+            dropped.add("output_format")
+        return {name: value for name, value in values.items() if name not in dropped}
+
     prompt: str = Field(
         default="",
         max_length=MAX_IMAGE_PROMPT_CHARS,
@@ -1380,12 +1431,12 @@ def create_apps(backend, key=None):
 
     def inline_inputs(payload):
         """Read every API image URL of a request; this reads files, so not on the loop."""
+        from ruinedfooocus.features.image_processing import still_image_utilities
+
         if payload.get("input_image"):
             payload["input_image"] = inline_image(payload["input_image"])
         if payload.get("control_guide"):
             payload["control_guide"]["image"] = inline_image(payload["control_guide"]["image"])
-        if payload.get("latent_composition_mask"):
-            payload["latent_composition_mask"] = inline_image(payload["latent_composition_mask"])
         if payload.get("composition_images"):
             payload["composition_images"] = [
                 inline_image(value) for value in payload["composition_images"]
@@ -1396,6 +1447,7 @@ def create_apps(backend, key=None):
             "mask",
             "control_inpaint_image",
             "control_inpaint_mask",
+            *still_image_utilities.ADJUSTMENT_IMAGES,
         ):
             if payload.get(key):
                 payload[key] = inline_image(payload[key])
@@ -1411,7 +1463,11 @@ def create_apps(backend, key=None):
             {
                 "error": {
                     "message": str(error.detail),
-                    "type": "invalid_request_error",
+                    "type": "server_error"
+                    if error.status_code >= 500
+                    else "rate_limit_error"
+                    if error.status_code == 429
+                    else "invalid_request_error",
                     "code": error.status_code,
                 }
             },
@@ -1434,7 +1490,8 @@ def create_apps(backend, key=None):
         )
 
     for app in (api, tools):
-        app.add_exception_handler(HTTPException, http_error)
+        # Starlette's covers FastAPI's as well as unknown routes and refused forms.
+        app.add_exception_handler(StarletteHTTPException, http_error)
         app.add_exception_handler(RequestValidationError, validation_error)
 
     def select(model, kind):
@@ -1461,7 +1518,9 @@ def create_apps(backend, key=None):
                 409, "The editor image changed. Refresh its current revision."
             ) from error
         except RuntimeError as error:
-            raise HTTPException(429, str(error)) from error
+            if "queue is full" in str(error):
+                raise HTTPException(429, str(error)) from error
+            raise HTTPException(500, str(error), headers=NO_RETRY) from error
 
     # Preparation reads model files and settings. Async handlers run it in a worker
     # thread so the event loop keeps serving other requests, one preparation at a
@@ -1516,13 +1575,17 @@ def create_apps(backend, key=None):
                 if await request.is_disconnected():
                     return
                 if time.monotonic() >= deadline:
-                    raise HTTPException(504, "Generation timed out.")
+                    raise HTTPException(504, "Generation timed out.", headers=NO_RETRY)
                 try:
                     kind, value = await asyncio.to_thread(job.events.get, True, 0.25)
                 except queue.Empty:
                     continue
+                if kind == "error" and job.cancelled.is_set():
+                    raise HTTPException(
+                        499, "The job was stopped in RuinedFooocus.", headers=NO_RETRY
+                    )
                 if kind == "error":
-                    raise HTTPException(500, value)
+                    raise HTTPException(500, value, headers=NO_RETRY)
                 if kind == "invalid_request":
                     raise HTTPException(400, value)
                 if kind == "busy":
@@ -1691,7 +1754,7 @@ def create_apps(backend, key=None):
             raise HTTPException(400, "The body must be a JSON object.")
         try:
             content = await access.run_tool(request, name, args)
-        except KeyError:
+        except access.UnknownTool:
             raise HTTPException(404, f"Unknown tool {name}.") from None
         except (ValueError, RuntimeError) as error:
             raise HTTPException(400, str(error)) from None
@@ -2017,11 +2080,6 @@ def create_apps(backend, key=None):
                                     "type": "string",
                                     "description": "JSON integer from 0 to 128. Requires mask or borders.",
                                 },
-                                "qwen_local_edit_mode": {
-                                    "type": "string",
-                                    "enum": ["paint", "mask"],
-                                    "description": "Qwen Image 2.1 with a PNG mask only. Defaults to mask.",
-                                },
                             },
                         },
                         "encoding": {"mask": {"contentType": "image/png"}},
@@ -2048,7 +2106,9 @@ def create_apps(backend, key=None):
 
     async def read_edit_form(request):
         async with request.form(
-            max_files=MAX_EDIT_IMAGES + 1, max_fields=20, max_part_size=MAX_INLINE_IMAGE_CHARS
+            max_files=MAX_EDIT_IMAGES + 1,
+            max_fields=len(ImageRequest.model_fields) + len(OPENAI_ONLY),
+            max_part_size=MAX_INLINE_IMAGE_CHARS,
         ) as form:
             single = form.getlist("image")
             multiple = form.getlist("image[]")
@@ -2157,6 +2217,8 @@ def create_apps(backend, key=None):
     # Opaque expiring URLs can be rendered by clients that cannot attach API headers.
     # The mapping contains only files generated by this API, never caller-supplied paths.
     async def image_file(token: str):
+        if token in ("generations", "edits", "upscale", "review", "histogram"):
+            raise HTTPException(405, "Send this request with POST.", headers={"Allow": "POST"})
         entry = assets.get(token)
         if entry is None or time.time() - entry[1] > 86400 or not entry[0].is_file():
             raise HTTPException(404, "Image URL expired or was not found.")

@@ -941,8 +941,10 @@ def decode_image(
     preserve_mode=False,
     still_only=True,
     require_8bit=False,
+    header_only=False,
 ):
-    """Decode bounded inline images without fetching caller-controlled URLs."""
+    """Decode bounded inline images without fetching caller-controlled URLs.
+    ``header_only``: only check that it is a picture of a fitting size."""
     if not isinstance(encoded, str) or len(encoded) > MAX_ENCODED_IMAGE:
         raise ValueError("Input image exceeds the size limit.")
     import base64
@@ -952,7 +954,7 @@ def decode_image(
     try:
         if encoded.startswith("data:image/"):
             encoded = encoded.split(",", 1)[1]
-        raw = base64.b64decode(encoded, validate=True)
+        raw = base64.b64decode(_one_line(encoded), validate=True)
     except (ValueError, TypeError, IndexError) as error:
         raise ValueError(
             f"Provide a valid base64 image of at most {max_pixels // 1048576} megapixels."
@@ -977,6 +979,8 @@ def decode_image(
                 raise ValueError("Choose a single still image.")
             if image.width * image.height > max_pixels:
                 raise ValueError("Input image exceeds the pixel limit.")
+            if header_only:
+                return None
             if preserve_mode:
                 return ImageOps.exif_transpose(image).copy()
             has_alpha = "A" in image.getbands() or "transparency" in image.info
@@ -992,6 +996,11 @@ def decode_image(
         ) from error
 
 
+def _one_line(encoded):
+    """Base64 without the line breaks that the base64 tool and Python's encodebytes add."""
+    return "".join(encoded.split()) if "\n" in encoded else encoded
+
+
 def _decode_adjustment_image(encoded):
     """Use the shared native reader for precision stills, never a PIL preview."""
     import base64
@@ -1003,7 +1012,7 @@ def _decode_adjustment_image(encoded):
         raise ValueError("Input image exceeds the size limit.")
     try:
         raw = base64.b64decode(
-            encoded.split(",", 1)[1] if encoded.startswith("data:image/") else encoded,
+            _one_line(encoded.split(",", 1)[1] if encoded.startswith("data:image/") else encoded),
             validate=True,
         )
     except (ValueError, IndexError) as error:
@@ -2373,7 +2382,7 @@ def image_tool_messages(payload):
     messages = copy.deepcopy(payload["messages"])
     names = [
         tool.get("function", {}).get("name", "")
-        for tool in payload.get("tools", [])
+        for tool in payload.get("tools") or []
         if tool.get("type") == "function"
     ]
     if payload.get("tool_choice") == "none" or not any(
