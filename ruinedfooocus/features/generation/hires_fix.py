@@ -35,8 +35,7 @@ def takes_steps(model, workflow=""):
 
     try:
         template = workflow or comfy_templates.template_for(model)
-        nodes = comfy_templates.workflow(template).prompt.values()
-        return any(node["class_type"] == "KSampler" for node in nodes)
+        return comfy_templates.uses_ksampler(template)
     except Exception:  # Without ComfyUI's data the control stays.
         return True
 

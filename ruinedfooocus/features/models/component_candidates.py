@@ -151,29 +151,27 @@ def classify_shapes(shapes, detector=None):
     if detector is None:
         from ruinedfooocus.features.models.native_text_identity import passive_native_text_type
 
-        native_type = passive_native_text_type(
-            shapes,
-            allowed_types=frozenset({"WEVISONE_2B", "WEVISONE_4B", "QWEN3VL_2B", "QWEN3VL_32B"}),
-        )
-        if native_type is not None:
-            result["text_type"] = native_type
-    if detector is not None:
+        # The workspace can open before comfy.sd loads. Use its source detector
+        # and apply the same tokenizer and shape checks on either startup path.
+        native_type = passive_native_text_type(shapes, allowed_types=None)
+    else:
         detected = detector({name: SimpleNamespace(shape=shape) for name, shape in shapes.items()})
-        if detected is not None:
-            result["text_type"] = detected.name
-            if detected.name in ("GPT_OSS_20B", "MING_IMAGE"):
-                tokenizer = shapes.get("tokenizer_json", ())
-                result["text_contract_valid"] = (
-                    len(tokenizer) == 1 and 0 < tokenizer[0] <= 16 * 1024 * 1024
-                )
-            clip_contracts = {
-                "CLIP_L": ("text_model.encoder.layers.0.mlp.fc1.weight", (3072, 768)),
-                "CLIP_H": ("text_model.encoder.layers.22.mlp.fc1.weight", (4096, 1024)),
-                "CLIP_G": ("text_model.encoder.layers.30.mlp.fc1.weight", (5120, 1280)),
-            }
-            if detected.name in clip_contracts:
-                marker, expected = clip_contracts[detected.name]
-                result["text_contract_valid"] = shapes.get(marker) == expected
+        native_type = detected.name if detected is not None else None
+    if native_type is not None:
+        result["text_type"] = native_type
+        if native_type in ("GPT_OSS_20B", "MING_IMAGE"):
+            tokenizer = shapes.get("tokenizer_json", ())
+            result["text_contract_valid"] = (
+                len(tokenizer) == 1 and 0 < tokenizer[0] <= 16 * 1024 * 1024
+            )
+        clip_contracts = {
+            "CLIP_L": ("text_model.encoder.layers.0.mlp.fc1.weight", (3072, 768)),
+            "CLIP_H": ("text_model.encoder.layers.22.mlp.fc1.weight", (4096, 1024)),
+            "CLIP_G": ("text_model.encoder.layers.30.mlp.fc1.weight", (5120, 1280)),
+        }
+        if native_type in clip_contracts:
+            marker, expected = clip_contracts[native_type]
+            result["text_contract_valid"] = shapes.get(marker) == expected
     if result["bernini_umt5"]:
         # The detector calls it T5 XXL as well; its vocabulary is another one.
         result["text_type"] = "UMT5_XXL"

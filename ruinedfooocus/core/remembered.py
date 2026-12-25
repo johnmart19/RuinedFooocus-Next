@@ -27,7 +27,10 @@ def sources():
         *(package / "backends" / "comfy").glob("*.py"),
         *(package / "features" / "models").glob("*.py"),
         package / "features" / "generation" / "comfy_templates.py",
-        *(package / "features" / "chat" / f"{n}.py" for n in ("draft_models", "model_discovery")),
+        *(
+            package / "features" / "chat" / f"{n}.py"
+            for n in ("draft_models", "model_discovery", "gguf_metadata", "llama_vision")
+        ),
         *(comfy / name for name in ("nodes.py", "comfyui_version.py", "comfy_extras")),
         *(
             comfy / "comfy" / name

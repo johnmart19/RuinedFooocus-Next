@@ -159,9 +159,15 @@ def get_bootstrap(request: Request):
         upscaler_factors = {}
 
     defaults = dict(shared.settings.default_settings)
-    meta_lookup = lambda name: (
-        shared.models.get_models_by_path("checkpoints", name, fetch=False) or {}
-    )
+    metadata = {}
+
+    def meta_lookup(name):
+        if name not in metadata:
+            metadata[name] = (
+                shared.models.get_models_by_path("checkpoints", name, fetch=False) or {}
+            )
+        return metadata[name]
+
     selected_ckpt = _default_checkpoint(shared, defaults, checkpoints)
 
     try:
@@ -310,7 +316,7 @@ def get_bootstrap(request: Request):
         "default_image_url": media_file_url(init_img) if init_img.is_file() else None,
         "defaults": defaults if not guest else {},
         "checkpoints": ckpt_choices,
-        "models_by_purpose": _models_by_purpose(ckpt_choices),
+        "models_by_purpose": _models_by_purpose(ckpt_choices, meta_lookup),
         "selected_checkpoint": selected_ckpt or "",
         "loras": loras,
         "embeddings": embeddings,
@@ -942,18 +948,26 @@ def _gpu_memory():
         return None
 
 
-def _models_by_purpose(choices):
+def _models_by_purpose(choices, metadata):
     """The installed model for a picture with text, a photo, anime, or a quick try."""
-    from ruinedfooocus.features.chat.image_tool_requests import image_models
     from ruinedfooocus.features.image_editing.edit_tasks import models_by_purpose
 
-    drawing = {
-        choice["value"]
-        for choice in choices
-        if choice.get("kind") == "image" and not choice.get("edit_only")
-    }
+    # Create already knows which checkpoints draw from a prompt. Building the
+    # Models page here also looked up previews and read every template's files.
     try:
-        return models_by_purpose([row for row in image_models(limit=64) if row[0] in drawing])
+        drawing = []
+        for choice in choices:
+            if (
+                not choice.get("installed")
+                or choice.get("kind") != "image"
+                or choice.get("edit_only")
+            ):
+                continue
+            name = choice["value"]
+            family = str(metadata(name).get("baseModel") or "unknown")
+            if "DETR" not in family.upper():
+                drawing.append((name, family))
+        return models_by_purpose(drawing[:64])
     except Exception:  # Only a suggestion: the list of models stays.
         return {}
 

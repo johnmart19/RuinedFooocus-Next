@@ -24,10 +24,21 @@ INDEX = {
 class NonImageFamilyTests(unittest.TestCase):
     def setUp(self):
         image_scope._MEDIA.update(at=-1e9, value=frozenset())
-        image_scope._RUNS_MEDIA.update(at=-1e9, value=frozenset())
+        image_scope._RUNS_MEDIA.update(at=-1e9, value={})
 
     def tearDown(self):
-        image_scope._RUNS_MEDIA.update(at=-1e9, value=frozenset())
+        image_scope._RUNS_MEDIA.update(at=-1e9, value={})
+
+    def test_only_requested_family_workflows_are_checked(self):
+        with (
+            patch.object(template_classes, "load", return_value=ROWS),
+            patch.object(comfy_templates, "media_inputs", return_value=None) as check,
+        ):
+            for _ in range(2):
+                self.assertFalse(image_scope.runs_media("NewVideo"))
+            self.assertEqual(
+                [call.args[0] for call in check.call_args_list], ["video_t2v", "video_i2v"]
+            )
 
     def test_a_video_class_rf_cannot_run_is_turned_away(self):
         with (

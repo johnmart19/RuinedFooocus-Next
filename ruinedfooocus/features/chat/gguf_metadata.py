@@ -4,10 +4,12 @@ from functools import lru_cache
 import re
 from pathlib import Path
 
+from ruinedfooocus.core.remembered import remembered
 from ruinedfooocus.features.models.model_identity import file_signature
 
 
 @lru_cache(maxsize=128)
+@remembered("chat role")
 def _role_metadata(path, signature):
     from ruinedfooocus.features.models.gguf_metadata import read_scalar_strings
 

@@ -319,6 +319,12 @@ Areas to guard during startup work:
   plain values that the first page needs, and keep a final "no" as well: five workflows
   that write only text were converted again at every start, which loaded all of ComfyUI's
   nodes. The nodes the first job needs load in the background once the page is up.
+- **Workspace requests.** Bootstrap reuses its installed checkpoint list for prompt
+  suggestions. It checks media workflows only for the requested families and keeps
+  chat roles and vision widths by file signature. Model configuration remembers
+  the ControlNet canvas, Canny and Hires Fix sampler checks. Calling `workflow()`
+  directly from these checks can pull all built-in nodes into the first request.
+  Check encoder compatibility before those nodes load as well as afterwards.
 - **PyTorch's compiler.** `backends/comfy/compiler_later.py` answers the few uses of
   `torch._dynamo` while ComfyUI loads; the real one loads when something compiles.
 - **Package checks.** `requirements_still_met` reads the package list again only when a

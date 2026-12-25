@@ -11,6 +11,9 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+from ruinedfooocus.core.remembered import remembered
+from ruinedfooocus.features.models.model_identity import file_signature
+
 
 # Only images produced by this process may be attached from chat history.
 _generated_images = OrderedDict()
@@ -321,14 +324,9 @@ def verified_projector(path_manager, model):
     for root in path_manager.get_model_folders("vision"):
         path = Path(root) / name
         if path.is_file():
-            width = _width(str(model), model.stat().st_mtime_ns)
-            return name if width and width == _width(str(path), path.stat().st_mtime_ns) else None
+            width = _gguf_names(model)[1]
+            return name if width and width == _gguf_names(path)[1] else None
     return None
-
-
-@lru_cache(maxsize=256)
-def _width(path, _changed):
-    return _gguf_names(path)[1]
 
 
 def _after_mmproj(stem):
@@ -350,19 +348,27 @@ def _projector_core(stem):
 
 
 def _gguf_names(path):
+    try:
+        name, width = _vision_header(tuple(file_signature(path)))
+        return name, width
+    except (OSError, ValueError):
+        return "", None
+
+
+@lru_cache(maxsize=256)
+@remembered("vision header")
+def _vision_header(signature):
     from ruinedfooocus.features.models.gguf_metadata import (
         read_scalar_numbers,
         read_scalar_strings,
     )
 
-    try:
-        strings = read_scalar_strings(path, {"general.name", "general.architecture"})
-        architecture = strings.get("general.architecture", "")
-        numbers = read_scalar_numbers(
-            path, ["clip.vision.projection_dim", f"{architecture}.embedding_length"]
-        )
-    except (OSError, ValueError):
-        return "", None
+    path = signature[0]
+    strings = read_scalar_strings(path, {"general.name", "general.architecture"})
+    architecture = strings.get("general.architecture", "")
+    numbers = read_scalar_numbers(
+        path, ["clip.vision.projection_dim", f"{architecture}.embedding_length"]
+    )
     width = numbers.get("clip.vision.projection_dim") or numbers.get(
         f"{architecture}.embedding_length"
     )

@@ -14,8 +14,7 @@ def _source():
     return APP_ROOT / "repositories/ComfyUI/comfy/sd.py"
 
 
-@lru_cache(maxsize=4)
-def _detector(signature):
+def _definitions(signature, names, scope):
     from pathlib import Path
     from ruinedfooocus.features.models.model_identity import file_signature
 
@@ -30,13 +29,24 @@ def _detector(signature):
     selected = [
         node
         for node in tree.body
-        if isinstance(node, (ast.ClassDef, ast.FunctionDef))
-        and node.name in ("TEModel", "detect_te_model")
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef)) and node.name in names
     ]
-    if {node.name for node in selected} != {"TEModel", "detect_te_model"}:
+    if {node.name for node in selected} != names:
         raise ValueError("The native encoder header contract is unavailable.")
-    scope = dict(Enum=Enum)
     exec(compile(ast.Module(body=selected, type_ignores=[]), str(path), "exec"), scope)
+
+
+@lru_cache(maxsize=4)
+def _detector(signature, muse_signature):
+    # detect_te_model calls Muse's header check before checking Qwen and other
+    # encoders. Importing either whole module would load the image runtime.
+    muse = {}
+    _definitions(muse_signature, {"is_muse_state_dict"}, muse)
+    encoders = SimpleNamespace(
+        muse_glimmer=SimpleNamespace(is_muse_state_dict=muse["is_muse_state_dict"])
+    )
+    scope = dict(Enum=Enum, comfy=SimpleNamespace(text_encoders=encoders))
+    _definitions(signature, {"TEModel", "detect_te_model"}, scope)
     return scope["detect_te_model"]
 
 
@@ -60,11 +70,13 @@ def passive_native_text_type(shapes, *, allowed_types=NEW_NATIVE_TEXT_TYPES):
         values[key] = SimpleNamespace(shape=tuple(shape), ndim=len(shape))
     try:
         path = _source()
-        before = tuple(file_signature(path))
-        result = _detector(before)(values)
+        sources = (path, path.parent / "text_encoders" / "muse_glimmer.py")
+        before = tuple(tuple(file_signature(source)) for source in sources)
+        result = _detector(*before)(values)
         name = getattr(result, "name", None)
         allowed = allowed_types is None or name in allowed_types
-        return name if name and allowed and tuple(file_signature(path)) == before else None
+        after = tuple(tuple(file_signature(source)) for source in sources)
+        return name if name and allowed and after == before else None
     except (
         OSError,
         SyntaxError,

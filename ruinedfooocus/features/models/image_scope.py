@@ -148,7 +148,7 @@ def non_image_family(family):
     return family in _MEDIA["value"]
 
 
-_RUNS_MEDIA = {"at": -1e9, "value": frozenset()}
+_RUNS_MEDIA = {"at": -1e9, "value": {}}
 
 
 def runs_media(family):
@@ -160,25 +160,27 @@ def runs_media(family):
         return False
     now = time.monotonic()
     if now - _RUNS_MEDIA["at"] >= 60:
+        _RUNS_MEDIA.update(at=now, value={})
+    # A cold start used to convert every workflow, even for uninstalled classes.
+    answers = _RUNS_MEDIA["value"]
+    if family not in answers:
         try:
             from ruinedfooocus.backends.comfy import template_classes
             from ruinedfooocus.features.generation.comfy_templates import media_inputs
 
-            value = frozenset(
-                row.get("class")
+            answers[family] = any(
+                media_inputs(template) is not None
                 for template, row in template_classes.load().items()
-                if media_inputs(template) is not None
+                if row.get("class") == family
             )
         except Exception:
-            value = _RUNS_MEDIA["value"]
-        _RUNS_MEDIA.update(at=now, value=value)
-    return family in _RUNS_MEDIA["value"]
+            return False
+    return answers[family]
 
 
 def retired_family(family):
-    if runs_media(family):
-        return False
-    return family in _RETIRED_FAMILIES or non_image_family(family) or without_template(family)
+    excluded = family in _RETIRED_FAMILIES or non_image_family(family) or without_template(family)
+    return excluded and not runs_media(family)
 
 
 def require_image_family(family):

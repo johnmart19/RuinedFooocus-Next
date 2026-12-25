@@ -1975,6 +1975,20 @@ def control_request(data):
     return None
 
 
+@remembered("control nodes")
+def _control_nodes(template_id):
+    nodes = workflow(template_id).prompt.values()
+    return {
+        "canny": any(node["class_type"] == "Canny" for node in nodes),
+        "canvas": any(_latent(node) for node in nodes),
+    }
+
+
+@remembered("hires steps")
+def uses_ksampler(template_id):
+    return any(node["class_type"] == "KSampler" for node in workflow(template_id).prompt.values())
+
+
 def control_template_for(model, kind):
     """The model class's own ControlNet template for an Image tools control kind.
 
@@ -2001,12 +2015,12 @@ def control_template_for(model, kind):
         if not wanted or "Video" in tags or len(image_loaders(template_id)) != 1:
             continue
         try:
-            nodes = workflow(template_id).prompt.values()
+            facts = _control_nodes(template_id)
         except Exception:
             continue
-        if kind != "depth" and not any(node["class_type"] == "Canny" for node in nodes):
+        if kind != "depth" and not facts["canny"]:
             continue
-        if not any(_latent(node) for node in nodes):
+        if not facts["canvas"]:
             continue
         candidates.append((-int(entry.get("usage") or 0), template_id))
     return min(candidates)[1] if candidates else None

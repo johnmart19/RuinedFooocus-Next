@@ -65,7 +65,14 @@ class KeptAnswersTests(unittest.TestCase):
         flow = wt.Workflow(
             prompt={"1": {"class_type": "BasicGuider", "inputs": {}}}, controls=[], outputs=[]
         )
-        asked = (ct._run_facts, ct._workflow_size, ct._mask_inputs, ct._shape)
+        asked = (
+            ct._run_facts,
+            ct._workflow_size,
+            ct._mask_inputs,
+            ct._shape,
+            ct._control_nodes,
+            ct.uses_ksampler,
+        )
         with (
             patch.object(ct, "workflow", return_value=flow) as convert,
             patch.object(ct, "sampling_used", return_value={"steps": 4}),
@@ -76,6 +83,54 @@ class KeptAnswersTests(unittest.TestCase):
             self.assertEqual([ask("rf_test_facts") for ask in asked], first)
         self.assertEqual(convert.call_count, converted)
         self.assertEqual(first[0], {"roles": [], "sampling": {"steps": 4}, "without_cfg": True})
+
+    def test_chat_headers_survive_restart_until_the_file_changes(self):
+        from ruinedfooocus.features.chat import gguf_metadata as roles, llama_vision
+        from ruinedfooocus.features.models import gguf_metadata as reader
+
+        path = self.folder / "model.gguf"
+        path.write_bytes(b"first")
+        with (
+            patch.object(
+                reader, "read_scalar_strings", return_value={"general.architecture": "a"}
+            ) as strings,
+            patch.object(
+                reader, "read_scalar_numbers", return_value={"a.embedding_length": 32}
+            ) as numbers,
+        ):
+            for reads in (1, 1, 2):
+                if reads == 2:
+                    path.write_bytes(b"replacement")
+                self.assertEqual(roles.role_metadata(path)["general.architecture"], "a")
+                self.assertEqual(llama_vision._gguf_names(path), ("", 32))
+                self.assertEqual((strings.call_count, numbers.call_count), (2 * reads, reads))
+                roles._role_metadata.cache_clear()
+                llama_vision._vision_header.cache_clear()
+                self.restart()
+
+    def test_encoder_is_identified_before_nodes_load(self):
+        from ruinedfooocus.features.models import native_text_identity
+        from ruinedfooocus.features.models.component_candidates import classify_shapes
+
+        source = self.folder / "sd.py"
+        source.write_text(
+            "class TEModel(Enum):\n    QWEN3_06B = 1\n"
+            "def detect_te_model(sd):\n"
+            "    if not comfy.text_encoders.muse_glimmer.is_muse_state_dict(sd):\n"
+            "        return TEModel.QWEN3_06B\n"
+        )
+        muse = self.folder / "text_encoders" / "muse_glimmer.py"
+        muse.parent.mkdir()
+        muse.write_text("def is_muse_state_dict(sd): return False\n")
+        shapes = {
+            "model.layers.0.post_attention_layernorm.weight": (1024,),
+            "model.layers.0.self_attn.q_norm.weight": (128,),
+        }
+        with (
+            patch.dict(sys.modules, {"comfy.sd": None}),
+            patch.object(native_text_identity, "_source", return_value=source),
+        ):
+            self.assertEqual(classify_shapes(shapes)["text_type"], "QWEN3_06B")
 
     def test_a_missing_comfyui_is_asked_again(self):
         with patch.object(ct, "workflow", side_effect=ImportError("nodes")) as convert:
