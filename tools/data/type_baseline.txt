@@ -1,7 +1,7 @@
 1 | ruinedfooocus/app/api_runtime.py | reportAttributeAccessIssue | Cannot access attribute "copy" for class "str"
-6 | ruinedfooocus/app/api_runtime.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "Image"
+4 | ruinedfooocus/app/api_runtime.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "Image"
 4 | ruinedfooocus/app/api_runtime.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "list"
-6 | ruinedfooocus/app/api_runtime.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "str"
+4 | ruinedfooocus/app/api_runtime.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "str"
 1 | ruinedfooocus/app/api_runtime.py | reportAttributeAccessIssue | Cannot access attribute "get_model_base" for class "Image"
 1 | ruinedfooocus/app/api_runtime.py | reportAttributeAccessIssue | Cannot access attribute "get_model_base" for class "dict[str, str]"
 1 | ruinedfooocus/app/api_runtime.py | reportAttributeAccessIssue | Cannot access attribute "get_models_by_path" for class "Image"
@@ -14,7 +14,7 @@
 3 | ruinedfooocus/app/api_runtime.py | reportAttributeAccessIssue | Cannot access attribute "width" for class "dict[str, str]"
 2 | ruinedfooocus/app/api_runtime.py | reportAttributeAccessIssue | Cannot assign to attribute "task_id" for class "Job"
 4 | ruinedfooocus/app/api_runtime.py | reportCallIssue | Expected 0 positional arguments
-3 | ruinedfooocus/app/api_runtime.py | reportCallIssue | No overloads for "__init__" match the provided arguments
+2 | ruinedfooocus/app/api_runtime.py | reportCallIssue | No overloads for "__init__" match the provided arguments
 3 | ruinedfooocus/app/api_runtime.py | reportCallIssue | No overloads for "__setitem__" match the provided arguments
 3 | ruinedfooocus/app/api_runtime.py | reportCallIssue | No overloads for "update" match the provided arguments
 1 | ruinedfooocus/app/api_runtime.py | reportIndexIssue | "__getitem__" method not defined on type "Image"
@@ -22,7 +22,6 @@
 2 | ruinedfooocus/app/async_worker.py | reportAttributeAccessIssue | "BILINEAR" is not a known attribute of module "PIL.Image"
 1 | ruinedfooocus/app/async_worker.py | reportAttributeAccessIssue | Cannot access attribute "cancelled" for class "None"
 1 | ruinedfooocus/app/async_worker.py | reportAttributeAccessIssue | Cannot access attribute "cancelled" for class "int"
-1 | ruinedfooocus/app/async_worker.py | reportAttributeAccessIssue | Cannot access attribute "check" for class "int"
 4 | ruinedfooocus/app/async_worker.py | reportAttributeAccessIssue | Cannot access attribute "operation" for class "int"
 1 | ruinedfooocus/app/async_worker.py | reportAttributeAccessIssue | Cannot access attribute "owner" for class "int"
 1 | ruinedfooocus/app/async_worker.py | reportAttributeAccessIssue | Cannot access attribute "reject" for class "int"
@@ -32,9 +31,9 @@
 1 | ruinedfooocus/app/async_worker.py | reportAttributeAccessIssue | Cannot assign to attribute "task_id" for class "int"
 3 | ruinedfooocus/app/async_worker.py | reportCallIssue | No overloads for "update" match the provided arguments
 1 | ruinedfooocus/app/bootstrap.py | reportAttributeAccessIssue | Cannot access attribute "reconfigure" for class "TextIO"
-6 | ruinedfooocus/app/bootstrap.py | reportAttributeAccessIssue | Cannot access attribute "startswith" for class "tuple"
-6 | ruinedfooocus/app/bootstrap.py | reportAttributeAccessIssue | Cannot access attribute "startswith" for class "tuple[Literal['No compatible runtime is available for this operat…']]"
-6 | ruinedfooocus/app/bootstrap.py | reportAttributeAccessIssue | Cannot access attribute "startswith" for class "tuple[Literal['No qualified GPU runtime is available for this ope…']]"
+1 | ruinedfooocus/app/desktop_parent.py | reportAttributeAccessIssue | "SIGKILL" is not a known attribute of module "signal"
+1 | ruinedfooocus/app/desktop_parent.py | reportAttributeAccessIssue | "getpgrp" is not a known attribute of module "os"
+1 | ruinedfooocus/app/desktop_parent.py | reportAttributeAccessIssue | "killpg" is not a known attribute of module "os"
 1 | ruinedfooocus/app/resource_monitor.py | reportCallIssue | No overloads for "max" match the provided arguments
 1 | ruinedfooocus/app/startup_port.py | reportAttributeAccessIssue | Cannot access attribute "port" for class "tuple[()]"
 4 | ruinedfooocus/backends/audiocpp/models.py | reportCallIssue | No overloads for "__init__" match the provided arguments
@@ -42,9 +41,6 @@
 1 | ruinedfooocus/backends/audiocpp/server.py | reportAttributeAccessIssue | Cannot access attribute "close" for class "None"
 1 | ruinedfooocus/backends/audiocpp/server.py | reportAttributeAccessIssue | Cannot access attribute "rate" for class "Stream"
 1 | ruinedfooocus/backends/audiocpp/server.py | reportAttributeAccessIssue | Cannot access attribute "sample_rate" for class "CodecContext"
-2 | ruinedfooocus/backends/comfy/comfy_compat.py | reportAttributeAccessIssue | Cannot access attribute "startswith" for class "tuple"
-2 | ruinedfooocus/backends/comfy/comfy_compat.py | reportAttributeAccessIssue | Cannot access attribute "startswith" for class "tuple[Literal['No compatible runtime is available for this operat…']]"
-2 | ruinedfooocus/backends/comfy/comfy_compat.py | reportAttributeAccessIssue | Cannot access attribute "startswith" for class "tuple[Literal['No qualified GPU runtime is available for this ope…']]"
 1 | ruinedfooocus/backends/comfy/comfy_compat.py | reportAttributeAccessIssue | Cannot assign to attribute "_rf_cached" for class "_Wrapped[..., Any, (tensor: Any, destination: Any, stream: Any | None = None, destination2: Any | None = None), Any | bool]"
 1 | ruinedfooocus/backends/comfy/comfy_compat.py | reportAttributeAccessIssue | Cannot assign to attribute "_rf_slices" for class "_Wrapped[..., Any, (self: Any, x: Any), Any | Tensor]"
 1 | ruinedfooocus/backends/comfy/comfy_compat.py | reportAttributeAccessIssue | Cannot assign to attribute "rf_guarded" for class "_Wrapped[..., Any, ..., Any]"
@@ -60,10 +56,10 @@
 1 | ruinedfooocus/backends/comfy/vram_budget.py | reportCallIssue | No overloads for "max" match the provided arguments
 1 | ruinedfooocus/backends/comfy/workflow_runner.py | reportAttributeAccessIssue | Cannot assign to attribute "events" for class "_Server"
 1 | ruinedfooocus/backends/comfy/workflow_runner.py | reportAttributeAccessIssue | Cannot assign to attribute "instance" for class "type[PromptServer]"
+1 | ruinedfooocus/backends/llama/llama_update.py | reportAttributeAccessIssue | Cannot access attribute "tag" for class "None"
+1 | ruinedfooocus/backends/llama/llama_update.py | reportAttributeAccessIssue | Cannot assign to attribute "readable" for class "RuntimeError"
+1 | ruinedfooocus/backends/llama/llama_update.py | reportCallIssue | No overloads for "max" match the provided arguments
 1 | ruinedfooocus/core/child_process.py | reportAttributeAccessIssue | "SIGKILL" is not a known attribute of module "signal"
-1 | ruinedfooocus/core/media_convert.py | reportAttributeAccessIssue | Cannot access attribute "reformat" for class "AssSubtitle"
-1 | ruinedfooocus/core/media_convert.py | reportAttributeAccessIssue | Cannot access attribute "reformat" for class "AudioFrame"
-1 | ruinedfooocus/core/media_convert.py | reportAttributeAccessIssue | Cannot access attribute "reformat" for class "BitmapSubtitle"
 1 | ruinedfooocus/core/media_convert.py | reportCallIssue | No overloads for "__new__" match the provided arguments
 2 | ruinedfooocus/core/media_convert.py | reportCallIssue | No overloads for "add_stream" match the provided arguments
 1 | ruinedfooocus/core/media_files.py | reportAttributeAccessIssue | Cannot access attribute "sample_rate" for class "Stream"
@@ -74,15 +70,9 @@
 1 | ruinedfooocus/features/chat/image_tool_requests.py | reportAttributeAccessIssue | Cannot access attribute "strip" for class "bool"
 1 | ruinedfooocus/features/chat/image_tool_requests.py | reportAttributeAccessIssue | Cannot access attribute "strip" for class "int"
 1 | ruinedfooocus/features/chat/llama_models.py | reportCallIssue | No overloads for "sum" match the provided arguments
-1 | ruinedfooocus/features/chat/llama_pipeline.py | reportAttributeAccessIssue | Cannot access attribute "cancelled" for class "Unbound"
 1 | ruinedfooocus/features/chat/llama_pipeline.py | reportAttributeAccessIssue | Cannot access attribute "reasoning_state" for class "Server"
 1 | ruinedfooocus/features/chat/llama_pipeline.py | reportAttributeAccessIssue | Cannot access attribute "sampling_state" for class "Server"
 1 | ruinedfooocus/features/chat/llama_pipeline.py | reportAttributeAccessIssue | Cannot access attribute "use_request_settings" for class "Server"
-9 | ruinedfooocus/features/chat/llama_pipeline.py | reportCallIssue | No overloads for "__getitem__" match the provided arguments
-5 | ruinedfooocus/features/chat/llama_pipeline.py | reportCallIssue | No overloads for "__setitem__" match the provided arguments
-1 | ruinedfooocus/features/chat/media_review.py | reportAttributeAccessIssue | Cannot access attribute "to_image" for class "AssSubtitle"
-1 | ruinedfooocus/features/chat/media_review.py | reportAttributeAccessIssue | Cannot access attribute "to_image" for class "AudioFrame"
-1 | ruinedfooocus/features/chat/media_review.py | reportAttributeAccessIssue | Cannot access attribute "to_image" for class "BitmapSubtitle"
 1 | ruinedfooocus/features/chat/model_discovery.py | reportCallIssue | No overloads for "search" match the provided arguments
 4 | ruinedfooocus/features/chat/model_profiles.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "tuple"
 2 | ruinedfooocus/features/chat/sampling_sources.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "tuple"
@@ -92,7 +82,9 @@
 1 | ruinedfooocus/features/gallery/imagebrowser.py | reportAttributeAccessIssue | Cannot access attribute "n_frames" for class "ImageFile"
 1 | ruinedfooocus/features/generation/audiocpp_pipeline.py | reportCallIssue | Expected 3 positional arguments
 3 | ruinedfooocus/features/generation/automatic_upscale.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "tuple"
+1 | ruinedfooocus/features/generation/comfy_templates.py | reportAttributeAccessIssue | Cannot assign to attribute "cache_clear" for class "_Wrapped[..., Any, ..., Any]"
 1 | ruinedfooocus/features/generation/comfy_templates.py | reportAttributeAccessIssue | Cannot assign to attribute "explicit" for class "ComponentChoice"
+1 | ruinedfooocus/features/generation/comfy_templates.py | reportAttributeAccessIssue | Cannot assign to attribute "parts" for class "ComponentChoice"
 1 | ruinedfooocus/features/generation/image_preparation.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "object"
 1 | ruinedfooocus/features/generation/image_preparation.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "str"
 1 | ruinedfooocus/features/generation/image_preparation.py | reportCallIssue | No overloads for "get" match the provided arguments
@@ -106,11 +98,9 @@
 1 | ruinedfooocus/features/image_editing/guide_handoffs.py | reportAttributeAccessIssue | Cannot access attribute "union_type" for class "object"
 1 | ruinedfooocus/features/image_editing/guide_handoffs.py | reportAttributeAccessIssue | Cannot access attribute "verify" for class "object"
 1 | ruinedfooocus/features/image_editing/image_guidance.py | reportCallIssue | No overloads for "get" match the provided arguments
-1 | ruinedfooocus/features/image_editing/image_workflows.py | reportAttributeAccessIssue | Cannot access attribute "additional_images" for class "object"
 1 | ruinedfooocus/features/image_editing/image_workflows.py | reportAttributeAccessIssue | Cannot access attribute "effective_plan" for class "object"
 2 | ruinedfooocus/features/image_editing/image_workflows.py | reportAttributeAccessIssue | Cannot access attribute "getchannel" for class "tuple[Image, dict[str, str]]"
-3 | ruinedfooocus/features/image_editing/image_workflows.py | reportAttributeAccessIssue | Cannot access attribute "size" for class "tuple[Image, dict[str, str]]"
-1 | ruinedfooocus/features/image_editing/image_workflows.py | reportAttributeAccessIssue | Cannot access attribute "source" for class "object"
+2 | ruinedfooocus/features/image_editing/image_workflows.py | reportAttributeAccessIssue | Cannot access attribute "size" for class "tuple[Image, dict[str, str]]"
 1 | ruinedfooocus/features/image_editing/krea_style.py | reportCallIssue | No overloads for "get" match the provided arguments
 1 | ruinedfooocus/features/image_editing/lora_hooks.py | reportCallIssue | No overloads for "get" match the provided arguments
 1 | ruinedfooocus/features/image_editing/reference_adapters.py | reportCallIssue | No overloads for "get" match the provided arguments
@@ -134,6 +124,8 @@
 1 | ruinedfooocus/features/image_processing/native_background.py | reportIndexIssue | "__getitem__" method not defined on type "float"
 1 | ruinedfooocus/features/image_processing/native_image_formats.py | reportCallIssue | Expected 3 positional arguments
 1 | ruinedfooocus/features/image_processing/turnaround.py | reportCallIssue | No overloads for "__getitem__" match the provided arguments
+1 | ruinedfooocus/features/models/component_profiles.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "str"
+1 | ruinedfooocus/features/models/component_slots.py | reportCallIssue | No overloads for "get" match the provided arguments
 6 | ruinedfooocus/features/models/effective_image_plan.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "list[dict | list | str | Any]"
 6 | ruinedfooocus/features/models/effective_image_plan.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "str"
 5 | ruinedfooocus/features/models/effective_image_plan.py | reportAttributeAccessIssue | Cannot access attribute "items" for class "list[dict | list | str | Any]"
@@ -141,22 +133,23 @@
 1 | ruinedfooocus/features/models/effective_image_plan.py | reportAttributeAccessIssue | Cannot access attribute "metadata" for class "object"
 2 | ruinedfooocus/features/models/effective_image_plan.py | reportCallIssue | Expected 5 positional arguments
 2 | ruinedfooocus/features/models/effective_image_plan.py | reportCallIssue | No overloads for "__getitem__" match the provided arguments
-1 | ruinedfooocus/features/models/effective_image_plan.py | reportIndexIssue | "__getitem__" method not defined on type "object"
+1 | ruinedfooocus/features/models/gguf_projectors.py | reportCallIssue | Module is not callable
+1 | ruinedfooocus/features/models/gguf_projectors.py | reportCallIssue | Object of type "SimpleNamespace" is not callable
 1 | ruinedfooocus/features/models/image_components.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "object"
 1 | ruinedfooocus/features/models/image_components.py | reportCallIssue | No overloads for "get" match the provided arguments
 1 | ruinedfooocus/features/models/image_components.py | reportIndexIssue | "__getitem__" method not defined on type "object"
+1 | ruinedfooocus/features/models/library_files.py | reportCallIssue | Expected 1 positional argument
 1 | ruinedfooocus/features/models/model_handler.py | reportIndexIssue | "__getitem__" method not defined on type "object"
 1 | ruinedfooocus/features/models/model_identity.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "object"
 3 | ruinedfooocus/features/models/model_identity.py | reportIndexIssue | "__getitem__" method not defined on type "object"
 1 | ruinedfooocus/features/models/model_library.py | reportCallIssue | No overloads for "get" match the provided arguments
 1 | ruinedfooocus/features/models/model_previews.py | reportAttributeAccessIssue | "error" is not a known attribute of module "av"
-1 | ruinedfooocus/features/models/model_recommendations.py | reportAttributeAccessIssue | Cannot access attribute "items" for class "str"
-1 | ruinedfooocus/features/models/model_recommendations.py | reportCallIssue | No overloads for "join" match the provided arguments
 15 | ruinedfooocus/features/models/model_registry.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "tuple"
 1 | ruinedfooocus/features/models/model_registry.py | reportAttributeAccessIssue | Cannot access attribute "items" for class "tuple"
 1 | ruinedfooocus/features/models/model_registry.py | reportAttributeAccessIssue | Cannot assign to attribute "_root" for class "ModelRegistry"
 27 | ruinedfooocus/features/models/model_registry.py | reportCallIssue | No overloads for "__getitem__" match the provided arguments
 1 | ruinedfooocus/features/models/native_resolutions.py | reportAttributeAccessIssue | Cannot access attribute "default" for class "Input"
+1 | ruinedfooocus/features/models/native_text_identity.py | reportCallIssue | Object of type "SimpleNamespace" is not callable
 1 | ruinedfooocus/features/models/popular_models.py | reportCallIssue | No overloads for "get" match the provided arguments
 1 | ruinedfooocus/features/models/resolutions.py | reportCallIssue | Expected 3 positional arguments
 1 | ruinedfooocus/features/models/resource_cards.py | reportCallIssue | No overloads for "get" match the provided arguments
@@ -185,8 +178,8 @@
 1 | ruinedfooocus/integrations/openai_api.py | reportAttributeAccessIssue | Cannot assign to attribute "depth_preprocess" for class "ImageShaderRequest"
 1 | ruinedfooocus/integrations/openai_api.py | reportAttributeAccessIssue | Cannot assign to attribute "depth_preprocess" for class "SeedVR2Request"
 1 | ruinedfooocus/integrations/openai_api.py | reportAttributeAccessIssue | Cannot assign to attribute "depth_preprocess" for class "WeVisOneRequest"
-1 | ruinedfooocus/packaging/backend_preferences.py | reportAttributeAccessIssue | "device_db" is not a known attribute of module "torchruntime"
 2 | ruinedfooocus/packaging/bootstrap_lock.py | reportCallIssue | No overloads for "run" match the provided arguments
+1 | ruinedfooocus/packaging/cpu_threads.py | reportAttributeAccessIssue | "sched_getaffinity" is not a known attribute of module "os"
 1 | ruinedfooocus/packaging/git_transport.py | reportCallIssue | No overloads for "option" match the provided arguments
 1 | ruinedfooocus/packaging/launch_util.py | reportCallIssue | No overloads for "option" match the provided arguments
 1 | ruinedfooocus/packaging/vendor_admission.py | reportCallIssue | No overloads for "update" match the provided arguments
@@ -194,6 +187,7 @@
 1 | ruinedfooocus/server/routes/chat.py | reportAttributeAccessIssue | Cannot access attribute "strip" for class "Path"
 1 | ruinedfooocus/server/routes/editor.py | reportAttributeAccessIssue | Cannot access attribute "lstrip" for class "int"
 2 | ruinedfooocus/server/routes/gallery.py | reportAttributeAccessIssue | Cannot assign to attribute "_rf_checked_folders" for class "ImageBrowser"
+1 | ruinedfooocus/server/routes/generation.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "str"
 2 | ruinedfooocus/server/routes/models.py | reportAttributeAccessIssue | Cannot access attribute "cancel" for class "object"
-5 | ruinedfooocus/server/routes/models.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "str"
+6 | ruinedfooocus/server/routes/models.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "str"
 2 | ruinedfooocus/server/routes/models.py | reportAttributeAccessIssue | Cannot access attribute "get" for class "tuple"
