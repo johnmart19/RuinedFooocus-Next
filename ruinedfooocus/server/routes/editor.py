@@ -750,9 +750,9 @@ def create_editor_session(payload: EditorSessionCreateRequest, request: Request)
                     if row and Path(row[0]).is_file():
                         source_path = Path(row[0]).resolve()
     elif payload.path:
-        candidate = Path(payload.path).expanduser().resolve()
-        if candidate.is_file():
-            source_path = candidate
+        from ruinedfooocus.server.routes.media import _resolve_allowed_file
+
+        source_path = _resolve_allowed_file(payload.path)
 
     if source_path is None:
         raise HTTPException(404, "No source image is available to open in Editor.")

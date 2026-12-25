@@ -979,6 +979,90 @@ def transfer_file(request, staging, progress, cancelled):
     )
 
 
+_MAX_REDIRECTS = 10
+
+
+def _is_public_ip(address) -> bool:
+    import ipaddress
+
+    ip = ipaddress.ip_address(address)
+    if getattr(ip, "ipv4_mapped", None) is not None:
+        ip = ip.ipv4_mapped
+    return bool(ip.is_global)
+
+
+def validate_public_download_url(url: str) -> None:
+    """Allow only HTTPS URLs pointing to public (non-local, non-private) addresses."""
+    import ipaddress
+    import socket
+    from urllib.parse import urlsplit
+
+    if not isinstance(url, str) or not url.strip():
+        raise ValueError("Invalid download URL.")
+    parsed = urlsplit(url)
+    if parsed.scheme.lower() != "https" or not parsed.hostname:
+        raise ValueError("Only https:// download URLs are allowed.")
+    host = parsed.hostname.lower().rstrip(".")
+    if host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+        raise ValueError("Downloads from local or private addresses are not allowed.")
+    try:
+        literal = ipaddress.ip_address(host)
+    except ValueError:
+        literal = None
+    if literal is not None:
+        if not _is_public_ip(literal):
+            raise ValueError("Downloads from local or private addresses are not allowed.")
+        return
+    try:
+        port = parsed.port or 443
+    except ValueError as error:
+        raise ValueError("Invalid download URL port.") from error
+    try:
+        entries = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except socket.gaierror as error:
+        raise ValueError(f"Could not resolve download host '{host}'.") from error
+    if not entries:
+        raise ValueError(f"Could not resolve download host '{host}'.")
+    for entry in entries:
+        sockaddr = entry[4]
+        if not _is_public_ip(sockaddr[0]):
+            raise ValueError("Downloads from local or private addresses are not allowed.")
+
+
+def _open_download_response(url: str, headers: dict, *, timeout=(15, 60)):
+    """Open a streaming GET, validating each redirect hop for HTTPS downloads."""
+    import requests
+    from urllib.parse import urljoin, urlsplit
+
+    current_url = url
+    current_headers = dict(headers)
+    check_redirects = urlsplit(url).scheme.lower() == "https"
+    if not check_redirects:
+        return requests.get(current_url, stream=True, timeout=timeout, headers=current_headers)
+    for _ in range(_MAX_REDIRECTS + 1):
+        response = requests.get(
+            current_url,
+            stream=True,
+            timeout=timeout,
+            headers=current_headers,
+            allow_redirects=False,
+        )
+        if response.status_code not in (301, 302, 303, 307, 308):
+            return response
+        location = response.headers.get("location")
+        response.close()
+        if not location:
+            raise DownloadRefused("The server redirected without a target address.")
+        next_url = urljoin(current_url, location)
+        validate_public_download_url(next_url)
+        if (urlsplit(next_url).hostname or "").lower() != (
+            urlsplit(current_url).hostname or ""
+        ).lower():
+            current_headers.pop("Authorization", None)
+        current_url = next_url
+    raise DownloadRefused("Too many redirects while downloading this file.")
+
+
 def _transfer_file_once(request, staging, progress, cancelled):
     """Transport contract: return a complete staged file, never write the final path."""
     from ruinedfooocus.features.models.component_status import started_offline
@@ -1005,8 +1089,6 @@ def _transfer_file_once(request, staging, progress, cancelled):
             expected_size=request.expected_size,
             sha256=request.sha256,
         )
-
-    import requests
 
     temporary = staging / "artifact.part"
     receipt = staging / "artifact.part.json"
@@ -1036,12 +1118,7 @@ def _transfer_file_once(request, staging, progress, cancelled):
                 headers["If-Range"] = validator
         # Ask for the bytes as stored: a compressed transfer reports the compressed
         # length while the body arrives decoded, so the two could never be compared.
-        with requests.get(
-            request.url,
-            stream=True,
-            timeout=(15, 60),
-            headers=headers,
-        ) as response:
+        with _open_download_response(request.url, headers, timeout=(15, 60)) as response:
             if response.status_code in (401, 403):
                 try:
                     from ruinedfooocus.core.secrets import _civitai_host, _huggingface_host

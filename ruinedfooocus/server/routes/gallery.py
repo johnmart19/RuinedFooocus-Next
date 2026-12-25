@@ -198,6 +198,11 @@ def get_gallery_item(path: str = Query(...)):
     if "\x00" in path:
         raise HTTPException(400, "Invalid file path.")
     target = Path(path).expanduser().resolve()
+    from ruinedfooocus.server.routes.media import _allowed_roots
+
+    allowed_roots = (*gallery_folder_paths(), *_allowed_roots())
+    if not any(target.is_relative_to(root) for root in allowed_roots):
+        raise HTTPException(403, "Only images inside output, archive or app folders can be viewed.")
     if not target.is_file():
         raise HTTPException(404, "Image not found.")
     try:

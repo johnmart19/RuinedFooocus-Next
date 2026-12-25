@@ -159,5 +159,136 @@ class AnswerTests(unittest.TestCase):
         self.assertEqual(len(waiting), 2)
 
 
+class DownloadUrlTests(unittest.TestCase):
+    def test_rejects_non_https_and_private_or_local_targets(self):
+        import socket
+
+        from ruinedfooocus.core.preparation import validate_public_download_url
+
+        for url in (
+            "",
+            "file:///etc/passwd",
+            "http://example.com/a.bin",
+            "https://localhost/a.bin",
+            "https://nas.local/a.bin",
+            "https://meta.internal/a.bin",
+            "https://127.0.0.1/a.bin",
+            "https://10.0.0.1/a.bin",
+            "https://169.254.169.254/latest/meta-data",
+            "https://[::1]/a.bin",
+            "https://[::ffff:127.0.0.1]/a.bin",
+        ):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                validate_public_download_url(url)
+
+        private_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.168.1.5", 443))]
+        with (
+            patch.object(socket, "getaddrinfo", return_value=private_dns),
+            self.assertRaises(ValueError),
+        ):
+            validate_public_download_url("https://rebind.example/a.bin")
+
+    def test_accepts_public_https_and_guards_start_download(self):
+        import socket
+
+        from ruinedfooocus.core.preparation import validate_public_download_url
+        from ruinedfooocus.server.schemas import DownloadStartRequest
+
+        validate_public_download_url("https://93.184.216.34/a.bin")
+        public_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+        with patch.object(socket, "getaddrinfo", return_value=public_dns):
+            validate_public_download_url("https://example.com/a.bin")
+
+        with (
+            patch.object(models, "_require_online"),
+            patch(
+                "ruinedfooocus.features.models.popular_models.resolve_civitai_download",
+                return_value=None,
+            ),
+            self.assertRaises(HTTPException) as err,
+        ):
+            models.start_download(
+                DownloadStartRequest(url="https://127.0.0.1/evil.bin", filename="evil.bin")
+            )
+        self.assertEqual(err.exception.status_code, 400)
+
+    def test_redirect_checks_target_and_strips_authorization_cross_host(self):
+        import requests
+        import socket
+
+        from ruinedfooocus.core.preparation import _open_download_response
+
+        def reply(status, location=None):
+            return SimpleNamespace(
+                status_code=status,
+                headers={"location": location} if location else {},
+                close=lambda: None,
+            )
+
+        public_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+        seen_headers = []
+
+        def fake_get(url, *, headers, **_kwargs):
+            seen_headers.append((url, dict(headers)))
+            if url.startswith("https://one.example/"):
+                return reply(302, "https://two.example/file.bin")
+            return reply(200)
+
+        with (
+            patch.object(socket, "getaddrinfo", return_value=public_dns),
+            patch.object(requests, "get", side_effect=fake_get),
+        ):
+            _open_download_response("https://one.example/start", {"Authorization": "Bearer secret"})
+        self.assertIn("Authorization", seen_headers[0][1])
+        self.assertNotIn("Authorization", seen_headers[1][1])
+
+        with (
+            patch.object(requests, "get", return_value=reply(302, "https://127.0.0.1/secret")),
+            self.assertRaises(ValueError),
+        ):
+            _open_download_response("https://one.example/start", {})
+
+
+class OutsidePathTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        self.allowed = self.root / "allowed"
+        self.allowed.mkdir()
+        self.outside = self.root / "outside.png"
+        Image.new("RGB", (4, 4)).save(self.outside)
+
+    def test_editor_session_refuses_path_outside_allowed_roots(self):
+        from ruinedfooocus.server.routes import editor
+        from ruinedfooocus.server.schemas import EditorSessionCreateRequest
+
+        request = SimpleNamespace(
+            app=SimpleNamespace(state=SimpleNamespace()), headers={}, cookies={}
+        )
+        with (
+            patch.object(media, "_allowed_roots", return_value=[self.allowed]),
+            self.assertRaises(HTTPException) as err,
+        ):
+            editor.create_editor_session(
+                EditorSessionCreateRequest(source="gallery", path=str(self.outside)), request
+            )
+        self.assertEqual(err.exception.status_code, 403)
+
+    def test_gallery_item_refuses_path_outside_allowed_roots_without_probing(self):
+        from ruinedfooocus.server.routes import gallery
+
+        missing_outside = self.root / "does-not-exist.png"
+        for target in (self.outside, missing_outside):
+            with (
+                self.subTest(target=target.name),
+                patch.object(gallery, "gallery_folder_paths", return_value=[self.allowed]),
+                patch.object(media, "_allowed_roots", return_value=[self.allowed]),
+                self.assertRaises(HTTPException) as err,
+            ):
+                gallery.get_gallery_item(str(target))
+            self.assertEqual(err.exception.status_code, 403)
+
+
 if __name__ == "__main__":
     unittest.main()

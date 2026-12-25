@@ -1974,6 +1974,12 @@ def start_download(payload: DownloadStartRequest):
             sha256 = civitai["sha256"]
             path_key = civitai["folder"] or path_key
             media = family_media_or_none(civitai.get("base")) or media
+        from ruinedfooocus.core.preparation import validate_public_download_url
+
+        try:
+            validate_public_download_url(url)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
 
     if not url or not filename:
         raise HTTPException(400, "Provide a catalogue key or url + filename.")

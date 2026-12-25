@@ -73,12 +73,13 @@ class EditorFilesTests(unittest.TestCase):
         self.assertNotIn("parameters", self.save(snap))
 
     def test_an_opened_picture_brings_its_settings_into_the_session(self):
-        from ruinedfooocus.server.routes import editor
+        from ruinedfooocus.server.routes import editor, media
         from ruinedfooocus.server.schemas import EditorSessionCreateRequest
 
         source = self.picture(self.root / "in.png", json.dumps({"Prompt": "a red fox"}))
         with (
             patch.object(editor, "current_request_owner", return_value=OWNER),
+            patch.object(media, "_allowed_roots", return_value=[self.root]),
             patch(
                 "ruinedfooocus.features.gallery.editor_session.default_store",
                 return_value=self.store,

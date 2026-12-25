@@ -102,7 +102,7 @@ def _write(data: dict) -> None:
     from ruinedfooocus.core.config_io import save_json
 
     path = _path()
-    save_json(path, data)  # Whole or not at all, also in a power cut.
+    save_json(path, data, mode=0o600)  # Whole or not at all, also in a power cut.
     _last_good, _last_path = copy.deepcopy(data), path
     generation += 1
 

@@ -7,11 +7,11 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 
-def save_json(path, data):
-    save_bytes(path, json.dumps(data, indent=2, allow_nan=False).encode("utf-8"))
+def save_json(path, data, *, mode=None):
+    save_bytes(path, json.dumps(data, indent=2, allow_nan=False).encode("utf-8"), mode=mode)
 
 
-def save_bytes(path, data):
+def save_bytes(path, data, *, mode=None):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
@@ -21,6 +21,8 @@ def save_bytes(path, data):
             file.write(data)
             file.flush()
             os.fsync(file.fileno())
+        if mode is not None and os.name == "posix":
+            os.chmod(temporary, mode)
         temporary.replace(path)
     finally:
         if temporary is not None:

@@ -47,7 +47,7 @@ def put(name: str, value: str | None) -> None:
             data.pop(name, None)
         from ruinedfooocus.core.config_io import save_json
 
-        save_json(_path(), data)
+        save_json(_path(), data, mode=0o600)
 
 
 def _civitai_host(url: str) -> bool:
