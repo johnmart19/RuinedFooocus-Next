@@ -3455,10 +3455,6 @@ def build_dynamic_prompt(
                 completeprompt += " " + random.choice(buildoutfitlist) + ", "
                 if extraordinary_dist(insanitylevel):
                     completeprompt += " -outfitvomit-, "
-            elif outfitmode == 2 and overrideoutfit != "" and imagetype != "only templates mode":
-                completeprompt += " " + random.choice(buildoutfitlist) + ", "
-                if extraordinary_dist(insanitylevel):
-                    completeprompt += " -outfitvomit-, "
 
             if (
                 (
@@ -6452,13 +6448,14 @@ def build_dynamic_negative(
     artistshorthands = csv_to_list(
         csvfilename="artistshorthands", directory="./csvfiles/special_lists/", delimiter="?"
     )
+    positive_prompt = positive_prompt.lower()
     for shorthand in artistshorthands:
         parts = shorthand.split(";")
-        if parts[0] in positive_prompt:
-            positive_prompt = positive_prompt.lower().replace(parts[0].lower(), parts[1].lower())
+        if parts[0].lower() in positive_prompt:
+            positive_prompt = positive_prompt.replace(parts[0].lower(), parts[1].lower())
 
     for artist_name, category in zip(artist_names, categorylist, strict=False):
-        positive_prompt = positive_prompt.lower().replace(artist_name, category)
+        positive_prompt = positive_prompt.replace(artist_name, category)
 
     allwords = split_prompt_to_words(positive_prompt)
 
@@ -6470,8 +6467,9 @@ def build_dynamic_negative(
             all_negative_words_list.append(negative_result[index_of_word])
 
     all_negative_words = ", ".join(all_negative_words_list)
-    all_negative_words_list = all_negative_words.split(",")
-    all_negative_words_list = [elem.strip().lower() for elem in all_negative_words_list]
+    all_negative_words_list = [
+        elem.strip().lower() for elem in all_negative_words.split(",") if elem.strip()
+    ]
 
     if enhance == True:
         enhancelist = [
@@ -6524,7 +6522,7 @@ def build_dynamic_negative(
     removalchance = int((insanitylevel) * 10)
 
     for _i in range(len(all_negative_words_list)):
-        if random.randint(1, 100) < removalchance:
+        if all_negative_words_list and random.randint(1, 100) < removalchance:
             all_negative_words_list.pop(random.randint(0, len(all_negative_words_list) - 1))
 
     # remove anything that is in the prompt itself, so no conflict of words!
@@ -6554,9 +6552,8 @@ def build_dynamic_negative(
 
     negative_result = ", ".join(unique_words)
 
-    negative_result += ", " + existing_negative_prompt
-
-    return negative_result
+    existing_negative_prompt = (existing_negative_prompt or "").strip()
+    return ", ".join(part for part in (negative_result, existing_negative_prompt) if part)
 
 
 def enhance_positive(positive_prompt="", amountofwords=3):
@@ -6574,16 +6571,18 @@ def enhance_positive(positive_prompt="", amountofwords=3):
     artistshorthands = csv_to_list(
         csvfilename="artistshorthands", directory="./csvfiles/special_lists/", delimiter="?"
     )
+    positive_prompt = positive_prompt.lower()
     for shorthand in artistshorthands:
         parts = shorthand.split(";")
-        if parts[0] in positive_prompt:
-            positive_prompt = positive_prompt.lower().replace(parts[0].lower(), parts[1].lower())
+        if parts[0].lower() in positive_prompt:
+            positive_prompt = positive_prompt.replace(parts[0].lower(), parts[1].lower())
 
     for artist_name, category in zip(artist_names, categorylist, strict=False):
-        positive_prompt = positive_prompt.lower().replace(artist_name, category)
+        positive_prompt = positive_prompt.replace(artist_name, category)
 
     allwords = split_prompt_to_words(positive_prompt)
     allwords = [elem.strip().lower() for elem in allwords]  # lower them
+    allwords_set = set(allwords)
 
     newwordlist = []
     addwords = ""
@@ -6594,15 +6593,12 @@ def enhance_positive(positive_prompt="", amountofwords=3):
     for combiset in wordcombilist:
         combiwords = set(combiset.split(", "))
         for combiword in combiwords:
-            for word in allwords:
-                if word.lower() == combiword.lower():
-                    wordsfound += 1
-                    combiwords2 = set(combiset.split(", "))
-                    # remove and only take one
-                    combiwords2 = [word for word in combiwords2 if word not in allwords]
-                    # for combiword2 in combiwords2:
-                    if combiwords2:
-                        newwordlist.append(random.choice(combiwords2))
+            if combiword.lower() in allwords_set:
+                wordsfound += 1
+                # remove and only take one
+                combiwords2 = [word for word in combiwords if word not in allwords_set]
+                if combiwords2:
+                    newwordlist.append(random.choice(combiwords2))
 
     newwordlist = [word for word in newwordlist if word not in allwords]
     newwordlist = list(set(newwordlist))  # make unique
@@ -6960,9 +6956,10 @@ def custom_or(values, insanitylevel=5):
             return first_element
         # Else anything but the first or last element
         else:
-            values.remove(first_element)
-            values.remove(last_element)
-            selected_value = random.choice(values)
+            remaining = values[1:-1]
+            if not remaining:
+                return first_element
+            selected_value = random.choice(remaining)
             return selected_value
 
     else:
@@ -6986,6 +6983,8 @@ def parse_custom_functions(completeprompt, insanitylevel=5):
 
         # Find all 'or()' function calls and their arguments in the text
         matches = re.findall(ORpattern, lastpartofcompleteprompt)
+        if not matches:
+            break
 
         # Sort the matches based on the length of the OR expressions
         matches.sort(key=len)
@@ -7072,7 +7071,7 @@ def translate_main_subject(main_subject=""):
         "object - all": ["object", "all"],
         "--- object - all": ["object", "all"],
         "object": ["object", "all"],
-        "object - generic": ["object", "all"],
+        "object - generic": ["object", "generic objects"],
         "generic object": ["object", "generic objects"],
         "generic objects": ["object", "generic objects"],
         "genericobject": ["object", "generic objects"],

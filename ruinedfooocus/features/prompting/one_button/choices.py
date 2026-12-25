@@ -220,9 +220,9 @@ for item in config:
         generateevent = False
     if item[0] == "subject_concept" and item[1] != "on":
         generateconcepts = False
-    if item[0] == "poemline" and item[1] != "on":
+    if item[0] == "subject_poemline" and item[1] != "on":
         generatepoemline = False
-    if item[0] == "songline" and item[1] != "on":
+    if item[0] == "subject_songline" and item[1] != "on":
         generatesongline = False
     if item[0] == "subject_cardname" and item[1] != "on":
         generatecardname = False
@@ -286,6 +286,7 @@ if (
     or generatenonfictionalcharacter
     or generatehumanoids
     or generatejob
+    or generatefirstnames
     or generatemanwomanmultiple
 ):
     subjects.append("--- human - all")
