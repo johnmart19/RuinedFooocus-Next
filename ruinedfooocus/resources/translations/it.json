@@ -3271,7 +3271,7 @@
   "Current shading · 2K": "Ombreggiatura attuale · 2K",
   "Render the current camera view as a high-resolution studio PNG": "Renderizza la vista corrente della fotocamera come PNG da studio ad alta risoluzione",
   "Could not render PNG: {reason}": "Impossibile renderizzare il PNG: {reason}",
-  "Render PNG...": "Render PNG...",
+  "Render PNG...": "Renderizza PNG...",
   "Showing the textures as painted. Click for studio lighting.": "Mostra le texture così come dipinte. Fai clic per l'illuminazione da studio.",
   "Studio lighting with reflections and shadows. Click for clay view.": "Illuminazione da studio con riflessi e ombre. Fai clic per la vista argilla.",
   "Studio": "Studio",
