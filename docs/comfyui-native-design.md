@@ -163,8 +163,9 @@ not (`ruinedfooocus/backends/audiocpp/`):
   description, category (text to speech, music, voice conversion, audio tools,
   speech recognition, speech analysis), tasks, request options and packages. A
   package's files download from its Hugging Face repository into
-  `models/audio_cpp/<target folder>` (a saved Hugging Face token is used for
-  gated ones). New models arrive with audio.cpp releases.
+  `models/audio/audio_cpp/<target folder>` (or the legacy `models/audio_cpp/` when
+  already present; a saved Hugging Face token is used for gated ones). New models
+  arrive with audio.cpp releases.
 - **Tasks:** all 18 spec task names have a place (`models.TASKS`), routed by the
   server's own task codes (audio.cpp `task_vocabulary.cpp`: `clone`→`clon`,
   `music`/`sfx`/`edit`→`gen`, `design`→`vdes`, `classify`→`cls`, `wake_word`→`wake`,
