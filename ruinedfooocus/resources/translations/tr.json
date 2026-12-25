@@ -3777,5 +3777,6 @@
   "desktop.this_stops_it": "Bu işlem onu durdurur.",
   "desktop.continue_anyway": "Yine de devam et",
   "desktop.fits_the_chosen_model": "Seçilen modele uygun",
-  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 hep en olası sözcüğü seçer; yüksek değer daha çok çeşitlenir."
+  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 hep en olası sözcüğü seçer; yüksek değer daha çok çeşitlenir.",
+  "generation.lora_other_model": "Başka bir model türü için yapılmış, burada hiçbir şeyi değiştirmez:"
 }

@@ -42,6 +42,49 @@ class SpeedLoraTests(unittest.TestCase):
         self.assertEqual(prompt["1"]["inputs"]["strength_model"], 0.7)
 
 
+class UnfittingLoraTests(unittest.TestCase):
+    def test_a_lora_of_another_family_is_told(self):
+        from types import SimpleNamespace
+
+        from ruinedfooocus.features.models import lora_compat
+
+        told = []
+        worker = SimpleNamespace(add_result=lambda *event: told.append(event))
+        with (
+            patch.dict(
+                "sys.modules",
+                {
+                    "folder_paths": SimpleNamespace(get_full_path=lambda _kind, name: "x/" + name),
+                    "ruinedfooocus.app.async_worker": worker,
+                },
+            ),
+            patch("ruinedfooocus.app.async_worker", worker, create=True),
+            patch.object(
+                lora_compat,
+                "fit",
+                side_effect=lambda _model, path: lora_compat.NO if "sdxl" in path else "fits",
+            ),
+        ):
+            loras = [{"name": "sdxl.safetensors"}, {"name": "own.safetensors"}]
+            ct.tell_unfitting_loras("m", loras, {"task_id": 3})
+        self.assertEqual([event[:2] for event in told], [(3, "notice")])
+        self.assertTrue(told[0][2].endswith(" sdxl"))
+
+
+class ExampleNegativeTests(unittest.TestCase):
+    SDXL = "color, colored, lowres, blurry, bad anatomy, watermark, text, logo, signature"
+
+    def test_an_examples_negative_does_not_work_against_the_prompt(self):
+        kept = ct.example_negative(self.SDXL, "red beret, yellow raincoat")
+        self.assertEqual(kept, "lowres, blurry, bad anatomy, watermark, text, logo, signature")
+        kept = ct.example_negative(self.SDXL, 'a sign with "OPEN"')
+        self.assertEqual(kept, "lowres, blurry, bad anatomy, watermark")
+        # What the prompt names goes too; longer items and sentences stay.
+        self.assertEqual(ct.example_negative("sepia, blurry", "an old sepia photo"), "blurry")
+        for whole in ("worst quality, low quality", "This sketch is flawed.", "", None):
+            self.assertEqual(ct.example_negative(whole, "low quality camera"), whole)
+
+
 class RequestTests(unittest.TestCase):
     def test_weight_is_the_strength_of_a_lora(self):
         job = GenerationJobRequest(

@@ -3777,5 +3777,6 @@
   "desktop.this_stops_it": "Cela l’arrêtera.",
   "desktop.continue_anyway": "Continuer quand même",
   "desktop.fits_the_chosen_model": "S’adapte au modèle choisi",
-  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 choisit toujours le mot le plus probable ; plus haut varie davantage."
+  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 choisit toujours le mot le plus probable ; plus haut varie davantage.",
+  "generation.lora_other_model": "Conçu pour un autre type de modèle, sans effet ici :"
 }

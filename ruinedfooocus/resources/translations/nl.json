@@ -3777,5 +3777,6 @@
   "desktop.this_stops_it": "Hiermee wordt het gestopt.",
   "desktop.continue_anyway": "Toch doorgaan",
   "desktop.fits_the_chosen_model": "Past bij het gekozen model",
-  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 kiest altijd het waarschijnlijkste woord; hoger varieert meer."
+  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 kiest altijd het waarschijnlijkste woord; hoger varieert meer.",
+  "generation.lora_other_model": "Gemaakt voor een ander soort model, verandert hier niets:"
 }

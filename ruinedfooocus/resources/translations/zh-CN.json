@@ -3777,5 +3777,6 @@
   "desktop.this_stops_it": "这会将其停止。",
   "desktop.continue_anyway": "仍然继续",
   "desktop.fits_the_chosen_model": "适合所选模型",
-  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 总是选最可能的词；越高变化越多。"
+  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 总是选最可能的词；越高变化越多。",
+  "generation.lora_other_model": "为其他类型的模型制作，在此不起作用："
 }

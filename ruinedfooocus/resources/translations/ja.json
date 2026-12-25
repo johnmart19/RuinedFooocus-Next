@@ -3777,5 +3777,6 @@
   "desktop.this_stops_it": "これを行うと停止します。",
   "desktop.continue_anyway": "このまま続ける",
   "desktop.fits_the_chosen_model": "選んだモデルに合わせる",
-  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 は常に最もありそうな言葉を選び、高いほど変化します。"
+  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 は常に最もありそうな言葉を選び、高いほど変化します。",
+  "generation.lora_other_model": "別の種類のモデル用のため、ここでは効果がありません:"
 }

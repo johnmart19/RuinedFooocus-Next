@@ -5562,6 +5562,26 @@ def turbo_by_lora(template_id, loras, data):
         }
 
 
+def tell_unfitting_loras(model_path, loras, data):
+    """ComfyUI loads a LoRA of another model family without a word and it changes nothing."""
+    import folder_paths
+
+    from ruinedfooocus.core.translation_manager import localize
+    from ruinedfooocus.features.models import lora_compat
+
+    names = []
+    for lora in loras:
+        path = folder_paths.get_full_path("loras", str(lora.get("name") or ""))
+        if path and lora_compat.fit(model_path, path) == lora_compat.NO:
+            names.append(Path(path).stem)
+    if names and data.get("task_id") is not None:
+        text = localize("Made for another kind of model, so it changes nothing here:")
+        import ruinedfooocus.app.async_worker as worker
+
+        print(f"[LoRA] {', '.join(names)}: made for another kind of model")
+        worker.add_result(data["task_id"], "notice", f"{text} {', '.join(names)}")
+
+
 def _without_loaded(prompt, loras):
     """The chosen LoRAs without the one the workflow's Turbo mode already loads: picked
     by hand as well, it would apply twice and overcook the picture. Its strength counts."""
@@ -5806,6 +5826,39 @@ def _noise_expert(flow, model_path):
     return wt.Control("_rf_model", key, "unet_name", loaders[key], label="model")
 
 
+# What a workflow's example picture was not to show: SDXL's was a drawing without colours
+# ("color, colored"), LongCat's a photo ("cartoon, illustration, anime").
+_EXAMPLE_ONLY = {"color", "colored", "colour", "coloured", "cartoon", "illustration", "anime"}
+_LETTERING = {"text", "logo", "letters", "lettering", "words", "title", "signature"}
+_WANTS_LETTERING = re.compile(
+    r"[\"“”„«»]|\b(text|logo|letter\w*|words?|titled?|sign(?:board|s)?|label|caption|poster|says|"
+    r"reads|written|writing|speech bubble)\b",
+    re.I,
+)
+
+
+def example_negative(example, prompt):
+    """The negative prompt a workflow ships, for a user who wrote none: its words about
+    quality stay, the ones that only fitted its example picture, or that name what the
+    prompt asks for, go. A whole sentence is left as it is."""
+    if not isinstance(example, str) or "," not in example:
+        return example
+    prompt = str(prompt or "")
+    asked = {word.casefold() for word in re.findall(r"\w{4,}", prompt)}
+    lettering = bool(_WANTS_LETTERING.search(prompt))
+
+    def fits(item):
+        words = re.findall(r"\w+", item.casefold())
+        if len(words) != 1:
+            return True
+        word = words[0]
+        return not (word in _EXAMPLE_ONLY or word in asked or (lettering and word in _LETTERING))
+
+    items = [item.strip() for item in example.split(",")]
+    kept = [item for item in items if fits(item)]
+    return example if kept == items else ", ".join(kept)
+
+
 def compose(template_id, model_path, data, loras=(), components=None):
     """The bound prompt before ComfyUI validates it (files may still be missing)."""
     place_texts = []
@@ -5906,6 +5959,12 @@ def compose(template_id, model_path, data, loras=(), components=None):
     ):
         control = found.get(role)
         value = data.get(key)
+        if role == "negative" and control is not None and not str(value or "").strip():
+            example = flow.prompt[control.node]["inputs"].get(control.widget, control.default)
+            kept = example_negative(example, data.get("positive_prompt"))
+            if isinstance(example, str) and kept != example:
+                values[control.name] = kept
+            continue
         if control is None or value in (None, ""):
             continue
         if role in ("steps", "cfg", "sampler_name", "scheduler") and str(
@@ -7554,6 +7613,7 @@ class pipeline:
             gen_data[MEDIA_KEY] = kind
         else:
             turbo_by_lora(self.template_id, self.loras, gen_data)
+            tell_unfitting_loras(self.model_path, self.loras, gen_data)
         if kind == "3d":
             from ruinedfooocus.features.generation import mesh_picture
 

@@ -3790,5 +3790,6 @@
   "This stops it.": "desktop.this_stops_it",
   "Continue anyway": "desktop.continue_anyway",
   "Fits the chosen model": "desktop.fits_the_chosen_model",
-  "0 always picks the most likely word; higher varies more.": "desktop.0_always_picks_the_most_likely_word_higher_varies_more"
+  "0 always picks the most likely word; higher varies more.": "desktop.0_always_picks_the_most_likely_word_higher_varies_more",
+  "Made for another kind of model, so it changes nothing here:": "generation.lora_other_model"
 }

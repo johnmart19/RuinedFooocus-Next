@@ -3777,5 +3777,6 @@
   "desktop.this_stops_it": "이렇게 하면 중지됩니다.",
   "desktop.continue_anyway": "그래도 계속",
   "desktop.fits_the_chosen_model": "선택한 모델에 맞춤",
-  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0은 항상 가장 가능성 높은 단어를 고르고, 높을수록 더 다양해집니다."
+  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0은 항상 가장 가능성 높은 단어를 고르고, 높을수록 더 다양해집니다.",
+  "generation.lora_other_model": "다른 종류의 모델용이라 여기서는 효과가 없습니다:"
 }

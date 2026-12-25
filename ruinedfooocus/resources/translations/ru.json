@@ -3777,5 +3777,6 @@
   "desktop.this_stops_it": "Это остановит работу.",
   "desktop.continue_anyway": "Всё равно продолжить",
   "desktop.fits_the_chosen_model": "Под выбранную модель",
-  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 всегда выбирает самое вероятное слово; выше — разнообразнее."
+  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 всегда выбирает самое вероятное слово; выше — разнообразнее.",
+  "generation.lora_other_model": "Сделано для другого типа модели, здесь ничего не меняет:"
 }

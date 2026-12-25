@@ -3777,5 +3777,6 @@
   "desktop.this_stops_it": "Det här stoppar det.",
   "desktop.continue_anyway": "Fortsätt ändå",
   "desktop.fits_the_chosen_model": "Passar den valda modellen",
-  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 väljer alltid det troligaste ordet; högre varierar mer."
+  "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 väljer alltid det troligaste ordet; högre varierar mer.",
+  "generation.lora_other_model": "Gjord för en annan typ av modell, ändrar ingenting här:"
 }
