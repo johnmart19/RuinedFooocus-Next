@@ -3762,5 +3762,10 @@
   "components.is_encoder": "Це текстовий енкодер, а не VAE.",
   "components.no_encoder": "Модель не може прочитати цей файл як текстовий енкодер.",
   "components.no_vae": "Модель не може використати цей файл як VAE.",
-  "components.together": "Ця модель читає свої текстові енкодери разом: виберіть файл для кожного або залиште для всіх автоматичний вибір."
+  "components.together": "Ця модель читає свої текстові енкодери разом: виберіть файл для кожного або залиште для всіх автоматичний вибір.",
+  "chat.how_should_model_see_the_picture": "Як {model} має побачити зображення?",
+  "chat.own_picture_reader_or_helper": "Зі своїм модулем зору модель сама бачить кожну деталь. {helper} працює одразу, але лише описує їй зображення.",
+  "chat.download_its_reader_size": "Завантажити її модуль зору ({size})",
+  "chat.let_helper_describe_it": "Нехай опише {helper}",
+  "chat.downloading_its_picture_reader": "Завантажується модуль зору: {percent}%. Поки що зображення описує {helper}."
 }

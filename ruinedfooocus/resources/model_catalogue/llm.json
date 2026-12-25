@@ -519,7 +519,9 @@
   "vision/mmproj-Qwen2.5-VL-7B-Instruct-f16.gguf": {
     "url": "https://huggingface.co/ggml-org/Qwen2.5-VL-7B-Instruct-GGUF/resolve/508edd0afaa66bb9e9f40587acc2184f02daf1f6/mmproj-Qwen2.5-VL-7B-Instruct-f16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-Qwen2.5-VL-7B-Instruct-f16.gguf"
+    "filename": "mmproj-Qwen2.5-VL-7B-Instruct-f16.gguf",
+    "size": 1354162912,
+    "sha256": "c24a7f5fcfc68286f0a217023b6738e73bea4f11787a43e8238d4bb1b8604cde"
   },
   "llm/Qwen3-VL-4B-Instruct-Q4_K_M.gguf": {
     "url": "https://huggingface.co/unsloth/Qwen3-VL-4B-Instruct-GGUF/resolve/00c00da0690c4b14b5539b02c4ea5d7c9102b35e/Qwen3-VL-4B-Instruct-Q4_K_M.gguf",
@@ -530,7 +532,9 @@
   "vision/mmproj-Qwen3-VL-4B-Instruct-F16.gguf": {
     "url": "https://huggingface.co/unsloth/Qwen3-VL-4B-Instruct-GGUF/resolve/00c00da0690c4b14b5539b02c4ea5d7c9102b35e/mmproj-F16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-Qwen3-VL-4B-Instruct-F16.gguf"
+    "filename": "mmproj-Qwen3-VL-4B-Instruct-F16.gguf",
+    "size": 836180640,
+    "sha256": "1b9f4e92f0fbda14d7d7b58baed86039b8a980fe503d9d6a9393f25c0028f1fc"
   },
   "llm/Qwen3-VL-8B-Instruct-Q4_K_M.gguf": {
     "url": "https://huggingface.co/unsloth/Qwen3-VL-8B-Instruct-GGUF/resolve/b93a7ee713758252c555be4210c00540df954dc2/Qwen3-VL-8B-Instruct-Q4_K_M.gguf",
@@ -541,7 +545,9 @@
   "vision/mmproj-Qwen3-VL-8B-Instruct-F16.gguf": {
     "url": "https://huggingface.co/unsloth/Qwen3-VL-8B-Instruct-GGUF/resolve/b93a7ee713758252c555be4210c00540df954dc2/mmproj-F16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-Qwen3-VL-8B-Instruct-F16.gguf"
+    "filename": "mmproj-Qwen3-VL-8B-Instruct-F16.gguf",
+    "size": 1159030336,
+    "sha256": "d406d03ebabefdef86a2c86bf0c1b65f9e046f7a81c218f25de4931b46a07fc4"
   },
   "llm/gemma-3-12b-it-Q4_K_M.gguf": {
     "url": "https://huggingface.co/ggml-org/gemma-3-12b-it-GGUF/resolve/ec0cbabd8dbff316f659876a50202295c3c4a314/gemma-3-12b-it-Q4_K_M.gguf",
@@ -552,7 +558,9 @@
   "vision/mmproj-gemma-3-12b-it-f16.gguf": {
     "url": "https://huggingface.co/ggml-org/gemma-3-12b-it-GGUF/resolve/ec0cbabd8dbff316f659876a50202295c3c4a314/mmproj-model-f16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-gemma-3-12b-it-f16.gguf"
+    "filename": "mmproj-gemma-3-12b-it-f16.gguf",
+    "size": 854200224,
+    "sha256": "30c02d056410848227001830866e0a269fcc28aaf8ca971bded494003de9f5a5"
   },
   "llm/gemma-3-27b-it-Q4_K_M.gguf": {
     "url": "https://huggingface.co/ggml-org/gemma-3-27b-it-GGUF/resolve/f94c25afed0072339c5fa3b705a7b4222afe5f62/gemma-3-27b-it-Q4_K_M.gguf",
@@ -563,7 +571,9 @@
   "vision/mmproj-gemma-3-27b-it-f16.gguf": {
     "url": "https://huggingface.co/ggml-org/gemma-3-27b-it-GGUF/resolve/f94c25afed0072339c5fa3b705a7b4222afe5f62/mmproj-model-f16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-gemma-3-27b-it-f16.gguf"
+    "filename": "mmproj-gemma-3-27b-it-f16.gguf",
+    "size": 857739168,
+    "sha256": "54cb61c842fe49ac3c89bc1a614a2778163eb49f3dec2b90ff688b4c0392cb48"
   },
   "llm/Mistral-Small-3.1-24B-Instruct-2503-Q4_K_M.gguf": {
     "url": "https://huggingface.co/unsloth/Mistral-Small-3.1-24B-Instruct-2503-GGUF/resolve/d63ca9416f5db4f54a78145fb9a025317a57289f/Mistral-Small-3.1-24B-Instruct-2503-Q4_K_M.gguf",
@@ -574,7 +584,9 @@
   "vision/mmproj-Mistral-Small-3.1-24B-Instruct-2503-F16.gguf": {
     "url": "https://huggingface.co/unsloth/Mistral-Small-3.1-24B-Instruct-2503-GGUF/resolve/d63ca9416f5db4f54a78145fb9a025317a57289f/mmproj-F16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-Mistral-Small-3.1-24B-Instruct-2503-F16.gguf"
+    "filename": "mmproj-Mistral-Small-3.1-24B-Instruct-2503-F16.gguf",
+    "size": 878053440,
+    "sha256": "402640c0a0e4e00cdb1e94349adf7c2289acab05fee2b20ee635725ef588f994"
   },
   "llm/phi-4-Q4_K_M.gguf": {
     "url": "https://huggingface.co/unsloth/phi-4-GGUF/resolve/5110b7771e8166d5530e73346a15aea096a8cb99/phi-4-Q4_K_M.gguf",
@@ -600,7 +612,9 @@
   "vision/mmproj-InternVL3-8B-Instruct-f16.gguf": {
     "url": "https://huggingface.co/ggml-org/InternVL3-8B-Instruct-GGUF/resolve/ae7cfcf61cffd2772448a1b5742c6318084e7d90/mmproj-InternVL3-8B-Instruct-f16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-InternVL3-8B-Instruct-f16.gguf"
+    "filename": "mmproj-InternVL3-8B-Instruct-f16.gguf",
+    "size": 666002720,
+    "sha256": "7ad5f0c3e49de0f63a50ebf22c0bb16961175154ca32604d3fb083602d9d5d51"
   },
   "llm/Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf": {
     "url": "https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB/resolve/f42033d1f1cbbb6c01610ee05d33644e7a611f49/Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf",
@@ -713,32 +727,44 @@
   "vision/mmproj-Qwen3.5-4B-F16.gguf": {
     "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/mmproj-F16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-Qwen3.5-4B-F16.gguf"
+    "filename": "mmproj-Qwen3.5-4B-F16.gguf",
+    "size": 672423616,
+    "sha256": "cd88edcf8d031894960bb0c9c5b9b7e1fea6ebee02b9f7ce925a00d12891f864"
   },
   "vision/mmproj-Qwen3.5-9B-F16.gguf": {
     "url": "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/mmproj-F16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-Qwen3.5-9B-F16.gguf"
+    "filename": "mmproj-Qwen3.5-9B-F16.gguf",
+    "size": 918166080,
+    "sha256": "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f"
   },
   "vision/mmproj-gemma-4-12b-it-F16.gguf": {
     "url": "https://huggingface.co/unsloth/gemma-4-12b-it-GGUF/resolve/fc034cfff751157913579611efad8462ac1be606/mmproj-F16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-gemma-4-12b-it-F16.gguf"
+    "filename": "mmproj-gemma-4-12b-it-F16.gguf",
+    "size": 175115840,
+    "sha256": "91f086971e56d7a7d8d39e271873fccdb49541bd259d6e02c401a4f1cb7a219e"
   },
   "vision/mmproj-Qwen3.8-27B-F16.gguf": {
     "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/4ca720788d1e01f1bff70c033e0d0028fd02e502/mmproj-F16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-Qwen3.8-27B-F16.gguf"
+    "filename": "mmproj-Qwen3.8-27B-F16.gguf",
+    "size": 927607488,
+    "sha256": "cbb841a9ee0636b2ec172f5bb8df2ea8dfeb01e90fe7c6126581d662a0b4e43e"
   },
   "vision/mmproj-Qwen3.8-27B-Humanlike-Chat-2.0-BF16.gguf": {
     "url": "https://huggingface.co/LessThanThreeAI/Qwen3.8-27B-Humanlike-Chat-GGUF/resolve/e55216fa4cc583519d72fcf45bf795a1c7a2dff9/mmproj/mmproj-BF16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-Qwen3.8-27B-Humanlike-Chat-2.0-BF16.gguf"
+    "filename": "mmproj-Qwen3.8-27B-Humanlike-Chat-2.0-BF16.gguf",
+    "size": 931145888,
+    "sha256": "c9a09064683620bea3d3bfed5d4462e1a97a7d2fff7e5045d6862a0a85eeb5b5"
   },
   "vision/mmproj-Ministral-3-8B-Instruct-2512-BF16.gguf": {
     "url": "https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF/resolve/0102285ad796bd99af90f58de616092e5630e970/Ministral-3-8B-Instruct-2512-BF16-mmproj.gguf",
     "path": "path_vision",
-    "filename": "mmproj-Ministral-3-8B-Instruct-2512-BF16.gguf"
+    "filename": "mmproj-Ministral-3-8B-Instruct-2512-BF16.gguf",
+    "size": 858283168,
+    "sha256": "e799380f596d152ff4026a72d409ecc89c96cd437676804bc3f2ab3bd6b486ec"
   },
   "llm/LFM3-VL-2B-QAD-Q4_0.gguf": {
     "url": "https://huggingface.co/LiquidAI/LFM3-VL-2B-GGUF/resolve/1add221a5ea6c047fcf1eaaf2d247939d7cf8849/LFM3-VL-2B-QAD-Q4_0.gguf",
@@ -749,7 +775,9 @@
   "vision/mmproj-LFM3-VL-2B-F16.gguf": {
     "url": "https://huggingface.co/LiquidAI/LFM3-VL-2B-GGUF/resolve/1add221a5ea6c047fcf1eaaf2d247939d7cf8849/mmproj-LFM3-VL-2B-F16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-LFM3-VL-2B-F16.gguf"
+    "filename": "mmproj-LFM3-VL-2B-F16.gguf",
+    "size": 378996032,
+    "sha256": "1d8e6e58eefc093e09d6332f081516e1ddbd5b35cfca7f35463fb270db230b1e"
   },
   "llm/MiniCPM-V-4_7-1B-Q4_K_M.gguf": {
     "url": "https://huggingface.co/openbmb/MiniCPM-V-4.7-1B-gguf/resolve/345adbfa02c4a4671e61b7c75502dc9bf24fa93d/MiniCPM-V-4_7-1B-Q4_K_M.gguf",
@@ -760,7 +788,9 @@
   "vision/mmproj-MiniCPM-V-4_7-1B-f16-16x.gguf": {
     "url": "https://huggingface.co/openbmb/MiniCPM-V-4.7-1B-gguf/resolve/345adbfa02c4a4671e61b7c75502dc9bf24fa93d/mmproj-model-f16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-MiniCPM-V-4_7-1B-f16-16x.gguf"
+    "filename": "mmproj-MiniCPM-V-4_7-1B-f16-16x.gguf",
+    "size": 1110117984,
+    "sha256": "fb9cc047a3cdad5317fd8433a4aeda2d22f00f02ca4bd93b34ad84165b25a900"
   },
   "llm/Qwen3.5-0.8B-Q4_K_M.gguf": {
     "url": "https://huggingface.co/lmstudio-community/Qwen3.5-0.8B-GGUF/resolve/26bab2c9369648924251c0ebb3dae012f5147707/Qwen3.5-0.8B-Q4_K_M.gguf",
@@ -771,7 +801,9 @@
   "vision/mmproj-Qwen3.5-0.8B-BF16.gguf": {
     "url": "https://huggingface.co/lmstudio-community/Qwen3.5-0.8B-GGUF/resolve/26bab2c9369648924251c0ebb3dae012f5147707/mmproj-Qwen3.5-0.8B-BF16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-Qwen3.5-0.8B-BF16.gguf"
+    "filename": "mmproj-Qwen3.5-0.8B-BF16.gguf",
+    "size": 207345952,
+    "sha256": "6fdd1b4bdc3d2ae8bd15d783e23260dd07dcf83f45604a21dabfd6efad8f8bc5"
   },
   "llm/SmolVLM2-500M-Video-Instruct-Q8_0.gguf": {
     "url": "https://huggingface.co/ggml-org/SmolVLM2-500M-Video-Instruct-GGUF/resolve/ccd7aae53bcb1997355c2f094959e72b3642ce17/SmolVLM2-500M-Video-Instruct-Q8_0.gguf",
@@ -782,7 +814,9 @@
   "vision/mmproj-SmolVLM2-500M-Video-Instruct-f16.gguf": {
     "url": "https://huggingface.co/ggml-org/SmolVLM2-500M-Video-Instruct-GGUF/resolve/ccd7aae53bcb1997355c2f094959e72b3642ce17/mmproj-SmolVLM2-500M-Video-Instruct-f16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-SmolVLM2-500M-Video-Instruct-f16.gguf"
+    "filename": "mmproj-SmolVLM2-500M-Video-Instruct-f16.gguf",
+    "size": 199470624,
+    "sha256": "b5dc8ebe7cbeab66a5369693960a52515d7824f13d4063ceca78431f2a6b59b0"
   },
   "llm/SmolVLM2-256M-Video-Instruct-Q8_0.gguf": {
     "url": "https://huggingface.co/ggml-org/SmolVLM2-256M-Video-Instruct-GGUF/resolve/a8383113a70b406f088ac936e5f1918ed08e620d/SmolVLM2-256M-Video-Instruct-Q8_0.gguf",
@@ -793,7 +827,9 @@
   "vision/mmproj-SmolVLM2-256M-Video-Instruct-f16.gguf": {
     "url": "https://huggingface.co/ggml-org/SmolVLM2-256M-Video-Instruct-GGUF/resolve/a8383113a70b406f088ac936e5f1918ed08e620d/mmproj-SmolVLM2-256M-Video-Instruct-f16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-SmolVLM2-256M-Video-Instruct-f16.gguf"
+    "filename": "mmproj-SmolVLM2-256M-Video-Instruct-f16.gguf",
+    "size": 190033440,
+    "sha256": "819d4b38743fcf57f2a26af0ebfa6e23a7a8849e3c47e63f6ab8a61acb7c245a"
   },
   "llm/Qwen3.5-2B-Q4_K_M.gguf": {
     "url": "https://huggingface.co/lmstudio-community/Qwen3.5-2B-GGUF/resolve/bb84e11355a036e28f080c7793fa6d22b7c4e344/Qwen3.5-2B-Q4_K_M.gguf",
@@ -804,7 +840,9 @@
   "vision/mmproj-Qwen3.5-2B-BF16.gguf": {
     "url": "https://huggingface.co/lmstudio-community/Qwen3.5-2B-GGUF/resolve/bb84e11355a036e28f080c7793fa6d22b7c4e344/mmproj-Qwen3.5-2B-BF16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-Qwen3.5-2B-BF16.gguf"
+    "filename": "mmproj-Qwen3.5-2B-BF16.gguf",
+    "size": 671372416,
+    "sha256": "31a8b681d34e70eaef158f7bacf1bc726a7a29babd185119ab3ebf402890dfbc"
   },
   "llm/MiniCPM-V-4_7-35B-A3B-Q4_K_M.gguf": {
     "url": "https://huggingface.co/openbmb/MiniCPM-V-4.7-35B-A3B-gguf/resolve/cf943fbe32f840b20ca05ccc146e7dc72baf9a9b/MiniCPM-V-4_7-35B-A3B-Q4_K_M.gguf",
@@ -815,7 +853,9 @@
   "vision/mmproj-MiniCPM-V-4_7-35B-A3B-f16-16x.gguf": {
     "url": "https://huggingface.co/openbmb/MiniCPM-V-4.7-35B-A3B-gguf/resolve/cf943fbe32f840b20ca05ccc146e7dc72baf9a9b/mmproj-model-f16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-MiniCPM-V-4_7-35B-A3B-f16-16x.gguf"
+    "filename": "mmproj-MiniCPM-V-4_7-35B-A3B-f16-16x.gguf",
+    "size": 1119575840,
+    "sha256": "bff3b688e14c300eca273092c37c50a0ddfcc2054e079af1a0480edeed5d20f1"
   },
   "llm/granite-vision-4.1-4b-Q4_K_M.gguf": {
     "url": "https://huggingface.co/ibm-granite/granite-vision-4.1-4b-GGUF/resolve/b1fa14294b0f5cac04c43076d1c4574091abf117/granite-vision-4.1-4b-Q4_K_M.gguf",
@@ -826,7 +866,9 @@
   "vision/mmproj-granite-vision-4.1-4b-f16.gguf": {
     "url": "https://huggingface.co/ibm-granite/granite-vision-4.1-4b-GGUF/resolve/b1fa14294b0f5cac04c43076d1c4574091abf117/mmproj-model-f16.gguf",
     "path": "path_vision",
-    "filename": "mmproj-granite-vision-4.1-4b-f16.gguf"
+    "filename": "mmproj-granite-vision-4.1-4b-f16.gguf",
+    "size": 1162347936,
+    "sha256": "573dd2579f6043649299f0b2225000a5691d92f320aabe909fb4c6e75450cad2"
   },
   "llm/gemma-4-12B-it-QAT-Q4_0.gguf": {
     "url": "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/29d097773436b69ff9feafd636ab4cf873786537/gemma-4-12b-it-qat-q4_0.gguf",
@@ -837,7 +879,9 @@
   "vision/mmproj-gemma-4-12B-it-QAT.gguf": {
     "url": "https://huggingface.co/google/gemma-4-12B-it-qat-q4_0-gguf/resolve/29d097773436b69ff9feafd636ab4cf873786537/mmproj-gemma-4-12b-it-qat-q4_0.gguf",
     "path": "path_vision",
-    "filename": "mmproj-gemma-4-12B-it-QAT.gguf"
+    "filename": "mmproj-gemma-4-12B-it-QAT.gguf",
+    "size": 175115616,
+    "sha256": "cb018338a7538a9814d994bfe54644c71eb7ed54e31eae2f721e45fd3c260da7"
   },
   "llm/gemma-4-26B-A4B-it-QAT-Q4_0.gguf": {
     "url": "https://huggingface.co/google/gemma-4-26B-A4B-it-qat-q4_0-gguf/resolve/d1c082be9cf3c8a514acf63b8761f4b41935842e/gemma-4-26B_q4_0-it.gguf",
@@ -848,7 +892,9 @@
   "vision/mmproj-gemma-4-26B-A4B-it-QAT.gguf": {
     "url": "https://huggingface.co/google/gemma-4-26B-A4B-it-qat-q4_0-gguf/resolve/d1c082be9cf3c8a514acf63b8761f4b41935842e/gemma-4-26B-it-mmproj.gguf",
     "path": "path_vision",
-    "filename": "mmproj-gemma-4-26B-A4B-it-QAT.gguf"
+    "filename": "mmproj-gemma-4-26B-A4B-it-QAT.gguf",
+    "size": 1194828160,
+    "sha256": "a359953a076b877db30c31dbbb4c6d93b4a6e017ee5db5784247e4d4c0dd4f3b"
   },
   "llm/gemma-4-31B-it-QAT-Q4_0.gguf": {
     "url": "https://huggingface.co/google/gemma-4-31B-it-qat-q4_0-gguf/resolve/59dde24573e7e61570dba08b18a2e1fe246955ed/gemma-4-31B_q4_0-it.gguf",
@@ -859,7 +905,9 @@
   "vision/mmproj-gemma-4-31B-it-QAT.gguf": {
     "url": "https://huggingface.co/google/gemma-4-31B-it-qat-q4_0-gguf/resolve/59dde24573e7e61570dba08b18a2e1fe246955ed/gemma-4-31B-it-mmproj.gguf",
     "path": "path_vision",
-    "filename": "mmproj-gemma-4-31B-it-QAT.gguf"
+    "filename": "mmproj-gemma-4-31B-it-QAT.gguf",
+    "size": 1200726368,
+    "sha256": "6bd60bdb958548b4093196d38744b0f2290c12503a3fddd7486bffa9c5eb07a4"
   },
   "llm/gemma-4-E4B-it-QAT-Q4_0.gguf": {
     "url": "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B_q4_0-it.gguf",
@@ -870,7 +918,9 @@
   "vision/mmproj-gemma-4-E4B-it-QAT.gguf": {
     "url": "https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/4b4a2c1d584be7264f87aac328a1bc739ce81b6c/gemma-4-E4B-it-mmproj.gguf",
     "path": "path_vision",
-    "filename": "mmproj-gemma-4-E4B-it-QAT.gguf"
+    "filename": "mmproj-gemma-4-E4B-it-QAT.gguf",
+    "size": 991552256,
+    "sha256": "7498a37cb619e55f2fcf87eb931f56e99389ed6d432e4c5c66110694c0d65578"
   },
   "llm/gemma-4-E2B-it-QAT-Q4_0.gguf": {
     "url": "https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93/gemma-4-E2B_q4_0-it.gguf",
@@ -881,7 +931,9 @@
   "vision/mmproj-gemma-4-E2B-it-QAT.gguf": {
     "url": "https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93/gemma-4-E2B-it-mmproj.gguf",
     "path": "path_vision",
-    "filename": "mmproj-gemma-4-E2B-it-QAT.gguf"
+    "filename": "mmproj-gemma-4-E2B-it-QAT.gguf",
+    "size": 986833664,
+    "sha256": "021059cce659fe7f9170d5599761d7bbaf644b798dab9503aca30dc43e6beb14"
   },
   "llm/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf": {
     "url": "https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/3fd47b689ebdc2e160b537717cae869a85e1811a/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf",

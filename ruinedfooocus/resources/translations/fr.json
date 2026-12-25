@@ -3762,5 +3762,10 @@
   "components.is_encoder": "C’est un encodeur de texte, pas un VAE.",
   "components.no_encoder": "Ce n’est pas un encodeur de texte que ce modèle peut lire.",
   "components.no_vae": "Ce n’est pas un VAE que ce modèle peut utiliser.",
-  "components.together": "Ce modèle lit ses encodeurs de texte ensemble : choisissez un fichier pour chacun ou réglez-les tous sur Automatique."
+  "components.together": "Ce modèle lit ses encodeurs de texte ensemble : choisissez un fichier pour chacun ou réglez-les tous sur Automatique.",
+  "chat.how_should_model_see_the_picture": "Comment {model} doit-il voir l’image ?",
+  "chat.own_picture_reader_or_helper": "Avec son propre lecteur d’images, il voit lui-même chaque détail. {helper} est prêt tout de suite, mais ne fait que lui décrire l’image.",
+  "chat.download_its_reader_size": "Télécharger son lecteur ({size})",
+  "chat.let_helper_describe_it": "Laisser {helper} la décrire",
+  "chat.downloading_its_picture_reader": "Téléchargement de son lecteur d’images : {percent} %. En attendant, {helper} décrit l’image."
 }

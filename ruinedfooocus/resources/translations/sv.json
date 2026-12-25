@@ -3762,5 +3762,10 @@
   "components.is_encoder": "Det är en textkodare, inte en VAE.",
   "components.no_encoder": "Det är inte en textkodare som den här modellen kan läsa.",
   "components.no_vae": "Det är inte en VAE som den här modellen kan använda.",
-  "components.together": "Den här modellen läser sina textkodare tillsammans: välj en fil för var och en eller ställ in alla på Automatiskt."
+  "components.together": "Den här modellen läser sina textkodare tillsammans: välj en fil för var och en eller ställ in alla på Automatiskt.",
+  "chat.how_should_model_see_the_picture": "Hur ska {model} se bilden?",
+  "chat.own_picture_reader_or_helper": "Med sin egen bildläsare ser den själv varje detalj. {helper} fungerar direkt, men beskriver bara bilden för den.",
+  "chat.download_its_reader_size": "Ladda ner dess bildläsare ({size})",
+  "chat.let_helper_describe_it": "Låt {helper} beskriva den",
+  "chat.downloading_its_picture_reader": "Laddar ner bildläsaren: {percent} %. Till dess beskriver {helper} bilden."
 }

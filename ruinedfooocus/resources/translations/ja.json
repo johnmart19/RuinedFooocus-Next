@@ -3762,5 +3762,10 @@
   "components.is_encoder": "これはテキストエンコーダーで、VAE ではありません。",
   "components.no_encoder": "これはこのモデルが読み込めるテキストエンコーダーではありません。",
   "components.no_vae": "これはこのモデルが使える VAE ではありません。",
-  "components.together": "このモデルはテキストエンコーダーをまとめて読み込みます。それぞれにファイルを選ぶか、すべてを自動にしてください。"
+  "components.together": "このモデルはテキストエンコーダーをまとめて読み込みます。それぞれにファイルを選ぶか、すべてを自動にしてください。",
+  "chat.how_should_model_see_the_picture": "{model} は画像をどのように見ますか？",
+  "chat.own_picture_reader_or_helper": "専用の画像リーダーがあれば、細部まで自分で見られます。{helper} はすぐに使えますが、画像の説明を伝えるだけです。",
+  "chat.download_its_reader_size": "専用リーダーをダウンロード ({size})",
+  "chat.let_helper_describe_it": "{helper} に説明してもらう",
+  "chat.downloading_its_picture_reader": "専用の画像リーダーをダウンロード中: {percent}%。それまでは {helper} が画像を説明します。"
 }

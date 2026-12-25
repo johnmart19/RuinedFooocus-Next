@@ -567,6 +567,9 @@ def chat(payload, selected):
     uploads = payload.pop("rf_attachments", None)
     # The system prompt's parts (Chat's page): the context meter counts them.
     context_parts = payload.pop("rf_context_parts", None)
+    # Another model that sees, for one that does not: {"model", "pictures"}.
+    reader = payload.pop("rf_reader", None)
+    own_reader = payload.pop("rf_own_reader", True)
     grounded = uploads is not None
     attachments = None
     if grounded:
@@ -589,26 +592,41 @@ def chat(payload, selected):
         for message in payload["messages"]
     )
     # A PDF's pages are shown to a model that sees, so tables and drawings reach it.
-    from ruinedfooocus.features.chat.llama_vision import requested_vision
+    from ruinedfooocus.features.chat.llama_vision import reader_file, requested_vision
 
     shows_pages = bool(
         grounded
         and attachments.documents
         and requested_vision(selected["path"], shared.settings.default_settings, True)
+        and (
+            own_reader
+            or reader_file(shared.path_manager, shared.settings.default_settings, selected["path"])
+        )
     )
+    scanned = False
     if grounded and not shows_pages:
         from ruinedfooocus.features.chat.attachment_retrieval import without_text
 
-        if without_text(attachments.files):
+        scanned = without_text(attachments.files)
+        if scanned and not reader:
             raise ValueError(
                 "This PDF has no text, only pictures. Choose a chat model that can see pictures."
             )
+    if reader and not (scanned or reader["pictures"]):
+        reader = None
     has_images = has_images or shows_pages
     prepared = capture_model(
         selected["path"],
         shared.settings.default_settings,
         shared.path_manager,
         vision=has_images,
+        local=local_models(),
+    )
+    reading = reader and capture_model(
+        reader["model"],
+        shared.settings.default_settings,
+        shared.path_manager,
+        vision=True,
         local=local_models(),
     )
     rag = candidates = None
@@ -640,6 +658,24 @@ def chat(payload, selected):
 
         pipeline = pipelines.update({"task_type": "llama"})
         model = str(prepared.model)
+        described = None
+        if reading:
+            # First, so that the chat model is loaded once.
+            from ruinedfooocus.features.chat import borrowed_eyes
+
+            pipeline.load_base_model(
+                str(reading.model),
+                vision=True,
+                prepared=reading,
+                check_cancelled=lambda: check(job),
+            )
+            look = borrowed_eyes.Reader(pipeline, lambda: check(job))
+            described = look.pictures(reader["pictures"], payload["messages"])
+            if scanned:
+                from ruinedfooocus.features.chat.attachment_retrieval import prepare_passages
+
+                turn = look.scans(turn)
+                prepared_passages = prepare_passages(turn, turn.question, lambda: check(job))
         vision = pipeline.turn_vision(model, has_images, prepared.settings)
         if (
             pipeline.llm is None
@@ -665,6 +701,10 @@ def chat(payload, selected):
             raise ValueError(
                 "Vision is unavailable: configure the selected model's matching projector."
             )
+        if described:
+            from ruinedfooocus.features.chat.llama_vision import attach_reviewer_observation
+
+            attach_reviewer_observation(data["messages"], described)
         if "max_completion_tokens" in data:
             data.setdefault("max_tokens", data.pop("max_completion_tokens"))
         model_id = data.pop("model")
@@ -759,18 +799,26 @@ def chat(payload, selected):
             check(job)
             passages = prepare_passages(turn, turn.question, lambda: check(job))
             prepare_chat_request(
-                {"_chat_preparation": prepared, "_rag_preparation": rag}, cancelled=job.cancelled
+                {
+                    "_chat_preparation": prepared,
+                    "_rag_preparation": rag,
+                    "_review_preparation": reading,
+                },
+                cancelled=job.cancelled,
             )
             candidates = passages
             if job.cancelled.is_set():
                 discard_attachments()
                 check(job)
         else:
-            prepare_chat_request({"_chat_preparation": prepared}, cancelled=job.cancelled)
+            prepare_chat_request(
+                {"_chat_preparation": prepared, "_review_preparation": reading},
+                cancelled=job.cancelled,
+            )
 
     # The worker runs this bounded continuation before pipeline selection/cleanup.
     # Ready local requests bypass I/O waiters and remain in the serial compute queue.
-    if grounded or not prepared.present:
+    if grounded or not prepared.present or (reading and not reading.present):
         run.prepare = prepare
     if grounded:
         run.discard_chat_attachments = discard_attachments

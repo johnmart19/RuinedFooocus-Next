@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { catalogueTitle, drafterTitles, fileTitle, projectorTitle } from "../chatModelNames.ts";
+import {
+  catalogueTitle,
+  drafterTitles,
+  fileTitle,
+  plainModelName,
+  projectorTitle,
+} from "../chatModelNames.ts";
 
 test("a model file reads without its ending, folder and part number", () => {
   assert.equal(
@@ -54,4 +60,11 @@ test("a projector is named by the model it reads pictures for", () => {
     "SmolVLM2-256M-Video-Instruct (Q8_0)",
   );
   assert.equal(projectorTitle("mmproj-F16.gguf"), "mmproj-F16");
+});
+
+test("in a sentence a model is named without its quantization", () => {
+  assert.equal(plainModelName("gemma 4 26B A4B it (UD-Q4_K_XL)"), "gemma 4 26B A4B it");
+  assert.equal(plainModelName("MiniCPM-V-4_7-1B-Q4_K_M"), "MiniCPM-V-4_7-1B");
+  assert.equal(plainModelName("GPT-OSS 20B (MXFP4)"), "GPT-OSS 20B");
+  assert.equal(plainModelName("Florence-2"), "Florence-2");
 });

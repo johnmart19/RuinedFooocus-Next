@@ -3762,5 +3762,10 @@
   "components.is_encoder": "Bu bir metin kodlayıcı, VAE değil.",
   "components.no_encoder": "Bu, modelin okuyabileceği bir metin kodlayıcı değil.",
   "components.no_vae": "Bu, modelin kullanabileceği bir VAE değil.",
-  "components.together": "Bu model metin kodlayıcılarını birlikte okur: her biri için bir dosya seçin veya hepsini Otomatik olarak ayarlayın."
+  "components.together": "Bu model metin kodlayıcılarını birlikte okur: her biri için bir dosya seçin veya hepsini Otomatik olarak ayarlayın.",
+  "chat.how_should_model_see_the_picture": "{model} görseli nasıl görsün?",
+  "chat.own_picture_reader_or_helper": "Kendi görsel okuyucusuyla her ayrıntıyı kendisi görür. {helper} hemen çalışır, ancak görseli ona yalnızca anlatır.",
+  "chat.download_its_reader_size": "Kendi okuyucusunu indir ({size})",
+  "chat.let_helper_describe_it": "{helper} anlatsın",
+  "chat.downloading_its_picture_reader": "Görsel okuyucusu indiriliyor: %{percent}. O zamana kadar görseli {helper} anlatır."
 }

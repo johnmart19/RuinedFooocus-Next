@@ -42,6 +42,7 @@ from ruinedfooocus.features.chat.llama_vision import (
     projector_setting,
     remember_image,
     request_text,
+    reader_file,
     requested_vision,
     review_messages,
     transient_vision_messages,
@@ -226,6 +227,15 @@ class pipeline:
         """Passive copies; selection/navigation never probes or acquires a runtime."""
 
         return deepcopy({"load": self.load_state, "initialized": self.runtime_snapshot})
+
+    @staticmethod
+    def sees(model):
+        """Whether the model can look at a picture now: its reader is on this PC."""
+        from ruinedfooocus.app.state import path_manager
+
+        return requested_vision(model, settings.default_settings, True) and bool(
+            reader_file(path_manager, settings.default_settings, model)
+        )
 
     def turn_vision(self, model, vision, values=None):
         """Whether a chat turn loads the projector. A turn without pictures keeps one
@@ -951,9 +961,7 @@ class pipeline:
                 # the turn's prepared request: a text-only turn prepared none.
                 # Only a model that can see: Inkling was loaded "with vision", the
                 # review skipped, then loaded again without it (3 loads per image).
-                if (self.llm is None or not self.vision_projector) and requested_vision(
-                    original_model, settings.default_settings, True
-                ):
+                if (self.llm is None or not self.vision_projector) and self.sees(original_model):
                     self.load_base_model(
                         original_model,
                         vision=True,
@@ -1930,7 +1938,7 @@ class pipeline:
                         and request.name != "process_image"
                         # A model that cannot see skips the review: coming back "with
                         # vision" only loaded it twice (Inkling: 7 loads in 8 turns).
-                        and requested_vision(original_model, settings.default_settings, True)
+                        and self.sees(original_model)
                     ):
                         # The review loads the model with vision (the projector picked
                         # in Chat, or its paired one) when it has none: come back with

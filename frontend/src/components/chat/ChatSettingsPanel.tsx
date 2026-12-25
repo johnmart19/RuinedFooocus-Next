@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { AudioLines, ChevronRight, Loader2, Play, Power, X } from "lucide-react";
+import { AudioLines, ChevronRight, Download, Loader2, Play, Power, X } from "lucide-react";
 import type { ChatModelItem } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { Badge } from "@/components/ui/Badge";
@@ -11,6 +11,7 @@ import { SliderNumberField } from "@/components/ui/SliderNumberField";
 import { SAMPLING } from "@/components/chat/sampling";
 import { useI18n } from "@/i18n/useI18n";
 import { drafterTitles, projectorTitle } from "@/lib/chatModelNames";
+import { formatSize } from "@/lib/formatSize";
 
 export type SettingsSection = "model" | "answers" | "pictures" | "context" | "memory";
 
@@ -89,6 +90,7 @@ export function ModelSettings({
   projectors,
   showProjector,
   onProjector,
+  reader,
   drafter,
   onDrafter,
   measuring,
@@ -111,6 +113,14 @@ export function ModelSettings({
   projectors: string[];
   showProjector: boolean;
   onProjector: (value: string) => void;
+  /** The model's own picture reader, while it is not on this PC. */
+  reader: {
+    bytes: number | null;
+    percent: number | null;
+    wanted: boolean;
+    onWanted: (on: boolean) => void;
+    onInstall: () => void;
+  } | null;
   drafter: string;
   onDrafter: (value: string) => void;
   measuring: boolean;
@@ -136,6 +146,34 @@ export function ModelSettings({
         <div className="text-[0.8125rem] text-[var(--rf-text-muted)]">{state}</div>
         {notes.length > 0 && <p className="rf-hint">{notes.join(" · ")}</p>}
       </div>
+      {reader && !installed && (
+        <label className="flex cursor-pointer items-start gap-2 text-[0.8125rem]">
+          <input
+            type="checkbox"
+            checked={reader.wanted}
+            onChange={(event) => reader.onWanted(event.target.checked)}
+            className="mt-0.5"
+          />
+          {t("With its vision projector ({size}): it can read pictures", {
+            size: formatSize(reader.bytes),
+          })}
+        </label>
+      )}
+      {reader && installed && (
+        <button
+          type="button"
+          onClick={reader.onInstall}
+          disabled={reader.percent !== null}
+          className="rf-btn-secondary flex min-h-9 w-full cursor-pointer items-center justify-center gap-1.5 px-2 text-[0.8125rem]"
+        >
+          <Download className="h-4 w-4 shrink-0" />
+          {reader.percent !== null
+            ? t("Downloading: {percent}%. You can use it when it is done.", {
+                percent: reader.percent,
+              })
+            : t("Download its reader ({size})", { size: formatSize(reader.bytes) })}
+        </button>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"

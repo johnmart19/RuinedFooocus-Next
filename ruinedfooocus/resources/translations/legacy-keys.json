@@ -3775,5 +3775,10 @@
   "It is a text encoder, not a VAE.": "components.is_encoder",
   "It is not a text encoder this model can read.": "components.no_encoder",
   "It is not a VAE this model can use.": "components.no_vae",
-  "This model reads its text encoders together: choose a file for each, or set them all to Automatic.": "components.together"
+  "This model reads its text encoders together: choose a file for each, or set them all to Automatic.": "components.together",
+  "How should {model} see the picture?": "chat.how_should_model_see_the_picture",
+  "With its own picture reader it sees every detail itself. {helper} works at once, but only describes the picture to it.": "chat.own_picture_reader_or_helper",
+  "Download its reader ({size})": "chat.download_its_reader_size",
+  "Let {helper} describe it": "chat.let_helper_describe_it",
+  "Downloading its picture reader: {percent}%. Until then {helper} describes the picture.": "chat.downloading_its_picture_reader"
 }

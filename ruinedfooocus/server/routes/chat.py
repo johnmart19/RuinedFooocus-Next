@@ -439,6 +439,11 @@ def load_chat_model(payload: ChatLoadRequest, request: Request):
     _ensure_chat_ws_listener()
     owner = current_request_owner(request)
     vision_enabled = bool(payload.projector and payload.projector not in ("", "None"))
+    if vision_enabled and not payload.own_reader:
+        from ruinedfooocus.features.chat.llama_vision import reader_file
+
+        settings = {**shared.settings.default_settings, "llama_mmproj": payload.projector}
+        vision_enabled = reader_file(shared.path_manager, settings, payload.model) is not None
     try:
         task_id = _add_chat_task(
             worker,
@@ -600,10 +605,13 @@ def _resolve_vision_strategy(
     reviewer_choice: str | None,
     models_map: dict,
     path_manager,
+    own_reader: bool = True,
 ) -> tuple[str, str | None]:
     from ruinedfooocus.features.chat import llama_vision
 
-    if llama_vision.requested_vision(selected_path, settings_values, True):
+    if llama_vision.requested_vision(selected_path, settings_values, True) and (
+        own_reader or llama_vision.reader_file(path_manager, settings_values, selected_path)
+    ):
         return ("native", None)
 
     choice = (reviewer_choice or "auto").strip()
@@ -639,6 +647,7 @@ def _inspect_reviewer(payload, model) -> str | None:
             payload.vision_reviewer,
             local_models(),
             shared.path_manager,
+            payload.own_reader,
         )
     except HTTPException:
         return None
@@ -817,6 +826,7 @@ def _start_chat(payload, owner, request):
             payload.vision_reviewer,
             local_models(),
             shared.path_manager,
+            payload.own_reader,
         )
 
     use_image_worker = (
@@ -854,14 +864,6 @@ def _start_chat(payload, owner, request):
                     500, f"Vision fallback ({reviewer_target}) returned no image description."
                 )
             llama_vision.attach_reviewer_observation(messages, "\n\n".join(observations))
-        elif strategy == "vlm" and not use_image_worker:
-            # Beside a document, or without a stream, no other model describes the picture.
-            last = next((m for m in reversed(messages) if m.get("role") == "user"), None)
-            if last is not None and isinstance(last.get("content"), str):
-                last["content"] += (
-                    "\n(A picture is attached that you cannot see. Say so, and do not guess what "
-                    "it shows.)"
-                )
         elif strategy == "native" and not use_image_worker:
             last_user = next((m for m in reversed(messages) if m.get("role") == "user"), None)
             if last_user is not None:
@@ -906,6 +908,14 @@ def _start_chat(payload, owner, request):
         req_body["reasoning_effort"] = payload.reasoning_effort
     if payload.attachments:
         req_body["rf_attachments"] = _document_files(payload.attachments, payload.attachment_names)
+    if payload.vision and (payload.attachments or strategy == "vlm"):
+        # A chat model without eyes: another one describes the pictures and reads scans.
+        model = selected["path"] if isinstance(selected, dict) else selected
+        reader = reviewer_target if strategy == "vlm" else _inspect_reviewer(payload, model)
+        if reader:
+            pictures = image_paths if strategy == "vlm" else []
+            req_body["rf_reader"] = {"model": reader, "pictures": pictures}
+    req_body["rf_own_reader"] = payload.own_reader
 
     try:
         req_body["rf_context_parts"] = context_parts
@@ -1489,6 +1499,81 @@ def discover_chat_download(payload: DiscoverDownloadRequest):
     folder = shared.path_manager.get_model_download_folder(folder_key)
     model_discovery.write_sidecar(Path(folder) / first, payload.repo, files["revision"], projector)
     return {"started": len(started), "model": first, "projector": projector}
+
+
+def _published_reader(model: str) -> tuple[str, dict | None]:
+    """(state, reader) of a chat model's own picture reader: "installed", "available" with
+    {url, filename, bytes, sha256}, "none", or "unknown" when Hugging Face cannot be asked."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.core.cache_contract import configured_cache_root
+    from ruinedfooocus.features.chat import llama_vision, model_discovery
+    from ruinedfooocus.features.chat.llama_models import local_models
+    from ruinedfooocus.server.routes.system import _offline
+
+    manager, settings = shared.path_manager, shared.settings.default_settings
+    if llama_vision.projector_setting(settings) == "None":
+        return "none", None  # Switched off by the user.
+    path = next((Path(p) for name, p in local_models().items() if model in (name, str(p))), None)
+    if llama_vision.reader_file(manager, settings, path or model):
+        return "installed", None
+    name = str(llama_vision.vision_entry(manager, path or model).get("mmproj") or "")
+    listed = manager.DOWNLOADABLE_FILES.get("vision/" + Path(name).name) if name else None
+    if listed:
+        reader = {key: listed.get(key) for key in ("url", "filename", "sha256")}
+        return "available", {**reader, "bytes": listed.get("size")}
+    if path is None or not path.is_file():
+        return "none", None
+    if _offline():
+        return "unknown", None
+    try:
+        found = model_discovery.find_projector(
+            path, configured_cache_root(manager) / "popular", name
+        )
+    except Exception:  # Asked again the next time.
+        return "unknown", None
+    return ("available", found) if found else ("none", None)
+
+
+@router.get("/reader", dependencies=[Depends(require_owner_mode)])
+def get_picture_reader(model: str):
+    """Whether a chat model can see with a picture reader of its own, and which installed
+    model would describe pictures to it meanwhile."""
+    import ruinedfooocus.app.state as shared
+    from ruinedfooocus.features.chat.llama_models import local_models
+
+    state, reader = _published_reader(model)
+    helper = _local_vlm_with_projector(local_models(), shared.path_manager)
+    return {
+        "state": state,
+        "reader": {key: reader[key] for key in ("filename", "bytes")} if reader else None,
+        "helper": Path(helper).name if helper else None,
+    }
+
+
+class ReaderDownloadRequest(BaseModel):
+    model: str
+
+
+@router.post("/reader/download", dependencies=[Depends(require_owner_mode)])
+def download_picture_reader(payload: ReaderDownloadRequest):
+    """Download the picture reader made for a chat model."""
+    from ruinedfooocus.server.routes.models import _require_online, start_download
+    from ruinedfooocus.server.schemas import DownloadStartRequest
+
+    _require_online()
+    state, reader = _published_reader(payload.model)
+    if state == "unknown":
+        raise HTTPException(502, "Hugging Face did not answer. Try again later.")
+    if not reader:
+        raise HTTPException(404, "No picture reader is published for this model.")
+    return start_download(
+        DownloadStartRequest(
+            url=reader["url"],
+            filename=reader["filename"],
+            path_key="path_vision",
+            sha256=reader["sha256"],
+        )
+    )
 
 
 # Voice chat: the microphone fills the message box, replies may be read aloud.

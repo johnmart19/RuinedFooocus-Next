@@ -3762,5 +3762,10 @@
   "components.is_encoder": "這是文字編碼器，不是 VAE。",
   "components.no_encoder": "這不是此模型能讀取的文字編碼器。",
   "components.no_vae": "這不是此模型能使用的 VAE。",
-  "components.together": "此模型會一起讀取其文字編碼器：請為每個編碼器選擇檔案，或全部設為自動。"
+  "components.together": "此模型會一起讀取其文字編碼器：請為每個編碼器選擇檔案，或全部設為自動。",
+  "chat.how_should_model_see_the_picture": "{model} 應如何查看這張圖片？",
+  "chat.own_picture_reader_or_helper": "使用自己的圖片讀取器，它能親自看到每個細節。{helper} 可立即使用，但只會向它描述圖片。",
+  "chat.download_its_reader_size": "下載它的讀取器（{size}）",
+  "chat.let_helper_describe_it": "讓 {helper} 描述",
+  "chat.downloading_its_picture_reader": "正在下載它的圖片讀取器：{percent}%。在此之前由 {helper} 描述圖片。"
 }

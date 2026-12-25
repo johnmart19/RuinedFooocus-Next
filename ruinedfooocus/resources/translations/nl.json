@@ -3762,5 +3762,10 @@
   "components.is_encoder": "Het is een tekstencoder, geen VAE.",
   "components.no_encoder": "Het is geen tekstencoder die dit model kan lezen.",
   "components.no_vae": "Het is geen VAE die dit model kan gebruiken.",
-  "components.together": "Dit model leest zijn tekstencoders samen: kies voor elk een bestand of zet ze allemaal op Automatisch."
+  "components.together": "Dit model leest zijn tekstencoders samen: kies voor elk een bestand of zet ze allemaal op Automatisch.",
+  "chat.how_should_model_see_the_picture": "Hoe moet {model} de afbeelding zien?",
+  "chat.own_picture_reader_or_helper": "Met zijn eigen beeldlezer ziet het zelf elk detail. {helper} werkt meteen, maar beschrijft de afbeelding alleen.",
+  "chat.download_its_reader_size": "Eigen beeldlezer downloaden ({size})",
+  "chat.let_helper_describe_it": "{helper} laten beschrijven",
+  "chat.downloading_its_picture_reader": "Beeldlezer wordt gedownload: {percent}%. Tot die tijd beschrijft {helper} de afbeelding."
 }

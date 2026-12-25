@@ -190,6 +190,12 @@ Inside RF, the Chat model itself calls tools.
 - A model with a vision projector sees the image.
 - A text-only model gets the Vision fallback model's description.
 
+**A model's own picture reader** (vision projector): `GET /api/v1/chat/reader?model=` tells
+its `state` (`installed`, `available`, `none` or `unknown`), its file and size, and the
+installed `helper` that would describe pictures instead; `POST /api/v1/chat/reader/download`
+with `{"model": ...}` downloads it. `own_reader: false` in a completion or load request
+never downloads it on the way; the default does.
+
 It says in a sentence or two whether the image matches, with thinking off and at
 most 400 tokens.
 

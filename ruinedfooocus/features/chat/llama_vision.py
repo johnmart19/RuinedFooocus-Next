@@ -410,6 +410,18 @@ def requested_vision(model, settings, requested):
     return projector != "Auto" or model_has_vision(model)
 
 
+def reader_file(path_manager, settings, model):
+    """The model's picture reader (projector) on this PC, or None. Never downloads it."""
+    value = projector_setting(settings, model)
+    if value == "Auto":
+        value = vision_entry(path_manager, model).get("mmproj")
+    if not value or value == "None":
+        return None
+    path = Path(str(value)).expanduser()
+    places = [path, *(Path(root) / path.name for root in path_manager.get_model_folders("vision"))]
+    return next((place for place in places if place.is_file()), None)
+
+
 def _before_request(chat, context):
     """Put task data in front of the newest user message."""
     for turn in reversed(chat):

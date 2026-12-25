@@ -218,6 +218,51 @@ def repository_files(repository, cache_dir):
     )
 
 
+def find_projector(model, cache_dir, filename=""):
+    """The picture reader published beside an installed chat model, or None:
+    {url, filename, bytes, sha256}. Only the repository that holds this very file (its name
+    and size) counts: another model's reader does not fit. ``filename``: the name it is
+    looked for under, when the model's record gives one."""
+    from ruinedfooocus.features.chat.draft_models import base_name
+
+    model = Path(model)
+    size, base = model.stat().st_size, base_name(model.name)
+    repositories = [read_sidecar(model).get("repository")]
+    params = [("search", base[:80]), ("filter", "gguf"), ("limit", "20")]
+    params += [("sort", "downloads"), ("direction", "-1"), ("expand[]", "siblings")]
+    found = _cached(
+        cache_dir,
+        f"projector-{base.lower()}",
+        lambda: _get("https://huggingface.co/api/models", params),
+    )
+    for item in found if isinstance(found, list) else []:
+        names = {
+            Path(str(row.get("rfilename", ""))).name
+            for row in item.get("siblings") or []
+            if isinstance(row, dict)
+        }
+        if model.name in names and any("mmproj" in name.lower() for name in names):
+            repositories.append(item.get("id"))
+    for repository in dict.fromkeys(filter(None, repositories)):
+        files = repository_files(repository, cache_dir)
+        held = any(
+            Path(row["name"]).name == model.name and row["bytes"] == size
+            for group in files["quantizations"]
+            for row in group["files"]
+        )
+        if held and files["projectors"]:
+            row = files["projectors"][0]
+            source = f"https://huggingface.co/{repository}/resolve/{files['revision']}"
+            return dict(
+                url=f"{source}/{row['name']}",
+                # Named for the model: Chat's Auto finds a reader by that name and its width.
+                filename=filename or f"mmproj-{base}-{_quant_name(row['name'])}.gguf",
+                bytes=row["bytes"],
+                sha256=row["sha256"],
+            )
+    return None
+
+
 def memory_need(model_bytes, projector_bytes=0, context=8192):
     """Weights, projector and a KV cache for an 8K context plus runtime buffers."""
     kv = min(model_bytes * 0.12, 4 * GB) * context / 8192

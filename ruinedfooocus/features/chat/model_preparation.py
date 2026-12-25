@@ -277,7 +277,7 @@ def capture_chat_request(data, values, manager, local):
 def chat_artifacts(data):
     result = []
     for key in ("_chat_preparation", "_review_preparation"):
-        if key in data:
+        if data.get(key) is not None:
             result.extend(data[key].artifacts)
     return tuple(dict.fromkeys(result))
 

@@ -70,10 +70,12 @@ import {
   withVoiceModel,
   type VoiceStatus,
 } from "@/lib/voicePrefs";
+import { usePictureReader } from "@/hooks/usePictureReader";
 import { useVoiceInstall } from "@/hooks/useVoiceInstall";
-import { catalogueTitle, fileTitle } from "@/lib/chatModelNames";
+import { catalogueTitle, fileTitle, plainModelName } from "@/lib/chatModelNames";
 import { ContextButton, ContextMeter } from "@/components/chat/ContextMeter";
 import { MemoryPanel } from "@/components/chat/MemoryPanel";
+import { PictureQuestion } from "@/components/chat/PictureQuestion";
 import {
   estimateTokens,
   needsCompaction,
@@ -594,6 +596,21 @@ export const ChatPage: React.FC = () => {
     models.some((m) => m.name === selectedModel || m.path === selectedModel) ||
     catalogue.some((g) => g.variants.some((v) => v.value === selectedModel && v.installed));
 
+  // The model's own picture reader: asked about once a picture waits, or in the settings.
+  const pictureReader = usePictureReader(
+    selectedModel,
+    (visionOn && attachedImages.length > 0) || (settingsFor !== null && settingsFor !== "voice"),
+    () => void refreshModels(),
+  );
+  // A model not on this PC yet comes with its reader, unless the tick is taken away.
+  const [withReader, setWithReader] = useState(true);
+  const pictureHelper =
+    visionReviewer !== "auto"
+      ? (visionReviewers.find((r) => r.value === visionReviewer)?.label ?? visionReviewer)
+      : pictureReader.is?.helper
+        ? fileTitle(pictureReader.is.helper)
+        : "Florence-2";
+
   const handleLoadModel = async () => {
     if (!selectedModel || modelBusy) return;
     setModelBusy(true);
@@ -603,6 +620,7 @@ export const ChatPage: React.FC = () => {
         body: JSON.stringify({
           model: selectedModel,
           projector: selectedProjector === "Auto" ? "Auto" : selectedProjector || null,
+          own_reader: !selectedIsInstalled && withReader,
         }),
       });
       pushToast(
@@ -702,6 +720,8 @@ export const ChatPage: React.FC = () => {
           vision: visionOn,
           review_results: reviewOn,
           vision_reviewer: visionReviewer,
+          // Its own reader is downloaded only when the user says so.
+          own_reader: false,
           image_detail: imageDetail,
           force_image: false,
           update_create_prompt: updateCreatePrompt,
@@ -1724,6 +1744,21 @@ export const ChatPage: React.FC = () => {
                 </div>
               )}
 
+              {visionOn &&
+                attachedImages.length > 0 &&
+                selectedIsInstalled &&
+                pictureReader.is?.state === "available" &&
+                (pictureReader.percent !== null || !pictureReader.helperChosen) && (
+                  <PictureQuestion
+                    model={plainModelName(selectedTitle)}
+                    helper={plainModelName(pictureHelper)}
+                    bytes={pictureReader.is.reader?.bytes ?? null}
+                    percent={pictureReader.percent}
+                    onInstall={() => void pictureReader.install()}
+                    onHelper={pictureReader.useHelper}
+                  />
+                )}
+
               {/* One panel: attachments, the message, then its buttons. Its top edge
                   drags to set the message height. */}
               <div className="rf-input relative flex flex-col rounded-2xl! p-0 focus-within:border-[var(--rf-accent)]">
@@ -2043,6 +2078,17 @@ export const ChatPage: React.FC = () => {
                 projectors={projectors}
                 showProjector={showProjector}
                 onProjector={setSelectedProjector}
+                reader={
+                  pictureReader.is?.state === "available" && pictureReader.is.reader
+                    ? {
+                        bytes: pictureReader.is.reader.bytes,
+                        percent: pictureReader.percent,
+                        wanted: withReader,
+                        onWanted: setWithReader,
+                        onInstall: () => void pictureReader.install(),
+                      }
+                    : null
+                }
                 drafter={drafterChoice}
                 onDrafter={(value) => void chooseDrafter(value)}
                 measuring={benchRunning}

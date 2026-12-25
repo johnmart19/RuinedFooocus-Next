@@ -3762,5 +3762,10 @@
   "components.is_encoder": "이 파일은 VAE가 아니라 텍스트 인코더입니다.",
   "components.no_encoder": "이 모델이 읽을 수 있는 텍스트 인코더가 아닙니다.",
   "components.no_vae": "이 모델이 사용할 수 있는 VAE가 아닙니다.",
-  "components.together": "이 모델은 텍스트 인코더를 함께 읽습니다. 각각 파일을 선택하거나 모두 자동으로 설정하세요."
+  "components.together": "이 모델은 텍스트 인코더를 함께 읽습니다. 각각 파일을 선택하거나 모두 자동으로 설정하세요.",
+  "chat.how_should_model_see_the_picture": "{model} 모델이 이미지를 어떻게 볼까요?",
+  "chat.own_picture_reader_or_helper": "전용 이미지 리더가 있으면 모든 세부 사항을 직접 봅니다. {helper}: 바로 사용할 수 있지만 이미지를 설명해 줄 뿐입니다.",
+  "chat.download_its_reader_size": "전용 리더 다운로드 ({size})",
+  "chat.let_helper_describe_it": "{helper}에게 설명 맡기기",
+  "chat.downloading_its_picture_reader": "전용 이미지 리더 다운로드 중: {percent}%. 그동안 {helper} 모델이 이미지를 설명합니다."
 }

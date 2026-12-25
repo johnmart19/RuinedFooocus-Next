@@ -973,6 +973,13 @@ Clear the thumbnails under [Settings → Maintenance](settings.md#cache-storage)
   **Vision fallback** under **Chat settings → Attached pictures** (**Auto**, an installed Vision LLM GGUF, or **Florence-2**,
   **Florence-2 Large**, **BrainBLIP**, **Anime tagger (PixAI)** or **CLIP**). Choose **Standard (1024 px)**
   or **High detail (2048 px)** under **Image detail**.
+- **A model's own picture reader:** some models can see, but only with a second file, their vision projector. When you
+  attach a picture and that file is not on this PC, Chat asks once per model: **Download its reader** (the model then
+  sees every detail itself), or **Let ... describe it** (an installed vision model tells it what the picture shows, at
+  once). **Chat settings → Model** offers the reader later too. A model that is not on this PC yet comes with its
+  reader unless you take the tick away there or under **Models → Download → Chat**. Models without a reader (GPT-OSS)
+  always use the **Vision fallback**, which also reads scanned PDFs for them: up to 12 pages, the ones you ask about
+  first. For small print a model with its own reader is more exact.
 - **Which models can make images:** any Chat model whose own chat template takes tools (Qwen 3.5,
   Gemma, Mistral, GPT-OSS and others), also one RF has no profile for and after a llama.cpp
   update. A custom `--chat-template` keeps tools off. The console says on each turn whether image

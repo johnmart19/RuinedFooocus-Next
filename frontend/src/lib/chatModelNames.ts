@@ -51,3 +51,10 @@ export function projectorTitle(file: string): string {
   const name = precision ? stem.slice(0, -precision.length).replace(/[-_.]+$/, "") : stem;
   return name ? (precision ? `${name} (${precision})` : name) : fileTitle(file);
 }
+
+/** A model's name in a sentence: without its quantization ("gemma 4 26B A4B it (UD-Q4_K_XL)"). */
+export function plainModelName(title: string): string {
+  return title
+    .replace(/\s*\([^()]*\)$/, "")
+    .replace(/[-_. ](UD-)?(I?Q\d\w*|B?F16|F32|MXFP4)$/i, "");
+}

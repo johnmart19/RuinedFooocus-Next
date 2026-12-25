@@ -362,6 +362,8 @@ class AssistantSaveRequest(BaseModel):
 class ChatLoadRequest(BaseModel):
     model: str
     projector: str | None = None
+    # False: without the model's own picture reader when that is not downloaded yet.
+    own_reader: bool = True
 
 
 class ChatCompletionRequest(BaseModel):
@@ -390,6 +392,9 @@ class ChatCompletionRequest(BaseModel):
     # Vision model) and says whether it matches the request.
     review_results: bool = True
     vision_reviewer: str | None = None
+    # False: a picture reader of the model that is not downloaded stays so; another model
+    # describes the pictures. Chat's page asks which one the user wants.
+    own_reader: bool = True
     image_detail: str = "standard"  # standard | high
     force_image: bool = False
     update_create_prompt: bool = False
