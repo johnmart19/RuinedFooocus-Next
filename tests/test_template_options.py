@@ -413,9 +413,7 @@ class UnpromotedRoleTests(unittest.TestCase):
             MODEL_PERFORMANCE="Model Defaults",
             performance_options={},
             control_options=lambda *a, **k: {},
-            model_recommendations=SimpleNamespace(
-                details=lambda *a, **k: {}, family_details=lambda *a, **k: {}
-            ),
+            model_recommendations=SimpleNamespace(details=lambda *a, **k: {}),
         )
         with patch.object(
             ct, "template_roles", return_value=frozenset({"positive", "sampler_name", "seed"})

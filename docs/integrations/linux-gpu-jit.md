@@ -9,9 +9,10 @@ After package installation, `app/bootstrap.py` calls
 it checks for GCC/Clang and the selected interpreter's `Python.h`. Missing
 prerequisites on apt-based distributions are acquired with administrator access:
 `gcc`, `libc6-dev`, and `python<major>.<minor>-dev` as needed. An explicit `CC`
-is respected; a missing custom compiler requires correction instead of replacement.
-Other package managers receive an actionable error. A custom Python may require
-its own matching headers even after distro packages are installed.
+is respected. Where they cannot be installed (another package manager, no terminal for the
+password, a missing custom compiler), RF prints the command to run and starts all the same;
+models that need such a kernel then fail until it is done. A custom Python may require its
+own matching headers even after distro packages are installed.
 
 Windows, CPU routes and offline/install-skip launches do not acquire this
 toolchain. No model, compiler benchmark or GPU probe is run by the check.

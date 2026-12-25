@@ -763,16 +763,7 @@ def _recipe(data, family, performance, replay, facts):
     ):
         if key in data:
             sampling[key] = data[key]
-    recipe = {}
-    details = getattr(getattr(performance, "model_recommendations", None), "family_details", None)
-    if automatic and callable(details):
-        recipe = details(data["base_model_name"], family=family) or {}
-    provenance = {
-        key: recipe[key]
-        for key in ("id", "variant", "provenance", "sampling_provenance", "identity_basis")
-        if key in recipe
-    }
-    provenance["selection"] = selected
+    provenance = {"selection": selected}
     if kind == "native-workflow-example":
         provenance["template_example"] = (facts.get("family") or {}).get("example_recipe")
     return ImagePlanRecipe(
