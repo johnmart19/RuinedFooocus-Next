@@ -609,7 +609,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         set({ loginRequired: true, bootstrapping: false });
         return true;
       }
-      const data = await apiFetch<BootstrapPayload>("/api/v1/bootstrap");
+      const data = await apiFetch<BootstrapPayload>("/api/v1/bootstrap?include_prompt_models=false");
       if (turn !== bootstrapTurn) return true;
       set({
         bootstrap: data,

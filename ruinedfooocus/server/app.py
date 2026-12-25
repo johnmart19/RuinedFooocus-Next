@@ -342,7 +342,16 @@ def run_server(args=None):
     from ruinedfooocus.core import remembered
     from ruinedfooocus.core.cache_contract import configured_cache_root
 
-    remembered.activate(configured_cache_root(shared.path_manager))
+    if not remembered.activate(configured_cache_root(shared.path_manager)):
+        # The cold detector imports both torchvision and SeedVR. Let them mark
+        # functions without loading the compiler, before workers share sys.modules.
+        from ruinedfooocus.backends.comfy.compiler_later import compiler_later
+
+        try:
+            with compiler_later():
+                from comfy import model_detection  # noqa: F401
+        except ImportError:
+            pass  # The model browser also runs during first-time setup.
     worker.start_worker()
     generation._ensure_ws_listener()
     shared.models.update_all_models()

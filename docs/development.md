@@ -321,12 +321,18 @@ Areas to guard during startup work:
   nodes. The nodes the first job needs load in the background once the page is up.
 - **Workspace requests.** Bootstrap reuses its installed checkpoint list for prompt
   suggestions. It checks media workflows only for the requested families and keeps
-  chat roles and vision widths by file signature. Model configuration remembers
+  chat roles and vision widths by file signature. The UI asks for bootstrap with
+  `include_prompt_models=false` and reads `/api/v1/prompting/model-availability`
+  when Prompt Tools opens. Compare those two responses together against a full
+  bootstrap. GGUF readers reuse a large vocabulary's byte length only after
+  checking the opened file and its path for changes. Model configuration remembers
   the ControlNet canvas, Canny and Hires Fix sampler checks. Calling `workflow()`
   directly from these checks can pull all built-in nodes into the first request.
   Check encoder compatibility before those nodes load as well as afterwards.
 - **PyTorch's compiler.** `backends/comfy/compiler_later.py` answers the few uses of
-  `torch._dynamo` while ComfyUI loads; the real one loads when something compiles.
+  `torch._dynamo` while ComfyUI loads. On a cold cache the server imports the native
+  detector in that context before starting workers, since both torchvision and
+  SeedVR otherwise load the compiler. Warm starts skip this import.
 - **Package checks.** `requirements_still_met` reads the package list again only when a
   requirements file or an installed package changed.
 

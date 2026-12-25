@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Dices, Wand2 } from "lucide-react";
 import { apiFetch } from "@/api/client";
-import type { ModelConfigPayload } from "@/api/types";
+import type { BootstrapPayload, ModelConfigPayload } from "@/api/types";
 import { RfSelect } from "@/components/RfSelect";
 import { EvolvePanel } from "@/components/create/EvolvePanel";
 import { QwenRewritePanel } from "@/components/create/QwenRewritePanel";
@@ -13,6 +13,8 @@ import { useI18n } from "@/i18n/useI18n";
 import { hasWords } from "@/lib/hasWords";
 import { wildcardItemFromRaw, type WildcardItem } from "@/lib/resourceHelpers";
 import { useAppStore } from "@/stores/useAppStore";
+
+type PromptModels = Pick<BootstrapPayload, "chat_models_installed" | "vision_model_installed">;
 
 interface ObpOptions {
   subjects: string[];
@@ -164,8 +166,24 @@ export const ImagePromptToolsPanel: React.FC<{
   randomPrompt: Record<string, unknown> | null;
   onRandomPrompt: (options: Record<string, unknown> | null) => void;
 }> = ({ prompt, checkpoint, config, onPrompt, shownImage, randomPrompt, onRandomPrompt }) => {
-  const chatModelsInstalled = useAppStore((s) => s.bootstrap?.chat_models_installed);
-  const visionModelInstalled = useAppStore((s) => s.bootstrap?.vision_model_installed);
+  const bootstrap = useAppStore((s) => s.bootstrap);
+  const [loaded, setLoaded] = useState<{ source: BootstrapPayload; models: PromptModels }>();
+  const supplied = bootstrap && "chat_models_installed" in bootstrap;
+  useEffect(() => {
+    if (!bootstrap || supplied) return;
+    let current = true;
+    apiFetch<PromptModels>("/api/v1/prompting/model-availability")
+      .then((models) => {
+        if (current) setLoaded({ source: bootstrap, models });
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [bootstrap, supplied]);
+  const availability = supplied ? bootstrap : loaded?.source === bootstrap ? loaded.models : undefined;
+  const chatModelsInstalled = availability?.chat_models_installed;
+  const visionModelInstalled = availability?.vision_model_installed;
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
 

@@ -121,8 +121,32 @@ def get_locale_catalogue(locale: str):
     return catalogue().export_catalogue(locale)
 
 
+@router.get("/prompting/model-availability", dependencies=[Depends(require_auth)])
+def prompt_model_availability():
+    import ruinedfooocus.app.state as shared
+
+    # Prompt rewrite and Chat need a local chat model: whether one is on disk.
+    try:
+        from ruinedfooocus.features.chat.llama_models import local_models
+
+        chat_models_installed = len(local_models())
+    except Exception:
+        chat_models_installed = None
+    # Image to prompt needs a local vision model with its projector.
+    try:
+        from ruinedfooocus.features.prompting.image_to_prompt import resolve_vision_model
+
+        vision_model_installed = bool(resolve_vision_model(manager=shared.path_manager))
+    except Exception:
+        vision_model_installed = None
+    return {
+        "chat_models_installed": chat_models_installed,
+        "vision_model_installed": vision_model_installed,
+    }
+
+
 @router.get("/bootstrap", dependencies=[Depends(require_auth)])
-def get_bootstrap(request: Request):
+def get_bootstrap(request: Request, include_prompt_models: bool = True):
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.core.translation_manager import catalogue, request_locale
     from ruinedfooocus.features.models.embedding_browser import is_prompt_embedding
@@ -289,26 +313,14 @@ def get_bootstrap(request: Request):
     except Exception:
         upscaler_downloads = {}
 
-    # Prompt rewrite and Chat need a local chat model: whether one is on disk.
-    try:
-        from ruinedfooocus.features.chat.llama_models import local_models
-
-        chat_models_installed = len(local_models())
-    except Exception:
-        chat_models_installed = None
-    # Image to prompt needs a local vision model with its projector.
-    try:
-        from ruinedfooocus.features.prompting.image_to_prompt import resolve_vision_model
-
-        vision_model_installed = bool(resolve_vision_model(manager=shared.path_manager))
-    except Exception:
-        vision_model_installed = None
+    # Older clients expect both hints here. The desktop reads them only when
+    # Prompt Tools opens, so its first page needn't scan GGUF vocabularies.
+    hints = prompt_model_availability() if include_prompt_models else {}
 
     init_img = asset_path("logo.png")
     first_page.set()
     return {
-        "chat_models_installed": chat_models_installed,
-        "vision_model_installed": vision_model_installed,
+        **hints,
         "upscaler_downloads": upscaler_downloads,
         "health": health,
         "server_run": SERVER_RUN,

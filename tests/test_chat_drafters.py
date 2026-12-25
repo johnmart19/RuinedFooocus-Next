@@ -211,6 +211,21 @@ class SpeculativeDecodingTests(unittest.TestCase):
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp())
 
+    def test_header_readers_skip_a_verified_vocabulary_until_replaced(self):
+        from ruinedfooocus.features.models import gguf_metadata as gg
+
+        path = self.folder / "vocabulary.gguf"
+
+        def write(token, width):
+            tiny_gguf(path, "qwen4exp", {"tokens": [token] * 5000, "width": width})
+
+        write("a", 16)
+        gg.read_scalar_strings(path, ["absent"])
+        with patch.object(gg._HeaderStream, "_walk_strings", side_effect=AssertionError):
+            self.assertEqual(gg.read_scalar_numbers(path, ["width"]), {"width": 16})
+        write("longer", 32)
+        self.assertEqual(gg.read_scalar_numbers(path, ["width"]), {"width": 32})
+
     def test_header_numbers_are_read_without_loading_the_model(self):
         from ruinedfooocus.features.models.gguf_metadata import read_scalar_numbers
 

@@ -56,7 +56,7 @@ def _stamp(files):
 
 
 def activate(folder, files=None):
-    """Use the answers kept in ``folder`` when nothing they depend on has changed."""
+    """Use unchanged answers kept in ``folder`` and report whether a warm cache was found."""
     file = Path(folder) / "startup-answers.json"
     try:
         stamp = _stamp(sources() if files is None else files)
@@ -68,6 +68,7 @@ def activate(folder, files=None):
     usable = stamp and isinstance(answers, dict) and kept.get("stamp") == stamp
     with _lock:
         _state.update(file=file if stamp else None, stamp=stamp, answers=answers if usable else {})
+    return bool(usable and answers)
 
 
 def save():

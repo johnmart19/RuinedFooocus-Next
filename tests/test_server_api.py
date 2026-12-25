@@ -195,6 +195,23 @@ class ServerEndpointsAndMediaTests(unittest.TestCase):
         self.assertIn("styles", body)
         self.assertIn("samplers", body)
 
+    def test_workspace_defers_prompt_model_scans_until_requested(self):
+        from ruinedfooocus.server.routes import system
+
+        hints = {"chat_models_installed": 2, "vision_model_installed": False}
+        with patch.object(system, "prompt_model_availability", return_value=hints) as scan:
+            response = self.client.get(
+                "/api/v1/bootstrap?include_prompt_models=false", headers=self.headers
+            )
+            self.assertEqual(response.status_code, 200)
+            scan.assert_not_called()
+            full = self.client.get("/api/v1/bootstrap", headers=self.headers).json()
+            scan.assert_called_once()
+            self.assertEqual(full, response.json() | hints)
+        response = self.client.get("/api/v1/prompting/model-availability", headers=self.headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json().keys(), hints.keys())
+
     def test_media_upload_and_path_traversal_blocked(self):
         # Disallowed file outside media roots must return 403
         forbidden = self.client.get(

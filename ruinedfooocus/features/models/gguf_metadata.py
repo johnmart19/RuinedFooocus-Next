@@ -4,11 +4,16 @@ import json
 import math
 import os
 import struct
+import threading
 
 MAX_METADATA_BYTES = 16 * 1024**2
 MAX_HEADER_BYTES = 128 * 1024**2
 MAX_FIELDS = 100_000
 SKIP_BLOCK = 1024**2
+# Different readers ask about roles, drafters, embeddings and vision. They
+# all pass the same large vocabulary. Keep only its verified byte length.
+_string_spans = {}
+_span_lock = threading.Lock()
 _SCALARS = {
     0: "B",
     1: "b",
@@ -29,12 +34,14 @@ class _HeaderStream:
 
     def __init__(self, stream, path):
         self.stream = stream
+        self.path = os.path.abspath(path)
         self.stat = os.fstat(stream.fileno())
         self.path_stat = os.stat(path)
         self.position = 0
         self.limit = min(self.stat.st_size, MAX_HEADER_BYTES)
         self.order = "<"
         self.captured = 0
+        self.spans = {}
         if self.take(4) != b"GGUF":
             raise ValueError("Invalid GGUF magic")
         version = self.take(4)
@@ -63,6 +70,30 @@ class _HeaderStream:
     def skip_strings(self, count):
         """Pass over ``count`` strings a block at a time: a vocabulary has 100-260
         thousand, and one seek each made the first page after a start take 10 seconds."""
+        if count < 4096:
+            return self._walk_strings(count)
+        stat = self.stat
+        key = (
+            self.path,
+            stat.st_dev,
+            stat.st_ino,
+            stat.st_size,
+            stat.st_mtime_ns,
+            stat.st_ctime_ns,
+            self.path_stat.st_ctime_ns,
+            self.order,
+            self.position,
+            count,
+        )
+        with _span_lock:
+            size = _string_spans.get(key)
+        if size is not None:
+            return self.skip(size)
+        start = self.position
+        self._walk_strings(count)
+        self.spans[key] = self.position - start
+
+    def _walk_strings(self, count):
         length = struct.Struct(self.order + "Q").unpack_from
         while count:
             block = self.stream.read(min(SKIP_BLOCK, self.limit - self.position))
@@ -128,6 +159,12 @@ class _HeaderStream:
             or identity(self.stat)[:4] != identity(self.path_stat)[:4]
         ):
             raise OSError("GGUF changed during header inspection; retry when stable")
+        if self.spans:
+            with _span_lock:
+                if len(_string_spans) + len(self.spans) > 1024:
+                    _string_spans.clear()
+                if len(self.spans) <= 1024:
+                    _string_spans.update(self.spans)
 
 
 def read_scalar_strings(path, names, *, max_string_bytes=4096):

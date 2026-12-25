@@ -36,7 +36,7 @@ class RememberedTests(unittest.TestCase):
         """RF starts (again)."""
         remembered.save()
         self.switch_off()
-        remembered.activate(self.folder, [self.source])
+        return remembered.activate(self.folder, [self.source])
 
     def test_without_the_server_every_call_is_worked_out(self):
         self.answer("a")
@@ -53,11 +53,11 @@ class RememberedTests(unittest.TestCase):
         self.assertEqual(len(self.calls), 3)
 
     def test_a_changed_source_forgets_them(self):
-        self.start()
+        self.assertFalse(self.start())
         self.answer("a")
-        remembered.save()
+        self.assertTrue(self.start())
         self.source.write_text("changed")
-        self.start()
+        self.assertFalse(self.start())
         self.answer("a")
         self.assertEqual(self.calls, ["a", "a"])
 
