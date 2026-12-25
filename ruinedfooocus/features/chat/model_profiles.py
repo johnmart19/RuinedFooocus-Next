@@ -634,7 +634,7 @@ def initialized_image_tools(
     if "tools" not in variables or "tool_calls" not in template:
         return {**result, "reason": "The initialized template does not expose tool calls."}
     identity = {
-        "runtime": (runtime.name, runtime.build, runtime.package, runtime.origin),
+        "runtime": (runtime.name, runtime.build, runtime.origin),
         "artifact": artifact["artifact"]["sha256"],
         "template": result["template_sha256"],
         "resources": resources,
