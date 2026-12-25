@@ -9,7 +9,7 @@ from ruinedfooocus.core.model_formats import image_vae_format_error, is_safetens
 from ruinedfooocus.features.models.model_identity import cached_safetensors_header
 
 TEXT_TYPES = {
-    "clip_bernini_umt5": {"T5_XXL"},
+    "clip_bernini_umt5": {"UMT5_XXL"},
     "clip_l": {"CLIP_L"},
     "clip_g": {"CLIP_G"},
     "clip_t5": {"T5_XXL"},
@@ -174,6 +174,17 @@ def classify_shapes(shapes, detector=None):
             if detected.name in clip_contracts:
                 marker, expected = clip_contracts[detected.name]
                 result["text_contract_valid"] = shapes.get(marker) == expected
+    if result["bernini_umt5"]:
+        # The detector calls it T5 XXL as well; its vocabulary is another one.
+        result["text_type"] = "UMT5_XXL"
+    if "model.audio_decoder.projection.weight" in shapes:
+        result["text_type"] = "MINIMAX_MUSIC"  # A Qwen3 8B that writes sound.
+    open_clip = shapes.get("transformer.resblocks.0.ln_1.weight", ())
+    if "text_type" not in result and len(open_clip) == 1:
+        # OpenCLIP's own names, which ComfyUI converts when it loads the file.
+        kind = {768: "CLIP_L", 1024: "CLIP_H", 1280: "CLIP_G"}.get(open_clip[0])
+        if kind:
+            result["text_type"] = kind
     if result.get("text_type") in ("WEVISONE_2B", "WEVISONE_4B"):
         result["text_role"] = "image_utility_encoder"
     decoder, encoder = (
@@ -206,8 +217,12 @@ def classify_shapes(shapes, detector=None):
                 vae_layout="planar_bn_packed",
                 vae_contract_valid=(
                     shapes.get("bn.running_mean") == shapes.get("bn.running_var") == (channels,)
-                    and shapes.get("encoder.conv_out.weight") == (2 * decoder[1], decoder[0], 3, 3)
-                    and shapes.get("post_quant_conv.weight") == (decoder[1], decoder[1], 1, 1)
+                    # A smaller decoder (FLUX.2 Klein's) has a width of its own.
+                    and shapes.get("encoder.conv_out.weight")
+                    == (2 * decoder[1], 4 * encoder[0], 3, 3)
+                    and shapes.get("decoder.conv_out.weight") == (3, decoder[0] // 4, 3, 3)
+                    and shapes.get("post_quant_conv.weight", (decoder[1], decoder[1], 1, 1))
+                    == (decoder[1], decoder[1], 1, 1)
                 ),
             )
     if (
@@ -331,8 +346,67 @@ def classify_shapes(shapes, detector=None):
     return result
 
 
-def compatibility(key, classification):
+def _wanted(key, like):
+    """(encoder types, VAE (channels, layout)) slot ``key`` takes. ``like``: the workflow's
+    own file or its name, which decides for a slot without an entry in the tables."""
+    from ruinedfooocus.features.models.component_slots import encoder_type, vae_contract
+
+    if key in TEXT_TYPES or key in VAE_CHANNELS:
+        return TEXT_TYPES.get(key), vae_contract(key=key)
+    if not like:
+        return None, None
+    kind, contract = encoder_type(like), vae_contract(like)
+    if kind is None and contract is None and Path(like).is_file():
+        try:
+            own = classify_shapes(header_shapes(like))
+        except (OSError, ValueError, TypeError, AttributeError, KeyError, IndexError):
+            return None, None
+        kind = own.get("text_type")
+        if "vae_layout" in own:
+            contract = (own.get("vae_channels"), own["vae_layout"])
+    return {kind} if kind else None, contract
+
+
+def _is_picture_vae(shapes):
+    """False for a file whose tensors cannot be an image VAE: sound, 3D shapes, a upscaler."""
+    return any(
+        len(shape) >= 4
+        and name.startswith(("encoder.", "decoder.", "vae.", "first_stage_model.", "taesd_"))
+        for name, shape in shapes.items()
+    )
+
+
+TOGETHER = (
+    "This model reads its text encoders together: choose a file for each, "
+    "or set them all to Automatic."
+)
+
+
+def mismatch_reason(key, classification, like=None):
+    """Why a file does not fit its slot, in a sentence the page can translate
+    (frontend/src/lib/errorWords.ts)."""
+    kinds, contract = _wanted(key, like)
+    text, layout = classification.get("text_type"), classification.get("vae_layout")
+    channels = classification.get("vae_channels")
+    if category_of(key) == "clip":
+        if layout:
+            return "It is a VAE, not a text encoder."
+        if text and kinds and text not in kinds:
+            needed = " / ".join(sorted(kinds))
+            return f"It is a {text} text encoder; this model reads {needed}."
+        return "It is not a text encoder this model can read."
+    if text:
+        return "It is a text encoder, not a VAE."
+    if channels and contract and contract[0] and channels != contract[0]:
+        return f"It works with {channels} latent channels; this model has {contract[0]}."
+    if layout and contract and layout != contract[1]:
+        return f"It is another kind of VAE ({layout}); this model needs {contract[1]}."
+    return "It is not a VAE this model can use."
+
+
+def compatibility(key, classification, like=None):
     """Return compatible, incompatible or unknown; unknown is never a promise."""
+    kinds, contract = _wanted(key, like)
     if key == "clip_bernini_umt5":
         return "compatible" if classification.get("bernini_umt5") else "incompatible"
     if key in ("clip_hydit_bert", "clip_hydit_mt5"):
@@ -344,26 +418,26 @@ def compatibility(key, classification):
                 else "incompatible"
             )
         return "incompatible" if "text_type" in classification else "unknown"
-    if key in VAE_LAYOUTS and "vae_layout" in classification:
-        if classification["vae_layout"] != VAE_LAYOUTS[key] or not classification.get(
+    clip = category_of(key) == "clip"
+    if not clip and contract and "vae_layout" in classification:
+        if classification["vae_layout"] != contract[1] or not classification.get(
             "vae_contract_valid", True
         ):
             return "incompatible"
-    if key.startswith("clip_") and "text_type" in classification:
+    if clip and "text_type" in classification:
         if classification.get("text_role") == "image_utility_encoder":
             return "incompatible"
         if not classification.get("text_contract_valid", True):
             return "incompatible"
-        expected = TEXT_TYPES.get(key)
         return (
             "compatible"
-            if expected and classification["text_type"] in expected
+            if kinds and classification["text_type"] in kinds
             else "incompatible"
-            if expected
+            if kinds
             else "unknown"
         )
-    if key.startswith("vae_") and "vae_channels" in classification:
-        expected = VAE_CHANNELS.get(key)
+    if not clip and "vae_channels" in classification:
+        expected = contract[0] if contract else None
         return (
             "compatible"
             if expected == classification["vae_channels"]
@@ -371,15 +445,14 @@ def compatibility(key, classification):
             if expected
             else "unknown"
         )
-    if (key.startswith("clip_") and "vae_layout" in classification) or (
-        key.startswith("vae_") and "text_type" in classification
-    ):
+    if (clip and "vae_layout" in classification) or (not clip and "text_type" in classification):
         return "incompatible"
     return "unknown"
 
 
-def inspect_local_component(key, path):
+def inspect_local_component(key, path, like=None):
     """Inspect one selected image component without loading weights or assuming a name.
+    ``like``: the workflow's own file for the slot, see `_wanted`.
 
     GGUF encoders can require native key conversion, tokenizer data or a visual
     companion. Logical shape agreement alone cannot qualify that loader route.
@@ -387,7 +460,7 @@ def inspect_local_component(key, path):
     path = Path(path)
     gguf = path.suffix.lower() == ".gguf"
     result = {"compatibility": "unknown", "scaled_fp8": False, "format": path.suffix.lower()}
-    if key.startswith("vae_") and (reason := image_vae_format_error(path)):
+    if category_of(key) == "vae" and (reason := image_vae_format_error(path)):
         return dict(result, compatibility="incompatible", reason=reason)
     if gguf and key in ("clip_hydit_bert", "clip_hydit_mt5"):
         return dict(
@@ -399,7 +472,14 @@ def inspect_local_component(key, path):
         shapes = header_shapes(path)
         result["scaled_fp8"] = "scaled_fp8" in shapes
         classification = classify_shapes(shapes)
-        state = compatibility(key, classification)
+        state = compatibility(key, classification, like)
+        if state == "unknown" and category_of(key) == "vae" and shapes:
+            if _wanted(key, like)[1] is not None:
+                state = state if _is_picture_vae(shapes) else "incompatible"
+            elif like and Path(like).is_file() and header_shapes(like) == shapes:
+                state = "compatible"  # A 3D or sound part, built like the workflow's own.
+        if state == "incompatible" and (reason := mismatch_reason(key, classification, like)):
+            result["reason"] = reason
         if classification.get("text_role") == "image_utility_encoder":
             result["reason"] = (
                 "WeVisOne-VL is an image detection/matting utility encoder, not a generation conditioning component."
@@ -416,15 +496,25 @@ def inspect_local_component(key, path):
 def validate_inventory(state):
     """Reject known mismatches at submission, keeping unknown advanced choices."""
     for row in state["rows"]:
+        if row.get("override") and row.get("status") == "Missing":
+            raise ValueError(
+                f"{row['filename']} is chosen for this model but not installed. "
+                "Install it, or set this part to Automatic."
+            )
         if row.get("compatibility") == "incompatible":
             raise ValueError(
-                f"Image component {row['key']} ({row['filename']}) is incompatible. "
-                + (row.get("compatibility_reason") or "Choose a compatible installed component.")
+                f"{row['filename']} does not fit this model ({row['key']}).\n"
+                + (row.get("compatibility_reason") or "Choose another installed file.")
             )
 
 
+def category_of(key):
+    """The model folder of a slot's files: "clip" or "vae"."""
+    return "clip" if str(key).startswith(("clip_", "template_clip")) else "vae"
+
+
 def _with_companions(key, candidate, rows):
-    if not key.startswith("clip_") or candidate["compatibility"] == "incompatible":
+    if category_of(key) != "clip" or candidate["compatibility"] == "incompatible":
         return candidate
     companions = [
         row
@@ -442,14 +532,12 @@ def _with_companions(key, candidate, rows):
 
 
 def installed_candidates(key, paths, *, companion_rows=()):
-    category = (
-        "clip_vision"
-        if key in ("clip_vision", "clip_hunyuan_vision")
-        else "clip"
-        if key.startswith("clip_")
-        else "vae"
-    )
-    rows, names = [], set()
+    category = "clip_vision" if key in ("clip_vision", "clip_hunyuan_vision") else category_of(key)
+    like = next((row.get("template_file") for row in companion_rows if row["key"] == key), None)
+    if like:
+        folders = model_folders(paths.paths, category, paths.get_abspath)
+        like = next((root / like for root in folders if (root / like).is_file()), like)
+    rows, names, seen = [], set(), set()
     for root in model_folders(paths.paths, category, paths.get_abspath):
         if not root.is_dir():
             continue
@@ -457,10 +545,14 @@ def installed_candidates(key, paths, *, companion_rows=()):
             if not path.is_file() or path.suffix.lower() not in paths.EXTENSIONS:
                 continue
             name = path.relative_to(root).as_posix()
-            if name in names:
+            # The folder of one media lies inside a folder that is searched as well.
+            if name in names or path.resolve() in seen:
                 continue
             names.add(name)
-            inspected = _with_companions(key, inspect_local_component(key, path), companion_rows)
+            seen.add(path.resolve())
+            inspected = _with_companions(
+                key, inspect_local_component(key, path, like), companion_rows
+            )
             rows.append(dict(name=name, path=str(path), **inspected))
     return rows
 

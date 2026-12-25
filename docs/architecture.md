@@ -82,8 +82,8 @@ are restored before independent services start. CPU import evidence is separate
 from model output and hardware acceptance. `cpu_math.py` sends full-precision matrix math
 on the processor through oneDNN where PyTorch has no fast BLAS (AMD's Windows build).
 
-Text encoder and VAE: a template keeps its own files when they are installed. A file
-the user chose, or one built into the checkpoint, replaces them; RF's automatic choice
+Text encoder and VAE: a template keeps its own files when they are installed. One built
+into the checkpoint replaces them, and a file the user chose replaces either; RF's automatic choice
 (`features/models/image_components.py`) only stands in for a template file that is
 missing. Shared pure resolution lives in `backends/comfy/component_selection.py`, also
 consumed by component inventory and downloads.

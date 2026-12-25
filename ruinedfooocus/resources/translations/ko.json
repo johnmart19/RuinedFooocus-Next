@@ -3778,5 +3778,15 @@
   "desktop.continue_anyway": "그래도 계속",
   "desktop.fits_the_chosen_model": "선택한 모델에 맞춤",
   "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0은 항상 가장 가능성 높은 단어를 고르고, 높을수록 더 다양해집니다.",
-  "generation.lora_other_model": "다른 종류의 모델용이라 여기서는 효과가 없습니다:"
+  "generation.lora_other_model": "다른 종류의 모델용이라 여기서는 효과가 없습니다:",
+  "components.not_installed": "{name}이(가) 이 모델에 선택되어 있지만 설치되어 있지 않습니다. 설치하거나 이 부분을 자동으로 설정하세요.",
+  "components.unfit": "{name}은(는) 이 모델에 맞지 않습니다({part}).",
+  "components.encoder_kind": "이 파일은 {kind} 텍스트 인코더입니다. 이 모델은 {needed}을(를) 읽습니다.",
+  "components.latent_channels": "이 파일은 잠재 채널 {count}개로 작동합니다. 이 모델은 {needed}개입니다.",
+  "components.vae_kind": "다른 종류의 VAE입니다({kind}). 이 모델에는 {needed}이(가) 필요합니다.",
+  "components.is_vae": "이 파일은 텍스트 인코더가 아니라 VAE입니다.",
+  "components.is_encoder": "이 파일은 VAE가 아니라 텍스트 인코더입니다.",
+  "components.no_encoder": "이 모델이 읽을 수 있는 텍스트 인코더가 아닙니다.",
+  "components.no_vae": "이 모델이 사용할 수 있는 VAE가 아닙니다.",
+  "components.together": "이 모델은 텍스트 인코더를 함께 읽습니다. 각각 파일을 선택하거나 모두 자동으로 설정하세요."
 }

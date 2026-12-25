@@ -3778,5 +3778,15 @@
   "desktop.continue_anyway": "Trotzdem fortfahren",
   "desktop.fits_the_chosen_model": "Passt zum gewählten Modell",
   "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 nimmt immer das wahrscheinlichste Wort; höher variiert stärker.",
-  "generation.lora_other_model": "Für eine andere Art von Modell gemacht, hier ohne Wirkung:"
+  "generation.lora_other_model": "Für eine andere Art von Modell gemacht, hier ohne Wirkung:",
+  "components.not_installed": "{name} ist für dieses Modell gewählt, aber nicht installiert. Installieren Sie die Datei oder stellen Sie diesen Teil auf Automatisch.",
+  "components.unfit": "{name} passt nicht zu diesem Modell ({part}).",
+  "components.encoder_kind": "Das ist ein Text-Encoder vom Typ {kind}; dieses Modell liest {needed}.",
+  "components.latent_channels": "Die Datei arbeitet mit {count} latenten Kanälen; dieses Modell hat {needed}.",
+  "components.vae_kind": "Das ist eine andere Art von VAE ({kind}); dieses Modell braucht {needed}.",
+  "components.is_vae": "Das ist ein VAE, kein Text-Encoder.",
+  "components.is_encoder": "Das ist ein Text-Encoder, kein VAE.",
+  "components.no_encoder": "Das ist kein Text-Encoder, den dieses Modell lesen kann.",
+  "components.no_vae": "Das ist kein VAE, das dieses Modell verwenden kann.",
+  "components.together": "Dieses Modell liest seine Text-Encoder zusammen: Wählen Sie für jeden eine Datei oder stellen Sie alle auf Automatisch."
 }

@@ -120,6 +120,14 @@ export function replayPatch(
     // over all of it.
     patch.cnSelection = "None";
   }
+  const parts = replay.image_component_overrides;
+  if (parts && typeof parts === "object" && !Array.isArray(parts)) {
+    // Its text encoder and VAE, also where it had the automatic ones and the model has a
+    // choice saved since.
+    patch.imageComponentOverrides = Object.fromEntries(
+      Object.entries(parts).map(([slot, file]) => [slot, typeof file === "string" ? file : null]),
+    );
+  }
   if (Array.isArray(replay.loras)) {
     const parsed: WorkspaceDraft["selectedLoras"] = [];
     const places = (replay.lora_places || {}) as Record<

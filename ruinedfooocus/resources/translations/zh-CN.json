@@ -3778,5 +3778,15 @@
   "desktop.continue_anyway": "仍然继续",
   "desktop.fits_the_chosen_model": "适合所选模型",
   "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 总是选最可能的词；越高变化越多。",
-  "generation.lora_other_model": "为其他类型的模型制作，在此不起作用："
+  "generation.lora_other_model": "为其他类型的模型制作，在此不起作用：",
+  "components.not_installed": "已为此模型选择 {name}，但尚未安装。请安装它，或将此部分设为自动。",
+  "components.unfit": "{name} 不适合此模型（{part}）。",
+  "components.encoder_kind": "这是 {kind} 文本编码器；此模型读取 {needed}。",
+  "components.latent_channels": "它使用 {count} 个潜在通道；此模型有 {needed} 个。",
+  "components.vae_kind": "这是另一种 VAE（{kind}）；此模型需要 {needed}。",
+  "components.is_vae": "这是 VAE，不是文本编码器。",
+  "components.is_encoder": "这是文本编码器，不是 VAE。",
+  "components.no_encoder": "这不是此模型能读取的文本编码器。",
+  "components.no_vae": "这不是此模型能使用的 VAE。",
+  "components.together": "此模型会一起读取其文本编码器：请为每个编码器选择文件，或全部设为自动。"
 }

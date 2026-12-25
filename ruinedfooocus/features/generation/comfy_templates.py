@@ -5687,23 +5687,111 @@ GGUF_COMPONENT_LOADERS = {
 
 def _components(plan):
     """{category: (embedded, path)} for the plan's active text encoder and VAE.
-    RF's automatic choice is marked: the template's own file is used when installed."""
-    result = {}
+    RF's automatic choice is marked: the template's own file is used when installed. What
+    the user chose comes before an automatic part, and each file keeps its slot: FLUX.1's
+    T5 goes to the loader's T5, not to its CLIP-L."""
+    result, own = {}, {}
     for item in getattr(plan, "components", ()) or ():
-        if item.category in COMPONENT_LOADERS and item.active and item.category not in result:
-            result[item.category] = ComponentChoice(
-                bool(item.embedded), item.path, bool(getattr(item, "explicit", True))
-            )
+        if item.category not in COMPONENT_LOADERS or not item.active:
+            continue
+        explicit = bool(getattr(item, "explicit", True))
+        if explicit and not item.embedded and getattr(item, "key", None):
+            part = (item.key, item.path, getattr(item, "template_file", ""))
+            own.setdefault(item.category, []).append(part)
+        if item.category not in result:
+            result[item.category] = ComponentChoice(bool(item.embedded), item.path, explicit)
+    for category, parts in own.items():
+        result[category] = ComponentChoice(False, parts[0][1], True, parts)
     return result
 
 
 class ComponentChoice(tuple):
-    """(embedded, path) with whether the user chose it."""
+    """(embedded, path) with whether the user chose it, and for each file they chose
+    (slot, path, the workflow's file it stands in for)."""
 
-    def __new__(cls, embedded, path, explicit=True):
+    def __new__(cls, embedded, path, explicit=True, parts=()):
         choice = super().__new__(cls, (embedded, path))
         choice.explicit = explicit
+        choice.parts = tuple(parts)
         return choice
+
+
+def _use_own_components(prompt, category, parts):
+    """Put each chosen file into the loader input of its slot. Returns the parts the graph
+    loads nowhere: a checkpoint graph takes its encoders and VAE from the checkpoint."""
+    from ruinedfooocus.features.models.component_slots import fills
+
+    _, _, folder, _ = COMPONENT_LOADERS[category]
+    gguf_folder = GGUF_COMPONENT_LOADERS[category][1]
+    inputs = [
+        (key, widget, str(value))
+        for key, node in prompt.items()
+        if node["class_type"] in _component_loader_classes(category)
+        for widget, value in node["inputs"].items()
+        if widget.startswith(("clip_name", "vae_name"))
+    ]
+    left = []
+    for slot, path, template_file in parts:
+        gguf = str(path).lower().endswith(".gguf")
+        file = _relative(path, gguf_folder if gguf else folder)
+        if file is None:
+            raise ValueError(f"{Path(str(path)).name} is not in ComfyUI's {folder} folder")
+        places = [place for place in inputs if fills(slot, place[2], template_file)]
+        if not places and len(inputs) == 1 and len(parts) == 1:
+            places = inputs  # The graph's only one, under a name RF does not know.
+        if not places:
+            left.append((slot, file, gguf))
+        for key, widget, _ in places:
+            node = prompt[key]
+            node["inputs"][widget] = file
+            if gguf and not node["class_type"].endswith("GGUF"):
+                node["class_type"] += "GGUF"
+    return left
+
+
+# How ComfyUI loads the encoders of a model whose workflow takes them from the checkpoint:
+# {slots: (loader, type)}. The order is the loader's.
+_CHECKPOINT_ENCODERS = {
+    ("clip_l", "clip_g"): ("DualCLIPLoader", "sdxl"),
+    ("clip_g",): ("CLIPLoader", "stable_diffusion"),
+    ("clip_l", "clip_g", "clip_t5"): ("TripleCLIPLoader", None),
+}
+
+
+def _replace_checkpoint_part(prompt, model_key, category, parts):
+    """A file the user chose instead of the checkpoint's own encoders or VAE: a loader for it,
+    read by everything that read the checkpoint's output (decoding, inpainting, prompts)."""
+    slots = ", ".join(slot for slot, _, _ in parts)
+    source = [model_key, COMPONENT_LOADERS[category][3]]
+    if prompt[model_key]["class_type"] != "CheckpointLoaderSimple" or not any(
+        value == source for node in prompt.values() for value in node["inputs"].values()
+    ):
+        raise ValueError(
+            f"this workflow does not load the part you chose a file for ({slots}). Set it to "
+            "Automatic, or choose another workflow"
+        )
+    files = {slot: file for slot, file, _ in parts}
+    if category == "vae":
+        loader, inputs = "VAELoader", {"vae_name": parts[0][1]}
+    else:
+        order = next((keys for keys in _CHECKPOINT_ENCODERS if set(keys) == set(files)), None)
+        if order is None:
+            raise ValueError(
+                f"ComfyUI cannot load {slots} apart from this checkpoint. Set it to Automatic"
+            )
+        loader, kind = _CHECKPOINT_ENCODERS[order]
+        names = ["clip_name"] if len(order) == 1 else [f"clip_name{i + 1}" for i in range(3)]
+        inputs = {name: files[slot] for name, slot in zip(names, order, strict=False)}
+        if kind:
+            inputs["type"] = kind
+    if any(gguf for _, _, gguf in parts):
+        loader += "GGUF"
+    key = f"rf:own-{category}"
+    for node in prompt.values():
+        for name, value in node["inputs"].items():
+            if value == source:
+                node["inputs"][name] = [key, 0]
+    prompt[key] = {"class_type": loader, "inputs": inputs}
 
 
 def _fetchable(template_id, name):
@@ -6074,7 +6162,11 @@ def compose(template_id, model_path, data, loras=(), components=None):
     _cut_out_3d_subject(prompt)
     _use_installed_encoder(prompt)
     # RF's chosen external text encoder / VAE replace the template defaults.
+    unplaced = {}
     for category, (embedded, path) in components.items():
+        if parts := getattr(components[category], "parts", ()):
+            unplaced[category] = _use_own_components(prompt, category, parts)
+            continue
         loader, widget, component_folder, _ = COMPONENT_LOADERS[category]
         gguf_loader, gguf_folder = GGUF_COMPONENT_LOADERS[category]
         component_gguf = bool(path) and str(path).lower().endswith(".gguf")
@@ -6104,6 +6196,9 @@ def compose(template_id, model_path, data, loras=(), components=None):
                         node["class_type"] = gguf_loader
     if checkpoint is not None:
         _use_checkpoint(prompt, model.node, checkpoint, components)
+    for category, parts in unplaced.items():
+        if parts:
+            _replace_checkpoint_part(prompt, model.node, category, parts)
     from ruinedfooocus.features.generation import layered, sdxl_refiner
     from ruinedfooocus.features.image_editing import lora_hooks
 

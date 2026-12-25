@@ -3,7 +3,7 @@ import { apiFetch } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
 import { formatSize } from "@/lib/formatSize";
-import { PART_LABELS, partFile, partState } from "@/lib/modelKinds";
+import { PART_LABELS, PARTS_TOGETHER, partChoices, partFile, partState } from "@/lib/modelKinds";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface Candidate {
@@ -18,6 +18,8 @@ interface ComponentRow {
   label?: string;
   status?: string;
   locked?: boolean;
+  /** Another part has to be chosen with it. */
+  incomplete?: boolean;
   download_available?: boolean;
   location?: string;
   bytes?: number;
@@ -35,12 +37,15 @@ const partName = (row: ComponentRow) => row.label || PART_LABELS[row.category ||
 /**
  * The selected image model's VAE and text encoders: what each slot uses, its size when
  * it still has to download, and the other installed files that fit it. A choice is
- * kept per model (the same profile Models -> Components saves).
+ * kept per model (the same profile Models -> Components saves). A reused result brings its
+ * own files (`reused`), which count for this draft until they are changed here.
  */
-export const ComponentSlots: React.FC<{ checkpoint: string; onChanged: () => void }> = ({
-  checkpoint,
-  onChanged,
-}) => {
+export const ComponentSlots: React.FC<{
+  checkpoint: string;
+  reused: Record<string, string | null>;
+  onReused: (next: Record<string, string | null>) => void;
+  onChanged: () => void;
+}> = ({ checkpoint, reused, onReused, onChanged }) => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const [data, setData] = useState<ComponentsPayload | null>(null);
@@ -67,6 +72,7 @@ export const ComponentSlots: React.FC<{ checkpoint: string; onChanged: () => voi
         method: "PUT",
         body: JSON.stringify({ overrides: { ...(data?.choices || {}), [key]: value } }),
       });
+      if (Object.keys(reused).length > 0) onReused({ ...reused, [key]: value });
       setReload((n) => n + 1);
       onChanged();
     } catch (err) {
@@ -79,37 +85,40 @@ export const ComponentSlots: React.FC<{ checkpoint: string; onChanged: () => voi
   return (
     <div className="space-y-2">
       {rows.map((row) => {
-        const options = (data.candidates?.[row.key] || []).filter(
-          (c) => c.compatibility !== "incompatible",
-        );
+        const chosen = row.key in reused ? reused[row.key] : data.choices?.[row.key];
+        // The row tells of the saved choice; a reused one has its own.
+        const file =
+          row.key in reused && (chosen || null) !== (data.choices?.[row.key] || null)
+            ? chosen
+            : partFile(row);
+        const options = partChoices(data.candidates?.[row.key] || [], chosen, t);
         const size = Number(row.published_bytes || row.bytes || 0);
         return (
           <div key={row.key} className="space-y-1 text-xs">
             <div className="flex justify-between gap-2">
               <span className="min-w-0">
                 <span className="rf-label block">{t(partName(row))}</span>
-                {partFile(row) && <span className="rf-hint block break-all">{partFile(row)}</span>}
+                {file && <span className="rf-hint block break-all">{file}</span>}
               </span>
               <span className="text-[var(--rf-text-muted)] shrink-0">
                 {t(partState(row.status))}
                 {row.download_available && size > 0 ? ` · ${formatSize(size)}` : ""}
               </span>
             </div>
-            {!row.locked && options.length > 0 && (
+            {!row.locked && options.length > 1 && (
               <RfSelect
                 size="sm"
                 ariaLabel={t(partName(row))}
-                value={data.choices?.[row.key] || ""}
+                value={chosen || ""}
                 onChange={(value) => save(row.key, value || null)}
-                options={[
-                  { value: "", label: t("Automatic (default)") },
-                  ...options.map((c) => ({
-                    value: c.name,
-                    label: c.compatibility === "unknown" ? `${c.name} (${t("untested")})` : c.name,
-                  })),
-                ]}
+                options={options}
                 className="w-full"
               />
+            )}
+            {row.incomplete && (
+              <p role="status" className="rf-hint">
+                {t(PARTS_TOGETHER)}
+              </p>
             )}
           </div>
         );

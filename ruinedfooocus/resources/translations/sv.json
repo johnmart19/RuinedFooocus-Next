@@ -3778,5 +3778,15 @@
   "desktop.continue_anyway": "Fortsätt ändå",
   "desktop.fits_the_chosen_model": "Passar den valda modellen",
   "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 väljer alltid det troligaste ordet; högre varierar mer.",
-  "generation.lora_other_model": "Gjord för en annan typ av modell, ändrar ingenting här:"
+  "generation.lora_other_model": "Gjord för en annan typ av modell, ändrar ingenting här:",
+  "components.not_installed": "{name} är vald för den här modellen men inte installerad. Installera den eller ställ in den här delen på Automatiskt.",
+  "components.unfit": "{name} passar inte den här modellen ({part}).",
+  "components.encoder_kind": "Det är en textkodare av typen {kind}; den här modellen läser {needed}.",
+  "components.latent_channels": "Den arbetar med {count} latenta kanaler; den här modellen har {needed}.",
+  "components.vae_kind": "Det är en annan sorts VAE ({kind}); den här modellen behöver {needed}.",
+  "components.is_vae": "Det är en VAE, inte en textkodare.",
+  "components.is_encoder": "Det är en textkodare, inte en VAE.",
+  "components.no_encoder": "Det är inte en textkodare som den här modellen kan läsa.",
+  "components.no_vae": "Det är inte en VAE som den här modellen kan använda.",
+  "components.together": "Den här modellen läser sina textkodare tillsammans: välj en fil för var och en eller ställ in alla på Automatiskt."
 }

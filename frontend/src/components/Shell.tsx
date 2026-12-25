@@ -33,6 +33,7 @@ import { useI18n } from "@/i18n/useI18n";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { useAppStore } from "@/stores/useAppStore";
 import { useImageDrop } from "@/hooks/useImageDrop";
+import { errorWords } from "@/lib/errorWords";
 import { jobPlaceOf } from "@/lib/jobPlace";
 import { isActive } from "@/lib/jobs";
 import { startupPhase } from "@/lib/startupPhase";
@@ -896,7 +897,9 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               ) : (
                 <Info className="w-4 h-4 text-[var(--rf-accent-text)] shrink-0 mt-0.5" />
               )}
-              <span className="flex-1 break-words">{toast.message}</span>
+              <span className="flex-1 whitespace-pre-line break-words">
+                {toast.kind === "error" ? errorWords(t, toast.message) : toast.message}
+              </span>
               <button
                 onClick={() => dismissToast(toast.id)}
                 aria-label={t("Close")}

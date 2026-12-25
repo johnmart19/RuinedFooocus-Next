@@ -1,5 +1,5 @@
 /** Sentences of the server that hold a name or a number (core/preparation.py,
- * comfy_templates.py): the page gets them filled in, and finds the values again here. */
+ * comfy_templates.py, component_candidates.py): the page gets them filled in, and finds the values again here. */
 export const FILLED_SENTENCES = [
   "{host} no longer has this file (HTTP {status}). The link may have moved: check for an app update, or download the file yourself into its model folder.",
   "{host} is limiting downloads (HTTP 429). Wait a few minutes, then retry.",
@@ -8,6 +8,11 @@ export const FILLED_SENTENCES = [
   "Offline mode: downloads need a connection ({name}).",
   "{name}: {needed} GB needed, {free} GB free.",
   "Free for it now: {amount} GB.",
+  "{name} is chosen for this model but not installed. Install it, or set this part to Automatic.",
+  "{name} does not fit this model ({part}).",
+  "It is a {kind} text encoder; this model reads {needed}.",
+  "It works with {count} latent channels; this model has {needed}.",
+  "It is another kind of VAE ({kind}); this model needs {needed}.",
 ];
 
 const patterns = FILLED_SENTENCES.map((sentence) => {

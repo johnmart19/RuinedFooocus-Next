@@ -43,6 +43,14 @@ const withLora = {
 const plain = { base_model_name: CKPT, prompt: "plain", loras: [], seed: 0 };
 
 describe("reusing a saved result replaces the job, not the user's preferences", () => {
+  it("brings the result's own text encoder and VAE, and the automatic ones too", () => {
+    const parts = { vae_qwen_image: "sharp.safetensors", clip_qwen3_06b: null };
+    let draft = reuse(createDefaultDraft(), { ...plain, image_component_overrides: parts });
+    assert.deepEqual(job(draft).image_component_overrides, parts);
+    draft = reuse(draft, plain);
+    assert.equal(job(draft).image_component_overrides, undefined);
+  });
+
   it("a plain result after one with a LoRA and a source sends neither", () => {
     let draft: WorkspaceDraft = { ...createDefaultDraft(), checkpoint: CKPT, imageNumber: 3 };
     draft = reuse(draft, withLora);

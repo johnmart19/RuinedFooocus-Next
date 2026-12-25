@@ -154,15 +154,41 @@ def edit_control(family, name="", moss_format="Disabled", denoise=IMG2IMG_DENOIS
     return {"type": "img2img", "denoise": denoise}
 
 
-def inventory(checkpoint, family, settings, paths, component_overrides=None):
-    """Resolve local image dependencies. This function never downloads or hashes."""
+def _slot_file(roots, filename):
+    return next((root / filename for root in roots if (root / filename).is_file()), None)
+
+
+def _needs_all_encoders(rows):
+    """A checkpoint's built-in encoders are one part for ComfyUI (one CLIP output): a model
+    that reads several takes either those or a file for each."""
+    from ruinedfooocus.features.models.component_candidates import TOGETHER
+
+    clips = [row for row in rows if row["category"] == "clip"]
+    built_in = any(row["status"] == "Embedded in checkpoint" for row in clips)
+    own = [row for row in clips if row["override"]]
+    if not built_in or not own:
+        return
+    for row in own:
+        row["incomplete"] = True
+        if row["compatibility"] != "incompatible":
+            row["compatibility"] = "incompatible"
+            row["compatibility_reason"] = TOGETHER
+
+
+def inventory(checkpoint, family, settings, paths, component_overrides=None, *, strict=True):
+    """Resolve local image dependencies. This function never downloads or hashes.
+
+    ``strict``: a choice for a slot the checkpoint does not have is an error, not left out."""
     from ruinedfooocus.backends.comfy.component_selection import (
         component_settings,
         normalize_component_overrides,
         validate_component_slots,
     )
 
-    choices = normalize_component_overrides(component_overrides)
+    from ruinedfooocus.features.models.component_candidates import inspect_local_component
+    from ruinedfooocus.features.models.component_slots import encoder_type, fills, slot_for
+
+    choices = normalize_component_overrides(component_overrides, any_name=True)
     settings = component_settings(settings, choices)
     checkpoint = Path(checkpoint)
     if not checkpoint.is_file():
@@ -280,47 +306,97 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
         RESOURCE_DEFAULTS.get(key, key)
         for key in (IMAGE_COMPONENTS.get(architecture) or {}).get("clip_names", ())
     }
+    template_types = {encoder_type(name) for name in template_clips} - {None}
+    fixed_types = {encoder_type(name) for name in fixed_clips} - {None}
     use_template = architecture not in IMAGE_COMPONENTS or bool(
-        file_template and template_clips and not template_clips & fixed_clips
+        template_clips
+        and (
+            (file_template and not template_clips & fixed_clips)
+            # A renamed file of such a variant has no template of its own.
+            or (template_types and fixed_types and not template_types & fixed_types)
+        )
     )
+    family_slots = IMAGE_COMPONENTS.get(architecture) or {"clip_names": [], "vae_name": ""}
+    family_keys = (*family_slots["clip_names"], family_slots["vae_name"])
     if use_template:
         pixel_space = bool(tpl_comp and tpl_comp.get("pixel_space"))
         template_slots = []
         if tpl_comp:
-            for idx, item in enumerate(tpl_comp.get("clips") or ()):
+            clips = list(tpl_comp.get("clips") or ())
+            # A second encoder that only writes the prompt is no part of the model.
+            clips = [
+                item for item in clips if any(fills(key, item["name"]) for key in family_keys)
+            ] or clips
+            for idx, item in enumerate(clips):
                 template_slots.append((f"template_clip_{idx}", "clip", item))
             for idx, item in enumerate(tpl_comp.get("vaes") or ()):
                 vae_key = "template_vae" if idx == 0 else f"template_vae_{idx}"
                 template_slots.append((vae_key, "vae", item))
+        # The same slot names as everywhere else (clip_qwen3_8b), where the file has one.
+        named, taken = [], set()
+        for place, category, item in template_slots:
+            key = slot_for(category, item["name"], family_keys)
+            key = place if key is None or key in taken else key
+            taken.add(key)
+            named.append((key, category, item))
+        template_slots = named
+        # An edit model's own workflow comes first above; a picture from words runs another
+        # one, with its own VAE (FLUX.2 Klein's smaller decoder).
+        try:
+            usual = comfy_templates.class_template_components(
+                architecture, comfy_templates.template_for(checkpoint)
+            )
+        except Exception:  # No template data.
+            usual = None
+        if strict:
+            validate_component_slots(choices, [slot[0] for slot in template_slots])
         rows = []
         for slot_key, category, item in template_slots:
-            embedded = embedded_clip if category == "clip" else embedded_vae
-            filename = "Built into checkpoint" if embedded else item["name"]
+            own = choices.get(slot_key)
+            embedded = (embedded_clip if category == "clip" else embedded_vae) and not own
+            filename = "Built into checkpoint" if embedded else own or item["name"]
             format_error = (
                 image_vae_format_error(filename) if category == "vae" and not embedded else None
             )
             roots = model_folders(paths.paths, category, paths.get_abspath)
-            found = (
-                None
-                if embedded
-                else next((root / filename for root in roots if (root / filename).is_file()), None)
-            )
-            if category == "clip" and not embedded and found is None:
+            template_path = _slot_file(roots, item["name"])
+            if not embedded and not own:
+                filename = next(
+                    (
+                        other["name"]
+                        for other in (usual or {}).get(category + "s") or ()
+                        if fills(slot_key, other["name"], item["name"])
+                        and _slot_file(roots, other["name"])
+                    ),
+                    filename,
+                )
+            found = None if embedded else _slot_file(roots, filename)
+            if category == "clip" and not embedded and not own and found is None:
                 # The run uses the same encoder in another precision; so does this list.
                 files = {p.name: p for root in roots if root.is_dir() for p in root.iterdir()}
                 same = comfy_templates.same_encoder(filename, files)
                 if same:
                     found = min((files[name] for name in same), key=lambda p: p.stat().st_size)
                     filename = found.name
+            inspected = (
+                inspect_local_component(slot_key, found, template_path or item["name"])
+                if own and found and not format_error
+                else {}
+            )
             download_available = bool(
-                not found and not embedded and not format_error and item.get("repository")
+                not found
+                and not embedded
+                and not own
+                and not format_error
+                and item.get("repository")
             )
             rows.append(
                 dict(
                     key=slot_key,
                     filename=filename,
                     category=category,
-                    override=False,
+                    override=bool(own),
+                    template_file=item["name"],
                     status="Embedded in checkpoint"
                     if embedded
                     else "Installed"
@@ -339,13 +415,16 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
                     compatibility="embedded"
                     if embedded
                     else (
-                        "incompatible" if format_error else ("compatible" if found else "unknown")
+                        "incompatible"
+                        if format_error
+                        else inspected.get("compatibility", "compatible" if found else "unknown")
                     ),
-                    compatibility_reason=format_error or "",
-                    scaled_fp8=False,
+                    compatibility_reason=format_error or inspected.get("reason", ""),
+                    scaled_fp8=inspected.get("scaled_fp8", False),
                     published_bytes=None,
                 )
             )
+        _needs_all_encoders(rows)
         return dict(
             family=family,
             architecture=architecture,
@@ -360,31 +439,33 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
         IMAGE_COMPONENTS[architecture]["clip_names"],
         IMAGE_COMPONENTS[architecture]["vae_name"],
     )
-    validate_component_slots(
-        choices,
-        {"clip_keys": clips, "vae_key": vae},
-        bundled_clip=embedded_clip,
-        bundled_vae=embedded_vae,
-    )
-    from ruinedfooocus.features.models.component_candidates import inspect_local_component
-
+    slots = (*clips, *(() if vae == "pixel_space" else (vae,)))
+    if strict:
+        validate_component_slots(choices, slots)
     rows = []
-    for key in (*clips, *(() if vae == "pixel_space" else (vae,))):
+    for key in slots:
         category = "clip" if key.startswith("clip_") else "vae"
-        embedded = embedded_clip if category == "clip" else embedded_vae
-        # Native bundled slots take priority. A profile-wide override can still
-        # serve another checkpoint, but is not the effective component here.
+        # A file chosen for this checkpoint takes the place of its built-in part. A
+        # profile-wide override serves other checkpoints and leaves the built-in one.
+        embedded = (embedded_clip if category == "clip" else embedded_vae) and not choices.get(key)
         filename = "Built into checkpoint" if embedded else resource_name(key, settings)
         override = bool(settings.get(key)) and not embedded
+        roots = model_folders(paths.paths, category, paths.get_abspath)
+        template_files = [
+            item
+            for item in (tpl_comp or {}).get("clips" if category == "clip" else "vaes") or ()
+            if fills(key, item["name"])
+        ]
+        if not embedded and not override:
+            # Automatic is the workflow's own file, when it is here.
+            filename = next(
+                (item["name"] for item in template_files if _slot_file(roots, item["name"])),
+                filename,
+            )
         format_error = (
             image_vae_format_error(filename) if category == "vae" and not embedded else None
         )
-        roots = model_folders(paths.paths, category, paths.get_abspath)
-        found = (
-            None
-            if embedded
-            else next((root / filename for root in roots if (root / filename).is_file()), None)
-        )
+        found = None if embedded else _slot_file(roots, filename)
         catalog = next(
             (
                 (name, item)
@@ -400,7 +481,9 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
                 download_key = catalog[0]
         template_item = None
         if tpl_comp and not embedded and not override and not format_error:
-            candidates = tpl_comp.get("clips" if category == "clip" else "vaes") or ()
+            candidates = (
+                template_files or tpl_comp.get("clips" if category == "clip" else "vaes") or ()
+            )
             template_item = next((c for c in candidates if c.get("name") == filename), None)
             if template_item is None and len(candidates) == 1:
                 template_item = candidates[0]
@@ -432,6 +515,7 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
                 filename=filename,
                 category=category,
                 override=override,
+                template_file=template_files[0]["name"] if template_files else "",
                 status="Embedded in checkpoint"
                 if embedded
                 else "Installed"
@@ -469,6 +553,7 @@ def inventory(checkpoint, family, settings, paths, component_overrides=None):
                     "The native mixed GGUF encoder loader cannot combine GGUF and scaled FP8 "
                     "encoders. Choose an encoder set supported by the same loader."
                 )
+    _needs_all_encoders(rows)
     missing = []
     try:
         registry = load_registry()

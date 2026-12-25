@@ -3778,5 +3778,15 @@
   "desktop.continue_anyway": "Усе одно продовжити",
   "desktop.fits_the_chosen_model": "Під вибрану модель",
   "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 завжди вибирає найімовірніше слово; вище — різноманітніше.",
-  "generation.lora_other_model": "Створено для іншого типу моделі, тут нічого не змінює:"
+  "generation.lora_other_model": "Створено для іншого типу моделі, тут нічого не змінює:",
+  "components.not_installed": "Файл {name} вибрано для цієї моделі, але не встановлено. Установіть його або поверніть для цієї частини автоматичний вибір.",
+  "components.unfit": "{name} не підходить до цієї моделі ({part}).",
+  "components.encoder_kind": "Це текстовий енкодер {kind}; модель читає {needed}.",
+  "components.latent_channels": "Кількість латентних каналів у файлі: {count}; у моделі: {needed}.",
+  "components.vae_kind": "Це VAE іншого виду ({kind}); моделі потрібен {needed}.",
+  "components.is_vae": "Це VAE, а не текстовий енкодер.",
+  "components.is_encoder": "Це текстовий енкодер, а не VAE.",
+  "components.no_encoder": "Модель не може прочитати цей файл як текстовий енкодер.",
+  "components.no_vae": "Модель не може використати цей файл як VAE.",
+  "components.together": "Ця модель читає свої текстові енкодери разом: виберіть файл для кожного або залиште для всіх автоматичний вибір."
 }

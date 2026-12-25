@@ -3778,5 +3778,15 @@
   "desktop.continue_anyway": "Toch doorgaan",
   "desktop.fits_the_chosen_model": "Past bij het gekozen model",
   "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 kiest altijd het waarschijnlijkste woord; hoger varieert meer.",
-  "generation.lora_other_model": "Gemaakt voor een ander soort model, verandert hier niets:"
+  "generation.lora_other_model": "Gemaakt voor een ander soort model, verandert hier niets:",
+  "components.not_installed": "{name} is voor dit model gekozen, maar niet geïnstalleerd. Installeer het of zet dit onderdeel op Automatisch.",
+  "components.unfit": "{name} past niet bij dit model ({part}).",
+  "components.encoder_kind": "Het is een {kind}-tekstencoder; dit model leest {needed}.",
+  "components.latent_channels": "Het werkt met {count} latente kanalen; dit model heeft er {needed}.",
+  "components.vae_kind": "Het is een ander soort VAE ({kind}); dit model heeft {needed} nodig.",
+  "components.is_vae": "Het is een VAE, geen tekstencoder.",
+  "components.is_encoder": "Het is een tekstencoder, geen VAE.",
+  "components.no_encoder": "Het is geen tekstencoder die dit model kan lezen.",
+  "components.no_vae": "Het is geen VAE die dit model kan gebruiken.",
+  "components.together": "Dit model leest zijn tekstencoders samen: kies voor elk een bestand of zet ze allemaal op Automatisch."
 }

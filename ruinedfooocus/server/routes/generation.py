@@ -317,7 +317,6 @@ def _model_config_payload(
     from ruinedfooocus.features.models import yaml_recipes
     from ruinedfooocus.features.models.component_profiles import (
         component_inventory,
-        session_choices,
     )
     from ruinedfooocus.features.models.sampling_table import without_cfg
 
@@ -428,13 +427,8 @@ def _model_config_payload(
     components = None
     if ckpt_path:
         try:
-            choices, _ = session_choices(Path(ckpt_path), shared.settings.default_settings)
             components = component_inventory(
-                Path(ckpt_path),
-                family,
-                shared.settings.default_settings,
-                shared.path_manager,
-                choices,
+                Path(ckpt_path), family, shared.settings.default_settings, shared.path_manager
             )
         except Exception:
             components = None

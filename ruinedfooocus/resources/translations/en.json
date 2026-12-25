@@ -3778,5 +3778,15 @@
   "desktop.continue_anyway": "Continue anyway",
   "desktop.fits_the_chosen_model": "Fits the chosen model",
   "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 always picks the most likely word; higher varies more.",
-  "generation.lora_other_model": "Made for another kind of model, so it changes nothing here:"
+  "generation.lora_other_model": "Made for another kind of model, so it changes nothing here:",
+  "components.not_installed": "{name} is chosen for this model but not installed. Install it, or set this part to Automatic.",
+  "components.unfit": "{name} does not fit this model ({part}).",
+  "components.encoder_kind": "It is a {kind} text encoder; this model reads {needed}.",
+  "components.latent_channels": "It works with {count} latent channels; this model has {needed}.",
+  "components.vae_kind": "It is another kind of VAE ({kind}); this model needs {needed}.",
+  "components.is_vae": "It is a VAE, not a text encoder.",
+  "components.is_encoder": "It is a text encoder, not a VAE.",
+  "components.no_encoder": "It is not a text encoder this model can read.",
+  "components.no_vae": "It is not a VAE this model can use.",
+  "components.together": "This model reads its text encoders together: choose a file for each, or set them all to Automatic."
 }

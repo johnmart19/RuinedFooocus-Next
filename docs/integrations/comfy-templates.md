@@ -58,8 +58,8 @@ workflow template.
    The selected file replaces the template's model only when that model is
    the class's base (what its text-to-image templates load); a template built on a
    dedicated variant (an edit or fill model) keeps it (`own_model`). The template keeps
-   its own text encoder and VAE when installed; a chosen or built-in component replaces
-   them, and RF's automatic choice only stands in for a missing file.
+   its own text encoder and VAE when installed; a built-in component replaces them, a
+   chosen one replaces either, and RF's automatic choice only stands in for a missing file.
 3. Active LoRAs are inserted as `LoraLoaderModelOnly` nodes after the model loader.
 4. Progress, previews, cancel and the saved image go through the normal worker. The
    image metadata records `image_engine: comfy-template` and `comfy_template`.

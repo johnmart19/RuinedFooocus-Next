@@ -3778,5 +3778,15 @@
   "desktop.continue_anyway": "Yine de devam et",
   "desktop.fits_the_chosen_model": "Seçilen modele uygun",
   "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 hep en olası sözcüğü seçer; yüksek değer daha çok çeşitlenir.",
-  "generation.lora_other_model": "Başka bir model türü için yapılmış, burada hiçbir şeyi değiştirmez:"
+  "generation.lora_other_model": "Başka bir model türü için yapılmış, burada hiçbir şeyi değiştirmez:",
+  "components.not_installed": "{name} bu model için seçilmiş ama yüklü değil. Yükleyin veya bu parçayı Otomatik olarak ayarlayın.",
+  "components.unfit": "{name} bu modele uymuyor ({part}).",
+  "components.encoder_kind": "Bu bir {kind} metin kodlayıcısı; bu model {needed} okur.",
+  "components.latent_channels": "{count} gizli kanalla çalışır; bu modelde {needed} kanal var.",
+  "components.vae_kind": "Bu başka bir VAE türü ({kind}); bu modele {needed} gerekir.",
+  "components.is_vae": "Bu bir VAE, metin kodlayıcı değil.",
+  "components.is_encoder": "Bu bir metin kodlayıcı, VAE değil.",
+  "components.no_encoder": "Bu, modelin okuyabileceği bir metin kodlayıcı değil.",
+  "components.no_vae": "Bu, modelin kullanabileceği bir VAE değil.",
+  "components.together": "Bu model metin kodlayıcılarını birlikte okur: her biri için bir dosya seçin veya hepsini Otomatik olarak ayarlayın."
 }

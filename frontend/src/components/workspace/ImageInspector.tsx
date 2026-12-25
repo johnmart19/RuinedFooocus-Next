@@ -1939,6 +1939,10 @@ export const ImageInspector: React.FC<{
                     // a choice is saved for this model and the config is read again.
                     <ComponentSlots
                       checkpoint={draft.checkpoint}
+                      reused={draft.imageComponentOverrides}
+                      onReused={(imageComponentOverrides) =>
+                        onUpdateDraft({ imageComponentOverrides })
+                      }
                       onChanged={() =>
                         apiFetch<ModelConfigPayload>(
                           `/api/v1/generation/model-config?checkpoint=${encodeURIComponent(draft.checkpoint)}&workflow=${encodeURIComponent(draft.selectedWorkflow)}&performance=${encodeURIComponent(draft.performancePreset)}`,

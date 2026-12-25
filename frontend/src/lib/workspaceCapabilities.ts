@@ -98,7 +98,8 @@ export interface WorkspaceDraft {
     own_clothes?: boolean;
   }>;
   schedLora: ScheduledLoraState;
-  imageComponentOverrides: Record<string, string>;
+  /** A reused result's own text encoder and VAE, by slot; null: the automatic one. */
+  imageComponentOverrides: Record<string, string | null>;
   modelRecipePath: string;
   clipLayerSource: "request" | "recipe";
   referenceImages: MediaRef[];

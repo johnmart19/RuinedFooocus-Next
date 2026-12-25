@@ -169,7 +169,8 @@ Point at a control to read its hint.
   encoders and VAE the selected model needs, with their sizes; **Download missing** fetches those you do not have.
   The same choices are in **Models → Installed**: select the checkpoint and open **Components**.
   ComfyUI detects checkpoint configuration directly. Each workflow uses its own text encoder and VAE
-  when you have them; a component you chose, or one built into the checkpoint, takes their place.
+  when you have them; one built into the checkpoint takes their place, and a component you chose comes
+  before both. [What fits and what cannot be replaced](runtime-and-troubleshooting.md).
 - Select a checkpoint in **Models → Installed** for **Inspect & check weights** and
   **Create optimized / quantized copy** (FP16, BF16, INT8 or FP8; also under `/api/v1/models/checkpoints/{name}/inspect`,
   `.../quantize-plan`, `.../convert`). Existing destination files are never overwritten.

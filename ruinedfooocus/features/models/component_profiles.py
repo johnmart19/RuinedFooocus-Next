@@ -11,7 +11,6 @@ from pathlib import Path
 from ruinedfooocus.backends.comfy.component_selection import normalize_component_overrides
 from ruinedfooocus.core.model_formats import is_safetensors
 from ruinedfooocus.features.models.model_identity import file_signature
-from ruinedfooocus.features.models.resource_defaults import RESOURCE_DEFAULTS
 
 PROFILE_KEY = "image_component_profiles"
 REQUEST_KEY = "image_component_overrides"
@@ -124,12 +123,22 @@ def update_choices(values, checkpoint, identity, choices):
 def component_inventory(checkpoint, family, values, paths, overrides=None):
     from ruinedfooocus.features.models.image_components import inventory
 
+    saved = overrides is None
     choices = (
         saved_choices(values, checkpoint)
-        if overrides is None
-        else normalize_component_overrides(overrides)
+        if saved
+        else normalize_component_overrides(overrides, any_name=True)
     )
-    state = inventory(checkpoint, family, values, paths, component_overrides=choices)
+    state = inventory(
+        # A choice saved for a slot this checkpoint no longer has is left out; one the
+        # request names is refused.
+        checkpoint,
+        family,
+        values,
+        paths,
+        component_overrides=choices,
+        strict=not saved,
+    )
     return dict(
         state,
         compatibility_contract=component_contract(
@@ -148,28 +157,15 @@ def freeze_choices(checkpoint, family, values, paths, overrides=None, *, include
     from ruinedfooocus.features.models.component_candidates import validate_inventory
 
     validate_inventory(state)
-    choices = (
-        saved_choices(values, checkpoint)
-        if overrides is None
-        else normalize_component_overrides(overrides)
-    )
     frozen = (
         {}
         if state.get("bundle_identity")
-        else {
-            row["key"]: None
-            if row["status"] == "Embedded in checkpoint"
-            else choices.get(row["key"], values.get(row["key"]) or None)
-            for row in state["rows"]
-            # A template's own parts (template_clip_0: FLUX.2 Klein KV's Qwen3 8B)
-            # are not a choosable slot.
-            if row["key"] in RESOURCE_DEFAULTS
-        }
+        else {row["key"]: row["filename"] if row.get("override") else None for row in state["rows"]}
     )
     if include_inventory:
         from ruinedfooocus.features.models.effective_image_plan import capture_component_inventory
 
-        return frozen, capture_component_inventory(state, choices)
+        return frozen, capture_component_inventory(state)
     return frozen
 
 
@@ -221,9 +217,9 @@ def snapshot_request(data, models, values, paths):
         return result
     info = models.get_models_by_path("checkpoints", name, fetch=False)
     family = models.get_model_base(info)
-    from ruinedfooocus.features.models.image_components import ALIASES, IMAGE_COMPONENTS
+    from ruinedfooocus.features.models.image_components import known_architecture
 
-    if ALIASES.get(family, family) not in IMAGE_COMPONENTS:
+    if not known_architecture(family):
         return result
     checkpoint = models.get_file("checkpoints", name)
     if checkpoint is None:
@@ -248,6 +244,11 @@ def snapshot_request(data, models, values, paths):
             result.pop(REQUEST_KEY, None)
         else:
             result[REQUEST_KEY] = normalize_component_overrides(result[REQUEST_KEY])
+            if any(result[REQUEST_KEY].values()):
+                raise ValueError(
+                    "A text encoder or VAE of your own needs an inspected checkpoint: select "
+                    "it, open the Models tab beside the image, then Checkpoint tools and Inspect."
+                )
         result[COMPONENTS_KEY] = ()
         result = _bind_capture_scope(result, checkpoint, identity)
         return result

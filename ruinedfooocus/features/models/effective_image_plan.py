@@ -114,6 +114,8 @@ class ImagePlanComponent:
     signature: tuple | None = None
     acquisition: PreparationRequest | None = None
     catalogue_identity: str | None = None
+    # The file of the model's workflow this part stands in for.
+    template_file: str = ""
 
     def metadata(self):
         result = asdict(self)
@@ -297,7 +299,7 @@ class EffectiveImagePlan:
             )
 
 
-def capture_component_inventory(state, choices=None):
+def capture_component_inventory(state):
     """Freeze the inventory already read by checkpoint-scoped component capture."""
     from ruinedfooocus.features.models.component_candidates import validate_inventory
 
@@ -321,12 +323,13 @@ def capture_component_inventory(state, choices=None):
                     required=row.get("required", True),
                     active=row.get("active", True),
                     embedded=embedded,
-                    explicit=row["key"] in (choices or {}) and not embedded,
+                    explicit=bool(row.get("override")) and not embedded,
                     compatibility=row.get("compatibility", "unknown"),
                     download_key=row.get("download_key"),
                     source=row.get("source", ""),
                     expected_bytes=row.get("published_bytes"),
                     signature=signature,
+                    template_file=row.get("template_file", ""),
                 )
             )
     return tuple(result)
@@ -908,8 +911,7 @@ def capture_effective_image_plan(
         components = capture_component_inventory(
             component_inventory(
                 checkpoint, family, values, paths, result.get("image_component_overrides")
-            ),
-            result.get("image_component_overrides"),
+            )
         )
         # Components captured here belong to this checkpoint; record that so a
         # later capture of the same request recognizes them.

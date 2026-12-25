@@ -74,7 +74,19 @@ A ComfyUI template keeps its own text encoder and VAE files when they are instal
 
 The pure `backends/comfy/component_selection.py` contract is shared by image component
 inventory and explicit downloads. A choice for a slot outside the actual architecture
-is rejected; format/shape compatibility remains native validation.
+is rejected with the slots the model has; a file whose header shows another encoder or VAE is
+rejected with the reason (`models/component_candidates.py`).
+
+`models/component_slots.py` says which slot a workflow's file fills, by its published name.
+The inventory names its rows with it (FLUX.2 Klein: `clip_qwen3_8b`, `vae_flux2`), and the graph
+finds the loader input of a choice with it, so FLUX.1's T5 or a prompt-writing encoder is not
+overwritten by another file. A new encoder or VAE that ComfyUI's workflows bring needs a line there;
+without one its slot is named after its place (`template_clip_0`) and compared with the workflow's
+own file. For a checkpoint graph `comfy_templates._replace_checkpoint_part` adds a loader
+(`rf:own-vae`, `rf:own-clip`) and points every use of the checkpoint's output to it.
+
+API: `image_component_overrides` in a generation job maps slots to file names, `null` for
+Automatic. Slots left out are automatic; without the field the saved choices count.
 `models/effective_image_plan.py` binds the selected roles and file identities before
 preparation; UI preferences and metadata replay use the same request contract.
 

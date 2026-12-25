@@ -674,6 +674,12 @@ def _edit_only(path):
         return False
 
 
+def _slot_choices(choices, rows):
+    """The saved choices for slots this checkpoint has."""
+    keys = {row["key"] for row in rows}
+    return {key: value for key, value in choices.items() if key in keys}
+
+
 @router.get("/checkpoints/{name:path}/components", dependencies=[Depends(require_owner_mode)])
 def get_checkpoint_components(name: str):
     import ruinedfooocus.app.state as shared
@@ -691,9 +697,10 @@ def get_checkpoint_components(name: str):
     family = shared.models.get_model_base(meta) or "Unknown"
     choices, identity = session_choices(path, shared.settings.default_settings)
     inventory = component_inventory(
-        path, family, shared.settings.default_settings, shared.path_manager, choices
+        path, family, shared.settings.default_settings, shared.path_manager
     )
     rows = inventory.get("rows", [])
+    choices = _slot_choices(choices, rows)
     candidates = {}
     for row in rows:
         key = row.get("key")
@@ -729,10 +736,32 @@ def update_checkpoint_components(name: str, payload: ComponentOverridesRequest):
     path = Path(path)
     meta = shared.models.get_models_by_path("checkpoints", path, fetch=False) or {}
     family = shared.models.get_model_base(meta) or "Unknown"
-    _, identity = session_choices(path, shared.settings.default_settings)
+    before, identity = session_choices(path, shared.settings.default_settings)
+    from ruinedfooocus.features.models.component_candidates import validate_inventory
     from ruinedfooocus.features.models.component_profiles import PROFILE_KEY
 
     try:
+        # A choice that cannot run is refused here, before a picture is asked for. Encoders
+        # that go together are chosen one after the other, so half a set is kept.
+        wanted = component_inventory(
+            path,
+            family,
+            shared.settings.default_settings,
+            shared.path_manager,
+            payload.overrides,
+        )
+        validate_inventory(
+            {
+                "rows": [
+                    row
+                    for row in wanted["rows"]
+                    if payload.overrides.get(row["key"])
+                    # Another slot's file that has gone since does not stop this one.
+                    and payload.overrides[row["key"]] != before.get(row["key"])
+                    and not row.get("incomplete")
+                ]
+            }
+        )
         # update_choices returns new settings; it needs the file's path for its identity.
         updated = update_choices(
             shared.settings.default_settings, path, identity, payload.overrides
@@ -743,9 +772,13 @@ def update_checkpoint_components(name: str, payload: ComponentOverridesRequest):
     shared.settings.save_settings()
     choices, _ = session_choices(path, shared.settings.default_settings)
     inventory = component_inventory(
-        path, family, shared.settings.default_settings, shared.path_manager, choices
+        path, family, shared.settings.default_settings, shared.path_manager
     )
-    return {"saved": True, "choices": choices, "inventory": inventory}
+    return {
+        "saved": True,
+        "choices": _slot_choices(choices, inventory["rows"]),
+        "inventory": inventory,
+    }
 
 
 @router.post(
@@ -753,10 +786,7 @@ def update_checkpoint_components(name: str, payload: ComponentOverridesRequest):
 )
 def download_checkpoint_components(name: str):
     import ruinedfooocus.app.state as shared
-    from ruinedfooocus.features.models.component_profiles import (
-        component_inventory,
-        session_choices,
-    )
+    from ruinedfooocus.features.models.component_profiles import component_inventory
 
     path = shared.models.get_file("checkpoints", name)
     if path is None:
@@ -764,9 +794,8 @@ def download_checkpoint_components(name: str):
     path = Path(path)
     meta = shared.models.get_models_by_path("checkpoints", path, fetch=False) or {}
     family = shared.models.get_model_base(meta) or "Unknown"
-    choices, _ = session_choices(path, shared.settings.default_settings)
     inventory = component_inventory(
-        path, family, shared.settings.default_settings, shared.path_manager, choices
+        path, family, shared.settings.default_settings, shared.path_manager
     )
     if shared.models.offline:
         raise HTTPException(400, "Offline mode: component downloads are disabled")

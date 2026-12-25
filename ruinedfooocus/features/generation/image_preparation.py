@@ -948,6 +948,8 @@ def _plan_component_assets(data, manager, existing):
             and not row.download_key
             and (row.acquisition is not None or not path.is_file())
         ):
+            if row.template_file and not row.explicit:
+                continue  # The workflow's own file: fetched, or named, with its other files.
             raise MissingComponent(
                 f"Image component {row.key} is missing: {row.filename}. Install it locally or reset this role to Automatic."
             )

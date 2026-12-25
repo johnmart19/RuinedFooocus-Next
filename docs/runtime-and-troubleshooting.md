@@ -56,7 +56,22 @@ native reasoning budget with `--reasoning-budget` in the llama.cpp server argume
 
 Encoder and VAE choices are under **Images → Models → Components**. A choice is saved for that
 checkpoint in the current profile and applies on the checkpoint's next load, without a restart.
-Built-in components remain fixed.
+**Automatic** goes back to the workflow's own file, or to the part built into the checkpoint.
+
+- The list shows only installed files that fit the model: the encoder it reads, a VAE with its
+  latent channels and layout. "Untested" marks a file whose kind cannot be read (a GGUF encoder).
+  FLUX.2 Klein, Ideogram and MOSS take FLUX.2's VAE and its versions with a smaller decoder.
+- A file of yours also replaces a part built into a checkpoint, such as SDXL's VAE
+  (`sdxl-vae-fp16-fix`). It then serves every step: decoding, inpainting, image to image, Hires
+  Fix, faces and tiles.
+- SDXL and SD 3 read their built-in text encoders together. Choose a file for each of them, or
+  leave them all on Automatic; with only one chosen, Generate says so.
+- An encoder that only writes the prompt (MiniMax H3 Image's Qwen3.5 when editing) keeps its file.
+- A file that is missing or does not fit is refused before the picture starts, with the reason.
+  Files of the same shape cannot be told apart: an SD 1.5 VAE on SDXL, or an SD 3 VAE on FLUX.1,
+  is accepted and gives wrong colors.
+- The picture saves the files you chose. **Reuse** brings them back for that draft, also where the
+  picture had Automatic.
 
 RuinedFooocus selects [Pillow 13.0.0](https://pillow.readthedocs.io/en/stable/releasenotes/13.0.0.html)
 on Python 3.11 and newer, and Pillow 12.3.0 on Python 3.10.

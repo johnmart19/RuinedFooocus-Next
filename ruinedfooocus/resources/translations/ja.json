@@ -3778,5 +3778,15 @@
   "desktop.continue_anyway": "このまま続ける",
   "desktop.fits_the_chosen_model": "選んだモデルに合わせる",
   "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 は常に最もありそうな言葉を選び、高いほど変化します。",
-  "generation.lora_other_model": "別の種類のモデル用のため、ここでは効果がありません:"
+  "generation.lora_other_model": "別の種類のモデル用のため、ここでは効果がありません:",
+  "components.not_installed": "{name} はこのモデル用に選ばれていますが、インストールされていません。インストールするか、この部品を自動に戻してください。",
+  "components.unfit": "{name} はこのモデルに合いません（{part}）。",
+  "components.encoder_kind": "これは {kind} のテキストエンコーダーです。このモデルは {needed} を読み込みます。",
+  "components.latent_channels": "これは潜在チャンネルが {count} です。このモデルは {needed} です。",
+  "components.vae_kind": "これは別の種類の VAE です（{kind}）。このモデルには {needed} が必要です。",
+  "components.is_vae": "これは VAE で、テキストエンコーダーではありません。",
+  "components.is_encoder": "これはテキストエンコーダーで、VAE ではありません。",
+  "components.no_encoder": "これはこのモデルが読み込めるテキストエンコーダーではありません。",
+  "components.no_vae": "これはこのモデルが使える VAE ではありません。",
+  "components.together": "このモデルはテキストエンコーダーをまとめて読み込みます。それぞれにファイルを選ぶか、すべてを自動にしてください。"
 }

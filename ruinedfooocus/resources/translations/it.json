@@ -3778,5 +3778,15 @@
   "desktop.continue_anyway": "Continua comunque",
   "desktop.fits_the_chosen_model": "Si adatta al modello scelto",
   "desktop.0_always_picks_the_most_likely_word_higher_varies_more": "0 sceglie sempre la parola più probabile; più alto varia di più.",
-  "generation.lora_other_model": "Creato per un altro tipo di modello, qui non cambia nulla:"
+  "generation.lora_other_model": "Creato per un altro tipo di modello, qui non cambia nulla:",
+  "components.not_installed": "{name} è scelto per questo modello ma non è installato. Installalo o imposta questa parte su Automatico.",
+  "components.unfit": "{name} non è adatto a questo modello ({part}).",
+  "components.encoder_kind": "È un encoder di testo {kind}; questo modello legge {needed}.",
+  "components.latent_channels": "Lavora con {count} canali latenti; questo modello ne ha {needed}.",
+  "components.vae_kind": "È un altro tipo di VAE ({kind}); questo modello richiede {needed}.",
+  "components.is_vae": "È un VAE, non un encoder di testo.",
+  "components.is_encoder": "È un encoder di testo, non un VAE.",
+  "components.no_encoder": "Non è un encoder di testo che questo modello può leggere.",
+  "components.no_vae": "Non è un VAE che questo modello può usare.",
+  "components.together": "Questo modello legge i suoi encoder di testo insieme: scegli un file per ciascuno o impostali tutti su Automatico."
 }

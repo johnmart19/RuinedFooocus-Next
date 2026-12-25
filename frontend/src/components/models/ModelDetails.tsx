@@ -3,7 +3,14 @@ import { Download, Loader2, Play, ShieldCheck, X } from "lucide-react";
 import { apiFetch } from "@/api/client";
 import type { InstalledModelItem } from "@/api/types";
 import { ModelCompare } from "@/components/models/ModelCompare";
-import { kindLabel, PART_LABELS, partFile, partState } from "@/lib/modelKinds";
+import {
+  kindLabel,
+  PART_LABELS,
+  PARTS_TOGETHER,
+  partChoices,
+  partFile,
+  partState,
+} from "@/lib/modelKinds";
 import { useCloseOnEscape } from "@/components/models/useCloseOnEscape";
 import { RfSelect } from "@/components/RfSelect";
 import { Badge } from "@/components/ui/Badge";
@@ -23,6 +30,8 @@ interface ComponentRow {
   filename?: string;
   status?: string;
   locked?: boolean;
+  /** Another part has to be chosen with it. */
+  incomplete?: boolean;
   selection?: string;
   download_available?: boolean;
   location?: string | null;
@@ -130,6 +139,7 @@ export function ModelDetails({
       );
       pushToast("success", t("Saved component selection."));
     } catch (err) {
+      setOverrides(componentsData?.choices || {}); // Refused: the saved choice stands.
       fail(err, "Could not update component.");
     }
   };
@@ -294,24 +304,18 @@ export function ModelDetails({
                         onChange={(raw) =>
                           void saveOverrides({ ...overrides, [row.key]: raw || null })
                         }
-                        options={[
-                          { value: "", label: t("Automatic (default)") },
-                          ...candidates
-                            .filter((item) => item.compatibility !== "incompatible")
-                            .map((item) => ({
-                              value: item.name,
-                              label:
-                                item.compatibility === "unknown"
-                                  ? `${item.name} (${t("untested")})`
-                                  : item.name,
-                            })),
-                        ]}
+                        options={partChoices(candidates, overrides[row.key], t)}
                         className="w-full"
                       />
                     ) : (
                       partFile(row) && (
                         <p className="rf-hint [overflow-wrap:anywhere]">{partFile(row)}</p>
                       )
+                    )}
+                    {row.incomplete && (
+                      <p role="status" className="rf-hint">
+                        {t(PARTS_TOGETHER)}
+                      </p>
                     )}
                   </div>
                 );
