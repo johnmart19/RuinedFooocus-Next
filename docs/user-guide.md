@@ -424,8 +424,10 @@ files up to 2 GiB.
 The 3D viewer shows models **As painted** by default: the texture exactly as made, without
 the viewer's lights, as ComfyUI renders it. Pictures made into 3D already carry their
 shading, so lighting them again turns small bumps, such as a face, into dark blotches.
-**Lit** (the same button) lights the file's own materials instead, which suits models with
-clean shapes and their own PBR maps. The choice is remembered.
+The same button cycles through **Studio** (studio lighting with reflections, shadows and a
+lighting preset selector), **Clay** and **Wireframe**. The choice is remembered. For GLB
+models, the render menu also saves studio PNG snapshots at **2K** or **4K**, with a light
+or transparent background option.
 
 ### Mesh tools: smaller files, texture layout, pictures, inspect, STEP/3MF
 
@@ -677,8 +679,9 @@ ComfyUI's 3D templates (Models → Download → 3D) make:
   to 1024 (about 5 minutes instead of 3) and give it a square, front-facing picture
   with a simple silhouette. Leave the voxel detail (**target resolution**) at 1536
   and the structure grid at 32: 2048 with 64 needs more memory than 24 GB and runs
-  for hours. Models are not rigged: for animation, rig them in Blender (Rigify) or a
-  service such as Mixamo; a front-facing, A- or T-posed input image helps.
+  for hours. Generated models are not rigged by default; use **3D → Edit → Add a skeleton**
+  to add a 19-bone glTF 2.0 skeleton for Blender, Godot, Unity or Unreal (or rig in Blender
+  with Rigify or a service such as Mixamo). A front-facing, A- or T-posed input image helps.
 - **Untextured meshes** (Hunyuan3D 2.0/2.1, from one image or several views): shape
   only, for sculpting, printing or texturing with **UltraTex** (3D →
   Edit).
@@ -989,7 +992,9 @@ Clear the thumbnails under [Settings → Maintenance](settings.md#cache-storage)
   it and says in a sentence or two whether it matches your request and, if not, the one change that
   would fix it. A model with a vision projector sees the image itself (it is loaded again with its
   projector, even after a text-only message); a text-only model gets the **Vision fallback** model's
-  description; with neither, there is no review. The review adds one model load after the image.
+  description; with neither, there is no review. When the review finds a mismatch, RF
+  regenerates with an improved prompt up to **Review rounds** times (0 to 3, 2 by default;
+  **Settings → Hardware & Runtime → Chat**). The review adds one model load after the image.
 - **Video, 3D, music and speech from Chat:** with **Video**, **3D** or **Audio** on and a Chat model
   that supports tool calls (GPT-OSS, Qwen 3.5 and others), Chat can also start a video, a 3D
   model or audio (music, sound or speech) when you ask for one. It is told which models are

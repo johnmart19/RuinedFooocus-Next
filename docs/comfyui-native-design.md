@@ -88,6 +88,11 @@ run on the templates of their class; a Civitai API key (Settings → Connections
    and wildcards in the prompt, automatic upscale after decoding, Hires fix.
 5. Missing files are downloaded first; ComfyUI's executor runs the graph.
 
+For the first Qwen Image Edit (`TextEncodeQwenImageEdit`), RF scales the reference picture
+to 1 megapixel (`ImageScaleToTotalPixels`, lanczos, 8-pixel step) before `VAEEncode`
+(`_draw_at_the_reference_size`): the model reads its picture at 1 megapixel, so encoding
+the unscaled picture zoomed in on small inputs and ran large photos at full resolution.
+
 ### Same values as ComfyUI's page
 
 RF turns a workflow file into a job as ComfyUI's page does. What decides a value:
@@ -426,8 +431,9 @@ RF runs, not a library it links (pure Rust, no GPU or threads):
 - **Limits:** 32 MB and 200,000 triangles per import
   (`crates/sculta-core/src/import.rs`), checked before a run; decimate drops UVs and
   textures; unwrapping a dense non-manifold mesh can take many minutes.
-- **MCP:** RF Chat's tools are its image tools only, so Sculta's MCP server
-  (`sculta-mcp`, in the same archive) is not wired into Chat.
+- **MCP:** RF exposes its own MCP server at `/mcp` and Chat offers image, video, 3D and audio
+  tools; Sculta's separate MCP server (`sculta-mcp`, in the same archive) is not wired into
+  RF or Chat.
 
 ## Media (Video, Audio, 3D)
 

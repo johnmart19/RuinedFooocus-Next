@@ -55,30 +55,30 @@ The header can be left out on this computer while no key exists.
 - **Errors:** a failed call returns `isError: true` with the reason as text.
 - **Jobs:** RF runs one job at a time, so call tools one after another.
 
-| Tool                  | Inputs                                                                                                                                                                                                                                        | Returns                                                                                                                                                                                                                                                              |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `list_models`         | none                                                                                                                                                                                                                                          | Model ids grouped by type (`image`, `chat`, `vision`, `upscaler`), compact JSON. Ids not on disk yet are in a `<type> (downloads on first use)` group; RF fetches them the first time a request names them, when online. `/v1/models` marks them `installed: false`. |
-| `generation_settings` | none                                                                                                                                                                                                                                          | What `generate_image` accepts, and each image model's sizes (`WIDTHxHEIGHT`).                                                                                                                                                                                        |
-| `generate_image`      | `prompt` (required), `model` (an `image/` id), `size` (`WIDTHxHEIGHT`), `negative_prompt`, `seed`, `steps`, `cfg`, `loras`                                                                                                                    | The image (PNG, JPEG or WebP data).                                                                                                                                                                                                                                  |
-| `edit_image`          | `prompt` and `image_base64` (required), `model`                                                                                                                                                                                               | The edited image.                                                                                                                                                                                                                                                    |
-| `upscale_image`       | `model` (an `upscaler/` id) and `image_base64` (required)                                                                                                                                                                                     | The upscaled image.                                                                                                                                                                                                                                                  |
-| `review_image`        | `model` (a `vision/` id) and `image_base64` (required), `prompt` (what to look for)                                                                                                                                                           | Text describing the picture or its issues.                                                                                                                                                                                                                           |
-| `process_image`       | `operation` (`upscale`, `remove_background` or `restore`) and `image_base64` (required), `model` (else the first installed; with no upscaler installed, RealESRGAN x2, downloaded on first use)                                               | The processed image (PNG; a background removal keeps transparency). Runs as the Editor does; no Chat model is needed.                                                                                                                                                |
-| `list_media_models`   | none                                                                                                                                                                                                                                          | Installed video, 3D and audio models, with what each needs (a prompt, a picture, or both), languages, and the dialogue format and voices of speech models.                                                                                                           |
-| `generate_video`      | `model` (required), `prompt`, `image_base64`                                                                                                                                                                                                  | Waits for the job (up to an hour). Returns the result's file name; the file is saved in RF's outputs.                                                                                                                                                                |
-| `generate_3d`         | `model` (required), `prompt`, `image_base64`                                                                                                                                                                                                  | Same as `generate_video`: the result's file name after the job.                                                                                                                                                                                                      |
-| `generate_audio`      | `model` (required), `prompt` (for speech: the exact words), `speakers` (one preset voice per speaker, for dialogue models), `language` (speech models that list Languages, e.g. `English`), `voice` (voice-design models: describe the voice) | The result's file name, and the audio as data.                                                                                                                                                                                                                       |
+| Tool                  | Inputs                                                                                                                                                                                                                                        | Returns                                                                                                                                                                                                                                                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list_models`         | none                                                                                                                                                                                                                                          | Model ids grouped by type (`image`, `chat`, `vision`, `upscaler`), compact JSON. Ids not on disk yet are in a `<type> (downloads on first use)` group; RF fetches them the first time a request names them, when online. `/v1/models` marks them `installed: false`. `image families` gives each image model's family. |
+| `generation_settings` | none                                                                                                                                                                                                                                          | What `generate_image` accepts, each image model's sizes (`WIDTHxHEIGHT`), how to write its prompt (tags or sentences), and the first 60 LoRAs.                                                                                                                                                                         |
+| `generate_image`      | `prompt` (required), `model` (an `image/` id), `size` (`WIDTHxHEIGHT`), `negative_prompt`, `seed`, `steps`, `cfg`, `loras`                                                                                                                    | The image (PNG, JPEG or WebP data).                                                                                                                                                                                                                                                                                    |
+| `edit_image`          | `prompt` and `image_base64` (required), `model`                                                                                                                                                                                               | The edited image.                                                                                                                                                                                                                                                                                                      |
+| `upscale_image`       | `model` (an `upscaler/` id) and `image_base64` (required)                                                                                                                                                                                     | The upscaled image.                                                                                                                                                                                                                                                                                                    |
+| `review_image`        | `model` (a `vision/` id) and `image_base64` (required), `prompt` (what to look for)                                                                                                                                                           | Text describing the picture or its issues.                                                                                                                                                                                                                                                                             |
+| `process_image`       | `operation` (`upscale`, `remove_background` or `restore`) and `image_base64` (required), `model` (else the first installed; with no upscaler installed, RealESRGAN x2, downloaded on first use)                                               | The processed image (PNG; a background removal keeps transparency). Runs as the Editor does; no Chat model is needed.                                                                                                                                                                                                  |
+| `list_media_models`   | none                                                                                                                                                                                                                                          | Installed video, 3D and audio models, with what each needs (a prompt, a picture, or both), languages, and the dialogue format and voices of speech models.                                                                                                                                                             |
+| `generate_video`      | `model` (required), `prompt`, `image_base64`                                                                                                                                                                                                  | Waits for the job (up to an hour). Returns the result's file name; the file is saved in RF's outputs.                                                                                                                                                                                                                  |
+| `generate_3d`         | `model` (required), `prompt`, `image_base64`                                                                                                                                                                                                  | Same as `generate_video`: the result's file name after the job.                                                                                                                                                                                                                                                        |
+| `generate_audio`      | `model` (required), `prompt` (for speech: the exact words), `speakers` (one preset voice per speaker, for dialogue models), `language` (speech models that list Languages, e.g. `English`), `voice` (voice-design models: describe the voice) | The result's file name, and the audio as data.                                                                                                                                                                                                                                                                         |
 
 `generate_video`, `generate_3d` and `generate_audio` appear only when a model for
 that medium is installed. Their `model` input lists the installed models with
-their needs.
+their needs. An input a tool does not have is refused, with the list of those it takes.
 
 **Pictures** are sent as `image_base64`: PNG or JPEG, at most
 32 MB of base64 (28 MB for `edit_image`, `upscale_image` and `review_image`). RF never
 reads files from the caller's disk, and never substitutes another image: a model
 that needs a picture refuses a call without one. A picture sent to a video, 3D or
 audio tool is deleted after the job.
-Each result comes with its name and a download link that works for a day.
+Each video, 3D or audio result comes with its name and a download link that works for a day.
 
 **Token budget:** `list_models` returns about 900 tokens and
 `generation_settings` about 450 (both grow with the installed models). The full
@@ -88,26 +88,29 @@ detail (samplers, styles, LoRAs, guidance fields) is at `GET /v1/capabilities`.
 
 Interactive documentation is at `/v1/docs`, and the schema at `/v1/openapi.json`.
 
-| Route                                               | What it does                                                                                                                                        |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /v1/models`, `GET /v1/models/{id}`             | Models by id and type, OpenAI-style.                                                                                                                |
-| `GET /v1/capabilities`                              | Full generation settings: samplers, schedulers, styles, LoRAs, each model's sizes and options.                                                      |
-| `POST /v1/chat/completions`                         | Chat with an installed chat model. Streaming is supported. Your `tools` are passed to the model, and `tool_calls` come back for you to run.         |
-| `POST /v1/images/generations`                       | Make images (`prompt`, `model`, `size`, `n`, `response_format` `url` or `b64_json`).                                                                |
-| `POST /v1/images/edits`                             | Edit with JSON `images: [{image_url}]` (a data URL or an earlier result URL) and `prompt`, or as a multipart upload.                                |
-| `POST /v1/images/upscale`                           | Upscale `input_image` with an upscaler `model`.                                                                                                     |
-| `POST /v1/images/review`                            | A vision model looks at `input_image`.                                                                                                              |
-| `POST /v1/images/histogram`                         | A histogram of `input_image`.                                                                                                                       |
-| `POST /v1/rf/image-tools`                           | The image tools as Chat calls them: needs a chat model that can use tools, and a tool `call`. For a plain utility use `/v1/rf/tools/process_image`. |
-| `GET /v1/rf/workflows`, `/v1/rf/editor/sessions...` | RF's Editor sessions, for multi-step editing.                                                                                                       |
-| `GET /v1/rf/tools`                                  | Every MCP tool with its input schema.                                                                                                               |
-| `POST /v1/rf/tools/{name}`                          | Run one MCP tool with a JSON body of its inputs; returns `{"content": [...]}` as MCP does. Video, 3D and audio jobs wait for the result.            |
+| Route                                   | What it does                                                                                                                                                                                                                                             |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/models`, `GET /v1/models/{id}` | Models by id and type, OpenAI-style.                                                                                                                                                                                                                     |
+| `GET /v1/capabilities`                  | Full generation settings: samplers, schedulers, styles, LoRAs, each model's sizes and options.                                                                                                                                                           |
+| `POST /v1/chat/completions`             | Chat with an installed chat model. Streaming is supported. Your `tools` are passed to the model, and `tool_calls` come back for you to run. `rf_attachments` (a list of `name` and base64 `data`) adds text, PDF or DOCX files to the last user message. |
+| `POST /v1/images/generations`           | Make images (`prompt`, `model`, `size`, `n`, `response_format` `url` or `b64_json`).                                                                                                                                                                     |
+| `POST /v1/images/edits`                 | Edit with JSON `images: [{image_url}]` (a data URL or an earlier result URL; the first is edited, up to 15 more are references) and `prompt`, or as a multipart upload. `mask` is a PNG of the same size whose transparent part is repainted.            |
+| `POST /v1/images/upscale`               | Upscale `input_image` with an upscaler `model`.                                                                                                                                                                                                          |
+| `POST /v1/images/review`                | A vision model looks at `input_image`.                                                                                                                                                                                                                   |
+| `POST /v1/images/histogram`             | A histogram of `input_image`.                                                                                                                                                                                                                            |
+| `POST /v1/rf/image-tools`               | The image tools as Chat calls them: needs a chat model that can use tools, and a tool `call`. For a plain utility use `/v1/rf/tools/process_image`.                                                                                                      |
+| `GET /v1/rf/workflows?model=image/...`  | The ComfyUI workflows RF can run for an image model, with their options.                                                                                                                                                                                 |
+| `/v1/rf/editor/sessions...`             | Editor sessions for multi-step editing: open one with `input_image`, read it, `undo` and `redo`.                                                                                                                                                         |
+| `GET /v1/rf/tools`                      | Every MCP tool with its input schema.                                                                                                                                                                                                                    |
+| `POST /v1/rf/tools/{name}`              | Run one MCP tool with a JSON body of its inputs; returns `{"content": [...]}` as MCP does. Video, 3D and audio jobs wait for the result.                                                                                                                 |
 
 **Result URLs:** `response_format: "url"` returns `/v1/images/<token>` addresses.
-These work without a key and expire after 24 hours.
+These work without a key and expire after 24 hours, or when RF restarts. RF keeps the newest 256.
 
-**OpenAI clients:** `quality`, `style`, `moderation`, `background` and similar fields of
-OpenAI's image API are accepted and have no effect; pictures come as PNG. `n` is at most 4,
+**OpenAI clients:** `quality`, `style`, `moderation` and similar fields of OpenAI's image API
+are accepted and have no effect. Pictures come as PNG, also when `jpeg` or `webp` is asked for;
+`output_format` also takes `exr` and `avif`. `background: "transparent"` and `stream: true` are
+refused for pictures: remove the background with `process_image` afterwards. `n` is at most 4,
 and a request may take 30 minutes, waiting included. A job that failed or that you stopped
 in RF answers with `x-should-retry: false`, so the client does not start it again.
 
@@ -170,7 +173,8 @@ Inside RF, the Chat model itself calls tools.
 
 **Which tools:**
 
-- `generate_image` (with the Images workspace's current model and settings);
+- `generate_image` (with the Images page's current settings; the model may name another
+  installed image model, and ask for up to 4 pictures);
 - `edit_image` and `process_image` when an image is selected;
 - `inspect_image` with a vision reviewer;
 - `propose_create_prompt` when prompt updates are allowed;
@@ -185,19 +189,19 @@ Inside RF, the Chat model itself calls tools.
 - `media_tools` lists the video, 3D and audio tools to offer, each on its own, with or
   without images.
 
-**One tool per turn.** After an image, the model reviews it when **Review** is on:
+**One tool call per turn.** After an image, the model reviews it when **Review** is on:
 
 - A model with a vision projector sees the image.
 - A text-only model gets the Vision fallback model's description.
+- It says in a sentence or two whether the image matches, with thinking off and at most 400
+  tokens. When it does not match, RF makes it again with a better prompt, up to **Review rounds**
+  times (0 to 3, 2 by default; Settings → Hardware & Runtime → Chat).
 
 **A model's own picture reader** (vision projector): `GET /api/v1/chat/reader?model=` tells
 its `state` (`installed`, `available`, `none` or `unknown`), its file and size, and the
 installed `helper` that would describe pictures instead; `POST /api/v1/chat/reader/download`
 with `{"model": ...}` downloads it. `own_reader: false` in a completion or load request
 never downloads it on the way; the default does.
-
-It says in a sentence or two whether the image matches, with thinking off and at
-most 400 tokens.
 
 **Token cost per turn** (measured with Qwen3.5-9B):
 
@@ -229,18 +233,19 @@ response's `url` serves the file.
 | `POST /api/v1/media/extract-audio`               | `{"path", "format": "wav"}` (`wav`, `mp3`, `flac`, `ogg`, `opus`, `m4a`) | `{"path", "url", "filename", "format"}`; 400 when the video has no sound                                                                                                  |
 | `GET /api/v1/media/mesh-export-formats?path=`    |                                                                          | `{"formats": [{"format", "label", "extension", "textures", "apps"}]}`: `glb`, `gltf`, `obj`, `stl`, `ply` for a GLB; `obj`, `stl`, `ply` for a glTF; none for other files |
 | `POST /api/v1/media/mesh-export`                 | `{"path", "format"}`                                                     | `{"path", "url", "filename", "format", "textures": [names in the ZIP], "warnings": [text]}`                                                                               |
-| `POST /api/v1/maintenance/unload-models` (owner) |                                                                          | `{"unloaded": ["chat", "audio.cpp", "comfy", "auxiliary"]}` (what was loaded); 409 while a job runs, is paused or waits                                                   |
+| `POST /api/v1/maintenance/unload-models` (owner) |                                                                          | `{"unloaded": ["chat", "audio.cpp", "comfy", "auxiliary"]}` (what was loaded) and `gpu_memory` in GB; 409 while a job runs, is paused or waits                            |
 
 `gltf` and `obj` are ZIP files (`<name>-gltf.zip`, `<name>-obj.zip`).
 
 ## Who may do what
 
-|                                 | Owner (this computer, or signed in) | Guest account                    | API / MCP key      |
-| ------------------------------- | ----------------------------------- | -------------------------------- | ------------------ |
-| Images                          | yes                                 | yes, in the browser              | yes                |
-| Video, 3D, audio                | yes                                 | no                               | MCP                |
-| Gallery, Models, Chat, Settings | yes                                 | no                               | no                 |
-| Files                           | all of RF's media                   | only its own uploads and results | only what it sends |
+|                           | Owner (this computer, or signed in) | Guest account                    | API / MCP key               |
+| ------------------------- | ----------------------------------- | -------------------------------- | --------------------------- |
+| Images                    | yes                                 | yes, in the browser              | yes                         |
+| Video, 3D, audio          | yes                                 | no                               | yes                         |
+| Chat                      | yes                                 | no                               | yes, `/v1/chat/completions` |
+| Gallery, Models, Settings | yes                                 | no                               | no                          |
+| Files                     | all of RF's media                   | only its own uploads and results | only what it sends          |
 
 - **Sign-in attempts:** after five wrong passwords for one name from one address
   (twenty for any names), that address waits five minutes.

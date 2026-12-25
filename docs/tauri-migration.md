@@ -58,15 +58,16 @@ Gradio-based app and is not developed here.
   permission request; both are given to RF's own page only.
 - **UI:** React 19, TypeScript 7, Vite 8, Tailwind CSS 4, Zustand 5 (`frontend/src/`).
   Grouped sidebar navigation: **Workspaces** (**Images**, **Video**, **3D**, **Audio** — with Audio
-  split into **ComfyUI Audio** and **Audio.cpp**) and **Library & Tools** (**Gallery**,
+  split into **Speech** and **Music & sound**) and **Library & Tools** (**Gallery**,
   **Models**, **Chat**, **Settings**). Each workspace separates generation (**Generate**)
   from processing/editing (**Edit & Inpaint** for images, **Edit** elsewhere) while keeping independent per-workspace/per-engine drafts. Every size
   is in `rem`; the root size grows with wide windows and follows **Settings → Appearance &
   Language → Text scale**.
 - **Backend:** FastAPI + WebSocket (`ruinedfooocus/server/`), REST under `/api/v1/*`,
-  live job and download events on `/api/v1/ws`, OpenAI-compatible `/v1/*` with `--api`.
+  live job and download events on `/api/v1/ws`, OpenAI-compatible `/v1/*` with `--api`,
+  and MCP at `/mcp` with `--mcp`.
 - **Image generation:** ComfyUI only, through ComfyUI's official workflow templates
-  (262 templates mapped in `resources/comfy_template_classes.json`), plus 11 RF-owned
+  (273 templates mapped in `resources/comfy_template_classes.json`), plus 11 RF-owned
   graphs for classes ComfyUI ships no template for (Stable Cascade, AuraFlow, PixArt,
   Hunyuan DiT and Image 2.1, Cosmos Predict2, Mochi, SVD, Hunyuan3D 2 mini; see
   [ComfyUI templates](integrations/comfy-templates.md#rfs-own-templates)).
