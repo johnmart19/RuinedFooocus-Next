@@ -99,17 +99,9 @@ def find_camera(points, figure, size=384):
 
 def points_of(source):
     """The corner points of a GLB's mesh, as its nodes place them."""
-    from ruinedfooocus.features.generation.mesh_tools_pipeline import _read_glb
+    from ruinedfooocus.core import mesh_export
 
-    document, binary = _read_glb(Path(source).read_bytes())
-    found = []
-    for mesh in document["meshes"]:
-        for part in mesh["primitives"]:
-            accessor = document["accessors"][part["attributes"]["POSITION"]]
-            view = document["bufferViews"][accessor["bufferView"]]
-            start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
-            found.append(np.frombuffer(binary, "<f4", accessor["count"] * 3, start).reshape(-1, 3))
-    return np.concatenate(found)
+    return np.concatenate([part.positions for part in mesh_export.read(source).primitives])
 
 
 def beyond_edge(picture, figure, inset=3):

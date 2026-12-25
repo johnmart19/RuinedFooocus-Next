@@ -28,6 +28,11 @@ VIEWS = {
     "iso": (45.0, 30.0),
 }
 RESOLUTIONS = ("1024", "2048", "4096")
+MATERIALS_NOTE = (
+    "This model has several materials. Only the textures of the first one were kept, on every part."
+)
+# What Sculta can do in place of ComfyUI's nodes.
+SCULTA_TOOLS = ("decimate", "unwrap", "render")
 SHADING = {"texture": "auto", "clay": "solid", "normal": "normal", "depth": "depth"}
 # Get3DComponents accepts these mesh formats. The percentage control also
 # needs a triangle count, which mesh_triangles can read only for GLB, OBJ and STL.
@@ -467,11 +472,10 @@ def colours(path) -> str | None:
     """What a mesh file's colours are: "pbr" (base-colour and metallic-roughness
     images), "texture" (a base-colour image), "vertex" (per-vertex colours) or None."""
     path = Path(path)
-    if path.suffix.lower() == ".glb":
-        read = _read_glb(path.read_bytes())
-        if read is None:
+    if path.suffix.lower() in (".glb", ".gltf"):
+        document = _document(path)
+        if document is None:
             return None
-        document, _ = read
         maps = [
             material.get("pbrMetallicRoughness") or {}
             for material in document.get("materials") or []
@@ -490,6 +494,33 @@ def colours(path) -> str | None:
         with path.open("rb") as f:
             return "vertex" if b"property uchar red" in f.read(4096) else None
     return None
+
+
+def _document(path):
+    """The JSON of a GLB or glTF file, or None when it is not one."""
+    import json
+
+    path = Path(path)
+    if path.suffix.lower() == ".gltf":
+        try:
+            document = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            return None
+        return document if isinstance(document, dict) else None
+    read = _read_glb(path.read_bytes()) if path.suffix.lower() == ".glb" else None
+    return read[0] if read else None
+
+
+def loses_materials(path) -> bool:
+    """Whether ComfyUI's mesh nodes would change a model's look: they merge its parts and
+    keep the material of the first."""
+    document = _document(path) or {}
+    used = {
+        primitive.get("material")
+        for mesh in document.get("meshes") or []
+        for primitive in mesh.get("primitives") or []
+    }
+    return len(used) > 1 and plain_material(path) is None
 
 
 def _read_glb(data):
@@ -570,10 +601,8 @@ def strip_textures(path):
 def plain_material(path):
     """The colour, metalness and roughness every material of an untextured GLB shares, or
     None. ComfyUI's mesh nodes merge the materials and drop a colour that is no texture."""
-    path = Path(path)
-    read = _read_glb(path.read_bytes()) if path.suffix.lower() == ".glb" else None
     looks = []
-    for material in (read[0].get("materials") or []) if read else []:
+    for material in (_document(path) or {}).get("materials") or []:
         pbr = material.get("pbrMetallicRoughness") or {}
         if "baseColorTexture" in pbr or "baseColorFactor" not in pbr:
             return None
@@ -612,6 +641,121 @@ def clay_material(path, look=None):
         _write_glb(path, document, binary)
 
 
+def bake_transforms(path):
+    """Write a GLB's parts where its nodes place them, each under a node of its own that
+    moves nothing. Models from Blender or Sketchfab are often stored lying down or in
+    centimetres, and a node stands them up; what reads the points alone, or gives the mesh
+    a skeleton (glTF then ignores its node), needs them in place. Files with every node at
+    rest stay as they are."""
+    import numpy as np
+
+    from ruinedfooocus.core import mesh_export
+
+    path = Path(path)
+    read = _read_glb(path.read_bytes())
+    if read is None:
+        return
+    document, binary = read
+    accessors = document.get("accessors") or []
+    placed = mesh_export.placements(document)
+
+    def at_rest(primitive):
+        accessor = accessors[primitive["attributes"]["POSITION"]]
+        view = document["bufferViews"][accessor["bufferView"]] if "bufferView" in accessor else {}
+        return (
+            primitive.get("mode", 4) == 4
+            and accessor.get("componentType") == 5126
+            and "bufferView" in accessor
+            and view.get("byteStride", 12) == 12
+        )
+
+    if len({mesh for mesh, _, _ in placed}) == len(placed) and all(
+        np.allclose(world, np.eye(4), atol=1e-6)
+        and all(
+            at_rest(primitive)
+            for primitive in document["meshes"][mesh].get("primitives") or []
+            if "POSITION" in (primitive.get("attributes") or {})
+        )
+        for mesh, world, _ in placed
+    ):
+        return
+    reader = mesh_export.Reader(path)
+    buffer = bytearray(binary)
+
+    def store(values, kind):
+        buffer.extend(b"\0" * (-len(buffer) % 4))
+        raw = np.ascontiguousarray(values)
+        document["bufferViews"].append(
+            {"buffer": 0, "byteOffset": len(buffer), "byteLength": raw.nbytes}
+        )
+        buffer.extend(raw.tobytes())
+        entry = {
+            "bufferView": len(document["bufferViews"]) - 1,
+            "componentType": 5126 if raw.dtype.kind == "f" else 5125,
+            "count": len(raw),
+            "type": kind,
+        }
+        if kind == "VEC3" and len(raw):
+            entry["min"], entry["max"] = raw.min(0).tolist(), raw.max(0).tolist()
+        accessors.append(entry)
+        return len(accessors) - 1
+
+    meshes, nodes = [], []
+    for index, world, name in placed:
+        linear = world[:3, :3]
+        mirrored = np.linalg.det(linear) < 0
+        turned = np.linalg.inv(linear).T if abs(np.linalg.det(linear)) > 1e-12 else linear
+
+        def directions(accessor, matrix):
+            values = reader.accessor(accessor).astype(np.float64)
+            moved = values[:, :3] @ matrix.T
+            length = np.linalg.norm(moved, axis=1, keepdims=True)
+            return moved / np.where(length == 0, 1.0, length), values[:, 3:]
+
+        mesh = {key: value for key, value in document["meshes"][index].items() if key != "weights"}
+        parts = []
+        for primitive in mesh.get("primitives") or []:
+            attributes = dict(primitive.get("attributes") or {})
+            if "POSITION" not in attributes:
+                continue
+            points = reader.accessor(attributes["POSITION"]).astype(np.float64)
+            corners = (
+                reader.accessor(primitive["indices"]).reshape(-1).astype(np.int64)
+                if "indices" in primitive
+                else np.arange(len(points))
+            )
+            faces = mesh_export.triangles(corners, int(primitive.get("mode", 4)))
+            if faces is None or not len(faces):
+                continue  # Points and lines have no surface.
+            part = {k: v for k, v in primitive.items() if k not in ("targets", "mode")}
+            if mirrored:
+                faces = faces[:, [0, 2, 1]]
+            if mirrored or primitive.get("mode", 4) != 4:
+                part["indices"] = store(faces.reshape(-1).astype("<u4"), "SCALAR")
+            attributes["POSITION"] = store((points @ linear.T + world[:3, 3]).astype("<f4"), "VEC3")
+            if "NORMAL" in attributes:
+                normals, _ = directions(attributes["NORMAL"], turned)
+                attributes["NORMAL"] = store(normals.astype("<f4"), "VEC3")
+            if "TANGENT" in attributes:
+                along, side = directions(attributes["TANGENT"], linear)
+                side = -side if mirrored else side
+                attributes["TANGENT"] = store(np.hstack([along, side]).astype("<f4"), "VEC4")
+            part["attributes"] = attributes
+            parts.append(part)
+        if parts:
+            nodes.append({"mesh": len(meshes), **({"name": name} if name else {})})
+            meshes.append({**mesh, "primitives": parts})
+    if not meshes:
+        raise mesh_export.MeshExportError("This model has no triangles to export.")
+    # Skeletons, animations and cameras belong to the nodes that are gone.
+    for key in ("skins", "animations", "cameras"):
+        document.pop(key, None)
+    document["accessors"], document["meshes"], document["nodes"] = accessors, meshes, nodes
+    document["scene"], document["scenes"] = 0, [{"nodes": list(range(len(nodes)))}]
+    document["buffers"] = [{"byteLength": len(buffer)}]
+    _write_glb(path, document, bytes(buffer))
+
+
 def _is_closed_primitive(positions, indices) -> bool:
     """Whether every edge on the welded vertex set is shared by at least two triangles."""
     import numpy as np
@@ -638,6 +782,8 @@ def finalize_game_glb(
     import numpy as np
 
     path = Path(path)
+    if ground_pivot or target_height > 0.0:
+        bake_transforms(path)
     read = _read_glb(path.read_bytes())
     if read is None:
         return
@@ -732,6 +878,15 @@ def finalize_game_glb(
         _write_glb(path, document, bytes(buf))
 
 
+def _place(path, name, values):
+    """The size and origin asked for, whichever engine made the mesh."""
+    finalize_game_glb(
+        path,
+        ground_pivot=_bool(values, "ground_pivot", name == "decimate"),
+        target_height=_number(values, "height_m", 0.0, 0.0, 100.0),
+    )
+
+
 def _stitch(paths):
     """Four views as one 2 x 2 picture, in orbit order (front, right, back, left)."""
     from PIL import Image
@@ -746,9 +901,12 @@ def _stitch(paths):
     return sheet
 
 
-def _sculta_options(name, values) -> dict:
-    """The same request in the fallback's terms."""
+def _sculta_options(name, values, triangles=None) -> dict:
+    """The same request in the fallback's terms; ``triangles``: how many the source has."""
     if name == "decimate":
+        target = int(_number(values, "target_triangles", 0, 0, 50_000_000, int))
+        if target and triangles:  # Sculta takes a share, not a number.
+            return {"percent": round(min(max(100 * target / triangles, 1), 99), 2)}
         return {"percent": values.get("percent", 25)}
     if name == "unwrap":
         resolution = int(str(values.get("resolution") or "2048"))
@@ -764,6 +922,8 @@ def _sculta_opens(source, name="render", values=None) -> bool:
     from ruinedfooocus.backends.sculta import runner, runtime
 
     values = values or {}
+    if name not in SCULTA_TOOLS:
+        return False
     if name in ("decimate", "unwrap") and _bool(values, "bake", True):
         return False
     if name == "decimate" and _bool(values, "repair", False):
@@ -968,6 +1128,19 @@ class pipeline:
             files = run(prompt, outputs)
         if not files:
             raise RuntimeError("ComfyUI wrote no result.")
+        shows_colours = (
+            str(values.get("shading") or "texture") == "texture"
+            if name == "render"
+            else _bool(values, "bake", True)
+        )
+        if shows_colours and loses_materials(source):
+            gen_data[NOTE_KEY] = MATERIALS_NOTE
+            log.warning("%s", MATERIALS_NOTE)
+            if gen_data.get("task_id") is not None:
+                import ruinedfooocus.app.async_worker as worker
+
+                # Shown with the result, not only while it is made.
+                worker.add_result(gen_data["task_id"], "text", MATERIALS_NOTE)
         if name == "render":
             return [_stitch(sorted(files))]
         path = Path(files[0])
@@ -975,11 +1148,7 @@ class pipeline:
             # New UVs without a bake: ComfyUI's copy of the old texture no longer fits.
             strip_textures(path)
         clay_material(path, None if textured else plain_material(source))
-        finalize_game_glb(
-            path,
-            ground_pivot=_bool(values, "ground_pivot", name == "decimate"),
-            target_height=_number(values, "height_m", 0.0, 0.0, 100.0),
-        )
+        _place(path, name, values)
         return [media_files.MediaResult(path, "3d", media_files.mesh_info(path))]
 
     def _sculta(self, name, source, values, gen_data):
@@ -991,11 +1160,12 @@ class pipeline:
 
         folder = Path(tempfile.gettempdir()) / "rf-mesh-tools"
         folder.mkdir(parents=True, exist_ok=True)
+        triangles = mesh_triangles(source) if name == "decimate" else None
         try:
             result = runner.run(
                 name,
                 source,
-                _sculta_options(name, values),
+                _sculta_options(name, values, triangles),
                 run_id=f"job-{gen_data.get('task_id', uuid.uuid4().hex)}",
                 target_for=lambda suffix: folder / f"{uuid.uuid4().hex}{suffix}",
                 cancelled=_stop_check(gen_data),
@@ -1011,4 +1181,9 @@ class pipeline:
                 picture = image.convert("RGB")
             path.unlink(missing_ok=True)
             return [picture]
+        try:
+            _place(path, name, values)
+        except BaseException:
+            path.unlink(missing_ok=True)
+            raise
         return [media_files.MediaResult(path, "3d", media_files.mesh_info(path))]

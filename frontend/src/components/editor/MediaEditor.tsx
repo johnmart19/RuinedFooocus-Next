@@ -301,8 +301,11 @@ export function MediaEditor({
       const next = await apiFetch<JobRecord>(`/api/v1/generation/jobs/${id}`);
       setJob(next);
       // A failure is shown in the result panel (and once by the app's job toast).
-    } catch {
-      /* next interval retries */
+    } catch (err) {
+      // A restarted server knows no earlier job: without an end, Run would never come back.
+      // Anything else is tried again at the next interval.
+      if (job?.job_id === id && (err as { status?: number })?.status === 404)
+        setJob({ ...job, status: "failed", error: t("This job is no longer available.") });
     }
   });
   const jobId = job?.job_id;
@@ -510,7 +513,10 @@ export function MediaEditor({
   };
 
   const results = job?.status === "completed" ? job.images || [] : [];
-  const transcript = job?.status === "completed" ? (job.text || "").trim() : "";
+  // Text from a 3D tool is a note about its result, in the app's own words.
+  const meshTool = /^(mesh|sculta):/.test(jobRow?.template ?? "");
+  const said = job?.status === "completed" ? (job.text || "").trim() : "";
+  const transcript = meshTool && said ? t(said) : said;
   const transcribed = jobRow?.tasks[0] === "Speech Recognition";
   const cues = transcript && transcribed ? subtitleCues(job?.details) : [];
   const timesOption = jobRow?.options.find((option) => option.name === "return_timestamps");
@@ -645,7 +651,7 @@ export function MediaEditor({
           <section className="rf-panel rounded-xl p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="rf-heading">
-                {jobRow && isScultaTemplate(jobRow.template)
+                {jobRow && meshTool
                   ? `${t("Result")} · ${t(jobRow.title)}`
                   : jobRow?.tasks[0] === "Speech Recognition" ||
                       !jobRow?.template.startsWith("audiocpp:")

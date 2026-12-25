@@ -144,6 +144,8 @@ export const ChatPage: React.FC = () => {
   const [voiceMode, setVoiceMode] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const recordingRef = useRef<Recording | null>(null);
+  // The question to the browser for the microphone that is still open, if any.
+  const askingRef = useRef<symbol | null>(null);
   const speechRunRef = useRef(0);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const voiceModeRef = useRef(false);
@@ -944,15 +946,23 @@ export const ChatPage: React.FC = () => {
       return;
     }
     setSpeaking(true);
+    // The part made ahead; its failure is told when its turn comes.
+    let next: Promise<string> | null = null;
+    const fetchNext = (part: string) => {
+      next = fetchSpeech(part);
+      next.catch(() => {});
+      return next;
+    };
     try {
-      let next = fetchSpeech(parts[0]);
+      let coming = fetchNext(parts[0]);
       for (let index = 0; index < parts.length; index++) {
-        const url = await next;
+        const url = await coming;
+        next = null;
         if (run !== speechRunRef.current) {
           URL.revokeObjectURL(url);
           return;
         }
-        if (index + 1 < parts.length) next = fetchSpeech(parts[index + 1]);
+        if (index + 1 < parts.length) coming = fetchNext(parts[index + 1]);
         await new Promise<void>((resolve) => {
           const audio = new Audio(url);
           audioRef.current = audio;
@@ -971,6 +981,11 @@ export const ChatPage: React.FC = () => {
         }),
       );
     } finally {
+      // Stopped before the part made ahead was played.
+      void (next as Promise<string> | null)?.then(
+        (url) => URL.revokeObjectURL(url),
+        () => {},
+      );
       if (run === speechRunRef.current) {
         setSpeaking(false);
         audioRef.current = null;
@@ -980,8 +995,12 @@ export const ChatPage: React.FC = () => {
   };
 
   const startListening = async () => {
-    if (recordingRef.current) return;
+    // One recording at a time, also while the browser asks for the microphone: a second one
+    // would leave the first on, with nothing to stop it.
+    if (recordingRef.current || askingRef.current) return;
     stopSpeaking();
+    const asking = Symbol("microphone");
+    askingRef.current = asking;
     try {
       const started = await startRecording({
         onLevel: setMicLevel,
@@ -990,13 +1009,14 @@ export const ChatPage: React.FC = () => {
         onSilence: () => void finishListening(),
         maxMs: 120000,
       });
-      if (useAppStore.getState().activeTab !== "chat") {
-        started.cancel(); // Left while the browser asked for the microphone.
+      if (askingRef.current !== asking || useAppStore.getState().activeTab !== "chat") {
+        started.cancel(); // Switched off, or left, while the browser asked.
         return;
       }
       recordingRef.current = started;
       setRecording(true);
     } catch (error) {
+      if (askingRef.current !== asking) return;
       voiceModeRef.current = false;
       setVoiceMode(false);
       pushToast(
@@ -1005,6 +1025,8 @@ export const ChatPage: React.FC = () => {
           reason: error instanceof Error ? error.message : String(error),
         }),
       );
+    } finally {
+      if (askingRef.current === asking) askingRef.current = null;
     }
   };
 
@@ -1059,6 +1081,7 @@ export const ChatPage: React.FC = () => {
     else hush();
   };
   const hush = () => {
+    askingRef.current = null;
     recordingRef.current?.cancel();
     recordingRef.current = null;
     setRecording(false);

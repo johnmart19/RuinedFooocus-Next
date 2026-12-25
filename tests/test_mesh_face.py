@@ -76,6 +76,33 @@ class MeshFaceTests(unittest.TestCase):
         self.assertEqual(found, [parts[0], b"A LONGER NEW COLOUR", parts[2]])
         self.assertEqual(result["images"][0]["mimeType"], "image/png")
 
+    def test_a_webp_colour_picture_is_replaced_by_a_png(self):
+        webp = "EXT_texture_webp"
+        document = {
+            "buffers": [{"byteLength": 8}],
+            "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 8}],
+            "images": [{"bufferView": 0, "mimeType": "image/webp"}],
+            "textures": [{"extensions": {webp: {"source": 0}}}],
+            "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}],
+            "extensionsUsed": [webp],
+            "extensionsRequired": [webp],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            source, target = Path(folder, "a.glb"), Path(folder, "b.glb")
+            picture = Path(folder, "new.png")
+            picture.write_bytes(b"NEW")
+            _write_glb(source, document, b"OLDWEBP!")
+            self.assertTrue(mesh_face.has_texture(source))
+            mesh_face.with_texture(source, picture, target)
+            result, _ = _read_glb(target.read_bytes())
+            # A picture no reader here opens (KTX2) is no colour picture.
+            document["textures"] = [{"extensions": {"KHR_texture_basisu": {"source": 0}}}]
+            _write_glb(source, document, b"OLDKTX2!")
+            self.assertFalse(mesh_face.has_texture(source))
+        self.assertEqual(result["textures"], [{"source": 0}])
+        self.assertNotIn("extensionsUsed", result)
+        self.assertNotIn("extensionsRequired", result)
+
 
 if __name__ == "__main__":
     unittest.main()

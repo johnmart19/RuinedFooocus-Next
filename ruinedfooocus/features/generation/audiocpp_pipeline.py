@@ -458,8 +458,6 @@ class pipeline:
             # Files the model exported (a voice state, a speaker embedding) are named
             # with the result, so they can be picked as inputs later.
             saved = [f"Saved {path.name} in {path.parent}" for path in exports if path.is_file()]
-            if saved:
-                gen_data["audiocpp_exports"] = [str(path) for path in exports if path.is_file()]
             combined = "\n\n".join(part for part in (text, "\n".join(saved)) if part)
             if combined:
                 worker.add_result(gen_data["task_id"], "text", combined)
@@ -721,7 +719,6 @@ class pipeline:
             found = server.details(result, _wav_rate(wav_source) if wav_source else None)
             if found:
                 worker.add_result(gen_data["task_id"], "details", found)
-                gen_data["audiocpp_details"] = found
             if settings["output"] == "text":
                 text = server.readable(result.get("text"), found)
                 if not text:

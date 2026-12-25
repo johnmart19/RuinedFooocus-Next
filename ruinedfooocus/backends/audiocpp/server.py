@@ -18,6 +18,7 @@ import threading
 import time
 import uuid
 import wave
+from fractions import Fraction
 from pathlib import Path
 
 from ruinedfooocus.backends.audiocpp import models, runtime
@@ -456,11 +457,13 @@ def to_wav(
                 wav_out.setnchannels(channels)
                 wav_out.setsampwidth(2)
                 wav_out.setframerate(sample_rate)
+                # The samples alone: a frame's buffer is longer (FFmpeg pads it), and the
+                # padding would be a short silence after every frame.
                 for frame in container.decode(stream):
                     for out_frame in resampler.resample(frame):
-                        wav_out.writeframes(bytes(out_frame.planes[0]))
+                        wav_out.writeframes(out_frame.to_ndarray().tobytes())
                 for out_frame in resampler.resample(None):
-                    wav_out.writeframes(bytes(out_frame.planes[0]))
+                    wav_out.writeframes(out_frame.to_ndarray().tobytes())
         tmp.replace(target)
         return target, True
     except Exception:
@@ -698,7 +701,9 @@ def save_video(result: dict, out: Path, audio: Path | None = None) -> Path:
     source = None
     try:
         with av.open(str(out), mode="w") as container:
-            video = container.add_stream("libx264", rate=round(fps))
+            # The rate as a fraction: 12.5 or 23.976 rounded would change the length.
+            frames_a_second = Fraction(fps).limit_denominator(1001)
+            video = container.add_stream("libx264", rate=frames_a_second)
             video.width, video.height = width + width % 2, height + height % 2
             video.pix_fmt = "yuv420p"
             sound = None

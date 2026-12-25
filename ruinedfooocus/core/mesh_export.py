@@ -87,6 +87,8 @@ class Material:
     metal_rough_image: int | None = None
     normal_image: int | None = None
     emissive_image: int | None = None
+    # glTF reads the alpha of an "OPAQUE" material as 1, whatever its texture holds.
+    alpha_mode: str = "OPAQUE"
 
 
 @dataclass
@@ -178,7 +180,8 @@ def _matrix(node):
     return translation @ rotation @ scale
 
 
-def _triangles(indices, mode):
+def triangles(indices, mode):
+    """The (N, 3) corner indices of a primitive, or None for points and lines."""
     import numpy as np
 
     if mode == 4:
@@ -199,7 +202,9 @@ def _triangles(indices, mode):
     return None
 
 
-class _Reader:
+class Reader:
+    """The parts of a GLB or glTF file as numpy arrays."""
+
     def __init__(self, path: Path):
         self.path = path
         self.document, binary = _read_container(path)
@@ -293,32 +298,9 @@ def _texture_image(document, info):
     return source
 
 
-def read(path) -> Document:
-    """The model's triangles in world space (node transforms applied), materials and
-    images."""
+def placements(gltf) -> list:
+    """(mesh index, world matrix, node name) of every mesh the scene shows."""
     import numpy as np
-
-    path = Path(path)
-    reader = _Reader(path)
-    gltf = reader.document
-    result = Document()
-    for index, material in enumerate(gltf.get("materials") or []):
-        pbr = material.get("pbrMetallicRoughness") or {}
-        result.materials.append(
-            Material(
-                name=_safe_name(material.get("name") or f"material_{index}"),
-                base_color=tuple(pbr.get("baseColorFactor", (1.0, 1.0, 1.0, 1.0))),
-                metallic=float(pbr.get("metallicFactor", 1.0)),
-                roughness=float(pbr.get("roughnessFactor", 1.0)),
-                emissive=tuple(material.get("emissiveFactor", (0.0, 0.0, 0.0))),
-                base_image=_texture_image(gltf, pbr.get("baseColorTexture")),
-                metal_rough_image=_texture_image(gltf, pbr.get("metallicRoughnessTexture")),
-                normal_image=_texture_image(gltf, material.get("normalTexture")),
-                emissive_image=_texture_image(gltf, material.get("emissiveTexture")),
-            )
-        )
-    for index in range(len(gltf.get("images") or [])):
-        result.images.append(reader.image(index))
 
     nodes = gltf.get("nodes") or []
     scenes = gltf.get("scenes") or []
@@ -342,9 +324,39 @@ def read(path) -> Document:
         stack.extend((child, world) for child in node.get("children") or [])
     if not nodes:
         placed = [(index, np.eye(4), None) for index in range(len(gltf.get("meshes") or []))]
+    return placed
+
+
+def read(path) -> Document:
+    """The model's triangles in world space (node transforms applied), materials and
+    images."""
+    import numpy as np
+
+    path = Path(path)
+    reader = Reader(path)
+    gltf = reader.document
+    result = Document()
+    for index, material in enumerate(gltf.get("materials") or []):
+        pbr = material.get("pbrMetallicRoughness") or {}
+        result.materials.append(
+            Material(
+                name=_safe_name(material.get("name") or f"material_{index}"),
+                base_color=tuple(pbr.get("baseColorFactor", (1.0, 1.0, 1.0, 1.0))),
+                metallic=float(pbr.get("metallicFactor", 1.0)),
+                roughness=float(pbr.get("roughnessFactor", 1.0)),
+                emissive=tuple(material.get("emissiveFactor", (0.0, 0.0, 0.0))),
+                base_image=_texture_image(gltf, pbr.get("baseColorTexture")),
+                metal_rough_image=_texture_image(gltf, pbr.get("metallicRoughnessTexture")),
+                normal_image=_texture_image(gltf, material.get("normalTexture")),
+                emissive_image=_texture_image(gltf, material.get("emissiveTexture")),
+                alpha_mode=str(material.get("alphaMode") or "OPAQUE"),
+            )
+        )
+    for index in range(len(gltf.get("images") or [])):
+        result.images.append(reader.image(index))
 
     meshes = gltf.get("meshes") or []
-    for mesh_index, world, node_name in placed:
+    for mesh_index, world, node_name in placements(gltf):
         mesh = meshes[mesh_index]
         linear = world[:3, :3]
         normal_matrix = np.linalg.inv(linear).T if abs(np.linalg.det(linear)) > 1e-12 else linear
@@ -360,7 +372,7 @@ def read(path) -> Document:
                 indices = reader.accessor(primitive["indices"]).reshape(-1).astype(np.int64)
             else:
                 indices = np.arange(len(positions), dtype=np.int64)
-            faces = _triangles(indices, int(primitive.get("mode", 4)))
+            faces = triangles(indices, int(primitive.get("mode", 4)))
             if faces is None or not len(faces):
                 continue  # Points and lines have no surface to export.
             if flipped:
@@ -421,7 +433,7 @@ def _channel_png(data: bytes, channel: int) -> bytes:
     from PIL import Image
 
     with Image.open(io.BytesIO(data)) as image:
-        band = image.convert("RGB").getchannel(channel)
+        band = image.convert("RGBA").getchannel(channel)
         buffer = io.BytesIO()
         band.save(buffer, format="PNG")
     return buffer.getvalue()
@@ -432,6 +444,10 @@ def _rows(array, fmt: str) -> str:
         return ""
     template = fmt + "\n"
     return "".join(template % tuple(row) for row in array.tolist())
+
+
+def _no_material(model: Document, primitive: Primitive) -> bool:
+    return primitive.material is None or primitive.material >= len(model.materials)
 
 
 def write_obj(model: Document, stem: str) -> dict[str, bytes]:
@@ -454,11 +470,26 @@ def write_obj(model: Document, stem: str) -> dict[str, bytes]:
             images[key] = name
         return images[key]
 
+    # An MTL finds a material by its name, which glTF allows several to share; a part
+    # without one would take the material of the part before it.
+    names: list[str] = []
+    materials = list(model.materials)
+    if materials and any(_no_material(model, primitive) for primitive in model.primitives):
+        materials.append(Material(name="no_material", metallic=0.0))
+    for material in materials:
+        name, number = material.name, 2
+        while name in names:
+            name, number = f"{material.name}_{number}", number + 1
+        names.append(name)
+
     mtl = []
-    for material in model.materials:
+    for name, material in zip(names, materials, strict=True):
         r, g, b, a = (list(material.base_color) + [1.0] * 4)[:4]
+        opaque = material.alpha_mode == "OPAQUE"
+        if opaque:
+            a = 1.0
         lines = [
-            f"newmtl {material.name}",
+            f"newmtl {name}",
             f"Kd {r:.6f} {g:.6f} {b:.6f}",
             "Ka 0 0 0",
             "Ks 0 0 0",
@@ -470,8 +501,9 @@ def write_obj(model: Document, stem: str) -> dict[str, bytes]:
         ]
         if material.base_image is not None:
             lines.append(f"map_Kd {image(material.base_image)}")
-            if a < 1.0 or model.images[material.base_image][1] == "image/png":
-                lines.append(f"map_d {image(material.base_image)}")
+            if not opaque:
+                # The alpha as grey: programs read this map's brightness.
+                lines.append(f"map_d {image(material.base_image, 3, '_alpha')}")
         if material.metal_rough_image is not None:
             # glTF packs roughness in green and metalness in blue.
             lines.append(f"map_Pr {image(material.metal_rough_image, 1, '_roughness')}")
@@ -501,8 +533,9 @@ def write_obj(model: Document, stem: str) -> dict[str, bytes]:
             parts.append(_rows(uv, "vt %.6f %.6f"))
         if has_normal:
             parts.append(_rows(primitive.normals, "vn %.6f %.6f %.6f"))
-        if primitive.material is not None and primitive.material < len(model.materials):
-            parts.append(f"usemtl {model.materials[primitive.material].name}\n")
+        if names:
+            own = -1 if _no_material(model, primitive) else primitive.material
+            parts.append(f"usemtl {names[own]}\n")
         faces = primitive.faces
         columns = [faces + v_offset]
         if has_uv:

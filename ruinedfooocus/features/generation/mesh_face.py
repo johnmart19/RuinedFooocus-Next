@@ -212,14 +212,20 @@ def redraw_graph(model_file, view, mask_file, drawing, drawing_outputs, size=819
     return prompt, ["face:save"]
 
 
+def _picture_of(texture):
+    """The index of a glTF texture's picture; a WebP one is named by an extension."""
+    webp = (texture.get("extensions") or {}).get("EXT_texture_webp") or {}
+    return texture.get("source", webp.get("source"))
+
+
 def _texture_view(document):
-    """The buffer view of the model's one colour picture."""
+    """The model's one colour picture and its buffer view."""
     images = {
-        document["textures"][texture["index"]].get("source")
+        _picture_of(document["textures"][texture["index"]])
         for material in document.get("materials") or []
         if (texture := (material.get("pbrMetallicRoughness") or {}).get("baseColorTexture"))
     }
-    if len(images) != 1:
+    if len(images) != 1 or None in images:
         return None
     image = document["images"][images.pop()]
     return (image, image["bufferView"]) if "bufferView" in image else None
@@ -244,8 +250,29 @@ def with_texture(source, texture, target):
         view["byteOffset"], view["byteLength"] = len(packed), len(data)
         packed += data + b"\0" * (-len(data) % 4)
     image["mimeType"] = "image/png"
+    _name_as_png(document, document["images"].index(image))
     document["buffers"][0]["byteLength"] = len(packed)
     _write_glb(Path(target), document, bytes(packed))
+
+
+def _name_as_png(document, picture):
+    """Textures that show the new picture name it directly: the WebP extension is only for
+    WebP, and goes from the file's list when nothing uses it any more."""
+    webp = "EXT_texture_webp"
+    textures = document.get("textures") or []
+    for texture in textures:
+        if _picture_of(texture) == picture and webp in (texture.get("extensions") or {}):
+            texture["source"] = picture
+            del texture["extensions"][webp]
+            if not texture["extensions"]:
+                del texture["extensions"]
+    if any(webp in (texture.get("extensions") or {}) for texture in textures):
+        return
+    for key in ("extensionsUsed", "extensionsRequired"):
+        if webp in (document.get(key) or []):
+            document[key].remove(webp)
+            if not document[key]:
+                del document[key]
 
 
 def texture_size(source):

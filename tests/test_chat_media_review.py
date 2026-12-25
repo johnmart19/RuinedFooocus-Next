@@ -54,6 +54,31 @@ class MeshViewTests(unittest.TestCase):
 
 
 class VideoStripTests(unittest.TestCase):
+    def test_only_the_frames_shown_are_kept(self):
+        import av
+
+        from ruinedfooocus.core import media_files
+        from ruinedfooocus.features.chat import media_review
+
+        with tempfile.TemporaryDirectory() as folder:
+            clip = Path(folder) / "clip.mp4"
+            with av.open(str(clip), "w") as out:
+                stream = out.add_stream("libx264", rate=24)
+                stream.width, stream.height, stream.pix_fmt = 64, 48, "yuv420p"
+                for index in range(40):
+                    shade = np.full((48, 64, 3), index * 6, np.uint8)
+                    out.mux(stream.encode(av.VideoFrame.from_ndarray(shade, format="rgb24")))
+                out.mux(stream.encode(None))
+            with patch.object(
+                media_files, "upright_image", side_effect=media_files.upright_image
+            ) as made:
+                strip = np.asarray(media_review.video_strip(clip))
+        self.assertEqual(made.call_count, 3)
+        middle = strip[strip.shape[0] // 2]
+        for place, index in enumerate((4, 20, 36)):
+            column = place * (media_review.VIEW + 8) + 100
+            self.assertAlmostEqual(int(middle[column, 0]), index * 6, delta=8)
+
     def test_three_frames_side_by_side(self):
         import av
 

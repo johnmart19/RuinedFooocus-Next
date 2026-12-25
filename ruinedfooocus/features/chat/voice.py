@@ -415,10 +415,15 @@ def _latin_language(words, main):
     return main if main in _LATIN_WORDS else "en"
 
 
+# A sentence ends at a mark with a space or nothing after it: the dots of 3.50, of a version
+# and of an address belong to their words. Chinese and Japanese marks need no space.
+_SENTENCE = re.compile(r".+?(?:[.!?]+[\"”»')\]]*(?=\s|$)|[。！？]+|$)\s*", re.S)
+
+
 def language_runs(text, main="en"):
     """[(language, text)] of a reply: per sentence, runs of one script, Latin runs
     told apart by letters and common words, Cyrillic Ukrainian by і ї є ґ.
-    Punctuation, digits and spaces stay with the run they follow."""
+    Punctuation, digits and spaces stay with the run they follow, or begin the first one."""
     main = _base(main) or "en"
     # A Cyrillic sentence with no letter of its own ("Привет!") takes the language
     # the rest of the text shows, else the main one.
@@ -426,7 +431,7 @@ def language_runs(text, main="en"):
     russian, ukrainian = bool(re.search(r"[ыэъё]", lower)), bool(re.search(r"[іїєґ]", lower))
     cyrillic = "ru" if russian and not ukrainian else "uk" if ukrainian and not russian else None
     runs = []
-    for sentence in re.findall(r"[^.!?。！？]+[.!?。！？]*\s*", text) or [text]:
+    for sentence in _SENTENCE.findall(text) or [text]:
         for code, chunk in _sentence_runs(sentence, main, cyrillic):
             if runs and runs[-1][0] == code:
                 runs[-1] = (code, runs[-1][1] + " " + chunk)
@@ -447,9 +452,8 @@ def _sentence_runs(text, main, cyrillic=None):
         else:
             if pieces:
                 pieces[-1][2] += between
-            elif between.strip():
-                pieces.append(["other", [], between])
-            pieces.append([kind, [match.group()], match.group()])
+                between = ""
+            pieces.append([kind, [match.group()], between + match.group()])
         last = match.end()
     if pieces:
         pieces[-1][2] += text[last:]

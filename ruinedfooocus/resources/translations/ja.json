@@ -3596,5 +3596,7 @@
   "All sides": "すべての辺",
   "Not together with Hires Fix.": "Hires Fix とは併用できません。",
   "The edges fit together, for textures and wallpapers.": "端がつながるので、テクスチャや壁紙に使えます。",
-  "This model cannot make repeating patterns.": "このモデルは繰り返しパターンを作れません。"
+  "This model cannot make repeating patterns.": "このモデルは繰り返しパターンを作れません。",
+  "This model has several materials. Only the textures of the first one were kept, on every part.": "このモデルには複数のマテリアルがあります。最初のマテリアルのテクスチャだけが残り、すべての部分に使われています。",
+  "No installed font can write these characters: {characters}": "これらの文字を表示できるフォントがインストールされていません: {characters}"
 }

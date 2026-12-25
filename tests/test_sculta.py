@@ -372,6 +372,35 @@ class RunTests(unittest.TestCase):
             runner._SLOT.release()
 
 
+class FallbackResultTests(unittest.TestCase):
+    def test_the_fallback_keeps_the_number_height_and_origin_asked_for(self):
+        import numpy as np
+
+        from ruinedfooocus.core import mesh_export
+        from ruinedfooocus.features.generation import mesh_tools_pipeline as mt
+        from tests.test_mesh_tools import _parts_glb
+
+        asked = {}
+
+        def fake_run(action, source, options, *, target_for, **_kwargs):
+            asked.update(options)
+            return runner.RunResult(files=[_parts_glb(target_for(".glb"), [1])])
+
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "m.glb"
+            source.write_bytes(_glb(60_000))
+            values = {"target_triangles": 15_000, "bake": False, "height_m": 1.5}
+            with (
+                patch.object(runner, "run", side_effect=fake_run),
+                patch("tempfile.gettempdir", return_value=folder),
+            ):
+                [result] = mt.pipeline()._sculta("decimate", source, values, {})
+            points = mesh_export.read(result.path).primitives[0].positions
+        self.assertEqual(asked, {"percent": 25})
+        np.testing.assert_allclose(points.min(0), [-0.375, 0, 0], atol=1e-6)
+        self.assertAlmostEqual(float(points[:, 1].max()), 1.5, places=5)
+
+
 class ExecuteTests(unittest.TestCase):
     """The real process handling, with Python standing in for Sculta."""
 
@@ -514,6 +543,32 @@ class RouteTests(unittest.TestCase):
         )
         self.client = TestClient(app)
         self.headers = {"X-RF-Token": self.token}
+
+    def test_the_picture_of_a_step_file_stops_with_its_export(self):
+        runs = []
+
+        def fake_run(action, source, options, *, run_id="", target_for, locale=None):
+            runs.append((action, run_id))
+            if action == "render":
+                raise runner.ScultaError("Stopped.", 409)
+            target = Path(target_for(".step"))
+            target.parent.mkdir(parents=True)
+            target.write_bytes(b"step")
+            return runner.RunResult(files=[target], text="OK")
+
+        with (
+            patch.object(runner, "run", side_effect=fake_run),
+            patch.object(runtime, "installed", return_value={"tag": "v"}),
+        ):
+            response = self.client.post(
+                "/api/v1/sculta/run",
+                headers=self.headers,
+                json={"action": "export", "source": str(self.source), "run_id": "mine"},
+            )
+        # The export itself is kept.
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(runs, [("export", "mine"), ("render", "mine")])
+        self.assertTrue(Path(response.json()["images"][0]["path"]).is_file())
 
     def test_a_result_is_saved_with_its_settings_and_listed(self):
         def fake_run(action, source, options, *, run_id, target_for, locale):

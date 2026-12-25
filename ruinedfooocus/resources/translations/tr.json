@@ -3596,5 +3596,7 @@
   "All sides": "Tüm kenarlar",
   "Not together with Hires Fix.": "Hires Fix ile birlikte kullanılamaz.",
   "The edges fit together, for textures and wallpapers.": "Kenarlar birbirine uyar; dokular ve duvar kâğıtları için.",
-  "This model cannot make repeating patterns.": "Bu model tekrarlayan desen oluşturamaz."
+  "This model cannot make repeating patterns.": "Bu model tekrarlayan desen oluşturamaz.",
+  "This model has several materials. Only the textures of the first one were kept, on every part.": "Bu modelde birden fazla malzeme var. Yalnızca ilkinin dokuları korundu ve tüm parçalara uygulandı.",
+  "No installed font can write these characters: {characters}": "Yüklü hiçbir yazı tipi bu karakterleri yazamıyor: {characters}"
 }

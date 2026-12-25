@@ -1490,6 +1490,7 @@ def _process(gen_data):
                     "media_end_image_path",
                     "media_video_path",
                     "media_audio_path",
+                    "media_voice_path",
                     "media_model_path",
                 ):
                     if gen_data.get(key):

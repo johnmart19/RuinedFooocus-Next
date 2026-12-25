@@ -129,6 +129,53 @@ class MeshExportTests(unittest.TestCase):
         self.assertIn("f 1/1/1 2/2/2 3/3/3", obj)
         self.assertTrue(result["textures"])
 
+    def test_obj_materials_with_one_name_stay_apart(self):
+        flat = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], dtype=np.float64)
+        faces, uvs = np.array([[0, 1, 2]]), np.array([[0, 0], [1, 0], [0, 1]], dtype=np.float64)
+
+        def part(material):
+            return mesh_export.Primitive(flat, faces, uvs=uvs, material=material)
+
+        model = mesh_export.Document(
+            primitives=[part(0), part(1), part(None)],
+            materials=[
+                mesh_export.Material("Material", base_image=0),
+                mesh_export.Material("Material", base_image=1),
+            ],
+            images=[(_png("red"), "image/png"), (_png("blue"), "image/png")],
+        )
+        files = mesh_export.write_obj(model, "two")
+        mtl = files["two.mtl"].decode()
+        used = [
+            line.split()[1]
+            for line in files["two.obj"].decode().splitlines()
+            if line.startswith("usemtl")
+        ]
+        self.assertEqual(used, ["Material", "Material_2", "no_material"])
+        for name in used:
+            self.assertEqual(mtl.count(f"newmtl {name}\n"), 1)
+        own = mtl.split("newmtl Material_2\n")[1].split("newmtl")[0]
+        self.assertIn("map_Kd two_texture1.png", own)
+
+    def test_obj_is_see_through_only_where_the_model_is(self):
+        picture = Image.new("RGBA", (2, 1), (10, 10, 10, 255))
+        picture.putpixel((1, 0), (10, 10, 10, 0))
+        buffer = io.BytesIO()
+        picture.save(buffer, format="PNG")
+        flat = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], dtype=np.float64)
+        part = mesh_export.Primitive(flat, np.array([[0, 1, 2]]), uvs=flat[:, :2], material=0)
+        for mode in ("OPAQUE", "BLEND"):
+            material = mesh_export.Material("m", base_image=0, alpha_mode=mode)
+            model = mesh_export.Document([part], [material], [(buffer.getvalue(), "image/png")])
+            files = mesh_export.write_obj(model, "leaf")
+            mtl = files["leaf.mtl"].decode()
+            if mode == "OPAQUE":
+                self.assertNotIn("map_d", mtl)
+                continue
+            name = next(line for line in mtl.splitlines() if line.startswith("map_d")).split()[1]
+            alpha = Image.open(io.BytesIO(files[name]))
+            self.assertEqual([alpha.getpixel((x, 0)) for x in (0, 1)], [255, 0])
+
     def test_stl_and_ply(self):
         stl = mesh_export.export(self.glb, "stl", self.out)
         self.assertEqual(stl["path"].stat().st_size, 84 + 50 * 2)

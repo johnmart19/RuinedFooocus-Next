@@ -4,6 +4,7 @@ import { mediaUrl } from "@/api/client";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useI18n } from "@/i18n/useI18n";
 import { parseMidi, renderWav, scheduleSong, type MidiSong } from "@/lib/midi";
+import { useAppStore } from "@/stores/useAppStore";
 
 /** Play a MIDI result with a built-in synth, and save it as WAV. The synth is
  * simple (one tone for instruments, noise for drums): a sketch of the piece, not
@@ -11,6 +12,7 @@ import { parseMidi, renderWav, scheduleSong, type MidiSong } from "@/lib/midi";
 export function MidiPlayer({ url, filename }: { url: string; filename?: string }) {
   const { t } = useI18n();
   const actions = useResultActions();
+  const pushToast = useAppStore((s) => s.pushToast);
   const [song, setSong] = useState<{ url: string; song: MidiSong | null } | null>(null);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
@@ -69,6 +71,14 @@ export function MidiPlayer({ url, filename }: { url: string; filename?: string }
       const wav = await renderWav(current);
       const base = (filename || "music.mid").replace(/\.(mid|midi)$/i, "");
       await actions.saveBytes(wav, `${base}.wav`);
+    } catch (err) {
+      pushToast(
+        "error",
+        t("Could not convert to {format}: {reason}", {
+          format: "WAV",
+          reason: err instanceof Error ? err.message : String(err),
+        }),
+      );
     } finally {
       setRendering(false);
     }

@@ -87,9 +87,10 @@ def _publish(path: Path, parameters: dict) -> dict:
     }
 
 
-def _step_poster(path: Path, source: Path):
+def _step_poster(path: Path, source: Path, run_id: str):
     """The Library's picture of a STEP file, which the window cannot draw: Sculta's
-    isometric render of the mesh it was made from."""
+    isometric render of the mesh it was made from. Under the export's own id, so that
+    Stop ends it too; the exported file stays."""
     import ruinedfooocus.app.state as shared
     from ruinedfooocus.backends.sculta import runner
     from ruinedfooocus.core import media_files
@@ -103,6 +104,7 @@ def _step_poster(path: Path, source: Path):
             "render",
             source,
             {"view": "iso", "size": 512},
+            run_id=run_id,
             target_for=lambda suffix: poster.with_name(poster.stem + ".render.png"),
         ).files[0]
         from PIL import Image
@@ -145,7 +147,7 @@ def run_sculta(payload: ScultaRunRequest):
         raise HTTPException(error.status, str(error)) from error
     for path in result.files:
         if path.suffix.lower() in (".step", ".stp"):
-            _step_poster(path, source)
+            _step_poster(path, source, run_id)
     tag = (runtime.installed() or {}).get("tag")
     parameters = {
         "Prompt": "",

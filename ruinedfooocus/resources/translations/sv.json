@@ -3596,5 +3596,7 @@
   "All sides": "Alla sidor",
   "Not together with Hires Fix.": "Inte tillsammans med Hires Fix.",
   "The edges fit together, for textures and wallpapers.": "Kanterna passar ihop, för texturer och bakgrunder.",
-  "This model cannot make repeating patterns.": "Den här modellen kan inte skapa upprepade mönster."
+  "This model cannot make repeating patterns.": "Den här modellen kan inte skapa upprepade mönster.",
+  "This model has several materials. Only the textures of the first one were kept, on every part.": "Den här modellen har flera material. Bara det första materialets texturer behölls, på alla delar.",
+  "No installed font can write these characters: {characters}": "Inget installerat typsnitt kan skriva dessa tecken: {characters}"
 }

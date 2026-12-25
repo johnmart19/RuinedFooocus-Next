@@ -3596,5 +3596,7 @@
   "All sides": "Alle zijden",
   "Not together with Hires Fix.": "Niet samen met Hires Fix.",
   "The edges fit together, for textures and wallpapers.": "De randen sluiten op elkaar aan, voor texturen en achtergronden.",
-  "This model cannot make repeating patterns.": "Dit model kan geen herhalende patronen maken."
+  "This model cannot make repeating patterns.": "Dit model kan geen herhalende patronen maken.",
+  "This model has several materials. Only the textures of the first one were kept, on every part.": "Dit model heeft meerdere materialen. Alleen de texturen van het eerste zijn behouden, op alle onderdelen.",
+  "No installed font can write these characters: {characters}": "Geen geïnstalleerd lettertype kan deze tekens schrijven: {characters}"
 }

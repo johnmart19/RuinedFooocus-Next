@@ -428,6 +428,7 @@ def compute_skin_weights(
     triangles: np.ndarray,
     skeleton: SkeletonSpec,
     smooth_iterations: float = 12.0,
+    check=lambda: None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Compute geodesic + Laplacian-diffused skin weights on position-welded vertices.
 
@@ -454,7 +455,8 @@ def compute_skin_weights(
         cols = np.concatenate([e1, e0])
         lengths = np.linalg.norm(welded_pos[rows] - welded_pos[cols], axis=1)
         lengths = np.maximum(lengths, 1e-6)
-        # Keep minimum edge length for duplicate edges by building coo then csr.
+        # An edge two triangles share is listed twice, and csr adds the two: it counts double
+        # beside an open border. The constants below are tuned with that.
         graph = sparse.csr_matrix((lengths, (rows, cols)), shape=(n_w, n_w))
         # Uniform adjacency for Laplacian smoothing:
         adj = sparse.csr_matrix(
@@ -475,6 +477,7 @@ def compute_skin_weights(
     d_geo = np.full((n_w, n_b), np.inf, dtype=np.float64)
     if graph.nnz > 0:
         for b in range(n_b):
+            check()
             owned = np.flatnonzero(nearest_bone == b)
             if len(owned) == 0:
                 # Pick closest 8 vertices to this bone segment.
@@ -509,6 +512,7 @@ def compute_skin_weights(
         deg = np.asarray(adj.sum(axis=1)).ravel()
         inv_deg = np.where(deg > 0, 1.0 / np.maximum(deg, 1e-12), 0.0)
         lap = sparse.eye(n_w, format="csc") - sparse.diags(inv_deg) @ adj
+        check()
         system = (sparse.eye(n_w, format="csc") + float(smooth_iterations) * lap).tocsc()
         smooth_w = np.asarray(spsolve(system, seed_w), dtype=np.float64)
         smooth_w = np.clip(smooth_w, 0.0, None)
@@ -571,9 +575,13 @@ def rig_glb(
     ground_pivot: bool = True,
     target_height: float = 1.65,
     smooth_weights: float = 12.0,
+    check=lambda: None,
 ) -> SkeletonSpec:
-    """Auto-rig a character GLB and write a skinned glTF 2.0 GLB to ``target``."""
+    """Auto-rig a character GLB and write a skinned glTF 2.0 GLB to ``target``. ``check``
+    is called between the steps and raises to stop."""
     target.write_bytes(Path(source).read_bytes())
+    # The bones are placed among the points, and a skinned mesh ignores its node.
+    mt.bake_transforms(target)
     mt.finalize_game_glb(
         target,
         ground_pivot=ground_pivot,
@@ -584,7 +592,7 @@ def rig_glb(
     positions, triangles, spans = _extract_mesh_geometry(doc, binary)
     skeleton = detect_humanoid_skeleton(positions)
     joints, weights = compute_skin_weights(
-        positions, triangles, skeleton, smooth_iterations=smooth_weights
+        positions, triangles, skeleton, smooth_iterations=smooth_weights, check=check
     )
 
     buf = bytearray(binary)
@@ -709,13 +717,18 @@ def run(source: Path, values: dict, gen_data: dict):
     ground = mt._bool(values, "ground_pivot", True)
     height_m = mt._number(values, "height_m", 1.65, 0.0, 100.0)
     smooth = mt._number(values, "smooth_weights", 12.0, 0.0, 60.0)
-    skeleton = rig_glb(
-        source,
-        target,
-        ground_pivot=ground,
-        target_height=height_m,
-        smooth_weights=smooth,
-    )
+    try:
+        skeleton = rig_glb(
+            source,
+            target,
+            ground_pivot=ground,
+            target_height=height_m,
+            smooth_weights=smooth,
+            check=lambda: mt._raise_if_stopped(gen_data),
+        )
+    except BaseException:  # A stopped job too: ComfyUI's interrupt is no Exception.
+        target.unlink(missing_ok=True)
+        raise
     if skeleton.arms_fused:
         note = (
             f"Added 19-bone humanoid rig ({skeleton.pose}, {skeleton.height:.2f} m). "

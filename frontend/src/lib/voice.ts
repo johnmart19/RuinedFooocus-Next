@@ -109,7 +109,9 @@ export async function startRecording(options: RecordOptions = {}): Promise<Recor
 /** A reply in parts of whole sentences, each at most ``limit`` characters, so the
  * first part plays while the next is made. */
 export function speechParts(text: string, limit = 280): string[] {
-  const sentences = text.match(/[^.!?。！？\n]+[.!?。！？]*\s*/g) ?? [];
+  // A mark ends a sentence when a space or nothing follows: "3.50" and "example.com" stay
+  // whole. Chinese and Japanese marks need no space.
+  const sentences = text.match(/[^\n]+?(?:[.!?]+["”»')\]]*(?=\s|$)|[。！？]+|(?=\n)|$)/g) ?? [];
   const parts: string[] = [];
   let current = "";
   for (const sentence of sentences) {

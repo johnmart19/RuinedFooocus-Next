@@ -2,6 +2,7 @@
 job (ComfyUI on the GPU first, Sculta on the CPU as the fallback, ComfyUI on the
 CPU without Sculta) and how the jobs API takes them. No ComfyUI or GPU runs here."""
 
+from contextlib import contextmanager
 import json
 import struct
 import sys
@@ -11,9 +12,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import numpy as np
+
 import ruinedfooocus.app  # noqa: F401 (its worker module is stood in for below)
 from ruinedfooocus.backends.sculta import runtime
-from ruinedfooocus.core import media_files
+from ruinedfooocus.core import media_files, mesh_export
 from ruinedfooocus.features.generation import mesh_tools_pipeline as mt
 
 from tests.test_sculta import _glb
@@ -435,12 +438,33 @@ class EngineChoiceTests(unittest.TestCase):
         ):
             self.pipeline.process(dict(data))
 
+    def test_a_tool_sculta_lacks_never_falls_back_to_it(self):
+        for name in ("paint", "face", "rig"):
+            with patch.object(runtime, "installed", return_value={"tag": "v"}):
+                self.assertFalse(mt._sculta_opens(self.gen_data["media_model_path"], name, {}))
+        self.gen_data[mt.KEY] = "paint"
+        self.run_with(gpu=False, sculta=True)
+        self.assertEqual([call[0] for call in self.calls], ["comfy"])
+        self.comfy_error = RuntimeError("the real reason")
+        self.calls.clear()
+        with self.assertRaisesRegex(RuntimeError, "the real reason"):
+            self.run_with(gpu=True, sculta=True)
+
     def test_a_missing_source_is_refused(self):
         with self.assertRaisesRegex(ValueError, "3D model"):
             self.pipeline.process({mt.KEY: "decimate", "media_model_path": ""})
 
     def test_fallback_options_match_the_request(self):
         self.assertEqual(mt._sculta_options("decimate", {"percent": 30}), {"percent": 30})
+        # A number of triangles becomes the share Sculta takes, within its limits.
+        for target, source, percent in (
+            (15_000, 60_000, 25),
+            (15_000, 10_000, 99),
+            (100, 200_000, 1),
+            (15_000, None, 30),
+        ):
+            values = {"percent": 30, "target_triangles": target}
+            self.assertEqual(mt._sculta_options("decimate", values, source), {"percent": percent})
         self.assertEqual(
             mt._sculta_options("unwrap", {"resolution": "2048", "padding": 4}),
             {"angle": 45, "margin": 0.0039},
@@ -448,6 +472,149 @@ class EngineChoiceTests(unittest.TestCase):
         self.assertEqual(
             mt._sculta_options("render", {"view": "iso", "size": 512}), {"view": "iso", "size": 512}
         )
+
+
+def _parts_glb(path, materials, *, nodes=None):
+    """A GLB with a triangle per entry of ``materials`` (an index or None)."""
+    points = np.array([[0, 0, 0], [1, 0, 0], [0, 2, 0]], "<f4")
+    corners = np.array([0, 1, 2], "<u4")
+    normals = np.array([[0, 0, 1]] * 3, "<f4")
+    binary = points.tobytes() + corners.tobytes() + normals.tobytes()
+    document = {
+        "asset": {"version": "2.0"},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": nodes or [{"mesh": 0}],
+        "meshes": [
+            {
+                "primitives": [
+                    {
+                        "attributes": {"POSITION": 0, "NORMAL": 2},
+                        "indices": 1,
+                        **({"material": index} if index is not None else {}),
+                    }
+                    for index in materials
+                ]
+            }
+        ],
+        "materials": [
+            {"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}},
+            {"pbrMetallicRoughness": {"baseColorFactor": [1, 0, 0, 1]}},
+        ],
+        "accessors": [
+            {"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"},
+            {"bufferView": 1, "componentType": 5125, "count": 3, "type": "SCALAR"},
+            {"bufferView": 2, "componentType": 5126, "count": 3, "type": "VEC3"},
+        ],
+        "bufferViews": [
+            {"buffer": 0, "byteOffset": 0, "byteLength": 36},
+            {"buffer": 0, "byteOffset": 36, "byteLength": 12},
+            {"buffer": 0, "byteOffset": 48, "byteLength": 36},
+        ],
+        "buffers": [{"byteLength": len(binary)}],
+    }
+    mt._write_glb(path, document, binary)
+    return path
+
+
+class SeveralMaterialsTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+
+    def test_a_model_that_loses_materials_is_known(self):
+        self.assertTrue(mt.loses_materials(_parts_glb(self.root / "a.glb", [0, 1])))
+        self.assertTrue(mt.loses_materials(_parts_glb(self.root / "b.glb", [0, None])))
+        # Materials that no part uses change nothing.
+        self.assertFalse(mt.loses_materials(_parts_glb(self.root / "c.glb", [0, 0])))
+
+    def test_the_result_says_so(self):
+        source = _parts_glb(self.root / "m.glb", [0, 1])
+        said = []
+        worker = SimpleNamespace(add_result=lambda *event: said.append(event))
+
+        def ran(prompt, outputs, **_options):
+            made = self.root / "made.glb"
+            made.write_bytes(source.read_bytes())
+            return [str(made)]
+
+        @contextmanager
+        def staged(data, **_options):
+            yield {**data, "_comfy_media_model": "3d/m.glb"}
+
+        for values, warned in (({}, True), ({"bake": False}, False)):
+            said.clear()
+            data = {"task_id": 7}
+            with (
+                patch.dict(sys.modules, {"ruinedfooocus.app.async_worker": worker}),
+                patch("ruinedfooocus.backends.comfy.workflow_runner.run", ran),
+                patch("ruinedfooocus.features.generation.comfy_templates.staged_sources", staged),
+            ):
+                mt.pipeline()._comfy("decimate", source, values, data, None)
+            self.assertEqual(data.get(mt.NOTE_KEY), mt.MATERIALS_NOTE if warned else None)
+            self.assertEqual(said, [(7, "text", mt.MATERIALS_NOTE)] if warned else [])
+
+    def test_a_gltf_keeps_its_textures_like_a_glb(self):
+        glb = _parts_glb(self.root / "m.glb", [0])
+        document, _ = mt._read_glb(glb.read_bytes())
+        gltf = self.root / "m.gltf"
+        gltf.write_text(json.dumps(document), encoding="utf-8")
+        self.assertEqual((mt.colours(glb), mt.colours(gltf)), ("texture", "texture"))
+        gltf.write_text("{", encoding="utf-8")
+        self.assertIsNone(mt.colours(gltf))
+
+
+class PlacedPartsTests(unittest.TestCase):
+    """A mesh its nodes move, turn or repeat."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "m.glb"
+
+    def test_the_points_move_to_where_the_model_shows_them(self):
+        half = 0.5**0.5
+        nodes = [
+            {"children": [1, 2], "rotation": [-half, 0, 0, half], "scale": [0.01, 0.01, 0.01]},
+            {"mesh": 0, "translation": [0, 0, 100]},
+            {"mesh": 0, "scale": [-1, 1, 1]},  # Mirrored.
+        ]
+        _parts_glb(self.path, [0], nodes=nodes)
+        before = mesh_export.read(self.path)
+        mt.bake_transforms(self.path)
+        document, _ = mt._read_glb(self.path.read_bytes())
+        self.assertTrue(all(set(node) <= {"mesh", "name"} for node in document["nodes"]))
+        after = mesh_export.read(self.path)
+        self.assertEqual(len(after.primitives), 2)
+        for old, new in zip(before.primitives, after.primitives[::-1], strict=True):
+            np.testing.assert_allclose(
+                old.positions[old.faces], new.positions[new.faces], atol=1e-6
+            )
+            np.testing.assert_allclose(old.normals, new.normals, atol=1e-6)
+
+    def test_a_model_at_rest_is_left_alone(self):
+        _parts_glb(self.path, [0, 1])
+        before = self.path.read_bytes()
+        mt.bake_transforms(self.path)
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_a_height_is_that_of_the_model_as_it_stands(self):
+        _parts_glb(self.path, [0], nodes=[{"mesh": 0, "scale": [1, 10, 1]}])
+        mt.finalize_game_glb(self.path, target_height=1.5)
+        self.assertAlmostEqual(
+            float(np.ptp(mesh_export.read(self.path).primitives[0].positions[:, 1])), 1.5, places=5
+        )
+
+    def test_a_compressed_model_says_so(self):
+        _parts_glb(self.path, [0])
+        document, binary = mt._read_glb(self.path.read_bytes())
+        document["extensionsUsed"] = ["KHR_draco_mesh_compression"]
+        for accessor in document["accessors"]:
+            del accessor["bufferView"]
+        mt._write_glb(self.path, document, binary)
+        with self.assertRaisesRegex(ValueError, "compressed"):
+            mt.bake_transforms(self.path)
 
 
 class JobSettingsTests(unittest.TestCase):

@@ -3596,5 +3596,7 @@
   "All sides": "Все стороны",
   "Not together with Hires Fix.": "Не вместе с Hires Fix.",
   "The edges fit together, for textures and wallpapers.": "Края сходятся: для текстур и обоев.",
-  "This model cannot make repeating patterns.": "Эта модель не умеет создавать повторяющиеся узоры."
+  "This model cannot make repeating patterns.": "Эта модель не умеет создавать повторяющиеся узоры.",
+  "This model has several materials. Only the textures of the first one were kept, on every part.": "У этой модели несколько материалов. Сохранены только текстуры первого, и они наложены на все части.",
+  "No installed font can write these characters: {characters}": "Ни один установленный шрифт не может отобразить эти символы: {characters}"
 }

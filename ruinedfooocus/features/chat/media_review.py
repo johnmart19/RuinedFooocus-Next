@@ -78,14 +78,23 @@ def video_strip(path, count=3):
     import av
     from PIL import Image
 
+    from ruinedfooocus.core.media_files import upright_image
+
+    # Counted first, so that only the frames shown are kept: a whole clip fills gigabytes.
+    # Packets are counted, which needs no decoding; a clip may show a frame less than it has.
     with av.open(str(path)) as container:
-        stream = next((s for s in container.streams if s.type == "video"), None)
-        if stream is None:
+        if not container.streams.video:
             raise ValueError("This file has no video track.")
-        frames = [frame.to_image() for frame in container.decode(stream)]
-    if not frames:
-        raise ValueError("The video has no frames.")
-    picks = [frames[min(len(frames) - 1, int(len(frames) * f))] for f in (0.1, 0.5, 0.9)][:count]
+        total = sum(1 for packet in container.demux(video=0) if packet.size)
+    places = [min(total - 1, int(total * f)) for f in (0.1, 0.5, 0.9)][:count]
+    kept, last = {}, None
+    with av.open(str(path)) as container:
+        for index, last in enumerate(container.decode(video=0)):
+            if index in places:
+                kept[index] = upright_image(last)
+        if last is None:
+            raise ValueError("The video has no frames.")
+        picks = [kept.get(place) or upright_image(last) for place in places]
     scale = VIEW / max(picks[0].size)
     size = (max(1, int(picks[0].width * scale)), max(1, int(picks[0].height * scale)))
     strip = Image.new("RGB", (size[0] * len(picks) + 8 * (len(picks) - 1), size[1]), (24, 24, 24))

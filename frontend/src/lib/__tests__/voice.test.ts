@@ -9,6 +9,16 @@ test("a reply is read in whole sentences, the first part short enough to start s
   assert.deepEqual(speechParts("   "), []);
 });
 
+test("dots inside numbers and addresses end no sentence", () => {
+  const text = "It costs 3.50 dollars, version 2.5.1, see example.com today. Good!";
+  assert.deepEqual(speechParts(text), [text]);
+  assert.deepEqual(speechParts('He said "Go." Then 3.5 left.', 14), [
+    'He said "Go."',
+    "Then 3.5 left.",
+  ]);
+  assert.deepEqual(speechParts("東京です。夜です。", 5), ["東京です。", "夜です。"]);
+});
+
 test("a recording becomes 16-bit mono PCM WAV", async () => {
   const wav = encodeWav(new Float32Array([0, 1, -1, 0.5]), 16000);
   const bytes = new DataView(await wav.arrayBuffer());

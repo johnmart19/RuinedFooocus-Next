@@ -3596,5 +3596,7 @@
   "All sides": "Todos os lados",
   "Not together with Hires Fix.": "Não junto com o Hires Fix.",
   "The edges fit together, for textures and wallpapers.": "As bordas se encaixam, para texturas e papéis de parede.",
-  "This model cannot make repeating patterns.": "Este modelo não consegue criar padrões repetidos."
+  "This model cannot make repeating patterns.": "Este modelo não consegue criar padrões repetidos.",
+  "This model has several materials. Only the textures of the first one were kept, on every part.": "Este modelo tem vários materiais. Só as texturas do primeiro foram mantidas, em todas as partes.",
+  "No installed font can write these characters: {characters}": "Nenhuma fonte instalada consegue escrever estes caracteres: {characters}"
 }

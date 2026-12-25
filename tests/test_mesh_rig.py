@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -160,6 +161,45 @@ class MeshRigTests(unittest.TestCase):
                 offset=j_bv["byteOffset"],
             ).reshape(-1, 4)
             np.testing.assert_array_equal(j_arr[:8], j_arr[-8:])
+
+    def test_a_model_its_node_stands_up_is_rigged_standing(self):
+        verts, tris = _build_apose_humanoid()
+        half = 0.5**0.5
+        with tempfile.TemporaryDirectory() as tmp:
+            src, dst = Path(tmp) / "char.glb", Path(tmp) / "rigged.glb"
+            # Stored lying down, in centimetres, as Blender and Sketchfab files often are.
+            _write_test_glb(src, np.stack([verts[:, 0], -verts[:, 2], verts[:, 1]], 1) * 100, tris)
+            doc, binary = mt._read_glb(src.read_bytes())
+            doc["nodes"][0].update(rotation=[-half, 0, 0, half], scale=[0.01, 0.01, 0.01])
+            mt._write_glb(src, doc, binary)
+            spec = mesh_rig.rig_glb(src, dst, target_height=1.65)
+            doc, binary = mt._read_glb(dst.read_bytes())
+            points, _, _ = mesh_rig._extract_mesh_geometry(doc, binary)
+        self.assertEqual(spec.pose, "a-pose")
+        wanted = np.ptp(verts, axis=0) * 1.65 / np.ptp(verts[:, 1])
+        np.testing.assert_allclose(np.ptp(points, axis=0), wanted, atol=1e-4)
+
+    def test_a_failed_or_stopped_run_leaves_no_copy(self):
+        class Interrupted(BaseException):
+            pass
+
+        def check(_gen_data):
+            raise Interrupted
+
+        verts, tris = _build_apose_humanoid()
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "char.glb"
+            with patch.object(mesh_rig.tempfile, "gettempdir", return_value=tmp):
+                _write_test_glb(source, verts * [1, 0, 1], tris)  # Flat.
+                with self.assertRaisesRegex(ValueError, "too small"):
+                    mesh_rig.run(source, {}, {})
+                _write_test_glb(source, verts, tris)
+                with (
+                    patch.object(mt, "_raise_if_stopped", check),
+                    self.assertRaises(Interrupted),
+                ):
+                    mesh_rig.run(source, {}, {})
+            self.assertEqual(list((Path(tmp) / "rf-mesh-tools").iterdir()), [])
 
     def test_a_wide_skirt_is_not_taken_for_the_arms(self):
         def cloud(low, high, count):

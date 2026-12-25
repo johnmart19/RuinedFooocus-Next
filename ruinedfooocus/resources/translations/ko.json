@@ -3596,5 +3596,7 @@
   "All sides": "모든 면",
   "Not together with Hires Fix.": "Hires Fix와 함께 쓸 수 없습니다.",
   "The edges fit together, for textures and wallpapers.": "가장자리가 이어져 텍스처와 배경 화면에 쓸 수 있습니다.",
-  "This model cannot make repeating patterns.": "이 모델은 반복 패턴을 만들 수 없습니다."
+  "This model cannot make repeating patterns.": "이 모델은 반복 패턴을 만들 수 없습니다.",
+  "This model has several materials. Only the textures of the first one were kept, on every part.": "이 모델에는 재질이 여러 개 있습니다. 첫 번째 재질의 텍스처만 유지되어 모든 부분에 적용되었습니다.",
+  "No installed font can write these characters: {characters}": "설치된 글꼴 중 이 문자를 쓸 수 있는 글꼴이 없습니다: {characters}"
 }

@@ -283,6 +283,8 @@ export function Model3DPreview({
         }}
       >
         <canvas
+          // A closed viewer gives its WebGL context back for good: each one needs a new canvas.
+          key={`${attempt}:${resolved}`}
           ref={canvasRef}
           className={`block w-full ${fill ? "h-full" : "h-[22rem]"} cursor-grab active:cursor-grabbing touch-none`}
         />

@@ -459,6 +459,11 @@ class AudioCppContractTests(unittest.TestCase):
         self.assertAlmostEqual(seconds, 1.0, delta=0.1)  # cut at the video's end
         self.assertLess(abs(int(first[5, 5, 0]) - 50), 12)  # chunk 0 comes first
 
+        # A rate that is no whole number keeps the clip's length.
+        fps = 12.5
+        slow = server.save_video({"artifacts": [chunk(0, 25, 50)]}, self.root / "slow.mp4")
+        self.assertAlmostEqual(media_files.video_info(slow)["duration"], 2.0, places=2)
+
         broken = {
             "artifacts": [dict(chunk(0, 3, 0), meta={**chunk(0, 3, 0)["meta"], "frames": "4"})]
         }
@@ -1133,9 +1138,9 @@ class AudioCppContractTests(unittest.TestCase):
             patch.object(server, "run_task", return_value=result),
         ):
             self.assertEqual(audiocpp_pipeline.pipeline().process(data), [])
-        [path] = map(Path, data["audiocpp_exports"])
-        self.assertEqual(path.read_text(), "[1,2,3]")
-        self.assertTrue(any(args[:2] == ("semantic", "text") for args, _ in report.call_args_list))
+        [said] = [args[2] for args, _ in report.call_args_list if args[:2] == ("semantic", "text")]
+        name, folder = said.removeprefix("Saved ").split(" in ", 1)
+        self.assertEqual((Path(folder) / name).read_text(), "[1,2,3]")
 
     def test_timestamps_need_an_installed_aligner_which_loads_by_file(self):
         self.install("Qwen3-ASR/asr.gguf")

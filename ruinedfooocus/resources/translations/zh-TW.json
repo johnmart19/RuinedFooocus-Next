@@ -3596,5 +3596,7 @@
   "All sides": "所有邊",
   "Not together with Hires Fix.": "不能與 Hires Fix 同時使用。",
   "The edges fit together, for textures and wallpapers.": "邊緣可以相接，適合材質和桌布。",
-  "This model cannot make repeating patterns.": "此模型無法製作重複圖案。"
+  "This model cannot make repeating patterns.": "此模型無法製作重複圖案。",
+  "This model has several materials. Only the textures of the first one were kept, on every part.": "此模型有多種材質。僅保留了第一種材質的紋理，並用於所有部分。",
+  "No installed font can write these characters: {characters}": "已安裝的字型都無法顯示這些字元：{characters}"
 }

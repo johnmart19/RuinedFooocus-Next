@@ -50,6 +50,13 @@ class LanguageRunTests(unittest.TestCase):
         self.assertEqual(voice.language_runs("Привіт! Дякую.", "ru")[0][0], "uk")
         self.assertEqual(voice.language_runs("Привет", "uk")[0][0], "ru")  # Russian word.
         self.assertEqual(voice.language_runs("Мама", "uk")[0][0], "uk")  # Both: main.
+        # Dots inside numbers and addresses end no sentence, and a number is read in the
+        # language around it.
+        for language, text in (
+            ("en", "It costs 3.50 dollars, version 2.5.1, see example.com today. Good!"),
+            ("ru", "Это стоит 3.5 евро и всё. 5 штук ещё есть."),
+        ):
+            self.assertEqual(voice.language_runs(text, "en"), [(language, text)])
         # An English word with no clue inside Russian is read as English.
         self.assertEqual(voice.language_runs("Сделай prompt", "ru")[1][0], "en")
 

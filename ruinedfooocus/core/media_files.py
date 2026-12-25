@@ -8,6 +8,7 @@ result's settings beside it in ``<file>.json``, the same JSON a PNG carries in i
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import itertools
 import json
 import os
 from pathlib import Path
@@ -15,7 +16,7 @@ from pathlib import Path
 VIDEO_SUFFIXES = frozenset({".mp4", ".webm", ".mov", ".mkv"})
 AUDIO_SUFFIXES = frozenset({".flac", ".mp3", ".opus", ".ogg", ".wav", ".m4a"})
 MODEL_3D_SUFFIXES = frozenset(
-    {".glb", ".gltf", ".obj", ".ply", ".stl", ".fbx", ".usdz", ".spz", ".splat", ".ksplat"}
+    {".glb", ".gltf", ".obj", ".ply", ".stl", ".fbx", ".usdz", ".spz", ".splat", ".ksplat", ".sog"}
     # CAD and 3D-printing exports (Sculta): STEP has no in-app viewer.
     | {".3mf", ".step", ".stp"}
 )
@@ -96,9 +97,33 @@ def read_parameters(path) -> dict | None:
     return value if isinstance(value, dict) else None
 
 
+def _turns(frame) -> int:
+    """Quarter turns to the left that stand a frame upright: phones film sideways and note
+    how to turn the picture, which players do."""
+    return round((getattr(frame, "rotation", 0) or 0) / 90) % 4
+
+
+def upright(frame):
+    """A video frame turned as a player shows it."""
+    turns = _turns(frame)
+    if not turns:
+        return frame
+    import av
+    import numpy as np
+
+    pixels = np.rot90(frame.to_ndarray(format="rgb24"), turns)
+    return av.VideoFrame.from_ndarray(np.ascontiguousarray(pixels), format="rgb24")
+
+
+def upright_image(frame):
+    """The same as a PIL image."""
+    return upright(frame).to_image()
+
+
 def video_info(path) -> dict:
     """{width, height, frames, frame_rate, duration} of a video, read with PyAV
-    (installed with ComfyUI); empty when the file cannot be read."""
+    (installed with ComfyUI); empty when the file cannot be read. The size is the one a
+    player shows: a phone's upright video is stored sideways."""
     try:
         import av
 
@@ -111,9 +136,12 @@ def video_info(path) -> dict:
                 else (container.duration or 0) / 1_000_000
             )
             frames = int(stream.frames or round(duration * rate))
+            size = int(stream.codec_context.width), int(stream.codec_context.height)
+            if any(_turns(frame) % 2 for frame in itertools.islice(container.decode(stream), 1)):
+                size = size[::-1]
             return {
-                "width": int(stream.codec_context.width),
-                "height": int(stream.codec_context.height),
+                "width": size[0],
+                "height": size[1],
                 "frames": frames,
                 "frame_rate": round(rate, 3),
                 "duration": round(duration, 3),
@@ -129,7 +157,7 @@ def poster(path):
 
         with av.open(str(path)) as container:
             for frame in container.decode(video=0):
-                return frame.to_image()
+                return upright_image(frame)
     except Exception:
         return None
     return None
@@ -217,7 +245,8 @@ def _vlq(data, at):
 
 def midi_info(path) -> dict:
     """{tracks, notes, duration} of a Standard MIDI File; empty when unreadable.
-    Reads the tempo map, so the length is in seconds as a player would play it."""
+    Reads the tempo map, so the length is in seconds as a player would play it. A file cut
+    off in the middle (a power cut) gives its number of tracks only."""
     try:
         data = Path(path).read_bytes()
     except OSError:
@@ -227,6 +256,13 @@ def midi_info(path) -> dict:
     tracks, division = int.from_bytes(data[10:12], "big"), int.from_bytes(data[12:14], "big")
     if division & 0x8000 or not division:
         return {"tracks": tracks}  # SMPTE time: no tempo map to read.
+    try:
+        return _midi_length(data, tracks, division)
+    except IndexError:
+        return {"tracks": tracks}
+
+
+def _midi_length(data, tracks, division) -> dict:
     at, tempos, notes, end_tick = 8 + int.from_bytes(data[4:8], "big"), [], 0, 0
     for _ in range(tracks):
         if data[at : at + 4] != b"MTrk":
