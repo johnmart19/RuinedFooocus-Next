@@ -84,13 +84,6 @@ def _row_source(key, is_custom, details, model_options, family_default, safe_url
             sourceTitle=localize("Custom", locale),
             sourceUrl=None,
         )
-    if key in details.get("override", {}):
-        return dict(
-            sourceKind="override",
-            sourceLabel=localize("Override", locale),
-            sourceTitle=localize("Your override", locale),
-            sourceUrl=None,
-        )
     if key in details.get("fetched", {}):
         return dict(
             sourceKind="network",

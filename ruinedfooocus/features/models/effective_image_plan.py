@@ -759,13 +759,8 @@ def _recipe(data, replay):
         else "manual"
     )
     sampling = {key: data[key] for key in _SAMPLING_KEYS if key in data}
-    for key in (
-        "_model_default_sampling_shift",
-        "_model_default_sigmas",
-        "_model_default_guidance",
-    ):
-        if key in data:
-            sampling[key] = data[key]
+    if "_model_default_guidance" in data:
+        sampling["_model_default_guidance"] = data["_model_default_guidance"]
     return ImagePlanRecipe(
         "automatic" if automatic else "replay" if replay else "manual",
         kind,
