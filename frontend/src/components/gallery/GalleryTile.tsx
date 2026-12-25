@@ -120,8 +120,9 @@ export function TilePicture({ item, compact = false }: { item: GalleryItem; comp
 function Model3DPicture({ item }: { item: GalleryItem }) {
   const [poster, setPoster] = useState<string | null>(null);
   const [state, setState] = useState<"saved" | "making" | "none">("saved");
-  const src =
-    poster ?? (state === "saved" && item.thumbnail_url ? mediaUrl(item.thumbnail_url) : null);
+  // Also a kept poster: the backend's address and token change when it restarts.
+  const picture = poster ?? (state === "saved" ? item.thumbnail_url : null);
+  const src = picture && mediaUrl(picture);
   if (!src)
     return (
       <Box

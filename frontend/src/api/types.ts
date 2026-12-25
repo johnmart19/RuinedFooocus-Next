@@ -4,7 +4,7 @@ export type AppTab =
 export interface BackendInfo {
   url: string;
   token: string;
-  status: "starting" | "ready" | "error" | "remote" | "stopped";
+  status: "starting" | "ready" | "error";
   is_remote: boolean;
   error?: string | null;
   logs: string[];
@@ -13,14 +13,11 @@ export interface BackendInfo {
 interface HealthInfo {
   status: string;
   version: string;
-  comfy_revision: string;
   torch_platform: string;
-  installed_torch?: string | null;
   installed_torch_kind?: string | null;
   cpu: boolean;
   offline: boolean;
   guest: boolean;
-  api_enabled: boolean;
 }
 
 interface LocaleCatalogue {
@@ -38,11 +35,11 @@ export interface ChoiceOption {
   installed?: boolean;
   /** Image models: only changes a given picture (Qwen Image Edit), so it is an Edit model. */
   edit_only?: boolean;
-  /** Video, audio and 3D models: whether the model can start from a prompt. */
   /** A 3D model that needs a picture showing several sides of the character. */
   needs_views?: boolean;
   /** A 3D model with colours and fine detail (Pixal3D), not a bare shape. */
   detailed?: boolean;
+  /** Video, audio and 3D models: whether the model can start from a prompt. */
   from_prompt?: boolean;
   /** Video, audio and 3D models: input media the model always needs. */
   needs?: string[];
@@ -84,7 +81,6 @@ export interface BootstrapPayload {
   schedulers: string[];
   styles: string[];
   resolutions: string[];
-  performance_presets: string[];
 }
 
 export interface SamplingRow {
@@ -160,9 +156,8 @@ export interface TemplateOptionItem {
   /** An input several choices bring (SAM3D's stick radius under OpenPose and
    * SCAIL): each choice's own limits and default, while ``when`` holds. */
   variants?: OptionVariant[];
-  /** Shown and sent only while one of these controls is set (an adapter's
-   * strength needs an adapter). */
-  /** Shown only while one of these is set (to ``value`` when given, else to anything). */
+  /** Shown and sent only while one of these controls is set (an adapter's strength needs
+   * an adapter): to ``value`` when given, else to anything. */
   requires?: Array<{ template: string; key: string; value?: unknown }>;
   /** Shown only while all of these hold (a switch's other side, a choice's input). */
   requires_all?: Array<{ template: string; key: string; value?: unknown }>;
@@ -186,13 +181,8 @@ export interface ModelConfigPayload {
   supports_yaml_recipe?: boolean;
   family_flags?: {
     is_sdxl?: boolean;
-    is_krea?: boolean;
-    is_moss?: boolean;
-    is_hidream_o1?: boolean;
-    is_qwen21?: boolean;
     supports_gligen_hypernetwork?: boolean;
     cfg_guidance_modes?: string[];
-    moss_edit_formats?: string[];
   };
   /** A few-step LoRA known to make this model fast; lora is null until installed. */
   speed?: {
@@ -214,7 +204,6 @@ export interface ModelConfigPayload {
   sampling: {
     rows: SamplingRow[];
     hasOverrides?: boolean;
-    source_summary?: string;
     [key: string]: unknown;
   };
   templates: {
@@ -249,8 +238,6 @@ export interface ModelConfigPayload {
     model?: boolean;
     clip?: boolean;
     modes?: string[];
-    source_types?: string[];
-    interpolations?: string[];
     max_sources?: number;
     choices?: Record<string, string[]>;
   };
@@ -293,7 +280,6 @@ export interface ModelConfigPayload {
   /** audio.cpp models: the task, the options it needs and what it returns. */
   audiocpp?: {
     task: string;
-    task_label: string;
     /** Multi-speaker models: speaker-tagged text the prompt box shows as its hint. */
     dialogue_example?: string | null;
     /** What the prompt box takes where the model reads it in a set form (HeartMuLa's tags). */
@@ -393,7 +379,6 @@ export interface GenerationJob {
 interface EditorStep {
   artifact_id?: string;
   result_id?: string;
-  operation_id?: string;
   kind?: string;
   path?: string;
   result_path?: string;
@@ -446,13 +431,11 @@ export interface EditorCapabilities {
   /** File name -> the preset name Create shows for it. */
   upscaler_labels?: Record<string, string>;
   rembg_models: string[];
-  depth_models: ChoiceOption[];
   vision_models: ChoiceOption[];
   segment_models?: ChoiceOption[];
   seedvr2_models: ChoiceOption[];
   wevisone_models?: ChoiceOption[];
   coco_classes: string[];
-  depth_utilities: Array<{ id: string; label: string }>;
   filter_modes: Array<{ id: string; label: string }>;
   shader_effects: Array<{ value: string; label: string; min: number }>;
   curve_interpolations?: string[];
@@ -542,8 +525,6 @@ export interface DownloadItem {
   error: string | null;
   /** The downloads this file is a part of (a split model's other parts, a projector). */
   parents?: string[];
-  /** Set on an entry for the files a downloaded model still needs: Retry queues them. */
-  companions_for?: string;
 }
 
 export interface AssistantItem {
@@ -559,7 +540,6 @@ export interface AssistantItem {
 export interface ChatModelItem {
   name: string;
   path: string;
-  evidence: Array<[string, string]>;
   /** Reads pictures itself (true), text-only (false), or a file RF does not know (null). */
   vision?: boolean | null;
   /** vision: a model made to read pictures, listed apart from chat models. */

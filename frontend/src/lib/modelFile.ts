@@ -3,7 +3,7 @@ import { readWithProgress } from "@/lib/download";
 import type { LightMessage } from "@/lib/lightModel.worker";
 
 /** A 3D file ready to show. */
-export interface ModelFile {
+interface ModelFile {
   bytes: ArrayBuffer;
   /** This is the light copy; the file itself has ``triangles``. */
   light: boolean;

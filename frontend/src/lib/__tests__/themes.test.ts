@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { contrast, over, toHex, toLch } from "../color.ts";
 import {
@@ -57,6 +58,20 @@ describe("themes", () => {
           );
         }
     assert.deepEqual([...new Set(low)].slice(0, 12), []);
+  });
+
+  it("keep the colors of code in Chat readable", () => {
+    const css = readFileSync(new URL("../../styles/index.css", import.meta.url), "utf8");
+    const [dark, light] = [...css.matchAll(/\{((?:\s*--code-[a-z]+: #[0-9a-f]{6};)+)\s*\}/g)].map(
+      (block) => block[1].match(/#[0-9a-f]{6}/g) ?? [],
+    );
+    assert.equal(dark.length, 6);
+    assert.equal(light.length, 6);
+    for (const { id, scheme } of THEMES) {
+      const ground = themeTokens(id, DEFAULT_LOOK).colors["bg-input"];
+      for (const color of scheme === "dark" ? dark : light)
+        assert.ok(contrast(color, ground) >= 4.5, `${color} on ${id}`);
+    }
   });
 
   it("have surfaces that can be told apart", () => {

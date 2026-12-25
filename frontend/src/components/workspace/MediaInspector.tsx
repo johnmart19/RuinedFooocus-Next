@@ -1,4 +1,4 @@
-import React from "react";
+import { memo } from "react";
 import { OptionGroups } from "@/components/templates/OptionGroups";
 import { PlayWhileGenerating } from "@/components/media/StreamPlayback";
 import { Boxes, Loader2, RotateCcw } from "lucide-react";
@@ -21,7 +21,6 @@ import { bucketForWorkspace, useWorkspaceStore } from "@/stores/useWorkspaceStor
 import { Badge } from "@/components/ui/Badge";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { IconButton } from "@/components/ui/IconButton";
-import { apiFetch } from "@/api/client";
 import { useI18n } from "@/i18n/useI18n";
 import { modelName } from "@/lib/mediaGoals";
 import { familyLabel } from "@/lib/familyLabel";
@@ -48,7 +47,22 @@ const ONE_OF = "Needs one of these inputs";
 
 const NONE: never[] = [];
 
-export const MediaInspector: React.FC<{
+/** Settings of a video, sound or 3D model. Memoized: a running job's progress draws the page
+ * many times a second. */
+export const MediaInspector = memo(function MediaInspector({
+  bootstrap,
+  config,
+  caps,
+  draft,
+  lastSeed,
+  onUpdateDraft,
+  onSelectCheckpoint,
+  onConfigUpdated,
+  onRetryRoute,
+  onResetSection,
+  loading = false,
+  shownOnStage = NONE,
+}: {
   bootstrap: BootstrapPayload | null;
   config: ModelConfigPayload | null;
   caps: DerivedCapabilities;
@@ -64,20 +78,7 @@ export const MediaInspector: React.FC<{
   loading?: boolean;
   /** Start files the empty stage asks for, so they are not asked for here as well. */
   shownOnStage?: InputKind[];
-}> = ({
-  bootstrap,
-  config,
-  caps,
-  draft,
-  lastSeed,
-  onUpdateDraft,
-  onSelectCheckpoint,
-  onConfigUpdated,
-  onRetryRoute,
-  onResetSection,
-  loading = false,
-  shownOnStage = NONE,
-}) => {
+}) {
   const { t } = useI18n();
   const locale = useAppStore((s) => s.locale);
   const openModels = useAppStore((s) => s.openModels);
@@ -117,6 +118,13 @@ export const MediaInspector: React.FC<{
   );
   const task = activeConfig?.audiocpp?.task;
   const speaks = caps.isAudioCpp && task !== "music" && task !== "sfx";
+
+  // Several values may change at once (Done in the editor): each reads the newest draft.
+  const setOption = (opt: Parameters<typeof setTemplateOptionValue>[1], value: unknown) => {
+    const state = useWorkspaceStore.getState();
+    const current = state.drafts[bucketForWorkspace(caps.workspace, state.audioEngine)];
+    onUpdateDraft({ templateValues: setTemplateOptionValue(current.templateValues, opt, value) });
+  };
 
   const speech = caps.workspace === "audio" && caps.audioEngine === "audiocpp";
   const modelLabel = speech
@@ -250,16 +258,6 @@ export const MediaInspector: React.FC<{
           speed={activeConfig.speed}
           enabled={draft.turbo}
           onChange={(turbo) => onUpdateDraft({ turbo })}
-          onInstalled={() => {
-            const query = new URLSearchParams({
-              checkpoint: draft.checkpoint,
-              workflow: draft.selectedWorkflow || "",
-              performance: draft.performancePreset || "",
-            });
-            void apiFetch<ModelConfigPayload>(`/api/v1/generation/model-config?${query}`)
-              .then(onConfigUpdated)
-              .catch(() => {});
-          }}
         />
       )}
 
@@ -280,15 +278,7 @@ export const MediaInspector: React.FC<{
             options={primaryShown}
             idOf={(opt) => optionId(opt)}
             value={(opt) => draftValueOf(draft.templateValues, opt)}
-            onChange={(opt, val) => {
-              // Several values may change at once (Done in the editor): each
-              // reads the newest draft.
-              const state = useWorkspaceStore.getState();
-              const current = state.drafts[bucketForWorkspace(caps.workspace, state.audioEngine)];
-              onUpdateDraft({
-                templateValues: setTemplateOptionValue(current.templateValues, opt, val),
-              });
-            }}
+            onChange={setOption}
             source={draft.startImage?.url || null}
           />
         </div>
@@ -370,11 +360,7 @@ export const MediaInspector: React.FC<{
                   key={optionId(opt)}
                   option={opt}
                   value={getTemplateOptionValue(draft.templateValues, opt)}
-                  onChange={(val) =>
-                    onUpdateDraft({
-                      templateValues: setTemplateOptionValue(draft.templateValues, opt, val),
-                    })
-                  }
+                  onChange={(val) => setOption(opt, val)}
                 />
               )}
             />
@@ -409,4 +395,4 @@ export const MediaInspector: React.FC<{
       </SettingsList>
     </div>
   );
-};
+});

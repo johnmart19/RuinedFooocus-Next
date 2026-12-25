@@ -348,7 +348,6 @@
   "prompting.preview_rewrite": "预览改写",
   "prompting.rewrite_preset": "改写预设",
   "prompting.apply_rewrite": "应用改写",
-  "prompting.undo_rewrite": "撤销改写",
   "prompting.enter_a_prompt_before_rewriting_it": "请先输入提示词，然后再进行改写。",
   "prompting.choose_a_rewrite_preset_first": "请先选择一个改写预设。",
   "prompting.the_rewrite_is_empty": "改写结果为空。",

@@ -4,7 +4,6 @@ import type { LoraPlace } from "./loraPresets.ts";
 import type {
   BootstrapPayload,
   ChoiceOption,
-  GuidanceField,
   MediaRange,
   MediaSettings,
   ModelConfigPayload,
@@ -16,10 +15,7 @@ import {
   type ControlOptionsState,
   type MediaRef,
 } from "../components/create/controlOptionsState.ts";
-import {
-  visible as isGuidanceVisible,
-  type GuidanceValues,
-} from "../components/create/guidanceValues.ts";
+import type { GuidanceValues } from "../components/create/guidanceValues.ts";
 import {
   DEFAULT_SCHEDULED_LORA,
   type ScheduledLoraState,
@@ -134,7 +130,6 @@ export interface WorkspaceDraft {
   vaeTiled: boolean;
   imageResizeMode: string;
   guidanceValues: GuidanceValues;
-  lcmSampler: boolean;
   outputFormat: string;
   outputBitDepth: string;
   outputColorSpace: string;
@@ -152,8 +147,6 @@ export interface WorkspaceDraft {
   endImage: MediaRef | null;
   inputVideo: MediaRef | null;
   inputAudio: MediaRef | null;
-  inputVoice: MediaRef | null;
-  inputModel: MediaRef | null;
 }
 
 export interface DerivedCapabilities {
@@ -167,7 +160,6 @@ export interface DerivedCapabilities {
   supportsNegative: boolean;
   supportsStyles: boolean;
   supportsPromptTools: boolean;
-  supportsBatchCount: boolean;
   supportsSeed: boolean;
   supportsSize: boolean;
   supportsSampling: boolean;
@@ -175,7 +167,6 @@ export interface DerivedCapabilities {
   supportsTiledVae: boolean;
   supportsSamplingShift: boolean;
   isLcmSampler: boolean;
-  supportsMultipleRefs: boolean;
   supportsWorkflowTemplates: boolean;
   videoLengthRange: MediaRange | null;
   videoFrameRateRange: MediaRange | null;
@@ -189,28 +180,21 @@ export interface DerivedCapabilities {
   requiresMediaVideo: boolean;
   requiresMediaAudio: boolean;
   supportsMediaAudio: boolean;
-  supportsLoras: boolean;
   supportsScheduledLora: boolean;
-  supportsUpscale: boolean;
   supportsHires: boolean;
   supportsSeamless: boolean;
   supportsControlNet: boolean;
   supportsReferenceAdapter: boolean;
-  supportsGuidance: boolean;
   supportsRefiner: boolean;
   supportsGligenHypernetwork: boolean;
   supportsLayered: boolean;
   supportsOutputFormat: boolean;
   supportsYamlRecipe: boolean;
-  supportsComponents: boolean;
   primaryTemplateOptions: TemplateOptionItem[];
   advancedTemplateOptions: TemplateOptionItem[];
-  cfgGuidanceModes: string[];
-  modelGuidanceFields: GuidanceField[];
 }
 
-export function createDefaultDraft(defaults?: Record<string, unknown> | null): WorkspaceDraft {
-  const defs = defaults || {};
+export function createDefaultDraft(): WorkspaceDraft {
   return {
     checkpoint: "",
     prompt: "",
@@ -218,24 +202,18 @@ export function createDefaultDraft(defaults?: Record<string, unknown> | null): W
     selectedWorkflow: "",
     templateValues: {},
     optionsFamily: "",
-    performancePreset:
-      typeof defs.performance === "string" && defs.performance
-        ? defs.performance
-        : "Model Defaults",
-    aspectRatio:
-      typeof defs.aspect_ratios_selection === "string" && defs.aspect_ratios_selection
-        ? defs.aspect_ratios_selection
-        : "1024x1024",
-    width: typeof defs.custom_width === "number" ? defs.custom_width : 1024,
-    height: typeof defs.custom_height === "number" ? defs.custom_height : 1024,
+    performancePreset: "Model Defaults",
+    aspectRatio: "1024x1024",
+    width: 1024,
+    height: 1024,
     followSize: true,
     seed: 0,
     randomSeed: true,
-    imageNumber: typeof defs.image_number === "number" ? defs.image_number : 1,
+    imageNumber: 1,
     selectedStyles: [],
     autoNegative: false,
     randomPrompt: null,
-    upscaler: typeof defs.automatic_upscale === "string" ? defs.automatic_upscale : "Off",
+    upscaler: "Off",
     upscaleTarget: "Generated image",
     upscaleFactor: "any",
     hiresEnabled: false,
@@ -282,11 +260,9 @@ export function createDefaultDraft(defaults?: Record<string, unknown> | null): W
     vaeTiled: false,
     imageResizeMode: "preserve",
     guidanceValues: {},
-    lcmSampler: false,
-    outputFormat:
-      typeof defs.output_format === "string" && defs.output_format ? defs.output_format : "png",
-    outputBitDepth: typeof defs.output_bit_depth === "string" ? defs.output_bit_depth : "",
-    outputColorSpace: typeof defs.output_color_space === "string" ? defs.output_color_space : "",
+    outputFormat: "png",
+    outputBitDepth: "",
+    outputColorSpace: "",
     outputCrf: 18,
     savedSettings: null,
     videoLength: 0,
@@ -298,8 +274,6 @@ export function createDefaultDraft(defaults?: Record<string, unknown> | null): W
     endImage: null,
     inputVideo: null,
     inputAudio: null,
-    inputVoice: null,
-    inputModel: null,
   };
 }
 
@@ -519,7 +493,7 @@ export function isFilled(value: unknown): boolean {
 export const shownDefault = (opt: { required?: boolean; default?: unknown }): unknown =>
   opt.required && isFilled(opt.default) ? opt.default : undefined;
 
-export interface OptionProblem {
+interface OptionProblem {
   message: string;
   vars?: Record<string, string | number>;
 }
@@ -688,7 +662,7 @@ const NEEDS_LABELS: Record<string, string> = {
   video: "Needs a video",
   audio: "Needs audio",
 };
-export const NEEDS_VIEWS = "Needs one picture with front, side and back views";
+const NEEDS_VIEWS = "Needs one picture with front, side and back views";
 const OPTIONAL_LABELS: Record<string, string> = {
   image: "Optional image",
   video: "Optional video",
@@ -857,7 +831,6 @@ export function deriveCapabilities(
       (!media ? activeConfig?.uses_cfg !== false : hasInput("negative")),
     supportsStyles: isImage,
     supportsPromptTools: isImage,
-    supportsBatchCount: isImage,
     supportsSeed: activeConfig ? (media ? hasInput("seed") : true) : true,
     supportsSize:
       !isAudioCpp &&
@@ -876,7 +849,6 @@ export function deriveCapabilities(
     isLcmSampler: Boolean(
       activeConfig?.sampling?.rows?.some((r) => r.key === "sampler_name" && r.value === "lcm"),
     ),
-    supportsMultipleRefs: isImage && Boolean(activeConfig?.image_guidance?.multiple_refs),
     supportsWorkflowTemplates: !isAudioCpp && (activeConfig?.templates?.workflows?.length ?? 0) > 1,
     videoLengthRange: media?.length ?? null,
     videoFrameRateRange: media?.frame_rate ?? null,
@@ -895,9 +867,7 @@ export function deriveCapabilities(
       : Boolean(media?.from_video && !media?.from_prompt && !media?.from_image),
     requiresMediaAudio: Boolean(media?.needs?.includes("audio")),
     supportsMediaAudio: Boolean(media?.from_audio),
-    supportsLoras: isImage,
     supportsScheduledLora: isImage && Boolean(activeConfig?.lora_hooks?.model),
-    supportsUpscale: isImage,
     supportsHires:
       isImage && !activeConfig?.pixel_space && (activeConfig?.hires_upscalers?.length ?? 0) > 0,
     supportsSeamless: isImage && Boolean(activeConfig?.seamless),
@@ -906,7 +876,6 @@ export function deriveCapabilities(
       isImage &&
       ((activeConfig?.reference_adapter?.modes?.length ?? 0) > 1 ||
         Boolean(activeConfig?.image_guidance?.multiple_refs)),
-    supportsGuidance: isImage,
     supportsRefiner:
       isImage && Boolean(activeConfig?.is_sdxl) && (activeConfig?.refiner_models?.length ?? 0) > 0,
     supportsGligenHypernetwork:
@@ -914,13 +883,8 @@ export function deriveCapabilities(
     supportsLayered: isImage && Boolean(activeConfig?.is_layered),
     supportsOutputFormat: isImage && Boolean(activeConfig?.output_formats),
     supportsYamlRecipe: isImage && Boolean(activeConfig?.supports_yaml_recipe),
-    supportsComponents: !isAudioCpp && (activeConfig?.components?.rows?.length ?? 0) > 0,
     primaryTemplateOptions: options.filter((o) => !o.advanced),
     advancedTemplateOptions: options.filter((o) => o.advanced),
-    cfgGuidanceModes: activeConfig?.family_flags?.cfg_guidance_modes || ["Off"],
-    modelGuidanceFields: (activeConfig?.guidance_fields || []).filter((f) =>
-      isGuidanceVisible(f, activeConfig?.guidance_fields || [], {}),
-    ),
   };
 }
 
@@ -1022,7 +986,7 @@ export const ROUTE_FAILED_MESSAGE =
 /** Automatic answered, but no workflow of the model can run these inputs. */
 export const ROUTE_UNRESOLVED_MESSAGE = "Automatic can't run these inputs: {reason}";
 
-export type RouteState = "none" | "ok" | "pending" | "failed" | "unresolved";
+type RouteState = "none" | "ok" | "pending" | "failed" | "unresolved";
 
 /**
  * Where Automatic stands for the current inputs, one decision for what the page
@@ -1043,7 +1007,6 @@ export function routeDecision(
   return { state: "ok" };
 }
 
-/** The issue a route decision raises against Generate, if any. */
 const READS_REFERENCES = ["Image Edit", "Style Reference"];
 /** Whether one of the model's workflows looks at reference images. */
 export const readsReferences = (config: ModelConfigPayload | null): boolean =>
@@ -1051,6 +1014,7 @@ export const readsReferences = (config: ModelConfigPayload | null): boolean =>
 export const NO_REFERENCES =
   "This model can't read reference images. Choose one that edits pictures, such as FLUX.2 Klein, or add the picture under Image to image.";
 
+/** The issue a route decision raises against Generate, if any. */
 export function routeIssue(decision: {
   state: RouteState;
   reason?: string;

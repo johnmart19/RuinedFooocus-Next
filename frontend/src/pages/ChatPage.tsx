@@ -23,10 +23,10 @@ import {
 } from "lucide-react";
 import {
   apiFetch,
-  getActiveLocale,
+  errorText,
   getApiBaseUrl,
-  getSessionToken,
   mediaUrl,
+  requestHeaders,
   uploadMedia,
 } from "@/api/client";
 import type { AssistantItem, ChatModelItem, GalleryItem, GenerationJob } from "@/api/types";
@@ -55,7 +55,10 @@ import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 import { generateModels } from "@/lib/workspaceCapabilities";
+import { followDrag } from "@/lib/followDrag";
 import { formatSize } from "@/lib/formatSize";
+import { pathFromMediaUrl } from "@/lib/handoff";
+import { latestOnly } from "@/lib/latest";
 import { useResultActions } from "@/hooks/useResultActions";
 import { startRecording, speechParts, type Recording } from "@/lib/voice";
 import { VoiceSettings } from "@/components/chat/VoiceSettings";
@@ -72,6 +75,7 @@ import { catalogueTitle, fileTitle } from "@/lib/chatModelNames";
 import { ContextButton, ContextMeter } from "@/components/chat/ContextMeter";
 import { MemoryPanel } from "@/components/chat/MemoryPanel";
 import {
+  estimateTokens,
   needsCompaction,
   splitForCompaction,
   usageWith,
@@ -134,8 +138,15 @@ interface ChatModelsResponse {
   llama_backend?: string;
 }
 
+/** A saved chat with what its last turn used of the model's context. */
+type KeptChat = SavedChat<ChatMsg> & { usage?: ContextUsage | null };
+
 /** Whether a reply holds words: until they come it is only the thinking sign. */
 const saysSomething = (text?: string) => Boolean(text?.replace("🤔", "").trim());
+
+/** Why the server refused, in its own words when it gave any. */
+const errorDetail = async (resp: Response, otherwise = String(resp.status)): Promise<string> =>
+  errorText((await resp.json().catch(() => null))?.detail) || otherwise;
 
 export const ChatPage: React.FC = () => {
   const { t } = useI18n();
@@ -299,10 +310,12 @@ export const ChatPage: React.FC = () => {
   };
 
   // The open conversation, kept in the browser and restored after a reload.
+  const [restored] = useState(() => {
+    const id = currentChatId();
+    return loadChats<ChatMsg>().find((chat) => chat.id === id) as KeptChat | undefined;
+  });
   const [chatId, setChatId] = useState(() => currentChatId() || newChatId());
-  const [messages, showMessages] = useState<ChatMsg[]>(
-    () => loadChats<ChatMsg>().find((chat) => chat.id === currentChatId())?.messages ?? [],
-  );
+  const [messages, showMessages] = useState<ChatMsg[]>(restored?.messages ?? []);
   // The newest messages, also while another page is shown: React runs no effects here then.
   const messagesRef = useRef(messages);
   const setMessages = useCallback((change: ChatMsg[] | ((current: ChatMsg[]) => ChatMsg[])) => {
@@ -310,15 +323,10 @@ export const ChatPage: React.FC = () => {
     showMessages(messagesRef.current);
   }, []);
   // What the last turn used of the model's context (kept with the chat).
-  const [contextUsage, setContextUsage] = useState<ContextUsage | null>(
-    () =>
-      (
-        loadChats<ChatMsg>().find((chat) => chat.id === currentChatId()) as
-          (SavedChat<ChatMsg> & { usage?: ContextUsage }) | undefined
-      )?.usage ?? null,
-  );
+  const [contextUsage, setContextUsage] = useState<ContextUsage | null>(restored?.usage ?? null);
   const retitle = useRef(false);
   const [compacting, setCompacting] = useState(false);
+  const compactingRef = useRef(false);
   // The reply handler (defined first) reaches compactNow through this.
   const compactRef = useRef<((list: ChatMsg[]) => Promise<ChatMsg[]>) | null>(null);
   // Sending from a recording: with the files and settings of now, not of when it began.
@@ -342,7 +350,7 @@ export const ChatPage: React.FC = () => {
   // The messages this page began with. A job started before the server answered is new:
   // it was called gone too, and ran on unseen.
   const restoredCount = useRef(messages.length);
-  const savedRun = useRef(loadChats().find((chat) => chat.id === currentChatId())?.run);
+  const savedRun = useRef(restored?.run);
   // Job numbers restart with the backend: a chat saved in an earlier run must not show
   // (or review again) whatever job now has its number.
   useEffect(() => {
@@ -354,7 +362,7 @@ export const ChatPage: React.FC = () => {
     savedRun.current = serverRun;
   }, [serverRun, setMessages]);
   const keepChat = (messages: ChatMsg[]) => {
-    saveChat<ChatMsg>({
+    const kept: KeptChat = {
       id: chatId,
       // A chat keeps its first title, unless its first message was edited.
       title:
@@ -364,7 +372,8 @@ export const ChatPage: React.FC = () => {
       run: serverRun,
       messages,
       usage: contextUsage,
-    } as SavedChat<ChatMsg>);
+    };
+    saveChat<ChatMsg>(kept);
     retitle.current = false;
   };
   const keepShownChat = useEffectEvent(() => keepChat(messages));
@@ -389,13 +398,7 @@ export const ChatPage: React.FC = () => {
       );
       setComposerHeight(latest);
     };
-    const stop = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", stop);
-      localStorage.setItem("rf.chat.composerHeight", String(latest));
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stop);
+    followDrag(move, () => localStorage.setItem("rf.chat.composerHeight", String(latest)));
   };
   const [attachedImages, setAttachedImages] = useState<string[]>([]);
   // Uploads are stored under a random name; the chip shows the user's own.
@@ -421,9 +424,12 @@ export const ChatPage: React.FC = () => {
     if (box) box.scrollTop = box.scrollHeight;
   };
 
+  const [modelRequests] = useState(latestOnly);
   const refreshModels = async () => {
+    const request = modelRequests.start();
     try {
       const res = await apiFetch<ChatModelsResponse>("/api/v1/chat/models");
+      if (!modelRequests.isCurrent(request)) return; // It would show a model just unloaded.
       setModels(res.models || []);
       setModelsLoaded(true);
       setCatalogue(res.catalogue || []);
@@ -640,21 +646,7 @@ export const ChatPage: React.FC = () => {
     }
   };
 
-  const handleOpenImageInEditor = (src: string) => {
-    try {
-      if (src.includes("path=")) {
-        const parsed = new URL(src, "http://localhost");
-        const pathParam = parsed.searchParams.get("path");
-        if (pathParam) {
-          openInEditor(pathParam);
-          return;
-        }
-      }
-    } catch {
-      // fall through
-    }
-    openInEditor(src);
-  };
+  const handleOpenImageInEditor = (src: string) => openInEditor(pathFromMediaUrl(src) || src);
 
   const handleAttachLatestImage = async () => {
     try {
@@ -689,14 +681,9 @@ export const ChatPage: React.FC = () => {
     useAppStore.setState({ chatReplying: true });
 
     try {
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      const token = getSessionToken();
-      if (token) headers["X-RF-Token"] = token;
-      headers["X-RF-Locale"] = getActiveLocale();
-
       const resp = await fetch(`${getApiBaseUrl()}/api/v1/chat/completions`, {
         method: "POST",
-        headers,
+        headers: requestHeaders("application/json"),
         credentials: "include",
         body: JSON.stringify({
           model: selectedModel || undefined,
@@ -727,14 +714,7 @@ export const ChatPage: React.FC = () => {
         }),
       });
       if (!resp.ok || !resp.body) {
-        let detail = `Chat failed (${resp.status})`;
-        try {
-          const errJson = await resp.json();
-          if (errJson?.detail) detail = String(errJson.detail);
-        } catch {
-          // keep status message
-        }
-        throw new Error(detail);
+        throw new Error(await errorDetail(resp, `Chat failed (${resp.status})`));
       }
 
       const reader = resp.body.getReader();
@@ -837,8 +817,7 @@ export const ChatPage: React.FC = () => {
         setMessages((prev) => {
           const next = [...prev];
           const last = next[next.length - 1];
-          if (last?.role === "assistant")
-            next[next.length - 1] = { ...last, failed: t("Stopped.") };
+          if (last?.role === "assistant") next[next.length - 1] = { ...last, failed: "Stopped." };
           return next;
         });
       }
@@ -846,7 +825,10 @@ export const ChatPage: React.FC = () => {
       if (memoryOn) setMemoryTick((n) => n + 1);
       if (needsCompaction(latestUsage, compactAt, "", maxTokens)) {
         // Compact while the chat is idle, so the next message starts with room.
-        window.setTimeout(() => void compactRef.current?.(messagesRef.current), 0);
+        window.setTimeout(() => {
+          // A repair the page asked for may be written by now; it compacts after that one.
+          if (!useAppStore.getState().chatReplying) void compactRef.current?.(messagesRef.current);
+        }, 0);
       }
       if (useAppStore.getState().activeTab !== "chat") {
         // Nobody is at the chat: it neither reads aloud nor listens.
@@ -860,10 +842,10 @@ export const ChatPage: React.FC = () => {
       const reason =
         err instanceof TypeError
           ? // The browser's own words for a lost connection ("Failed to fetch") help nobody.
-            t("RuinedFooocus does not answer. Check that it is still running, then try again.")
+            "RuinedFooocus does not answer. Check that it is still running, then try again."
           : err instanceof Error
             ? err.message
-            : t("Chat request failed.");
+            : "Chat request failed.";
       // The reply says why it stopped, so no empty bubble is left behind.
       setMessages((prev) => {
         const next = [...prev];
@@ -952,23 +934,6 @@ export const ChatPage: React.FC = () => {
   const mainLanguage = (prefs: VoicePrefs) =>
     prefs.language === "auto" ? locale.split("-")[0].toLowerCase() : prefs.language;
 
-  const voiceHeaders = (type: string) => {
-    const headers: Record<string, string> = { "Content-Type": type };
-    const token = getSessionToken();
-    if (token) headers["X-RF-Token"] = token;
-    headers["X-RF-Locale"] = getActiveLocale();
-    return headers;
-  };
-
-  const errorDetail = async (resp: Response) => {
-    try {
-      const body = await resp.json();
-      return String(body?.detail || resp.status);
-    } catch {
-      return String(resp.status);
-    }
-  };
-
   const stopSpeaking = () => {
     speechRunRef.current += 1;
     const audio = audioRef.current;
@@ -984,7 +949,7 @@ export const ChatPage: React.FC = () => {
     const prefs = voicePrefsRef.current;
     const resp = await fetch(`${getApiBaseUrl()}/api/v1/chat/voice/speak`, {
       method: "POST",
-      headers: voiceHeaders("application/json"),
+      headers: requestHeaders("application/json"),
       credentials: "include",
       // Each language of the text is read by a voice model that speaks it.
       body: JSON.stringify({
@@ -1122,7 +1087,7 @@ export const ChatPage: React.FC = () => {
       });
       const resp = await fetch(`${getApiBaseUrl()}/api/v1/chat/voice/transcribe?${query}`, {
         method: "POST",
-        headers: voiceHeaders("audio/wav"),
+        headers: requestHeaders("audio/wav"),
         credentials: "include",
         body: clip,
       });
@@ -1195,7 +1160,7 @@ export const ChatPage: React.FC = () => {
     setChatId(chat.id);
     setMessages(shown);
     restoredCount.current = 0; // Already sorted out above.
-    setContextUsage((chat as SavedChat<ChatMsg> & { usage?: ContextUsage }).usage ?? null);
+    setContextUsage((chat as KeptChat).usage ?? null);
     setAttachedImages([]);
     setAttachedDocs([]);
   };
@@ -1211,7 +1176,10 @@ export const ChatPage: React.FC = () => {
   };
   const [finishedJob, setFinishedJob] = useState<GenerationJob | null>(null);
   const reviewMediaJob = useEffectEvent((job: GenerationJob) => {
-    if (!reviewOn || reviewedJobsRef.current.has(job.job_id)) return;
+    // Only while it is what the chat is about: the user may have written on, or opened
+    // another chat.
+    const current = () => chatJobIds(messagesRef.current.slice(-1)).includes(job.job_id);
+    if (!reviewOn || reviewedJobsRef.current.has(job.job_id) || !current()) return;
     reviewedJobsRef.current.add(job.job_id);
     const file = job.images.find((item) =>
       /\.(glb|gltf|mp4|webm|mov|mkv)$/i.test(item.filename || item.path),
@@ -1225,6 +1193,7 @@ export const ChatPage: React.FC = () => {
           method: "POST",
           body: JSON.stringify({ path: file.path }),
         });
+        if (!current() || useAppStore.getState().chatReplying || compactingRef.current) return;
         const review: ChatMsg = {
           role: "user",
           content: t(
@@ -1261,24 +1230,23 @@ export const ChatPage: React.FC = () => {
       }
     })();
   });
+  // Not into a reply that is still being written, nor into a compaction: after it.
+  const occupied = streaming || compacting;
   useEffect(() => {
-    if (finishedJob) reviewMediaJob(finishedJob);
-  }, [finishedJob]);
+    if (finishedJob && !occupied) reviewMediaJob(finishedJob);
+  }, [finishedJob, occupied]);
 
   // Older messages become one summary the model keeps reading (the latest exchange
   // stays as written); with memory on, the model also updates memories from them.
   const compactNow = async (list: ChatMsg[]): Promise<ChatMsg[]> => {
     const { older, kept } = splitForCompaction(list);
-    if (!older.length || compacting) return list;
+    if (!older.length || compactingRef.current) return list;
+    compactingRef.current = true;
     setCompacting(true);
     try {
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      const token = getSessionToken();
-      if (token) headers["X-RF-Token"] = token;
-      headers["X-RF-Locale"] = getActiveLocale();
       const resp = await fetch(`${getApiBaseUrl()}/api/v1/chat/completions`, {
         method: "POST",
-        headers,
+        headers: requestHeaders("application/json"),
         credentials: "include",
         body: JSON.stringify({
           model: selectedModel || undefined,
@@ -1328,7 +1296,7 @@ export const ChatPage: React.FC = () => {
       setMessages(next);
       // The meter is measured again with the next turn; until then the summary's size.
       setContextUsage((usage) =>
-        usage ? { ...usage, prompt: Math.ceil(summary.length / 3.5), reply: 0, cached: 0 } : usage,
+        usage ? { ...usage, prompt: estimateTokens(summary), reply: 0, cached: 0 } : usage,
       );
       if (memoryOn) setMemoryTick((n) => n + 1);
       pushToast("info", t("Older messages were compacted into a summary."));
@@ -1342,6 +1310,7 @@ export const ChatPage: React.FC = () => {
       );
       return list;
     } finally {
+      compactingRef.current = false;
       setCompacting(false);
     }
   };
@@ -1383,11 +1352,13 @@ export const ChatPage: React.FC = () => {
 
   const stopReply = () => {
     stoppedRef.current = true;
-    void apiFetch("/api/v1/chat/stop", { method: "POST" });
+    apiFetch("/api/v1/chat/stop", { method: "POST" }).catch((err: unknown) =>
+      pushToast("error", err instanceof Error ? err.message : t("Failed")),
+    );
   };
 
   const handleRegenerate = async () => {
-    if (streaming || messages.length === 0) return;
+    if (streaming || compacting || messages.length === 0) return;
     const base =
       messages[messages.length - 1].role === "assistant" ? messages.slice(0, -1) : [...messages];
     if (base.length === 0) return;

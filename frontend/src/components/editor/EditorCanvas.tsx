@@ -59,11 +59,13 @@ const paintedMask = (painted: HTMLCanvasElement): string | null => {
   if (!ctx) return null;
   ctx.drawImage(painted, 0, 0);
   const pixels = ctx.getImageData(0, 0, copy.width, copy.height);
+  // A whole pixel at a time (0: nothing painted there): this runs after every stroke.
+  const whole = new Uint32Array(pixels.data.buffer);
   let any = false;
-  for (let i = 0; i < pixels.data.length; i += 4) {
-    if (pixels.data[i + 3] > 0) {
+  for (let i = 0; i < whole.length; i += 1) {
+    if (whole[i] !== 0) {
       any = true;
-      pixels.data.fill(255, i, i + 4);
+      whole[i] = 0xffffffff;
     }
   }
   ctx.putImageData(pixels, 0, 0);
@@ -96,6 +98,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   const [compareBefore, setCompareBefore] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [hasStrokes, setHasStrokes] = useState(false);
+  const [applying, setApplying] = useState(false);
 
   const { t } = useI18n();
   const drawingRef = useRef(false);
@@ -108,7 +111,10 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
   } | null>(null);
   const lastPtRef = useRef<{ x: number; y: number } | null>(null);
 
-  const activeUrl = compareBefore && originalUrl ? originalUrl : imageUrl;
+  // The original is only looked at: it can have another size, and what is drawn belongs to
+  // the picture being edited.
+  const comparing = compareBefore && Boolean(originalUrl);
+  const activeUrl = comparing && originalUrl ? originalUrl : imageUrl;
 
   // Reports the cleared mask without making the parent's callback an effect trigger.
   const exportMask = useEffectEvent((dataUrl: string | null) => onExportMask(dataUrl));
@@ -172,7 +178,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
         ctx?.clearRect(0, 0, w, h);
         ctx?.drawImage(img, 0, 0, w, h);
       }
-      if (draw && (draw.width !== w || draw.height !== h)) {
+      if (draw && activeUrl === imageUrl && (draw.width !== w || draw.height !== h)) {
         draw.width = w;
         draw.height = h;
         draw.getContext("2d")?.clearRect(0, 0, w, h);
@@ -186,7 +192,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [activeUrl]);
+  }, [activeUrl, imageUrl]);
 
   const clearOverlay = () => {
     const draw = drawCanvasRef.current;
@@ -196,9 +202,12 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     onExportMask(null);
   };
 
-  // A new revision (an applied edit) starts with an empty mask; toggling the
-  // Original view keeps the strokes.
+  // A new revision (an applied edit) starts with an empty mask; toggling the Original view
+  // and coming back from another page (which runs every effect again) keep the strokes.
+  const clearedFor = useRef("");
   useEffect(() => {
+    if (clearedFor.current === imageUrl) return;
+    clearedFor.current = imageUrl;
     clearOverlay();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [imageUrl]);
@@ -277,7 +286,12 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
     mctx.drawImage(draw, 0, 0);
     const dataUrl = merged.toDataURL("image/png");
     // The new picture clears the strokes; after a failure they are still there.
-    await onApplyPaint(dataUrl);
+    setApplying(true);
+    try {
+      await onApplyPaint(dataUrl);
+    } finally {
+      setApplying(false);
+    }
   };
 
   return (
@@ -404,7 +418,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleFlattenPaint()}
-                  disabled={!hasStrokes}
+                  disabled={!hasStrokes || applying || comparing}
                   className="rf-btn-primary h-8 px-3 cursor-pointer"
                 >
                   {t("Apply painting")}
@@ -473,7 +487,9 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               if (mode === "points") e.preventDefault();
             }}
             onPointerDown={(e) => {
-              if (mode === "view") return;
+              if (mode === "view" || comparing) return;
+              // The right button excludes a point; elsewhere it draws nothing.
+              if (e.button !== 0 && mode !== "points") return;
               if (mode === "points") {
                 e.preventDefault();
                 const pt = getCoords(e);
@@ -528,7 +544,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               finishStroke();
             }}
             className={`absolute inset-0 w-full h-full touch-none ${
-              mode === "view" ? "pointer-events-none" : "cursor-crosshair"
+              mode === "view" || comparing ? "pointer-events-none" : "cursor-crosshair"
             }`}
           />
           {(mode === "mask" || mode === "paint") && (
@@ -539,7 +555,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               />
             </div>
           )}
-          {mode === "boxes" && (boxes.length > 0 || draftBox) && (
+          {mode === "boxes" && !comparing && (boxes.length > 0 || draftBox) && (
             <div className="absolute inset-0 pointer-events-none">
               {[...boxes, ...(draftBox ? [boxFromDraft(draftBox)] : [])].map((box, idx) => (
                 <div
@@ -555,7 +571,7 @@ export const EditorCanvas: React.FC<EditorCanvasProps> = ({
               ))}
             </div>
           )}
-          {mode === "points" && points.length > 0 && (
+          {mode === "points" && !comparing && points.length > 0 && (
             <div className="absolute inset-0 pointer-events-none">
               {points.map((pt, idx) => (
                 <div

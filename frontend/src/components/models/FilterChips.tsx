@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useI18n } from "@/i18n/useI18n";
 
-export interface Chip {
+interface Chip {
   value: string;
   label: string;
   count?: number | null;

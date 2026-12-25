@@ -101,6 +101,18 @@ test("a light copy has fewer triangles and smaller pictures, on the same places"
   }
 });
 
+test("a WebP color picture that is the file's first one keeps a color picture's size", async () => {
+  const { gltf, binary } = readGlb(sheet(4))!;
+  gltf.textures = [{ extensions: { EXT_texture_webp: { source: 0 } } }];
+  gltf.images![0].mimeType = "image/webp";
+  const asked: number[] = [];
+  await lighten(writeGlb(gltf, binary), simplify, compact, async (_data, _type, largest) => {
+    asked.push(largest);
+    return null;
+  });
+  assert.deepEqual(asked, [4096]);
+});
+
 test("slices hold every triangle once and join to the same surface", async () => {
   await MeshoptSimplifier.ready;
   const { gltf, binary } = readGlb(sheet(20))!;

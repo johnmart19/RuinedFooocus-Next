@@ -29,7 +29,13 @@ export class PageErrorBoundary extends React.Component<Props, State> {
     return (
       <PageCrashed
         message={this.state.error.message}
-        onRetry={() => this.setState({ error: null })}
+        onRetry={() => {
+          // React keeps a page's file that failed to load as failed: only the window's own
+          // reload asks for it again (after an update it has another name).
+          if (/dynamically imported module|module script failed/i.test(this.state.error!.message))
+            window.location.reload();
+          else this.setState({ error: null });
+        }}
       />
     );
   }
@@ -50,7 +56,7 @@ const PageCrashed: React.FC<{ message: string; onRetry: () => void }> = ({ messa
         <button
           type="button"
           onClick={onRetry}
-          className="rf-btn-secondary min-h-8 px-3 text-xs inline-flex items-center gap-1.5"
+          className="rf-btn-secondary min-h-8 cursor-pointer px-3 text-xs inline-flex items-center gap-1.5"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           {t("Reload this page")}

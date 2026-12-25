@@ -6,8 +6,6 @@ type Meta = Record<string, unknown>;
 
 const present = (value: unknown) => value !== undefined && value !== null && value !== "";
 
-/** The settings a result was made with, as a short list a person can read;
- * everything saved stays under "All settings". */
 const GROUP_TITLES: Record<string, string> = {
   audiocpp: "This run",
   audiocpp_session: "Model settings",
@@ -29,6 +27,23 @@ function readableOption(name: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+function Rows({ rows }: { rows: Array<[string, string]> }) {
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+      {rows.map(([label, value], index) => (
+        <div key={`${label}-${index}`} className="contents">
+          <dt className="text-[var(--rf-text-dim)] whitespace-nowrap">{label}</dt>
+          <dd className="min-w-0 [overflow-wrap:anywhere]" title={value}>
+            {value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** The settings a result was made with, as a short list a person can read;
+ * everything saved stays under "All settings". */
 export function SettingsList({ meta }: { meta: Meta }) {
   const { t } = useI18n();
   // The Library's summary (Settings, Model, Options) or a result's saved file.
@@ -73,33 +88,13 @@ export function SettingsList({ meta }: { meta: Meta }) {
 
   return (
     <div className="space-y-2">
-      {rows.length > 0 && (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-          {rows.map(([label, value], index) => (
-            <div key={`${label}-${index}`} className="contents">
-              <dt className="text-[var(--rf-text-dim)] whitespace-nowrap">{label}</dt>
-              <dd className="min-w-0 [overflow-wrap:anywhere]" title={value}>
-                {value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      {rows.length > 0 && <Rows rows={rows} />}
       {sections
         .filter((section) => section.title)
         .map((section) => (
           <div key={section.title} className="space-y-1">
             <div className="rf-label pt-1">{t(section.title)}</div>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-              {section.rows.map(([label, value], index) => (
-                <div key={`${label}-${index}`} className="contents">
-                  <dt className="text-[var(--rf-text-dim)] whitespace-nowrap">{label}</dt>
-                  <dd className="min-w-0 [overflow-wrap:anywhere]" title={value}>
-                    {value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <Rows rows={section.rows} />
           </div>
         ))}
       <details className="text-xs">

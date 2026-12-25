@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
   Activity,
@@ -54,7 +54,6 @@ interface Connection {
   ip: string;
   who: string;
   kind: "desktop" | "account" | "api" | "mcp" | "browser";
-  first_seen: number;
   last_seen: number;
   requests: number;
   agent: string;
@@ -70,7 +69,7 @@ interface Session {
   last_seen: number;
 }
 
-export interface AccessState {
+interface AccessState {
   require_login: boolean;
   desktop_lock: boolean;
   login_ready: boolean;
@@ -79,7 +78,6 @@ export interface AccessState {
   api_keys: ApiKey[];
   connections: Connection[];
   sessions: Session[];
-  live_sockets: number;
   live: Array<{ who: string; kind: Connection["kind"]; ip: string; agent: string; since: number }>;
   lan_addresses: string[];
   running: {
@@ -95,13 +93,14 @@ const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost", ""]);
 
 function useAgo() {
   const { t } = useI18n();
+  const locale = useAppStore((s) => s.locale);
   return (seconds: number | null | undefined) => {
     if (!seconds) return t("Never");
     const diff = Math.max(0, Date.now() / 1000 - seconds);
     if (diff < 60) return t("Just now");
     if (diff < 3600) return t("{n} min ago", { n: Math.floor(diff / 60) });
     if (diff < 86400) return t("{n} h ago", { n: Math.floor(diff / 3600) });
-    return new Date(seconds * 1000).toLocaleDateString();
+    return new Date(seconds * 1000).toLocaleDateString([locale, "en"]);
   };
 }
 
@@ -151,6 +150,8 @@ export function SecurityPanel(props: {
   const [passwordFor, setPasswordFor] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState("");
 
+  const changes = useRef({ made: 0, running: 0 });
+
   const load = useCallback(async () => {
     try {
       setState(await apiFetch<AccessState>("/api/v1/access"));
@@ -162,12 +163,16 @@ export function SecurityPanel(props: {
   // Connections and last-used times change on their own: refresh every 5 seconds.
   useEffect(() => {
     let alive = true;
-    const tick = () =>
+    const tick = () => {
+      // An answer from before a change would show the old state again for a moment.
+      if (changes.current.running) return;
+      const { made } = changes.current;
       apiFetch<AccessState>("/api/v1/access")
         .then((next) => {
-          if (alive) setState(next);
+          if (alive && changes.current.made === made) setState(next);
         })
         .catch(() => {});
+    };
     tick();
     const timer = window.setInterval(tick, 5000);
     return () => {
@@ -177,6 +182,8 @@ export function SecurityPanel(props: {
   }, []);
 
   const call = async (path: string, method: string, body?: unknown) => {
+    changes.current.made += 1;
+    changes.current.running += 1;
     try {
       const next = await apiFetch<AccessState>(path, {
         method,
@@ -187,6 +194,8 @@ export function SecurityPanel(props: {
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
       return false;
+    } finally {
+      changes.current.running -= 1;
     }
   };
 

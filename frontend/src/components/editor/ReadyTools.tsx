@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ToolToggle } from "@/components/editor/ToolField";
 import { useI18n } from "@/i18n/useI18n";
 
-export interface ReadyTool {
+interface ReadyTool {
   id: string;
   label: string;
   icon: LucideIcon;

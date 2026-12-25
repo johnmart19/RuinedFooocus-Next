@@ -88,6 +88,9 @@ export function AudioPreview({
       disposed = true;
       player?.destroy();
       playerRef.current = null;
+      // The next player (another file, or this page shown again) starts anew.
+      setState(null);
+      setZoom(0);
     };
   }, [resolved, autoPlay]);
 

@@ -1,6 +1,6 @@
 @import "tailwindcss";
-/* The sidebar's wide layout (labels shown), set by the user, not the window width. */
-/* The labelled sidebar; on a phone the same bar lies along the top, with its own rules. */
+/* The sidebar's wide layout (labels shown), set by the user, not the window width; on a
+   phone the same bar lies along the top, with its own rules. */
 @custom-variant nav-wide {
   @media (min-width: 48rem) {
     &:where([data-nav="wide"], [data-nav="wide"] *) {
@@ -577,61 +577,44 @@ html[data-scheme="light"] .rf-segmented {
 .rf-markdown .rf-code-head button:hover {
   color: var(--rf-text);
 }
-.rf-markdown .hljs-keyword,
-.rf-markdown .hljs-selector-tag,
-.rf-markdown .hljs-built_in {
-  color: #c792ea;
+/* Each color reads at 4.5:1 on the code ground of every theme of its mode. */
+.rf-markdown {
+  --code-word: #c792ea;
+  --code-text: #a5d6a7;
+  --code-value: #f7a86b;
+  --code-name: #82aaff;
+  --code-attribute: #ffcb6b;
+  --code-mark: #ef9a9a;
 }
-.rf-markdown .hljs-string,
-.rf-markdown .hljs-regexp,
-.rf-markdown .hljs-addition {
-  color: #a5d6a7;
+html[data-scheme="light"] .rf-markdown {
+  --code-word: #7b1fa2;
+  --code-text: #2b7a2f;
+  --code-value: #ac5001;
+  --code-name: #1565c0;
+  --code-attribute: #826606;
+  --code-mark: #b71c1c;
 }
-.rf-markdown .hljs-number,
-.rf-markdown .hljs-literal,
-.rf-markdown .hljs-symbol {
-  color: #f7a86b;
+.rf-markdown :is(.hljs-keyword, .hljs-selector-tag, .hljs-built_in) {
+  color: var(--code-word);
 }
-.rf-markdown .hljs-comment,
-.rf-markdown .hljs-quote {
+.rf-markdown :is(.hljs-string, .hljs-regexp, .hljs-addition) {
+  color: var(--code-text);
+}
+.rf-markdown :is(.hljs-number, .hljs-literal, .hljs-symbol) {
+  color: var(--code-value);
+}
+.rf-markdown :is(.hljs-comment, .hljs-quote) {
   color: var(--rf-text-dim);
   font-style: italic;
 }
-.rf-markdown .hljs-title,
-.rf-markdown .hljs-function,
-.rf-markdown .hljs-section {
-  color: #82aaff;
+.rf-markdown :is(.hljs-title, .hljs-function, .hljs-section) {
+  color: var(--code-name);
 }
-.rf-markdown .hljs-attr,
-.rf-markdown .hljs-attribute,
-.rf-markdown .hljs-variable,
-.rf-markdown .hljs-property,
-.rf-markdown .hljs-type {
-  color: #ffcb6b;
+.rf-markdown :is(.hljs-attr, .hljs-attribute, .hljs-variable, .hljs-property, .hljs-type) {
+  color: var(--code-attribute);
 }
-.rf-markdown .hljs-meta,
-.rf-markdown .hljs-deletion {
-  color: #ef9a9a;
-}
-html[data-scheme="light"] .rf-markdown .hljs-keyword,
-html[data-scheme="light"] .rf-markdown .hljs-built_in {
-  color: #7b1fa2;
-}
-html[data-scheme="light"] .rf-markdown .hljs-string {
-  color: #2e7d32;
-}
-html[data-scheme="light"] .rf-markdown .hljs-number,
-html[data-scheme="light"] .rf-markdown .hljs-literal {
-  color: #c65d00;
-}
-html[data-scheme="light"] .rf-markdown .hljs-title,
-html[data-scheme="light"] .rf-markdown .hljs-function {
-  color: #1565c0;
-}
-html[data-scheme="light"] .rf-markdown .hljs-attr,
-html[data-scheme="light"] .rf-markdown .hljs-variable,
-html[data-scheme="light"] .rf-markdown .hljs-type {
-  color: #8d6e00;
+.rf-markdown :is(.hljs-meta, .hljs-deletion) {
+  color: var(--code-mark);
 }
 .rf-markdown blockquote {
   border-left: 3px solid var(--rf-border-strong);
@@ -677,7 +660,7 @@ html[data-scheme="light"] .rf-markdown .hljs-type {
 }
 .rf-changelog h3 {
   font-size: 0.95rem;
-  color: var(--rf-accent);
+  color: var(--rf-accent-text);
 }
 .rf-changelog > :first-child {
   margin-top: 0;
@@ -710,7 +693,7 @@ html[data-scheme="light"] .rf-markdown .hljs-type {
   background: var(--rf-bg-input);
 }
 .rf-changelog a {
-  color: var(--rf-accent);
+  color: var(--rf-accent-text);
   text-decoration: underline;
 }
 

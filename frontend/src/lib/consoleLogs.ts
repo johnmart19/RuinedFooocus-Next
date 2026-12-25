@@ -12,7 +12,7 @@ export const CONSOLE_SOURCES: readonly ConsoleSource[] = [
   "other",
 ];
 
-export interface ConsoleEntry {
+interface ConsoleEntry {
   id: string;
   text: string;
   stream: "stdout" | "stderr";
@@ -156,11 +156,15 @@ export function appendRawConsoleLog(
   incoming: string,
   maxLines = 500,
 ): string[] {
+  const next = [...prev];
+  if (!addFrames(next, incoming)) return prev as string[];
+  return next.length > maxLines ? next.slice(next.length - maxLines) : next;
+}
+
+/** Adds one chunk's lines to ``next`` in place; false when it holds no text. */
+function addFrames(next: string[], incoming: string): boolean {
   const { stream, body } = unwrapStream(incoming);
   const frames = splitTerminalChunks(body);
-  if (frames.length === 0) return prev as string[];
-
-  let next = [...prev];
   for (const frame of frames) {
     const cleanLine = stream === "stderr" ? `[stderr] ${frame}` : frame;
     const key = extractProgressKey(cleanLine);
@@ -176,23 +180,16 @@ export function appendRawConsoleLog(
       }
       if (replaced) continue;
     }
-    if (next.length >= maxLines) {
-      next = next.slice(next.length - maxLines + 1);
-    }
     next.push(cleanLine);
   }
-  return next;
+  return frames.length > 0;
 }
 
 /** Parses stored raw backend logs into normalized, deduplicated console rows for display. */
 export function parseConsoleLogs(rawLines: readonly string[]): ConsoleEntry[] {
-  const normalizedRaw: string[] = [];
-  for (const line of rawLines) {
-    const updated = appendRawConsoleLog(normalizedRaw, line, Number.MAX_SAFE_INTEGER);
-    normalizedRaw.length = 0;
-    normalizedRaw.push(...updated);
-  }
-  return normalizedRaw.map((line, index) => {
+  const lines: string[] = [];
+  for (const line of rawLines) addFrames(lines, line);
+  return lines.map((line, index) => {
     const { stream, body } = unwrapStream(line);
     const progressKey = extractProgressKey(body);
     const level = classifyConsoleLine(body, stream);

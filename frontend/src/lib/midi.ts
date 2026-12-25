@@ -1,6 +1,8 @@
 /** A small Standard MIDI File reader (formats 0 and 1): notes with times in
  * seconds, following tempo changes. Enough to play a generated piece. */
 
+import { wavBytes } from "./wav.ts";
+
 interface MidiNote {
   time: number;
   duration: number;
@@ -185,37 +187,8 @@ export async function renderWav(song: MidiSong, sampleRate = 44100): Promise<Uin
   const ctx = new OfflineAudioContext(2, length, sampleRate);
   scheduleSong(ctx, song, { start: 0 });
   const buffer = await ctx.startRendering();
-  return encodeWav(buffer);
-}
-
-function encodeWav(buffer: AudioBuffer): Uint8Array {
-  const channels = buffer.numberOfChannels;
-  const frames = buffer.length;
-  const bytes = new Uint8Array(44 + frames * channels * 2);
-  const view = new DataView(bytes.buffer);
-  const tag = (at: number, s: string) =>
-    [...s].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
-  tag(0, "RIFF");
-  view.setUint32(4, 36 + frames * channels * 2, true);
-  tag(8, "WAVE");
-  tag(12, "fmt ");
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, channels, true);
-  view.setUint32(24, buffer.sampleRate, true);
-  view.setUint32(28, buffer.sampleRate * channels * 2, true);
-  view.setUint16(32, channels * 2, true);
-  view.setUint16(34, 16, true);
-  tag(36, "data");
-  view.setUint32(40, frames * channels * 2, true);
-  const data = Array.from({ length: channels }, (_, c) => buffer.getChannelData(c));
-  let at = 44;
-  for (let i = 0; i < frames; i++) {
-    for (let c = 0; c < channels; c++) {
-      const s = Math.max(-1, Math.min(1, data[c][i]));
-      view.setInt16(at, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-      at += 2;
-    }
-  }
-  return bytes;
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) =>
+    buffer.getChannelData(c),
+  );
+  return wavBytes(channels, buffer.sampleRate);
 }

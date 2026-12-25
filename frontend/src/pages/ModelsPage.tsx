@@ -78,7 +78,16 @@ const SOURCE_LABELS: Partial<Record<DownloadTabSource, string>> = {
 
 export const ModelsPage: React.FC = () => {
   const { t } = useI18n();
-  const downloads = useAppStore((s) => s.downloads);
+  // Counts, not the downloads themselves: those change with every piece that arrives.
+  const completedDownloads = useAppStore(
+    (s) => Object.values(s.downloads).filter((d) => d.status === "completed").length,
+  );
+  const activeCount = useAppStore(
+    (s) =>
+      Object.values(s.downloads).filter(
+        (item) => item.status === "downloading" || item.status === "paused",
+      ).length,
+  );
   const openDownloads = useAppStore((s) => s.setDownloadsOpen);
   const downloadsOpen = useAppStore((s) => s.downloadsOpen);
   const artworkTick = useAppStore((s) => s.artworkTick);
@@ -359,29 +368,28 @@ export const ModelsPage: React.FC = () => {
   }, [query]);
 
   // A finished download shows as installed without pressing Refresh.
-  const completedDownloads = Object.values(downloads).filter(
-    (d) => d.status === "completed",
-  ).length;
   const seenCompleted = useRef(completedDownloads);
+  const loadAfterDownload = useEffectEvent(() => {
+    if (subTab === "installed") void loadInstalled();
+    else searchView();
+  });
   useEffect(() => {
     if (completedDownloads <= seenCompleted.current) return;
     seenCompleted.current = completedDownloads;
     // oxlint-disable-next-line react/set-state-in-effect -- the loaders raise their loading flag before fetching
-    searchView();
+    loadAfterDownload();
     setDetailsTick((n) => n + 1);
   }, [completedDownloads]);
 
   // Fresh artwork from the server refreshes the popular list.
+  const seenArtwork = useRef(artworkTick);
   useEffect(() => {
-    if (artworkTick > 0) {
-      // oxlint-disable-next-line react/set-state-in-effect -- loadPopular raises its loading flag before fetching
-      refreshPopular();
-    }
+    // Effects run again when the page is shown again, which loads the list anyway.
+    if (artworkTick === seenArtwork.current) return;
+    seenArtwork.current = artworkTick;
+    // oxlint-disable-next-line react/set-state-in-effect -- loadPopular raises its loading flag before fetching
+    refreshPopular();
   }, [artworkTick]);
-
-  const activeCount = Object.values(downloads).filter(
-    (item) => item.status === "downloading" || item.status === "paused",
-  ).length;
 
   const refreshCurrent = async () => {
     if (subTab === "installed") {
@@ -441,6 +449,7 @@ export const ModelsPage: React.FC = () => {
         ? catalogue.length === 0
         : !currentPopular?.items.length;
   const chooseSource = (source: DownloadTabSource) => {
+    if (source === downloadSource) return; // Its list and filters stay.
     setDownloadSource(source);
     setPopularCategory("");
     setPopularSort("");

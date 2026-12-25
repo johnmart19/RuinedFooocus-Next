@@ -17,7 +17,6 @@ interface Resources {
   ram: Usage | null;
   vram: Usage | null;
   busy: boolean;
-  idle_seconds: number | null;
   unload_idle_minutes: number;
   /** A game RF gives way to, and RF's part of the card's time beside it (1: all). */
   game?: string | null;
@@ -42,11 +41,17 @@ export function MemoryMeter() {
 
   useEffect(() => {
     let alive = true;
+    let asking = false;
     const load = () => {
-      if (document.hidden) return;
+      // While the backend restarts a request waits for it: more would all go out at once.
+      if (document.hidden || asking) return;
+      asking = true;
       apiFetch<Resources>("/api/v1/system/resources")
         .then((value) => alive && setData(value))
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          asking = false;
+        });
     };
     load();
     const timer = window.setInterval(load, 5000);
@@ -96,6 +101,7 @@ export function MemoryMeter() {
     <div
       className="hidden md:block px-1.5"
       title={lines.join("\n")}
+      role="img"
       aria-label={lines.join(". ")}
       data-section="memory-meter"
     >

@@ -2,7 +2,7 @@ type Translate = (text: string, vars?: Record<string, string | number>) => strin
 type Facts = Record<string, unknown>;
 
 /** The part of /api/v1/chat/models the page describes. */
-export interface ChatRuntime {
+interface ChatRuntime {
   models: unknown[];
   selected?: string;
   selected_projector?: string;
@@ -57,7 +57,7 @@ export function chatFacts(data: ChatRuntime, t: Translate): Array<[string, strin
     [t("Installed local models"), String(data.models.length)],
     [
       t("Installed llama.cpp"),
-      // "**llama.cpp:** b13701 / llama-b13701-bin-win-vulkan-x64": the names only.
+      // "**llama.cpp:** b13712 / llama-b13712-bin-win-vulkan-x64": the names only.
       words(data.runtime_info)
         .replace(/\*\*llama\.cpp:\*\*\s*/, "")
         .split("\n")[0],

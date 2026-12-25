@@ -14,7 +14,7 @@ export interface DraftSnapshot {
   audioEngine: "comfyui" | "audiocpp";
 }
 
-export interface SettledDraft {
+interface SettledDraft {
   draft: WorkspaceDraft;
   config: ModelConfigPayload | null;
   caps: DerivedCapabilities;

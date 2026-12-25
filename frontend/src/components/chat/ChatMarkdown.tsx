@@ -91,7 +91,7 @@ function ChatImage({ src, alt }: { src?: unknown; alt?: string }) {
       </button>
       {large &&
         createPortal(
-          <Lightbox url={url} alt={alt || t("Image")} onClose={() => setLarge(false)} />,
+          <Lightbox url={mediaUrl(url)} alt={alt || t("Image")} onClose={() => setLarge(false)} />,
           document.body,
         )}
       <span className="flex flex-wrap items-center gap-1">

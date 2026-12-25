@@ -7,41 +7,33 @@ import {
   Images,
   Boxes,
   MessageSquare,
-  Monitor,
   Settings,
   Terminal,
-  RefreshCw,
-  Plug,
   X,
   AlertCircle,
   CheckCircle2,
   Info,
   Loader2,
-  Lock,
   Wifi,
   WifiOff,
-  FolderOpen,
-  Wrench,
   Download,
   Pause,
   LogOut,
 } from "lucide-react";
-import { adoptAppToken, apiFetch, invokeTauri, isTauri } from "@/api/client";
-import type { AppTab, BackendInfo, GenerationJob } from "@/api/types";
+import type { AppTab, GenerationJob } from "@/api/types";
 import { AskDialog } from "@/components/ui/AskDialog";
 import { useI18n } from "@/i18n/useI18n";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { useAppStore } from "@/stores/useAppStore";
 import { useImageDrop } from "@/hooks/useImageDrop";
-import { errorWords } from "@/lib/errorWords";
+import { followDrag } from "@/lib/followDrag";
 import { jobPlaceOf } from "@/lib/jobPlace";
 import { isActive } from "@/lib/jobs";
-import { startupPhase } from "@/lib/startupPhase";
-import { BackendConsole } from "@/components/BackendConsole";
 import { MemoryMeter } from "@/components/MemoryMeter";
 import { DownloadsPopover } from "@/components/DownloadsPopover";
 import { JobsPopover } from "@/components/JobsPopover";
-import { parseConsoleLogs } from "@/lib/consoleLogs";
+import { SignInDialog } from "@/components/SignInDialog";
+import { StartupOverlay } from "@/components/StartupOverlay";
 
 type NavItem = {
   id: AppTab;
@@ -67,7 +59,6 @@ const TOOLS_NAV_ITEMS: NavItem[] = [
 const JOB_WORDS: Record<string, string> = { queued: "Queued", paused: "Paused" };
 
 const NAV_MIN = 168;
-
 const NAV_MAX = 320;
 const NAV_COLLAPSE = 120;
 
@@ -122,6 +113,9 @@ function NavItem({
   );
 }
 
+const BackendConsole = lazy(() =>
+  import("@/components/BackendConsole").then((file) => ({ default: file.BackendConsole })),
+);
 // The whole version history is read only by those who open it.
 const ChangelogDialog = lazy(() =>
   import("@/components/ui/ChangelogDialog").then((file) => ({ default: file.ChangelogDialog })),
@@ -132,7 +126,9 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   const activeTab = useAppStore((s) => s.activeTab);
   const editorBusy = useAppStore((s) => s.editorBusy);
   const setTab = useAppStore((s) => s.setTab);
-  const backend = useAppStore((s) => s.backend);
+  // Not the whole backend: its log grows with every line of output.
+  const status = useAppStore((s) => s.backend.status);
+  const remote = useAppStore((s) => s.backend.is_remote);
   const bootstrap = useAppStore((s) => s.bootstrap);
   const bootstrapping = useAppStore((s) => s.bootstrapping);
   const activeJob = useAppStore((s) => s.activeJob);
@@ -168,19 +164,11 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
       setNavWide(wide);
       setNavWidth(width);
     };
-    const stop = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", stop);
-      setNav(wide, width);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stop);
+    followDrag(move, () => setNav(wide, width));
   };
   const setConsoleOpen = useAppStore((s) => s.setConsoleOpen);
-  const clearBackendLogs = useAppStore((s) => s.clearBackendLogs);
   const loginRequired = useAppStore((s) => s.loginRequired);
   const appLocked = useAppStore((s) => s.appLocked);
-  const refreshBootstrap = useAppStore((s) => s.refreshBootstrap);
   const toggleOffline = useAppStore((s) => s.toggleOffline);
   const toasts = useAppStore((s) => s.toasts);
   const dismissToast = useAppStore((s) => s.dismissToast);
@@ -191,23 +179,9 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   );
   useImageDrop(reportDropError);
 
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [loginBusy, setLoginBusy] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
 
-  const [remoteModal, setRemoteModal] = useState(false);
-  const [remoteUrl, setRemoteUrl] = useState("http://127.0.0.1:7860");
-  const [remoteToken, setRemoteToken] = useState("");
-  const [remoteAtStart, setRemoteAtStart] = useState(false);
-  const connectRemote = useAppStore((s) => s.connectRemote);
-  const retryRemote = useAppStore((s) => s.retryRemote);
   const restartHere = useAppStore((s) => s.restartHere);
-  const openRemoteModal = () => {
-    if (backend.is_remote && backend.url) setRemoteUrl(backend.url);
-    setRemoteAtStart(Boolean(useAppStore.getState().startRemote));
-    setRemoteModal(true);
-  };
   const downloadsOpen = useAppStore((s) => s.downloadsOpen);
   const account = useAppStore((s) => s.account);
   const signOut = useAppStore((s) => s.signOut);
@@ -247,102 +221,24 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     setTab(place.workspace);
   };
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginBusy(true);
-    try {
-      if (appLocked && !loginRequired) {
-        await apiFetch("/api/v1/auth/unlock", {
-          method: "POST",
-          body: JSON.stringify({ username, password }),
-        });
-        sessionStorage.setItem("rf-unlocked", "1");
-        useAppStore.setState({ appLocked: false });
-        setPassword("");
-        return;
-      }
-      const { token = "" } = await apiFetch<{ token?: string }>("/api/v1/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ username, password }),
-      });
-      // This tab still holds the last person's prompts, inputs and results: someone
-      // else must not find them (nor be refused because of files that aren't theirs).
-      if ((sessionStorage.getItem("rf-user") ?? "") !== username) {
-        sessionStorage.clear();
-        sessionStorage.setItem("rf-user", username);
-        if (token) adoptAppToken(token, true);
-        window.location.reload();
-        return;
-      }
-      if (token) adoptAppToken(token, true);
-      await refreshBootstrap();
-    } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Login failed");
-    } finally {
-      setLoginBusy(false);
-    }
-  };
-
-  const handleConnectRemote = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await connectRemote(remoteUrl, remoteToken, remoteAtStart);
-      setRemoteModal(false);
-    } catch (err) {
-      pushToast("error", t(err instanceof Error ? err.message : "Failed to connect."));
-    }
-  };
-
-  const handleRestartBackend = async () => {
-    if (!isTauri()) return;
+  const restartBackend = async () => {
     try {
       await restartHere();
-    } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Restart failed");
-    }
-  };
-
-  // Reinstalls every package, then starts the backend (after a failed install).
-  const handleRepairBackend = async () => {
-    if (!isTauri()) return;
-    try {
-      const updated = await invokeTauri<BackendInfo>("repair_backend");
-      useAppStore.setState({ backend: updated });
-    } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Repair failed");
-    }
-  };
-
-  const handleChooseFolder = async () => {
-    try {
-      const { open } = await import("@tauri-apps/plugin-dialog");
-      const folder = await open({ directory: true, title: t("Choose RuinedFooocus folder") });
-      if (typeof folder !== "string") return;
-      const updated = await invokeTauri<BackendInfo>("set_app_root", { path: folder });
-      useAppStore.setState({ backend: updated });
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : String(err));
     }
   };
 
   // Also when it ends later: without it nothing on the page works.
-  const showStartupOverlay = backend.status === "starting" || backend.status === "error";
-
-  // The startup log stays on its newest line unless the user scrolled up to read.
-  // The list is capped at 500 lines and progress lines change in place, so it
-  // follows every new list, not the line count.
-  const startupLogRef = useRef<HTMLDivElement>(null);
-  const followStartupLog = useRef(true);
-  const startupLogs = backend.logs;
-  useEffect(() => {
-    const box = startupLogRef.current;
-    if (box && followStartupLog.current) box.scrollTop = box.scrollHeight;
-  }, [startupLogs, showStartupOverlay]);
+  const showStartupOverlay = status === "starting" || status === "error";
+  // Nothing behind the sign-in can be read out, reached with Tab or clicked.
+  const locked = loginRequired || appLocked;
 
   return (
     <div className="flex h-screen w-screen overflow-hidden flex-col md:flex-row">
       {/* Navigation Rail */}
       <aside
+        inert={locked}
         data-nav={navWide ? "wide" : "narrow"}
         style={{ "--nav-w": `${navWide ? navWidth : 64}px` } as React.CSSProperties}
         className="relative bg-[var(--rf-bg-sidebar)] flex md:flex-col items-center md:items-stretch justify-between border-b md:border-b-0 md:border-r border-[var(--rf-border)] md:w-[var(--nav-w)] shrink-0 px-2.5 nav-wide:px-3 py-2 md:py-4 gap-2 z-20"
@@ -353,6 +249,21 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
           aria-orientation="vertical"
           aria-label={t("Resize the sidebar")}
           title={t("Drag to resize; double-click to show or hide labels")}
+          tabIndex={0}
+          aria-valuemin={64}
+          aria-valuemax={NAV_MAX}
+          aria-valuenow={navWide ? navWidth : 64}
+          onKeyDown={(event) => {
+            const step = { ArrowLeft: -16, ArrowRight: 16 }[event.key];
+            if (event.key === "Enter") setNav(!navWide, navWidth);
+            else if (step)
+              setNav(
+                navWide || step > 0,
+                Math.min(NAV_MAX, Math.max(NAV_MIN, navWidth + (navWide ? step : 0))),
+              );
+            else return;
+            event.preventDefault();
+          }}
           onPointerDown={startNavResize}
           onDoubleClick={() => setNav(!navWide, navWidth)}
           className="hidden md:block absolute top-0 -right-1 bottom-0 w-2 cursor-col-resize z-30 hover:bg-[var(--rf-accent)]/30"
@@ -513,8 +424,15 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               )}
             </button>
           )}
-          <JobsPopover open={jobsOpen} onClose={() => setJobsOpen(false)} onOpenJob={openJob} />
-          <DownloadsPopover open={downloadsOpen} onClose={() => setDownloadsOpen(false)} />
+          <JobsPopover
+            open={jobsOpen && !locked}
+            onClose={() => setJobsOpen(false)}
+            onOpenJob={openJob}
+          />
+          <DownloadsPopover
+            open={downloadsOpen && !locked}
+            onClose={() => setDownloadsOpen(false)}
+          />
 
           {account && (
             <button
@@ -531,21 +449,21 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
             </button>
           )}
 
-          <MemoryMeter />
+          {bootstrap && !locked && <MemoryMeter />}
 
           <div className="flex flex-col items-center gap-1.5 nav-wide:flex-row nav-wide:items-center nav-wide:justify-between text-xs nav-wide:px-1.5 text-[var(--rf-text-muted)]">
             <span className="flex items-center gap-1.5 truncate">
               <span
                 className={`w-2 h-2 rounded-full shrink-0 ${
-                  backend.status === "ready" && bootstrap
+                  status === "ready" && bootstrap
                     ? "bg-[var(--rf-success)]"
-                    : backend.status === "error"
+                    : status === "error"
                       ? "bg-[var(--rf-danger)]"
                       : "bg-[var(--rf-warning)] animate-pulse"
                 }`}
               />
               <span className="hidden nav-wide:inline truncate">
-                {backend.is_remote
+                {remote
                   ? t("Remote")
                   : bootstrap?.health?.cpu
                     ? "CPU"
@@ -600,136 +518,11 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
       {/* Main Content */}
       <main className="flex-1 min-w-0 min-h-0 flex flex-col relative overflow-hidden">
         {/* The page; it shrinks when the console opens below it. */}
-        <div className="flex-1 min-h-0 flex flex-col relative overflow-hidden">{children}</div>
+        <div inert={locked} className="flex-1 min-h-0 flex flex-col relative overflow-hidden">
+          {children}
+        </div>
 
-        {/* Startup Overlay */}
-        {showStartupOverlay && (
-          <div className="absolute inset-0 z-40 bg-[var(--rf-bg)]/95 backdrop-blur-sm flex items-center justify-center p-6">
-            <div className="rf-panel rounded-2xl max-w-3xl w-full p-6 shadow-2xl space-y-4">
-              <div className="flex items-center gap-3">
-                {backend.status === "error" ? (
-                  <AlertCircle className="w-7 h-7 text-[var(--rf-danger)] shrink-0" />
-                ) : (
-                  <Loader2 className="w-7 h-7 text-[var(--rf-accent-text)] animate-spin shrink-0" />
-                )}
-                <div>
-                  <h2 className="text-lg font-semibold">
-                    {backend.is_remote
-                      ? backend.status === "error"
-                        ? t("The other PC could not be used")
-                        : t("Connecting to the other PC...")
-                      : backend.status === "error"
-                        ? t("Backend failed to start")
-                        : t("Starting RuinedFooocus backend...")}
-                  </h2>
-                  {backend.is_remote && (
-                    <p className="text-xs break-all select-text">{backend.url}</p>
-                  )}
-                  <p className="text-xs text-[var(--rf-text-muted)]">
-                    {backend.error
-                      ? t(backend.error)
-                      : !backend.is_remote && t(startupPhase(backend.logs))}
-                  </p>
-                </div>
-              </div>
-
-              {/* What happens now is said above; the log is for finding a problem. */}
-              <details
-                hidden={backend.is_remote}
-                open={backend.status === "error" || undefined}
-                className="space-y-2"
-              >
-                <summary className="rf-label cursor-pointer select-none">{t("Details")}</summary>
-                {/* Resizable from its corner; it follows the newest line unless scrolled up. */}
-                <div
-                  ref={startupLogRef}
-                  onScroll={(event) => {
-                    const box = event.currentTarget;
-                    followStartupLog.current =
-                      box.scrollHeight - box.scrollTop - box.clientHeight < 24;
-                  }}
-                  className="bg-[var(--rf-bg-input)] border border-[var(--rf-border)] rounded-lg p-3 h-72 min-h-32 max-h-[70vh] resize-y overflow-y-auto font-mono text-xs leading-5 text-[var(--rf-text-muted)] space-y-0.5 select-text"
-                >
-                  {backend.logs.length === 0 ? (
-                    <div>{t("Waiting for process output...")}</div>
-                  ) : (
-                    parseConsoleLogs(backend.logs)
-                      .slice(-200)
-                      .map((entry) => (
-                        <div
-                          key={entry.id}
-                          className={`whitespace-pre-wrap break-words ${
-                            entry.level === "error"
-                              ? "text-[var(--rf-danger)]"
-                              : entry.level === "warn"
-                                ? "text-[var(--rf-warning)]"
-                                : entry.level === "progress"
-                                  ? "text-[var(--rf-accent-text)]"
-                                  : ""
-                          }`}
-                        >
-                          {entry.text}
-                        </div>
-                      ))
-                  )}
-                </div>
-              </details>
-
-              <div className="flex flex-wrap gap-2 justify-end">
-                <button
-                  onClick={openRemoteModal}
-                  className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plug className="w-3.5 h-3.5" />
-                  {t("Connect to remote backend")}
-                </button>
-                {isTauri() && !backend.is_remote && backend.status === "error" && (
-                  <button
-                    onClick={() => void handleChooseFolder()}
-                    className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <FolderOpen className="w-3.5 h-3.5" />
-                    {t("Choose RuinedFooocus folder")}
-                  </button>
-                )}
-                {isTauri() && !backend.is_remote && backend.status === "error" && (
-                  <button
-                    onClick={() => void handleRepairBackend()}
-                    title={t(
-                      "Reinstalls every package, then starts the backend. Takes several minutes.",
-                    )}
-                    className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Wrench className="w-3.5 h-3.5" />
-                    {t("Repair and restart")}
-                  </button>
-                )}
-                {backend.is_remote && backend.status === "error" && (
-                  <button
-                    onClick={() => void retryRemote()}
-                    className="rf-btn-secondary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    {t("Try again")}
-                  </button>
-                )}
-                {isTauri() && (
-                  <button
-                    onClick={handleRestartBackend}
-                    className="rf-btn-primary px-3 py-1.5 text-xs flex items-center gap-1.5 cursor-pointer"
-                  >
-                    {backend.is_remote ? (
-                      <Monitor className="w-3.5 h-3.5" />
-                    ) : (
-                      <RefreshCw className="w-3.5 h-3.5" />
-                    )}
-                    {backend.is_remote ? t("Use this PC") : t("Restart backend")}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
+        {showStartupOverlay && <StartupOverlay onRestart={() => void restartBackend()} />}
 
         {/* Bootstrapping Indicator */}
         {!showStartupOverlay && bootstrapping && !bootstrap && (
@@ -742,137 +535,16 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         )}
 
         {/* Console Drawer */}
-        {consoleOpen && (
-          <BackendConsole
-            url={backend.url}
-            logs={backend.logs}
-            isTauriApp={isTauri()}
-            onRestart={handleRestartBackend}
-            onClear={clearBackendLogs}
-            onClose={() => setConsoleOpen(false)}
-          />
+        {consoleOpen && !locked && (
+          <Suspense fallback={null}>
+            <BackendConsole
+              onRestart={() => void restartBackend()}
+              onClose={() => setConsoleOpen(false)}
+            />
+          </Suspense>
         )}
 
-        {/* Login Modal */}
-        {(loginRequired || appLocked) && (
-          <div className="absolute inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-            <form
-              onSubmit={handleLogin}
-              className="rf-panel rounded-2xl w-full max-w-sm p-6 space-y-4"
-            >
-              <div className="flex items-center gap-2.5">
-                <Lock className="w-5 h-5 text-[var(--rf-accent-text)]" />
-                <h2 className="text-base font-semibold">
-                  {loginRequired ? t("Sign in to RuinedFooocus") : t("Unlock RuinedFooocus")}
-                </h2>
-              </div>
-              <div className="space-y-2">
-                <input
-                  type="text"
-                  placeholder={t("Username")}
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="rf-input w-full px-3 py-2 text-sm"
-                  required
-                />
-                <input
-                  type="password"
-                  placeholder={t("Password")}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="rf-input w-full px-3 py-2 text-sm"
-                  required
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={loginBusy}
-                className="rf-btn-primary w-full py-2 text-sm cursor-pointer"
-              >
-                {loginBusy ? t("Signing in...") : t("Sign in")}
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* Remote Backend Modal */}
-        {remoteModal && (
-          <div className="absolute inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-            <form
-              onSubmit={handleConnectRemote}
-              className="rf-panel rounded-2xl w-full max-w-md p-6 space-y-4"
-            >
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold">{t("Connect to remote backend")}</h2>
-                <button
-                  type="button"
-                  onClick={() => setRemoteModal(false)}
-                  aria-label={t("Close")}
-                  title={t("Close")}
-                  className="rf-btn-ghost grid h-8 w-8 place-items-center cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="space-y-3">
-                <div>
-                  <label className="block text-xs text-[var(--rf-text-muted)] mb-1">
-                    {t("Backend URL")}
-                  </label>
-                  <input
-                    type="url"
-                    value={remoteUrl}
-                    onChange={(e) => setRemoteUrl(e.target.value)}
-                    placeholder="http://192.168.1.50:7860"
-                    className="rf-input w-full px-3 py-2 text-sm"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-[var(--rf-text-muted)] mb-1">
-                    {t("Session / API Token")}
-                  </label>
-                  <input
-                    type="password"
-                    value={remoteToken}
-                    onChange={(e) => setRemoteToken(e.target.value)}
-                    className="rf-input w-full px-3 py-2 text-sm"
-                  />
-                </div>
-                {isTauri() && (
-                  <label className="flex cursor-pointer items-start gap-2 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={remoteAtStart}
-                      onChange={(e) => setRemoteAtStart(e.target.checked)}
-                      className="mt-0.5"
-                    />
-                    <span>
-                      {t("Connect to this address when the app starts")}
-                      <span className="rf-hint block">
-                        {t(
-                          "Only the address is kept on this PC. You enter the token or sign in again each time.",
-                        )}
-                      </span>
-                    </span>
-                  </label>
-                )}
-              </div>
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setRemoteModal(false)}
-                  className="rf-btn-secondary px-3 py-1.5 text-xs cursor-pointer"
-                >
-                  {t("Cancel")}
-                </button>
-                <button type="submit" className="rf-btn-primary px-4 py-1.5 text-xs cursor-pointer">
-                  {t("Connect")}
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
+        {locked && <SignInDialog onUseThisPC={() => void restartBackend()} />}
 
         {/* Toast Stack */}
         <div
@@ -897,9 +569,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
               ) : (
                 <Info className="w-4 h-4 text-[var(--rf-accent-text)] shrink-0 mt-0.5" />
               )}
-              <span className="flex-1 whitespace-pre-line break-words">
-                {toast.kind === "error" ? errorWords(t, toast.message) : toast.message}
-              </span>
+              <span className="flex-1 whitespace-pre-line break-words">{toast.message}</span>
               <button
                 onClick={() => dismissToast(toast.id)}
                 aria-label={t("Close")}

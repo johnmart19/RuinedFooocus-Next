@@ -2,7 +2,7 @@
  * template's crop regions edit together on one canvas, its tone curves together
  * as channels, a box layout on its own. */
 
-export interface StructuredOption {
+interface StructuredOption {
   name: string;
   label: string;
   kind: string;
@@ -15,7 +15,7 @@ export interface StructuredGroup<T extends StructuredOption = StructuredOption> 
   options: T[];
 }
 
-export type ListItem<T extends StructuredOption> =
+type ListItem<T extends StructuredOption> =
   { type: "one"; option: T } | { type: "group"; group: StructuredGroup<T> };
 
 const templateOf = (option: StructuredOption) => option.targets?.[0]?.template ?? "";

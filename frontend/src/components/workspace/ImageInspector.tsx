@@ -8,7 +8,7 @@ import {
 import { hasWords } from "@/lib/hasWords";
 import { LATENT_DENOISE, UPSCALER_DENOISE, hiresStart, withHiresUpscaler } from "@/lib/hiresStart";
 import { LORA_KEYWORDS, withLoras } from "@/lib/draftLoras";
-import React, { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { Boxes, ImagePlus, Layers, RotateCcw, Save, Search, X, Download } from "lucide-react";
 import { StarterOffer } from "@/components/workspace/StarterOffer";
 import {
@@ -80,7 +80,6 @@ import { loraMatchesFamily } from "@/lib/resourceHelpers";
 const CONDITIONING_FIELDS = ["refAdapterImg", "gligenBoxes", "workflowInputs"];
 
 type InspectorTab = "main" | "models" | "conditioning" | "prompt";
-/** The style that adds the chosen LoRAs' trigger words (style_catalog.py). */
 
 const CFG_LABELS: Record<string, string> = {
   "CFG-Zero*": "Cleaner first steps (CFG-Zero*)",
@@ -124,7 +123,21 @@ const insertEmbeddingToken = (text: string, token: string): string => {
   return text.trim() ? `${token}, ${text}` : token;
 };
 
-export const ImageInspector: React.FC<{
+/** Settings of a picture. Memoized: a running job's progress draws the page many times a
+ * second. */
+export const ImageInspector = memo(function ImageInspector({
+  bootstrap,
+  config,
+  caps,
+  draft,
+  lastSeed,
+  onUpdateDraft,
+  onSelectCheckpoint,
+  onConfigUpdated,
+  onRetryRoute,
+  shownImage,
+  onResetSection,
+}: {
   bootstrap: BootstrapPayload | null;
   config: ModelConfigPayload | null;
   caps: DerivedCapabilities;
@@ -141,19 +154,7 @@ export const ImageInspector: React.FC<{
   /** Server path of the picture on the stage. */
   shownImage?: string;
   onResetSection: (section: string) => void;
-}> = ({
-  bootstrap,
-  config,
-  caps,
-  draft,
-  lastSeed,
-  onUpdateDraft,
-  onSelectCheckpoint,
-  onConfigUpdated,
-  onRetryRoute,
-  shownImage,
-  onResetSection,
-}) => {
+}) {
   const { t } = useI18n();
   // Workflow settings that apply now: a turbo-only setting shows with Turbo on, the
   // other side's with it off, a choice's own input with that choice.
@@ -198,7 +199,9 @@ export const ImageInspector: React.FC<{
     setResourceView(next);
   };
   const resourceGrid = cardView ? "grid grid-cols-2 gap-2 items-stretch" : "flex flex-col gap-1.5";
-  // Only LoRAs that fit the selected model, read from the files by the server.
+  // Only LoRAs that fit the selected model, read from the files by the server; read again
+  // when LoRAs were added or removed.
+  const loraCount = bootstrap?.loras?.length;
   const [matchingLoras, setMatchingLoras] = useState(true);
   const [loraFit, setLoraFit] = useState<{
     checkpoint: string;
@@ -215,7 +218,7 @@ export const ImageInspector: React.FC<{
     return () => {
       live = false;
     };
-  }, [draft.checkpoint]);
+  }, [draft.checkpoint, loraCount]);
   const fitFor = (name: string) =>
     loraFit && loraFit.checkpoint === draft.checkpoint ? loraFit.loras[name] : undefined;
   const [loraSearch, setLoraSearch] = useState("");
@@ -345,30 +348,30 @@ export const ImageInspector: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bootstrap?.styles, styleSearch, styleCatalog, t]);
 
-  // Each LoRA's picture, readable name and trigger words, as the Models page lists
-  // them; loaded the first time the LoRA tab opens.
   // Pictures, readable names, families and trigger words of installed models, LoRAs
-  // and embeddings, as the Models page lists them; loaded when the tab first opens.
+  // and embeddings, as the Models page lists them; loaded when the tab opens, and again
+  // once the page's data was read again (a finished download).
   const [installedInfo, setInstalledInfo] = useState<Record<string, InstalledModelItem> | null>(
     null,
   );
+  const [infoSource, setInfoSource] = useState<BootstrapPayload | null>(null);
   useEffect(() => {
-    if (tab !== "models" || installedInfo) return;
+    if (tab !== "models" || !bootstrap || infoSource === bootstrap) return;
     let cancelled = false;
     apiFetch<{ items: InstalledModelItem[] }>("/api/v1/models/installed?kind=all&q=")
       .then((res) => {
-        if (!cancelled)
-          setInstalledInfo(
-            Object.fromEntries(
-              (res.items || []).map((item) => [`${item.kind}:${item.name}`, item]),
-            ),
-          );
+        if (cancelled) return;
+        setInfoSource(bootstrap);
+        setInstalledInfo(
+          Object.fromEntries((res.items || []).map((item) => [`${item.kind}:${item.name}`, item])),
+        );
       })
-      .catch(() => !cancelled && setInstalledInfo({}));
+      // Without it the lists show file names; the tab asks again when it is next opened.
+      .catch(() => !cancelled && setInstalledInfo((known) => known ?? {}));
     return () => {
       cancelled = true;
     };
-  }, [tab, installedInfo]);
+  }, [tab, bootstrap, infoSource]);
   const loraInfo = useMemo(
     () =>
       Object.fromEntries(
@@ -414,6 +417,16 @@ export const ImageInspector: React.FC<{
   const filteredEmbeddings = useMemo(() => {
     return (bootstrap?.embeddings || []).filter((name) => hasWords(embeddingSearch, name));
   }, [bootstrap?.embeddings, embeddingSearch]);
+
+  // Several values may change at once (Done in the editor): each reads the newest draft.
+  const setOption = (opt: Parameters<typeof setTemplateOptionValue>[1], value: unknown) =>
+    onUpdateDraft((d) => ({
+      ...d,
+      templateValues: setTemplateOptionValue(d.templateValues, opt, value),
+    }));
+
+  const setGuidance = (key: string, value: unknown) =>
+    onUpdateDraft((d) => ({ ...d, guidanceValues: { ...d.guidanceValues, [key]: value } }));
 
   const applyRecommendedSize = (cfg: ModelConfigPayload | null) => {
     if (!cfg?.recommendedResolution) return;
@@ -763,7 +776,9 @@ export const ImageInspector: React.FC<{
                   // The selection must be in the list at every step, or the size is reset.
                   const pick = () => onUpdateDraft({ aspectRatio: selection, followSize: false });
                   if (selection === "Custom...") pick();
-                  if (activeConfig) onConfigUpdated({ ...activeConfig, ...lists });
+                  // The model's whole settings: the ones shown are cut down to one workflow.
+                  const whole = useWorkspaceStore.getState().modelConfigs[draft.checkpoint];
+                  if (whole) onConfigUpdated({ ...whole, ...lists });
                   if (selection !== "Custom...") pick();
                 }}
               />
@@ -866,15 +881,7 @@ export const ImageInspector: React.FC<{
                   options={primaryOptions}
                   idOf={(opt) => optionId(opt)}
                   value={(opt) => draftValueOf(draft.templateValues, opt)}
-                  onChange={(opt, val) =>
-                    onUpdateDraft({
-                      templateValues: setTemplateOptionValue(
-                        useWorkspaceStore.getState().drafts.images.templateValues,
-                        opt,
-                        val,
-                      ),
-                    })
-                  }
+                  onChange={setOption}
                   source={draft.img2imgUrl || draft.referenceImages[0]?.url || null}
                 />
               </div>
@@ -946,7 +953,7 @@ export const ImageInspector: React.FC<{
                                   <div className="aspect-[4/3] w-full bg-[var(--rf-bg-sidebar)] overflow-hidden">
                                     <img
                                       src={preview}
-                                      alt={t(short)}
+                                      alt=""
                                       loading="lazy"
                                       onError={(e) => {
                                         e.currentTarget.style.display = "none";
@@ -956,7 +963,7 @@ export const ImageInspector: React.FC<{
                                   </div>
                                 )}
                                 <div className="line-clamp-2 hyphens-auto [overflow-wrap:anywhere] px-1.5 py-1 text-xs font-medium leading-tight">
-                                  {t(short)}
+                                  {short}
                                 </div>
                               </button>
                             );
@@ -984,7 +991,7 @@ export const ImageInspector: React.FC<{
                                     : "bg-[var(--rf-bg-input)] border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)]"
                                 }`}
                               >
-                                {t(short)}
+                                {short}
                               </button>
                             );
                           })}
@@ -1161,12 +1168,7 @@ export const ImageInspector: React.FC<{
                         )}
                         group="hires"
                         values={draft.guidanceValues}
-                        onChange={(key, val) =>
-                          onUpdateDraft((d) => ({
-                            ...d,
-                            guidanceValues: { ...d.guidanceValues, [key]: val },
-                          }))
-                        }
+                        onChange={setGuidance}
                       />
                     </>
                   )}
@@ -1193,15 +1195,7 @@ export const ImageInspector: React.FC<{
                           key={optionId(opt)}
                           option={opt}
                           value={getTemplateOptionValue(draft.templateValues, opt)}
-                          onChange={(val) =>
-                            onUpdateDraft({
-                              templateValues: setTemplateOptionValue(
-                                draft.templateValues,
-                                opt,
-                                val,
-                              ),
-                            })
-                          }
+                          onChange={(val) => setOption(opt, val)}
                         />
                       )}
                     />
@@ -1310,12 +1304,7 @@ export const ImageInspector: React.FC<{
                       fields={guidanceFieldList}
                       group="vae"
                       values={draft.guidanceValues}
-                      onChange={(k, v) =>
-                        onUpdateDraft((d) => ({
-                          ...d,
-                          guidanceValues: { ...d.guidanceValues, [k]: v },
-                        }))
-                      }
+                      onChange={setGuidance}
                     />
                   )}
 
@@ -1323,12 +1312,7 @@ export const ImageInspector: React.FC<{
                     fields={guidanceFieldList}
                     group="model"
                     values={draft.guidanceValues}
-                    onChange={(k, v) =>
-                      onUpdateDraft((d) => ({
-                        ...d,
-                        guidanceValues: { ...d.guidanceValues, [k]: v },
-                      }))
-                    }
+                    onChange={setGuidance}
                   />
 
                   {caps.isLcmSampler && (
@@ -1336,12 +1320,7 @@ export const ImageInspector: React.FC<{
                       fields={guidanceFieldList}
                       group="lcm"
                       values={draft.guidanceValues}
-                      onChange={(k, v) =>
-                        onUpdateDraft((d) => ({
-                          ...d,
-                          guidanceValues: { ...d.guidanceValues, [k]: v },
-                        }))
-                      }
+                      onChange={setGuidance}
                     />
                   )}
                 </CollapsibleSection>
@@ -1938,6 +1917,7 @@ export const ImageInspector: React.FC<{
                     // Each slot with its size and the other installed files that fit it;
                     // a choice is saved for this model and the config is read again.
                     <ComponentSlots
+                      key={draft.checkpoint}
                       checkpoint={draft.checkpoint}
                       reused={draft.imageComponentOverrides}
                       onReused={(imageComponentOverrides) =>
@@ -1963,6 +1943,7 @@ export const ImageInspector: React.FC<{
                         value={draft.modelRecipePath}
                         onChange={(e) => onUpdateDraft({ modelRecipePath: e.target.value })}
                         placeholder="/path/to/checkpoint.yaml"
+                        aria-label={t("Local YAML checkpoint recipe")}
                         className="rf-input flex-1 min-w-0 min-h-8 px-2.5 py-1 text-[0.8125rem]"
                       />
                       <button
@@ -2110,14 +2091,14 @@ export const ImageInspector: React.FC<{
               onReset={() => onUpdateDraft({ referenceImages: [] })}
             >
               {canReference && (
-                <label className="rf-btn-secondary min-h-8 w-full py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer">
+                <label className="relative focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rf-accent)] rf-btn-secondary min-h-8 w-full py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer">
                   <ImagePlus className="w-3.5 h-3.5" />
                   <span>{t("Add reference image")}</span>
                   <input
                     type="file"
                     accept="image/*"
                     multiple
-                    className="hidden"
+                    className="sr-only"
                     onChange={(e) => {
                       const files = Array.from(e.target.files || []);
                       e.target.value = "";
@@ -2485,6 +2466,7 @@ export const ImageInspector: React.FC<{
                             type="text"
                             value={box.text}
                             placeholder={t("Subject phrase")}
+                            aria-label={t("Subject phrase")}
                             onChange={(e) =>
                               onUpdateDraft({
                                 gligenBoxes: draft.gligenBoxes.map((b, i) =>
@@ -2571,4 +2553,4 @@ export const ImageInspector: React.FC<{
       </div>
     </div>
   );
-};
+});

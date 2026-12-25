@@ -10,12 +10,12 @@ import {
   invokeTauri,
   getBackendInfo,
   isTauri,
+  mediaUrl,
   setApiConnection,
   clearApiConnection,
   setApiLocale,
   setUnauthorizedHandler,
 } from "@/api/client";
-import { mediaUrl } from "@/api/client";
 import { appendRawConsoleLog } from "@/lib/consoleLogs";
 import { backendWs } from "@/api/ws";
 import { classifyCheckpoint, needsOwnMedia, type WorkspaceId } from "@/lib/workspaceCapabilities";
@@ -98,8 +98,8 @@ interface AppState {
   connectRemote: (url: string, token: string, atStart: boolean) => Promise<boolean>;
   /** Ask the other PC chosen for the start again. */
   retryRemote: () => Promise<void>;
-  /** The desktop app's own backend: a restart, or the way back from another PC. */
-  /** False when the user kept what is running. */
+  /** The desktop app's own backend: a restart, or the way back from another PC. False when
+   * the user kept what is running. */
   restartHere: () => Promise<boolean>;
 
   setTab: (tab: AppTab) => void;
@@ -186,6 +186,7 @@ const savedMature = localStorage.getItem("rf_show_mature") === "1";
 if (typeof document !== "undefined")
   document.documentElement.dataset.mature = savedMature ? "shown" : "hidden";
 let bootstrapTurn = 0;
+let localeTurn = 0;
 let downloadReload: number | undefined;
 
 const savedLocale = localStorage.getItem("rf_locale") || "en";
@@ -283,6 +284,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   signOut: async () => {
     try {
       await apiFetch("/api/v1/auth/logout", { method: "POST" });
+    } catch (err) {
+      get().pushToast("error", err instanceof Error ? err.message : String(err));
     } finally {
       adoptAppToken("");
       backendWs.disconnect();
@@ -337,7 +340,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   restartHere: async () => {
     if (!(await mayStop(get()))) return false;
     const updated = await invokeTauri<BackendInfo>("restart_backend");
-    set({ backend: updated });
+    // A sign-in asked for by another PC is over; this one says for itself whether it needs one.
+    set({ backend: updated, loginRequired: false });
     return true;
   },
 
@@ -578,13 +582,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   changeLocale: async (locale) => {
     localStorage.setItem("rf_locale", locale);
     setApiLocale(locale);
+    const turn = ++localeTurn;
     try {
       const cat = await apiFetch<{ locale: string; messages: Record<string, string> }>(
         `/api/v1/i18n/${encodeURIComponent(locale)}`,
       );
-      set({ locale: cat.locale, messages: cat.messages });
+      if (turn === localeTurn) set({ locale: cat.locale, messages: cat.messages });
     } catch {
-      set({ locale });
+      if (turn === localeTurn) set({ locale });
     }
   },
 
@@ -592,6 +597,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ bootstrapping: true });
     // Several at once (a model's files finishing together): only the newest counts.
     const turn = ++bootstrapTurn;
+    const language = localeTurn;
     try {
       const me = await apiFetch<{
         authenticated: boolean;
@@ -609,11 +615,14 @@ export const useAppStore = create<AppState>((set, get) => ({
         set({ loginRequired: true, bootstrapping: false });
         return true;
       }
-      const data = await apiFetch<BootstrapPayload>("/api/v1/bootstrap?include_prompt_models=false");
+      const data = await apiFetch<BootstrapPayload>(
+        "/api/v1/bootstrap?include_prompt_models=false",
+      );
       if (turn !== bootstrapTurn) return true;
       set({
         bootstrap: data,
-        messages: data.locale?.messages || {},
+        // Another language was chosen meanwhile: its words are on the page already.
+        ...(language === localeTurn ? { messages: data.locale?.messages || {} } : {}),
         loginRequired: false,
         bootstrapping: false,
       });
@@ -682,6 +691,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         }
       } else if (type.startsWith("job.")) {
         const id = Number(payload.job_id);
+        if (type === "job.queued") streamPlayer.begin(id);
         const known = Boolean(get().jobs[id]?.checkpoint);
         set((s) => {
           const jobs = applyJobEvent(s.jobs, type, payload, event.timestamp);

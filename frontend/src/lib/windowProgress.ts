@@ -1,6 +1,6 @@
 import type { GenerationJob } from "@/api/types";
 
-export type TaskbarStatus = "none" | "normal" | "indeterminate" | "paused";
+type TaskbarStatus = "none" | "normal" | "indeterminate" | "paused";
 
 /** What the taskbar button and window title say about the job in progress, so a
  * minimised window or another tab still shows how far it is. */

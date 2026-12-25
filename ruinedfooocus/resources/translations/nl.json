@@ -348,7 +348,6 @@
   "prompting.preview_rewrite": "Voorbeeld van herschrijving",
   "prompting.rewrite_preset": "Voorinstelling voor herschrijven",
   "prompting.apply_rewrite": "Herschrijving toepassen",
-  "prompting.undo_rewrite": "Herschrijving ongedaan maken",
   "prompting.enter_a_prompt_before_rewriting_it": "Voer eerst een prompt in voordat je deze herschrijft.",
   "prompting.choose_a_rewrite_preset_first": "Kies eerst een voorinstelling voor herschrijven.",
   "prompting.the_rewrite_is_empty": "De herschrijving is leeg.",

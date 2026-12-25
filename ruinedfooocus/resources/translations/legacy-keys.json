@@ -347,7 +347,6 @@
   "Preview rewrite": "prompting.preview_rewrite",
   "Rewrite preset": "prompting.rewrite_preset",
   "Apply rewrite": "prompting.apply_rewrite",
-  "Undo rewrite": "prompting.undo_rewrite",
   "Enter a prompt before rewriting it.": "prompting.enter_a_prompt_before_rewriting_it",
   "Choose a rewrite preset first.": "prompting.choose_a_rewrite_preset_first",
   "The rewrite is empty.": "prompting.the_rewrite_is_empty",

@@ -348,7 +348,6 @@
   "prompting.preview_rewrite": "Anteprima riscrittura",
   "prompting.rewrite_preset": "Preset di riscrittura",
   "prompting.apply_rewrite": "Applica riscrittura",
-  "prompting.undo_rewrite": "Annulla riscrittura",
   "prompting.enter_a_prompt_before_rewriting_it": "Inserisci un prompt prima di riscriverlo.",
   "prompting.choose_a_rewrite_preset_first": "Scegli prima un preset di riscrittura.",
   "prompting.the_rewrite_is_empty": "La riscrittura è vuota.",

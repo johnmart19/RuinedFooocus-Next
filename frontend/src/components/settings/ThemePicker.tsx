@@ -9,6 +9,7 @@ import {
   CORNERS,
   DEFAULT_LOOK,
   GLOWS,
+  shownTheme,
   SPACINGS,
   THEMES,
   themeTokens,
@@ -131,7 +132,9 @@ function AccentRow() {
   const setLook = useAppStore((s) => s.setLook);
   const pending = useRef(0);
   const own = look.accent !== "" && !(ACCENTS as readonly string[]).includes(look.accent);
-  const theme = THEMES.find((item) => item.id === look.theme) ?? THEMES[0];
+  const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const shown = shownTheme(look, systemDark);
+  const theme = THEMES.find((item) => item.id === shown) ?? THEMES[0];
   const choices = [
     { value: "", color: theme.accent, label: t("The theme's own color") },
     ...ACCENTS.map((color) => ({ value: color as string, color: color as string, label: color })),

@@ -19,6 +19,7 @@ const BORDERS: Record<string, string> = {
   color: "One color",
   mirror: "Mirrored edges",
 };
+// Without "sdr-to-hdr": it writes HDR files only and is chosen with the output format in Images.
 const COLORS: Record<string, string> = {
   "text-overlay": "Write text on it",
   blend: "Blend with a second picture",
@@ -224,7 +225,6 @@ export const TOOL_CHOICES = {
   TURNS,
 };
 
-// "sdr-to-hdr" writes HDR files only and is chosen with the output format in Images.
 /** ``ids`` as a list of choices with their names, in the order of ``names``; an id without a
  * name (a newer server) keeps its own at the end. */
 export function namedChoices(

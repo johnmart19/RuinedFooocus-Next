@@ -181,7 +181,11 @@ export const ImagePromptToolsPanel: React.FC<{
       current = false;
     };
   }, [bootstrap, supplied]);
-  const availability = supplied ? bootstrap : loaded?.source === bootstrap ? loaded.models : undefined;
+  const availability = supplied
+    ? bootstrap
+    : loaded?.source === bootstrap
+      ? loaded.models
+      : undefined;
   const chatModelsInstalled = availability?.chat_models_installed;
   const visionModelInstalled = availability?.vision_model_installed;
   const { t } = useI18n();

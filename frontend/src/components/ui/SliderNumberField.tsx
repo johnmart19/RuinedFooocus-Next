@@ -44,7 +44,11 @@ export const SliderNumberField: React.FC<{
     max > min &&
     max - min <= MAX_SLIDER_SPAN;
 
-  const sliderEnd = hasBoundedRange ? Math.max(Math.min(sliderMax ?? max, max), min + 1) : 0;
+  const sliderEnd = !hasBoundedRange
+    ? 0
+    : sliderMax !== undefined && sliderMax > min
+      ? Math.min(sliderMax, max)
+      : max;
 
   const isModified = defaultValue !== undefined && Number.isFinite(value) && value !== defaultValue;
 

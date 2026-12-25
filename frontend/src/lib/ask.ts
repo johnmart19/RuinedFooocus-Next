@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export interface AskAction {
+interface AskAction {
   value: string;
   label: string;
   tone?: "primary" | "danger" | "secondary";

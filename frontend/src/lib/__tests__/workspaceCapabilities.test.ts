@@ -860,7 +860,6 @@ describe("validation helpers", () => {
     const draft = createDefaultDraft();
     draft.hiresEnabled = true;
     draft.freeuV2 = true;
-    draft.lcmSampler = true;
     draft.selectedLoras = [{ name: "detail.safetensors", strength: 0.7 }];
     draft.refinerModel = "sdxl_refiner.safetensors";
     draft.hypernetworkModel = "hn.pt";

@@ -1,7 +1,7 @@
 import { LayoutGrid, List } from "lucide-react";
 import { useI18n } from "@/i18n/useI18n";
 
-export type ListView = "cards" | "compact";
+type ListView = "cards" | "compact";
 
 const VIEWS = [
   { id: "cards", label: "Cards", icon: LayoutGrid },

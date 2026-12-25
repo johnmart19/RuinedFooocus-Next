@@ -50,6 +50,21 @@ describe("stream player", () => {
     assert.equal(player.snapshot().jobId, null);
   });
 
+  it("plays a new job that has the number of an earlier one", async () => {
+    const audio = fakeContext();
+    const player = new StreamPlayer(() => audio.ctx);
+    player.push(1, 0, chunk(1));
+    await player.settled();
+    player.stop(2);
+    // The backend was restarted and counts from 1 again.
+    for (const job of [1, 2]) {
+      player.begin(job);
+      player.push(job, 0, chunk(10 + job));
+      await player.settled();
+    }
+    assert.deepEqual(audio.started, [1, 11, 12]);
+  });
+
   it("a cancel before any chunk also keeps the job silent", async () => {
     const audio = fakeContext();
     const player = new StreamPlayer(() => audio.ctx);

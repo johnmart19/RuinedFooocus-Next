@@ -30,7 +30,7 @@
         "script-src": "'self' 'wasm-unsafe-eval'",
         "worker-src": "'self' blob:",
         "style-src": "'self' 'unsafe-inline'",
-        "img-src": "'self' asset: http://asset.localhost blob: data: http: https:",
+        "img-src": "'self' blob: data: http: https:",
         "media-src": "'self' blob: data: http: https:",
         "font-src": "'self' data:",
         "connect-src": "'self' blob: data: ipc: http://ipc.localhost http: https: ws: wss:",

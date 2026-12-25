@@ -69,6 +69,9 @@ export function setUnauthorizedHandler(fn: () => void) {
   onUnauthorized = fn;
 }
 
+/** Whether the backend's address is known. A browser's page comes from the backend itself. */
+export const hasBackend = (): boolean => Boolean(baseUrl) || !isTauri();
+
 export function getApiBaseUrl(): string {
   if (baseUrl) return baseUrl;
   if (typeof window !== "undefined") return window.location.origin;
@@ -162,32 +165,26 @@ async function askForPath(title: string, text: string, value = ""): Promise<stri
   });
 }
 
+const askForFolder = (value?: string) =>
+  askForPath(
+    "Choose a folder",
+    "Type the folder's full path on the PC that runs RuinedFooocus.",
+    value,
+  );
+
 export async function pickFolder(defaultPath?: string): Promise<string | null> {
   if (isTauri()) {
     const { open } = await import("@tauri-apps/plugin-dialog");
     const selected = await open({ directory: true, multiple: false, defaultPath });
     return typeof selected === "string" ? selected : null;
   }
-  return askForPath(
-    "Choose a folder",
-    "Type the folder's full path on the PC that runs RuinedFooocus.",
-    defaultPath,
-  );
+  return askForFolder(defaultPath);
 }
 
 /** A folder on the PC that runs RF. With RF on another PC, this one's folder window would
  * show the wrong disks: the path is typed. */
-export async function pickServerFolder(
-  remote: boolean,
-  defaultPath?: string,
-): Promise<string | null> {
-  if (!remote) return pickFolder(defaultPath);
-  return askForPath(
-    "Choose a folder",
-    "Type the folder's full path on the PC that runs RuinedFooocus.",
-    defaultPath,
-  );
-}
+export const pickServerFolder = (remote: boolean, defaultPath?: string): Promise<string | null> =>
+  remote ? askForFolder(defaultPath) : pickFolder(defaultPath);
 
 export async function pickFile(
   filters?: Array<{ name: string; extensions: string[] }>,
@@ -205,8 +202,12 @@ export async function pickFile(
   );
 }
 
-/** The page's language, for requests that don't go through apiFetch (streams, sound). */
-export const getActiveLocale = (): string => activeLocale || "en";
+/** The headers of a request that doesn't go through apiFetch (streams, sound). */
+export const requestHeaders = (contentType: string): Record<string, string> => ({
+  "Content-Type": contentType,
+  "X-RF-Locale": activeLocale,
+  ...(sessionToken ? { "X-RF-Token": sessionToken } : {}),
+});
 
 /** FastAPI's own checks answer with a list of {loc, msg}: as one readable line. */
 export function errorText(detail: unknown): string | null {
@@ -250,9 +251,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (sessionToken) {
     headers.set("X-RF-Token", sessionToken);
   }
-  if (activeLocale) {
-    headers.set("X-RF-Locale", activeLocale);
-  }
+  headers.set("X-RF-Locale", activeLocale);
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
@@ -289,7 +288,6 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 }
 
 export async function uploadMedia(file: File): Promise<{
-  upload_id: string;
   filename: string;
   path: string;
   url: string;

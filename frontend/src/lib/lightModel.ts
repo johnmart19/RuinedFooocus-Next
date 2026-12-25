@@ -1,6 +1,6 @@
 /**
  * A light copy of a large GLB for looking at: fewer triangles and smaller pictures. The
- * file itself never changes. Runs in a worker (modelFile.worker.ts); no page or three.js
+ * file itself never changes. Runs in a worker (lightModel.worker.ts); no page or three.js
  * parts here, so that tests can run it too.
  */
 import type { MeshoptSimplifier } from "meshoptimizer/simplifier";
@@ -20,11 +20,11 @@ export interface Surface {
 export type Simplify = (surface: Surface) => Promise<Uint32Array>;
 
 /** Triangles of a light copy: the outline stays smooth when the model fills the screen. */
-export const LIGHT_TRIANGLES = 200_000;
+const LIGHT_TRIANGLES = 200_000;
 
 /** The largest side of each kind of picture in a light copy. */
-export const LIGHT_PIXELS = { colour: 4096, normal: 2048, other: 1024 } as const;
-export type PictureKind = keyof typeof LIGHT_PIXELS;
+const LIGHT_PIXELS = { colour: 4096, normal: 2048, other: 1024 } as const;
+type PictureKind = keyof typeof LIGHT_PIXELS;
 
 interface Accessor {
   bufferView?: number;
@@ -132,7 +132,11 @@ function pictureKinds(gltf: Gltf): Map<number, PictureKind> {
   const image = (ref?: TextureRef) => {
     const texture = ref && gltf.textures?.[ref.index];
     if (!texture) return undefined;
-    return texture.source ?? Object.values(texture.extensions || {}).find((e) => e.source)?.source;
+    // The first picture is number 0.
+    return (
+      texture.source ??
+      Object.values(texture.extensions || {}).find((e) => e.source !== undefined)?.source
+    );
   };
   for (const material of gltf.materials || []) {
     const normal = image(material.normalTexture);

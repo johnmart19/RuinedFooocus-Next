@@ -1,4 +1,3 @@
-import { errorWords } from "@/lib/errorWords";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ExternalLink, Loader2, Square } from "lucide-react";
 import { apiFetch, mediaUrl } from "@/api/client";
@@ -8,7 +7,9 @@ import { HandoffActions } from "@/components/media/HandoffActions";
 import { Model3DPreview } from "@/components/media/Model3DPreview";
 import { JobProgressBar } from "@/components/ui/JobProgressBar";
 import { useI18n } from "@/i18n/useI18n";
+import { errorWords } from "@/lib/errorWords";
 import { cancelJob } from "@/lib/stopJob";
+import { useAppStore } from "@/stores/useAppStore";
 
 const VIDEO = /\.(mp4|webm|mov|mkv|gif)$/i;
 const AUDIO = /\.(wav|mp3|flac|ogg|opus|m4a)$/i;
@@ -26,10 +27,11 @@ export function ChatJobCard({
 }: {
   jobId: number;
   onOpenEditor: (pathOrUrl: string) => void;
-  /** Called once when the job completed (Chat reviews the result). */
+  /** Called when the job completed, and again each time the card comes back on screen. */
   onDone?: (job: GenerationJob) => void;
 }) {
   const { t } = useI18n();
+  const pushToast = useAppStore((s) => s.pushToast);
   const [job, setJob] = useState<GenerationJob | null>(null);
   const [missing, setMissing] = useState(false);
   const [stopping, setStopping] = useState(false);
@@ -55,9 +57,9 @@ export function ChatJobCard({
         else if (next.status === "completed") onDoneRef.current?.(next);
       } catch (error) {
         if (!alive) return;
-        // Only a job the server does not know is gone; a busy server is asked again.
-        const { status = 0 } = error as { status?: number };
-        if (status >= 400 && status < 500) setMissing(true);
+        // Only a job the server does not know is gone; one that is busy, or that asks for
+        // a new sign-in, is asked again.
+        if ((error as { status?: number }).status === 404) setMissing(true);
         else timer = window.setTimeout(poll, 3000);
       }
     };
@@ -79,19 +81,21 @@ export function ChatJobCard({
   }
   if (!job || !DONE.has(job.status)) {
     const progress = Math.max(0, Math.min(1, job?.progress ?? 0));
+    const label = t(job?.status_text || "Queued");
     return (
       <div className={shell} aria-live="polite">
         <div className="flex items-center gap-2 text-[var(--rf-text-muted)]">
           <Loader2 className="h-4 w-4 animate-spin shrink-0" />
-          <span className="truncate flex-1 min-w-0">
-            {stopping ? t("Stopping...") : job?.status_text || t("Queued")}
-          </span>
+          <span className="truncate flex-1 min-w-0">{stopping ? t("Stopping...") : label}</span>
           <button
             type="button"
             disabled={stopping}
             onClick={() => {
               setStopping(true);
-              cancelJob(jobId).catch(() => setStopping(false));
+              cancelJob(jobId).catch((error: unknown) => {
+                setStopping(false);
+                pushToast("error", error instanceof Error ? error.message : t("Cancel failed."));
+              });
             }}
             className="rf-btn-secondary inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-xs"
           >
@@ -99,10 +103,7 @@ export function ChatJobCard({
             {t("Stop")}
           </button>
         </div>
-        <JobProgressBar
-          progress={job?.progress ? progress : null}
-          label={job?.status_text || t("Queued")}
-        />
+        <JobProgressBar progress={job?.progress ? progress : null} label={label} />
       </div>
     );
   }

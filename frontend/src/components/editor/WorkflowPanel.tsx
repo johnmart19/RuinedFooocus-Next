@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { apiFetch } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { downloadLabel } from "@/lib/toolDownloads";
@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/Badge";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { IconButton } from "@/components/ui/IconButton";
 
-export interface WorkflowOption extends TemplateOptionLike {
+interface WorkflowOption extends TemplateOptionLike {
   advanced?: boolean;
   /** Shown only while one of these switches has this value. */
   requires?: Array<{ template: string; key: string; value?: unknown }>;
@@ -77,27 +77,37 @@ export function WorkflowPanel({
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [extras, setExtras] = useState<string[]>([]);
 
-  const load = useEffectEvent(async () => {
+  // The page draws its effects again each time it is shown: a workflow asked for is opened
+  // once, or coming back would put it in place of the one chosen since.
+  const opened = useRef("");
+  const load = useEffectEvent(async (isLive: () => boolean) => {
     try {
       const res = await apiFetch<{ model: WorkflowRow[]; tools: WorkflowRow[] }>(
         `/api/v1/editor/workflows?checkpoint=${encodeURIComponent(checkpoint)}`,
       );
+      if (!isLive()) return; // Another model was chosen meanwhile.
       const next = [...res.model, ...res.tools].filter((row) => row.images >= 1);
       setRows(next);
       // Every workflow fetches its missing files when it first runs.
-      const asked = next.some((row) => row.template === wanted) ? wanted : "";
+      const asked =
+        wanted !== opened.current && next.some((row) => row.template === wanted) ? wanted : "";
+      if (asked) opened.current = asked;
       if ((asked && asked !== template) || !next.some((row) => row.template === template)) {
         setTemplate(asked || next[0]?.template || "");
         setValues({});
         setExtras([]);
       }
     } catch {
-      setRows([]);
+      if (isLive()) setRows([]);
     }
   });
   useEffect(() => {
+    let live = true;
     // oxlint-disable-next-line react/set-state-in-effect -- the loader fetches before it sets state
-    void load();
+    void load(() => live);
+    return () => {
+      live = false;
+    };
   }, [checkpoint, wanted]);
 
   const row = rows.find((item) => item.template === template) || null;
@@ -207,7 +217,7 @@ export function WorkflowPanel({
           {Array.from({ length: extraSlots }, (_, index) => (
             <div key={index} className="flex items-center gap-1">
               <label
-                className="flex-1 min-w-0 flex min-h-9 items-center gap-2 text-xs cursor-pointer rf-input px-2 py-1"
+                className="relative focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rf-accent)] flex-1 min-w-0 flex min-h-9 items-center gap-2 text-xs cursor-pointer rf-input px-2 py-1"
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
@@ -225,8 +235,11 @@ export function WorkflowPanel({
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
-                  className="hidden"
-                  onChange={(e) => pickExtra(index, e.target.files?.[0])}
+                  className="sr-only"
+                  onChange={(e) => {
+                    pickExtra(index, e.target.files?.[0]);
+                    e.target.value = ""; // Choosing the same file again counts too.
+                  }}
                 />
               </label>
               {extras[index] && (

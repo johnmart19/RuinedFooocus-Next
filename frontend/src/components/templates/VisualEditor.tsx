@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Plus, RotateCcw, Trash2, X, ZoomIn, ZoomOut } from "lucide-react";
 import { RfSelect } from "@/components/RfSelect";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { useI18n } from "@/i18n/useI18n";
 import { onSegmentedKeyDown } from "@/lib/segmented";
 import {
@@ -113,46 +114,18 @@ function VisualEditorDialog({
   const [blocked, setBlocked] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const closeRef = useRef(onClose);
+  useDialogFocus(panelRef);
+  const close = useEffectEvent(onClose);
   useEffect(() => {
-    closeRef.current = onClose;
-  });
-  useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
-    panelRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Tab" && panelRef.current) {
-        // Tab stays inside the dialog.
-        const focusable = [
-          ...panelRef.current.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])',
-          ),
-        ];
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last?.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first?.focus();
-        } else if (!panelRef.current.contains(document.activeElement)) {
-          event.preventDefault();
-          first?.focus();
-        }
-        return;
-      }
       if (event.key !== "Escape" || event.defaultPrevented) return;
       // The topmost surface answers Escape first, and only it.
       event.preventDefault();
       event.stopPropagation();
-      closeRef.current();
+      close();
     };
     window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      opener?.focus?.();
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const set = (name: string, value: unknown) => setDraft((d) => ({ ...d, [name]: value }));
@@ -278,15 +251,13 @@ interface BodyProps {
   setSelected: (index: number) => void;
 }
 
-/** Canvas on the left (as large as the window allows), controls on the right. */
 /**
  * The editor's body, sized from the space left between header and footer:
  * canvas and controls side by side when the dialog is wide; stacked, each half
  * scrolling on its own, when it is narrow; and one at a time with a
- * Canvas / Properties switch when it is short. Nothing runs under the footer.
+ * Canvas / Properties switch when it is short. A banner (a problem that needs a
+ * decision) stays above both whatever the layout.
  */
-/** Canvas and properties side by side, stacked, or one at a time; a banner (a
- * problem that needs a decision) stays above both whatever the layout. */
 function Split({
   canvas,
   side,
@@ -420,8 +391,6 @@ function ZoomFrame({ children }: { children: React.ReactNode }) {
     node.addEventListener("wheel", onWheel, { passive: false });
     return () => node.removeEventListener("wheel", onWheel);
   }, []);
-  const button =
-    "min-w-7 min-h-7 inline-flex items-center justify-center rounded-md border border-[var(--rf-border)] text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--rf-accent)] disabled:opacity-35 disabled:cursor-not-allowed";
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-1.5">
       <div
@@ -432,35 +401,23 @@ function ZoomFrame({ children }: { children: React.ReactNode }) {
         <span className="tabular-nums mr-1" aria-live="polite">
           {Math.round(zoom * 100)}%
         </span>
-        <button
-          type="button"
-          className={button}
-          onClick={() => step(-1)}
-          disabled={zoom <= ZOOM_STEPS[0]}
-          aria-label={t("Zoom out")}
-          title={t("Zoom out")}
-        >
+        <IconButton label={t("Zoom out")} onClick={() => step(-1)} disabled={zoom <= ZOOM_STEPS[0]}>
           <ZoomOut className="w-3.5 h-3.5" />
-        </button>
-        <button
-          type="button"
-          className={button}
+        </IconButton>
+        <IconButton
+          label={t("Zoom in")}
           onClick={() => step(1)}
           disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}
-          aria-label={t("Zoom in")}
-          title={t("Zoom in")}
         >
           <ZoomIn className="w-3.5 h-3.5" />
-        </button>
-        <button
-          type="button"
-          className={`${button} px-2`}
+        </IconButton>
+        <IconButton
+          label={t("Fit the whole canvas")}
           onClick={() => zoomTo(1)}
           disabled={zoom === 1}
-          title={t("Fit the whole canvas")}
         >
-          {t("Fit")}
-        </button>
+          <span className="px-2">{t("Fit")}</span>
+        </IconButton>
       </div>
       <div ref={scroller} className="flex-1 min-h-0 overflow-auto rounded-md">
         <div style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>{children}</div>

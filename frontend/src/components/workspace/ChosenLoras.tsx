@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Check, Plus, X } from "lucide-react";
 import { apiFetch } from "@/api/client";
 import type { InstalledModelItem } from "@/api/types";
@@ -111,10 +111,6 @@ export const ChosenLoras: React.FC<{
   const asked = useRef(new Set<string>());
   const change = (name: string, patch: Partial<ChosenLora>) =>
     onLoras((all) => all.map((lora) => (lora.name === name ? { ...lora, ...patch } : lora)));
-  const latest = useRef({ loras, change });
-  useEffect(() => {
-    latest.current = { loras, change };
-  });
 
   const names = loras.map((lora) => lora.name).join("\n");
   useEffect(() => {
@@ -122,16 +118,27 @@ export const ChosenLoras: React.FC<{
       if (asked.current.has(name)) continue;
       asked.current.add(name);
       apiFetch<LoraNotes>(`/api/v1/models/loras/notes?name=${encodeURIComponent(name)}`)
-        .then((found) => {
-          setNotes((all) => ({ ...all, [name]: found }));
-          // The maker's strength replaces RF's starting value, not one the user chose.
-          const now = latest.current.loras.find((lora) => lora.name === name);
-          if (found.strength && now?.starting && now.strength === STARTING_STRENGTH)
-            latest.current.change(name, { strength: found.strength });
-        })
+        .then((found) => setNotes((all) => ({ ...all, [name]: found })))
         .catch(() => asked.current.delete(name));
     }
   }, [names]);
+
+  // The maker's strength replaces RF's starting value, not one the user chose: also for a
+  // LoRA taken out and added again, whose notes are known already.
+  const takeMakerStrength = useEffectEvent(() => {
+    const strengthOf = (lora: ChosenLora) =>
+      lora.starting && lora.strength === STARTING_STRENGTH ? notes[lora.name]?.strength : null;
+    if (loras.some(strengthOf))
+      onLoras((all) =>
+        all.map((lora) => {
+          const strength = strengthOf(lora);
+          return strength ? { ...lora, strength, starting: false } : lora;
+        }),
+      );
+  });
+  useEffect(() => {
+    takeMakerStrength();
+  }, [names, notes]);
 
   const twins = useMemo(
     () =>
@@ -236,7 +243,7 @@ export const ChosenLoras: React.FC<{
               max={2}
               step={0.05}
               defaultValue={own?.strength || STARTING_STRENGTH}
-              onChange={(strength) => change(lora.name, { strength })}
+              onChange={(strength) => change(lora.name, { strength, starting: false })}
             />
             {(loras.length > 1 || lora.place) && (
               <label className="flex items-center justify-between gap-2">

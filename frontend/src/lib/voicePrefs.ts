@@ -105,7 +105,7 @@ const KOKORO_LANGUAGES: Record<string, string> = {
   z: "zh",
 };
 
-export type VoiceName = {
+type VoiceName = {
   name: string;
   gender: "female" | "male" | null;
   /** The language it speaks, when it speaks only one. */

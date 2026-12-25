@@ -1,25 +1,18 @@
 import { errorWords } from "@/lib/errorWords";
-import React, { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import React, { useRef } from "react";
 import { createPortal } from "react-dom";
 import { Download, Pause, Play, RotateCcw, Square, X } from "lucide-react";
 import type { DownloadItem } from "@/api/types";
 import { IconButton } from "@/components/ui/IconButton";
 import { useDismiss } from "@/hooks/useDismiss";
+import { usePopoverPlace } from "@/hooks/usePopoverPlace";
 import { useI18n } from "@/i18n/useI18n";
-import { placePopover } from "@/lib/placePopover";
+import { formatSize } from "@/lib/formatSize";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface DownloadsPopoverProps {
   open: boolean;
   onClose: () => void;
-}
-
-function formatByteSize(bytes: number | null | undefined): string {
-  if (!bytes || bytes <= 0) return "0 B";
-  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(2)} GiB`;
-  if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
-  if (bytes >= 1024) return `${(bytes / 1024).toFixed(0)} KiB`;
-  return `${bytes} B`;
 }
 
 function sortDownloads(items: DownloadItem[]): DownloadItem[] {
@@ -41,27 +34,8 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
   const clearFinishedDownloads = useAppStore((s) => s.clearFinishedDownloads);
 
   const panelRef = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
-
   // It opens at the button that was clicked: the sidebar's or the Models page's.
-  useLayoutEffect(() => {
-    if (!open) return;
-    const triggers = [...document.querySelectorAll("[data-downloads-trigger]")].filter((el) =>
-      el.checkVisibility(),
-    );
-    const button = triggers.find((el) => el === document.activeElement) ?? triggers[0];
-    const put = () => {
-      const width = panelRef.current?.offsetWidth ?? 0;
-      const box = button?.isConnected
-        ? button.getBoundingClientRect()
-        : { left: 0, top: 0, right: 0, bottom: 40 };
-      setPlace(placePopover(box, width, { width: window.innerWidth, height: window.innerHeight }));
-    };
-    put();
-    window.addEventListener("resize", put);
-    return () => window.removeEventListener("resize", put);
-  }, [open]);
-
+  const place = usePopoverPlace(open, panelRef, "[data-downloads-trigger]");
   useDismiss(open, panelRef, onClose, "[data-downloads-trigger]");
 
   if (!open) return null;
@@ -94,7 +68,7 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
             <button
               type="button"
               onClick={clearFinishedDownloads}
-              className="text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
+              className="min-h-6 text-xs text-[var(--rf-text-muted)] hover:text-[var(--rf-text)] cursor-pointer"
             >
               {t("Clear finished")}
             </button>
@@ -188,9 +162,9 @@ export const DownloadsPopover: React.FC<DownloadsPopoverProps> = ({ open, onClos
                 <div className="flex items-center justify-between gap-2 text-xs text-[var(--rf-text-muted)]">
                   <span className="tabular-nums truncate">
                     {dl.total_bytes > 0
-                      ? `${formatByteSize(dl.received_bytes)} / ${formatByteSize(dl.total_bytes)}`
+                      ? `${formatSize(dl.received_bytes)} / ${formatSize(dl.total_bytes)}`
                       : dl.received_bytes > 0
-                        ? formatByteSize(dl.received_bytes)
+                        ? formatSize(dl.received_bytes)
                         : ""}
                   </span>
                   <span className="shrink-0 tabular-nums">

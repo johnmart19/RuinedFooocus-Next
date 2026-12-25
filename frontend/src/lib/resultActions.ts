@@ -30,7 +30,7 @@ export interface ActionBridge {
   writeClipboard: (text: string) => Promise<void>;
 }
 
-export type SaveOutcome = "saved" | "downloaded" | "cancelled";
+type SaveOutcome = "saved" | "downloaded" | "cancelled";
 
 export function fileName(file: ResultFile): string {
   return file.filename || file.path.split(/[\\/]/).pop() || "result";

@@ -282,7 +282,7 @@ export const ChatDiscover: React.FC<{ query: string; refreshTick?: number }> = (
         >
           {filesError ? (
             <div role="alert" className="space-y-2">
-              <p>{filesError}</p>
+              <p>{t(filesError)}</p>
               <button
                 type="button"
                 onClick={() => {

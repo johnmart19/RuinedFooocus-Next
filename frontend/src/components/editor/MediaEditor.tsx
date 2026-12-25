@@ -12,7 +12,6 @@ import {
   Captions,
   Copy,
   Download,
-  FileMusic,
   FolderOpen,
   Loader2,
   Music,
@@ -56,6 +55,7 @@ import { useAppStore } from "@/stores/useAppStore";
 import { useWorkspaceStore } from "@/stores/useWorkspaceStore";
 import { cancelJob } from "@/lib/stopJob";
 import { useFileDrop } from "@/hooks/useFileDrop";
+import { MidiPlayer } from "@/components/media/MidiPlayer";
 import { DownloadLink } from "@/components/media/DownloadLink";
 import { useResultActions } from "@/hooks/useResultActions";
 import { ScultaRuntimePanel } from "@/components/settings/ScultaRuntimePanel";
@@ -153,23 +153,7 @@ function MediaView({
   /** Let a transcript's timestamps move this player. */
   seekChannel?: string;
 }) {
-  if (item.kind === "midi") {
-    return (
-      <div className="rf-input rounded-lg p-3 flex items-center gap-2 text-xs text-[var(--rf-text-muted)]">
-        <FileMusic className="w-4 h-4 shrink-0" />
-        <span className="truncate flex-1">{item.filename}</span>
-        <DownloadLink
-          url={item.url}
-          filename={item.filename}
-          path={item.path}
-          label="MIDI"
-          className="rf-btn-secondary p-1.5 rounded shrink-0"
-        >
-          <Download className="w-3.5 h-3.5" />
-        </DownloadLink>
-      </div>
-    );
-  }
+  if (item.kind === "midi") return <MidiPlayer url={item.url} filename={item.filename} />;
   if (item.kind === "audio")
     return <AudioPreview url={item.url} filename={item.filename} seekChannel={seekChannel} />;
   if (item.kind === "3d")
@@ -312,11 +296,15 @@ export function MediaEditor({
     if (wantedAudio && effectiveKind === "audio") takeWanted();
   }, [wantedAudio, effectiveKind, workflows]);
 
-  const running = job !== null && (job.status === "queued" || job.status === "running");
+  const paused = job?.status === "paused";
+  const running = job !== null && (paused || job.status === "queued" || job.status === "running");
+  // Between the click on Run and the server's answer.
+  const [submitting, setSubmitting] = useState(false);
   const poll = useEffectEvent(async (id: string) => {
     try {
       const next = await apiFetch<JobRecord>(`/api/v1/generation/jobs/${id}`);
-      setJob(next);
+      // A late answer about the run before must not take the place of a new one.
+      if (useMediaJobs.getState()[place]?.job?.job_id === id) setJob(next);
       // A failure is shown in the result panel (and once by the app's job toast).
     } catch (err) {
       // A restarted server knows no earlier job: without an end, Run would never come back.
@@ -502,11 +490,12 @@ export function MediaEditor({
   };
 
   const run = async () => {
-    if (!row || validationError || !source) return;
+    if (!row || validationError || !source || submitting) return;
     if (isScultaTemplate(row.template)) {
       await runMeshTool(row, source);
       return;
     }
+    setSubmitting(true);
     try {
       const payload = buildMediaWorkflowPayload(row, {
         sourceKind: source.kind,
@@ -526,6 +515,8 @@ export function MediaEditor({
       setJobRow(row);
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -641,7 +632,7 @@ export function MediaEditor({
           <section className="rf-panel rounded-xl p-3 space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-medium truncate" role="status">
-                {liveProgress.status_text || t("Running...")}
+                {paused ? t("Paused") : liveProgress.status_text || t("Running...")}
               </span>
               <span className="tabular-nums text-[var(--rf-text-muted)]">
                 {liveProgress.progress != null && `${Math.round(liveProgress.progress * 100)}%`}
@@ -993,6 +984,7 @@ export function MediaEditor({
             <button
               type="button"
               disabled={
+                submitting ||
                 Boolean(validationError) ||
                 Boolean(row && !row.installed && isScultaTemplate(row.template))
               }

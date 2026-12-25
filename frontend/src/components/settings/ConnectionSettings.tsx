@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Monitor, Plug, Terminal } from "lucide-react";
+import { Loader2, Monitor, Plug, Terminal } from "lucide-react";
 import { isTauri } from "@/api/client";
 import { RfSelect } from "@/components/RfSelect";
 import { KeyRow } from "@/components/settings/KeyRow";
@@ -23,15 +23,17 @@ export function ConnectionSettings({
   update: UpdateSettings;
 }) {
   const { t } = useI18n();
-  const backend = useAppStore((s) => s.backend);
+  // Not the whole backend: its log grows with every line of output.
+  const address = useAppStore((s) => s.backend.url);
+  const remote = useAppStore((s) => s.backend.is_remote);
   const setConsoleOpen = useAppStore((s) => s.setConsoleOpen);
   const connectRemote = useAppStore((s) => s.connectRemote);
   const restartHere = useAppStore((s) => s.restartHere);
   const startRemote = useAppStore((s) => s.startRemote);
   const setStartRemote = useAppStore((s) => s.setStartRemote);
   const pushToast = useAppStore((s) => s.pushToast);
-  const [url, setUrl] = useState(backend.url || "http://127.0.0.1:7860");
-  const [token, setToken] = useState(backend.token || "");
+  const [url, setUrl] = useState(address || "http://127.0.0.1:7860");
+  const [token, setToken] = useState(() => useAppStore.getState().backend.token);
   const [atStart, setAtStart] = useState(Boolean(startRemote));
   const failed = (err: unknown) =>
     pushToast("error", t(err instanceof Error ? err.message : String(err)));
@@ -39,17 +41,21 @@ export function ConnectionSettings({
   const chooseAtStart = (next: boolean) => {
     setAtStart(next);
     if (!next) setStartRemote(null).catch(failed);
-    else if (backend.is_remote) setStartRemote(backend.url).catch(failed);
+    else if (remote) setStartRemote(address).catch(failed);
   };
   const vals = settings?.values ?? {};
   const limit = Number(vals.download_speed_limit_mbps ?? 0);
 
+  const [connecting, setConnecting] = useState(false);
   const connect = async () => {
+    setConnecting(true);
     try {
       if (await connectRemote(url, token, atStart))
         pushToast("success", t("Connected to backend."));
     } catch (err) {
-      pushToast("error", t(err instanceof Error ? err.message : "Failed to connect."));
+      failed(err);
+    } finally {
+      setConnecting(false);
     }
   };
 
@@ -212,7 +218,7 @@ export function ConnectionSettings({
             />
           )}
           <div className="flex justify-end gap-2 pb-2">
-            {isTauri() && backend.is_remote && (
+            {isTauri() && remote && (
               <button
                 type="button"
                 onClick={() => restartHere().catch(failed)}
@@ -224,10 +230,14 @@ export function ConnectionSettings({
             )}
             <button
               type="submit"
-              disabled={!url.trim()}
+              disabled={!url.trim() || connecting}
               className="rf-btn-primary flex h-8 cursor-pointer items-center gap-1.5 px-3 text-[0.8125rem]"
             >
-              <Plug className="h-4 w-4" />
+              {connecting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Plug className="h-4 w-4" />
+              )}
               {t("Connect")}
             </button>
           </div>

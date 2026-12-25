@@ -39,8 +39,6 @@ interface TaskItem {
   /** Changes a given picture or video, so it runs on Edit or Process only. */
   edit_only?: boolean;
   editor_kind?: string | null;
-  /** What the workflow makes: "image" or "video". */
-  kind?: string;
 }
 
 const EDITOR_NAMES: Record<string, string> = {
@@ -88,7 +86,6 @@ export function TaskBrowser({
   const pushToast = useAppStore((s) => s.pushToast);
   const replayInCreate = useAppStore((s) => s.replayInCreate);
   const artworkTick = useAppStore((s) => s.artworkTick);
-  const downloads = useAppStore((s) => s.downloads);
   const [task, setTask] = useState("");
   const [data, setData] = useState<TasksPayload | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -96,11 +93,14 @@ export function TaskBrowser({
   const [selected, setSelected] = useState<string | null>(open || null);
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const completed = Object.values(downloads).filter((d) => d.status === "completed").length;
+  const completed = useAppStore(
+    (s) => Object.values(s.downloads).filter((d) => d.status === "completed").length,
+  );
 
   useEffect(() => {
     return () => {
       audioRef.current?.pause();
+      setPlayingAudio(null); // Shown again, the button offers Play.
     };
   }, []);
 

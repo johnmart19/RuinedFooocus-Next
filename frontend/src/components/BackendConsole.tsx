@@ -24,8 +24,10 @@ import {
   type ConsoleLevel,
   type ConsoleSource,
 } from "@/lib/consoleLogs";
-import { apiFetch } from "@/api/client";
+import { apiFetch, isTauri } from "@/api/client";
+import { useDismiss } from "@/hooks/useDismiss";
 import { writeClipboard } from "@/lib/clipboard";
+import { followDrag } from "@/lib/followDrag";
 import { useAppStore } from "@/stores/useAppStore";
 
 const LEVEL_ROW_CLASS: Record<ConsoleLevel, string> = {
@@ -87,41 +89,48 @@ const MIN_HEIGHT = 120;
 // The console never takes more than this share of the window.
 const MAX_SHARE = 0.8;
 
+/** The newest line read from the server. The lines stay in the store while the console is
+ * closed, so opened again it asks only for what came since. */
+let lastLine = -1;
+
 export const BackendConsole: React.FC<{
-  url: string;
-  logs: string[];
-  isTauriApp: boolean;
   onRestart: () => void;
-  onClear: () => void;
   onClose: () => void;
-}> = ({ url, logs, isTauriApp, onRestart, onClear, onClose }) => {
+}> = ({ onRestart, onClose }) => {
+  const url = useAppStore((s) => s.backend.url);
+  const logs = useAppStore((s) => s.backend.logs);
+  const onClear = useAppStore((s) => s.clearBackendLogs);
+  const isTauriApp = isTauri();
   const remote = useAppStore((s) => s.backend.is_remote);
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const appendBackendLogs = useAppStore((s) => s.appendBackendLogs);
   // In a browser the page cannot read the server's output: it asks for the newest
   // lines while the console is open (the desktop app receives them as events).
-  const lastLine = useRef(-1);
   useEffect(() => {
     if (isTauriApp) return;
     let stopped = false;
+    let timer = 0;
+    const ask = (after: number) =>
+      apiFetch<{ lines: string[]; last: number }>(`/api/v1/console?after=${after}`);
     const poll = async () => {
       try {
-        const res = await apiFetch<{ lines: string[]; last: number }>(
-          `/api/v1/console?after=${lastLine.current}`,
-        );
+        let res = await ask(lastLine);
+        // The server was restarted: it counts its lines from 0 again.
+        if (res.last < lastLine) res = await ask(-1);
         if (stopped) return;
-        lastLine.current = res.last;
+        lastLine = res.last;
         if (res.lines.length) appendBackendLogs(res.lines);
       } catch {
         // The next poll tries again (a restart, a lost connection).
       }
+      // One at a time: a slow answer's lines would else be asked for, and shown, twice.
+      if (!stopped) timer = window.setTimeout(() => void poll(), 1500);
     };
     void poll();
-    const timer = window.setInterval(() => void poll(), 1500);
     return () => {
       stopped = true;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
     };
   }, [isTauriApp, appendBackendLogs]);
   const [wrap, setWrap] = useState(true);
@@ -134,7 +143,7 @@ export const BackendConsole: React.FC<{
   const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
     const startY = event.clientY;
-    const startHeight = expanded ? window.innerHeight * 0.6 : height;
+    const startHeight = expanded ? window.innerHeight * MAX_SHARE : height;
     setExpanded(false);
     let latest = startHeight;
     const move = (moveEvent: PointerEvent) => {
@@ -146,13 +155,7 @@ export const BackendConsole: React.FC<{
       );
       setHeight(latest);
     };
-    const stop = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", stop);
-      localStorage.setItem("rf.console.height", String(latest));
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stop);
+    followDrag(move, () => localStorage.setItem("rf.console.height", String(latest)));
   };
   const [copied, setCopied] = useState(false);
   const [sticky, setSticky] = useState(true);
@@ -161,19 +164,17 @@ export const BackendConsole: React.FC<{
   const allEntries = useMemo(() => parseConsoleLogs(logs), [logs]);
   // What to follow: sources and a level, both remembered.
   const [sources, setSources] = useState<Set<ConsoleSource>>(savedSources);
-  const [showLevel, setShowLevel] = useState<ShowLevel>(
-    () => (localStorage.getItem("rf.console.level") as ShowLevel | null) || "all",
-  );
+  const [showLevel, setShowLevel] = useState<ShowLevel>(() => {
+    const saved = localStorage.getItem("rf.console.level");
+    return saved && saved in SHOWN ? (saved as ShowLevel) : "all";
+  });
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!filtersOpen) return;
-    const close = (event: PointerEvent) => {
-      if (!filtersRef.current?.contains(event.target as Node)) setFiltersOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [filtersOpen]);
+  const filtersButton = useRef<HTMLButtonElement>(null);
+  useDismiss(filtersOpen, filtersRef, (byKey) => {
+    setFiltersOpen(false);
+    if (byKey) filtersButton.current?.focus();
+  });
   const setAllSources = (on: boolean) => {
     const next = new Set<ConsoleSource>(on ? CONSOLE_SOURCES : []);
     setSources(next);
@@ -270,13 +271,7 @@ export const BackendConsole: React.FC<{
       latest = fit(next);
       setBox(latest);
     };
-    const stop = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", stop);
-      localStorage.setItem("rf.console.box", JSON.stringify(latest));
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stop);
+    followDrag(move, () => localStorage.setItem("rf.console.box", JSON.stringify(latest)));
   };
 
   const toggleSource = (source: ConsoleSource) => {
@@ -339,7 +334,10 @@ export const BackendConsole: React.FC<{
       style={
         floating
           ? { left: placed.x, top: placed.y, width: placed.w, height: placed.h }
-          : { height: expanded ? `${MAX_SHARE * 100}vh` : height }
+          : {
+              height: expanded ? `${MAX_SHARE * 100}vh` : height,
+              maxHeight: `${MAX_SHARE * 100}vh`,
+            }
       }
       className={
         floating
@@ -373,8 +371,9 @@ export const BackendConsole: React.FC<{
         <div className="flex flex-wrap items-center gap-1.5">
           <div ref={filtersRef} className="relative">
             <button
+              ref={filtersButton}
               type="button"
-              aria-haspopup="menu"
+              aria-haspopup="dialog"
               aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen((open) => !open)}
               title={t("Choose what the console shows")}
@@ -386,7 +385,8 @@ export const BackendConsole: React.FC<{
             </button>
             {filtersOpen && (
               <div
-                role="menu"
+                role="dialog"
+                aria-label={t("Filters")}
                 className="absolute right-0 top-full mt-1 z-50 w-64 rf-elevated rounded-lg border border-[var(--rf-border-strong)] shadow-2xl p-2 text-xs space-y-2"
               >
                 <div>
@@ -412,8 +412,6 @@ export const BackendConsole: React.FC<{
                   {CONSOLE_SOURCES.map((source) => (
                     <label
                       key={source}
-                      role="menuitemcheckbox"
-                      aria-checked={sources.has(source)}
                       className="flex items-center gap-2 px-1 py-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
                     >
                       <input
@@ -442,8 +440,6 @@ export const BackendConsole: React.FC<{
                   ).map(([value, label]) => (
                     <label
                       key={value}
-                      role="menuitemradio"
-                      aria-checked={showLevel === value}
                       className="flex items-center gap-2 px-1 py-1 rounded hover:bg-[var(--rf-bg-hover)] cursor-pointer"
                     >
                       <input

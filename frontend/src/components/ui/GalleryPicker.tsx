@@ -26,6 +26,7 @@ export function GalleryPickerDialog({
 }) {
   const { t } = useI18n();
   const locale = useAppStore((s) => s.locale);
+  const pushToast = useAppStore((s) => s.pushToast);
   const [items, setItems] = useState<GalleryItem[] | null>(null);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
@@ -48,13 +49,20 @@ export function GalleryPickerDialog({
       })
       .catch((err: unknown) => {
         if (!alive) return;
+        const reason = err instanceof Error ? err.message : String(err);
+        if (page > 1) {
+          // What is shown stays, and "More" asks again.
+          pushToast("error", reason);
+          setPage(page - 1);
+          return;
+        }
         setItems([]);
-        setError(err instanceof Error ? err.message : String(err));
+        setError(reason);
       });
     return () => {
       alive = false;
     };
-  }, [kind, page]);
+  }, [kind, page, pushToast]);
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== "Escape") return;

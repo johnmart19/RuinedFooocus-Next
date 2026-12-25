@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /** What the page shows about speech playing while it generates. */
-export interface StreamState {
+interface StreamState {
   /** The job whose audio is playing (or queued), or null. */
   jobId: number | null;
   /** Chunks received so far. */
@@ -52,6 +52,13 @@ export class StreamPlayer {
   private set(next: Partial<StreamState>) {
     this.state = { ...this.state, ...next };
     for (const listener of this.listeners) listener();
+  }
+
+  /** A job was queued. The backend counts its jobs from 1 again after a restart: what is
+   * known of an earlier job with this number is not about this one. */
+  begin(jobId: number) {
+    this.silenced.delete(jobId);
+    if (this.state.jobId === jobId) this.halt();
   }
 
   push(jobId: number, index: number, base64: string) {

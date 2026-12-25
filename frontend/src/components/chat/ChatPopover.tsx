@@ -136,7 +136,7 @@ export function MenuItem({
 }
 
 /** The drawn part of an on/off switch. */
-export function SwitchTrack({ on }: { on: boolean }) {
+function SwitchTrack({ on }: { on: boolean }) {
   return (
     <span
       aria-hidden="true"

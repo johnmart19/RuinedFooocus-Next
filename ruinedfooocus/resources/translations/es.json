@@ -348,7 +348,6 @@
   "prompting.preview_rewrite": "Previsualizar reescritura",
   "prompting.rewrite_preset": "Preajuste de reescritura",
   "prompting.apply_rewrite": "Aplicar reescritura",
-  "prompting.undo_rewrite": "Deshacer reescritura",
   "prompting.enter_a_prompt_before_rewriting_it": "Escribe un prompt antes de reescribirlo.",
   "prompting.choose_a_rewrite_preset_first": "Elige primero un preajuste de reescritura.",
   "prompting.the_rewrite_is_empty": "La reescritura está vacía.",

@@ -41,6 +41,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RfSelect } from "@/components/RfSelect";
 import { useI18n } from "@/i18n/useI18n";
+import { queueWrite } from "@/lib/pendingWrites";
 import { onSegmentedKeyDown } from "@/lib/segmented";
 import { revealField } from "@/lib/revealField";
 import { useAppStore } from "@/stores/useAppStore";
@@ -138,10 +139,13 @@ export const SettingsPage: React.FC = () => {
 
   const update = async (patch: Record<string, unknown>) => {
     try {
-      const res = await apiFetch<{ values: Record<string, unknown> }>("/api/v1/settings", {
-        method: "PUT",
-        body: JSON.stringify({ values: patch }),
-      });
+      // In order: the answer to an earlier change never replaces a later one.
+      const res = await queueWrite(() =>
+        apiFetch<{ values: Record<string, unknown> }>("/api/v1/settings", {
+          method: "PUT",
+          body: JSON.stringify({ values: patch }),
+        }),
+      );
       setSettings((prev) => (prev ? { ...prev, values: res.values } : prev));
       await refreshBootstrap();
       pushToast("success", t("Settings saved."));

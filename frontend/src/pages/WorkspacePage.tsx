@@ -1,7 +1,7 @@
 import { closestSize } from "@/lib/resourceHelpers";
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { apiFetch, mediaUrl } from "@/api/client";
-import type { GeneratedImageItem, GenerationJob, ModelConfigPayload } from "@/api/types";
+import type { GenerationJob, ModelConfigPayload } from "@/api/types";
 import { MediaEditor } from "@/components/editor/MediaEditor";
 import { ImageInspector } from "@/components/workspace/ImageInspector";
 import { MediaInspector } from "@/components/workspace/MediaInspector";
@@ -42,7 +42,6 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
   const { t } = useI18n();
   const bootstrap = useAppStore((s) => s.bootstrap);
   const offline = Boolean(bootstrap?.health?.offline);
-  const jobs = useAppStore((s) => s.jobs);
   const trackJob = useAppStore((s) => s.trackJob);
   const pushToast = useAppStore((s) => s.pushToast);
   const pendingReplay = useAppStore((s) => s.pendingCreateReplay);
@@ -162,6 +161,9 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     );
 
     updateDraft(workspace, patch);
+    // The same model, workflow and preset as before load nothing by themselves, and the
+    // sampling values are applied by that load.
+    if (ckpt) setConfigRefresh((n) => n + 1);
     clearPendingReplay();
     pushToast(
       "success",
@@ -179,6 +181,7 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
 
   useEffect(() => {
     if (!pendingReplay) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- takes over settings sent by another page
     handleReplay(pendingReplay);
   }, [pendingReplay, workspace]);
 
@@ -384,13 +387,12 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
   // The latest job Create started here, for this workspace and audio engine. The
   // Editor's, another engine's and API clients' jobs neither show here nor block
   // Generate, and Stop never reaches them.
-  const activeJob = useMemo(
-    () => pageJob(jobs, (job) => jobPlace(job, bootstrap) === placeKey(workspace, audioEngine)),
-    [jobs, bootstrap, workspace, audioEngine],
+  const activeJob = useAppStore((s) =>
+    pageJob(s.jobs, (job) => jobPlace(job, s.bootstrap) === placeKey(workspace, audioEngine)),
   );
   const isRunning = isActive(activeJob);
 
-  const results: GeneratedImageItem[] = useMemo(() => activeJob?.images || [], [activeJob]);
+  const results = activeJob?.images || [];
 
   const handleGenerate = useCallback(async () => {
     if (submitting || isRunning || validationIssues.length > 0) return;
@@ -480,16 +482,31 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
     }
   }, [activeJobId, pushToast, t]);
 
-  const handleSelectCheckpoint = (checkpoint: string) => {
-    updateDraft(workspace, { checkpoint, selectedWorkflow: "" });
-  };
+  // Stable, so a job's progress does not draw the settings again.
+  const patchDraft = useCallback(
+    (patch: Parameters<typeof updateDraft>[1]) => updateDraft(workspace, patch),
+    [workspace, updateDraft],
+  );
+  const handleSelectCheckpoint = useCallback(
+    (checkpoint: string) => patchDraft({ checkpoint, selectedWorkflow: "" }),
+    [patchDraft],
+  );
+  const handleResetSection = useCallback(
+    (section: string) => resetSection(workspace, section),
+    [workspace, resetSection],
+  );
+  const retryRoute = useCallback(() => setRouteRetry((n) => n + 1), []);
 
   const configLoading = Boolean(
     draft.checkpoint && task === "generate" && (!storedConfig || !configReady(storedConfig, draft)),
   );
   // The empty stage asks for the start files; once it shows something, the settings do.
-  const shownOnStage =
-    isRunning || results.length > 0 ? [] : stageInputs(caps, activeConfig?.media);
+  const stageIsEmpty = !isRunning && results.length === 0;
+  const media = activeConfig?.media;
+  const shownOnStage = useMemo(
+    () => (stageIsEmpty ? stageInputs(caps, media) : []),
+    [stageIsEmpty, caps, media],
+  );
 
   // The seed the backend read from the last completed job's first picture.
   const lastSeed =
@@ -537,8 +554,8 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
               jobText={activeJob?.status === "completed" ? activeJob.text || null : null}
               selectedResultIdx={selectedResultIdx}
               onSelectResult={setSelectedResultIdx}
-              onUpdateDraft={(patch) => updateDraft(workspace, patch)}
-              onOpenProcess={(path) => openInEditor(path)}
+              onUpdateDraft={patchDraft}
+              onOpenProcess={openInEditor}
               noModels={noModels}
             />
 
@@ -599,11 +616,11 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
                   caps={caps}
                   draft={draft}
                   lastSeed={lastSeed}
-                  onUpdateDraft={(patch) => updateDraft("images", patch)}
+                  onUpdateDraft={patchDraft}
                   onSelectCheckpoint={handleSelectCheckpoint}
                   onConfigUpdated={handleConfigUpdated}
-                  onResetSection={(section) => resetSection("images", section)}
-                  onRetryRoute={() => setRouteRetry((n) => n + 1)}
+                  onResetSection={handleResetSection}
+                  onRetryRoute={retryRoute}
                   shownImage={(results[selectedResultIdx] || results[0])?.path}
                 />
               ) : (
@@ -612,12 +629,12 @@ export const WorkspacePage: React.FC<{ workspace: WorkspaceId }> = ({ workspace 
                   config={activeConfig}
                   caps={caps}
                   draft={draft}
-                  lastSeed={lastSeed !== null && Number.isFinite(lastSeed) ? lastSeed : null}
-                  onUpdateDraft={(patch) => updateDraft(workspace, patch)}
+                  lastSeed={lastSeed}
+                  onUpdateDraft={patchDraft}
                   onSelectCheckpoint={handleSelectCheckpoint}
                   onConfigUpdated={handleConfigUpdated}
-                  onResetSection={(section) => resetSection(workspace, section)}
-                  onRetryRoute={() => setRouteRetry((n) => n + 1)}
+                  onResetSection={handleResetSection}
+                  onRetryRoute={retryRoute}
                   loading={configLoading && !configError}
                   shownOnStage={shownOnStage}
                 />

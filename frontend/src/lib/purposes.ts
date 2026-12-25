@@ -27,7 +27,7 @@ export function sizeShape(label: string): string | null {
   return ratio <= 0.625 ? "Tall, for phones" : "Portrait";
 }
 
-export interface Starter {
+interface Starter {
   name: string;
   model: string;
   /** The files that are not on this PC yet. */

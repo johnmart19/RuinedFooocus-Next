@@ -325,7 +325,7 @@ export function buildGenerationPayload(
   return payload;
 }
 
-export interface MediaWorkflowInputs {
+interface MediaWorkflowInputs {
   sourceKind: "video" | "audio" | "3d";
   sourcePath: string;
   prompt: string;

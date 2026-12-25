@@ -348,7 +348,6 @@
   "prompting.preview_rewrite": "Yeniden yazmayı önizle",
   "prompting.rewrite_preset": "Yeniden yazma ön ayarı",
   "prompting.apply_rewrite": "Yeniden yazmayı uygula",
-  "prompting.undo_rewrite": "Yeniden yazmayı geri al",
   "prompting.enter_a_prompt_before_rewriting_it": "Yeniden yazmadan önce bir istem girin.",
   "prompting.choose_a_rewrite_preset_first": "Önce bir yeniden yazma ön ayarı seçin.",
   "prompting.the_rewrite_is_empty": "Yeniden yazma sonucu boş.",

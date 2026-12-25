@@ -1,7 +1,7 @@
 /** Subtitles (SRT, WebVTT) from a transcript's timings: its words when there are any,
  * else its segments or speaker turns, cut into pieces that can be read on a video. */
 
-export interface TimedText {
+interface TimedText {
   start?: number;
   end?: number;
   text?: string;
@@ -10,7 +10,7 @@ export interface TimedText {
   speaker?: string | number;
 }
 
-export interface Cue {
+interface Cue {
   start: number;
   end: number;
   text: string;

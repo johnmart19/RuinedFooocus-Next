@@ -348,7 +348,6 @@
   "prompting.preview_rewrite": "다시 쓰기 미리보기",
   "prompting.rewrite_preset": "다시 쓰기 프리셋",
   "prompting.apply_rewrite": "다시 쓰기 적용",
-  "prompting.undo_rewrite": "다시 쓰기 실행 취소",
   "prompting.enter_a_prompt_before_rewriting_it": "다시 쓰기를 실행하기 전에 프롬프트를 입력하세요.",
   "prompting.choose_a_rewrite_preset_first": "먼저 다시 쓰기 프리셋을 선택하세요.",
   "prompting.the_rewrite_is_empty": "다시 쓰기 결과가 비어 있습니다.",

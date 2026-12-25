@@ -196,13 +196,20 @@ export const ModelLibrary: React.FC = () => {
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      setData(await apiFetch<LibraryPayload>("/api/v1/models/library"));
-    } catch (error) {
-      pushToast("error", error instanceof Error ? error.message : t("Could not read the library."));
-    }
-  }, [pushToast, t]);
+  const load = useCallback(
+    async (quiet = false) => {
+      try {
+        setData(await apiFetch<LibraryPayload>("/api/v1/models/library"));
+      } catch (error) {
+        if (!quiet)
+          pushToast(
+            "error",
+            error instanceof Error ? error.message : t("Could not read the library."),
+          );
+      }
+    },
+    [pushToast, t],
+  );
 
   useEffect(() => {
     let live = true;
@@ -228,18 +235,22 @@ export const ModelLibrary: React.FC = () => {
   const running = Boolean(data?.scan.running);
   useEffect(() => {
     if (!running) return;
-    const timer = window.setInterval(() => void load(), 1000);
+    // Quietly: a backend that is gone would bring a message every second.
+    const timer = window.setInterval(() => void load(true), 1000);
     return () => window.clearInterval(timer);
   }, [running, load]);
 
-  const scan = async () => {
-    await apiFetch("/api/v1/models/library/scan", { method: "POST" });
+  const send = async (path: string) => {
+    try {
+      await apiFetch(path, { method: "POST" });
+    } catch (error) {
+      pushToast("error", error instanceof Error ? error.message : t("Failed"));
+      return;
+    }
     void load();
   };
-  const stopScan = async () => {
-    await apiFetch("/api/v1/models/library/scan/cancel", { method: "POST" });
-    void load();
-  };
+  const scan = () => send("/api/v1/models/library/scan");
+  const stopScan = () => send("/api/v1/models/library/scan/cancel");
 
   const items = useMemo(() => data?.result?.items ?? [], [data]);
   const shown = useMemo(() => {
@@ -410,17 +421,24 @@ export const ModelLibrary: React.FC = () => {
   };
 
   const restore = async (batch: string) => {
-    const result = await apiFetch<{ restored: unknown[]; kept: unknown[] }>(
-      "/api/v1/models/library/restore",
-      { method: "POST", body: JSON.stringify({ batch }) },
-    );
-    pushToast(
-      result.kept.length ? "info" : "success",
-      result.restored.length === 1
-        ? t("Restored 1 file.")
-        : t("Restored {count} files.", { count: result.restored.length }),
-    );
-    await afterChange();
+    setBusy(true);
+    try {
+      const result = await apiFetch<{ restored: unknown[]; kept: unknown[] }>(
+        "/api/v1/models/library/restore",
+        { method: "POST", body: JSON.stringify({ batch }) },
+      );
+      pushToast(
+        result.kept.length ? "info" : "success",
+        result.restored.length === 1
+          ? t("Restored 1 file.")
+          : t("Restored {count} files.", { count: result.restored.length }),
+      );
+      await afterChange();
+    } catch (error) {
+      pushToast("error", error instanceof Error ? error.message : t("Failed"));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const summary = data?.result?.summary;

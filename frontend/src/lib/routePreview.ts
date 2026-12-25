@@ -37,7 +37,7 @@ export function routeRequestKey(
     !draft.prompt.trim()
   )
     return "";
-  const payload = { ...buildGenerationPayload(draft, caps, config) };
+  const payload = buildGenerationPayload(draft, caps, config);
   for (const key of [
     "prompt",
     "negative_prompt",

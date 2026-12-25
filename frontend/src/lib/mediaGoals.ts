@@ -1,6 +1,6 @@
 /** What a user wants to do with a sound, a video or a 3D model, and which of the Editor's
  * workflows do it. The page asks for the goal first and then offers only those models. */
-export interface GoalRow {
+interface GoalRow {
   template: string;
   title: string;
   tasks: string[];

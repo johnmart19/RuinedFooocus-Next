@@ -8,6 +8,7 @@ import { Field } from "@/components/ui/Field";
 import { useI18n } from "@/i18n/useI18n";
 import { confirmAction } from "@/lib/ask";
 import { dateTime } from "@/lib/dateTime";
+import { latestOnly } from "@/lib/latest";
 import { useAppStore } from "@/stores/useAppStore";
 
 interface Memory {
@@ -57,7 +58,9 @@ export function MemoryPanel({
   const [draft, setDraft] = useState({ text: "", details: "", category: "user" });
   const scope = `assistant=${encodeURIComponent(assistant)}`;
 
+  const [requests] = useState(latestOnly);
   const load = async () => {
+    const request = requests.start();
     try {
       const res = await apiFetch<{
         memories: Memory[];
@@ -65,6 +68,7 @@ export function MemoryPanel({
         categories: string[];
         always: string[];
       }>(`/api/v1/chat/memories?${scope}`);
+      if (!requests.isCurrent(request)) return; // Another assistant's, or older than the last.
       setMemories(res.memories || []);
       setFolder(res.folder || "");
       setCategories(res.categories || []);

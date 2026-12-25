@@ -348,7 +348,6 @@
   "prompting.preview_rewrite": "Попередній перегляд переписування",
   "prompting.rewrite_preset": "Пресет переписування",
   "prompting.apply_rewrite": "Застосувати переписування",
-  "prompting.undo_rewrite": "Скасувати переписування",
   "prompting.enter_a_prompt_before_rewriting_it": "Введіть промпт перед його переписуванням.",
   "prompting.choose_a_rewrite_preset_first": "Спершу виберіть пресет переписування.",
   "prompting.the_rewrite_is_empty": "Результат переписування порожній.",

@@ -15,7 +15,7 @@ const report: HardwareReport = {
   torch: { version: "2.15.0", kind: "rocm" },
   running: "rocm",
   comfyui: "0.50.0",
-  llama: ["b13701 (Vulkan)"],
+  llama: ["b13712 (Vulkan)"],
   audio_cpp: null,
   update: { checked_at: 1798168770, ok: true },
   problems: [],
@@ -48,7 +48,7 @@ test("the chat runtime is told in words, without folders", () => {
         effective: { context: 8192, backend: "Vulkan" },
         placement: { layers: { offloaded: 33, total: 33 } },
       },
-      runtime_info: "**llama.cpp:** b13701 / win-vulkan",
+      runtime_info: "**llama.cpp:** b13712 / win-vulkan",
     },
     same,
   );
@@ -56,7 +56,7 @@ test("the chat runtime is told in words, without folders", () => {
   assert.equal(rows.get("Active model"), "Qwen.gguf");
   assert.equal(rows.get("Load state"), "Ready");
   assert.equal(rows.get("Layers on the graphics card"), "33 of 33");
-  assert.equal(rows.get("Installed llama.cpp"), "b13701 / win-vulkan");
+  assert.equal(rows.get("Installed llama.cpp"), "b13712 / win-vulkan");
   assert.equal(rows.has("Fell back because"), false);
   assert.ok(chatFacts({ models: [] }, same).every(([, value]) => value));
 });

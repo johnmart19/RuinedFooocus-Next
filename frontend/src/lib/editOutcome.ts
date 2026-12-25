@@ -3,7 +3,7 @@
  * where the result is; only a successful run says it is ready. A cancelled run
  * (an aborted request) says nothing: the person stopped it.
  */
-export type EditOutcome = "ready" | "done" | "failedAway" | "failed" | null;
+type EditOutcome = "ready" | "done" | "failedAway" | "failed" | null;
 
 export function editOutcome(
   result: "success" | "failure" | "cancelled",

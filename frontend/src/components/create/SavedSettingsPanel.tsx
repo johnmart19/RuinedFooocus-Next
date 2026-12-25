@@ -121,7 +121,7 @@ export function SavedSettingsPanel({
           </p>
           <label
             {...drop.handlers}
-            className={`rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer border border-dashed ${
+            className={`relative focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rf-accent)] rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer border border-dashed ${
               drop.dragging ? "border-[var(--rf-accent)] bg-[var(--rf-accent-soft)]" : ""
             }`}
           >
@@ -130,7 +130,7 @@ export function SavedSettingsPanel({
             <input
               type="file"
               accept="image/png"
-              className="hidden"
+              className="sr-only"
               onChange={(e) => {
                 void upload(e.target.files?.[0]);
                 e.target.value = "";

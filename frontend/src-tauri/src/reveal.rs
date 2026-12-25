@@ -82,15 +82,13 @@ fn show(target: &Path) -> Result<(), String> {
     } else {
         target
     };
-    let program = if cfg!(target_os = "macos") {
-        "open"
-    } else {
-        "xdg-open"
-    };
-    std::process::Command::new(program)
+    std::process::Command::new("xdg-open")
         .arg(folder)
         .spawn()
-        .map(|_| ())
+        .map(|mut child| {
+            // Its end is taken note of, or it stays in the process list until the app ends.
+            std::thread::spawn(move || child.wait());
+        })
         .map_err(|_| "The folder could not be opened.".into())
 }
 

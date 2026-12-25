@@ -93,9 +93,10 @@ export function kindChoices(models: Array<{ kind: string }>, media: string) {
 
 const EMBEDDED = "Embedded in checkpoint";
 
-/** What a part's state is called, and its file unless it is inside the model's own. */
+/** What a part's state is called. */
 export const partState = (status = ""): string =>
   status === EMBEDDED ? "Inside the model file" : status;
+
 /** The files a part can use, as a list to choose from. A chosen file that is gone stays in
  * it, or the list would show Automatic for a choice that stops the next picture. */
 export function partChoices(
@@ -120,5 +121,6 @@ export function partChoices(
 export const PARTS_TOGETHER =
   "This model reads its text encoders together: choose a file for each, or set them all to Automatic.";
 
+/** A part's file, unless it is inside the model's own. */
 export const partFile = (row: { status?: string; filename?: string }): string =>
   row.status === EMBEDDED ? "" : (row.filename ?? "");

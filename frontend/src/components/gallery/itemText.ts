@@ -26,7 +26,7 @@ export const shortModel = (model: unknown): string =>
   );
 
 /** When a result was made, from RF's own file and folder names; null when they do not say. */
-export function madeAt(item: GalleryItem): { date: Date; hasTime: boolean } | null {
+function madeAt(item: GalleryItem): { date: Date; hasTime: boolean } | null {
   const full = item.filename.match(/^(\d{4})-(\d{2})-(\d{2})_(\d{2})-(\d{2})-(\d{2})/);
   if (full) {
     const [year, month, day, hour, minute, second] = full.slice(1).map(Number);

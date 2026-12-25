@@ -13,7 +13,7 @@ import {
   type WorkspaceTask,
 } from "@/lib/workspaceCapabilities";
 
-export type DraftBucket = "images" | "video" | "3d" | "audioComfy" | "audioCpp";
+type DraftBucket = "images" | "video" | "3d" | "audioComfy" | "audioCpp";
 
 interface PendingMediaSource {
   kind: "video" | "audio" | "3d";
@@ -194,7 +194,6 @@ export const useWorkspaceStore = create<WorkspaceState>()(
               freeuV2: false,
               vaeTiled: false,
               guidanceValues: {},
-              lcmSampler: false,
             };
           } else if (section === "models") {
             patch = {

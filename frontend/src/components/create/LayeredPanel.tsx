@@ -1,14 +1,10 @@
 import { ImageUp, X } from "lucide-react";
 import { mediaUrl, uploadMedia } from "@/api/client";
+import type { MediaRef } from "@/components/create/controlOptionsState";
 import { useI18n } from "@/i18n/useI18n";
 import { useAppStore } from "@/stores/useAppStore";
 
 const MAX_LAYERS = 16;
-
-export interface LayerSource {
-  path: string;
-  url: string;
-}
 
 /** Qwen Layered: the image to split and how many transparent layers to return. */
 export function LayeredPanel({
@@ -19,8 +15,8 @@ export function LayeredPanel({
 }: {
   layers: number;
   onLayers: (layers: number) => void;
-  source: LayerSource | null;
-  onSource: (source: LayerSource | null) => void;
+  source: MediaRef | null;
+  onSource: (source: MediaRef | null) => void;
 }) {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
@@ -72,13 +68,13 @@ export function LayeredPanel({
           </button>
         </div>
       ) : (
-        <label className="rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer">
+        <label className="relative focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rf-accent)] rf-btn-secondary w-full min-h-8 py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 cursor-pointer">
           <ImageUp className="w-3.5 h-3.5" />
           {t("Image to split into layers")}
           <input
             type="file"
             accept="image/*"
-            className="hidden"
+            className="sr-only"
             onChange={(e) => {
               void upload(e.target.files?.[0]);
               e.target.value = "";

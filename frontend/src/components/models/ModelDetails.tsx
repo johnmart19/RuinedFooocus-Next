@@ -101,22 +101,16 @@ export function ModelDetails({
 
   const load = useEffectEvent(async (isLive: () => boolean) => {
     if (!isCheckpoint) return;
-    try {
-      const [parts, plan] = await Promise.all([
-        apiFetch<ComponentsPayload>(`${address}/components`),
-        apiFetch<QuantizePlanPayload>(`${address}/quantize-plan`),
-      ]);
-      if (!isLive()) return;
-      setComponentsData(parts);
-      setOverrides(parts.choices || {});
-      setQuantizePlan(plan);
-    } catch {
-      if (!isLive()) return;
-      setComponentsData(null);
-      setQuantizePlan(null);
-    } finally {
-      if (isLive()) setReading(false);
-    }
+    // One of them failing does not hide the other.
+    const [parts, plan] = await Promise.all([
+      apiFetch<ComponentsPayload>(`${address}/components`).catch(() => null),
+      apiFetch<QuantizePlanPayload>(`${address}/quantize-plan`).catch(() => null),
+    ]);
+    if (!isLive()) return;
+    setComponentsData(parts);
+    setOverrides(parts?.choices || {});
+    setQuantizePlan(plan);
+    setReading(false);
   });
   useEffect(() => {
     let live = true;

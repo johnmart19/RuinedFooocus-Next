@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encodeWav, speechParts } from "../voice.ts";
+import { wavBytes } from "../wav.ts";
 
 test("a reply is read in whole sentences, the first part short enough to start soon", () => {
   const parts = speechParts("One. Two is here! Three?\nFour", 12);
@@ -27,4 +28,15 @@ test("a recording becomes 16-bit mono PCM WAV", async () => {
   assert.equal(bytes.getUint32(24, true), 16000);
   assert.equal(bytes.getInt16(46, true), 0x7fff);
   assert.equal(bytes.getInt16(48, true), -0x8000);
+});
+
+test("a WAV file holds its channels in turns", () => {
+  const bytes = wavBytes([new Float32Array([0, 1]), new Float32Array([-1, 0])], 44100);
+  const view = new DataView(bytes.buffer);
+  assert.equal(view.getUint16(22, true), 2);
+  assert.equal(view.getUint32(28, true), 44100 * 4);
+  assert.deepEqual(
+    [44, 46, 48, 50].map((at) => view.getInt16(at, true)),
+    [0, -0x8000, 0x7fff, 0],
+  );
 });

@@ -67,17 +67,18 @@ export const ComponentSlots: React.FC<{
   }, [url, reload]);
 
   const save = async (key: string, value: string | null) => {
+    if (!data) return;
+    const choices = { ...data.choices, [key]: value };
+    // At once, so that a second choice made before the reply keeps this one.
+    setData({ ...data, choices });
     try {
-      await apiFetch(url, {
-        method: "PUT",
-        body: JSON.stringify({ overrides: { ...(data?.choices || {}), [key]: value } }),
-      });
+      await apiFetch(url, { method: "PUT", body: JSON.stringify({ overrides: choices }) });
       if (Object.keys(reused).length > 0) onReused({ ...reused, [key]: value });
-      setReload((n) => n + 1);
       onChanged();
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
     }
+    setReload((n) => n + 1);
   };
 
   const rows = data?.inventory?.rows || [];

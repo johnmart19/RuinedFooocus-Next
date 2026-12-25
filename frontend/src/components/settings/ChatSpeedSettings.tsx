@@ -11,6 +11,7 @@ import {
 import type { HardwarePayload, SettingsPayload, UpdateSettings } from "@/components/settings/types";
 import { useI18n } from "@/i18n/useI18n";
 import { runtimeVendor, type Vendor } from "@/lib/chatSpeed";
+import { useAppStore } from "@/stores/useAppStore";
 
 type Row = { drafter: number; mtp: number };
 
@@ -44,6 +45,7 @@ export function ChatSpeedSettings({
   action?: ReactNode;
 }) {
   const { t } = useI18n();
+  const locale = useAppStore((s) => s.locale);
   const vals = settings.values;
   const context = Number(vals.llm_n_ctx ?? 8192);
   const preset = CONTEXTS.includes(String(context)) ? String(context) : "custom";
@@ -101,7 +103,7 @@ export function ChatSpeedSettings({
             { value: "0", label: t("Auto: largest that fits the GPU") },
             ...CONTEXTS.slice(1).map((n) => ({
               value: n,
-              label: t("{count} tokens", { count: Number(n).toLocaleString() }),
+              label: t("{count} tokens", { count: Number(n).toLocaleString(locale) }),
             })),
             { value: "custom", label: t("Custom...") },
           ],

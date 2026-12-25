@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { Download, Zap } from "lucide-react";
 import { apiFetch } from "@/api/client";
 import type { ModelConfigPayload } from "@/api/types";
@@ -8,30 +8,23 @@ import { useAppStore } from "@/stores/useAppStore";
 
 /**
  * Turbo mode of a slow model (Wan 2.2 5B): on by default once its few-step LoRA is
- * installed; until then, one button downloads it. onInstalled runs when it is in place.
+ * installed; until then, one button downloads it. The page reads the model's settings
+ * again after every download, so the switch then takes the button's place.
  */
 export const SpeedPanel: React.FC<{
   speed: NonNullable<ModelConfigPayload["speed"]>;
   enabled: boolean;
   onChange: (enabled: boolean) => void;
-  onInstalled: () => void;
-}> = ({ speed, enabled, onChange, onInstalled }) => {
+}> = ({ speed, enabled, onChange }) => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
   const [asked, setAsked] = useState(false);
-  const reported = useRef<string | null>(null);
   const filename = speed.download?.filename;
-  const download = useAppStore((s) =>
-    filename ? Object.values(s.downloads).find((d) => d.filename === filename) || null : null,
+  const running = useAppStore((s) =>
+    Object.values(s.downloads).some(
+      (d) => d.filename === filename && !["completed", "failed", "cancelled"].includes(d.status),
+    ),
   );
-  const running =
-    download !== null && !["completed", "failed", "cancelled"].includes(download.status);
-  useEffect(() => {
-    if (download?.status === "completed" && reported.current !== download.id) {
-      reported.current = download.id;
-      onInstalled();
-    }
-  }, [download, onInstalled]);
 
   if (speed.lora) {
     return (

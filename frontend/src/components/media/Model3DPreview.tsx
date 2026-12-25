@@ -161,6 +161,8 @@ export function Model3DPreview({
   const ext = ((filename || url).toLowerCase().split("?")[0].split(".").pop() || "").trim();
   const viewable = VIEWABLE.has(ext);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  /** The canvas the last viewer was made on. */
+  const usedCanvas = useRef<HTMLCanvasElement | null>(null);
   const viewerRef = useRef<Viewer | null>(null);
   const [loaded, setLoaded] = useState<{
     url: string;
@@ -221,6 +223,13 @@ export function Model3DPreview({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!viewable || !canvas) return;
+    if (usedCanvas.current === canvas) {
+      // The page is shown again: its viewer gave this canvas's WebGL context back for good.
+      setLoaded(null);
+      setAttempt((n) => n + 1);
+      return;
+    }
+    usedCanvas.current = canvas;
     let cancelled = false;
     setStep(null);
     const watch = (name: ModelStep, share: number) => {

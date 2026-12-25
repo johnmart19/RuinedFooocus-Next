@@ -21,7 +21,7 @@ interface SelectOption {
   group?: string;
 }
 
-export interface RfSelectProps {
+interface RfSelectProps {
   value: string;
   onChange: (value: string) => void;
   options: Array<string | SelectOption>;
@@ -68,6 +68,9 @@ export const RfSelect: React.FC<RfSelectProps> = ({
   const [query, setQuery] = useState("");
   const [highlightIdx, setHighlightIdx] = useState(-1);
   const [pos, setPos] = useState<MenuPosition | null>(null);
+  // Moved with the keys (or just opened): the list scrolls to it. Not after the mouse, which
+  // points at what is in view.
+  const follow = useRef(false);
 
   // Labels show in the user's language where they are registered UI text; names
   // (models, samplers, files) are not registered and stay as they are. A label built
@@ -127,6 +130,12 @@ export const RfSelect: React.FC<RfSelectProps> = ({
     updatePosition();
   }, [open, filtered.length]);
 
+  const placed = pos !== null;
+  useEffect(() => {
+    if (!open || !placed || !follow.current) return;
+    document.getElementById(`${listboxId}-${highlightIdx}`)?.scrollIntoView({ block: "nearest" });
+  }, [open, placed, highlightIdx, listboxId]);
+
   useEffect(() => {
     if (!open) return;
 
@@ -162,6 +171,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
   // Opening highlights the current value; closing clears the filter text.
   const changeOpen = (next: boolean) => {
     if (next) {
+      follow.current = true;
       const idx = filtered.findIndex((opt) => opt.value === value && !opt.disabled);
       setHighlightIdx(idx >= 0 ? idx : 0);
     } else {
@@ -191,6 +201,7 @@ export const RfSelect: React.FC<RfSelectProps> = ({
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (disabled) return;
+    follow.current = true;
     if (!open) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -200,6 +211,10 @@ export const RfSelect: React.FC<RfSelectProps> = ({
     }
     if (e.key === "Escape") {
       e.preventDefault();
+      changeOpen(false);
+      triggerRef.current?.focus();
+    } else if (e.key === "Tab") {
+      // From the button on to the next control, as with the browser's own list.
       changeOpen(false);
       triggerRef.current?.focus();
     } else if (e.key === "ArrowDown") {
@@ -264,6 +279,10 @@ export const RfSelect: React.FC<RfSelectProps> = ({
                     }}
                     placeholder={t("Filter...")}
                     aria-label={t("Filter...")}
+                    aria-controls={listboxId}
+                    aria-activedescendant={
+                      highlightIdx >= 0 ? `${listboxId}-${highlightIdx}` : undefined
+                    }
                     className="rf-input w-full pl-7 pr-2 py-1 text-xs"
                   />
                 </div>
@@ -293,7 +312,11 @@ export const RfSelect: React.FC<RfSelectProps> = ({
                         id={`${listboxId}-${idx}`}
                         aria-selected={isSelected}
                         disabled={opt.disabled}
-                        onMouseEnter={() => !opt.disabled && setHighlightIdx(idx)}
+                        // Not "enter": the list scrolls under a mouse that lies still.
+                        onMouseMove={() => {
+                          follow.current = false;
+                          if (!opt.disabled) setHighlightIdx(idx);
+                        }}
                         onClick={() => commitOption(opt)}
                         className={`w-full text-left flex items-center justify-between gap-2 min-h-8 px-2.5 py-1.5 rounded-md text-[0.8125rem] transition-colors ${
                           opt.disabled

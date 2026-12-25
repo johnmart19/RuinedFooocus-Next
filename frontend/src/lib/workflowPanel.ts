@@ -1,7 +1,7 @@
 import { effectiveReader, shownOptions, type OptionGate } from "./workspaceCapabilities.ts";
 
 /** A ComfyUI workflow row's option as the image Editor's workflow panel gets it. */
-export interface PanelOption {
+interface PanelOption {
   name: string;
   default?: unknown;
   requires?: OptionGate[];

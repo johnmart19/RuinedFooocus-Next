@@ -5,7 +5,7 @@ mod reveal;
 mod session_job;
 
 use close_guard::{Click, CloseGuard};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read};
 use std::net::TcpListener;
@@ -18,11 +18,11 @@ use uuid::Uuid;
 
 const MAX_LOG_LINES: usize = 500;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize)]
 pub struct BackendInfo {
     pub url: String,
     pub token: String,
-    pub status: String, // "starting" | "ready" | "error" | "remote" | "stopped"
+    pub status: String, // "starting" | "ready" | "error"
     pub is_remote: bool,
     pub error: Option<String>,
     pub logs: Vec<String>,
@@ -407,27 +407,17 @@ fn end_process(mut child: Child) {
 fn lossy_terminal_records<R: Read>(stream: R) -> impl Iterator<Item = (String, bool)> {
     const MAX_RECORD_BYTES: usize = 16 * 1024;
     let mut reader = BufReader::new(stream);
-    let mut pending_byte: Option<u8> = None;
     std::iter::from_fn(move || {
         let mut record = Vec::new();
         loop {
-            let byte = if let Some(b) = pending_byte.take() {
-                b
-            } else {
-                let buf = match reader.fill_buf() {
-                    Ok([]) => {
-                        if record.is_empty() {
-                            return None;
-                        }
-                        return Some((String::from_utf8_lossy(&record).to_string(), false));
-                    }
-                    Ok(b) => b,
-                    Err(_) => return None,
-                };
-                let b = buf[0];
-                reader.consume(1);
-                b
+            let byte = match reader.fill_buf() {
+                Ok([first, ..]) => *first,
+                Ok([]) if !record.is_empty() => {
+                    return Some((String::from_utf8_lossy(&record).to_string(), false));
+                }
+                _ => return None,
             };
+            reader.consume(1);
 
             if byte == b'\n' {
                 return Some((String::from_utf8_lossy(&record).to_string(), false));
@@ -727,7 +717,7 @@ fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Linux and macOS keep RF's packages in `venv`: create it when a folder has none
+/// Linux keeps RF's packages in `venv`: create it when a folder has none
 /// (the launcher scripts do the same). Windows uses the bundled `python` folder.
 fn ensure_venv(root: &Path) -> Result<(), String> {
     let windows = cfg!(windows);
@@ -851,7 +841,7 @@ fn find_python(root: &Path) -> PathBuf {
             return c;
         }
     }
-    // Linux and macOS install Python 3 as `python3`; a bare `python` often does not exist.
+    // Linux installs Python 3 as `python3`; a bare `python` often does not exist.
     if cfg!(windows) {
         PathBuf::from("python")
     } else {
@@ -890,9 +880,13 @@ async fn connect_remote_backend(
 ) -> Result<BackendInfo, String> {
     let mgr = state.inner().clone();
     off_main_thread(move || {
-        mgr.kill_child();
+        let generation = mgr.kill_child();
         {
             let mut inner = mgr.inner.lock().unwrap();
+            if inner.generation != generation {
+                drop(inner);
+                return mgr.snapshot(); // This PC's backend was started meanwhile.
+            }
             inner.info = BackendInfo {
                 url: url.trim().trim_end_matches('/').to_string(),
                 token: token.trim().to_string(),
@@ -1063,9 +1057,7 @@ fn own_page(url: &tauri::Url) -> bool {
 }
 
 /// Copy a result to a place the user chose (Save As, local backend). The source
-/// must be a file; a target that is the source itself is refused, and the copy
-/// goes through a temporary file beside the target, so a failed write never
-/// leaves a half-written file under the chosen name.
+/// must be a file; a target that is the source itself is refused.
 fn copy_result(from: &Path, to: &Path) -> Result<(), String> {
     if !from.is_file() {
         return Err("The file is no longer there.".into());
@@ -1075,8 +1067,7 @@ fn copy_result(from: &Path, to: &Path) -> Result<(), String> {
             return Err("Choose a different place than the original file.".into());
         }
     }
-    let bytes = std::fs::read(from).map_err(|e| e.to_string())?;
-    write_result(to, &bytes)
+    place_result(to, |temp| std::fs::copy(from, temp).map(|_| ()))
 }
 
 /// The path itself, or "name (2).png" and so on while a file has that name: several
@@ -1100,8 +1091,9 @@ fn free_path(to: PathBuf) -> PathBuf {
     free
 }
 
-/// Write bytes to the chosen path through a temporary file in the same folder.
-fn write_result(to: &Path, bytes: &[u8]) -> Result<(), String> {
+/// Make a file at the chosen path. `write` fills a temporary one beside it first, so a
+/// failure (a full disk) leaves neither half a file under that name nor the temporary one.
+fn place_result(to: &Path, write: impl FnOnce(&Path) -> std::io::Result<()>) -> Result<(), String> {
     let parent = to
         .parent()
         .filter(|p| p.is_dir())
@@ -1112,11 +1104,12 @@ fn write_result(to: &Path, bytes: &[u8]) -> Result<(), String> {
         .to_string_lossy()
         .to_string();
     let temp = parent.join(format!(".{name}.{}.part", Uuid::new_v4()));
-    std::fs::write(&temp, bytes).map_err(|e| e.to_string())?;
-    std::fs::rename(&temp, to).map_err(|e| {
-        let _ = std::fs::remove_file(&temp);
-        e.to_string()
-    })
+    write(&temp)
+        .and_then(|()| std::fs::rename(&temp, to))
+        .map_err(|e| {
+            let _ = std::fs::remove_file(&temp);
+            e.to_string()
+        })
 }
 
 /// Undo encodeURIComponent: header values carry the path as ASCII.
@@ -1155,8 +1148,9 @@ async fn save_result_copy(from: String, to: String, keep: Option<bool>) -> Resul
 }
 
 /// Save downloaded bytes (a remote backend's result) to the path in the
-/// `x-rf-path` header (percent-encoded). The body is the raw file.
-#[tauri::command]
+/// `x-rf-path` header (percent-encoded). The body is the raw file. Off the main thread: a
+/// video takes seconds on a slow disk, and the window stood still meanwhile.
+#[tauri::command(async)]
 fn save_result_bytes(request: tauri::ipc::Request<'_>) -> Result<(), String> {
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
         return Err("Expected the file's bytes.".into());
@@ -1168,10 +1162,10 @@ fn save_result_bytes(request: tauri::ipc::Request<'_>) -> Result<(), String> {
         .ok_or_else(|| "Missing the target path.".to_string())?;
     let to = PathBuf::from(percent_decode(path)?);
     let keep = request.headers().contains_key("x-rf-keep");
-    write_result(&if keep { free_path(to) } else { to }, bytes)
+    let to = if keep { free_path(to) } else { to };
+    place_result(&to, |temp| std::fs::write(temp, bytes))
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let manager = BackendProcessManager::new();
     let mgr_setup = manager.clone();
@@ -1352,6 +1346,22 @@ mod tests {
         assert!(copy_result(&from, &dir.join("missing").join("b.wav")).is_err());
         assert!(copy_result(&from, &from).is_err());
         assert_eq!(std::fs::read(&from).unwrap(), b"x");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A full disk, for example: nothing of the attempt stays in the user's folder.
+    #[test]
+    fn a_failed_write_leaves_nothing_behind() {
+        let dir = temp_dir("failed");
+        let to = dir.join("clip.mp4");
+        std::fs::write(&to, b"earlier").unwrap();
+        let done = place_result(&to, |temp| {
+            std::fs::write(temp, b"half")?;
+            Err(std::io::Error::other("disk full"))
+        });
+        assert_eq!(done, Err("disk full".into()));
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        assert_eq!(std::fs::read(&to).unwrap(), b"earlier");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

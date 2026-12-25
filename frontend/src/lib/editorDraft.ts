@@ -3,12 +3,11 @@
  * with the window. */
 const KEY = "rf_editor";
 
-export interface EditorDraft {
+interface EditorDraft {
   sessionId?: string;
   /** The simple start's task; null: all tools are shown. */
   task?: string | null;
   action?: string;
-  actionCategory?: string;
   prompt?: string;
   negativePrompt?: string;
   checkpoint?: string;

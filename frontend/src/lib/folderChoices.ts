@@ -24,7 +24,7 @@ export interface FolderGroup {
 }
 
 /** A changed setting; null brings the default back. */
-export type FolderChange = { key: string; value: string | string[] | null };
+type FolderChange = { key: string; value: string | string[] | null };
 
 export type FolderAction =
   | { type: "change" | "add"; folder: string }
@@ -33,7 +33,7 @@ export type FolderAction =
   | { type: "reset" };
 
 /** The folders of the line's setting that can be changed one by one. */
-export function savedValues(group: FolderGroup, line: FolderLine): string[] {
+function savedValues(group: FolderGroup, line: FolderLine): string[] {
   if (!line.media) return group.values;
   return group.lines
     .filter((item) => item.key === line.key && item.origin !== "inside")

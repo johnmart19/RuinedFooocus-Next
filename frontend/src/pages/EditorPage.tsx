@@ -24,6 +24,7 @@ import {
 import { maskFromImage } from "@/lib/maskFromImage";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import { cancelJob } from "@/lib/stopJob";
+import { isActive } from "@/lib/jobs";
 import { backendWs } from "@/api/ws";
 import {
   ToolCheck,
@@ -134,10 +135,9 @@ type EditorAction =
 const MEDIA_SUFFIXES: Record<string, MediaKind> = Object.fromEntries([
   ...["mp4", "webm", "mov", "mkv", "avi", "gif"].map((s) => [s, "video" as const]),
   ...["flac", "mp3", "opus", "ogg", "wav", "m4a"].map((s) => [s, "audio" as const]),
-  ...["glb", "gltf", "obj", "ply", "stl", "fbx", "spz", "splat", "ksplat"].map((s) => [
-    s,
-    "3d" as const,
-  ]),
+  ...["glb", "gltf", "obj", "ply", "stl", "fbx", "3mf", "spz", "splat", "ksplat", "sog"].map(
+    (s) => [s, "3d" as const],
+  ),
 ]);
 const mediaKindOf = (path: string): MediaKind | null =>
   MEDIA_SUFFIXES[path.split("?")[0].split(".").pop()?.toLowerCase() || ""] ?? null;
@@ -207,10 +207,8 @@ export const EditorPage: React.FC = () => {
     );
   });
   /** This page's own run, to stop it. */
-  const ownJob = useAppStore((s) =>
-    Object.values(s.jobs).find(
-      (job) => job.origin === "editor" && (job.status === "running" || job.status === "queued"),
-    ),
+  const ownJobId = useAppStore(
+    (s) => Object.values(s.jobs).find((job) => job.origin === "editor" && isActive(job))?.job_id,
   );
   // An edit run on this session from another tab (or window) shows here too.
   const sessionId = snapshot?.session_id;
@@ -286,8 +284,6 @@ export const EditorPage: React.FC = () => {
   const [wevisoneOutput, setWevisoneOutput] = useState<"cutout" | "mask" | "overlay">("cutout");
   const [seedvr2Model, setSeedvr2Model] = useState("");
   const [seedvr2Seed, setSeedvr2Seed] = useState(0);
-
-  // Depth Utility & per-mode options
 
   // Mask & Segment points
   const [maskData, setMaskData] = useState<string | null>(null);
@@ -403,7 +399,8 @@ export const EditorPage: React.FC = () => {
   const [opening, setOpening] = useState(true);
   /** Undo and redo steps are on their way. */
   const [moving, setMoving] = useState(false);
-  const [histogram, setHistogram] = useState<HistogramData | null>(null);
+  // With the picture it counts: after an edit it would describe the one before.
+  const [histogram, setHistogram] = useState<{ url: string; data: HistogramData } | null>(null);
 
   // Kept from the first picture on, so an unfinished start does not empty it.
   const openId = snapshot?.session_id;
@@ -454,23 +451,29 @@ export const EditorPage: React.FC = () => {
     maskData,
   ]);
 
+  const capsRead = useRef(false);
   useEffect(() => {
     apiFetch<EditorCapabilities>("/api/v1/editor/capabilities")
       .then((caps) => {
         setCapabilities(caps);
-        if (caps.upscalers?.length) {
-          const valid =
-            caps.installed_upscalers?.find((u) => u !== "Off") ||
-            caps.upscalers.find((u) => u !== "Off") ||
-            caps.upscalers[0];
-          setUpscaler(valid);
-        }
-        if (caps.rembg_models?.length) setRembgModel(caps.rembg_models[0]);
-        if (caps.vision_models?.length) setVisionModel(caps.vision_models[0].value);
-        if (caps.segment_models?.length) setSegmentModel(caps.segment_models[0].value);
-        if (caps.wevisone_models?.length) setWevisoneModel(caps.wevisone_models[0].value);
-        if (caps.seedvr2_models?.length) setSeedvr2Model(caps.seedvr2_models[0].value);
-        if (caps.composition_modes?.length) setComposeMode(caps.composition_modes[0]);
+        // This runs again each time the page is shown: a model chosen before stays.
+        const first = !capsRead.current;
+        capsRead.current = true;
+        const keep = (models?: Array<{ value: string }>) => (chosen: string) =>
+          models?.length && !models.some((model) => model.value === chosen)
+            ? models[0].value
+            : chosen;
+        const upscaler =
+          caps.installed_upscalers?.find((u) => u !== "Off") ||
+          caps.upscalers?.find((u) => u !== "Off") ||
+          caps.upscalers?.[0];
+        setUpscaler((chosen) => chosen || upscaler || "");
+        // Empty is a choice here: the default model.
+        if (first && caps.rembg_models?.length) setRembgModel(caps.rembg_models[0]);
+        setVisionModel(keep(caps.vision_models));
+        setSegmentModel(keep(caps.segment_models));
+        setWevisoneModel(keep(caps.wevisone_models));
+        setSeedvr2Model(keep(caps.seedvr2_models));
       })
       .catch(() => {});
   }, []);
@@ -487,6 +490,7 @@ export const EditorPage: React.FC = () => {
     }
     setTaskId(next.id);
     setAction(next.action);
+    setNotice(""); // It was about the tool before.
     setKeepRest(next.id !== "redraw");
     setEditStrength(null);
     const model = next.model && suggested?.[next.model];
@@ -529,6 +533,7 @@ export const EditorPage: React.FC = () => {
   const clearEditorSetup = useAppStore((s) => s.clearPendingEditorSetup);
   const [wantedTemplate, setWantedTemplate] = useState("");
   const applyEditorSetup = useEffectEvent((setup: NonNullable<typeof editorSetup>) => {
+    setMediaSource(null); // A video or sound open here would hide it.
     setAction("template");
     setCheckpoint(setup.checkpoint);
     setWantedTemplate(setup.template);
@@ -589,8 +594,8 @@ export const EditorPage: React.FC = () => {
       setNotice("");
       setBeside(null);
       setMediaSource(null);
-      setHistogram(null);
       setSegmentPoints([]);
+      setSegmentBoxes([]);
       setMaskData(null);
       setStartMask(null);
       if (!keepWords) {
@@ -719,7 +724,6 @@ export const EditorPage: React.FC = () => {
       return;
     }
 
-    let apiAction: string = action;
     let toolResource: string | undefined;
     let options: Record<string, unknown> = {};
 
@@ -992,7 +996,7 @@ export const EditorPage: React.FC = () => {
       }>(`/api/v1/editor/sessions/${snapshot.session_id}/run`, {
         method: "POST",
         body: JSON.stringify({
-          action: apiAction,
+          action,
           prompt: taskPrompt(task, prompt, Boolean(exampleSent)),
           // A task hides this field: words left in it must not count unseen.
           negative_prompt: task ? "" : negativePrompt,
@@ -1060,7 +1064,7 @@ export const EditorPage: React.FC = () => {
       );
       return saved;
     } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Save to Gallery failed.");
+      pushToast("error", err instanceof Error ? err.message : t("Save to Gallery failed."));
       return null;
     }
   };
@@ -1093,7 +1097,8 @@ export const EditorPage: React.FC = () => {
 
   /** The result selects an area of the picture before it, ready to inpaint. */
   const handleUseAsMask = async () => {
-    if (!snapshot?.can_undo) return;
+    if (!snapshot?.can_undo || moving) return;
+    setMoving(true);
     try {
       const mask = await maskFromImage(mediaUrl(snapshot.current_url));
       const before = await apiFetch<EditorSnapshot>(
@@ -1106,6 +1111,8 @@ export const EditorPage: React.FC = () => {
       pushToast("info", t("The result is the mask now. Describe the change and run."));
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    } finally {
+      setMoving(false);
     }
   };
 
@@ -1129,6 +1136,9 @@ export const EditorPage: React.FC = () => {
       setSnapshot(shown);
       setBeside(null);
       setNotice("");
+      // They were placed on the picture before.
+      setSegmentPoints([]);
+      setSegmentBoxes([]);
       setMoving(false);
     }
   };
@@ -1136,27 +1146,34 @@ export const EditorPage: React.FC = () => {
   const showHistogram = async () => {
     if (!snapshot) return;
     try {
-      setHistogram(
-        await apiFetch<HistogramData>(`/api/v1/editor/sessions/${snapshot.session_id}/histogram`, {
-          method: "POST",
-        }),
+      const data = await apiFetch<HistogramData>(
+        `/api/v1/editor/sessions/${snapshot.session_id}/histogram`,
+        { method: "POST" },
       );
+      setHistogram({ url: snapshot.current_url, data });
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
     }
   };
 
   const guide = async (step: "start" | "skip" | "end", start?: GuidedStart) => {
-    if (!snapshot) return;
+    if (!snapshot || moving) return;
+    setMoving(true); // A second click would skip a second step.
     try {
       const res = await apiFetch<{ guided_workflow: EditorSnapshot["guided_workflow"] }>(
         `/api/v1/editor/sessions/${snapshot.session_id}/workflow/${step}`,
         { method: "POST", ...(start ? { body: JSON.stringify(start) } : {}) },
       );
-      setSnapshot({ ...snapshot, guided_workflow: res.guided_workflow });
+      setSnapshot((now) =>
+        now?.session_id === snapshot.session_id
+          ? { ...now, guided_workflow: res.guided_workflow }
+          : now,
+      );
       syncActionWithWorkflow(res.guided_workflow);
     } catch (err) {
       pushToast("error", err instanceof Error ? err.message : t("Failed"));
+    } finally {
+      setMoving(false);
     }
   };
 
@@ -2851,10 +2868,10 @@ export const EditorPage: React.FC = () => {
                 )}
                 {busy ? t(waits ? "Waiting for another job to finish..." : "Running...") : t("Run")}
               </button>
-              {busy && ownJob && (
+              {busy && ownJobId !== undefined && (
                 <button
                   type="button"
-                  onClick={() => void cancelJob(ownJob.job_id).catch(() => undefined)}
+                  onClick={() => void cancelJob(ownJobId).catch(() => undefined)}
                   className="rf-btn-secondary flex h-10 w-full cursor-pointer items-center justify-center gap-2 text-sm"
                 >
                   <Square className="h-3.5 w-3.5 fill-current" />
@@ -2886,7 +2903,9 @@ export const EditorPage: React.FC = () => {
             <GuidedStarts disabled={locked} onStart={(start) => void guide("start", start)} />
           </CollapsibleSection>
         )}
-        {histogram && <Histogram data={histogram} onClose={() => setHistogram(null)} />}
+        {histogram && histogram.url === snapshot?.current_url && (
+          <Histogram data={histogram.data} onClose={() => setHistogram(null)} />
+        )}
         <div className="h-px" />
       </aside>
 

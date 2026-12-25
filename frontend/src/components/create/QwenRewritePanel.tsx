@@ -24,7 +24,6 @@ export function QwenRewritePanel({
   const [maxTokens, setMaxTokens] = useState(4096);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Rewrite | null>(null);
-  const [previous, setPrevious] = useState<string | null>(null);
 
   const preview = async () => {
     setBusy(true);
@@ -81,28 +80,13 @@ export function QwenRewritePanel({
                 : result.aspect_ratio}
             </div>
           )}
-          <div className="flex gap-3">
-            <button
-              onClick={() => {
-                setPrevious(prompt);
-                onPrompt(result.prompt);
-              }}
-              className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
-            >
-              {t("Apply rewrite")}
-            </button>
-            {previous !== null && (
-              <button
-                onClick={() => {
-                  onPrompt(previous);
-                  setPrevious(null);
-                }}
-                className="text-[var(--rf-text-muted)] hover:underline cursor-pointer"
-              >
-                {t("Undo rewrite")}
-              </button>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={() => onPrompt(result.prompt)}
+            className="text-[var(--rf-accent-text)] hover:underline cursor-pointer"
+          >
+            {t("Apply rewrite")}
+          </button>
         </div>
       )}
     </CollapsibleSection>

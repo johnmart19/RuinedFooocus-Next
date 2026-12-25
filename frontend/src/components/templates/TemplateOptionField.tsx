@@ -524,44 +524,27 @@ export function TemplateOptionField({
     );
   }
 
-  if (
-    (option.kind === "INT" || option.kind === "FLOAT") &&
-    (value === undefined || value === null || value === "") &&
-    (option.default === undefined || option.default === null)
-  ) {
-    // No value and no default: the engine decides. Empty, not a misleading 0.
-    return (
-      <div className="space-y-1.5 text-xs">
-        {label}
-        <input
-          id={fieldId}
-          type="number"
-          placeholder={t("Auto")}
-          min={option.min ?? undefined}
-          max={option.max ?? undefined}
-          step={option.step ?? (option.kind === "INT" ? 1 : 0.01)}
-          onChange={(e) => onChange(e.target.value === "" ? undefined : Number(e.target.value))}
-          className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
-        />
-        {info}
-      </div>
-    );
-  }
-
   if (option.kind === "INT" || option.kind === "FLOAT") {
+    // Without a default the engine decides: empty until a number is typed, not a
+    // misleading 0, and Reset leaves it to the engine again.
+    const engineDecides = option.default === undefined || option.default === null;
+    const auto = engineDecides && (value === undefined || value === null || value === "");
     const numVal = Number(value ?? option.default ?? 0);
     const defVal = typeof option.default === "number" ? option.default : undefined;
     return (
       <div className="space-y-1.5 text-xs">
         <SliderNumberField
-          label={t(plainText(option.label))}
-          value={Number.isFinite(numVal) ? numVal : 0}
-          min={option.min}
-          max={option.max}
+          label={t(plainText(option.label)) + (option.required ? " *" : "")}
+          value={auto ? NaN : Number.isFinite(numVal) ? numVal : 0}
+          placeholder={auto ? t("Auto") : undefined}
+          // No slider yet: it could only stand at a number nobody chose.
+          min={auto ? undefined : option.min}
+          max={auto ? undefined : option.max}
           step={option.step ?? (option.kind === "INT" ? 1 : 0.01)}
           defaultValue={defVal}
           hint={described.full || described.short || undefined}
           onChange={(next) => onChange(next)}
+          onReset={engineDecides && !auto ? () => onChange(undefined) : undefined}
         />
         {info}
       </div>

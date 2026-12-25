@@ -348,7 +348,6 @@
   "prompting.preview_rewrite": "Umschreibung als Vorschau",
   "prompting.rewrite_preset": "Voreinstellung zum Umschreiben",
   "prompting.apply_rewrite": "Umschreibung übernehmen",
-  "prompting.undo_rewrite": "Umschreibung rückgängig machen",
   "prompting.enter_a_prompt_before_rewriting_it": "Geben Sie einen Prompt ein, bevor Sie ihn umschreiben.",
   "prompting.choose_a_rewrite_preset_first": "Wählen Sie zuerst eine Voreinstellung zum Umschreiben.",
   "prompting.the_rewrite_is_empty": "Die Umschreibung ist leer.",

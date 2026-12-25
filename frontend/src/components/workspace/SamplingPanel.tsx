@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { apiFetch } from "@/api/client";
 import { queueWrite } from "@/lib/pendingWrites";
@@ -38,7 +38,7 @@ const NumericSamplingInput: React.FC<{
       onKeyDown={(e) => {
         if (e.key === "Enter" && editing !== null && editing.trim() !== "") {
           const num = Number(editing);
-          if (Number.isFinite(num)) {
+          if (Number.isFinite(num) && num !== Number(row.value)) {
             onCommit(num);
           }
           setEditing(null);
@@ -70,6 +70,10 @@ export const SamplingPanel: React.FC<{
 }) => {
   const { t } = useI18n();
   const pushToast = useAppStore((s) => s.pushToast);
+  const shown = useRef("");
+  useEffect(() => {
+    shown.current = `${checkpoint}|${performancePreset}`;
+  });
 
   const rows = config?.sampling?.rows || [];
   // Where a changed value comes from is said beside it; the model's own need no note.
@@ -81,6 +85,7 @@ export const SamplingPanel: React.FC<{
 
   const handleSamplingChange = async (action: string, field?: string, value?: unknown) => {
     if (!checkpoint) return;
+    const askedFor = `${checkpoint}|${performancePreset}`;
     try {
       // Edits are written in order (the last one is the one kept), and a run
       // waits for them before it reads the settings it sends.
@@ -98,7 +103,8 @@ export const SamplingPanel: React.FC<{
         }),
       );
       onConfigUpdated(updated);
-      if (updated.selected_performance) {
+      // A model or preset picked while the server saved stays picked.
+      if (updated.selected_performance && shown.current === askedFor) {
         onPerformanceChange(updated.selected_performance);
       }
     } catch (err) {
@@ -193,16 +199,12 @@ export const SamplingPanel: React.FC<{
                       className="flex-1 min-w-0"
                     />
                   ) : isText ? (
-                    <input
-                      type="text"
-                      aria-label={t(row.label)}
-                      value={String(row.value ?? "")}
-                      onChange={(e) => void handleSamplingChange("edit", row.key, e.target.value)}
-                      className="rf-input h-8 w-full px-2.5 text-[0.8125rem]"
-                    />
+                    // The model's own; the server takes no edit of it here.
+                    <span className="min-w-0 truncate px-2.5 text-[0.8125rem] tabular-nums">
+                      {String(row.value ?? "")}
+                    </span>
                   ) : (
                     <NumericSamplingInput
-                      key={`${row.key}-${String(row.value)}`}
                       row={row}
                       onCommit={(val) => void handleSamplingChange("edit", row.key, val)}
                     />

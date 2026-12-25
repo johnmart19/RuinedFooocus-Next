@@ -348,7 +348,6 @@
   "prompting.preview_rewrite": "預覽改寫",
   "prompting.rewrite_preset": "改寫預設組",
   "prompting.apply_rewrite": "套用改寫",
-  "prompting.undo_rewrite": "復原改寫",
   "prompting.enter_a_prompt_before_rewriting_it": "改寫前請先輸入提示詞。",
   "prompting.choose_a_rewrite_preset_first": "請先選擇改寫預設組。",
   "prompting.the_rewrite_is_empty": "改寫結果為空。",

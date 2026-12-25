@@ -17,7 +17,7 @@ const isCivitai = (address: URL) =>
 function nameFromUrl(url: string): string {
   try {
     const address = new URL(url);
-    return isCivitai(address) ? "" : address.pathname.split("/").pop() || "";
+    return isCivitai(address) ? "" : decodeURIComponent(address.pathname.split("/").pop() || "");
   } catch {
     return "model.safetensors";
   }

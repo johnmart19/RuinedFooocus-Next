@@ -348,7 +348,6 @@
   "prompting.preview_rewrite": "Podgląd przeredagowania",
   "prompting.rewrite_preset": "Preset przeredagowania",
   "prompting.apply_rewrite": "Zastosuj przeredagowanie",
-  "prompting.undo_rewrite": "Cofnij przeredagowanie",
   "prompting.enter_a_prompt_before_rewriting_it": "Wpisz prompt przed jego przeredagowaniem.",
   "prompting.choose_a_rewrite_preset_first": "Najpierw wybierz preset przeredagowania.",
   "prompting.the_rewrite_is_empty": "Przeredagowany prompt jest pusty.",

@@ -27,7 +27,7 @@ const chat = (field: string, label: string, keywords = "") =>
   row("hardware", field, label, keywords, "chat");
 
 /** Every setting on the page, with the names people may search for. */
-export const SEARCH_ITEMS: SearchItem[] = [
+const SEARCH_ITEMS: SearchItem[] = [
   row("appearance", "theme", "Theme", "color palette dark light design look skin"),
   row("appearance", "theme_auto", "Follow the system's light and dark mode", "windows automatic"),
   row("appearance", "accent", "Accent color", "theme highlight button colour"),

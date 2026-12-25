@@ -5,6 +5,7 @@ import { mediaUrl } from "@/api/client";
 import type { GenerationJob } from "@/api/types";
 import { IconButton } from "@/components/ui/IconButton";
 import { useDismiss } from "@/hooks/useDismiss";
+import { usePopoverPlace } from "@/hooks/usePopoverPlace";
 import { useI18n } from "@/i18n/useI18n";
 import { queueOrder } from "@/lib/jobs";
 import { cancelJob } from "@/lib/stopJob";
@@ -25,6 +26,7 @@ export const JobsPopover: React.FC<{
   const pushToast = useAppStore((s) => s.pushToast);
   const panelRef = useRef<HTMLDivElement>(null);
 
+  const place = usePopoverPlace(open, panelRef, "[data-jobs-trigger]");
   useDismiss(open, panelRef, onClose, "[data-jobs-trigger]");
 
   if (!open) return null;
@@ -35,7 +37,8 @@ export const JobsPopover: React.FC<{
       ref={panelRef}
       role="dialog"
       aria-label={t("Queue")}
-      className="fixed left-3 md:left-[4.5rem] xl:left-[13.5rem] bottom-4 z-[70] max-h-[calc(100dvh-4rem)] w-96 max-w-[calc(100vw-2rem)] md:max-w-[calc(100vw-5.5rem)] rf-panel rounded-xl border border-[var(--rf-border-strong)] shadow-2xl flex flex-col overflow-hidden"
+      style={place}
+      className="fixed z-[70] w-96 max-w-[calc(100vw-1rem)] rf-panel rounded-xl border border-[var(--rf-border-strong)] shadow-2xl flex flex-col overflow-hidden"
     >
       <div className="px-3.5 py-2.5 border-b border-[var(--rf-border)] bg-[var(--rf-bg-elevated)] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 rf-heading">

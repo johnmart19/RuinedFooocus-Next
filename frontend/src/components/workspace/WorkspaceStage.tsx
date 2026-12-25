@@ -287,12 +287,12 @@ export const WorkspaceStage: React.FC<{
                   ? "border-[var(--rf-accent)]"
                   : "border-[var(--rf-border)] hover:border-[var(--rf-edge)]"
               } ${
-                item.kind === "audio" || item.kind === "3d" || item.kind === "video"
+                item.kind && item.kind !== "image"
                   ? "px-2.5 py-1.5 text-xs bg-[var(--rf-surface)] flex items-center gap-1.5"
                   : "w-16 h-16"
               }`}
             >
-              {item.kind === "audio" ? (
+              {item.kind === "audio" || item.kind === "midi" ? (
                 <>
                   <Music className="w-3.5 h-3.5 text-[var(--rf-accent-text)] shrink-0" />
                   <span className="max-w-36 truncate">{item.filename}</span>
@@ -373,7 +373,7 @@ function ResultBar({
   const file = { path: item.path, url: item.url || item.path, filename: item.filename };
   const name = item.filename || item.path.split(/[\\/]/).pop() || "";
   const Icon =
-    item.kind === "audio"
+    item.kind === "audio" || item.kind === "midi"
       ? Music
       : item.kind === "video"
         ? Film

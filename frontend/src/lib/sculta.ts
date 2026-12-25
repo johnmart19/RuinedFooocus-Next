@@ -7,7 +7,7 @@ const SCULTA_PREFIX = "sculta:";
 
 export const isScultaTemplate = (template: string) => template.startsWith(SCULTA_PREFIX);
 
-export interface ScultaState {
+interface ScultaState {
   runtime: { tag: string; asset: string; directory: string } | null;
   /** The newest release (checked every few hours online), or null. */
   latest?: string | null;
@@ -82,7 +82,7 @@ export function useScultaRuntime(onInstalled?: () => void) {
   return { state, error, installing, install, refresh };
 }
 
-export interface ScultaRunResult {
+interface ScultaRunResult {
   run_id: string;
   status: string;
   text: string;

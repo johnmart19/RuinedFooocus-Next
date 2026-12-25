@@ -17,6 +17,7 @@ import { ChatMarkdown } from "@/components/chat/ChatMarkdown";
 import { IconButton } from "@/components/ui/IconButton";
 import { useI18n } from "@/i18n/useI18n";
 import { withThoughtOpened } from "@/lib/chatHistory";
+import { errorWords } from "@/lib/errorWords";
 
 export interface AttachmentSourceRef {
   id?: string;
@@ -231,7 +232,9 @@ export function ChatMessage({
     );
   };
   const writing = streaming && last;
-  const stopped = m.failed === t("Stopped.");
+  // Chats saved before kept the words of the language they were written in.
+  const stopped = m.failed === "Stopped." || m.failed === t("Stopped.");
+  const reason = errorWords(t, m.failed ?? "");
   // Kept in place while a reply is written, so nothing moves when it ends.
   const actions = m.content && (
     <div
@@ -339,10 +342,10 @@ export function ChatMessage({
             {!stopped && <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--rf-danger)]" />}
             <span role="alert" className="min-w-40 flex-1 whitespace-pre-wrap">
               {stopped
-                ? m.failed
+                ? t("Stopped.")
                 : m.content
-                  ? t("The reply stopped: {reason}", { reason: m.failed })
-                  : t("No reply: {reason}", { reason: m.failed })}
+                  ? t("The reply stopped: {reason}", { reason })
+                  : t("No reply: {reason}", { reason })}
             </span>
             {last && !streaming && (
               <button

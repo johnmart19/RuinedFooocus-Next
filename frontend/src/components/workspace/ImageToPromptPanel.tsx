@@ -225,7 +225,7 @@ export const ImageToPromptPanel: React.FC<{
         </p>
       )}
       <label
-        className={`rf-btn-secondary min-h-8 w-full py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 ${busy ? "opacity-60" : "cursor-pointer"}`}
+        className={`relative focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rf-accent)] rf-btn-secondary min-h-8 w-full py-1 text-[0.8125rem] flex items-center justify-center gap-1.5 ${busy ? "opacity-60" : "cursor-pointer"}`}
       >
         <Upload className="w-3.5 h-3.5" />
         <span>{busy ? t("Loading...") : t("Caption uploaded image")}</span>
@@ -233,7 +233,7 @@ export const ImageToPromptPanel: React.FC<{
           type="file"
           accept="image/*"
           disabled={busy}
-          className="hidden"
+          className="sr-only"
           onChange={(event) => {
             const picked = event.target.files?.[0];
             event.target.value = "";

@@ -3,7 +3,7 @@
 
 const KEY = "rf.chat.history";
 const CURRENT = "rf.chat.current";
-export const MAX_CHATS = 30;
+const MAX_CHATS = 30;
 
 export interface SavedChat<M> {
   id: string;
@@ -44,7 +44,11 @@ function write<M>(chats: SavedChat<M>[]) {
 export function saveChat<M>(chat: SavedChat<M>) {
   const others = loadChats<M>().filter((item) => item.id !== chat.id);
   write(chat.messages.length ? [chat, ...others] : others);
-  localStorage.setItem(CURRENT, chat.id);
+  try {
+    localStorage.setItem(CURRENT, chat.id);
+  } catch {
+    // The storage is full to the last byte: a reload opens an earlier chat.
+  }
 }
 
 export function deleteChat(id: string) {

@@ -348,7 +348,6 @@
   "prompting.preview_rewrite": "Предпросмотр переписывания",
   "prompting.rewrite_preset": "Пресет переписывания",
   "prompting.apply_rewrite": "Применить переписанный вариант",
-  "prompting.undo_rewrite": "Отменить переписывание",
   "prompting.enter_a_prompt_before_rewriting_it": "Введите промпт перед его переписыванием.",
   "prompting.choose_a_rewrite_preset_first": "Сначала выберите пресет переписывания.",
   "prompting.the_rewrite_is_empty": "Переписанный вариант пуст.",

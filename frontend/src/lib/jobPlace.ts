@@ -10,7 +10,7 @@ type Bootstrap = Pick<BootstrapPayload, "checkpoints"> | null | undefined;
 
 /** Where a job belongs: its workspace, audio engine and task (Generate for
  * Create's and API clients' jobs, Process for the Editor's). */
-export interface JobPlace {
+interface JobPlace {
   workspace: WorkspaceId;
   audioEngine?: AudioEngine;
   task: WorkspaceTask;

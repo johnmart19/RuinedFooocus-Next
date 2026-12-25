@@ -20,7 +20,7 @@ export function estimateTokens(text: string): number {
 }
 
 /** Room a reply needs: the Max tokens asked for, within a quarter of the context. */
-export function replyReserve(context: number, maxTokens: number): number {
+function replyReserve(context: number, maxTokens: number): number {
   return Math.min(Math.max(256, maxTokens || 1024), Math.floor(context / 4));
 }
 

@@ -1,4 +1,4 @@
-import { getApiBaseUrl, getSessionToken } from "./client";
+import { getApiBaseUrl, getSessionToken, hasBackend } from "./client";
 
 type WsEventHandler = (event: {
   type: string;
@@ -40,6 +40,8 @@ class BackendWebSocket {
     if (this.stopped) return;
     if (this.reconnectTimer !== null) window.clearTimeout(this.reconnectTimer);
     this.reconnectTimer = null;
+    // The desktop backend stopped or restarts: connect() comes with its next address.
+    if (!hasBackend()) return;
     const base = getApiBaseUrl().replace(/^http/, "ws");
     const token = getSessionToken();
     const url = token

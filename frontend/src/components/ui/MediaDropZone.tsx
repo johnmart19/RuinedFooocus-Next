@@ -7,7 +7,7 @@ import { useAppStore } from "@/stores/useAppStore";
 import { GalleryPickerDialog } from "@/components/ui/GalleryPicker";
 import { latestGalleryItem } from "@/lib/handoff";
 
-export interface DropMediaValue {
+interface DropMediaValue {
   path: string;
   url: string;
   filename?: string;
@@ -176,12 +176,12 @@ export const MediaDropZone: React.FC<{
           )}
           <div className="flex items-center justify-between text-xs text-[var(--rf-text-dim)] gap-2">
             <span className="truncate">{value.filename || value.path.split(/[\\/]/).pop()}</span>
-            <label className="text-[var(--rf-accent-text)] hover:underline cursor-pointer shrink-0">
+            <label className="relative rounded text-[var(--rf-accent-text)] hover:underline cursor-pointer shrink-0 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rf-accent)]">
               {t("Replace")}
               <input
                 type="file"
                 accept={accept}
-                className="hidden"
+                className="sr-only"
                 onChange={(e) => {
                   void handleFile(e.target.files?.[0]);
                   e.target.value = "";
@@ -192,7 +192,7 @@ export const MediaDropZone: React.FC<{
         </div>
       ) : (
         <label
-          className={`flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed px-3 py-4 text-center text-xs cursor-pointer transition-colors ${
+          className={`relative flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rf-accent)] px-3 py-4 text-center text-xs cursor-pointer transition-colors ${
             dragging
               ? "border-[var(--rf-accent)] bg-[var(--rf-accent-soft)] text-[var(--rf-text)]"
               : "border-[var(--rf-edge)] bg-[var(--rf-bg-input)]/60 text-[var(--rf-text-muted)] hover:border-[var(--rf-accent)]"
@@ -207,7 +207,7 @@ export const MediaDropZone: React.FC<{
           <input
             type="file"
             accept={accept}
-            className="hidden"
+            className="sr-only"
             onChange={(e) => {
               void handleFile(e.target.files?.[0]);
               e.target.value = "";

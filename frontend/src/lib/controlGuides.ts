@@ -1,7 +1,7 @@
 import type { ModelConfigPayload } from "../api/types.ts";
 
 /** What a model can take from the input picture instead of the picture itself. */
-export type GuideKind = "canny" | "depth" | "sketch" | "recolour" | "control" | "alimama";
+type GuideKind = "canny" | "depth" | "sketch" | "recolour" | "control" | "alimama";
 
 interface Guide {
   kind: GuideKind;

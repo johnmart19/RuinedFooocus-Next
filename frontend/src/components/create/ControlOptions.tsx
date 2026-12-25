@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Upload, X } from "lucide-react";
 import { apiFetch, mediaUrl, uploadMedia } from "@/api/client";
 import type { ModelConfigPayload } from "@/api/types";
 import type { ControlOptionsState, MediaRef } from "@/components/create/controlOptionsState";
 import { RfSelect } from "@/components/RfSelect";
+import { IconButton } from "@/components/ui/IconButton";
 import { ToolModelSelect } from "@/components/editor/ToolModelSelect";
 import { useToolDownloads } from "@/hooks/useToolDownloads";
 import { downloadLabel } from "@/lib/toolDownloads";
@@ -26,15 +27,17 @@ function ImagePick({
   return (
     <div className="space-y-1">
       <div className="flex items-center gap-1.5">
-        <label className="rf-btn-secondary flex-1 py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
+        <label className="relative focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--rf-accent)] rf-btn-secondary flex-1 py-1.5 flex items-center justify-center gap-1.5 cursor-pointer">
           <Upload className="w-3.5 h-3.5" />
           <span>{label}</span>
           <input
             type="file"
             accept="image/*"
-            className="hidden"
+            className="sr-only"
             onChange={async (e) => {
               const file = e.target.files?.[0];
+              // Cleared, so choosing the same file again counts too.
+              e.target.value = "";
               if (!file) return;
               try {
                 const up = await uploadMedia(file);
@@ -46,14 +49,12 @@ function ImagePick({
           />
         </label>
         {value && (
-          <button
-            type="button"
+          <IconButton
+            icon={X}
+            variant="secondary"
+            label={`${t("Clear")}: ${label}`}
             onClick={() => onChange(null)}
-            className="rf-btn-secondary px-2 py-1.5 cursor-pointer"
-            title={t("Clear")}
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          />
         )}
       </div>
       {value && (
@@ -91,8 +92,13 @@ export function ControlOptions({
       .catch(() => setLotus({ lotus_models: [], lotus_vaes: [] }));
   }, [wantsLotus, lotus]);
 
+  // An upload ends later than it began: what was set meanwhile stays.
+  const newest = useRef(value);
+  useEffect(() => {
+    newest.current = value;
+  }, [value]);
   const set = <K extends keyof ControlOptionsState>(key: K, v: ControlOptionsState[K]) =>
-    onChange({ ...value, [key]: v });
+    onChange({ ...newest.current, [key]: v });
   const depth = config?.depth_options;
   const depthModelLabels: Record<string, string> = {
     auto: t("Auto"),
@@ -118,11 +124,11 @@ export function ControlOptions({
       {type === "canny" && (
         <div className="grid grid-cols-2 gap-2">
           {(["edge_low", "edge_high"] as const).map((key) => (
-            <div key={key}>
-              <label className={labelClass}>
+            <label key={key} className="block">
+              <span className={labelClass}>
                 {key === "edge_low" ? t("Canny low threshold") : t("Canny high threshold")} (
                 {value[key].toFixed(2)})
-              </label>
+              </span>
               <input
                 type="range"
                 min={0}
@@ -132,7 +138,7 @@ export function ControlOptions({
                 onChange={(e) => set(key, Number(e.target.value))}
                 className="w-full"
               />
-            </div>
+            </label>
           ))}
         </div>
       )}
@@ -231,51 +237,47 @@ export function ControlOptions({
       )}
       {recipe === "alimama-inpaint" && (
         <div className="space-y-2">
-          <div className="space-y-2">
-            <label className="block">
-              <span className={labelClass}>{t("What to change")}</span>
-              <RfSelect
-                size="sm"
-                value={value.inpaint_mode}
-                onChange={(v) => set("inpaint_mode", v === "outpaint" ? "outpaint" : "mask")}
-                options={[
-                  { value: "mask", label: t("Inpaint with a mask") },
-                  { value: "outpaint", label: t("Extend the canvas") },
-                ]}
-                className="w-full"
-              />
-            </label>
-            <label className="block">
-              <span className={labelClass}>{t("Denoise")}</span>
-              <input
-                type="number"
-                min={0.05}
-                max={1}
-                step={0.05}
-                value={value.inpaint_denoise}
-                onChange={(e) => set("inpaint_denoise", Number(e.target.value))}
-                className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
-              />
-            </label>
-          </div>
+          <label className="block">
+            <span className={labelClass}>{t("What to change")}</span>
+            <RfSelect
+              size="sm"
+              value={value.inpaint_mode}
+              onChange={(v) => set("inpaint_mode", v === "outpaint" ? "outpaint" : "mask")}
+              options={[
+                { value: "mask", label: t("Inpaint with a mask") },
+                { value: "outpaint", label: t("Extend the canvas") },
+              ]}
+              className="w-full"
+            />
+          </label>
+          <label className="block">
+            <span className={labelClass}>{t("Denoise")}</span>
+            <input
+              type="number"
+              min={0.05}
+              max={1}
+              step={0.05}
+              value={value.inpaint_denoise}
+              onChange={(e) => set("inpaint_denoise", Number(e.target.value))}
+              className="rf-input w-full min-h-8 px-2.5 py-1 text-[0.8125rem]"
+            />
+          </label>
           <ImagePick
             label={t("Picture to change")}
             value={value.inpaint_image}
             onChange={(v) => set("inpaint_image", v)}
           />
           {value.inpaint_mode === "mask" ? (
-            <>
-              <ImagePick
-                label={t("Mask (white changes, black keeps)")}
-                value={value.inpaint_mask}
-                onChange={(v) => set("inpaint_mask", v)}
-              />
-            </>
+            <ImagePick
+              label={t("Mask (white changes, black keeps)")}
+              value={value.inpaint_mask}
+              onChange={(v) => set("inpaint_mask", v)}
+            />
           ) : (
             <div className="grid grid-cols-5 gap-1.5">
               {(["left", "top", "right", "bottom", "feather"] as const).map((edge) => (
-                <div key={edge}>
-                  <label className={labelClass}>
+                <label key={edge} className="block">
+                  <span className={labelClass}>
                     {
                       {
                         left: t("Left"),
@@ -285,7 +287,7 @@ export function ControlOptions({
                         feather: t("Feather"),
                       }[edge]
                     }
-                  </label>
+                  </span>
                   <input
                     type="number"
                     min={0}
@@ -294,7 +296,7 @@ export function ControlOptions({
                     onChange={(e) => set(`outpaint_${edge}`, Number(e.target.value))}
                     className="rf-input w-full min-h-8 px-2 py-1 text-[0.8125rem]"
                   />
-                </div>
+                </label>
               ))}
             </div>
           )}

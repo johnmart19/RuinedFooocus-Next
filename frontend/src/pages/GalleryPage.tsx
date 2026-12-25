@@ -170,6 +170,7 @@ export const GalleryPage: React.FC = () => {
 
   // Loaders read the current filters, so the Effects call them as Effect Events.
   const loadOnOpen = useEffectEvent(() => {
+    shownJobs.current = finishedJobs; // Read now: no second time for those done meanwhile.
     loadFolders();
     loadGallery(page);
   });
