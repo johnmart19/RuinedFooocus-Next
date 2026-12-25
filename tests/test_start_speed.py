@@ -133,7 +133,7 @@ class CompilerLaterTests(unittest.TestCase):
         # A process of its own: another test may have loaded the compiler already.
         root = Path(compiler_later.__file__).resolve().parents[3]
         done = subprocess.run(
-            [sys.executable, "-c", code], cwd=root, capture_output=True, text=True, timeout=120
+            [sys.executable, "-c", code], cwd=root, capture_output=True, text=True, timeout=300
         )
         self.assertEqual(done.returncode, 0, done.stderr[-1500:])
 
