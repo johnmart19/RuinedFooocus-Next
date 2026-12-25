@@ -188,6 +188,31 @@ class DownloadUrlTests(unittest.TestCase):
         ):
             validate_public_download_url("https://rebind.example/a.bin")
 
+    def test_a_proxy_a_vpn_or_a_missing_name_do_not_stop_a_download(self):
+        import socket
+
+        from ruinedfooocus.core import preparation
+
+        def answers(address):
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, 443))]
+
+        url = "https://example.com/a.bin"
+        with patch.object(preparation, "_goes_through_a_proxy", return_value=False):
+            with patch.object(socket, "getaddrinfo", return_value=answers("198.18.0.7")):
+                preparation.validate_public_download_url(url)
+            with patch.object(socket, "getaddrinfo", side_effect=socket.gaierror("no name")):
+                preparation.validate_public_download_url(url)
+            with (
+                patch.object(socket, "getaddrinfo", return_value=answers("192.168.1.5")),
+                self.assertRaises(ValueError),
+            ):
+                preparation.validate_public_download_url(url)
+        with (
+            patch.dict("os.environ", {"HTTPS_PROXY": "http://127.0.0.1:7890", "NO_PROXY": ""}),
+            patch.object(socket, "getaddrinfo", side_effect=AssertionError("asked itself")),
+        ):
+            preparation.validate_public_download_url(url)
+
     def test_accepts_public_https_and_guards_start_download(self):
         import socket
 

@@ -991,6 +991,22 @@ def _is_public_ip(address) -> bool:
     return bool(ip.is_global)
 
 
+def _stand_in_address(address) -> bool:
+    """A VPN's own placeholder (198.18.0.0/15: Clash, sing-box), which it turns into the real
+    address on the way: not a computer of the user's network."""
+    import ipaddress
+
+    ip = ipaddress.ip_address(address)
+    return ip.version == 4 and ip in ipaddress.ip_network("198.18.0.0/15")
+
+
+def _goes_through_a_proxy(url) -> bool:
+    """The proxy looks the name up then, this PC may not be able to."""
+    from requests.utils import get_environ_proxies, select_proxy
+
+    return bool(select_proxy(url, get_environ_proxies(url)))
+
+
 def validate_public_download_url(url: str) -> None:
     """Allow only HTTPS URLs pointing to public (non-local, non-private) addresses."""
     import ipaddress
@@ -1017,15 +1033,15 @@ def validate_public_download_url(url: str) -> None:
         port = parsed.port or 443
     except ValueError as error:
         raise ValueError("Invalid download URL port.") from error
+    if _goes_through_a_proxy(url):
+        return
     try:
         entries = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    except socket.gaierror as error:
-        raise ValueError(f"Could not resolve download host '{host}'.") from error
-    if not entries:
-        raise ValueError(f"Could not resolve download host '{host}'.")
+    except OSError:
+        return  # The download says so itself, and tries again.
     for entry in entries:
-        sockaddr = entry[4]
-        if not _is_public_ip(sockaddr[0]):
+        address = entry[4][0].split("%", 1)[0]
+        if not _is_public_ip(address) and not _stand_in_address(address):
             raise ValueError("Downloads from local or private addresses are not allowed.")
 
 

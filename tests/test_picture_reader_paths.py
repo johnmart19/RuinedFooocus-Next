@@ -16,11 +16,18 @@ from PIL import Image
 import ruinedfooocus.app.state as shared
 from ruinedfooocus.app import api_runtime
 from ruinedfooocus.core.preparation import PreparationRequest
-from ruinedfooocus.features.chat import llama_models, model_preparation
-from ruinedfooocus.server.routes import chat
+from ruinedfooocus.features.chat import (
+    borrowed_eyes,  # noqa: F401
+    llama_models,
+    model_discovery,
+    model_preparation,
+)
+from ruinedfooocus.server.routes import chat, models as model_routes, system  # noqa: F401
 from ruinedfooocus.server.schemas import ChatCompletionRequest, ChatLoadRequest
 from tests.test_chat_documents import pdf
 
+# Loaded above, not in a test: each test puts sys.modules back, and a module loaded meanwhile
+# would exist twice afterwards.
 OWNER = ("ui", "local", "default")
 
 
@@ -297,8 +304,6 @@ class ReaderRouteTests(PathCase):
             self.assertEqual(chat.get_picture_reader("blind.gguf")["state"], "none")
 
     def test_get_picture_reader_uses_discovery_and_reports_unknown(self):
-        from ruinedfooocus.features.chat import model_discovery
-
         del self.manager.DOWNLOADABLE_FILES["vision/mmproj-blind.gguf"]
         discovered = {
             "url": "https://host/found.gguf",
@@ -323,7 +328,6 @@ class ReaderRouteTests(PathCase):
 
     def test_download_picture_reader_validates_and_starts_download(self):
         from fastapi import HTTPException
-        from ruinedfooocus.server.routes import models as model_routes
 
         with (
             patch.object(model_routes, "_require_online"),
