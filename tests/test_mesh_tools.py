@@ -51,7 +51,7 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(_inputs(prompt, "bake_normals")["low_poly"], ["unwrap", 0])
         self.assertEqual(_inputs(prompt, "bake_normals")["resolution"], 4096)
         self.assertEqual(_inputs(prompt, "bake_ao")["resolution"], 1024)
-        self.assertEqual(_inputs(prompt, "bake_ao")["samples"], 32)
+        self.assertEqual(_inputs(prompt, "bake_ao")["samples"], 64)
         apply = _inputs(prompt, "apply")
         self.assertEqual(apply["mesh"], ["unwrap", 0])
         self.assertEqual(

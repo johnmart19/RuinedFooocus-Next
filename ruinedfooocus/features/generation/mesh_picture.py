@@ -87,16 +87,24 @@ PIXELS, LONGEST = 1_600_000, 2048
 INK = 0.06  # Share of thin dark lines inside the figure: drawings from 0.09, renders and photos to 0.04.
 
 
-def ink_share(image, figure):
-    """How much of the figure is thin dark lines."""
+def ink_lines(image):
+    """Where a picture has thin dark lines, as a mask with 1024 pixels on its longest side."""
     import cv2
 
     scale = 1024 / max(image.size)
     small = image.convert("RGB").resize([max(1, round(side * scale)) for side in image.size])
     light = cv2.cvtColor(np.asarray(small), cv2.COLOR_RGB2LAB)[..., 0]
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
-    lines = cv2.morphologyEx(light, cv2.MORPH_CLOSE, kernel).astype(int) - light > 35
-    inner = cv2.resize(figure.astype(np.uint8), small.size, interpolation=cv2.INTER_NEAREST)
+    return cv2.morphologyEx(light, cv2.MORPH_CLOSE, kernel).astype(int) - light > 35
+
+
+def ink_share(image, figure):
+    """How much of the figure is thin dark lines."""
+    import cv2
+
+    lines = ink_lines(image)
+    size = lines.shape[::-1]
+    inner = cv2.resize(figure.astype(np.uint8), size, interpolation=cv2.INTER_NEAREST)
     inner = cv2.erode(inner, np.ones((3, 3), np.uint8)) > 0
     return float(lines[inner].mean()) if inner.any() else 0.0
 
@@ -333,16 +341,36 @@ def bounds_of(figure):
     return bounds(figure)
 
 
-def other_sides(front, figure, run_graph, stage):
+def _at_size_of(picture, figure, size, model):
+    """A side on a ground of this size, its figure as tall and as low as ``model``'s."""
+    from PIL import Image
+
+    left, top, right, bottom = bounds_of(figure)
+    first, high, last, low = bounds_of(model)
+    scale = (low - high) / (bottom - top)
+    place = (round((first + last) / 2 - (left + right) / 2 * scale), round(high - top * scale))
+    whole = [max(1, round(side * scale)) for side in picture.size]
+    ground = picture.convert("RGB").getpixel((0, 0))
+    canvas, mask = Image.new("RGB", size, ground), Image.new("L", size)
+    canvas.paste(picture.convert("RGB").resize(whole, Image.Resampling.LANCZOS), place)
+    mask.paste(Image.fromarray(figure.astype(np.uint8) * 255).resize(whole), place)
+    return canvas, np.asarray(mask) > 127
+
+
+def other_sides(front, figure, run_graph, stage, back=None):
     """The four sides of the character in ``front`` for a multi-view model, and the side
     and back as painted onto the model: like ``prepared_views``, but the other sides are
-    drawn. None when a drawn side does not show what it should: a wrong one makes a worse
-    model than none."""
-    from PIL import Image, ImageOps
+    drawn. ``back``: its picture and figure when there is one. None when a drawn side does
+    not show what it should: a wrong one makes a worse model than none."""
+    from PIL import ImageOps
 
     close, shape = cropped(front.convert("RGB"), figure, 0.05)
     drawn, shapes = {"front": close}, {"front": shape}
+    if back is not None:
+        drawn["back"], shapes["back"] = _at_size_of(*back, close.size, shape)
     for name, words in OTHER_SIDES.items():
+        if name in drawn:
+            continue
         stage("Drawing the other sides")
         side = _edited(list(drawn.values()), words, run_graph)
         if side is None:
@@ -358,8 +386,7 @@ def other_sides(front, figure, run_graph, stage):
         drawn["left"], shapes["left"] = ImageOps.mirror(drawn["left"]), shapes["left"][:, ::-1]
     cut = {}
     for name, picture in drawn.items():
-        cut[name] = picture.convert("RGBA")
-        cut[name].putalpha(Image.fromarray(shapes[name].astype(np.uint8) * 255))
+        cut[name] = _cut_out(picture, shapes[name])
     ready = {name: _close(picture) for name, picture in cut.items()}
     ready["right"] = ImageOps.mirror(ready["left"])
     sides = {"left": cut["left"], "back": cut["back"], "right": ImageOps.mirror(cut["left"])}
@@ -437,6 +464,15 @@ def faces_viewer(picture):
     return bool(find_faces(picture.convert("RGB")))
 
 
+def _cut_out(picture, figure):
+    """The picture with everything but its figure transparent."""
+    from PIL import Image
+
+    cut = picture.convert("RGBA")
+    cut.putalpha(Image.fromarray(figure.astype(np.uint8) * 255))
+    return cut
+
+
 def applies(template):
     """Whether this template makes a textured model from one picture (of one side or all)."""
     from ruinedfooocus.features.generation import comfy_templates
@@ -473,7 +509,8 @@ def around(template, gen_data, callback, make):
     source = comfy_templates.media_image(gen_data)
     chosen = (gen_data.get(comfy_templates.OPTIONS_KEY) or {}).get(template) or {}
     prepare, colours = wanted(chosen, PREPARE), wanted(chosen, COLOURS)
-    draw = wanted(chosen, SIDES) and _may_switch(template, chosen)
+    many = comfy_templates.takes_views(template)
+    draw = wanted(chosen, SIDES) and (many or _may_switch(template, chosen))
     if source is None or not applies(template) or not (prepare or colours or draw):
         return make(None)
     name_stage = getattr(callback, "stage", None)
@@ -510,42 +547,56 @@ def around(template, gen_data, callback, make):
             print(f"[3D] {what} was left out: {error}", flush=True)
             return None
 
-    views, sides = None, {}
+    views, sides, back = None, {}, None
 
-    def prepared():
-        nonlocal views, sides
-        stage("Looking at the picture")
-        if comfy_templates.takes_views(template):
-            from ruinedfooocus.features.image_processing import turnaround
-
-            found = prepared_views(source, template, run_graph, stage) if prepare else None
-            if found is None:
-                front = turnaround.split_views(source)["front"]
-                return front, figure_in(front, template, run_graph), None
-            views, front, sides = found
-            return front, np.asarray(front.getchannel("A")) > 127, front
-        figure = figure_in(source, template, run_graph)
-        lines = ink_share(source, figure)
+    def ready(picture, view="front"):
+        """(the picture as a figurine when it is a drawing, its figure, whether it changed)"""
+        figure = figure_in(picture, template, run_graph)
+        lines = ink_share(picture, figure)
         print(f"[3D] Lines in the picture: {lines:.3f} (a drawing: from {INK})", flush=True)
         if not prepare or lines < INK:
-            return source, figure, None
+            return picture, figure, False
         stage("Turning the drawing into a figurine")
-        picture = as_figurine(source, figure, run_graph)
-        if picture is None:
+        figurine = as_figurine(picture, figure, run_graph, view)
+        if figurine is None:
             print("[3D] The picture has ink lines; FLUX.2 Klein would prepare it.", flush=True)
-            return source, figure, None
-        return picture, np.asarray(picture.getchannel("A")) > 127, picture
+            return picture, figure, False
+        return figurine, np.asarray(figurine.getchannel("A")) > 127, True
+
+    def prepared():
+        nonlocal views, sides, back
+        stage("Looking at the picture")
+        from ruinedfooocus.features.image_processing import turnaround
+
+        pair = turnaround.front_and_back(source) if draw and editor() else None
+        if pair:
+            # Built as one figure, two of them became one flat board.
+            print("[3D] The picture shows the front and the back", flush=True)
+            front, figure, _changed = ready(pair["front"])
+            back = ready(pair["back"], "back")[:2]
+            return front, figure, front
+        if many:
+            found = prepared_views(source, template, run_graph, stage) if prepare else None
+            if found is None:
+                seen = turnaround.split_views(source)
+                figures = {name: figure_in(seen[name], template, run_graph) for name in seen}
+                sides = {n: _cut_out(seen[n], figures[n]) for n in seen if n != "front"}
+                return seen["front"], figures["front"], None
+            views, front, sides = found
+            return front, np.asarray(front.getchannel("A")) > 127, front
+        picture, figure, changed = ready(source)
+        return picture, figure, picture if changed else None
 
     picture, figure, replaced = attempt("Preparing the picture", prepared) or (source, None, None)
     other = None
-    if draw and views is None and figure is not None:
+    if draw and views is None and figure is not None and (back or not many):
 
         def every_side():
             nonlocal views, sides
-            model = multi_view_model()
-            if model is None or editor() is None or not faces_viewer(picture):
+            model = None if many else multi_view_model()
+            if not (model or many) or editor() is None or not faces_viewer(picture):
                 return None
-            found = other_sides(picture, figure, run_graph, stage)
+            found = other_sides(picture, figure, run_graph, stage, back)
             if found is None:
                 return None
             views, sides = found
@@ -553,6 +604,8 @@ def around(template, gen_data, callback, make):
             return model
 
         other = attempt("Drawing the other sides", every_side)
+    if many and back and not views:
+        replaced = None  # The workflow says itself which sides it misses.
     results = make(replaced or (picture if other else None), views, other)
     if figure is None:
         return results

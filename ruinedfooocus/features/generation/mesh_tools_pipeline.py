@@ -220,7 +220,7 @@ def _optimized(prompt, name, original, values, triangles, textured, pbr_constant
     if not baking:
         return _saved(prompt, low, crease_angle=crease_angle)
     # Metallic, roughness and ambient occlusion carry little fine detail: baking the
-    # shadows at 1024 with 32 rays is several times faster.
+    # shadows at 1024 is several times faster.
     detail = min(resolution, 1024)
     if textured in ("pbr", "texture", "vertex"):
         _node(
@@ -303,7 +303,7 @@ def _optimized(prompt, name, original, values, triangles, textured, pbr_constant
         low_poly=low,
         high_poly=original,
         resolution=detail,
-        samples=32,
+        samples=64,
         max_distance=0.5,
         strength=1.0,
         bias=0.01,

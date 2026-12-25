@@ -43,7 +43,8 @@ class MeshFaceTests(unittest.TestCase):
         self.assertEqual(bake["camera_info"], prompt["face:head"]["inputs"]["camera_info"])
         self.assertNotIn("1", prompt)
         self.assertNotIn("4", prompt)
-        self.assertEqual(outputs, ["face:save"])
+        self.assertEqual(outputs, ["face:save", "face:save_drawn"])
+        self.assertEqual(prompt["face:save_drawn"]["inputs"]["images"], ["3", 0])
         json.dumps(prompt)
 
     def test_a_face_with_new_cracks_is_not_kept(self):
@@ -56,7 +57,9 @@ class MeshFaceTests(unittest.TestCase):
         with patch.object(face_finder, "find_faces", return_value=[(100, 50, 300, 350)]):
             self.assertTrue(mesh_face.is_worse(plain, cracked, area))
             self.assertFalse(mesh_face.is_worse(cracked, plain, area))
-            self.assertFalse(mesh_face.is_worse(plain, plain, area))
+            # Lines that were drawn are no cracks, also when they lie a little beside.
+            beside = Image.fromarray(np.roll(np.asarray(cracked), 2, axis=1))
+            self.assertFalse(mesh_face.is_worse(cracked, beside, area))
         with patch.object(face_finder, "find_faces", return_value=[]):
             self.assertTrue(mesh_face.is_worse(plain, plain, area))
 

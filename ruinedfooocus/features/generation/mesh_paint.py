@@ -19,8 +19,10 @@ LEAST_MATCH = 0.8  # Of the two outlines: the picture a model was made from give
 LEAST_SIDE = 0.86  # Another side is only laid on when it fits: there is always the guess.
 # How far (in Lab) a picture may be from the model's own corrected colour. More is another
 # thing: skin on what the model has as hair. The front holds the face and may differ more.
-SAME_THING = {"front": 12}
+SAME_THING = {"front": 30}
 SAME_SIDE = 7
+LONELY = 800  # Pixels: a patch the picture agrees with must be larger to be laid on.
+SAME_GRAZED = 4  # For every side, where it sees the surface at a flat angle.
 LOOK = 768  # Size of the views in which the two are compared.
 STEP = 0.02  # In depth, of the model's height: an edge between two parts of the model.
 ROOM = 30  # Pixels from an edge where a difference does no harm: a pattern on the clothes.
@@ -142,24 +144,33 @@ def beyond_edge(picture, figure, inset=3):
 
 
 def colour_table(guessed, real):
-    """What to add to each guessed colour, learnt from pairs (0 to 1): a (3, B, B, B) table.
-    A colour the pairs lack takes the change of the colours near it."""
+    """What to add to each guessed colour, learnt from pairs (0 to 1): a (4, B, B, B) table,
+    the last of them 1 where pairs were seen. A colour they lack takes the change of the
+    colours near it. The middle change
+    counts, not the mean: a few pixels of bright green eyes made black hair greenish."""
     index = np.clip((guessed * BINS).astype(int), 0, BINS - 1)
     flat = index[:, 0] * BINS * BINS + index[:, 1] * BINS + index[:, 2]
-    count = np.bincount(flat, minlength=BINS**3).astype(np.float64)
+    count = np.bincount(flat, minlength=BINS**3)
     change = real - guessed
-    total = np.stack([np.bincount(flat, change[:, c], minlength=BINS**3) for c in range(3)], axis=1)
     used = np.flatnonzero(count > 8)
-    mean, weight = total[used] / count[used, None], np.sqrt(count[used])
+    middle = (np.cumsum(count) - count + count // 2)[used]
+    middles = np.stack(
+        [change[np.lexsort((change[:, c], flat)), c][middle] for c in range(3)], axis=1
+    )
+    weight = np.sqrt(count[used])
     centres = (np.stack(np.unravel_index(np.arange(BINS**3), (BINS,) * 3), 1) + 0.5) / BINS
-    table = np.zeros((BINS**3, 3))
+    table = np.zeros((BINS**3, 4))
+    table[used, 3] = 1
     for start in range(0, BINS**3, 2048):
         far = ((centres[start : start + 2048, None] - centres[used][None]) ** 2).sum(-1)
         # Near colours decide; where there are none, the nearest of all.
         reach = np.maximum(far.min(1, keepdims=True), 0.05**2)
         pull = weight * np.exp(-far / (2 * reach))
-        table[start : start + 2048] = pull @ mean / pull.sum(1, keepdims=True)
-    return table.T.reshape(3, BINS, BINS, BINS).astype(np.float32)
+        table[start : start + 2048, :3] = pull @ middles / pull.sum(1, keepdims=True)
+    # A colour seen often keeps its own change, whatever the colours beside it do.
+    often = (count[used] / (count[used] + 100))[:, None]
+    table[used, :3] += (middles - table[used, :3]) * often
+    return table.T.reshape(4, BINS, BINS, BINS).astype(np.float32)
 
 
 def marker(inside):
@@ -188,15 +199,21 @@ def own_colours(source):
         with Image.open(BytesIO(read.images[material.base_image][0])) as image:
             texture = np.asarray(image.convert("RGB").reduce(max(1, image.width // 4096)))
         height, width = texture.shape[:2]
-        column, row = (part.uvs % 1 * (width, height)).astype(int).T
+        column, row = (part.uvs * (width, height)).astype(int).T
         points.append(part.positions)
-        colours.append(texture[np.minimum(row, height - 1), np.minimum(column, width - 1)])
+        colours.append(texture[np.clip(row, 0, height - 1), np.clip(column, 0, width - 1)])
     return (np.concatenate(points), np.concatenate(colours)) if points else None
+
+
+def scale_of(camera, size):
+    """Pixels for one unit of the model at the distance of one, in a view of this size."""
+    return size / 2 / np.tan(np.radians(camera["fov"]) / 2)
 
 
 def _look(points, colours, camera, size=LOOK):
     """The model's own colours from a camera: (picture, where it shows the model, how many
-    pixels it is from there to the next edge of a strand, an ear or the outline)."""
+    pixels it is from there to the next edge of a strand, an ear or the outline, how
+    squarely the surface faces the camera, 0 to 1)."""
     import cv2
 
     eye, target = np.array(camera["position"]), np.array(camera["target"])
@@ -204,7 +221,7 @@ def _look(points, colours, camera, size=LOOK):
     right = np.cross(ahead, (0, 1, 0))
     away = points - eye
     depth = away @ ahead
-    scale = size / 2 / np.tan(np.radians(camera["fov"]) / 2) / depth
+    scale = scale_of(camera, size) / depth
     column = np.clip(away @ right * scale + size / 2, 0, size - 1).astype(int)
     row = np.clip(size / 2 - away @ np.cross(right, ahead) * scale, 0, size - 1).astype(int)
     nearest = np.full((size, size), np.inf, np.float32)
@@ -221,26 +238,30 @@ def _look(points, colours, camera, size=LOOK):
     step = cv2.morphologyEx(surface, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8))
     edge = (step > np.ptp(points, axis=0).max() * STEP) | ~known
     room = cv2.distanceTransform((~edge).astype(np.uint8), cv2.DIST_L2, 3)
-    return (total / np.maximum(count, 1e-6)[..., None]).astype(np.uint8), known, room
+    smooth = cv2.GaussianBlur(np.where(known, surface, surface[known].max()), (0, 0), 2)
+    slope = np.hypot(*np.gradient(smooth)) / (np.median(depth) / scale_of(camera, size))
+    facing = 1 / np.sqrt(1 + slope**2)
+    return (total / np.maximum(count, 1e-6)[..., None]).astype(np.uint8), known, room, facing
 
 
 def agreeing(own, camera, picture, inside, limit):
     """Where the picture shows the same thing as the model has there (0 to 1, as large as
     ``inside``). A drawn side fits the outline and still has the ear or a strand of hair a
     little elsewhere: laid on whole, it put skin on hair and tore the strands. On a wide
-    surface the picture is right: there the model only guessed the pattern."""
+    surface the picture is right: there the model only guessed the pattern. Also returned:
+    (the model's colours, the picture's there), to learn from."""
     import cv2
 
     size = (LOOK, LOOK)
-    guess, known, room = _look(*own, camera)
+    guess, known, room, facing = _look(*own, camera)
     drawn = cv2.resize(picture, size, interpolation=cv2.INTER_AREA).astype(np.float32) / 255
     known &= cv2.resize(inside.astype(np.uint8), size) > 0
     if known.sum() < 1000:
-        return inside.astype(np.float32)
+        return inside.astype(np.float32), None
     guess = guess.astype(np.float32) / 255
     table = colour_table(guess[known], drawn[known])
     index = np.clip((guess * BINS).astype(int), 0, BINS - 1)
-    change = table[:, index[..., 0], index[..., 1], index[..., 2]].transpose(1, 2, 0)
+    change = table[:3, index[..., 0], index[..., 1], index[..., 2]].transpose(1, 2, 0)
 
     def lab(colours):
         return cv2.cvtColor(cv2.GaussianBlur(colours, (0, 0), 1.5), cv2.COLOR_RGB2LAB)
@@ -254,10 +275,29 @@ def agreeing(own, camera, picture, inside, limit):
         for across in range(-SHIFT, SHIFT + 1, SHIFT):
             moved = np.roll(mine, (down, across), (0, 1))
             apart = np.minimum(apart, np.linalg.norm(moved - theirs, axis=-1))
-    limit = limit * (1 + 5 * np.clip(room / ROOM, 0, 1) ** 2)
+    # Strict where the view only grazes the surface: there it often shows what lies behind,
+    # as the front does with the ear on the outer side of a strand.
+    square = np.clip((facing - 0.5) / 0.3, 0, 1)
+    limit = SAME_GRAZED + (limit - SAME_GRAZED) * square
+    limit *= 1 + 5 * np.clip(room / ROOM, 0, 1) ** 2
     other = cv2.dilate(((apart > limit) & known).astype(np.uint8), np.ones((5, 5)))
-    same = cv2.GaussianBlur(1 - other.astype(np.float32), (0, 0), 1.5)
-    return cv2.resize(same, inside.shape[::-1], interpolation=cv2.INTER_LINEAR) * inside
+    # No lonely patches: a scrap of the picture on a plain side looks like a stain.
+    kept = cv2.morphologyEx((1 - other) * known, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+    _count, patch, about, _middle = cv2.connectedComponentsWithStats(kept, connectivity=4)
+    kept = np.uint8(about[:, cv2.CC_STAT_AREA] > LONELY)[patch] * kept
+    kept = np.where(known, kept, 1)
+    same = cv2.GaussianBlur(kept.astype(np.float32), (0, 0), 1.5)
+    whole = cv2.resize(same, inside.shape[::-1], interpolation=cv2.INTER_LINEAR) * inside
+    return whole, (guess[known], drawn[known])
+
+
+def pairs_picture(pairs):
+    """Learnt pairs as a picture for the graph: the model's colours in its upper half, the
+    pictures' below them."""
+    chosen = np.random.default_rng(0).permutation(sum(len(guess) for guess, _real in pairs))
+    chosen = chosen[: len(chosen) // 1024 * 1024][: SAMPLES // 1024 * 1024]
+    halves = [np.concatenate(side)[chosen] for side in zip(*pairs, strict=True)]
+    return (np.concatenate(halves).reshape(-1, 1024, 3) * 255 + 0.5).astype(np.uint8)
 
 
 def _device():
@@ -290,19 +330,20 @@ def arrived(texture, marked):
 
 def _smooth(share):
     """The part of the picture to use: none where it only grazes the surface, all where it
-    shows it well, with an edge of a few pixels (at 8K a tenth of a millimetre)."""
-    import cv2
-
+    shows it well. Never blurred: in the texture, spots of quite another part of the model
+    lie two pixels away, and dots appeared along every seam."""
     share = np.clip((share - USED[0]) / (USED[1] - USED[0]), 0, 1)
-    return cv2.GaussianBlur(share * share * (3 - 2 * share), (0, 0), 2)
+    return share * share * (3 - 2 * share)
 
 
-def recoloured(texture, views):
+def recoloured(texture, views, learnt=None):
     """The whole texture (H, W, 3, 8 bit): the pictures' colours wherever a view painted it,
     the corrected guess elsewhere. ``views``: (the texture with the picture baked onto it,
     how much of the picture arrived, how surely the view saw it) for each side, the front
     first. The last fades early beside every edge, where the picture may lie a little
-    beside the shape, so it chooses what to learn from."""
+    beside the shape, so it chooses what to learn from. ``learnt`` (``pairs_picture``) is
+    better: all the views show, not only what was laid on, or black ears take the colour of
+    the eyes."""
     import torch
     import torch.nn.functional as functional
 
@@ -318,7 +359,9 @@ def recoloured(texture, views):
         return ((new - old * (1 - some)) / some.clamp_min(0.2)).clamp(0, 1)
 
     pick, pairs = np.random.default_rng(0), []
-    for painted, share, seen in views:
+    if learnt is not None:
+        pairs.append(np.split(learnt.reshape(-1, 3).astype(np.float32) / 255, 2))
+    for painted, share, seen in views if learnt is None else ():
         sure = np.flatnonzero((seen.ravel() > 153) & (share.ravel() > 0.95))
         chosen = pick.choice(sure, min(SAMPLES // len(views), len(sure)), replace=False)
         spots = np.unravel_index(chosen, share.shape)
@@ -337,9 +380,16 @@ def recoloured(texture, views):
         part = on(texture, strip, 255)
         # grid_sample takes the last axis first; cell centres lie on the table's entries.
         at = (part.flip(-1) * BINS - 0.5) / (BINS - 1) * 2 - 1
-        change = functional.grid_sample(
-            table, at[None, None], align_corners=True, padding_mode="border"
-        )[0, :, 0].permute(1, 2, 0)
+        change, seen = (
+            functional.grid_sample(
+                values, at[None, None], align_corners=True, padding_mode="border"
+            )[0, :, 0].permute(1, 2, 0)
+            for values in (table[:, :3], torch.cat([table[:, :3] * table[:, 3:], table[:, 3:]], 1))
+        )
+        # Between two entries only what was seen counts: black hair lay between its own
+        # and one filled in from other dark things.
+        known = seen[..., 3:]
+        change = torch.where(known > 0.02, seen[..., :3] / known.clamp_min(0.02), change)
         fixed = (part + change).clamp(0, 1)
         colours, weights = torch.zeros_like(fixed), torch.zeros_like(fixed[..., :1])
         most = torch.zeros_like(weights)
@@ -379,16 +429,19 @@ def _camera(prompt, camera, name):
     return [name, 0]
 
 
-def paint_graph(model_file, views, size=0):
+def paint_graph(model_file, views, size=0, learnt=None):
     """Bakes every side's picture and its marker onto the texture and saves what
     ``recoloured`` makes of them. ``views``: (camera, picture file, marker file, mask
-    file). ``size`` of the texture, 0 for its own."""
+    file). ``size`` of the texture, 0 for its own. ``learnt``: the file of the pairs."""
     from ruinedfooocus.features.generation import mesh_face
 
     prompt = {}
     mesh = mesh_face._mesh(prompt, model_file)
     prompt["paint:old"] = {"class_type": "MeshTextureToImage", "inputs": {"mesh": mesh}}
     painted = {"texture": ["paint:old", 0]}
+    if learnt:
+        prompt["paint:learnt"] = {"class_type": "LoadImage", "inputs": {"image": learnt}}
+        painted["learnt"] = ["paint:learnt", 0]
     for index, (camera, *files) in enumerate(views):
         name = f"paint:{index}"
         seen_by = _camera(prompt, camera, f"{name}:camera")
@@ -471,7 +524,7 @@ def run(source, picture, run_graph, figure=None, sides=None):
     if not mesh_face.has_texture(source):
         raise ValueError("This tool needs a GLB with one colour texture, as RF's 3D models have.")
     points, own = points_of(source), own_colours(source)
-    views = []
+    views, pairs = [], []
     for side, image in {"front": picture, **(sides or {})}.items():
         shape = figure if side == "front" else figure_of(image)
         colours, inside = framed(np.asarray(image.convert("RGB")), shape)
@@ -484,7 +537,8 @@ def run(source, picture, run_graph, figure=None, sides=None):
         print(f"[3D] The picture from the {side} fits by {camera['match']:.0%}", flush=True)
         if side == "front" or camera["match"] >= LEAST_SIDE:
             limit = SAME_THING.get(side, SAME_SIDE)
-            same = inside if own is None else agreeing(own, camera, colours, inside, limit)
+            same, pair = agreeing(own, camera, colours, inside, limit) if own else (inside, None)
+            pairs += [pair] if pair else []
             views.append((camera, colours, inside, same))
     folder = Path(folder_paths.get_input_directory())
     folder.mkdir(parents=True, exist_ok=True)
@@ -497,9 +551,16 @@ def run(source, picture, run_graph, figure=None, sides=None):
                 written.append(files[-1])
                 Image.fromarray(pixels).save(files[-1])
             staged_views.append((camera, *(file.name for file in files)))
+        learnt = None
+        if sum(len(guess) for guess, _real in pairs) > 10_000:
+            written.append(folder / f"rf-paint-{uuid.uuid4().hex}.png")
+            Image.fromarray(pairs_picture(pairs)).save(written[-1])
+            learnt = written[-1].name
         with comfy_templates.staged_sources({"media_model_path": str(source)}) as staged:
             model_file = staged[comfy_templates.MEDIA_MODEL_KEY]
-            texture = _baked(lambda size: run_graph(*paint_graph(model_file, staged_views, size)))
+            texture = _baked(
+                lambda size: run_graph(*paint_graph(model_file, staged_views, size, learnt))
+            )
         texture = Path(texture[0])
         written.append(texture)
         target = texture.with_name(f"rf-paint-{uuid.uuid4().hex}.glb")

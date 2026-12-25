@@ -178,6 +178,31 @@ class AroundTests(unittest.TestCase):
             self.assertIsNone(self.other)
             self.model.write_bytes(b"glTF")
 
+    def test_front_and_back_in_one_picture_need_only_the_side_drawn(self):
+        from ruinedfooocus.features.image_processing import turnaround
+
+        self.sides, pair = True, {"front": self.source, "back": self.source}
+        for found in (({"left": 1}, {"back": 2}), None):
+            with patch.object(turnaround, "front_and_back", return_value=pair):
+                self.given = []
+                draw, _paint = self.drawn_sides(found)
+            back = draw.call_args.args[4]
+            self.assertEqual((back[0].size, back[1].shape), (self.source.size, self.figure.shape))
+            self.assertEqual(self.views, found and found[0])
+            # Without the side the workflow gets the whole picture and says what it misses.
+            self.assertEqual(self.given, [self.source if found else None])
+            self.model.write_bytes(b"glTF")
+
+    def test_a_given_side_is_set_to_the_size_of_the_front(self):
+        front = np.zeros((600, 400), bool)
+        front[50:550, 100:300] = True
+        small, figure = drawing(lines=False, size=(200, 300))
+        figure = np.zeros((300, 200), bool)
+        figure[20:270, 60:160] = True
+        picture, mask = mp._at_size_of(small, figure, (400, 600), front)
+        self.assertEqual(picture.size, (400, 600))
+        self.assertEqual(mp.bounds_of(mask), (100, 50, 300, 550))
+
     def test_drawn_sides_are_checked(self):
         front = np.zeros((600, 400), bool)
         front[50:550, 100:300] = True
@@ -270,12 +295,43 @@ class PaintTests(unittest.TestCase):
         )
         drawn[:620, left:right] = hair
         drawn[500:530, 100:350] = (60, 60, 70)
-        same = mesh_paint.agreeing((points, colours), camera, drawn, inside, mesh_paint.SAME_SIDE)
+        same, pairs = mesh_paint.agreeing(
+            (points, colours), camera, drawn, inside, mesh_paint.SAME_SIDE
+        )
+        self.assertEqual(len(pairs[0]), len(pairs[1]))
         middle = (left + right) // 2
         self.assertGreater(same[100:560, middle].min(), 0.9)  # Hair on hair.
         self.assertLess(same[660:720, middle].max(), 0.1)  # Skin on the strand.
         self.assertGreater(same[495:535, 150:300].min(), 0.9)  # The pattern on a wide surface.
         self.assertEqual(same[:20].max(), 0)
+
+    def test_nothing_of_the_picture_leaks_across_a_seam(self):
+        # Two pixels away in the texture lies quite another part of the model.
+        share = np.ones((16, 16), np.float32)
+        share[:, 8:] = 0
+        used = mesh_paint._smooth(share)
+        self.assertEqual((used[:, :8].min(), used[:, 8:].max()), (1, 0))
+
+    def test_black_hair_does_not_learn_from_a_few_pixels_of_green_eyes(self):
+        guess = np.tile(np.float32([0.09, 0.09, 0.11]), (1000, 1))
+        real = np.tile(np.float32([0.25, 0.28, 0.38]), (1000, 1))
+        real[:120] = (0, 1, 0)
+        dark = np.zeros((3000, 3), np.float32)
+        table = mesh_paint.colour_table(
+            np.concatenate([guess, dark]), np.concatenate([real, dark + (0, 0.1, 0)])
+        )
+        cell = tuple((guess[0] * mesh_paint.BINS).astype(int))
+        np.testing.assert_allclose(table[(slice(0, 3), *cell)], (0.16, 0.19, 0.27), atol=0.02)
+
+    def test_colours_are_learnt_from_the_whole_view_when_it_is_given(self):
+        pairs = [(np.full((8192, 3), 0.5, "f4"), np.full((8192, 3), (0.9, 0.5, 0.3), "f4"))]
+        learnt = mesh_paint.pairs_picture(pairs)
+        self.assertEqual(learnt.shape, (16, 1024, 3))
+        texture = np.full((64, 64, 3), 128, np.uint8)
+        nothing = np.zeros((64, 64), np.float32)
+        views = [(texture, nothing, nothing.astype(np.uint8))]
+        result = mesh_paint.recoloured(texture, views, learnt) / 255
+        np.testing.assert_allclose(result[30, 30], (0.9, 0.5, 0.3), atol=0.02)
 
     def test_each_side_is_seen_by_its_own_camera(self):
         points = np.random.default_rng(1).uniform(-1, 1, (60000, 3)) * (0.25, 0.5, 0.1)
@@ -402,6 +458,57 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(
             added["inputs"], {"voxel": ["2", 0], "conditioning": ["5", 0], "image": ["9", 0]}
         )
+
+    def test_the_shape_can_be_built_from_some_sides_with_the_front_counted_more(self):
+        def graph():
+            sides = {name: [name, 0] for name in ("front", "left", "back", "right")}
+            return {
+                "1": {"class_type": "Pixal3DMultiViewConditioning", "inputs": sides},
+                "2": {"class_type": "KSampler", "inputs": {"positive": ["1", 0]}},
+            }
+
+        prompt = graph()
+        mesh_nodes.shape_views(prompt, None)
+        self.assertEqual(prompt, graph())
+        mesh_nodes.shape_views(prompt, "front back")
+        self.assertEqual(set(prompt["1"]["inputs"]), {"front", "back"})
+        self.assertEqual(prompt["2"]["inputs"]["positive"], ["1", 0])
+        prompt = graph()
+        mesh_nodes.shape_views(prompt, "front front left back right")
+        self.assertEqual(len(prompt["1"]["inputs"]), 4)
+        self.assertEqual(prompt["2"]["inputs"]["positive"], ["1:front", 0])
+        self.assertEqual(
+            prompt["1:front"]["inputs"], {"positive": ["1", 0], "negative": ["1", 1], "times": 2}
+        )
+
+    def test_the_front_is_repeated_in_what_the_model_reads(self):
+        seen = {}
+
+        def project(pack, stage, **_given):
+            seen.update(pack, stage=stage)
+            return torch.zeros(2)
+
+        package = ModuleType("comfy.ldm.trellis2")
+        package.model = SimpleNamespace(compute_stage_proj_feats=project)
+        modules = {name: ModuleType(name) for name in ("comfy", "comfy.ldm")}
+        views = torch.arange(3.0)[:, None]
+        stage = {"feature_map": views, "feature_map_hr": None, "image_resolution": 512}
+        pack = {
+            "stages": {"ss": stage},
+            "transform_matrix": views,
+            "camera_angle_x": views[:, 0],
+            "mesh_scale": torch.ones(1),
+            "num_views": 3,
+        }
+        side = [["tokens", {"proj_feat_pack": pack, "trellis2_proj_feats": torch.ones(2)}]]
+        with patch.dict(sys.modules, {**modules, "comfy.ldm.trellis2": package}):
+            positive, negative = mesh_nodes.RFFrontViews().weigh(side, side, 2)
+        new = negative[0][1]["proj_feat_pack"]
+        self.assertEqual((new["num_views"], seen["stage"]), (4, "ss"))
+        self.assertEqual(new["stages"]["ss"]["feature_map"][:, 0].tolist(), [0, 0, 1, 2])
+        self.assertEqual(new["camera_angle_x"].tolist(), [0, 0, 1, 2])
+        self.assertEqual(positive[0][1]["trellis2_proj_feats"].sum(), 0)
+        self.assertEqual(pack["num_views"], 3)
 
     def test_every_stage_takes_the_jobs_seed(self):
         prompt = {

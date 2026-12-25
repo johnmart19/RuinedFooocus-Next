@@ -69,6 +69,84 @@ class RFKeepFigure:
         return (type(voxel)(data),)
 
 
+class RFFrontViews:
+    """The sides a multi-view 3D model builds from, with the front counted more than once.
+
+    Pixal3D takes the average of what the sides show at each point: a parted fringe is only
+    seen from the front, and three other sides vote against it."""
+
+    CATEGORY = "RuinedFooocus/3d"
+    RETURN_TYPES = ("CONDITIONING", "CONDITIONING")
+    RETURN_NAMES = ("positive", "negative")
+    FUNCTION = "weigh"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "positive": ("CONDITIONING",),
+                "negative": ("CONDITIONING",),
+                "times": ("INT", {"default": 2, "min": 1, "max": 4}),
+            }
+        }
+
+    def weigh(self, positive, negative, times):
+        from comfy.ldm.trellis2 import model as projection
+
+        pack = positive[0][1].get("proj_feat_pack") if positive else None
+        count = int(pack.get("num_views", 1)) if pack else 1
+        if times < 2 or count < 2 or len(pack["mesh_scale"]) != 1:
+            return positive, negative
+        order = [0] * times + list(range(1, count))
+        weighed = {
+            **pack,
+            "num_views": len(order),
+            "stages": {
+                name: {
+                    key: value[order]
+                    if key.startswith("feature_map") and value is not None
+                    else value
+                    for key, value in stage.items()
+                }
+                for name, stage in pack["stages"].items()
+            },
+            **{name: pack[name][order] for name in ("transform_matrix", "camera_angle_x")},
+        }
+        old = positive[0][1]["trellis2_proj_feats"]
+        shape = projection.compute_stage_proj_feats(
+            weighed, "ss", dense_grid_resolution=16, batch_size=1, device=old.device
+        ).to(old.dtype)
+        extra = {"proj_feat_pack": weighed, "trellis2_proj_feats": shape}
+        return tuple(
+            [[tokens, {**values, **extra}] for tokens, values in side]
+            for side in (positive, negative)
+        )
+
+
+def shape_views(prompt, wanted):
+    """Build a multi-view workflow's shape from these sides only (``wanted``: "front back",
+    or "front front left back right", where the front counts twice)."""
+    names = str(wanted or "").split()
+    for key, node in list(prompt.items()):
+        if node["class_type"] != "Pixal3DMultiViewConditioning" or "front" not in names:
+            continue
+        for side in ("left", "back", "right"):
+            if side not in names:
+                node["inputs"].pop(side, None)
+        times = names.count("front")
+        if times < 2:
+            continue
+        name = f"{key}:front"
+        for other in prompt.values():
+            for inner, value in other["inputs"].items():
+                if isinstance(value, list) and str(value[0]) == str(key):
+                    other["inputs"][inner] = [name, value[1]]
+        prompt[name] = {
+            "class_type": "RFFrontViews",
+            "inputs": {"positive": [key, 0], "negative": [key, 1], "times": times},
+        }
+
+
 class RFTextureFromMesh:
     """The textures of one mesh on the UV layout of another of the same shape.
 
@@ -144,9 +222,12 @@ class RFPaintedTexture:
     def INPUT_TYPES(cls):
         view = {"picture": ("IMAGE",), "marker": ("IMAGE",), "seen": ("MASK",)}
         views = {f"{name}_{i}": kind for i in range(cls.SIDES) for name, kind in view.items()}
-        return {"required": {"texture": ("IMAGE",)}, "optional": views}
+        return {
+            "required": {"texture": ("IMAGE",)},
+            "optional": {"learnt": ("IMAGE",), **views},
+        }
 
-    def paint(self, texture, **given):
+    def paint(self, texture, learnt=None, **given):
         import cv2
         import numpy as np
         import torch
@@ -166,7 +247,7 @@ class RFPaintedTexture:
                 continue
             share = mesh_paint.arrived(old, pixels(given[f"marker_{index}"]))
             views.append((pixels(given[f"picture_{index}"]), share, pixels(given[f"seen_{index}"])))
-        result = mesh_paint.recoloured(old, views)
+        result = mesh_paint.recoloured(old, views, None if learnt is None else pixels(learnt))
         return (torch.from_numpy(result.astype(np.float32) / 255)[None],)
 
 

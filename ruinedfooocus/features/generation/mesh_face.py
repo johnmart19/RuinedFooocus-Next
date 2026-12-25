@@ -85,7 +85,7 @@ def front_graph(model_file):
 
 
 def head_graph(model_file, view):
-    """The head as the image model sees it, to compare before and after."""
+    """The head as the image model sees it, to compare the painted model with what was drawn."""
     prompt = {}
     mesh = _mesh(prompt, model_file)
     height, x, y = view
@@ -97,20 +97,30 @@ def head_graph(model_file, view):
     return prompt, ["face:save"]
 
 
-# Share of thin dark lines a new face may add: cracks and streaks are 0.02 and more, lashes
-# and brows drawn sharper stay below.
-MORE_LINES = 0.015
+# Share of the face with thin dark lines the drawn picture does not have. A clean result
+# has next to none; a face with a crack along its nose had 0.0075.
+CRACKS = 0.004
 
 
-def is_worse(before, after, area):
-    """Whether the painted head is no better than it was: no face any more, or new cracks.
-    ``area``: the painted part, as a mask."""
-    from ruinedfooocus.features.generation.mesh_picture import ink_share
+def cracks(drawn, after, area):
+    """How much of the painted head is dark lines that nobody drew: spots the camera hardly
+    sees, which kept the old texture. ``area``: the painted part, as a mask."""
+    import cv2
+
+    from ruinedfooocus.features.generation.mesh_picture import ink_lines
+
+    lines = ink_lines(after)
+    # The same line may lie a few pixels beside.
+    meant = cv2.dilate(ink_lines(drawn).astype(np.uint8), np.ones((15, 15), np.uint8)) > 0
+    where = cv2.resize(area.astype(np.uint8), lines.shape[::-1], interpolation=cv2.INTER_NEAREST)
+    return float((lines & ~meant)[where > 0].mean()) if where.any() else 0.0
+
+
+def is_worse(drawn, after, area):
+    """Whether the painted head is not what was drawn: no face any more, or cracks."""
     from ruinedfooocus.features.image_processing.face_finder import find_faces
 
-    if not find_faces(after):
-        return True
-    return ink_share(after, area) > ink_share(before, area) + MORE_LINES
+    return not find_faces(after) or cracks(drawn, after, area) > CRACKS
 
 
 def head_view(box, size):
@@ -158,7 +168,8 @@ def _scaled(image, size):
 
 def redraw_graph(model_file, view, mask_file, drawing, drawing_outputs, size=8192):
     """``drawing``: an image-to-image graph whose source picture is replaced by the head's
-    view; its result is painted onto the model's texture, which is saved as a picture."""
+    view; its result is painted onto the model's texture. Saves the texture, then what the
+    image model drew."""
     prompt = dict(drawing)
     mesh = _mesh(prompt, model_file)
     height, x, y = view
@@ -236,11 +247,12 @@ def redraw_graph(model_file, view, mask_file, drawing, drawing_outputs, size=819
             "mask": ["face:mask", 0],
         },
     }
-    prompt["face:save"] = {
-        "class_type": "SaveImage",
-        "inputs": {"images": ["face:paint", 0], "filename_prefix": "rf-face"},
-    }
-    return prompt, ["face:save"]
+    for name, image in (("save", ["face:paint", 0]), ("save_drawn", drawn)):
+        prompt[f"face:{name}"] = {
+            "class_type": "SaveImage",
+            "inputs": {"images": image, "filename_prefix": f"rf-face-{name}"},
+        }
+    return prompt, ["face:save", "face:save_drawn"]
 
 
 def _picture_of(texture):
@@ -383,7 +395,6 @@ def run(source, values, gen_data, run_graph):
         try:
             mask = face_mask(faces[0], view, front.width)
             mask.save(folder / mask_file)
-            before = seen(*head_graph(model_file, view))
             data = {
                 "positive_prompt": gen_data.get("prompt") or "portrait, detailed eyes",
                 "negative_prompt": gen_data.get("negative") or "",
@@ -409,12 +420,15 @@ def run(source, values, gen_data, run_graph):
         finally:
             (folder / mask_file).unlink(missing_ok=True)
     texture = Path(textures[0])
+    with Image.open(textures[1]) as picture:
+        drawn = picture.convert("RGB")
+    Path(textures[1]).unlink(missing_ok=True)
     target = texture.with_suffix(".glb")
     with_texture(source, texture, target)
     texture.unlink(missing_ok=True)
     with comfy_templates.staged_sources({"media_model_path": str(target)}) as staged:
         after = seen(*head_graph(staged[comfy_templates.MEDIA_MODEL_KEY], view))
-    if is_worse(before, after, np.asarray(mask.convert("L")) > 127):
+    if is_worse(drawn, after, np.asarray(mask.convert("L")) > 127):
         target.unlink(missing_ok=True)
         raise ValueError(
             "The new face came out worse than the old one, so the model stays as it was. Try a "
