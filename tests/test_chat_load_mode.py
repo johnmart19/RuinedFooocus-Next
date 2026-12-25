@@ -50,5 +50,30 @@ class LoadModeTests(unittest.TestCase):
         self.assertFalse(self.whole("--mlock"))
 
 
+class ShaderGeneratorTests(unittest.TestCase):
+    def test_only_amds_windows_driver_goes_without_it(self):
+        from unittest.mock import patch
+
+        from ruinedfooocus.backends.llama import llama_server
+        from ruinedfooocus.packaging import hardware_inventory
+
+        name = "GGML_VK_DISABLE_CODEGEN"
+        cases = (
+            ("win32", "Vulkan", "amd", {}, "1"),
+            ("win32", "Vulkan", "amd", {name: "0"}, "0"),
+            ("win32", "ROCm", "amd", {}, None),
+            ("win32", "Vulkan", "nvidia", {}, None),
+            ("linux", "Vulkan", "amd", {}, None),
+        )
+        for platform, backend, vendor, given, wanted in cases:
+            with (
+                self.subTest(platform=platform, backend=backend, vendor=vendor, given=given),
+                patch.object(llama_server.sys, "platform", platform),
+                patch.object(hardware_inventory, "detect_gpus", return_value=[{"vendor": vendor}]),
+            ):
+                environment = llama_server.without_shader_generator(dict(given), backend)
+                self.assertEqual(environment.get(name), wanted)
+
+
 if __name__ == "__main__":
     unittest.main()

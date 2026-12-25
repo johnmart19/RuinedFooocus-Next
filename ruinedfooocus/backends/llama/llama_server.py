@@ -281,6 +281,19 @@ def _print_usage(timings):
     )
 
 
+def without_shader_generator(environment, backend):
+    """The engine's environment for the AMD driver on Windows, which does not keep the shaders
+    that llama.cpp's Vulkan code generator writes: every start compiled them again. On an
+    RX 7900 XTX gpt-oss loads in 7 s without it instead of 10-12, its first answer takes 0.8 s
+    instead of 2.6, a vision model's 1 s instead of 7; reading and writing are as fast."""
+    from ruinedfooocus.packaging.hardware_inventory import detect_gpus, has_vendor
+
+    name = "GGML_VK_DISABLE_CODEGEN"
+    if sys.platform != "win32" or "Vulkan" not in str(backend) or name in environment:
+        return environment
+    return {**environment, name: "1"} if has_vendor(detect_gpus(), "amd") else environment
+
+
 @contextlib.contextmanager
 def _closed_by_stop(connection, job):
     """Close ``connection`` (a socket) as soon as ``job`` is stopped."""
@@ -413,6 +426,7 @@ class Server:
             executable, environment, gpu, self.backend, self.fallback_reason = resolve_runtime(
                 gpu, backend, check_cancelled=self.load.check, progress_callback=self.load.emit
             )
+            environment = without_shader_generator(environment, self.backend)
             identity = runtime_identity(
                 executable,
                 self.backend,
