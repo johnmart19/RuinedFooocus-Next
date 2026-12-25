@@ -4327,7 +4327,9 @@ def _control_label(control):
         label = match.group(1).strip()
     for wrong, right in LABEL_TYPOS.items():
         label = re.sub(rf"\b{wrong}\b", right, label)
-    label = PLAIN_LABELS.get(label.lower(), label)
+    plain = PLAIN_LABELS.get(label.lower())
+    if plain is not None:
+        return plain
     return label[:1].upper() + label[1:].lower() if label else label
 
 

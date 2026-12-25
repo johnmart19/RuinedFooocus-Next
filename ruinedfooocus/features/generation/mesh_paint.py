@@ -49,11 +49,12 @@ def framed(picture, figure, size=VIEW, margin=MARGIN):
     left, top, right, bottom = bounds(figure)
     side = max(right - left, bottom - top) * margin
     scale = size / side
-    place = np.float32(
+    place = np.array(
         [
             [scale, 0, size / 2 - (left + right) / 2 * scale],
             [0, scale, size / 2 - (top + bottom) / 2 * scale],
-        ]
+        ],
+        dtype=np.float32,
     )
     colours = cv2.warpAffine(
         beyond_edge(picture, figure),
