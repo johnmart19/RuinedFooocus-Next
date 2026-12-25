@@ -32,7 +32,7 @@ sentencepiece==0.2.3
 spandrel==0.4.2
 # Required by the retained scikit-image image-processing closure.
 imageio==2.38.0; python_version < "3.11"
-imageio==2.38.2; python_version >= "3.11"
+imageio==2.39.0; python_version >= "3.11"
 # Native AVIF/EXR still-image decoding and pinned ComfyUI require PyAV.
 av==17.1.0; python_version < "3.11"
 av==18.1.1; python_version == "3.11"
