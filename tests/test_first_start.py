@@ -335,13 +335,13 @@ class GitTransportTests(unittest.TestCase):
                     git_transport.bounded_git_operation("clone", Path(folder) / "c", url, timeout=3)
 
     def test_a_slow_transfer_that_goes_on_is_not_ended(self):
-        # Six lines half a second apart: longer than the limit in all, never without progress.
-        code = "import time\nfor n in range(6): print('progress', n, flush=True); time.sleep(0.5)\n"
+        # Six lines a second apart: longer than the limit in all, never without progress.
+        code = "import time\nfor n in range(6): print('progress', n, flush=True); time.sleep(1)\n"
         with tempfile.TemporaryDirectory() as folder:
             worker = Path(folder) / "worker.py"
             worker.write_text(code)
             with mock.patch.object(git_transport, "__file__", str(worker)):
-                git_transport.bounded_git_operation("fetch", folder, "origin", timeout=2.5)
+                git_transport.bounded_git_operation("fetch", folder, "origin", timeout=5)
 
     def test_git_uses_the_proxy_pip_uses(self):
         url = "https://github.com/x/y"

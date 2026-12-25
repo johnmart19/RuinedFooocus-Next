@@ -153,6 +153,18 @@ def validate_text_encoder(path):
     )
 
 
+def _weigh_by_presence(_module, _inputs, results):
+    """SAM 3 also says how likely the thing is in the picture at all. Meta multiplies each
+    score by it; ComfyUI's node leaves it out and then finds an airplane in any portrait."""
+    import torch
+
+    presence = results.get("presence") if isinstance(results, dict) else None
+    if presence is None:
+        return None
+    chance = results["scores"].float().sigmoid() * presence.float().sigmoid()
+    return results | {"scores": torch.logit(chance, eps=1e-6)}
+
+
 def detect(model, clip, pixels, data, check_cancelled):
     """Call native text encoding and SAM; native code owns all mask semantics."""
     import torch
@@ -166,17 +178,21 @@ def detect(model, clip, pixels, data, check_cancelled):
             raise ValueError("The SAM checkpoint did not load its paired language encoder.")
         conditioning = CLIPTextEncode().encode(clip, data["segment_text"])[0]
         check_cancelled()
-    output = SAM3_Detect.execute(
-        model,
-        pixels,
-        conditioning=conditioning,
-        bboxes=json.loads(data.get("segment_boxes", "[]")) or None,
-        positive_coords=data["segment_positive_points"],
-        negative_coords=data["segment_negative_points"],
-        threshold=data["vision_threshold"],
-        refine_iterations=data["segment_refine_iterations"],
-        individual_masks=data.get("segment_individual_masks", False),
-    )
+    weighing = model.model.diffusion_model.register_forward_hook(_weigh_by_presence)
+    try:
+        output = SAM3_Detect.execute(
+            model,
+            pixels,
+            conditioning=conditioning,
+            bboxes=json.loads(data.get("segment_boxes", "[]")) or None,
+            positive_coords=data["segment_positive_points"],
+            negative_coords=data["segment_negative_points"],
+            threshold=data["vision_threshold"],
+            refine_iterations=data["segment_refine_iterations"],
+            individual_masks=data.get("segment_individual_masks", False),
+        )
+    finally:
+        weighing.remove()
     masks = output[0]
     individual = data.get("segment_individual_masks", False)
     if (

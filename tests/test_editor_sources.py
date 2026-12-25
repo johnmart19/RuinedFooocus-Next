@@ -292,5 +292,19 @@ class FsrBuildTests(unittest.TestCase):
             self.assertLess(seen[0].index("chcp 65001"), seen[0].index("Иван"))
 
 
+class SamPresenceTests(unittest.TestCase):
+    def test_a_thing_that_is_not_in_the_picture_is_not_found(self):
+        import torch
+
+        from ruinedfooocus.features.image_processing.sam_prompts import _weigh_by_presence
+
+        scores = torch.logit(torch.tensor([[0.9, 0.66]]))
+        for presence, expected in ((0.99, [True, True]), (0.02, [False, False])):
+            results = {"scores": scores, "presence": torch.logit(torch.tensor([[presence]]))}
+            weighed = _weigh_by_presence(None, None, results)["scores"].sigmoid()
+            self.assertEqual((weighed > 0.5).tolist(), [expected])
+        self.assertIsNone(_weigh_by_presence(None, None, {"scores": scores, "presence": None}))
+
+
 if __name__ == "__main__":
     unittest.main()
