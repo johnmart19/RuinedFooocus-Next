@@ -1531,7 +1531,7 @@ class pipeline:
 
         chat = transient_vision_messages(chat)
 
-        if reference is not None and self.vision_projector:
+        if reference is not None and vision_enabled and self.vision_projector:
             for picture in (reference, *more_pictures):
                 attach_image(chat, picture, detail=gen_data.get("image_detail", "standard"))
         elif borrows_vision:

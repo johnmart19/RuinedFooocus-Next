@@ -250,8 +250,10 @@ def capture_chat_request(data, values, manager, local):
         from ruinedfooocus.features.chat.llama_models import DEFAULT_MODEL
 
         model = DEFAULT_MODEL
+    # A picture another model looks at, or one kept for the tools only, needs no reader of
+    # this model's own: it was downloaded without a word.
     vision = requested_vision(
-        model, values, bool(result.get("vision_enabled") or result.get("image_source"))
+        model, values, bool(result.get("vision_enabled") and not result.get("vision_model"))
     )
     prepared = result.get("_chat_preparation") or capture_model(
         model,
